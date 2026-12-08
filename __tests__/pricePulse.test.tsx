@@ -308,7 +308,7 @@ describe("Price Pulse: an unapproved edition never renders", () => {
         "venue-eltcmh",
         {
           standing: "confirmed",
-          reason: "confirmed_in_window",
+          reason: "confirmed",
           priceGbp: 6.2,
           sourceUrl: null,
           asOf: "2026-10-10T20:00:00.000Z",

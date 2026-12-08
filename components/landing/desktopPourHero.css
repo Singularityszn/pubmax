@@ -1,0 +1,637 @@
+/* Unanimous Hybrid Desktop Homepage:
+   Fable 5.2 Pink + Cream Arch Stage x Opus 5.5 Multi-Drink + 33-Borough Engine */
+
+.dpHero {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .lp:has(.dpHero) > .siteNavBar,
+  .lp:has(.dpHero) > header.siteNavShell,
+  .lp:has(.dpHero) > .siteNavWrap,
+  .lp:has(.dpHero) .lpMobileHeroFallback {
+    display: none;
+  }
+
+  .lp:has(.dpHero),
+  .lp:has(.dpHero) main {
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .dpHero {
+    --dp-pink: #ec5677;
+    --dp-cream: #f0dccb;
+    --dp-white: #ffffff;
+    --dp-emerald: #078673;
+    --dp-bottle: #0b2e28;
+    --dp-ink: #141a18;
+    --dp-muted: #525e59;
+
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    width: 100%;
+    min-height: min(860px, 100svh);
+    background: var(--dp-pink);
+    color: var(--dp-ink);
+    overflow-x: clip;
+  }
+
+  /* Top bar */
+  .dpTopBar {
+    width: min(1400px, 100%);
+    margin: 0 auto;
+    padding: 20px clamp(20px, 3.2vw, 48px) 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .dpWordmark {
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 4.2vw, 3.3rem);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.9;
+    color: var(--dp-white);
+    text-decoration: none;
+  }
+
+  .dpNavGroup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dpNavPal {
+    color: var(--dp-ink);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .dpNavPill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-edge);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+  }
+
+  .dpNavPill a {
+    padding: 8px 12px;
+    border-radius: 999px;
+    color: var(--dp-ink);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 140ms ease;
+  }
+
+  .dpNavPill a:hover {
+    background: var(--glass-selected);
+  }
+
+  /* Responsive 3-surface layout (Astra 6.2 blueprint) */
+  .dpGrid {
+    width: min(1400px, 100%);
+    margin: 0 auto;
+    padding: 8px clamp(20px, 3.2vw, 48px) 28px;
+    display: grid;
+    grid-template-columns: minmax(270px, 0.95fr) minmax(320px, 1.08fr) minmax(310px, 1fr);
+    gap: clamp(16px, 2.2vw, 32px);
+    align-items: stretch;
+  }
+
+  @media (max-width: 1023px) {
+    .dpGrid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .dpRightPanel {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Left column on Hot Pink — AA dark ink (#141A18 = 5.18:1 on #EC5677) */
+  .dpLeft {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: 8px 0;
+  }
+
+  .dpEyebrow {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dp-ink);
+  }
+
+  .dpTitle {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 3.5vw, 3.1rem);
+    font-weight: 800;
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    color: var(--dp-ink);
+  }
+
+  .dpLead {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.45;
+    font-weight: 600;
+    color: var(--dp-ink);
+    max-width: 38ch;
+  }
+
+  .dpDrinkTabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .dpDrinkTab {
+    display: grid;
+    gap: 1px;
+    text-align: left;
+    padding: 8px 12px;
+    border-radius: 14px;
+    border: 1px solid rgb(20 26 24 / 0.14);
+    background: rgb(255 255 255 / 0.86);
+    color: var(--dp-ink);
+    cursor: pointer;
+    transition: transform 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+
+  .dpDrinkTab:hover {
+    transform: translateY(-1px);
+    background: var(--dp-white);
+  }
+
+  .dpDrinkTab.isSelected {
+    background: var(--dp-bottle);
+    border-color: var(--dp-bottle);
+    color: var(--dp-white);
+    box-shadow: 0 10px 22px -12px rgb(11 46 40 / 0.55);
+  }
+
+  .dpDrinkTabLabel {
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  .dpDrinkTabSub {
+    font-family: var(--font-data);
+    font-size: 10.5px;
+    font-weight: 600;
+    opacity: 0.78;
+  }
+
+  .dpBudgetBlock {
+    display: grid;
+    gap: 4px;
+    margin-top: 2px;
+  }
+
+  .dpBudgetFigure {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 5vw, 4.4rem);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--dp-bottle);
+  }
+
+  .dpBudgetFigure input {
+    width: 4.4em;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    appearance: textfield;
+  }
+
+  .dpBudgetFigure input::-webkit-inner-spin-button,
+  .dpBudgetFigure input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .dpBudgetAnswer {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.4;
+    color: var(--dp-ink);
+  }
+
+  .dpCtas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .dpCtaPrimary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 22px;
+    border-radius: 999px;
+    background: var(--dp-bottle);
+    color: var(--dp-white);
+    font-size: 14px;
+    font-weight: 800;
+    text-decoration: none;
+    box-shadow: 0 14px 28px -12px rgb(11 46 40 / 0.45);
+    transition: transform 150ms ease, background-color 150ms ease;
+  }
+
+  .dpCtaPrimary:hover {
+    background: var(--dp-emerald);
+    transform: translateY(-1px);
+  }
+
+  .dpCtaSecondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 20px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.86);
+    color: var(--dp-ink);
+    border: 1.5px solid var(--dp-ink);
+    font-size: 14px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background-color 150ms ease;
+  }
+
+  .dpCtaSecondary:hover {
+    background: var(--dp-white);
+  }
+
+  /* Center column: Fable's Victorian Cream Arch SVG + Opus Vertical Knob */
+  .dpCenter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dpArchSvg {
+    width: min(460px, 100%);
+    height: auto;
+    max-height: 740px;
+    display: block;
+    cursor: ns-resize;
+    user-select: none;
+    touch-action: none;
+    filter: drop-shadow(0 24px 36px rgb(20 26 24 / 0.24));
+  }
+
+  .dpArchSvg.isPouring {
+    cursor: grabbing;
+  }
+
+  .dpPlinthCaption {
+    font-family: var(--font-data);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+  }
+
+  .dpTickText {
+    font-family: var(--font-data);
+    font-size: 13px;
+    font-weight: 700;
+    fill: rgb(11 46 40 / 0.45);
+  }
+
+  .dpTickText.isLit {
+    fill: var(--dp-bottle);
+  }
+
+  .dpKnobPriceText {
+    font-family: var(--font-data);
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .dpSliderKnob {
+    cursor: ns-resize;
+    outline: none;
+  }
+
+  .dpSliderKnob:focus-visible circle:first-child {
+    fill-opacity: 0.55;
+    stroke: var(--dp-white);
+    stroke-width: 3;
+  }
+
+  /* Right column: Crisp White Results Panel */
+  .dpRightPanel {
+    background: var(--dp-white);
+    color: var(--dp-ink);
+    border-radius: 26px;
+    padding: 18px 20px;
+    border: 1px solid rgb(20 26 24 / 0.08);
+    box-shadow: 0 24px 48px -22px rgb(20 26 24 / 0.26);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .dpPanelSection {
+    display: grid;
+    gap: 8px;
+  }
+
+  .dpPanelHead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .dpPanelKicker {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--dp-ink);
+  }
+
+  .dpPanelCount,
+  .dpPanelSub {
+    font-family: var(--font-data);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--dp-emerald);
+  }
+
+  .dpBubbleDot {
+    animation: dpBubbleRise 2.4s ease-in infinite;
+  }
+
+  .dpSteamLine {
+    animation: dpSteamRise 2.6s ease-in-out infinite;
+  }
+
+  .dpSteamLine--b {
+    animation-delay: 0.9s;
+  }
+
+  .dpGarnishPop {
+    transform-origin: center;
+    animation: dpTilePop 300ms cubic-bezier(0.22, 1.32, 0.36, 1) both;
+  }
+
+  @keyframes dpTilePop {
+    from {
+      transform: scale(0.86);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes dpBubbleRise {
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    20% {
+      opacity: 0.7;
+    }
+    100% {
+      transform: translateY(-195px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes dpSteamRise {
+    0% {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+    45% {
+      opacity: 0.55;
+    }
+    100% {
+      transform: translateY(-14px);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dpPubRow,
+    .dpBubbleDot,
+    .dpSteamLine,
+    .dpGarnishPop {
+      animation: none;
+    }
+  }
+
+  /* Drink rows: Pub name FIRST, drink + borough second, tabular price third */
+  .dpNextRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1.5px dashed rgb(20 26 24 / 0.22);
+    background: #faf6f1;
+  }
+
+  .dpNextTag {
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--dp-pink);
+    color: var(--dp-ink);
+    font-family: var(--font-data);
+    font-size: 10px;
+    font-weight: 800;
+    flex: 0 0 auto;
+  }
+
+  .dpRowList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+
+  .dpMoreMap {
+    display: inline-block;
+    margin-top: 10px;
+    color: var(--dp-bottle);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .dpPubRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: #f8f5f1;
+    border: 1px solid rgb(20 26 24 / 0.06);
+  }
+
+  .dpRowCopy {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 1px;
+  }
+
+  .dpRowCopy strong {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--dp-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dpRowCopy strong a { color: inherit; text-decoration: none; }
+  .dpRowCopy strong a:hover,
+  .dpRowCopy strong a:focus-visible { text-decoration: underline; }
+
+  .dpRowCopy span {
+    font-size: 11.5px;
+    color: var(--dp-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dpRowPrice {
+    font-family: var(--font-data);
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--dp-bottle);
+    flex: 0 0 auto;
+  }
+
+  .dpAddBtn {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1px solid rgb(20 26 24 / 0.16);
+    background: var(--dp-white);
+    color: var(--dp-ink);
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    flex: 0 0 auto;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .dpAddBtn.isAdded {
+    background: var(--dp-emerald);
+    border-color: var(--dp-emerald);
+    color: var(--dp-white);
+  }
+
+  /* Live Crawl Tray */
+  .dpCrawlTray {
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: #faf6f1;
+    border: 1px solid rgb(20 26 24 / 0.08);
+    display: grid;
+    gap: 8px;
+    min-height: 60px;
+    align-content: center;
+  }
+
+  .dpCrawlEmpty {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--dp-muted);
+  }
+
+  .dpCrawlTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+
+  .dpCrawlGo {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--dp-bottle);
+    color: var(--dp-white);
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .dpCrawlChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .dpCrawlChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid rgb(20 26 24 / 0.12);
+    background: var(--dp-white);
+    color: var(--dp-ink);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .dpAwning {
+    width: 100%;
+    height: 18px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--dp-bottle) 0 44px,
+      var(--dp-cream) 44px 88px
+    );
+  }
+}
+
+@media (min-width: 768px) {
+  .lp:has(.dpHero) { padding-top: 0 !important; margin-top: 0; }
+  .lp:has(.dpHero) > main { padding-top: 0 !important; margin-top: 0; }
+  :root[data-theme="dark"] .dpHero { --dp-pink: #b63e5b; --dp-white: #e9f3ee; --dp-ink: #edf5f0; --dp-muted: #c4d3ca; background: #713044; }
+  :root[data-theme="dark"] .dpBudgetFigure { color: #f0dccb; }
+  :root[data-theme="dark"] .dpRightPanel { background: #182e29; }
+  :root[data-theme="dark"] .dpPubRow,
+  :root[data-theme="dark"] .dpNextRow,
+  :root[data-theme="dark"] .dpCrawlTray { background: #263c36; }
+  :root[data-theme="dark"] .dpRowPrice,
+  :root[data-theme="dark"] .dpMoreMap { color: #bce8d8; }
+  :root[data-theme="dark"] .dpAddBtn:not(.isAdded),
+  :root[data-theme="dark"] .dpDrinkTab:not(.isSelected),
+  :root[data-theme="dark"] .dpCtaSecondary { background: #142622; color: #edf5f0; border-color: rgb(255 255 255 / 0.24); }
+  :root[data-theme="dark"] .dpNavPill a { color: var(--dp-white); }
+}

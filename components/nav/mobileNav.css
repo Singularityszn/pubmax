@@ -57,7 +57,7 @@
 
   /* Member: the Pub Pal summon pill (/, /map, /map/*, /plan, /plan/*). One
      gap above the phone map planning pill so the full-width Describe control
-     never paints over it (e2e/mobile-map-tile-paint.spec.ts). */
+     never paints over it. */
   --pal-summon-h: 52px;
   --pal-summon-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
 
@@ -235,7 +235,7 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
 
 @media (max-width: 640px) {
   :root:not([data-text-scale="large"]) {
-    --tabbar-h: max(64px, calc(2.1 * var(--text-2xs) + 48px));
+    --tabbar-h: max(84px, calc(2.1 * var(--text-2xs) + 68px));
   }
 
   /* The bar alone: its lane, the home indicator and one gap, so the last line
@@ -262,23 +262,24 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     left: 0;
     right: 0;
     bottom: 0;
-    /* Above map sheets; below modal/dialog layers. */
+    /* Below modal and dialog layers. */
     z-index: var(--z-tabbar);
     /* THE STRIP UNDER THE PILL IS THE DOCK'S OWN. Site audit 13 Sep 2026
        (D19): in the iOS shell the dock sat 34px up on the home-indicator inset
        over an 88 percent gradient, and page content showed through the strip
        beneath it. The paper is solid from the bottom edge to the pill's middle
        (6px + the inset + half the 54px rail) and fades above that, so the
-       rail's top half still floats and nothing of the page reads under it. */
+       rail's top half still floats and nothing of the page reads under it.
+       The map keeps no strip: there the pill floats on the pins (#3913). */
     background: linear-gradient(
       to top,
       var(--paper) 0,
-      var(--paper) calc(33px + env(safe-area-inset-bottom, 0px)),
+      var(--paper) calc(48px + env(safe-area-inset-bottom, 0px)),
       transparent
     );
-    /* 6px base clearance + the home-indicator inset, so the pill never reads
-       as flush with the indicator on notched/home-indicator phones. */
-    padding: 0 12px calc(6px + env(safe-area-inset-bottom, 0px));
+    /* 14px base clearance + the home-indicator inset: the pill floats clear
+       of the screen's foot, as the prototype draws it (#3913). */
+    padding: 0 12px calc(14px + env(safe-area-inset-bottom, 0px));
     pointer-events: none;
     transition:
       opacity var(--duration-base) var(--ease-out),
@@ -294,17 +295,14 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     transform: translateY(110%);
   }
 
-  /* The sheet stops at the dock's reserved height. Cover the remaining band
-     with a solid surface, including the gap above the floating tab pill. */
-  body:has(.mobileSheetPortal) .mobileTabBar::before {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    bottom: 0;
-    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
-    background: var(--sheet-material-solid);
-    z-index: -1;
-    pointer-events: auto;
+  /* An open map sheet covers the foot of the screen, as the prototype draws
+     it (#3913). The bar leaves as the sheet arrives and returns as it goes.
+     Hidden, so it is no tab stop under the sheet. */
+  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) .mobileTabBar {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(110%);
+    visibility: hidden;
   }
 
   /* The on-screen keyboard. Android's native shell shrinks the layout
@@ -340,22 +338,22 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
        equal-rhythm rule below (column width, highlight geometry) derives from
        these two, so adding or removing a tab can never desync the CSS. */
     --tab-count: 5;
-    --tab-inset: 4px;
-    /* THE PRESSED RAIL. The dock is a raised mat and the page you are on is a
-       well pressed into it (the bar-mat tactility in docs/DESIGN_SYSTEM.md),
-       so the rail wears one hairline and one soft drop, and the radius steps
-       down by the inset to the well inside it. */
-    --tab-rail-radius: 20px;
-    max-width: 420px;
+    --tab-inset: 6px;
+    /* The rail wears one hairline and one soft drop, and the radius steps
+       down by the inset to the pill inside it (docs/DESIGN_SYSTEM.md). */
+    --tab-rail-radius: 34px;
+    /* A floating pill sized to its tabs, never the full width (#3913). */
+    max-width: calc(var(--tab-count) * 100px + 2 * var(--tab-inset));
     margin: 0 auto;
     padding: var(--tab-inset);
     list-style: none;
-    border: 1px solid var(--hairline);
+    border: 1px solid var(--glass-edge);
     border-radius: var(--tab-rail-radius);
-    background: var(--panel-raised);
-    box-shadow:
-      0 -2px 10px color-mix(in srgb, var(--ink-deep) 6%, transparent),
-      0 10px 24px -10px color-mix(in srgb, var(--ink-deep) 32%, transparent);
+    /* Liquid glass (app/glass.css), which also owns the solid fallback. */
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
     /* The rail does not clip, so a tab's pending indicator and focus ring are
        never cut. The gliding highlight stays inside the rounded rect by its
        own geometry (#1544): it is inset by --tab-inset, one column wide, and
@@ -365,13 +363,11 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     pointer-events: auto;
   }
 
-  /* The gliding well (still solid: Flat-Chrome-On-Map Rule, a neutral ink
-     recess and never glass or coral). Pressed, not painted: a shadow under its
-     top lip and a lit lower lip read as a dent in the rail. Sized to one of
-     the --tab-count equal flex columns and translated by --active-index * 100%
-     of its OWN width, so it only ever animates `transform` (+ opacity to hide
-     when no tab matches the route). A decorative first child, painted behind
-     the tab items by DOM order. */
+  /* The gliding pill: lit glass raised off the rail, white by day (#3913),
+     never coral. Sized to one of the --tab-count equal flex columns and
+     translated by --active-index * 100% of its OWN width, so it only ever
+     animates `transform` (+ opacity to hide when no tab matches the route).
+     A decorative first child, painted behind the tab items by DOM order. */
   .mobileTabHighlight {
     position: absolute;
     top: var(--tab-inset);
@@ -379,8 +375,10 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     left: var(--tab-inset);
     width: calc((100% - 2 * var(--tab-inset)) / var(--tab-count));
     border-radius: calc(var(--tab-rail-radius) - var(--tab-inset));
-    background: var(--state-selected-surface);
-    box-shadow: var(--shadow-inset-press);
+    background: var(--glass-selected);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      0 4px 12px -6px var(--glass-drop);
     transform: translateX(calc(var(--active-index, -1) * 100%));
     z-index: 0;
     pointer-events: none;
@@ -411,7 +409,7 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     justify-content: center;
     gap: 2px;
     /* Keep ≥44px hit area for thumbs (WCAG 2.5.5 minimum). */
-    min-height: 44px;
+    min-height: 52px;
     padding: 4px 2px;
     border-radius: calc(var(--tab-rail-radius) - var(--tab-inset));
     color: var(--muted);
@@ -506,11 +504,8 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     box-shadow: none;
   }
 
-  /* The glyph sits a pixel down in the well: a static shape, like the press
-     itself, so it stays under reduced motion. */
   .mobileTab.isActive .mobileTabIcon {
     color: var(--state-selected-ink);
-    transform: translateY(1px);
   }
 }
 
@@ -518,14 +513,17 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
   .mobileTabBar {
     padding-inline: 10px;
   }
+
+  body:has(.mapStage) .mobileTabBar {
+    background: none;
+  }
 }
 
 @media (max-width: 360px) {
   .mobileTabList {
     /* One knob: the highlight geometry above derives from --tab-inset, so the
        smallest step only needs to shrink the inset and everything stays flush. */
-    --tab-inset: 2px;
-    max-width: 340px;
+    --tab-inset: 4px;
   }
 
   .mobileTab {

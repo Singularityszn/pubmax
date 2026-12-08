@@ -335,9 +335,6 @@ describe("reads that cannot answer", () => {
     ["the detail names another pub", () => venues.lookupPricedVenue.mockResolvedValue({
       ...lambDetail(), venue: { ...lambDetail().venue, id: OTHER_PUB },
     })],
-    ["the price is stale", () => venues.lookupPricedVenue.mockResolvedValue(
-      lambDetail([priceRow({ scraped_at_values: "2026-10-01T12:00:00Z" })]),
-    )],
     ["the price states no measure", () => venues.lookupPricedVenue.mockResolvedValue(
       lambDetail([priceRow({ measure: undefined })]),
     )],
@@ -345,6 +342,12 @@ describe("reads that cannot answer", () => {
     arrange();
     const result = await loadFeaturedOpenTable(SELECTION, NOW);
     expect(result).toMatchObject({ status: "upcoming", table: { price: null, placesLine: "5 places left" } });
+  });
+
+  it("keeps an old listed price", async () => {
+    venues.lookupPricedVenue.mockResolvedValue(lambDetail([priceRow({ scraped_at_values: "2026-04-01T12:00:00Z" })]));
+    const result = await loadFeaturedOpenTable(SELECTION, NOW);
+    expect(result).toMatchObject({ status: "upcoming", table: { price: { sentence: "Amstel (pint): £5.50." } } });
   });
 
   it("quotes a conditional listing whole", async () => {

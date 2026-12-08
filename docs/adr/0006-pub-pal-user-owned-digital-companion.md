@@ -19,12 +19,12 @@ Progression unlocks only cosmetics, animation, home objects, reactions, and city
 The chat comes first, for every person. Nothing stands between a person and the chat composer:
 
 - A signed-out person can open the chat and type. Sign-in is asked only when they send, and the typed question survives the sign-in round trip. The chat route refuses a signed-out caller when a paid model answers.
-- Pal asks no age question. The chat, Pal creation, voice, table requests (`POST /api/table-requests`) and summons (`/api/summon`) need no 18+ answer. An account whose stored date of birth is under 18 stays out of the chat and voice. The chat and voice routes refuse it.
+- Pal access follows the [account rules](../../README.md#pub-pal-age-requirements).
 - Look, name and voice setup are optional and never block the chat.
 
 ## Consequences
 
-- Pal creation asks no age question. Voice access follows the [account age requirements](../../README.md#pub-pal-age-requirements).
+- Pal creation, chat and voice ask no age question ([Pal access](../../README.md#pub-pal-age-requirements)).
 - Users control creative identity and privacy, but cannot disable factuality, moderation, legal, or safety constraints.
 - Voice credentials stay server-side. Raw audio and transcripts are never Pal memory.
   [STORE_READINESS section 5](../STORE_READINESS.md#5-privacy-questionnaire-answers)

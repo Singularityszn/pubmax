@@ -9,6 +9,9 @@ import {
   palDraftOutcomeLine,
   palDraftRouteLines,
   palPlanDraftFor,
+  handPickedAttempt,
+  handPickedRouteNote,
+  stopOneAnchor,
   type PalPlanDraft,
 } from "@/lib/palPlanHandoff";
 import { buildPlanGenerationIntakeBody, createPlanIntakeDraft, type PlanGenerationAnchorInput } from "@/lib/planIntake";
@@ -167,6 +170,54 @@ describe("palDraftAttempts with a requested stop count", () => {
   it("keeps every pub when the requested count matches the draft", () => {
     expect(palDraftAttempts(draft, null, 3).map((attempt) => attempt.keeps)).toEqual(["all", "first", "none"]);
     expect(palDraftAttempts(draft, null, null).map((attempt) => attempt.keeps)).toEqual(["all", "first", "none"]);
+  });
+});
+
+describe("handPickedAttempt: a pub the drinker added by hand", () => {
+  const held = { venueId: "venue-held", source: "near" as const, acceptedArea: null, startsAt: null };
+  const added = { stopIds: ["venue-held", "venue-b", "venue-event"], addedVenueId: "venue-event", source: "tonight" as const,
+    firstAnchor: held, countFollowsCards: false };
+  const fixed = (anchor: object, venueIds: string[]) => ({ keeps: "held", anchor: { ...anchor, venueIds }, context: { stopCount: venueIds.length } });
+
+  it("keeps every current stop, in the drinker's order, behind the first stop's own anchor", () => {
+    expect(handPickedAttempt(added, 3)).toEqual(fixed(held, added.stopIds));
+    const routed = stopOneAnchor(null, { venueId: "venue-held", source: "map-search" }, "venue-held");
+    expect(handPickedAttempt({ ...added, firstAnchor: routed }, 3))
+      .toEqual(fixed({ venueId: "venue-held", source: "map-search", acceptedArea: null, startsAt: null }, added.stopIds));
+  });
+
+  it("anchors on the added pub with its own source when the drinker started the route there", () => {
+    expect(handPickedAttempt({ ...added, stopIds: ["venue-event", "venue-held"], firstAnchor: null }, 2))
+      .toEqual(fixed({ venueId: "venue-event", source: "tonight", acceptedArea: null, startsAt: null }, ["venue-event", "venue-held"]));
+  });
+
+  it("moves the added pub first, and says so, only when Stop 1 has no source of its own", () => {
+    expect(handPickedAttempt({ ...added, firstAnchor: null }, 3))
+      .toEqual(fixed({ venueId: "venue-event", source: "tonight", acceptedArea: null, startsAt: null }, ["venue-event", "venue-held", "venue-b"]));
+    const stops = [{ venueId: "venue-held", venueName: "The Held" }, { venueId: "venue-event", venueName: "The Event Arms" }];
+    expect(handPickedRouteNote("venue-event", stops, ["venue-event", "venue-held"])).toBe("The Event Arms now starts the route.");
+  });
+
+  it("keeps Stop 1 and the drinker's order for a pub added from the pub list", () => {
+    expect(handPickedAttempt({ ...added, source: "map-search", firstAnchor: null }, 3))
+      .toEqual(fixed({ venueId: "venue-held", source: "map-search", acceptedArea: null, startsAt: null }, added.stopIds));
+  });
+
+  it("plans as before for another requested number of stops, or once the pub is gone", () => {
+    expect(handPickedAttempt(added, 4)).toBeNull();
+    expect(handPickedAttempt({ ...added, stopIds: ["venue-held", "venue-b"] }, 2)).toBeNull();
+  });
+
+  it("ignores a count that only follows an empty stop card", () => {
+    expect(handPickedAttempt({ ...added, countFollowsCards: true }, 4)).toEqual(fixed(held, added.stopIds));
+  });
+
+  it("says why a new route left out the added pub", () => {
+    const stops = [{ venueId: "venue-held", venueName: "The Held" }, { venueId: "venue-event", venueName: "The Event Arms" }];
+    expect(handPickedRouteNote("venue-event", stops, ["venue-held", "venue-c", "venue-d"]))
+      .toBe("You changed the number of stops, so this route doesn't keep The Event Arms.");
+    expect(handPickedRouteNote("venue-event", stops, ["venue-held", "venue-event"])).toBeNull();
+    expect(handPickedRouteNote(null, stops, ["venue-held"])).toBeNull();
   });
 });
 

@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { COMMUNITY_PRICE_MAX_AGE_MS } from "@/lib/communityPrice";
 import {
   categoryIsTrusted,
   firstQualifyingCluster,
@@ -11,6 +10,7 @@ import {
   trustEventFingerprint,
   type TrustObservation,
 } from "@/lib/priceTrustEvents";
+
 
 const NOW = Date.parse("2026-08-16T18:00:00.000Z");
 
@@ -34,7 +34,7 @@ describe("firstQualifyingCluster", () => {
       observation({ id: "obs-b", actor: "profile:bbb", submittedAt: NOW - 2_000 }),
       observation({ id: "obs-c", actor: "profile:ccc", submittedAt: NOW - 1_000 }),
     ];
-    const cluster = firstQualifyingCluster(rows, NOW);
+    const cluster = firstQualifyingCluster(rows);
     expect(cluster).toEqual({
       observationIds: ["obs-a", "obs-b"],
       actors: ["profile:aaa", "profile:bbb"],
@@ -45,7 +45,6 @@ describe("firstQualifyingCluster", () => {
     expect(
       firstQualifyingCluster(
         [observation({ id: "obs-a", actor: "profile:aaa" })],
-        NOW,
       ),
     ).toBeNull();
   });
@@ -61,7 +60,7 @@ describe("firstQualifyingCluster", () => {
         priceGbp: 4.3,
       }),
     ];
-    expect(firstQualifyingCluster(rows, NOW)?.observationIds).toEqual([
+    expect(firstQualifyingCluster(rows)?.observationIds).toEqual([
       "obs-a",
       "obs-b",
     ]);
@@ -72,7 +71,7 @@ describe("firstQualifyingCluster", () => {
       observation({ id: "obs-a1", actor: "profile:aaa", submittedAt: NOW - 4_000 }),
       observation({ id: "obs-a2", actor: "profile:aaa", submittedAt: NOW - 2_000 }),
     ];
-    expect(firstQualifyingCluster(rows, NOW)).toBeNull();
+    expect(firstQualifyingCluster(rows)).toBeNull();
   });
 
   it("drops a hidden observation from the cluster", () => {
@@ -85,8 +84,8 @@ describe("firstQualifyingCluster", () => {
         hidden: true,
       }),
     ];
-    expect(firstQualifyingCluster(rows, NOW)).toBeNull();
-    expect(categoryIsTrusted(rows, NOW)).toBe(false);
+    expect(firstQualifyingCluster(rows)).toBeNull();
+    expect(categoryIsTrusted(rows)).toBe(false);
   });
 
   it("refuses a pair that does not agree", () => {
@@ -94,25 +93,25 @@ describe("firstQualifyingCluster", () => {
       observation({ id: "obs-a", actor: "profile:aaa", priceGbp: 4.2 }),
       observation({ id: "obs-b", actor: "profile:bbb", priceGbp: 9 }),
     ];
-    expect(firstQualifyingCluster(rows, NOW)).toBeNull();
+    expect(firstQualifyingCluster(rows)).toBeNull();
   });
 
-  it("does not let an expired observation corroborate a current price", () => {
+  it("lets an old observation corroborate a newer price", () => {
     const rows = [
       observation({
-        id: "obs-expired",
+        id: "obs-old",
         actor: "profile:aaa",
-        submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
+        submittedAt: NOW - 400 * 86_400_000,
       }),
       observation({
-        id: "obs-current",
+        id: "obs-new",
         actor: "profile:bbb",
         submittedAt: NOW - 1_000,
       }),
     ];
 
-    expect(firstQualifyingCluster(rows, NOW)).toBeNull();
-    expect(categoryIsTrusted(rows, NOW)).toBe(false);
+    expect(firstQualifyingCluster(rows)).not.toBeNull();
+    expect(categoryIsTrusted(rows)).toBe(true);
   });
 });
 
@@ -174,16 +173,7 @@ describe("categoryIsTrusted", () => {
       observation({ id: "obs-a", actor: "profile:aaa" }),
       observation({ id: "obs-b", actor: "profile:bbb" }),
     ];
-    expect(categoryIsTrusted(live, NOW)).toBe(true);
-    expect(
-      categoryIsTrusted(
-        live.map((row) => ({
-          ...row,
-          submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
-        })),
-        NOW,
-      ),
-    ).toBe(false);
-    expect(COMMUNITY_PRICE_MAX_AGE_MS).toBeGreaterThan(0);
+    expect(categoryIsTrusted(live)).toBe(true);
+    expect(categoryIsTrusted(live.map((row) => ({ ...row, submittedAt: Number.NaN })))).toBe(true);
   });
 });

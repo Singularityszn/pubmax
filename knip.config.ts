@@ -111,6 +111,7 @@ const config: KnipConfig = {
     // <script> tag. Loaded by the browser, never imported.
     "public/sw.js",
     "public/sw-plan-cache.js",
+    "public/sw-shelf.js",
     "public/theme-init.js",
 
     // `npx cap sync android` copies this generated WebView bundle. Capacitor
@@ -143,9 +144,6 @@ const config: KnipConfig = {
 
     // The perf baseline harness, run by hand and cited by perf/ evidence.
     "scripts/perf-baseline.mjs",
-    // The /map canvas-chunk preload A/B, run by hand and cited by
-    // docs/proof/map-chunk-preload/.
-    "scripts/perf-map-chunk-preload-ab.mjs",
 
     // Run with execFileSync by scripts/perf-ab.mjs.
     "scripts/print-e2e-server-env.ts",
@@ -220,12 +218,11 @@ const config: KnipConfig = {
   // System SysV IPC and process tools the postgres harness shells out to
   // (scripts/rls/postgresShm.mjs), the Google Cloud CLI, and pg_dump and
   // pg_restore, which the off-platform backup shells out to
-  // (scripts/backup-offplatform.mjs). The pub-website amenity harvest mints its
+  // (scripts/backup-offplatform.mjs), and age, which the weekly backup encrypts
+  // with (scripts/backup-to-recovery-repo.mjs). The pub-website amenity harvest mints its
   // Vertex token with gcloud, and the Places verify jobs read an access token
-  // from it (scripts/lib/googlePlacesQuota.mjs). The Pal stage renderer reads a
-  // voice line's loudness and lays it under the video with ffmpeg
-  // (scripts/pubpal/render-pal-stage.mjs). None of them is an npm binary.
-  ignoreBinaries: ["ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "ffmpeg"],
+  // from it (scripts/lib/googlePlacesQuota.mjs). None of them is an npm binary.
+  ignoreBinaries: ["ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "psql", "age", "osv-scanner"],
 };
 
 // This optional local MCP CLI has its own pinned package manifest and named

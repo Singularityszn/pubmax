@@ -10,13 +10,11 @@ import { useWhatsOnTonight } from "@/components/map/useWhatsOnTonight";
 import TonightClient from "@/app/tonight/TonightClient";
 import { initialTonightOutAnswer } from "@/app/tonight/initialOutAnswer";
 import TonightPage from "@/app/tonight/page";
-import { AREA_PHOTOS } from "@/lib/landingImagery";
 import type { OutResponse } from "@/lib/out/types";
 import { loadTodayOutAnswer, loadTodayWhatsOnAnswer } from "@/lib/todayListings.server";
 import type { TonightOutAnswer } from "@/lib/tonightOutListings";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { WhatsOnRow } from "@/lib/whatsOn";
-import type { HypedPub } from "@/lib/hypedPubs";
 import { TONIGHT_SOURCE_EXPLANATION } from "../e2e/helpers/tonightSourceCopy";
 
 vi.mock("@/components/out/useOutListings", () => ({ useOutListings: vi.fn() }));
@@ -24,14 +22,11 @@ vi.mock("@/components/map/useWhatsOnTonight", () => ({ useWhatsOnTonight: vi.fn(
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-vi.mock("@/components/nav/NowSegment", () => ({ default: () => null }));
 vi.mock("@/lib/socialAccountState.server", () => ({ readSocialAccountState: async () => "ready" }));
 vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: async () => [] }));
-vi.mock("@/lib/historic", () => ({ loadHistoricPubs: async () => [] }));
 vi.mock("@/lib/mapEagerVenueIndex.server", () => ({
   loadMapSelectableVenueIds: async () => new Set(["venue-pub"]),
 }));
-vi.mock("@/lib/hypedPubs.server", () => ({ loadHypedPubs: async () => ({ rows: [] }) }));
 vi.mock("@/lib/spoonsValue.server", () => ({
   readSpoonsValue: async () => ({ byVenueId: new Map() }),
 }));
@@ -99,7 +94,6 @@ const whatsOn: LoadWhatsOnResult = {
 function documentFor(
   out: TonightOutAnswer,
   listings: LoadWhatsOnResult | null = whatsOn,
-  hypedPubs: HypedPub[] = [],
   path: "full" | "initial" | "browser" = "full",
 ) {
   if (path === "browser") {
@@ -117,7 +111,7 @@ function documentFor(
     const clock = vi.spyOn(Date, "now").mockReturnValue(NOW);
     try {
       return renderToStaticMarkup(createElement(TonightClient, {
-        mapSelectableVenueIds: ["venue-pub"], hypedPubs,
+        mapSelectableVenueIds: ["venue-pub"],
       }));
     } finally {
       clock.mockRestore();
@@ -126,7 +120,6 @@ function documentFor(
   return renderToStaticMarkup(createElement(TonightClient, {
     initialListings: { whatsOn: listings, out: path === "initial" ? initialTonightOutAnswer(out, NOW) : out, renderedAt: NOW },
     mapSelectableVenueIds: ["venue-pub"],
-    hypedPubs,
   }));
 }
 
@@ -147,7 +140,6 @@ describe("Tonight's server photo composition", () => {
     const props = {
       initialListings: { whatsOn, out: answer, renderedAt: NOW },
       mapSelectableVenueIds: ["venue-pub"],
-      hypedPubs: [],
     };
     try {
       await act(async () => root.render(createElement(TonightClient, props)));
@@ -175,40 +167,9 @@ describe("Tonight's server photo composition", () => {
       target.remove();
     }
   });
-
-  it("passes founder and licensed area photos plus the London fallback to the client", async () => {
-    vi.mocked(loadTodayOutAnswer).mockResolvedValue(answer);
-    vi.mocked(loadTodayWhatsOnAnswer).mockResolvedValue(whatsOn);
-
-    const page = (await TonightPage()).props.children;
-    const { areaPhotos, londonPhoto, pubPhotos } = page.props.photos;
-
-    expect(areaPhotos["canary-wharf"]).toMatchObject({
-      key: "collage:canary-wharf-night",
-      place: "Canary Wharf",
-      scope: "area",
-      namesPlace: true,
-      credit: { kind: "founder" },
-    });
-    for (const [slug, photoId] of Object.entries(AREA_PHOTOS)) {
-      expect(areaPhotos[slug]).toMatchObject({
-        key: `landing:${photoId}`,
-        scope: "area",
-        credit: { kind: "licensed" },
-      });
-    }
-    expect(areaPhotos.clapham).toBeUndefined();
-    expect(londonPhoto).toMatchObject({ key: "landing:city-of-london", scope: "london" });
-    expect(pubPhotos).toEqual({});
-  });
 });
 
 describe("Tonight's serialized Out answer", () => {
-  const suggestion: HypedPub = {
-    name: "The Fixture Arms", area: "Soho", venueId: "venue-pub",
-    whyLine: "A sourced local recommendation.", score: 1, mentions: 1,
-    sources: [{ label: "Local guide", url: "https://example.com/pub", observedAt: OBSERVED }],
-  };
   const ticketmasterEvent: WhatsOnRow = {
     ...pub, id: "tm-pub-event", kind: "event", title: "Pub comedy night",
     source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/event/1" },
@@ -218,8 +179,8 @@ describe("Tonight's serialized Out answer", () => {
   };
 
   describe.each(["initial", "browser"] as const)("%s source evidence", (path) => {
-    const renderDocument = (out: TonightOutAnswer, listings: LoadWhatsOnResult | null = whatsOn, pubs: HypedPub[] = []) =>
-      documentFor(out, listings, pubs, path);
+    const renderDocument = (out: TonightOutAnswer, listings: LoadWhatsOnResult | null = whatsOn) =>
+      documentFor(out, listings, path);
 
     it.each(["ready", "empty", "pending", "failed"])(
       "keeps %s public copy free of map implementation jargon",
@@ -231,7 +192,7 @@ describe("Tonight's serialized Out answer", () => {
         };
         const listings = state === "ready" ? whatsOn : state === "empty" ? { ...whatsOn, rows: [] } : null;
         const doc = new DOMParser().parseFromString(renderDocument(out, listings), "text/html");
-        expect(doc.querySelector("h1")?.textContent).toBe("What’s on across London tonight.");
+        expect(doc.querySelector("h1")?.textContent).toBe("Tonight in London");
         for (const copy of [
           doc.body.textContent,
           ...Array.from(doc.querySelectorAll("[aria-label]"), (element) => element.getAttribute("aria-label")),
@@ -254,15 +215,14 @@ describe("Tonight's serialized Out answer", () => {
     it.each([
       { label: "Wetherspoon", url: "https://www.jdwetherspoon.com/offers" },
       { label: "Greene King", url: "https://www.greeneking.co.uk/offers" },
-    ])("shows chain-only rows from $label without source explanations", (source) => {
+    ])("keeps chain-only rows from $label off the page without source explanations", (source) => {
       const chainRow = { ...pub, id: "chain-deal", kind: "deal" as const, title: "Thursday chain deal", source };
       const html = renderDocument(
         { ...readyOut, body: { ...body, events: [], observedAt: {} } },
         { ...whatsOn, rows: [chainRow], kindObservedAt: { deal: OBSERVED } },
-        [suggestion],
       );
       const doc = new DOMParser().parseFromString(html, "text/html");
-      expect(doc.body.textContent).toContain("Thursday chain deal");
+      expect(doc.body.textContent).not.toContain("Thursday chain deal");
       expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     });
 
@@ -299,7 +259,7 @@ describe("Tonight's serialized Out answer", () => {
           ],
           observedAt: { ticketmaster: OBSERVED, skiddle: OBSERVED },
         },
-      }, whatsOn, [suggestion]), "text/html");
+      }), "text/html");
       expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     });
 
@@ -321,7 +281,7 @@ describe("Tonight's serialized Out answer", () => {
       const doc = new DOMParser().parseFromString(renderDocument({
         ...readyOut,
         body: { ...body, events: [stale, ...otherEvents], observedAt: { skiddle: STALE_OBSERVED } },
-      }, { ...whatsOn, rows: [] }, [suggestion]), "text/html");
+      }, { ...whatsOn, rows: [] }), "text/html");
       expect(doc.body.textContent).not.toContain("Thursday live music");
       expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     });
@@ -363,7 +323,7 @@ describe("Tonight's serialized Out answer", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     try {
-      const page = (await TonightPage()).props.children;
+      const page = await TonightPage();
       const initial = page.props.initialListings;
 
       expect(Buffer.byteLength(JSON.stringify(largeAnswer))).toBeGreaterThan(40_000);
@@ -397,13 +357,12 @@ describe("Tonight's serialized Out answer", () => {
     { state: "empty", listings: { ...whatsOn, rows: [] } },
     { state: "failed", listings: null },
   ])(
-    "preserves the rendered listings, source dates, and notices for a $state read",
+    "preserves the rendered listings and notices for a $state read",
     ({ listings }) => {
       const before = documentFor(answer, listings);
       const after = documentFor(initialTonightOutAnswer(answer, NOW), listings);
 
       expect(after).toBe(before);
-      expect(after).toContain("Some event listings are not matched to a pub.");
     },
   );
 

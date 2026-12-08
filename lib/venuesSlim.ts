@@ -81,11 +81,8 @@ export type SlimVenue = {
   /**
    * `YYYY-MM-DD` from build_slim_index's selected-row evidence contract:
    * docs/rules/lib-prices-trust-and-drinks.md#comparable-pint-rankings.
-   * `priceAgeFor` reads an absent day as aging, never as fresh.
    */
   priceObservedAt?: string;
-  /** Set by `rowsFromSlimPayload` when the listed figure expired. Never a current price. */
-  oldListedPrice?: import("@/lib/priceTier").OldListedPrice;
   borough: string;
   /** Neighbourhood label for reader-facing area surfaces. */
   locality?: string;

@@ -192,7 +192,7 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
     if (outcome === "crew_full") throw new PlanCrewFullError(planId);
     if (outcome === "host") throw new PlanHostCannotRsvpError(planId);
     if (outcome === "forbidden") {
-      // Before 0306 the function answers the host's own reply as forbidden.
+      // Before 0311 the function answers the host's own reply as forbidden.
       const host = userId ? await planHostUserIdResult(planId) : null;
       if (host?.ok && host.userId === userId) throw new PlanHostCannotRsvpError(planId);
       throw new PlanInviteMembershipMismatchError(planId);

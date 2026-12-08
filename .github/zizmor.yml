@@ -14,10 +14,6 @@ rules:
   # this one has no checkout and no repository code: it posts a link through
   # curl with the secret held in the environment. It exists so the pull request
   # workflows it watches need no secrets context.
-  # pr-labels.yml is the one pull_request_target workflow. It checks out only
-  # the base branch's labeller, never pull request code, and reads the changed
-  # files from the API with a job token that has pull request write access.
   dangerous-triggers:
     ignore:
       - alert-on-failure.yml
-      - pr-labels.yml

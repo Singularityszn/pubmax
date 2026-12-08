@@ -20,9 +20,9 @@ test("mobile discover redirects to its selected Social tab and opens the planner
   await expect(page).toHaveURL(/\/social\?tab=discover$/);
   await expectStreamedPageSettled(page);
 
-  const discoverTab = page.locator(".socialSwitcher").getByRole("link", { name: "Pubs & pints", exact: true });
-  await expect(discoverTab).toBeVisible();
-  await expect(discoverTab).toHaveAttribute("aria-current", "page");
+  const feedTab = page.getByRole("navigation", { name: "Social" }).getByRole("link", { name: "Feed", exact: true });
+  await expect(feedTab).toBeVisible();
+  await expect(feedTab).not.toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Pubs and pints", exact: true })).toBeVisible();
 
   const plannerCta = page
@@ -51,8 +51,8 @@ test("mobile discover redirects to its selected Social tab and opens the planner
 
   await expect(page).toHaveURL(/\/plan$/);
   await expect(page.getByRole("heading", { name: "Plan a pub crawl", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Build a crawl", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Suggest pubs", exact: true })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeVisible();
+  await expect(page.locator("details.planMore > summary")).toBeVisible();
   await expect
     .poll(
       async () =>

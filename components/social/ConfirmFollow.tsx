@@ -17,6 +17,7 @@
 // When the link is the VIEWER's own handle, this becomes the share surface
 // instead: copy / share your link so friends at the table can add you.
 
+import { Check } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -338,14 +339,17 @@ export default function ConfirmFollow({
           adds you, and you add them back, you&rsquo;re each other&rsquo;s lot.
         </p>
         <code className="confirmFollowUrl">{shareUrl}</code>
+        <div className="confirmFollowHandleTiles" aria-label={`Your handle: ${target}`}>
+          {[...target].map((character, index) => <span key={index} aria-hidden="true">{character}</span>)}
+        </div>
         <figure className="confirmFollowQrFrame">
           <AddLinkQr url={shareUrl} />
           <figcaption className="confirmFollowQrNote">Or let them scan it. It opens the same link.</figcaption>
         </figure>
         <button type="button" className="confirmFollowPrimary" onClick={share}>
-          {copied ? "Link copied" : "Share your link"}
+          {copied ? <><Check size={18} aria-hidden="true" /> Link copied</> : "Share your link"}
         </button>
-        {shareError ? <p className="confirmFollowError" role="status">{shareError}</p> : null}
+        <span className="confirmFollowCopyStatus" role="status">{copied ? "Link copied" : shareError}</span>
         <Link className="confirmFollowGhost" href="/social">
           Back to Social
         </Link>

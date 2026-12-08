@@ -3833,8 +3833,8 @@ describe("account deletion", () => {
     expect(response.status, await response.clone().text()).toBe(200);
     expect(deletion.calls).toEqual([BOB]);
 
-    // 0078: the profile is tombstoned while the auth row is still there to name it.
-    expect(truth(`select tombstoned_at is not null from public.profiles where id = '${BOB_PROFILE}'`)).toBe("true");
+    // 0306: the profile row is deleted with the auth row.
+    expect(truth(`select count(*) from public.profiles where id = '${BOB_PROFILE}'`)).toBe("0");
     expect(truth(`select count(*) from auth.users where id = '${BOB}'`)).toBe("0");
     expect(truth(`select count(*) from public.night_memories where owner_id = '${BOB}'`)).toBe("0");
 
@@ -3877,10 +3877,10 @@ describe("the whole public schema: row level security is never off", () => {
   });
 });
 
-describe("payday pint consent records", () => {
-  it("denies browser roles access to records and confirmation", () => {
+describe("payday pint consent records and the price snapshot archive (0307)", () => {
+  it("denies browser roles access to records, the archive and confirmation", () => {
     for (const [role, sub] of [["anon", null], ["authenticated", ALICE], ["authenticated", BOB]] as const) {
-      for (const table of ["payday_pint_pending", "payday_pint_subscribers"]) {
+      for (const table of ["payday_pint_pending", "payday_pint_subscribers", "price_snapshots", "price_snapshot_rows"]) {
         expect(attemptAsRole(role, sub, `select * from public.${table}`).ok).toBe(false);
         expect(attemptAsRole(role, sub, `delete from public.${table}`).ok).toBe(false);
       }

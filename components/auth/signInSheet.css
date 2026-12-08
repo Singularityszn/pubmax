@@ -1,0 +1,275 @@
+/* Sign-in over the current screen (SignInSheet.tsx): a bottom sheet on a
+   phone, a card in the middle of the screen from 641px. */
+
+.signInSheetLayer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  align-items: end;
+  background: color-mix(in srgb, var(--ink-deep) 32%, transparent);
+}
+
+.signInSheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--space-6) max(var(--space-5), env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--sheet-material-border);
+  border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--sheet-material);
+  box-shadow: var(--sheet-material-shadow);
+  /* Prefix first, standard last: the minifier keeps only the last of the pair. */
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  animation: signInSheetRise var(--duration-base) var(--ease-out) both;
+}
+
+/* The grab bar. The sheet closes by Not now, Escape or a tap on the page behind. */
+.signInSheet::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  margin-top: 7px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text-muted) 55%, transparent);
+}
+
+.signInSheet:focus {
+  outline: none;
+}
+
+/* The sheet slides and never fades, so the page behind never shows through it. */
+@keyframes signInSheetRise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signInSheet {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .signInSheet {
+    background: var(--sheet-material-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.signInSheetLead h2 {
+  margin: var(--space-6) 0 var(--space-2);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 740;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.signInSheetLead p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-snug);
+  text-wrap: pretty;
+}
+
+.signInSheetActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.signInSheet .authProviders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.signInSheet .authProviders .authSignIn {
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-base);
+}
+
+/* The first door is solid ink: black by day, white at night. */
+.signInSheet .authProviders .authSignIn:first-child {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.signInSheetQuiet {
+  min-height: var(--control-height);
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.signInSheetQuiet:hover {
+  color: var(--color-text);
+}
+
+.signInSheetNotice {
+  margin: 0;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.signInSheetLegal {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.signInSheetLegal a {
+  color: inherit;
+}
+
+/* The scene: three pubs and the robin on the crawl between them. */
+.signInScene {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+}
+
+.signInScene :is(rect, path, circle, ellipse) {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+
+.signInScene .signInSceneSky {
+  fill: var(--surface-tint-lager);
+  stroke: none;
+}
+
+.signInSceneMoon {
+  fill: var(--paper);
+}
+
+.signInSceneStar {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.signInSceneWall--coral {
+  fill: var(--color-accent);
+}
+
+.signInSceneWall--green {
+  fill: var(--price-band-cheap);
+}
+
+.signInSceneWall--amber {
+  fill: var(--amber);
+}
+
+.signInSceneSign {
+  fill: var(--ink);
+}
+
+.signInSceneWindow {
+  fill: var(--surface-tint-brass);
+}
+
+.signInSceneDoor {
+  fill: var(--brick);
+}
+
+.signInSceneName {
+  fill: var(--paper);
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.signInSceneStreet {
+  fill: none;
+}
+
+.signInScene .signInSceneRoute {
+  fill: none;
+  stroke-width: 3;
+  stroke-dasharray: 0.1 9;
+  stroke-linecap: round;
+}
+
+.signInSceneStop circle {
+  fill: var(--paper);
+}
+
+.signInSceneStop text {
+  fill: var(--ink);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.signInSceneRobinTail,
+.signInSceneRobinBody {
+  fill: color-mix(in srgb, var(--amber) 50%, var(--ink-deep));
+}
+
+.signInSceneRobinBreast {
+  fill: var(--color-accent);
+}
+
+.signInSceneRobinBeak {
+  fill: var(--amber);
+}
+
+.signInScene .signInSceneRobinEye {
+  fill: var(--ink);
+  stroke: none;
+}
+
+@media (min-width: 641px) {
+  .signInSheetLayer {
+    place-items: center;
+    padding: var(--space-4);
+  }
+
+  .signInSheet {
+    width: min(440px, 100%);
+    max-height: min(92dvh, 760px);
+    padding-top: var(--space-5);
+    border-bottom: 1px solid var(--sheet-material-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .signInSheet::before {
+    display: none;
+  }
+}
+
+@media (min-width: 641px) and (prefers-reduced-motion: no-preference) {
+  .signInSheet {
+    animation-name: signInSheetFade;
+  }
+}
+
+@keyframes signInSheetFade {
+  from {
+    opacity: 0;
+  }
+}

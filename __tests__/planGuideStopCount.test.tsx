@@ -240,7 +240,6 @@ it("starts an empty crawl and finds a pub by area without location or generation
       : fetchIndex(input, init),
   ));
   await mountComposer();
-  await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
   const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
   expect(document.querySelector('[aria-label="Stops, in walking order"] li')).toBeNull();
   await typeInto(search, "Camden");
@@ -282,7 +281,6 @@ it("saves an unnamed manual crawl using its first pub as the title", async () =>
   });
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
-  await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
   await vi.waitFor(() => expect(document.querySelector('input[type="search"]')).not.toBeNull());
   const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
   for (const name of ["The Anchor", "The Crown"]) {
@@ -290,7 +288,7 @@ it("saves an unnamed manual crawl using its first pub as the title", async () =>
     await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
   }
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
-  await press(prerequisite(buttonByText("Save crawl"), "save action"));
+  await press(prerequisite(buttonByText("Create & get invite link"), "save action"));
   await vi.waitFor(() => {
     const call = fetchPlan.mock.calls.find(([url]) => requestUrl(url) === "/api/plans");
     expect(call).toBeDefined();
@@ -320,7 +318,6 @@ it("saves the selected pubs in order through Plan creation", async () => {
   });
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
-  await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
   await vi.waitFor(() => expect(document.querySelector('input[type="search"]')).not.toBeNull());
   const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
   for (const name of ["The Anchor", "The Crown"]) {
@@ -330,7 +327,7 @@ it("saves the selected pubs in order through Plan creation", async () => {
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-title"), "crawl name"), "Camden with mates");
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), start);
-  await press(prerequisite(buttonByText("Save crawl"), "save action"));
+  await press(prerequisite(buttonByText("Create & get invite link"), "save action"));
 
   await vi.waitFor(() => {
     const calls = fetchPlan.mock.calls.filter(([url]) => requestUrl(url) === "/api/plans");

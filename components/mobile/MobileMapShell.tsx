@@ -9,8 +9,16 @@ import { Sheet } from "@/components/ui/sheet";
 import { buildFiltersChip, buildNearMeChip } from "@/lib/mapChromeTiers";
 import { CHOOSE_AREA_OPENING_HEADING, MAP_SHEET_TITLES, type MapOverlay, type MapSheetKind } from "@/lib/mobileShell";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import type { DrinkCategory } from "@/lib/drinks";
+import { formatGbp } from "@/lib/formatGbp";
+import type { MapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 
 import ExploreMapDock, { ExploreFilter, type ExplorePin } from "./ExploreMapDock";
+import { MapChip, MapChipRow } from "./MapChipRow";
+import MapLensChips from "./MapLensChips";
+import MapTopBar from "./MapTopBar";
+import { MAP_DRINK_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips";
+import type { PlanDoor } from "@/lib/planActivationPill";
 import { MobileWildNightPreviewGate } from "@/components/wild/WildNightPreviewGate";
 import { useWildMode } from "@/lib/useWildMode";
 
@@ -89,12 +97,12 @@ function contextualSheetPresentation(kind: MapSheetKind | null, chooseAreaOpenin
 export default function MobileMapShell({
   cityId = DEFAULT_CITY_ID, cityLabel, limitedCoverage, overlay, onOverlayChange, backLabel,
   onBack, onHome, activeQuery, onClearQuery, onNearMe, nearMeStatus, nearMeError,
-  onDismissNearMeError, nearbyCount, pin, onDismissPin, priceLabel, drinkFiltersActive,
-  drinkLaneLabel, experienceFilterLabel, priceCapActive, zoneActive, savedOnlyActive = false,
-  openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, pricesTabOpen, mapNotice,
+  onDismissNearMeError, nearbyCount, pin, onDismissPin, drinkFiltersActive,
+  drinkLaneLabel, experienceFilterLabel, priceCap, priceBand, lensDrink, zoneActive, savedOnlyActive = false,
+  openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, mapNotice, rouletteControl,
   searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent,
   layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent,
-  chooseAreaOpening = false, sheetsEnabled = true,
+  chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, onDrinkChip, planDoor,
 }: {
   cityId?: CityId;
   cityLabel: string;
@@ -124,9 +132,17 @@ export default function MobileMapShell({
   nearbyCount: number;
   pin?: ExplorePin;
   onDismissPin: () => void;
-  priceLabel: string;
   drinkFiltersActive: boolean;
   drinkLaneLabel: string;
+  /** The drink chip the map is under, if any (lib/mapDrinkChips.ts). */
+  drinkChip?: MapDrinkChipId | null;
+  onDrinkChip?: (id: MapDrinkChipId) => void;
+  /** The coral door into planning at the map's foot (lib/planActivationPill.ts). */
+  planDoor?: PlanDoor;
+  /** The drink the "£20 buys" lens counts, or null when the map cannot offer the lens. */
+  lensDrink: DrinkCategory | null;
+  /** The chosen price band, or null when the pins do not print pint figures. */
+  priceBand: MapPriceBandChoice | null;
   experienceFilterLabel?: "no-alcohol view" | "food view";
   /** #329 zone lens counts as a filters refinement (its mobile home is the filters sheet). */
   zoneActive?: boolean;
@@ -138,10 +154,12 @@ export default function MobileMapShell({
   lastOrdersActive?: boolean;
   beerGardenActive?: boolean;
   outdoorSeatingActive?: boolean;
-  priceCapActive: boolean;
+  /** The pint price cap in pounds, or null with no cap. It counts as a filters refinement. */
+  priceCap: number | null;
   onOpenControls: (tab: "prices" | "key") => void;
-  pricesTabOpen: boolean;
   mapNotice?: React.ReactNode;
+  /** Pint Roulette control for the resting beer map. */
+  rouletteControl?: React.ReactNode;
   searchProps?: MapSearchSuggestProps | null;
   /** Legacy injection seam retained for isolated shell tests and callers. */
   searchContent?: React.ReactNode;
@@ -209,8 +227,8 @@ export default function MobileMapShell({
   const filtersChip = buildFiltersChip({
     drinkFiltersActive,
     experienceLabel: experienceFilterLabel,
-    priceCapActive,
-    priceLabel,
+    priceCapActive: priceCap !== null,
+    priceLabel: priceCap === null ? "" : `≤${formatGbp(priceCap)}`,
     zoneActive,
     savedOnlyActive,
     openNowActive,
@@ -246,17 +264,55 @@ export default function MobileMapShell({
             </div>
             {searchProps ? <MapSearchSuggest {...searchProps} /> : searchContent}
           </div>
-        ) : null}
+        ) : (
+          <MapTopBar
+            searchLabel={activeQuery || "Search"}
+            searchOpen={false}
+            onSearch={() => set("search")}
+            onClear={activeQuery ? onClearQuery : undefined}
+          >
+            {limitedCoverage || !onDrinkChip ? null : (
+              <MapChipRow label="Drink">
+                {drinkChip || experienceFilterLabel ? null : (
+                  <MapChip pressed label={`${drinkLaneLabel}, the drink on the map`} onClick={() => set("drink")}>{drinkLaneLabel}</MapChip>
+                )}
+                {MAP_DRINK_CHIPS.map((chip) => (
+                  <MapChip key={chip.id} pressed={drinkChip === chip.id} onClick={() => onDrinkChip(chip.id)}>
+                    {chip.label}
+                  </MapChip>
+                ))}
+                <ExploreFilter label={`More drinks. Drink shown on the map: ${drinkLaneLabel}`} expanded={overlay === "drink"} onClick={() => set("drink")}>
+                  More drinks
+                </ExploreFilter>
+              </MapChipRow>
+            )}
+            <MapChipRow label="Map filters">
+              {limitedCoverage ? null : <>
+                <MapLensChips lensDrink={lensDrink} priceBand={priceBand} />
+                <ExploreFilter label={filtersChip.ariaLabel} expanded={overlay === "filters"} onClick={() => set("filters")}>
+                  Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}
+                </ExploreFilter>
+              </>}
+              <ExploreFilter label={`Map area: ${cityLabel}. Change city`} expanded={overlay === "choose-area"} onClick={() => set("choose-area")}>
+                <span>{cityLabel}</span>
+              </ExploreFilter>
+              {limitedCoverage ? null : (
+                <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}
+                  onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>
+                  <Ellipsis size={20} aria-hidden="true" />
+                </button>
+              )}
+            </MapChipRow>
+          </MapTopBar>
+        )}
       </div>
       <ExploreMapDock
-        searchLabel={activeQuery || "Search pubs or areas"}
         searchOpen={overlay === "search"}
-        onSearch={() => set("search")}
-        onClear={activeQuery ? onClearQuery : undefined}
         locate={nearMe}
         onLocate={onNearMe}
         pin={pin}
         onDismissPin={onDismissPin}
+        rouletteControl={rouletteControl}
         notice={nearMeError ? (
             <div className="mobileMapNearMeAlert" role="alert">
               <LocateOff size={16} aria-hidden="true" />
@@ -273,28 +329,8 @@ export default function MobileMapShell({
               </button>
             </div>
         ) : mapNotice}
-        action={limitedCoverage ? undefined : (
-          <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}
-            onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>
-            <Ellipsis size={20} aria-hidden="true" />
-          </button>
-        )}
-      >
-        <ExploreFilter label={`Map area: ${cityLabel}. Change city`} expanded={overlay === "choose-area"} onClick={() => set("choose-area")}>
-          <span>{cityLabel}</span>
-        </ExploreFilter>
-        {limitedCoverage ? null : <>
-        <ExploreFilter label={`Drink shown on the map: ${drinkLaneLabel}. Choose another drink`} expanded={overlay === "drink"} onClick={() => set("drink")}>
-          {drinkLaneLabel}
-        </ExploreFilter>
-        {experienceFilterLabel ? null : (
-          <ExploreFilter expanded={overlay === "layers" && pricesTabOpen} onClick={() => onOpenControls("prices")}>{priceLabel}</ExploreFilter>
-        )}
-        <ExploreFilter label={filtersChip.ariaLabel} expanded={overlay === "filters"} onClick={() => set("filters")}>
-          Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}
-        </ExploreFilter>
-        </>}
-      </ExploreMapDock>
+        plan={limitedCoverage ? undefined : planDoor}
+      />
       <Sheet kind={sheetKind} {...sheetPresentation} onClose={onHome} backLabel={backLabel} onBack={onBack}>{sheetContent}</Sheet>
     </>
   );

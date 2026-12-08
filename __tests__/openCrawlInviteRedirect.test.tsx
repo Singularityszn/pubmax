@@ -18,6 +18,7 @@ vi.mock("@/lib/planStore", () => ({
   resolvePlanIdByInviteToken: async () => ({ ok: true, planId: "plan-opened" }),
   planStateResult: async () => state.planRead,
 }));
+vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: null, canEdit: false }) }));
 vi.mock("@/lib/openCrawlInvite.server", () => ({
   openCrawlCrewIdForPlan: async (planId: string) => {
     state.crewAsks.push(planId);

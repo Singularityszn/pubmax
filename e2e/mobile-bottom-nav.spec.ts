@@ -65,31 +65,8 @@ test.describe("Nearby price evidence on a phone", () => {
 });
 
 test.describe("mobile bottom-tab navigation", () => {
-  test("keeps computed route clearance while keyboard state hides the bar", async ({ page }) => {
-    await page.goto("/privacy");
 
-    const nav = primaryNav(page);
-    await expect(nav).toBeVisible();
-    const visiblePadding = await page.evaluate(() =>
-      getComputedStyle(document.body).paddingBottom,
-    );
-    expect(Number.parseFloat(visiblePadding)).toBeGreaterThan(0);
-
-    await nav.evaluate((element) => element.classList.add("isKeyboardHidden"));
-    await expect(nav).toHaveCSS("opacity", "0");
-    const keyboardPadding = await page.evaluate(() =>
-      getComputedStyle(document.body).paddingBottom,
-    );
-    expect(keyboardPadding).toBe(visiblePadding);
-
-    await nav.evaluate((element) => element.classList.remove("isKeyboardHidden"));
-    await expect(nav).toHaveCSS("opacity", "1");
-    await expect
-      .poll(() => page.evaluate(() => getComputedStyle(document.body).paddingBottom))
-      .toBe(visiblePadding);
-  });
-
-  test("stays usable while the planner bottom sheet is open", async ({ page }) => {
+  test("leaves under the planner bottom sheet and returns when it closes", async ({ page }) => {
     await page.goto("/map");
 
     const nav = primaryNav(page);
@@ -99,8 +76,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await openPlanFromMobileMap(page);
     await expect(page.locator(".appShell")).toHaveClass(/planning-open/, { timeout: 20_000 });
     await expect(page.locator(".mapDrawer.left")).toHaveClass(/open/);
-    await expect(nav).toHaveCSS("opacity", "1");
-    await expect(nav.locator(".mobileTabList")).toHaveCSS("pointer-events", "auto");
+    await expect(nav).toBeHidden();
 
     await page.getByRole("dialog", { name: "Plan a pub crawl" }).getByRole("button", { name: "Close and return to the map" }).click();
     await expect(page.locator(".appShell")).not.toHaveClass(/planning-open/);
@@ -114,7 +90,7 @@ test.describe("mobile bottom-tab navigation", () => {
       await page.goto("/", { waitUntil: "commit" });
       await expect(page).toHaveURL(/\/map#explore$/);
       const dock = primaryNav(page);
-      await expect(dock.getByRole("link")).toHaveText(["Explore", "Vibes", "Social"]);
+      await expect(dock.getByRole("link")).toHaveText(["Explore", "Tonight", "Social"]);
       await expect(dock.getByRole("link", { name: "Explore" })).toHaveAttribute("aria-current", "page");
       await openNearbyListFromMobileMap(page);
       await expect(page.getByRole("searchbox", { name: "Search pubs or areas" })).toBeVisible();
@@ -172,17 +148,17 @@ test.describe("mobile bottom-tab navigation", () => {
   });
 
   for (const width of [390, 440]) {
-    test(`Vibes opens the crawl builder in one more tap at ${width}px`, async ({ page }) => {
+    test(`Tonight opens the crawl builder in one more tap at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
-      // Vibes needs a claimed account.
+      // Sign in so the planner test can resume an account-owned draft.
       await installAuthDoubles(page);
       await seedSignedIn(page, "A");
       await page.clock.setFixedTime(new Date("2026-01-15T10:00:00Z"));
       await signInForPlanner(page);
       await page.goto("/today");
       const dock = primaryNav(page);
-      await expect(dock.getByRole("link")).toHaveText(["Explore", "Vibes", "Social"]);
-      await expect(dock.locator('[aria-current="page"]')).toHaveText("Vibes");
+      await expect(dock.getByRole("link")).toHaveText(["Explore", "Tonight", "Social"]);
+      await expect(dock.locator('[aria-current="page"]')).toHaveText("Tonight");
       if (width === 440) {
         // The draft in progress is the signed-in account's own.
         await page.evaluate((owner) => localStorage.setItem("pubmax_account_owner", owner), ACCOUNTS.A.id);
@@ -191,43 +167,16 @@ test.describe("mobile bottom-tab navigation", () => {
           stops: [{ key: 1, venueId: "venue-a3iffy", venueName: "Hercules Pillars" }],
         })));
       }
-      await dock.getByRole("link", { name: "Vibes" }).click();
+      await dock.getByRole("link", { name: "Tonight" }).click();
       await expect(page).toHaveURL(/\/tonight$/);
-      const entry = page.getByRole("link", { name: width === 440 ? "Continue planning" : "Plan a crawl", exact: true });
+      const entry = page.getByRole("link", { name: width === 440 ? /^Continue planning/ : /^Plan your pub crawl/ });
       await expect(entry).toBeInViewport();
-      const events = page.getByRole("link", { name: "See events", exact: true });
-      await expect(events).toBeInViewport();
-      await events.click();
-      await expect(page).toHaveURL(/\/tonight#tonight-events$/);
-      await expect(page.locator("#tonight-events")).toBeFocused();
       await entry.click();
       await expect(page).toHaveURL(/\/plan$/);
-      await expect(dock.locator('[aria-current="page"]')).toHaveText("Vibes");
+      await expect(dock.locator('[aria-current="page"]')).toHaveText("Tonight");
       if (width === 440) await expect(page.locator("#plan-title")).toHaveValue("Dock fixture");
     });
   }
-
-  test("the dock has three tabs in order, and Out is Tonight", async ({ page }) => {
-    await installAuthDoubles(page);
-    await seedSignedIn(page, "A");
-    await page.goto("/map");
-
-    const tabs = primaryNav(page).locator(".mobileTab");
-    await expect(tabs).toHaveCount(3);
-    expect(
-      await tabs.evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))),
-    ).toEqual(["Explore", "Vibes", "Social"]);
-    await expect(primaryNav(page).getByRole("link", { name: "Out", exact: true })).toHaveCount(0);
-    await expect(primaryNav(page).getByRole("link", { name: "Places", exact: true })).toHaveCount(0);
-
-    // An old /out link lands on Tonight, which lights the Tonight tab.
-    await page.goto("/out");
-    await expect(page).toHaveURL(/\/tonight$/);
-    await expect(page.getByTestId("tonight-screen")).toBeVisible();
-    await expect(
-      primaryNav(page).getByRole("link", { name: "Vibes", exact: true }),
-    ).toHaveAttribute("aria-current", "page");
-  });
 
   // The Moment composer keeps its route and its way back now that Social and
   // You carry its door (the floating create action left on 1 Nov 2026).
@@ -238,15 +187,6 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(page.getByRole("heading", { name: "Keep this one." })).toBeVisible();
     await expect(page.getByRole("link", { name: "Log a Pint Drop" })).toHaveAttribute("href", "/map?log=1");
     await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveAttribute("href", "/map");
-  });
-
-  // Captain, 16 Oct 2026: Social is a main tab, and it lights for its aliases.
-  test("Social is one tab in the primary row and lights on its aliases", async ({ page }) => {
-    await page.goto("/map");
-
-    await expect(primaryNav(page).locator('a[href="/social"]')).toHaveCount(1);
-    await page.goto("/feed");
-    await expect(primaryNav(page).locator('a[href="/social"]')).toHaveAttribute("aria-current", "page");
   });
 
   test("You opens the owned profile from the Nearby avatar", async ({ page }) => {

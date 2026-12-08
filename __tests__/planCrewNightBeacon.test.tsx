@@ -26,7 +26,7 @@ vi.mock("@/lib/identityNudge", () => ({
   recordPlanNudgeTrigger: () => {},
 }));
 vi.mock("@/lib/lastCrew", () => ({ rememberLastCrew: () => {} }));
-vi.mock("@/lib/nativePushPrompt", () => ({ recordPlanHighIntentAction: () => {} }));
+vi.mock("@/lib/webPushPrompt", () => ({ recordWebPushHighIntentAction: () => {} }));
 vi.mock("@/lib/planMutationKey", () => ({
   persistentPlanMutationKey: async () => "join-key",
   clearPersistentPlanMutationKey: () => {},

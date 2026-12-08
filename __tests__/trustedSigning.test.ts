@@ -148,7 +148,6 @@ describe("externally trusted signing keys", () => {
     ).toEqual([
       "**/price-contribution-entry.spec.ts",
       "**/spill-composer-keyless.spec.ts",
-      "**/ui-ux-battle-test-keyless.spec.ts",
     ]);
 
     const realAuthConfig = await playwrightConfigLoader.importConfig({

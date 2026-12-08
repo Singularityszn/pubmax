@@ -14,6 +14,12 @@ export type VenueSignal = {
   latestContributorPrice: number | null;
   /** Epoch ms of the observation supplying latestContributorPrice. */
   latestContributorAt?: number | null;
+  /**
+   * Set only when a community submission supplies latestContributorPrice: true
+   * when that figure is corroborated, false for a lone report. `pintTrust`
+   * then describes the Pint Drop lane, not this figure.
+   */
+  communityCorroborated?: boolean;
   /** Display-only demo price for pin colour when cheapestPrice is null. */
   latestDemoPrice?: number | null;
   /**
@@ -24,7 +30,7 @@ export type VenueSignal = {
    */
   confirmedPrice?: ConfirmedPriceInput | null;
   /**
-   * The venue's in-window pint report that has NOT earned the map
+   * The venue's pint report that has NOT earned the map
    * (`provisionalPriceDrop`, lib/venues.ts), or null. Kept strictly apart from
    * `latestContributorPrice`: nothing reads this into a band, a bucket or a pin
    * figure. It exists so a sheet can show the drinker's figure, dated, instead
@@ -34,15 +40,7 @@ export type VenueSignal = {
   /** Epoch ms that provisional report was logged, or null. */
   provisionalContributorAt?: number | null;
   /**
-   * The venue's freshest public report that is PAST the window
-   * (`agedPriceDrop`, lib/venues.ts), or null. Reaches the sheet's price area
-   * alone, as the `aged` lane, and nothing on the pin.
-   */
-  agedContributorPrice?: number | null;
-  /** Epoch ms that aged report was logged, or null. */
-  agedContributorAt?: number | null;
-  /**
-   * The public handle behind the provisional or aged figure when that figure
+   * The public handle behind the provisional figure when that figure
    * is unchecked under lib/pintDropReceipt.ts, or null.
    * A surface printing the figure keeps its band off and names the drinker as
    * "not checked"; nothing on the pin reads it.

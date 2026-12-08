@@ -116,9 +116,11 @@ function clusterRow(cluster) {
     .map((row) => row.kind)
     .sort((left, right) => KIND_RANK.get(left) - KIND_RANK.get(right))[0];
   const context = mostFrequent(cluster.map((row) => row.context));
+  const lat = Number(point.lat.toFixed(5));
+  const lng = Number(point.lng.toFixed(5));
   return context
-    ? [name, point.lat, point.lng, kind, context]
-    : [name, point.lat, point.lng, kind];
+    ? [name, lat, lng, kind, context]
+    : [name, lat, lng, kind];
 }
 
 export function buildUkPlaceIndex(elements, options = {}) {

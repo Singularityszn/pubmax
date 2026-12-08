@@ -319,7 +319,7 @@ function visibleFocusables(root: HTMLElement): HTMLElement[] {
  * `checkVisibility` says what Tab sees; where it is missing, nothing changes.
  */
 function shownByBrowser(node: HTMLElement): boolean {
-  return typeof node.checkVisibility !== "function" || node.checkVisibility();
+  return typeof node.checkVisibility !== "function" || node.checkVisibility({ visibilityProperty: true });
 }
 
 function outsideSiblings(

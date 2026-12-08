@@ -1,20 +1,16 @@
-import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-
-import { RECEIPT_OPTIONAL_LINE } from "@/lib/pintDropReceipt";
 
 import { installAuthDoubles } from "./helpers/authDoubles";
 import {
   COMMUNITY_SHEET_FIXTURE_VENUE_ID,
   COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
 } from "./helpers/communitySheetFixture";
-import { attachBill, attachSpillBill } from "./helpers/priceBill";
 
 /**
  * PROOF SHOTS for the 7 September 2026 cut: two drinkers with two prices are
- * two prices, and a new price comes with a photo of the bill.
+ * two prices.
  *
- * Two surfaces, at 390 and 1440, over The Sir Christopher Hatton with
+ * At 390 and 1440, over The Sir Christopher Hatton with
  * `/api/pint-drops` answered by a route mock in the shape production answers
  * it. The split fixture is the pub Grok read on the 08:37 deploy: £4.50 and
  * £4.70, both public, both in window.
@@ -116,33 +112,6 @@ async function openVenueSheet(page: Page): Promise<Locator> {
   return inspector;
 }
 
-// Mirrors lib/venues.ts venueGroupingKey + stableVenueIdFromKey, the same hash
-// e2e/spill-composer.spec.ts uses to deep-link a seed pub without a canvas tap.
-function stableVenueIdFromKey(key: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
-
-const ARNOS_ARMS = stableVenueIdFromKey(
-  ["arnos arms", "338 bowes road, arnos grove, london, n11 1an", "51.61620", "-0.13212"].join("|"),
-);
-
-/** Open the full Pint Drop composer on the Prices tab of an open pub sheet. */
-async function openSpillComposer(page: Page, inspector: Locator): Promise<Locator> {
-  await inspector.getByRole("tab", { name: "Prices", exact: true }).click();
-  const pintsPanel = inspector.locator("#venuePanel-pints");
-  await expect(pintsPanel).toBeVisible();
-  await expect(async () => {
-    await pintsPanel.getByRole("button", { name: /log what you paid/i }).click();
-    await expect(page.locator("form.dropComposer")).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 20_000 });
-  return page.locator("form.dropComposer");
-}
-
 for (const viewport of VIEWPORTS) {
   test(`${viewport.name}px: the Overview says both prices and asks which one`, async ({ page }) => {
     test.setTimeout(120_000);
@@ -166,7 +135,7 @@ for (const viewport of VIEWPORTS) {
     await expect(priceArea).not.toContainText("Logged once");
     await expect(priceArea).toContainText("Which did you pay?");
     if (viewport.width > 640) {
-      const card = inspector.locator('.venueActionCard [data-pint-trust="disputed"]');
+      const card = inspector.locator('[data-venue-hero-price] [data-pint-trust="disputed"]');
       await expect(card).toBeVisible();
       await expect(card).not.toContainText("Logged once");
     }
@@ -174,66 +143,4 @@ for (const viewport of VIEWPORTS) {
     await shoot(priceArea, `${PROOF}/split-overview-${viewport.name}.png`);
   });
 
-  test(`${viewport.name}px: the composer accepts a price with or without a bill`, async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await quietPage(page);
-    const stub = await installAuthDoubles(page);
-    await serveDrops(page, []);
-    await page.goto("/");
-    await stub.signedInAs("A");
-
-    await page.goto(`/map?sel=${HATTON}`);
-    const inspector = await openVenueSheet(page);
-    if (viewport.width <= 640) await openVenueSecondaryActions(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'));
-    const door = viewport.width <= 640
-      ? page.getByRole("button", { name: /^Log a price at / })
-      : inspector.locator('[data-price-door="log"]');
-    await expect(door).toHaveCount(1, { timeout: 30_000 });
-    await door.click();
-    const submit = inspector.locator(".venuePriceSubmit");
-    await expect(submit).toBeVisible();
-    await submit.getByRole("textbox", { name: /Price of a beer at/ }).fill("4.50");
-
-    await expect(submit.getByRole("button", { name: "Log it" })).toBeEnabled();
-    await submit.scrollIntoViewIfNeeded();
-    await shoot(submit, `${PROOF}/composer-no-bill-${viewport.name}.png`);
-
-    await attachBill(submit);
-    await expect(submit.getByRole("button", { name: "Log it" })).toBeEnabled();
-    await expect(submit.getByTestId("pint-photo-btn")).toBeVisible();
-    await shoot(submit, `${PROOF}/composer-with-bill-${viewport.name}.png`);
-  });
-
-  test(`${viewport.name}px: the full composer asks for the bill under the price`, async ({
-    page,
-  }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await quietPage(page);
-    const stub = await installAuthDoubles(page);
-    await serveDrops(page, []);
-    await page.goto("/");
-    await stub.signedInAs("A");
-
-    await page.goto(`/map?sel=${ARNOS_ARMS}`);
-    const inspector = await openVenueSheet(page);
-    const form = await openSpillComposer(page, inspector);
-
-    // No price, no bill: a note or a photo of the pub claims nothing.
-    await expect(form.getByTestId("spill-receipt-step")).toHaveCount(0);
-
-    await form.getByLabel("What did it cost?").fill("4.50");
-    const bill = form.getByTestId("spill-receipt-step");
-    // In front of the drinker, not behind "Add a photo or story", and OPTIONAL
-    // since captain decision 9 (1 Nov 2026): one line that offers, never asks.
-    await expect(bill).toBeVisible();
-    await expect(bill).toContainText(RECEIPT_OPTIONAL_LINE);
-    await bill.scrollIntoViewIfNeeded();
-    await shoot(bill, `${PROOF}/spill-bill-asked-${viewport.name}.png`);
-
-    await attachSpillBill(form);
-    await expect(bill).toContainText("Bill ready");
-    await shoot(bill, `${PROOF}/spill-bill-ready-${viewport.name}.png`);
-  });
 }

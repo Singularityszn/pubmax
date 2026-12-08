@@ -14,57 +14,6 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      account_retention_ledger: {
-        Row: {
-          account_user_id: string;
-          retired_handle: string | null;
-          profile_id: string | null;
-          deleted_at: string;
-          pint_drop_ids: string[];
-          visit_report_ids: string[];
-          community_price_ids: string[];
-          weather_recommendation_ids: string[];
-          night_memory_ids: string[];
-          night_moment_ids: string[];
-          venue_photo_ids: string[];
-          retired_display_name: string | null;
-          retired_handles: string[];
-          night_story_ids: string[];
-        };
-        Insert: {
-          account_user_id: string;
-          retired_handle?: string | null;
-          profile_id?: string | null;
-          deleted_at?: string;
-          pint_drop_ids?: string[];
-          visit_report_ids?: string[];
-          community_price_ids?: string[];
-          weather_recommendation_ids?: string[];
-          night_memory_ids?: string[];
-          night_moment_ids?: string[];
-          venue_photo_ids?: string[];
-          retired_display_name?: string | null;
-          retired_handles?: string[];
-          night_story_ids?: string[];
-        };
-        Update: {
-          account_user_id?: string;
-          retired_handle?: string | null;
-          profile_id?: string | null;
-          deleted_at?: string;
-          pint_drop_ids?: string[];
-          visit_report_ids?: string[];
-          community_price_ids?: string[];
-          weather_recommendation_ids?: string[];
-          night_memory_ids?: string[];
-          night_moment_ids?: string[];
-          venue_photo_ids?: string[];
-          retired_display_name?: string | null;
-          retired_handles?: string[];
-          night_story_ids?: string[];
-        };
-        Relationships: [];
-      };
       adult_self_assertions: {
         Row: {
           user_id: string;
@@ -629,6 +578,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      deleted_account_records: {
+        Row: {
+          id: number;
+          account_user_id: string;
+          deleted_at: string;
+          category: string;
+          source_table: string;
+          source_id: string;
+          row_data: Json;
+        };
+        Insert: {
+          id?: number;
+          account_user_id: string;
+          deleted_at?: string;
+          category: string;
+          source_table: string;
+          source_id: string;
+          row_data: Json;
+        };
+        Update: {
+          id?: number;
+          account_user_id?: string;
+          deleted_at?: string;
+          category?: string;
+          source_table?: string;
+          source_id?: string;
+          row_data?: Json;
+        };
+        Relationships: [];
+      };
       diary_entries: {
         Row: {
           id: string;
@@ -965,7 +944,7 @@ export type Database = {
           id: string;
           venue_id: string;
           state: string;
-          reporter_user_id: string;
+          reporter_user_id: string | null;
           reported_at: string;
           confirmed_by: string | null;
           confirmed_at: string | null;
@@ -974,7 +953,7 @@ export type Database = {
           id?: string;
           venue_id: string;
           state: string;
-          reporter_user_id: string;
+          reporter_user_id?: string | null;
           reported_at?: string;
           confirmed_by?: string | null;
           confirmed_at?: string | null;
@@ -983,7 +962,7 @@ export type Database = {
           id?: string;
           venue_id?: string;
           state?: string;
-          reporter_user_id?: string;
+          reporter_user_id?: string | null;
           reported_at?: string;
           confirmed_by?: string | null;
           confirmed_at?: string | null;
@@ -3788,6 +3767,7 @@ export type Database = {
           route_ready_at: string | null;
           social_owner_account_id: string | null;
           invite_token: string;
+          cover_object_key: string | null;
         };
         Insert: {
           id?: string;
@@ -3807,6 +3787,7 @@ export type Database = {
           route_ready_at?: string | null;
           social_owner_account_id?: string | null;
           invite_token?: string;
+          cover_object_key?: string | null;
         };
         Update: {
           id?: string;
@@ -3826,6 +3807,7 @@ export type Database = {
           route_ready_at?: string | null;
           social_owner_account_id?: string | null;
           invite_token?: string;
+          cover_object_key?: string | null;
         };
         Relationships: [
           {
@@ -4070,6 +4052,62 @@ export type Database = {
         };
         Relationships: [];
       };
+      price_snapshot_rows: {
+        Row: {
+          source_file: string;
+          row_index: number;
+          row_data: Json;
+        };
+        Insert: {
+          source_file: string;
+          row_index: number;
+          row_data: Json;
+        };
+        Update: {
+          source_file?: string;
+          row_index?: number;
+          row_data?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "price_snapshot_rows_source_file_fkey";
+            columns: ["source_file"];
+            isOneToOne: false;
+            referencedRelation: "price_snapshots";
+            referencedColumns: ["source_file"];
+          },
+        ];
+      };
+      price_snapshots: {
+        Row: {
+          source_file: string;
+          kind: string;
+          snapshot_date: string;
+          generated_at: string | null;
+          envelope: Json;
+          row_count: number;
+          imported_at: string;
+        };
+        Insert: {
+          source_file: string;
+          kind: string;
+          snapshot_date: string;
+          generated_at?: string | null;
+          envelope: Json;
+          row_count: number;
+          imported_at?: string;
+        };
+        Update: {
+          source_file?: string;
+          kind?: string;
+          snapshot_date?: string;
+          generated_at?: string | null;
+          envelope?: Json;
+          row_count?: number;
+          imported_at?: string;
+        };
+        Relationships: [];
+      };
       price_trust_credits: {
         Row: {
           user_id: string;
@@ -4168,7 +4206,7 @@ export type Database = {
       private_account_identities: {
         Row: {
           user_id: string;
-          date_of_birth: string;
+          date_of_birth: string | null;
           full_name: string | null;
           sex: string | null;
           created_at: string;
@@ -4178,7 +4216,7 @@ export type Database = {
         };
         Insert: {
           user_id: string;
-          date_of_birth: string;
+          date_of_birth?: string | null;
           full_name?: string | null;
           sex?: string | null;
           created_at?: string;
@@ -4188,7 +4226,7 @@ export type Database = {
         };
         Update: {
           user_id?: string;
-          date_of_birth?: string;
+          date_of_birth?: string | null;
           full_name?: string | null;
           sex?: string | null;
           created_at?: string;
@@ -4246,7 +4284,7 @@ export type Database = {
           id: string;
           clerk_user_id: string;
           supabase_user_id: string | null;
-          profile_id: string;
+          profile_id: string | null;
           ownership_state: string;
           ownership_changed_at: string;
           created_at: string;
@@ -4256,7 +4294,7 @@ export type Database = {
           id?: string;
           clerk_user_id: string;
           supabase_user_id?: string | null;
-          profile_id: string;
+          profile_id?: string | null;
           ownership_state?: string;
           ownership_changed_at?: string;
           created_at?: string;
@@ -4266,7 +4304,7 @@ export type Database = {
           id?: string;
           clerk_user_id?: string;
           supabase_user_id?: string | null;
-          profile_id?: string;
+          profile_id?: string | null;
           ownership_state?: string;
           ownership_changed_at?: string;
           created_at?: string;
@@ -4387,7 +4425,7 @@ export type Database = {
       private_social_staff_roles: {
         Row: {
           id: string;
-          profile_id: string;
+          profile_id: string | null;
           display_name: string;
           role: string;
           active: boolean;
@@ -4396,7 +4434,7 @@ export type Database = {
         };
         Insert: {
           id?: string;
-          profile_id: string;
+          profile_id?: string | null;
           display_name: string;
           role: string;
           active?: boolean;
@@ -4405,7 +4443,7 @@ export type Database = {
         };
         Update: {
           id?: string;
-          profile_id?: string;
+          profile_id?: string | null;
           display_name?: string;
           role?: string;
           active?: boolean;
@@ -5237,7 +5275,7 @@ export type Database = {
           start_time: string | null;
           note: string;
           photo_key: string;
-          reporter_user_id: string;
+          reporter_user_id: string | null;
           created_at: string;
           last_seen_at: string;
           expires_at: string;
@@ -5253,7 +5291,7 @@ export type Database = {
           start_time?: string | null;
           note?: string;
           photo_key: string;
-          reporter_user_id: string;
+          reporter_user_id?: string | null;
           created_at?: string;
           last_seen_at?: string;
           expires_at?: string;
@@ -5269,7 +5307,7 @@ export type Database = {
           start_time?: string | null;
           note?: string;
           photo_key?: string;
-          reporter_user_id?: string;
+          reporter_user_id?: string | null;
           created_at?: string;
           last_seen_at?: string;
           expires_at?: string;
@@ -5287,24 +5325,42 @@ export type Database = {
           },
         ];
       };
+      retired_handles: {
+        Row: {
+          handle: string;
+          retired_at: string;
+        };
+        Insert: {
+          handle: string;
+          retired_at?: string;
+        };
+        Update: {
+          handle?: string;
+          retired_at?: string;
+        };
+        Relationships: [];
+      };
       round_members: {
         Row: {
           id: string;
           round_id: string;
           handle: string;
           joined_at: string;
+          departed_at: string | null;
         };
         Insert: {
           id?: string;
           round_id: string;
           handle: string;
           joined_at?: string;
+          departed_at?: string | null;
         };
         Update: {
           id?: string;
           round_id?: string;
           handle?: string;
           joined_at?: string;
+          departed_at?: string | null;
         };
         Relationships: [
           {
@@ -5753,7 +5809,7 @@ export type Database = {
       social_content_reports: {
         Row: {
           id: string;
-          reporter_profile_id: string;
+          reporter_profile_id: string | null;
           content_kind: string;
           content_id: string;
           reason: string;
@@ -5765,7 +5821,7 @@ export type Database = {
         };
         Insert: {
           id?: string;
-          reporter_profile_id: string;
+          reporter_profile_id?: string | null;
           content_kind: string;
           content_id: string;
           reason: string;
@@ -5777,7 +5833,7 @@ export type Database = {
         };
         Update: {
           id?: string;
-          reporter_profile_id?: string;
+          reporter_profile_id?: string | null;
           content_kind?: string;
           content_id?: string;
           reason?: string;
@@ -6697,7 +6753,7 @@ export type Database = {
         Row: {
           id: string;
           post_id: string;
-          actor_profile_id: string;
+          actor_profile_id: string | null;
           from_mutation_version: number;
           to_mutation_version: number;
           changed_fields: string[];
@@ -6708,7 +6764,7 @@ export type Database = {
         Insert: {
           id?: string;
           post_id: string;
-          actor_profile_id: string;
+          actor_profile_id?: string | null;
           from_mutation_version: number;
           to_mutation_version: number;
           changed_fields: string[];
@@ -6719,7 +6775,7 @@ export type Database = {
         Update: {
           id?: string;
           post_id?: string;
-          actor_profile_id?: string;
+          actor_profile_id?: string | null;
           from_mutation_version?: number;
           to_mutation_version?: number;
           changed_fields?: string[];
@@ -7152,21 +7208,21 @@ export type Database = {
         Row: {
           id: string;
           proposal_id: string;
-          actor_profile_id: string;
+          actor_profile_id: string | null;
           action: string;
           created_at: string;
         };
         Insert: {
           id?: string;
           proposal_id: string;
-          actor_profile_id: string;
+          actor_profile_id?: string | null;
           action: string;
           created_at?: string;
         };
         Update: {
           id?: string;
           proposal_id?: string;
-          actor_profile_id?: string;
+          actor_profile_id?: string | null;
           action?: string;
           created_at?: string;
         };
@@ -8010,7 +8066,7 @@ export type Database = {
           venue_id: string;
           reported_at: string;
           level: string;
-          reporter_user_id: string;
+          reporter_user_id: string | null;
           source: string;
           hidden_at: string | null;
           flagged_at: string | null;
@@ -8022,7 +8078,7 @@ export type Database = {
           venue_id: string;
           reported_at?: string;
           level: string;
-          reporter_user_id: string;
+          reporter_user_id?: string | null;
           source?: string;
           hidden_at?: string | null;
           flagged_at?: string | null;
@@ -8034,7 +8090,7 @@ export type Database = {
           venue_id?: string;
           reported_at?: string;
           level?: string;
-          reporter_user_id?: string;
+          reporter_user_id?: string | null;
           source?: string;
           hidden_at?: string | null;
           flagged_at?: string | null;
@@ -9939,7 +9995,35 @@ export type Database = {
           isSetofReturn: true;
         };
       };
-      create_social_short_video_post: {
+      create_social_short_video_post:
+        | {
+        Args: {
+          p_author_profile_id: string | null;
+          p_author_handle: string | null;
+          p_kind: string | null;
+          p_visibility: string | null;
+          p_body: string | null;
+          p_area_slug: string | null;
+          p_venue_id: string | null;
+          p_hashtags: string[] | null;
+          p_comment_policy: string | null;
+          p_name_hidden: boolean | null;
+          p_idempotency_key: string | null;
+          p_request_digest: string | null;
+          p_upload_id: string | null;
+          p_source_bytes: number | null;
+          p_clip_bytes: number | null;
+          p_duration_seconds: number | null;
+        };
+        Returns: Database["public"]["Tables"]["social_posts"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_posts";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      }
+        | {
         Args: {
           p_author_profile_id: string | null;
           p_author_handle: string | null;
@@ -11481,6 +11565,17 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      read_story_departures: {
+        Args: {
+          p_story_id: string | null;
+        };
+        Returns: {
+          account_user_id: string;
+          retired_handle: string;
+          retired_display_name: string;
+          retired_handles: string[];
+        }[];
+      };
       reconcile_round_price_keys: {
         Args: {
           p_spend_id: string | null;
@@ -12031,6 +12126,14 @@ export type Database = {
           p_account_id?: string | null;
         };
         Returns: string;
+      };
+      set_plan_cover: {
+        Args: {
+          p_plan_id: string | null;
+          p_token_hash: string | null;
+          p_cover_object_key: string | null;
+        };
+        Returns: Json;
       };
       set_social_account_suspension_admin: {
         Args: {

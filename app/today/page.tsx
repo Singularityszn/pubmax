@@ -14,9 +14,6 @@ import { getPricedVenues } from "@/lib/venuePriceIndex";
 import type { Venue } from "@/lib/venues";
 import { loadFreshWeatherSnapshot } from "@/lib/weatherFreshness.server";
 import { loadVenueMenuEnrichmentIndex } from "@/lib/venueMenuEnrichment";
-import SocialAccountGate from "@/components/social/SocialAccountGate";
-import { sendsSocialPage } from "@/lib/socialAccountState";
-import { readSocialAccountState } from "@/lib/socialAccountState.server";
 
 import TodayClient from "./TodayClient";
 import {
@@ -93,8 +90,6 @@ function pricedVenuePriceById(venues: Venue[]): Map<string, number> {
 }
 
 export default async function TodayPage() {
-  const account = await readSocialAccountState();
-  if (!sendsSocialPage(account)) return <SocialAccountGate surface="today" returnTo="/today" server={account} />;
   const now = new Date();
 
   // These server reads run in parallel. Each read keeps its fail-soft result.
@@ -185,7 +180,7 @@ export default async function TodayPage() {
   const dateLabel = formatConditionDate(now);
   const greeting = buildDayGreeting({ now, weather, dateLabel });
 
-  const page = (
+  return (
     <TodayClient
       dateLabel={dateLabel}
       nowIso={now.toISOString()}
@@ -201,5 +196,4 @@ export default async function TodayPage() {
       coffee={coffee}
     />
   );
-  return <SocialAccountGate surface="today" returnTo="/today" server={account}>{page}</SocialAccountGate>;
 }

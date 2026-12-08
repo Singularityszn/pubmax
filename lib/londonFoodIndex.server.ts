@@ -27,7 +27,7 @@ import { isLondonVenueId } from "@/lib/londonVenueShards";
 // caller answers with a 503 rather than reading as "no such counter", and it is
 // not memoised, so the next call reads again.
 
-export type LondonFoodIndexResult =
+type LondonFoodIndexResult =
   | { status: "ready"; byId: ReadonlyMap<string, LondonFoodPlace> }
   | { status: "unavailable" };
 
@@ -42,7 +42,7 @@ function packFilePath(): string {
   return path.join(process.cwd(), "public", LONDON_FOOD_PACK_PATH.replace(/^\//, ""));
 }
 
-export async function getLondonFoodIndex(): Promise<LondonFoodIndexResult> {
+async function getLondonFoodIndex(): Promise<LondonFoodIndexResult> {
   if (cached) return cached;
   try {
     const places = parseLondonFoodPack(

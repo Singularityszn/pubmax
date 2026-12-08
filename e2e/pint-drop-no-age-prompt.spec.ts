@@ -18,7 +18,6 @@ const DRINK = "Fixture pale ale";
 async function installLane(page: Page) {
   const posts: { price: string; drink: string; receiptName: string }[] = [];
   let successes = 0;
-  let assertions = 0;
   let priceSubmitPosts = 0;
   let socialAccessReads = 0;
   const drops: Record<string, unknown>[] = [];
@@ -72,11 +71,7 @@ async function installLane(page: Page) {
       state: "unavailable",
     } });
   });
-  await page.route("**/api/identity/adult-assertion", async (route) => {
-    assertions += 1;
-    await route.fulfill({ status: 500, json: { error: "No price asks an age question." } });
-  });
-  return { posts, state: () => ({ successes, assertions, priceSubmitPosts, socialAccessReads }) };
+  return { posts, state: () => ({ successes, priceSubmitPosts, socialAccessReads }) };
 }
 
 async function openComposer(page: Page) {
@@ -145,7 +140,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
       await expect(page.getByRole("button", { name: /18 or over/ })).toHaveCount(0);
       await expect(page.getByText(/18 or over|Confirm your age/)).toHaveCount(0);
       expect(lane.posts).toHaveLength(1);
-      expect(lane.state()).toMatchObject({ successes: 1, assertions: 0, priceSubmitPosts: 0, socialAccessReads: 0 });
+      expect(lane.state()).toMatchObject({ successes: 1, priceSubmitPosts: 0, socialAccessReads: 0 });
       expect(pageErrors).toEqual([]);
       await page.screenshot({ path: test.info().outputPath("price-logged-without-age.png") });
     });

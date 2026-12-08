@@ -21,27 +21,27 @@ import { expectStreamedPageSettled } from "./helpers/streamedPage";
 const VIEWPORT = { width: 390, height: 844 };
 const PARITY_VERSION = "parity";
 
-type Order = { actionsAfterLede: boolean; actionRows: number };
+type Order = { actionsAfterTitle: boolean; actionRows: number };
 
 /**
  * The one /tonight on screen. Until the stream settles the document can hold a
  * second, hidden copy of the page, which doubles every row a read counts.
  */
 async function expectOneTonight(page: Page): Promise<void> {
-  await expect(page.getByTestId("tonight-lede").first()).toBeAttached({ timeout: 30_000 });
+  await expect(page.locator("#tonight-title").first()).toBeAttached({ timeout: 30_000 });
   await expectStreamedPageSettled(page);
 }
 
-/** Where the way-onward row sits against the lede, read out of the painted DOM. */
+/** Where the way-onward row sits against the title, read out of the painted DOM. */
 async function orderInDom(page: Page): Promise<Order> {
   await expectOneTonight(page);
   return page.evaluate(() => {
-    const lede = document.querySelector('[data-testid="tonight-lede"]');
+    const title = document.querySelector("#tonight-title");
     const rows = document.querySelectorAll(".screenActions");
     const first = rows[0];
     return {
-      actionsAfterLede: Boolean(
-        lede && first && lede.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
+      actionsAfterTitle: Boolean(
+        title && first && title.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
       ),
       actionRows: rows.length,
     };
@@ -81,36 +81,11 @@ async function plantStaleTonight(page: Page) {
       "/tonight",
       new Response(
         '<!doctype html><main data-testid="tonight-screen"><div class="screenActions">stale</div>' +
-          '<div data-testid="tonight-lede"></div></main>',
+          '<h1 id="tonight-title"></h1></main>',
         { headers: { "Content-Type": "text/html; charset=utf-8" } },
       ),
     );
   }, PARITY_VERSION);
-}
-
-/**
- * How far below the top of its own page each frame draws the site nav: the
- * loaded /tonight, and a loading skeleton built around a clone of that nav.
- */
-async function navOffsets(page: Page) {
-  return page.evaluate(() => {
-    const offset = (frame: Element) => {
-      const nav = frame.querySelector("nav.siteNavBar");
-      if (!nav) throw new Error(`${frame.className} carries no site nav`);
-      const box = nav.getBoundingClientRect();
-      return { top: Math.round(box.top - frame.getBoundingClientRect().top), drawn: box.height > 0 };
-    };
-    const loaded = document.querySelector(".tonightPage");
-    if (!loaded) throw new Error("the /tonight page is not on screen");
-    let skeleton = document.querySelector(".routeLoadingShell");
-    if (!skeleton) {
-      skeleton = document.createElement("section");
-      skeleton.className = "routeLoadingShell";
-      skeleton.append(loaded.querySelector("nav.siteNavBar")!.cloneNode(true));
-      document.body.append(skeleton);
-    }
-    return { loaded: offset(loaded), skeleton: offset(skeleton) };
-  });
 }
 
 test.describe.configure({ mode: "serial" });
@@ -120,51 +95,15 @@ test.beforeEach(async ({ page }) => {
   await seedSignedIn(page, "A");
 });
 
-test("the loading skeleton draws the nav where the loaded /tonight draws it", async ({ page }) => {
-  // ios-relaunch-4s.png: the skeleton drew the nav 38px below the loaded page,
-  // because SiteNav's bar adds the top safe-area inset and the skeleton added
-  // it a second time as its own top padding.
-  test.setTimeout(90_000);
-  await bootAsShell(page);
-  await page.goto("/tonight");
-  await expectOneTonight(page);
-  const chromium = await page.context().newCDPSession(page);
-  await chromium.send("Emulation.setSafeAreaInsetsOverride", {
-    insets: { top: 47, right: 0, bottom: 34, left: 0 },
-  });
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const probe = document.createElement("div");
-        probe.style.paddingTop = "env(safe-area-inset-top)";
-        document.body.append(probe);
-        const top = getComputedStyle(probe).paddingTop;
-        probe.remove();
-        return top;
-      }),
-    )
-    .toBe("47px");
-
-  for (const width of [390, 768, 1440]) {
-    await page.setViewportSize({ width, height: VIEWPORT.height });
-    await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-    );
-    const offsets = await navOffsets(page);
-    expect(offsets.loaded.drawn, `${width}px: the loaded nav is not drawn`).toBe(true);
-    expect(offsets.skeleton, `${width}px`).toEqual(offsets.loaded);
-  }
-});
-
 test("a shell cold start opens Explore and an explicit Tonight visit matches the web", async ({
   page,
 }) => {
   test.setTimeout(90_000);
   const plain = await webOrder(page);
-  // The way-onward row is in the head since the taste pass (18 Oct 2026):
-  // the head is short enough that the first pub still clears the tab bar.
-  // What this spec holds is that the shell and the web draw ONE order.
-  expect(plain).toEqual({ actionsAfterLede: false, actionRows: 1 });
+  // The head's action row follows its title. The stale copy planted below
+  // draws it first. What this spec holds is that the shell and the web draw
+  // ONE order.
+  expect(plain).toEqual({ actionsAfterTitle: true, actionRows: 1 });
 
   await bootAsShell(page);
   await page.goto("/app-entry");

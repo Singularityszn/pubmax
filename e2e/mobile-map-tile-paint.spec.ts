@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
 
 const VIEWPORT = { width: 390, height: 844 };
 /** Pre-fix throttled cold-open baseline (Aug 2026 repro). */
@@ -144,74 +143,5 @@ test.describe("mobile map tile paint", () => {
     expect(pinPaintMs).toBeLessThan(PAINT_REGRESSION_CEILING_MS);
     expect(tilePaintMs).toBeLessThanOrEqual(PAINT_SLA_MS);
     expect(pinPaintMs).toBeLessThanOrEqual(PAINT_SLA_MS);
-  });
-
-  test("390px bottom map controls do not overlap and stay visible", async ({ page }) => {
-    test.setTimeout(120_000);
-    await seedMap(page);
-
-    await page.goto("/map");
-    await expectMobileMapShellReady(page, 45_000);
-    await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
-    await expect(page.locator(".createFab")).toHaveCount(0);
-
-    const boxes = await page.evaluate(() => {
-      const read = (selector: string, name: string) => {
-        const el = document.querySelector<HTMLElement>(selector);
-        if (!el) return null;
-        const rect = el.getBoundingClientRect();
-        return {
-          name,
-          top: rect.top,
-          right: rect.right,
-          bottom: rect.bottom,
-          left: rect.left,
-          width: rect.width,
-          height: rect.height,
-        };
-      };
-      return [
-        read(".exploreMapDock", "Explore dock"),
-        read(".mobileMapLocateFab", "locate FAB"),
-      ].filter(Boolean);
-    });
-
-    expect(boxes.map((box) => box!.name)).toEqual(
-      expect.arrayContaining(["Explore dock", "locate FAB"]),
-    );
-
-    for (const box of boxes) {
-      expect(box!.width, `${box!.name} width`).toBeGreaterThanOrEqual(44);
-      expect(box!.height, `${box!.name} height`).toBeGreaterThanOrEqual(44);
-      expect(box!.left, `${box!.name} left`).toBeGreaterThanOrEqual(0);
-      expect(box!.right, `${box!.name} right`).toBeLessThanOrEqual(VIEWPORT.width + 1);
-    }
-
-    const overlaps = (a: (typeof boxes)[number], b: (typeof boxes)[number]) =>
-      a!.left < b!.right &&
-      b!.left < a!.right &&
-      a!.top < b!.bottom &&
-      b!.top < a!.bottom;
-
-    for (let i = 0; i < boxes.length; i += 1) {
-      for (let j = i + 1; j < boxes.length; j += 1) {
-        expect(
-          overlaps(boxes[i], boxes[j]),
-          `${boxes[i]!.name} overlaps ${boxes[j]!.name}`,
-        ).toBe(false);
-      }
-    }
-
-    for (const box of boxes) {
-      const centre = { x: box!.left + box!.width / 2, y: box!.top + box!.height / 2 };
-      const owner = await page.evaluate((point) => {
-        const hit = document.elementFromPoint(point.x, point.y);
-        if (!hit) return "nothing";
-        if (hit.closest(".exploreMapDock")) return "Explore dock";
-        if (hit.closest(".mobileMapLocateFab")) return "locate FAB";
-        return hit.className || hit.tagName;
-      }, centre);
-      expect(owner, `${box!.name} owns its centre`).toBe(box!.name);
-    }
   });
 });

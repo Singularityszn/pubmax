@@ -212,9 +212,6 @@ async function sampleRoute(
 async function timeAcknowledgedSave(page: Page): Promise<number> {
   await signInPerfAccount(page);
   await page.goto("/plan", { waitUntil: "load" });
-  const start = page.getByRole("button", { name: "Build a crawl", exact: true });
-  await expect(start).toBeEnabled({ timeout: PRODUCT_TIMING_CEILING_MS });
-  await start.click();
   const search = page.getByRole("searchbox", { name: "Find a pub" });
   await expect(search).toBeEditable({ timeout: PRODUCT_TIMING_CEILING_MS });
   await search.fill("Masque Haunt");

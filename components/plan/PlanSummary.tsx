@@ -32,6 +32,7 @@ import {
 } from "@/lib/planStopCount";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import PlanEditModal from "@/components/plan/PlanEditModal";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { tryGetNightArea } from "@/lib/nightAreas";
 import { discardBody } from "@/lib/responseBody";
@@ -415,6 +416,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     position: typeof stop.position === "number" ? stop.position : index,
     ...(stop.selectedDrinkPriceEvidence ? { selectedDrinkPriceEvidence: stop.selectedDrinkPriceEvidence } : {}),
   }));
+  const listedPints = new Map(state.stops.flatMap((stop) => stop.listedPint ? [[stop.venueId, stop.listedPint] as const] : []));
   const currentPlanState: PlanState = { ...state, plan: { ...state.plan, routeRevision: Number(routeRevision) }, stops: canonicalRouteStops };
 
   function adoptCanonical(canonical: PlanState): void {
@@ -686,6 +688,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
               {loadingPreview ? "Finding alternatives…" : editing ? "Editing" : isHost ? "Edit route" : "Propose swap"}
             </button>
           ) : null}
+          {isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={adoptCanonical} /> : null}
         </div>
       </div>
       {renderEditor()}
@@ -698,6 +701,9 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
             startTime={state.plan.startTime}
             stops={canonicalRouteStops}
             visitedPositions={planVisitedRevealPositions(currentPlanState)}
+            drink={state.context}
+            listedPints={listedPints}
+            receiptTitle={state.plan.title}
           />
           <PlanNightClues planId={planId} ownerKey={ownerKey} stops={canonicalRouteStops} />
           <PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(currentPlanState)} />

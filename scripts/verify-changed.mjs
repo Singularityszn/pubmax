@@ -21,7 +21,6 @@ const TYPESCRIPT = /\.(?:m?ts|tsx)$/;
 const NOT_TYPECHECKED = /^(?:e2e|skills|node_modules)\/|(?:^|\/)\./;
 const TEST_FILE = /^__tests__\/.+\.test\.tsx?$/;
 
-const RLS_INPUTS = [/^supabase\//, /^scripts\/rls\//];
 const DATA_INPUTS = [/^data\//, /^public\/data\//, /^scripts\/(?:pre)?validate-data\.mjs$/];
 // Every input scripts/db/generate-database-types.mjs reads.
 const DB_TYPES_INPUTS = [
@@ -97,10 +96,9 @@ export function importGraph(files, readText, resolverCandidates = []) {
  *   importers: Map<string, Set<string>>,
  *   testFiles: string[],
  *   readText: (path: string) => string,
- *   env?: Record<string, string | undefined>,
  * }} input
  */
-export function planChecks({ changed, importers, testFiles, readText, env = {} }) {
+export function planChecks({ changed, importers, testFiles, readText }) {
   const present = changed.filter((file) => file.status !== "D").map((file) => file.path);
   const paths = changed.map((file) => file.path);
   const touches = (patterns) => paths.some((path) => matchesAny(patterns, path));
@@ -131,33 +129,16 @@ export function planChecks({ changed, importers, testFiles, readText, env = {} }
     return paths.some((path) => path !== test && text.includes(path));
   });
 
-  // A PostgreSQL suite anywhere upstream of the change needs the cluster run.
-  const reached = new Set();
-  const queue = [...present, ...deleted];
-  while (queue.length > 0) {
-    for (const importer of importersOf(queue.pop())) {
-      if (!reached.has(importer)) {
-        reached.add(importer);
-        queue.push(importer);
-      }
-    }
-  }
-
   // Vitest treats package and runner config paths as requests to run every test.
   const related = present.flatMap((path) =>
     /(?:^|\/)(?:package\.json|(?:vitest|vite)\.config\.[^/]+)$/.test(path) ? importersOf(path) : [path],
   );
 
   return {
-    full: env.PUBMAX_VERIFY_FULL === "1" ? "PUBMAX_VERIFY_FULL=1 is set" : null,
     lint: sorted(present.filter((path) => LINTED.test(path))),
     workflowLint: paths.some((path) => /^(?:\.github|scripts|lib)\//.test(path) || path === "package.json"),
     typecheck: sorted(typecheck),
     tests: sorted([...related, ...named, ...orphaned].filter((path) => !postgres.has(path) && !deleted.has(path))),
-    rls:
-      touches(RLS_INPUTS) ||
-      paths.some((path) => postgres.has(path)) ||
-      [...reached].some((path) => postgres.has(path)),
     validateData: touches(DATA_INPUTS),
     dbTypes: touches(DB_TYPES_INPUTS),
     e2eSkips: touches(E2E_SKIP_INPUTS),
@@ -174,8 +155,6 @@ const TSCONFIG_DIR = "node_modules/.cache/verify-changed";
  * @returns {{ label: string, command: string, args: string[], env?: Record<string, string> }[]}
  */
 export function checkSteps(plan) {
-  if (plan.full) return [{ label: "full merge bar", command: "npm", args: ["run", "verify"] }];
-
   const steps = [];
   if (plan.lint.length > 0) {
     steps.push({
@@ -207,7 +186,6 @@ export function checkSteps(plan) {
       ],
     });
   }
-  if (plan.rls) steps.push({ label: "test:rls", command: "npm", args: ["run", "test:rls"] });
   if (plan.validateData) steps.push({ label: "validate-data", command: "npm", args: ["run", "validate-data"] });
   if (plan.dbTypes) steps.push({ label: "db:types:check", command: "npm", args: ["run", "db:types:check"] });
   if (plan.e2eSkips) {
@@ -216,6 +194,8 @@ export function checkSteps(plan) {
   }
   if (plan.e2eWaits) steps.push({ label: "gate:e2e-waits", command: "npm", args: ["run", "gate:e2e-waits"] });
   if (plan.chatgptMap) steps.push({ label: "test:chatgpt-map", command: "npm", args: ["run", "test:chatgpt-map"] });
+  steps.push({ label: "gate:unique-migrations", command: "npm", args: ["run", "gate:unique-migrations"] });
+  steps.push({ label: "gate:css-hygiene", command: "npm", args: ["run", "gate:css-hygiene"] });
   steps.push({ label: "deadcode", command: "npm", args: ["run", "deadcode"] });
   steps.push({ label: "gate:no-python-network", command: "npm", args: ["run", "gate:no-python-network"] });
   // A new advisory needs no diff. Keep the local audit alongside Security CI.
@@ -300,8 +280,8 @@ function run(step) {
 function main() {
   const base = mergeBase(process.env);
   if (!base) {
-    console.log("[verify:changed] No merge-base with origin/main, so the full merge bar runs.");
-    process.exit(run(checkSteps({ full: "no merge-base" })[0]) ? 0 : 1);
+    console.error("[verify:changed] No merge-base with origin/main. Fetch origin/main or set PUBMAX_VERIFY_BASE.");
+    process.exit(1);
   }
 
   const changed = changedSince(base);
@@ -314,25 +294,20 @@ function main() {
     importers: importGraph(sources, readText, changed.map((file) => file.path)),
     testFiles: sources.filter((path) => TEST_FILE.test(path)),
     readText,
-    env: process.env,
   });
 
   console.log(`[verify:changed] ${changed.length} changed file(s) since ${base.slice(0, 12)}.`);
-  if (plan.full) {
-    console.log(`[verify:changed] Full merge bar: ${plan.full}.`);
-  } else {
-    console.log(
-      `[verify:changed] Scoped: lint ${plan.lint.length}, typecheck ${plan.typecheck.length}, related sources ${plan.tests.length}.`,
-    );
-    if (plan.typecheck.length > 0) writeScopedTsconfig(plan.typecheck);
-  }
+  console.log(
+    `[verify:changed] Scoped: lint ${plan.lint.length}, typecheck ${plan.typecheck.length}, related sources ${plan.tests.length}.`,
+  );
+  if (plan.typecheck.length > 0) writeScopedTsconfig(plan.typecheck);
 
   const failed = checkSteps(plan).filter((step) => !run(step)).map((step) => step.label);
   if (failed.length > 0) {
     console.error(`\n[verify:changed] FAILED: ${failed.join(", ")}`);
     process.exit(1);
   }
-  console.log("\n[verify:changed] All change-scoped checks passed. The full suite runs in GitHub CI.");
+  console.log("\n[verify:changed] All change-scoped checks passed. The full unit suite and the RLS session tests run in GitHub CI.");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

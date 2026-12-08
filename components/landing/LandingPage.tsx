@@ -8,6 +8,7 @@ import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from "re
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import SiteNav from "@/components/nav/SiteNav";
 import type { LandingRailRow } from "@/lib/landingHero";
+import type { PourLane } from "@/lib/landingPourData";
 import type { LandingPubCardData } from "@/lib/landingPubCard";
 import {
   preferredCityMapHref,
@@ -26,12 +27,14 @@ import "./landing.css";
 export default function LandingPage({
   card = null,
   rail = [],
+  pourLanes,
   huntCities = null,
 
   socialFriendsLaunchEnabled = true,
 }: {
   card?: LandingPubCardData | null;
   rail?: LandingRailRow[];
+  pourLanes?: readonly PourLane[];
   huntCities?: ReactNode;
   socialFriendsLaunchEnabled?: boolean;
 }) {
@@ -68,7 +71,7 @@ export default function LandingPage({
       <SiteNav active="home" socialLabel={socialLabel} />
 
       <main id="main">
-        <LandingHero card={card} rail={rail} />
+        <LandingHero card={card} rail={rail} pourLanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
         {huntCities}
         <LandingFaq />
       </main>
@@ -86,7 +89,7 @@ export default function LandingPage({
 
           <nav className="lpFooterNav" aria-label="Footer">
             <div className="lpFooterCol">
-              <h2>Get out tonight</h2>
+              <h2>Pubs and plans</h2>
               <Link<string> prefetch={false} href={mapCtaHref} {...warmProps}>The map</Link>
               {/* Bare /near: a footer directory tap is browsing, so it must not
                   fire the geolocation prompt. Only the deliberate one-tap door

@@ -79,7 +79,7 @@ describe("Parallel venue discovery", () => {
   it.each([
     "https://maps.google.com/place/123", "https://www.google.co.uk/maps/place/123",
     "https://maps.app.goo.gl/123", "https://googleusercontent.com/map",
-    "https://localhost/pub", "https://169.254.169.254/pub", "https://nicholsonspubs.co.uk/pub",
+    "https://localhost/pub", "https://169.254.169.254/pub", "https://tobycarvery.co.uk/pub",
   ])("rejects prohibited evidence URL %s", (url) => {
     expect(allowedEvidenceUrl(url)).toBe(false);
   });

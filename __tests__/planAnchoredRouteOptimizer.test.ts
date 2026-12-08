@@ -87,12 +87,12 @@ describe("selectAnchoredGroundedPlanRoute", () => {
       constraints(),
       "a",
     );
-    if (result.ok && result.outcome === "route") {
-      expect(result.alternatives[0]).toEqual([]);
-      const swaps = [...defined(result.alternatives[1]), ...defined(result.alternatives[2])].map((stop) => stop.venueId);
-      expect(swaps).toContain("d");
-      expect(swaps).not.toContain("a");
-    }
+    expect(result).toMatchObject({ ok: true, outcome: "route" });
+    if (!result.ok || result.outcome !== "route") return;
+    expect(result.alternatives[0]).toEqual([]);
+    const swaps = [...defined(result.alternatives[1]), ...defined(result.alternatives[2])].map((stop) => stop.venueId);
+    expect(swaps).toContain("d");
+    expect(swaps).not.toContain("a");
   });
 
   it("picks the shorter companion ordering when scores tie", () => {
@@ -144,10 +144,7 @@ describe("selectAnchoredGroundedPlanRoute", () => {
       constraints(),
       "a",
     );
-    if (result.ok && result.outcome === "route") {
-      expect(ids(result.stops)).toEqual(["a", "b", "c"]);
-      expect(ids(result.stops).filter((id) => id === "a")).toHaveLength(1);
-    }
+    expect(result.ok && result.outcome === "route" && ids(result.stops)).toEqual(["a", "b", "c"]);
   });
 
   it("falls back to anchor-only with one or zero companions", () => {
@@ -222,11 +219,6 @@ describe("selectAnchoredGroundedPlanRoute", () => {
       {
         requirement: "a hard budget with an unsourced anchor price",
         anchor: { price: { pence: 100, source: null, confidenceState: "fresh" } },
-        required: { budgetLimitPence: 500 },
-      },
-      {
-        requirement: "a hard budget with a stale anchor price",
-        anchor: { price: { pence: 100, source: { ...SOURCE, observedAt: "2026-01-01T12:00:00.000Z" }, confidenceState: "stale" } },
         required: { budgetLimitPence: 500 },
       },
     ])("refuses an anchor that fails $requirement", ({ anchor, required }) => {

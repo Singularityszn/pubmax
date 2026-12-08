@@ -727,9 +727,9 @@ async function getConsents(storyId: string): Promise<MomentConsent[]> {
  *   • PROFILE DELETED — the profile-delete hook marked their contributor rows
  *     "withdrawn" across every Story (markContributorsDepartedByProfileId).
  *   • ACCOUNT DELETED - the auth-user delete cascades the contributor and
- *     consent rows away, so migration 0198's tombstone trigger first records
- *     every Story the account was linked to, with its handles and display
- *     name, in the service-only account_retention_ledger.
+ *     consent rows away, so the delete trigger (0306) first records every
+ *     Story the account was linked to, with its handles and display name.
+ *     Only the service role can read it, through read_story_departures.
  * Each departed id is resolved to its handle + display name. A profile row that
  * is genuinely MISSING stays fail-soft: that id keeps a null handle, so its
  * owned Moments are still dropped and only free-text mentions go unscrubbed. A
@@ -747,7 +747,7 @@ async function noRetainedStoryDepartures(): Promise<DepartedReadResult> {
 }
 
 /**
- * Exact deletion facts survive the auth cascade in the service-only ledger. A
+ * Exact deletion facts survive the auth cascade behind a service-only reader. A
  * backend we cannot select is a read we could not run, so it fails closed.
  */
 async function readRetainedStoryDepartures(storyId: string): Promise<DepartedReadResult> {
@@ -760,10 +760,7 @@ async function readRetainedStoryDepartures(storyId: string): Promise<DepartedRea
 
 async function readRetainedStoryDeparturesFromDatabase(storyId: string): Promise<DepartedReadResult> {
   try {
-    const { data, error } = await requireSupabaseAdmin()
-      .from("account_retention_ledger")
-      .select("account_user_id,retired_handle,retired_display_name,retired_handles")
-      .contains("night_story_ids", [storyId]);
+    const { data, error } = await requireSupabaseAdmin().rpc("read_story_departures", { p_story_id: storyId });
     if (error) return { status: "unavailable" };
     const departed: DepartedContributor[] = [];
     for (const raw of data ?? []) {

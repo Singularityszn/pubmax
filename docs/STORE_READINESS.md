@@ -205,7 +205,7 @@ Answer as follows. Everything not listed is None / No.
 | **Capability: Messaging and Chat** | **Yes** (`/messages`, a one-to-one thread with photo and pub attachments) |
 | **Capability: Advertising** | No |
 | In-app control: Parental Controls | None |
-| In-app control: Age Assurance | Only opt-in dating asks for a self-declared 18+ confirmation. Sign-up, Social, messaging, crawl hosting, price submissions, pub photo walls, check-ins, table requests and Pub Pal have no age-confirmation step. |
+| In-app control: Age Assurance | The app has no age-confirmation step. See the [account rules](../README.md#pub-pal-age-requirements). |
 | Made for Kids | No |
 
 **Expected result: 18+.** Frequent alcohol references alone produce 18+.
@@ -255,8 +255,8 @@ These are derived from the actual code, not aspirations. File references are inl
 | Pseudonymous analytics id | Yes, only after opt-in | No (contains no account or contact data) | No | Analytics | `lib/analytics.ts` `anonymousAnalyticsId()`: an `anon_` UUID created only once consent is `granted`, stored in localStorage and used as PostHog's persistent device identity across page loads and sessions. |
 | Device/web push delivery material | Yes, when the user enables notifications | Yes for message and follower alerts, through an account and session binding. The public registry has no identity column. | No | App functionality (public pushes, private message alerts and follower alerts) | [Push registration and delivery scopes](WEB_PUSH.md), `lib/messageNotificationStore.ts` and migrations 0242 and 0293. Message-alert preferences, chat mutes and delivery claims are also account-linked. |
 | Photos | When a person publishes a photo or sends one for a bill or board price check. Moment drafts stay on the phone. The privacy notice describes the photo checks and what they retain. | Tied to that content only, not to a real-world identity | No | User content | `lib/momentDraft.ts` keeps Moment drafts in IndexedDB/localStorage on the device; `lib/nightMomentMedia.ts` uploads on publish. `app/privacy/page.tsx` describes bill and board checks. See [the native wrap guide](CAPACITOR_WRAP.md) for camera and photo-library permissions. |
-| Email address | Only if the user signs in, supplies an area-demand contact, or requests the payday pint email | Yes (it is the contact) | No | App functionality for sign-in and area-demand contact. Advertising or marketing for the optional payday pint email. | Sign-in uses `components/auth/AuthProvider.tsx`. Area-demand contact uses `app/api/area-demand/route.ts`. The [payday pint guide](EMAIL_CAPTURE.md) owns signup and delivery controls. The [privacy notice](../app/privacy/page.tsx) owns retention and erasure terms. |
-| Account identity | A handle is required for a Social profile. Date of birth and private name, gender and sex are optional. | Yes | No | App functionality, including age access | `app/api/identity/onboarding/route.ts` and `lib/privateIdentityStore.ts` store private details. `lib/profiles.ts` owns the public handle. |
+| Email address | Only if the user signs in or supplies an area-demand contact | Yes (it is the contact) | No | App functionality for sign-in and area-demand contact. | Sign-in uses `components/auth/AuthProvider.tsx`. Area-demand contact uses `app/api/area-demand/route.ts`. The [privacy notice](../app/privacy/page.tsx) owns retention and erasure terms. |
+| Account identity | A handle is required for a Social profile. Date of birth and private name, gender and sex are optional. | Yes | No | App functionality | `app/api/identity/onboarding/route.ts` and `lib/privateIdentityStore.ts` store private details. `lib/profiles.ts` owns the public handle. |
 | Messages and other text | People can send messages and submit other content, including posts, notes and Pal prompts. Pal prompts and confirmed memories go to the selected AI provider. | Yes where account-linked | No | App functionality | `app/privacy/page.tsx` describes message and Pal handling. `lib/messagesStore.ts` and `app/api/pub-pal/chat/route.ts` are entry points. |
 | Audio (voice) | Only while the user talks to Pub Pal by voice. The microphone streams to ElevenLabs (`api.elevenlabs.io`) for that conversation. PUBMAXXING stores no audio. The checked-in agent config requests `record_voice: false` and `zero_retention_mode: true`. Nobody has verified that the live ElevenLabs agent carries those settings, and the voice-token field `retention: "provider_default"` is a fixed label that does not read them. Run `npm run pubpal:agent -- --check --base-url https://pubmaxxing.com` and confirm the live ElevenLabs retention settings before either store form is submitted. | Yes (it belongs to the signed-in conversation) | No | App functionality | `components/pubpal/PubPalVoiceSession.tsx` is the only module that imports the ElevenLabs SDK. The microphone is declared as `NSMicrophoneUsageDescription` in `ios/App/App/Info.plist` and as `RECORD_AUDIO` in `android/app/src/main/AndroidManifest.xml`. `scripts/pubpal/create-elevenlabs-agent.mjs` holds the requested provider privacy settings. `app/privacy/page.tsx` names ElevenLabs under AI features. |
 
@@ -297,7 +297,7 @@ Declare the following. Everything else: Not Collected.
 
 **Account deletion URL:** required by Play's Data safety form, which asks for a page anybody can open WITHOUT signing in. Use `https://pubmaxxing.com/account/delete` (`app/account/delete/page.tsx`). It describes the in-app path and does not offer a second delete door: a deletion control a stranger can reach is an account-takeover surface however it is worded.
 
-**What a deletion keeps, and both stores are told plainly:** we keep the prices, and we remember these accounts and what they logged, so a departed account's contributions stay up with the handle taken off them while a private ledger only we can read (`public.account_retention_ledger`, migration `0150`) records which deleted account logged which of them. Answer Play's "Can users request data deletion?" and Apple's account-deletion review question with that sentence, because a reviewer who reads `/privacy` and then finds a public price still on a pub's sheet is owed the reason in advance.
+**What a deletion keeps, and both stores are told plainly:** we keep the prices, and we remember these accounts and what they logged, so a departed account's contributions stay up with the handle taken off them while a private archive only we can read (`public.deleted_account_records`, migration `0306`) records which deleted account logged which of them, and keeps a copy of the rest of the deleted account. Answer Play's "Can users request data deletion?" and Apple's account-deletion review question with that sentence, because a reviewer who reads `/privacy` and then finds a public price still on a pub's sheet is owed the reason in advance.
 
 **Where the in-app door is:** The [You and sign-in guide](../README.md#features) owns account access. In **Account settings**, choose **Delete account**, then **Delete my account**. `components/profile/DeleteAccountCard.tsx` calls `DELETE /api/account`. See [`lib/accountDeletion.server.ts`](../lib/accountDeletion.server.ts) for deletion order and failure handling. The confirmation and public page share the retention statements in `lib/accountDeletion.ts`.
 
@@ -519,11 +519,10 @@ iPhone simulator, or takes one by name (`PUBMAX_IOS_SIMULATOR="iPhone 17"`), and
 finishes by printing the `xcrun simctl io <udid> screenshot shot.png` line for
 the device it used.
 
-*Done when:* `** BUILD SUCCEEDED **`, and the launched app lands on the native
-first-run onboarding, which only the shell shows. That screen is the proof the
-WKWebView reached `https://pubmaxxing.com` and that `isNativeApp()` answers true
-inside it. With no network the shell serves the bundled `offline.html` instead,
-which is the wrap working rather than a build fault.
+*Done when:* `** BUILD SUCCEEDED **`, and a fresh app opens London Explore in
+the WebView with Explore selected in the bottom navigation. The launch opens
+without a location prompt. With no network the shell serves its bundled
+`offline.html`.
 
 Three things this check cannot prove, each of them a device step in section 8:
 the entitlements (a team-less build signs to run locally and writes an EMPTY
@@ -722,9 +721,9 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App \
 
 *Done when:* `** BUILD SUCCEEDED **`, and the app opens pubmaxxing.com after
 `xcrun simctl install booted <path>/App.app` and
-`xcrun simctl launch booted com.pubmaxx.app`. It opens on the native first-run
-onboarding, which only the shell shows, so seeing it proves `isNativeApp()` is
-true inside the WebView.
+`xcrun simctl launch booted com.pubmaxx.app`. A fresh install opens London
+Explore. A returning install opens Explore in its saved city unless it has
+unfinished onboarding.
 
 **A GREEN SIMULATOR BUILD DOES NOT PROVE THE ENTITLEMENTS.** With no team set,
 Xcode signs to run locally and writes an EMPTY entitlements file, so the built

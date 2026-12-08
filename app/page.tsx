@@ -6,6 +6,7 @@ import AppEntryRoute from "@/components/native/AppEntryRoute";
 import { loadCheapestHunt } from "@/lib/cheapestHunt.server";
 import { HISTORIC_PUB_COUNT } from "@/components/landing/londonMapGeometry";
 import { loadLandingHeroData } from "@/lib/landingPubCard.server";
+import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
 import { homeProductDescription } from "@/lib/siteProductCopy";
 import { appPageTitle, BRAND_NAME } from "@/lib/brandNaming";
@@ -80,9 +81,10 @@ export const dynamic = "force-static";
 export const revalidate = 3600;
 
 export default async function Home() {
-  const [{ card, rail }, hunt] = await Promise.all([
+  const [{ card, rail }, hunt, pourLanes] = await Promise.all([
     loadLandingHeroData(),
     loadCheapestHunt(),
+    loadLandingPourLanes(),
   ]);
   // Soft launch keeps friends-launch unset/off. Thread the same gate the Social
   // APIs use so Memory CTAs never promise "Open Social" while /social still
@@ -92,14 +94,12 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={homeJsonLd} />
-      {/* The only route the entry decision may rewrite (issue #439): shell
-          opens (Capacitor wrap, installed PWA) land on /tonight, a genuine
-          native first-run opens onboarding until Skip or Plan my night, browser visits
-          stay here. Deep links never mount this. No-op on web/SSR. */}
+      {/* The fallback opens Explore on a shell launch and honours deep links. */}
       <AppEntryRoute />
       <LandingPage
         card={card}
         rail={rail}
+        pourLanes={pourLanes}
         socialFriendsLaunchEnabled={socialFriendsLaunchEnabled}
         huntCities={<LandingHuntCities hunt={hunt} />}
       />

@@ -5,7 +5,7 @@ name: Alert on scheduled failure
 # production deployment's `deployment_status` (Production smoke, API
 # performance), which fires after a Git-integration deploy with nobody at the
 # terminal. One workflow watches all of them through workflow_run, so the
-# pull request workflows (Browser tests, Security CI) stay free of the secrets
+# pull request workflows (Browser tests, CI) stay free of the secrets
 # context, which __tests__/ciRunnerIsolation.test.ts holds. This workflow checks
 # out nothing and runs no repository code: it only posts a link.
 #
@@ -25,13 +25,13 @@ on:
   workflow_run:
     workflows:
       - API performance
+      - CI
+      - Database backup
       - Drink price refresh
       - Heritage data refresh
-      - Freshness release gate
       - Performance
       - Production smoke
       - Production uptime
-      - Security CI
       - Weather cache refresh
     types: [completed]
 

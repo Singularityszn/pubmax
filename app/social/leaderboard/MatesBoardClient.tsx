@@ -6,13 +6,16 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SiteNav from "@/components/nav/SiteNav";
+import HandleAvatar from "@/components/profile/HandleAvatar";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import Screen from "@/components/ui/screen";
+import SocialSectionTabs from "@/components/social/SocialSectionTabs";
 import { profilePath } from "@/lib/appLink";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { LEAGUES_COPY } from "@/lib/leagues";
+import { LOG_IN_PUBLIC_HREF } from "@/lib/logInPublicDrops";
 import {
   CREW_BOARD_COPY,
   MATES_BOARD_COPY,
@@ -21,8 +24,10 @@ import {
   type MatesBoardAnswer,
 } from "@/lib/matesBoard";
 import { crewBoardPath, crewPath } from "@/lib/socialCrewsUi";
+import { BOARD_EARN_RULES } from "@/lib/points";
 import { discardBody } from "@/lib/responseBody";
 
+import BoardPoints, { BoardSpendingNote } from "./BoardPoints";
 import "./matesBoard.css";
 
 type State =
@@ -46,12 +51,19 @@ function Board({ board }: { board: MatesBoardAnswer }) {
           <RowListItem
             key={row.handle}
             href={profilePath(row.handle)}
-            lead={<span className="matesBoardPlace">{row.place}</span>}
-            title={row.self ? `@${row.handle} (${MATES_BOARD_COPY.you})` : `@${row.handle}`}
+            className={row.self ? "matesBoardRow matesBoardRow--you" : "matesBoardRow"}
+            lead={
+              <>
+                <span className="matesBoardPlace">{row.place}</span>
+                <HandleAvatar handle={row.handle} size={36} className="matesBoardAvatar" />
+              </>
+            }
+            title={row.self ? MATES_BOARD_COPY.you : `@${row.handle}`}
             meta={`Level ${row.level}`}
             trailing={
               <span className="matesBoardPoints">
-                <span className="matesBoardFigure">{nf(row.total)}</span> {row.total === 1 ? "point" : "points"}
+                {nf(row.total)}
+                <span className="sr-only"> {row.total === 1 ? "point" : "points"}</span>
               </span>
             }
           />
@@ -127,44 +139,65 @@ export default function MatesBoardClient({ crewId }: { crewId?: string } = {}): 
     return () => controller.abort();
   }, [accountRevision, attempt, crewId, signedOut, unresolved]);
 
+  const boardBody = state.status === "loading" ? (
+    <p className="matesBoardNote" role="status">{MATES_BOARD_COPY.loading}</p>
+  ) : state.status === "signed-out" ? (
+    <EmptyState title={copy.signIn} action={<Link prefetch={false} href={`/login?mode=signin&from=${encodeURIComponent(returnTo)}`}>Sign in</Link>} />
+  ) : state.status === "closed" ? (
+    <EmptyState title={state.message} action={<Link prefetch={false} href="/social">Open Social</Link>} />
+  ) : state.status === "error" ? (
+    <EmptyState
+      title={MATES_BOARD_COPY.error}
+      action={
+        <Button type="button" variant="ghost" onClick={() => setAttempt((value) => value + 1)}>
+          Try again
+        </Button>
+      }
+    />
+  ) : (
+    <Board board={state.board} />
+  );
+
+  if (!crewId) {
+    return (
+      <div className="matesBoardShell">
+        <SiteNav />
+        <div className="matesBoardTabs">
+          <SocialSectionTabs active="board" />
+        </div>
+        <Screen
+          as="main"
+          id="main"
+          title={<span className="sr-only">Board</span>}
+          titleId="mates-board-page-title"
+          answer={state.status === "signed-out" ? undefined : <BoardPoints />}
+          primary={<Link<string> prefetch={false} href={LOG_IN_PUBLIC_HREF}>{`Log a price · +${BOARD_EARN_RULES[0].points}`}</Link>}
+          secondary={<Link prefetch={false} href="/social/leagues">{LEAGUES_COPY.door}</Link>}
+        >
+          {state.status === "signed-out" ? null : <BoardSpendingNote />}
+          <section className="matesBoard" aria-labelledby="mates-board-title" aria-busy={state.status === "loading"}>
+            <h2 id="mates-board-title" className="matesBoardHeading">{MATES_BOARD_COPY.title}</h2>
+            {boardBody}
+          </section>
+        </Screen>
+      </div>
+    );
+  }
+
   return (
     <div className="matesBoardShell">
       <SiteNav />
       <Screen
         as="main"
         id="main"
-        kicker={crewId && state.status === "ready" ? CREW_BOARD_COPY.title : MATES_BOARD_COPY.kicker}
+        kicker={state.status === "ready" ? CREW_BOARD_COPY.title : MATES_BOARD_COPY.kicker}
         title={state.status === "ready" && state.board.crewTitle ? state.board.crewTitle : copy.title}
         titleId="mates-board-title"
         lede={copy.lede}
-        secondary={crewId ? (
-          <Link<string> prefetch={false} href={crewPath(crewId)}>Back to crew</Link>
-        ) : (
-          <>
-            <Link prefetch={false} href="/social">Back to Social</Link>
-            <Link prefetch={false} href="/social/leagues">{LEAGUES_COPY.door}</Link>
-          </>
-        )}
+        secondary={<Link<string> prefetch={false} href={crewPath(crewId)}>Back to crew</Link>}
       >
         <section className="matesBoard" aria-labelledby="mates-board-title" aria-busy={state.status === "loading"}>
-          {state.status === "loading" ? (
-            <p className="matesBoardNote" role="status">{MATES_BOARD_COPY.loading}</p>
-          ) : state.status === "signed-out" ? (
-            <EmptyState title={copy.signIn} action={<Link prefetch={false} href={`/login?mode=signin&from=${encodeURIComponent(returnTo)}`}>Sign in</Link>} />
-          ) : state.status === "closed" ? (
-            <EmptyState title={state.message} action={<Link prefetch={false} href="/social">Open Social</Link>} />
-          ) : state.status === "error" ? (
-            <EmptyState
-              title={MATES_BOARD_COPY.error}
-              action={
-                <Button type="button" variant="ghost" onClick={() => setAttempt((value) => value + 1)}>
-                  Try again
-                </Button>
-              }
-            />
-          ) : (
-            <Board board={state.board} />
-          )}
+          {boardBody}
         </section>
       </Screen>
     </div>

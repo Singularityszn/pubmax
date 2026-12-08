@@ -192,7 +192,8 @@ it("keeps an edited anchored route and its stop count after reload", async () =>
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
   await typeInto(document.querySelector<HTMLInputElement>("#plan-title")!, "Clapham with mates");
   await typeInto(document.querySelector<HTMLInputElement>("#plan-time")!, start);
-  await press(buttonByText("Save crawl")!);
+  await press(buttonByText("Create & get invite link")!);
+  await act(async () => { await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(`/plan/${PLAN_ID}#share`)); });
 
   const calls = vi.mocked(fetch).mock.calls;
   const post = calls.find(([input, init]) => requestUrl(input) === "/api/plans" && init?.method === "POST");
@@ -237,7 +238,8 @@ it("saves an anchor-only draft after adding a pub and reloading", async () => {
   expect(document.body.textContent).toContain("The Crown");
   await typeInto(document.querySelector<HTMLInputElement>("#plan-title")!, "Clapham with mates");
   await typeInto(document.querySelector<HTMLInputElement>("#plan-time")!, `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
-  await press(buttonByText("Save crawl")!);
+  await press(buttonByText("Create & get invite link")!);
+  await act(async () => { await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(`/plan/${PLAN_ID}#share`)); });
   const post = vi.mocked(fetch).mock.calls.find(([input, init]) => requestUrl(input) === "/api/plans" && init?.method === "POST");
   expect(post).toBeDefined();
   expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({
@@ -247,4 +249,30 @@ it("saves an anchor-only draft after adding a pub and reloading", async () => {
   const patch = vi.mocked(fetch).mock.calls.find(([input, init]) => requestUrl(input) === `/api/plans/${PLAN_ID}` && init?.method === "PATCH");
   expect(patch).toBeDefined();
   expect(JSON.parse(String(patch?.[1]?.body)).context.stopCount).toBe(2);
+});
+
+it("says a reopened draft is back, and Start over clears it", async () => {
+  writePlanningIntent({
+    source: "near", cityId: "london", acceptedVenueId: "pub-a", acceptedArea: null,
+    startsAt: null, displayEvidence: { kind: "directory", observedAt: null },
+  });
+  host = document.createElement("div");
+  document.body.append(host);
+  await act(async () => { root = createRoot(host!); root.render(createElement(PlanComposer)); });
+  await settle();
+  expect(document.querySelector('[role="status"].planDraftBack')?.textContent).toContain("Your draft is back.");
+  expect(document.body.textContent).toContain("The George");
+
+  await press(buttonByText("Start over")!);
+  expect(document.querySelector(".planDraftBack")).toBeNull();
+  expect(document.body.textContent).not.toContain("The George");
+  expect(localStorage.getItem("pubmaxx:plan-route-draft:v1")).toBeNull();
+  expect(sessionStorage.getItem("pubmax:planning-intent:v1")).toBeNull();
+
+  await act(async () => { root?.unmount(); });
+  await act(async () => { root = createRoot(host!); root.render(createElement(PlanComposer)); });
+  await settle();
+  expect(document.querySelector(".planDraftBack")).toBeNull();
+  expect(document.body.textContent).not.toContain("The George");
+  expect(document.body.textContent).not.toContain("The Anchor");
 });

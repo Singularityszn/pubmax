@@ -153,9 +153,7 @@ function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
     ? { priceGbp: publishedLane.cheapestPrice }
     : publishedLane?.lane === "listed"
       ? { priceGbp: publishedLane.listed.priceGbp }
-      : publishedLane?.lane === "old"
-        ? { priceGbp: publishedLane.old.priceGbp }
-        : null;
+      : null;
   return publication ? <>
     <p>
       {publication.priceGbp !== null ? <PintPriceBadge priceGbp={publication.priceGbp} venueId={venueId} /> : null}{" "}
@@ -178,7 +176,7 @@ function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
  * checked" and unbanded (captain decision 9, lib/venuePriceLane.ts).
  */
 function ledgerReportLanes(publicPint: LedgerPintPrice | null | undefined) {
-  if (!publicPint) return { contributor: null, provisional: null, aged: null, disputed: null };
+  if (!publicPint) return { contributor: null, provisional: null, disputed: null };
   const report = publicPint.priceGbp != null
     ? {
         priceGbp: publicPint.priceGbp,
@@ -191,7 +189,6 @@ function ledgerReportLanes(publicPint: LedgerPintPrice | null | undefined) {
   return {
     contributor: authority ? publicPint.priceGbp : null,
     provisional: lone ? report : null,
-    aged: publicPint.state === "aged-out" ? report : null,
     disputed: publicPint.split ? { split: publicPint.split, observedAt: publicPint.createdAt } : null,
   };
 }
@@ -216,7 +213,6 @@ export function LedgerPriceRecord({ venueId, sourcedPrice, bundle, publishedPric
     sourcedPrice,
     readableBundle,
     reportLanes.provisional,
-    reportLanes.aged,
     reportLanes.disputed,
   );
   const publishedLane = publishedPrice.publishedLane?.lane === "estimate" && !readableBundle.estimate

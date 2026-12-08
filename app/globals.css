@@ -698,7 +698,7 @@ button {
 }
 
 :where(button, a, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
@@ -972,7 +972,7 @@ h3 {
   align-items: center;
   gap: 8px;
   padding: 11px 12px;
-  border: 1px solid color-mix(in srgb, var(--line) 70%, var(--river) 30%);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--panel-raised) 94%, var(--surface-tint-river) 6%);
   color: var(--muted);
@@ -980,8 +980,8 @@ h3 {
 }
 
 .searchBox:focus-within {
-  border-color: var(--brass);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brass) 18%, transparent);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* The house search field (components/ui/search-field.tsx) is ONE control, so it
@@ -1137,7 +1137,7 @@ h3 {
 }
 
 .featuredCrawl:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -1532,11 +1532,7 @@ input[type="range"] {
   gap: 8px;
   max-width: calc(100vw - 32px);
   padding: 7px 8px;
-  border: 1px solid color-mix(in srgb, var(--line) 72%, var(--river) 28%);
   border-radius: var(--radius-pill);
-  /* Wave J2 — solid raised panel + soft shadow; less frosted glass over the map. */
-  background: var(--color-surface-raised);
-  box-shadow: var(--map-overlay-shadow);
 }
 
 .mapToolbarSearch {
@@ -1602,7 +1598,7 @@ input[type="range"] {
      toolbar's 14px controls at 700 (site audit 13 Sep 2026, D7). The shadow
      stays, because this control floats over the map. Its ink is the locked
      coral pair's strong ink in both themes: dark retunes --color-on-accent to
-     --ink-deep, which e2e/map-accessibility.spec.ts refuses on this CTA. */
+     --ink-deep, which this CTA must not use. */
   border-radius: var(--control-radius);
   background: var(--color-accent);
   color: var(--color-on-accent-strong);
@@ -1658,8 +1654,8 @@ input[type="range"] {
      lines, pins and the map's own place labels read straight through a panel
      of prices. Tailwind's own backdrop utilities in the same bundle survive
      because they are written in this order. */
-  -webkit-backdrop-filter: blur(20px) saturate(1.08);
-  backdrop-filter: blur(20px) saturate(1.08);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
   overflow-y: auto;
   scrollbar-width: thin;
   /* iOS-like drawer travel — a sheet sliding in from the edge reads best on the
@@ -1980,7 +1976,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapOnboardingCrawl:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -2403,7 +2399,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   }
 }
 .mapSoftRetryBtn:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -2456,7 +2452,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapSearchEmptyAction:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -2604,7 +2600,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapFallbackDisclosureToggle:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -2651,7 +2647,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapFallbackRetry:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -3001,7 +2997,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .nearbyBtn:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -3487,7 +3483,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .priceDoor:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -3649,7 +3645,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .landlordForm input:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 1px;
   border-color: var(--brass);
 }
@@ -4576,8 +4572,7 @@ body:has(.nightCrawl) .analyticsConsentPrompt {
    and dark, and 390 at dpr 3 (site audit 13 Sep 2026). A layer below full opacity is never
    an occluder, and 0.999 changes no visible pixel. isolation: isolate,
    transform: translateZ(0), will-change: transform or opacity and
-   backface-visibility: hidden each left the hole; opacity alone cleared it.
-   Fence: e2e/map-consent-canvas-band.spec.ts. */
+   backface-visibility: hidden each left the hole; opacity alone cleared it. */
 body:has(.maplibregl-canvas) .analyticsConsentPrompt {
   opacity: 0.999;
 }
@@ -4738,9 +4733,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
    NEVER OUT OF THE WORDS. Measured on a production build at 320x844 (17 Sep
    2026): the sentence was handed a 141px column and the disclosure plus its
    Privacy link took FOUR 14.4px lines there, so the card stood 69.56px against
-   its own 56px row and every 320px consent fence failed
-   (e2e/first-run-chrome-share.spec.ts:270 and :347,
-   e2e/ux-consent-chrome.spec.ts:342). The wrap turns at 147px - at 146 it is
+   its own 56px row and overflowed it. The wrap turns at 147px - at 146 it is
    four lines and at 147 it is three - which is why 360px (181px) and every
    width above it already fitted and 320 alone did not.
 
@@ -4808,7 +4801,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 
 .dropComposer input:focus-visible,
 .dropComposer textarea:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 1px;
   border-color: var(--brass);
 }
@@ -4913,7 +4906,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 }
 
 .composerMsgLink:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
@@ -4976,7 +4969,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 }
 
 .vibeChip:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }
 
@@ -5031,7 +5024,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 }
 
 .logDropBtn:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -5079,7 +5072,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 .bandActiveCard a:focus-visible,
 .venuePickerList button:focus-visible,
 .routeList li > button:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 

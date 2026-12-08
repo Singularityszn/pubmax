@@ -1,10 +1,11 @@
 name: CI
 
-# Hosted Ubuntu with a self-hosted option for the merge queue. Playwright jobs live in e2e.yml,
-# performance.yml and prod-smoke.yml; __tests__/ciRunnerIsolation.test.ts
-# lists the ones on the pubmax-mac self-hosted pool. Effective RLS stays in
-# rls-session.yml so this workflow stays lean. Job timeout-minutes are the
-# ceilings already measured for these jobs; see docs/CI_RUNBOOK.md.
+# Hosted Ubuntu with a self-hosted option for the merge queue. CI check is the
+# one aggregate: it needs every job here, the RLS session tests, Security CI,
+# the freshness gate and the browser law pins included. The layout pins and
+# the nightly full suite live in e2e.yml; performance.yml and prod-smoke.yml
+# hold the other Playwright jobs. Job timeout-minutes are the ceilings
+# already measured for these jobs; see docs/CI_RUNBOOK.md.
 
 on:
   pull_request:
@@ -13,6 +14,11 @@ on:
   merge_group:
   push:
     branches: [main]
+  # Monday 06:23 UTC: Security CI scans every ref. Daily 07:47 UTC: the
+  # freshness gate. Every other job skips a scheduled run.
+  schedule:
+    - cron: "23 6 * * 1"
+    - cron: "47 7 * * *"
   workflow_dispatch:
 
 permissions:
@@ -59,47 +65,18 @@ jobs:
           echo "passed=$passed" >> "$GITHUB_OUTPUT"
           echo "Merge queue proof for $path at $SHA: $passed"
 
-  review-scope:
-    name: Review scope
-    runs-on: ubuntu-latest
-    timeout-minutes: 11
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
-    steps:
-      - name: Checkout full diff
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Restore job-local caches
-        uses: ./.github/actions/pubmax-job-local-caches
-
-      - name: Setup Node
-        timeout-minutes: 5
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-
-      - name: Check changed-file scope
-        env:
-          REVIEW_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          REVIEW_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          REVIEW_TARGET_REF: ${{ github.event.pull_request.base.ref }}
-        # A merged commit on main cannot be rewritten, so only a pull request
-        # reads its CI-step fix commits.
-        run: |
-          args=(--base "$REVIEW_BASE_SHA" --head "$REVIEW_HEAD_SHA")
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then args+=(--ci-commits --target "refs/remotes/origin/$REVIEW_TARGET_REF"); fi
-          node scripts/check_review_scope.mjs "${args[@]}"
-
   lint-and-types:
     name: Lint and typecheck
+    # Data validation rides in this job: on its own it took a runner for
+    # under a minute of work. It runs for every change scope. A main push
+    # that a green merge queue run proved runs only Lint, to save the ESLint
+    # cache that pull requests restore.
     needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+    if: ${{ !cancelled() && github.event_name != 'schedule' }}
     # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
     # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
-    timeout-minutes: 31
+    timeout-minutes: 41
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -135,123 +112,96 @@ jobs:
           echo "Change scope: $scope"
 
       - name: Restore job-local caches
-        if: steps.scope.outputs.scope != 'docs'
         uses: ./.github/actions/pubmax-job-local-caches
 
       - name: Setup Node
-        if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 5
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
 
       - name: Install dependencies
-        if: steps.scope.outputs.scope != 'docs'
         run: |
           npm ci
           npm run deps:install-scripts
 
+      # ESLINT CACHE (docs/CI_RUNBOOK.md, "ESLint cache"). A pull request
+      # restores the newest cache a push to main saved; only main saves one.
+      # The cache is per file, keyed on its content and the config, so the key
+      # also names every lint input outside the file: the lockfile, the
+      # config, the fence modules in lib/ and .env.example.
+      - name: Restore the ESLint cache
+        id: eslint-cache
+        if: steps.scope.outputs.scope != 'docs'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/eslint
+          key: eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-${{ github.sha }}
+          restore-keys: |
+            eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-
+
+      # The router cache fence reads every module a page imports, which a
+      # per-file cache cannot see, so the pages it covers are linted again
+      # without the cache.
       - name: Lint
         if: steps.scope.outputs.scope != 'docs'
-        run: npm run lint
+        run: |
+          set -euo pipefail
+          npx eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/
+          git ls-files -z -- 'app/*.ts' 'app/*.tsx' ':!app/api/' | xargs -0 npx eslint --no-cache
+          npm run lint:workflows
+          npm run gate:css-hygiene
+          npm run gate:unique-migrations
+
+      - name: Save the ESLint cache
+        if: steps.scope.outputs.scope != 'docs' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/eslint
+          key: eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-${{ github.sha }}
 
       - name: Typecheck
-        if: steps.scope.outputs.scope != 'docs'
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
         # Generates the typedRoutes link types before the native tsc pass.
         run: npm run typecheck
 
       - name: Typecheck e2e
-        if: steps.scope.outputs.scope != 'docs'
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npm run typecheck:e2e
 
+      # The bundled datasets and city packs, held to scripts/validate-data.mjs
+      # on every pull request and every push to main. PUBMAX_VERIFY_COMMITTED_DATA=1
+      # skips the rebuild, so the committed packs are checked as they ship. Only
+      # the gitignored venue detail files are generated. These steps run even
+      # when lint failed, so one run reports both.
+      - name: Generate the gitignored venue detail files
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        run: npm run build:venue-details
 
-  # The TypeScript 6 check runs in a job of its own, beside lint (captain,
-  # 2 Nov 2026): it took 2:15 to 5:38 on hosted runners, and inside the lint
-  # job it put lint and both compilers end to end on the slowest chain. It is
-  # the bridge compiler Next builds with, over the full tsconfig; `next
-  # typegen` writes the route types it reads. `npx tsc` is TypeScript 7.
-  typecheck-ts6:
-    name: Typecheck (TypeScript 6)
-    needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
-    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
-    runs-on: ubuntu-latest
-    timeout-minutes: 16
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # Two commits: the merge and its base, for the change scope below.
-          fetch-depth: 2
-
-      # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
-      # request is checked out as its merge commit, whose first parent is the
-      # base, so one diff names every file the merge would change. Only every
-      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
-      # public/data/**) makes it "docs" or "data"; anything else, an empty diff
-      # and every event other than a pull request is "code" and runs in full.
-      # The job always runs and reports, so a required check never waits on a
-      # job that was skipped. Every copy of this step is identical.
-      - name: Classify the change
-        id: scope
+      - name: Validate every bundled dataset
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          set -euo pipefail
-          scope=code
-          if [ "$EVENT_NAME" = pull_request ]; then
-            scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
-              NF == 0 { next }
-              /^docs\// || /\.md$/ { docs++; next }
-              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
-              { code++ }
-              END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
-          fi
-          echo "scope=$scope" >> "$GITHUB_OUTPUT"
-          echo "Change scope: $scope"
-
-      - name: Restore job-local caches
-        if: steps.scope.outputs.scope != 'docs'
-        uses: ./.github/actions/pubmax-job-local-caches
-
-      - name: Setup Node
-        if: steps.scope.outputs.scope != 'docs'
-        timeout-minutes: 5
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-
-      - name: Install dependencies
-        if: steps.scope.outputs.scope != 'docs'
-        run: |
-          npm ci
-          npm run deps:install-scripts
-
-      - name: Generate the route types
-        if: steps.scope.outputs.scope != 'docs'
-        run: npx next typegen
-
-      - name: Typecheck (TypeScript 6)
-        if: steps.scope.outputs.scope != 'docs'
-        env:
-          NODE_OPTIONS: "--max-old-space-size=8192"
-        run: node node_modules/typescript/bin/tsc --noEmit
+          PUBMAX_VERIFY_COMMITTED_DATA: "1"
+        run: npm run validate-data
 
   # The production build starts beside lint (captain, 2 Nov 2026): it reads
   # nothing lint makes, and waiting on lint put the two end to end on the
   # slowest chain a pull request waits for. docs/plans/CI_SPEED_PLAN.md.
+  # The review scope check and the TypeScript 6 check ride in this job. Each
+  # was a job of its own, and every job waits for one of the free plan's 20
+  # runners. Together they still finish before the unit shards.
   production-build:
     name: Production build
+    needs: [queue-proof]
+    if: ${{ !cancelled() && github.event_name != 'schedule' }}
     # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
     # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 44
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -287,21 +237,66 @@ jobs:
           echo "Change scope: $scope"
 
       - name: Restore job-local caches
-        if: steps.scope.outputs.scope == 'code'
         uses: ./.github/actions/pubmax-job-local-caches
 
       - name: Setup Node
-        if: steps.scope.outputs.scope == 'code'
         timeout-minutes: 5
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
 
+      # REVIEW SCOPE. A merged commit on main cannot be rewritten, so only a
+      # pull request reads its CI-step fix commits. The merge queue does not
+      # run it. It reads the full history and the target branch, so it
+      # fetches every branch here, as `fetch-depth: 0` did.
+      - name: Fetch the full history for the review scope
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/with-git-token.sh git fetch --no-tags --quiet --unshallow origin '+refs/heads/*:refs/remotes/origin/*'
+
+      - name: Check changed-file scope
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        timeout-minutes: 5
+        env:
+          REVIEW_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          REVIEW_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          REVIEW_TARGET_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          args=(--base "$REVIEW_BASE_SHA" --head "$REVIEW_HEAD_SHA")
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then args+=(--ci-commits --target "refs/remotes/origin/$REVIEW_TARGET_REF"); fi
+          node scripts/check_review_scope.mjs "${args[@]}"
+
+      # Reports test growth as a job summary and a warning. It never fails the job.
+      - name: Report test growth
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/test-delta.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
+
       - name: Install dependencies
-        if: steps.scope.outputs.scope == 'code'
+        if: steps.scope.outputs.scope != 'docs'
         run: |
           npm ci
           npm run deps:install-scripts
+
+      # TYPESCRIPT 6 (captain, 2 Nov 2026). It is the bridge compiler Next
+      # builds with, over the full tsconfig; `next typegen` writes the route
+      # types it reads. `npx tsc` is TypeScript 7. A data pack can be imported
+      # by TypeScript, so a data change runs it too. A main push that a green
+      # merge queue run proved skips it.
+      - name: Generate the route types
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
+        run: npx next typegen
+
+      - name: Typecheck (TypeScript 6)
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
+        env:
+          NODE_OPTIONS: "--max-old-space-size=8192"
+        run: node node_modules/typescript/bin/tsc --noEmit
 
       # BUILD CACHE (docs/CI_RUNBOOK.md, "Build cache and type check"). Next keeps Turbopack's
       # build work in .next/cache, and a hosted runner starts empty, so every
@@ -326,7 +321,7 @@ jobs:
           restore-keys: |
             next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
-      # The Typecheck (TypeScript 6) job checks tsconfig.json, which covers
+      # The Typecheck (TypeScript 6) step checks tsconfig.json, which covers
       # every file tsconfig.build.json does, with the same compiler, so this
       # build skips its own copy of that check (captain, 2 Nov 2026;
       # docs/CI_RUNBOOK.md, "Build cache and type check"). next.config.mjs
@@ -355,7 +350,7 @@ jobs:
   unit-tests:
     name: Unit tests (${{ matrix.shard }}/3)
     needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
@@ -418,7 +413,7 @@ jobs:
           npx vitest run __tests__/fairPint.test.ts
           git restore --worktree -- public/data
 
-      # Postgres/PostgREST proofs live in rls-session.yml, the one job that
+      # Postgres/PostgREST proofs live in the RLS session check, the one job that
       # installs a cluster. `--without-postgres` excludes exactly the suites
       # named in scripts/rls/postgresSuites.mjs, so a new proof cannot land in
       # a job with no PostgreSQL and report itself skipped while the job stays
@@ -446,7 +441,7 @@ jobs:
       # fence can read the very file it changed (an AGENTS.md, a pack, the
       # freshness registry). So shard 1 runs every unit test whose source
       # names a changed file by path or by file name, PostgreSQL suites aside
-      # (rls-session.yml owns those). Main runs the whole suite on merge.
+      # (the RLS session check owns those). Main runs the whole suite on merge.
       - name: Unit tests that name a changed file
         if: steps.scope.outputs.scope != 'code' && matrix.shard == 1
         env:
@@ -476,14 +471,17 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  coverage:
-    name: Coverage
-    needs: [unit-tests]
-    if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 30
+  reliability-smoke:
+    name: Local Supabase dogfood smoke
+    needs: [queue-proof]
+    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DOCKER_HOST: unix:///var/run/docker.sock
+      CI: "1"
+      # The Typecheck (TypeScript 6) step of Production build checks the same commit.
+      PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -517,125 +515,703 @@ jobs:
           fi
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "Change scope: $scope"
-      - name: Restore job-local caches
-        if: steps.scope.outputs.scope == 'code'
-        uses: ./.github/actions/pubmax-job-local-caches
 
+      - name: Restore job-local caches
+        if: steps.scope.outputs.scope != 'docs'
+        uses: ./.github/actions/pubmax-job-local-caches
       - name: Setup Node
-        if: steps.scope.outputs.scope == 'code'
-        timeout-minutes: 5
+        if: steps.scope.outputs.scope != 'docs'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - name: Install dependencies
-        if: steps.scope.outputs.scope == 'code'
+        if: steps.scope.outputs.scope != 'docs'
         run: |
           npm ci
           npm run deps:install-scripts
-      - name: Download coverage blobs
-        if: steps.scope.outputs.scope == 'code'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: unit-blob-*
-          path: blob-reports
-          merge-multiple: true
-      - name: Enforce coverage
-        if: steps.scope.outputs.scope == 'code'
-        env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
-        run: npx vitest --merge-reports=blob-reports --coverage
-
-  # The bundled datasets and city packs, held to scripts/validate-data.mjs on
-  # every pull request and every push to main. Before this job the validator
-  # ran only inside a local `npm run verify`, so a pack change that skipped it
-  # reached main unchecked. It runs on its own.
-  # PUBMAX_VERIFY_COMMITTED_DATA=1 skips the rebuild, so the committed packs are
-  # checked as they ship. Only the gitignored venue detail files are generated.
-  validate-data:
-    name: Data validation
-    needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Restore job-local caches
-        uses: ./.github/actions/pubmax-job-local-caches
-
-      - name: Setup Node
-        timeout-minutes: 5
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-      - name: Install dependencies
-        run: |
-          npm ci
-          npm run deps:install-scripts
-      - name: Generate the gitignored venue detail files
-        run: npm run build:venue-details
-      - name: Validate every bundled dataset
-        env:
-          PUBMAX_VERIFY_COMMITTED_DATA: "1"
-        run: npm run validate-data
-
-  reliability-smoke:
-    name: Local Supabase dogfood smoke
-    needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      DOCKER_HOST: unix:///var/run/docker.sock
-      CI: "1"
-      # The required Typecheck job checks the same commit.
-      PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/pubmax-job-local-caches
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-      - name: Install dependencies
-        run: |
-          npm ci
-          npm run deps:install-scripts
-      - uses: ./.github/actions/pubmax-playwright-browsers
+      - name: Restore Playwright's browsers
+        if: steps.scope.outputs.scope != 'docs'
+        uses: ./.github/actions/pubmax-playwright-browsers
       - name: Install Chromium
+        if: steps.scope.outputs.scope != 'docs'
         run: npx playwright install --with-deps chromium
       - name: Run local production journeys and API contracts
+        if: steps.scope.outputs.scope != 'docs'
         run: npm exec --yes --package=supabase@3.5.0 -- node scripts/e2e/run-disposable-plan-auth.mjs --reliability
       - name: Upload failure evidence
-        if: failure()
+        if: failure() && steps.scope.outputs.scope != 'docs'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reliability-smoke-${{ github.run_id }}
           path: test-results/reliability
           retention-days: 7
 
-  # THE REQUIRED CHECK (docs/CI_RUNBOOK.md, "The required checks and the merge
-  # queue"). The main ruleset requires this one check by name, not each job,
-  # so a job can be added, split or resharded with no settings change. It needs
-  # every other job in this workflow and is
-  # red when any of them failed or was cancelled. `always()` makes it report
-  # even then: a summary that was skipped would count as passed. A job skipped
-  # by its own `if` (Review scope outside a pull request or a main push) passes.
-  check:
-    name: CI check
-    if: ${{ always() }}
-    needs: [queue-proof, review-scope, lint-and-types, typecheck-ts6, production-build, unit-tests, coverage, validate-data, reliability-smoke]
+  # THE BROWSER LAW PINS, part of CI check (owner decision, 5 Dec 2026): a red
+  # pin fails the merge. They run in every merge group and on a main push
+  # that no green merge queue run proved.
+  law-pins:
+    name: Browser law pins
+    needs: [queue-proof]
+    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
+    # docs/CI_RUNBOOK.md owns runner selection and queue policy.
+    # These journeys passed on Linux (16 Oct 2026). The one law pin that
+    # measures phone chrome geometry, e2e/mobile-map-chrome-fit.spec.ts, lost
+    # 7px at 320px to Linux glyph widths, so it runs with the layout pins.
+    runs-on: ubuntu-latest
+    timeout-minutes: 46
+    # Each hosted runner is its own machine, so browser jobs are not queued
+    # behind one another. One worker stays: four killed the single production
+    # server, and that cap is what the law pins were proved with.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Two commits: the merge and its base, for the browser area below.
+          fetch-depth: 2
+
+      # BROWSER AREA (docs/CI_RUNBOOK.md, "What a pull request runs"; owner
+      # decision, 5 Dec 2026). A pull request runs the law pins unless every
+      # changed file is outside the browser: docs (docs/**, *.md), data
+      # (data/**, public/data/**), database (supabase/**), unit tests
+      # (__tests__/**), scripts other than the browser harness (scripts/**
+      # but scripts/e2e/**) or server-only lib code (lib/**/*.server.*). An
+      # empty diff, a diff that cannot be read and every other path run them,
+      # and so does every event other than a pull request.
+      - name: Classify the browser area
+        id: area
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -uo pipefail
+          run=true
+          if [ "$EVENT_NAME" = pull_request ]; then
+            if files="$(git diff --no-renames --name-only HEAD^1 HEAD)"; then
+              run="$(printf '%s\n' "$files" | awk '
+                NF == 0 { next }
+                { total++ }
+                /^docs\// || /\.md$/ { next }
+                /^data\// || /^public\/data\// { next }
+                /^supabase\// || /^__tests__\// { next }
+                /^scripts\// && !/^scripts\/e2e\// { next }
+                /^lib\/.*\.server\.[^\/]+$/ { next }
+                { browser++ }
+                END { print (browser || !total) ? "true" : "false" }')"
+            else
+              echo "::warning::The diff could not be read, so the law pins run."
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Browser area: run=$run"
+
+      - name: Restore job-local caches
+        if: steps.area.outputs.run == 'true'
+        uses: ./.github/actions/pubmax-job-local-caches
+
+      - name: Setup Node
+        if: steps.area.outputs.run == 'true'
+        timeout-minutes: 5
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        if: steps.area.outputs.run == 'true'
+        run: |
+          npm ci
+          npm run deps:install-scripts
+
+      - name: Keep apt mirrors that resolve
+        if: steps.area.outputs.run == 'true'
+        uses: ./.github/actions/pubmax-apt-mirrors
+
+      - name: Install Chromium
+        if: steps.area.outputs.run == 'true'
+        timeout-minutes: 15
+        run: npx playwright install --with-deps chromium
+
+      - name: Choose Playwright port
+        if: steps.area.outputs.run == 'true'
+        uses: ./.github/actions/pubmax-playwright-port
+
+      # One worker. Four killed the single production server on this rig, and
+      # on 3-4 Oct 2026 this cap is what passed once the machine was quiet.
+      - name: Run law-pinning journeys
+        if: steps.area.outputs.run == 'true'
+        env:
+          PUBMAX_TRACKED_OUTPUTS: public/data
+          NODE_OPTIONS: "--max-old-space-size=6144"
+          # The build skips its own type check; the CI Typecheck (TypeScript 6)
+          # job checks a wider set (docs/CI_RUNBOOK.md, "Build cache and type check").
+          PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
+          PUBMAX_E2E_KEYLESS: "1"
+          PW_SKIP_KEYLESS_WEBSERVER: "1"
+          # The gate below judges the RUN, so the run has to write a report.
+          PLAYWRIGHT_JSON_OUTPUT_NAME: "playwright-law-pins.json"
+        run: >-
+          npx playwright test
+          --reporter=list,json
+          e2e/smoke.spec.ts
+          e2e/admin-document-guard.spec.ts
+          e2e/account-switch-identity.spec.ts
+          e2e/plan-capability-recovery.spec.ts
+          e2e/plan-held-acceptance.spec.ts
+          e2e/map-surface-history.spec.ts
+          e2e/ux-click-recovery.spec.ts
+          e2e/seo-audit-discovery.spec.ts
+          e2e/surface-back-and-home.spec.ts
+          e2e/visit-reports.spec.ts
+          e2e/landing-find-my-pint.spec.ts
+          e2e/out-tab.spec.ts
+          e2e/one-good-night-recovery.spec.ts
+          e2e/log-intent-doors.spec.ts
+          --project=chromium
+          --workers=1
+
+      # A skipped browser test is a lane nobody proved, so the law pins are held
+      # to zero UNARGUED skips. scripts/assert-no-conditional-e2e-skips.mjs
+      # refuses one in the source; this refuses one at run time, and both read
+      # the same argued list. See docs/rules/scripts-ci-gates-and-audits.md
+      # for the skip policy and docs/testing/signed-in-review.md for Plan recovery.
+      - name: Gate the law-pinning run
+        if: steps.area.outputs.run == 'true'
+        run: >-
+          node scripts/assert-playwright-gate.mjs playwright-law-pins.json
+          --require-zero-skipped
+          --skips-argued e2e/conditional-skips.allowlist.json
+
+      - name: Retain failed law-pinning evidence
+        if: ${{ failure() && steps.area.outputs.run == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-law-pins-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: |
+            playwright-law-pins.json
+            test-results/**/trace.zip
+            test-results/**/error-context.md
+          if-no-files-found: warn
+          retention-days: 14
+
+  # EFFECTIVE RLS against real PostgreSQL 16 and PostgREST 14, under its old
+  # required check name so the ruleset keeps matching it (docs/CI_RUNBOOK.md,
+  # "The required checks and the merge queue"). `always()` makes the job
+  # report even when Merge queue proof failed; the last step then fails it.
+  # On a push whose commit a green merge queue run already proved, every step
+  # but the last is skipped.
+  rls-session:
+    name: RLS session check
+    needs: [queue-proof]
+    if: ${{ always() && github.event_name != 'schedule' }}
+    # ubuntu-26.04 has no postgresql-16 package. GitHub-hosted for every
+    # event: on the pubmax-linux Mac runner the job passes its 30 minute
+    # limit. The workflow runner lint owns the pin. See docs/CI_RUNBOOK.md.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Two commits: the merge and its base, for the change scope below.
+          fetch-depth: 2
+
+      # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
+      # request is checked out as its merge commit, whose first parent is the
+      # base, so one diff names every file the merge would change. Only every
+      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
+      # public/data/**) makes it "docs" or "data"; anything else, an empty diff
+      # and every event other than a pull request is "code" and runs in full.
+      # The job always runs and reports, so a required check never waits on a
+      # job that was skipped. Every copy of this step is identical.
+      - name: Classify the change
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          scope=code
+          if [ "$EVENT_NAME" = pull_request ]; then
+            scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
+              NF == 0 { next }
+              /^docs\// || /\.md$/ { docs++; next }
+              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
+              { code++ }
+              END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Change scope: $scope"
+
+      - name: Restore job-local caches
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
+        uses: ./.github/actions/pubmax-job-local-caches
+
+      - name: Setup Node
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
+        timeout-minutes: 5
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
+        run: |
+          npm ci
+          npm run deps:install-scripts
+
+      # The harness starts its own cluster with initdb, so it needs the
+      # PostgreSQL 16 binaries, not a service container. The ubuntu-24.04
+      # image ships them, so apt runs only when they are missing. A stalled
+      # apt mirror once held this step until the job limit.
+      - name: Install PostgreSQL 16
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
+        timeout-minutes: 8
+        env:
+          PG_BIN: /usr/lib/postgresql/16/bin
+        run: |
+          set -euo pipefail
+          if [ -x "$PG_BIN/initdb" ]; then
+            echo "PostgreSQL 16 is on the runner image, so apt does not run."
+          else
+            apt=(sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
+            "${apt[@]}" update
+            "${apt[@]}" install -y postgresql-16
+          fi
+          echo "$PG_BIN" >> "$GITHUB_PATH"
+          export PATH="$PG_BIN:$PATH"
+          initdb --version
+          postgres --version
+          psql --version
+
+      - name: Restore the pinned PostgREST download
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pubmax-tools/postgrest-14.16-36b8ae140f188cfcd6003494805bf35a41e895f88c12be9183d60f91782145c6
+          key: pubmax-tool-postgrest-14.16-36b8ae140f188cfcd6003494805bf35a41e895f88c12be9183d60f91782145c6
+
+      - name: Install PostgREST 14
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
+        env:
+          TOOL_NAME: postgrest
+          TOOL_VERSION: '14.16'
+          TOOL_URL: https://github.com/PostgREST/postgrest/releases/download/v14.16/postgrest-v14.16-linux-static-x86-64.tar.xz
+          TOOL_SHA256: 36b8ae140f188cfcd6003494805bf35a41e895f88c12be9183d60f91782145c6
+          TOOL_ARCHIVE: tar.xz
+          TOOL_FALLBACK: docker
+          TOOL_IMAGE: postgrest/postgrest@sha256:bea1c76a856fa39d1e542d25911cf95d02fe2bf971992d033044ff209f1504b8
+          TOOL_IMAGE_PATH: /bin/postgrest
+          TOOL_BINARY_SHA256: 9d363ab48d45a2d02d8ab82f8e9c6b541eca87c86be76bad5a3ff090ae03f3cc
+        run: |
+          scripts/ci/install-pinned-tool.sh
+          postgrest --version
+
+      - name: Run effective RLS session tests
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
+        run: npm run test:rls
+        env:
+          # Fail the job if any test is unexpectedly skipped (binaries present).
+          # Vitest still reports intentional skips only when binaries are missing;
+          # with postgresql-16 on PATH they must all run and pass.
+          CI: true
+
+      - name: Fail when a needed job failed or was cancelled
+        if: ${{ always() }}
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          red="$(printf '%s' "$NEEDS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(", ")')"
+          if [ -n "$red" ]; then
+            echo "::error::Not green: $red"
+            exit 1
+          fi
+
+  # SECURITY CI, under its old required check name so the ruleset keeps
+  # matching it: zizmor (workflow lint), the npm audit guard, osv-scanner
+  # (lockfile advisories), gitleaks (secrets in git history) and Semgrep CE
+  # (SAST), as steps of one job. Each scanner needs less than two minutes, so
+  # four jobs spent more time waiting for a free runner than scanning. Every
+  # scanner step runs even when an earlier one failed, so one run reports
+  # every finding, and any failed step turns the check red. `always()` makes
+  # the job report even when Merge queue proof failed; the last step then
+  # fails it. The Monday schedule scans every ref and catches a new advisory
+  # when no pull request is open.
+  security:
+    name: Security CI check
+    needs: [queue-proof]
+    if: ${{ always() && (github.event_name != 'schedule' || github.event.schedule == '23 6 * * 1') }}
+    # GitHub-hosted for every event: semgrep-core fails under x64 emulation on
+    # the pubmax-linux Mac runner. See docs/CI_RUNBOOK.md, "Runners".
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Git aborts an HTTP transfer that stays below 1000 bytes a second for 60
+    # seconds, so a stalled fetch fails the step instead of the job limit.
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+      GIT_HTTP_LOW_SPEED_TIME: "60"
+    steps:
+      - name: Checkout
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Two commits: a pull request's merge and its base, for osv-scanner.
+          fetch-depth: 2
+
+      # A pinned, checksummed tool: the cached release download, else the
+      # release download with retries, else a source that is not a GitHub
+      # release (scripts/ci/install-pinned-tool.sh; docs/CI_RUNBOOK.md,
+      # "What a job installs"). The cache key is the version and checksum.
+      - name: Restore the pinned zizmor download
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pubmax-tools/zizmor-1.30.1-e65324f4430c2717591937edcec90ccbefaf14c174f8ec9415e03ca875b46e1a
+          key: pubmax-tool-zizmor-1.30.1-e65324f4430c2717591937edcec90ccbefaf14c174f8ec9415e03ca875b46e1a
+
+      - name: Install zizmor
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 10
+        env:
+          TOOL_NAME: zizmor
+          TOOL_VERSION: 1.30.1
+          TOOL_URL: https://github.com/zizmorcore/zizmor/releases/download/v1.30.1/zizmor-x86_64-unknown-linux-gnu.tar.gz
+          TOOL_SHA256: e65324f4430c2717591937edcec90ccbefaf14c174f8ec9415e03ca875b46e1a
+          TOOL_ARCHIVE: tar.gz
+          TOOL_FALLBACK: pip
+          TOOL_PIP_REQUIREMENT: "zizmor==1.30.1 --hash=sha256:eee12266b793cb87ad4a7e3af2e72404f8a63e3de5eb099b80bf7b1cfd232a8e"
+        run: |
+          scripts/ci/install-pinned-tool.sh
+          zizmor --version
+
+      # Online, so the audits that ask GitHub about each pinned action
+      # (impostor commits, known-vulnerable actions, ref confusion) run too.
+      # The job token is read-only and is passed to this step alone.
+      - name: zizmor
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --min-severity low .github
+
+      - name: Restore the pinned osv-scanner download
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pubmax-tools/osv-scanner-2.6.0-ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108
+          key: pubmax-tool-osv-scanner-2.6.0-ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108
+
+      - name: Install osv-scanner
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 15
+        env:
+          TOOL_NAME: osv-scanner
+          TOOL_VERSION: 2.6.0
+          TOOL_URL: https://github.com/google/osv-scanner/releases/download/v2.6.0/osv-scanner_linux_amd64
+          TOOL_SHA256: ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108
+          TOOL_ARCHIVE: binary
+          TOOL_FALLBACK: go
+          TOOL_GO_MODULE: github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.6.0
+        run: |
+          scripts/ci/install-pinned-tool.sh
+          osv-scanner --version
+
+      - name: Setup Node
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 5
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Audit npm lockfiles and prove exceptions are development-only
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          git ls-files -z -- '*package-lock.json' > "$RUNNER_TEMP/npm-audit-lockfiles"
+          test -s "$RUNNER_TEMP/npm-audit-lockfiles"
+          while IFS= read -r -d '' lockfile; do
+            printf 'Auditing %s\n' "$lockfile"
+            (cd "$(dirname "$lockfile")" && node "$GITHUB_WORKSPACE/scripts/resilient-audit.mjs")
+          done < "$RUNNER_TEMP/npm-audit-lockfiles"
+
+      # Recursive, so scripts/chatgpt-map, the iOS Package.resolved and any
+      # lockfile added later are scanned without editing this line. It exits
+      # non-zero when it finds no lockfile at all, so it cannot pass empty.
+      # A pull request fails only on an advisory its lockfile diff adds or
+      # changes; one main already ships is a warning there, and fails the next
+      # push to main and the weekly run (scripts/ci/osv-gate.mjs).
+      - name: osv-scanner
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 15
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then
+            node scripts/ci/osv-gate.mjs --base HEAD^1
+          else
+            node scripts/ci/osv-gate.mjs
+          fi
+
+      - name: Restore the pinned gitleaks download
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pubmax-tools/gitleaks-8.30.0-79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e
+          key: pubmax-tool-gitleaks-8.30.0-79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e
+
+      - name: Install gitleaks
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 15
+        env:
+          TOOL_NAME: gitleaks
+          TOOL_VERSION: 8.30.0
+          TOOL_URL: https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz
+          TOOL_SHA256: 79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e
+          TOOL_ARCHIVE: tar.gz
+          TOOL_FALLBACK: go
+          TOOL_GO_MODULE: github.com/zricethezav/gitleaks/v8@v8.30.0
+        run: |
+          scripts/ci/install-pinned-tool.sh
+          gitleaks version
+
+      # --redact keeps a found value out of the job log. The allowlists and
+      # their reasons are in .gitleaks.toml. A pull request, a merge group and
+      # a push scan only their new commits (base..head): every older commit on
+      # main was scanned when it arrived, and reading all of history took
+      # about four minutes of each run. The step fetches the two ends at a
+      # depth of 100. When the shallow edge falls inside the range, or the
+      # base is all zeros or cannot be fetched, it fetches the whole history
+      # and scans everything the head reaches. The weekly and manual runs
+      # read every ref, so a secret on any branch is still found.
+      - name: gitleaks
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 15
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          auth="http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          shallow="$(git rev-parse --git-path shallow)"
+          case "$EVENT_NAME" in
+            pull_request|merge_group|push)
+              git -c "$auth" fetch --no-tags --quiet --depth=100 origin "$HEAD_SHA"
+              range="$HEAD_SHA"
+              if [[ ! "$BASE_SHA" =~ ^0*$ ]] && git -c "$auth" fetch --no-tags --quiet --depth=100 origin "$BASE_SHA"; then
+                range="$BASE_SHA..$HEAD_SHA"
+              fi
+              if [ -s "$shallow" ] && grep -qxFf "$shallow" < <(git rev-list "$range"); then
+                git -c "$auth" fetch --no-tags --quiet --unshallow origin
+              fi
+              ;;
+            *)
+              unshallow=()
+              if [ -s "$shallow" ]; then unshallow=(--unshallow); fi
+              git -c "$auth" fetch --quiet "${unshallow[@]}" origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
+              range=--all
+              ;;
+          esac
+          log_opts="--full-history $range"
+          echo "gitleaks log range: $log_opts ($(git rev-list --count "$range") commits)"
+          gitleaks git --redact --verbose --no-banner --config .gitleaks.toml --log-opts="$log_opts" .
+
+      - name: Install Semgrep
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          pipx install semgrep==1.179.0
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          semgrep --version
+
+      - name: Semgrep
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 45
+        env:
+          SEMGREP_SEND_METRICS: "off"
+        run: |
+          semgrep scan \
+            --config p/default \
+            --metrics off \
+            --severity ERROR \
+            --error \
+            --timeout 120 \
+            --exclude node_modules \
+            --exclude .next \
+            --exclude public/data \
+            --exclude uk_base/public/data \
+            app lib components scripts proxy.ts next.config.mjs
+
+      - name: Fail when a needed job failed or was cancelled
+        if: ${{ always() }}
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          red="$(printf '%s' "$NEEDS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(", ")')"
+          if [ -n "$red" ]; then
+            echo "::error::Not green: $red"
+            exit 1
+          fi
+
+  # THE FRESHNESS RELEASE GATE, under its old required check name so the
+  # ruleset keeps matching it (docs/CI_RUNBOOK.md, "The freshness gate"). A
+  # pull request and a merge group run the data checks only when data changed;
+  # the daily schedule and a dispatch always run them. A failed classifier
+  # fails the check, so a broken diff can never pass as "no data changed". A
+  # push to main does not run it.
+  freshness:
+    name: Freshness check
+    if: ${{ github.event_name != 'push' && (github.event_name != 'schedule' || github.event.schedule == '47 7 * * *') }}
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Fetch the queue range
+        if: github.event_name == 'merge_group'
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/with-git-token.sh git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"
+      - name: Classify the freshness change
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          run=false
+          if [ "$EVENT_NAME" = schedule ] || [ "$EVENT_NAME" = workflow_dispatch ]; then
+            run=true
+          else
+            if [ "$EVENT_NAME" = pull_request ]; then
+              base=HEAD^1
+              head=HEAD
+            else
+              base="$BASE_SHA"
+              head="$HEAD_SHA"
+            fi
+            run="$(git diff --no-renames --name-only "$base" "$head" | awk '
+              /^data\// || /^public\/data\// { changed=1 }
+              END { print changed ? "true" : "false" }')"
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - name: Setup Node
+        if: steps.scope.outputs.run == 'true'
+        timeout-minutes: 5
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Check every tracked feed
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          node scripts/check_freshness.mjs --artifacts-only
+          node scripts/check-production-store-freshness.mjs
+
+  # THE AGGREGATE CHECK (docs/CI_RUNBOOK.md, "The required checks and the
+  # merge queue"). Once the ruleset requires only this check, a job can be
+  # added, split or resharded with no settings change. It needs
+  # every other job in this workflow and is red when any of them failed or was
+  # cancelled. `always()` makes it report even then: a summary that was skipped
+  # would count as passed. A job skipped by its own `if` passes.
+  # COVERAGE rides in this job. Each unit shard collects coverage for its
+  # third of the suite into a blob report, and these steps merge the blobs
+  # and enforce the thresholds in vitest.config.mts once the shards passed. A
+  # job of its own added a second wait for a free runner after the shards.
+  check:
+    name: CI check
+    if: ${{ always() && github.event_name != 'schedule' }}
+    needs: [queue-proof, lint-and-types, production-build, unit-tests, reliability-smoke, law-pins, rls-session, security, freshness]
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Two commits: the merge and its base, for the change scope below.
+          fetch-depth: 2
+
+      # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
+      # request is checked out as its merge commit, whose first parent is the
+      # base, so one diff names every file the merge would change. Only every
+      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
+      # public/data/**) makes it "docs" or "data"; anything else, an empty diff
+      # and every event other than a pull request is "code" and runs in full.
+      # The job always runs and reports, so a required check never waits on a
+      # job that was skipped. Every copy of this step is identical.
+      - name: Classify the change
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          scope=code
+          if [ "$EVENT_NAME" = pull_request ]; then
+            scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
+              NF == 0 { next }
+              /^docs\// || /\.md$/ { docs++; next }
+              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
+              { code++ }
+              END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Change scope: $scope"
+
+      - name: Restore job-local caches
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        uses: ./.github/actions/pubmax-job-local-caches
+
+      - name: Setup Node
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        timeout-minutes: 5
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        run: |
+          npm ci
+          npm run deps:install-scripts
+
+      - name: Download coverage blobs
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: unit-blob-*
+          path: blob-reports
+          merge-multiple: true
+
+      - name: Enforce coverage
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        env:
+          NODE_OPTIONS: "--max-old-space-size=6144"
+        run: npx vitest --merge-reports=blob-reports --coverage
+
       - name: Fail when a needed job failed or was cancelled
+        if: ${{ always() }}
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |

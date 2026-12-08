@@ -48,7 +48,7 @@ of these applied:
 
 - **Widths:** 390, 768 and 1440. Large text. Light and night theme.
 - **Shells:** web, iOS (Capacitor), Android.
-- **People:** signed out, signed in, under 18, a new account.
+- **People:** signed out, signed in, a new account.
 - **Places:** London, a city with prices, a city with no prices.
 - **Doors:** the map, the venue sheet, Plan, Pal, a shared link. A way in needs a way out.
 - **Copy:** `docs/VOICE.md`. Tokens and primitives: `docs/DESIGN_SYSTEM.md`. Tests fence both.
@@ -72,11 +72,11 @@ of these applied:
 
 ## Tests
 
-- Test behaviour that can break: prices and trust, auth and RLS, money and limits, data parsing, persistence,
-  race fixes, and the logic a bug fix changed.
-- Do not test what types guarantee, copy text, static markup, mock-call mirrors or file lists.
+- A fix needs proof in the PR's Verification section: a repro, a temporary test, a trace or captures. Proof
+  is not a permanent test. "Tests kept: none" is normal.
+- Keep a new test only if it catches a realistic regression that existing checks miss AND (users would hit it
+  and we would drop work to hotfix it, or it guards a high-consequence area). Full rule: `docs/rules/tests-harness-and-fences.md`.
 - Extend an existing test before you add one. Test at one layer: the lowest one that fails on main.
-- A logic bug gets a failing test first. A purely visual bug gets before/after screenshots and no test.
 - No fixed sleeps, manual polling loops, per-test timeouts or test-runner retries. Wait for the event.
   Web-first auto-retrying assertions (`expect(...).toPass()`) and auto-waiting locators are allowed. A skip names its tracking issue.
 - Do not add a test that reads source or workflow files as text. If a rule needs a machine check, make it a lint rule.
@@ -85,12 +85,13 @@ of these applied:
 
 - One problem per PR. Aim for under 400 changed lines, tests excluded. Say why if it is bigger.
 - Title: a conventional commit in plain words, for example `fix(map): pins no longer flash on zoom`.
-- Body, in plain English: the problem in one or two sentences, the change, how you checked it, what you could
-  not check. UI changes include before/after images. Motion needs a short video.
+- Body, in plain English: the problem in one or two sentences, the change, the Verification proof and tests
+  kept, what you could not check. UI changes include before/after images. Motion needs a short video.
 - A PR that touches auth, RLS, prices, money or migrations also carries the show-me body: pseudocode of the
-  changed logic, one Mermaid diagram of the flow, and the three-commit TDD proof (failing-test commit, red run, green run).
-  Other PRs keep the short body. `.github/PULL_REQUEST_TEMPLATE.md` has both.
+  changed logic and one Mermaid diagram of the flow. Other PRs keep the short body.
+  `.github/PULL_REQUEST_TEMPLATE.md` has both.
 - Upload evidence to the PR. Never commit screenshots, proof sheets, plans or scratch notes.
+- On GitHub, mention the captain only as `@karanmrn` in PR titles, PR bodies, comments and commit messages. Write in-app handles without `@` or in inline code.
 - Check each review finding against the source. Fix real ones. Dismiss false ones with a reason. Stop when the
   checks are green on the latest commit.
 - No `Co-Authored-By` agent trailer and no session link. Merges happen only on the captain's word.
@@ -102,6 +103,26 @@ of these applied:
   or PR numbers. The PR is the history. Long rules live in `docs/rules/`. Read one only for the rule you change.
 - When a decision changes, rewrite or delete the old text. Do not append.
 - Talk to the captain in Simplified Technical English. Follow `.agents/skills/ste/SKILL.md`.
+
+## Rule and Enforcement Table
+
+| Rule | Enforcement |
+| --- | --- |
+| Price reads and authority follow policy | `price-read/reviewed` and `PRICE_AUTHORITY_FENCE_CONFIG` in ESLint; price accuracy also needs Review / judgment |
+| Never invent venue facts, hours or prices | Review / judgment; grounded answer and price tests cover selected paths |
+| Harvest URLs pass the source policy | `lib/harvest/sourcePolicy.ts`; Review / judgment for each caller |
+| Referrals grant recognition only | `__tests__/referralMarkLaw.test.ts` |
+| Keep performance ceilings and measure the first priced pin | `perf/AGENTS.md` and performance CI; Review / judgment for changes and approval |
+| Use design primitives and CSS tokens | `gate:css-hygiene` and `voice-honesty/copy` in ESLint; Review / judgment for other styling |
+| Keep UI copy honest and in the product voice | `voice-honesty/copy` in ESLint for selected literals; Review / judgment for other copy |
+| Keep source files within 800 lines | ESLint `max-lines` with `lib/lineCountBaseline.mjs`; CSS uses `gate:css-hygiene` with its baseline |
+| Keep migration prefixes and sequence numbers unique | `gate:unique-migrations`, with existing sequence pairs recorded in its baseline |
+| Keep code free of unused exports | `npm run deadcode` and `scripts/deadcode-gate.mjs` |
+| Check changed code and workflow files | `npm run verify:no-mistakes:changed` and `npm run lint:workflows`; CI runs broader checks |
+| Protect accounts, prices and persisted state | ESLint account, price, Pint Drop and status-writer fences; tests cover selected paths |
+| Never apply migrations or deploy without the captain | Review / judgment |
+| Keep scope, accessibility, design and onboarding clear | Review / judgment and the applicable tests |
+| Use one focused PR and merge only on the captain's word | Review / judgment; CI checks the latest commit |
 
 ## Where things live
 

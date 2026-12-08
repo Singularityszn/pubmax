@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants.js";
 
 import { analyticsBuildEnv } from "./lib/analyticsAttribution.mjs";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVenueRoutes.mjs";
 import { resolveBuildStamp } from "./lib/buildInfo.mjs";
+import { writeDistTsconfig } from "./scripts/lib/buildTsconfig.mjs";
 import { readWorkingTreeCommitSha, requireDataRevision } from "./lib/dataRevision.mjs";
 import {
   freshnessArtifactIncludeById,
@@ -21,6 +22,7 @@ import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "./lib/venueAliasesFi
 import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.mjs";
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+const distDir = process.env.NEXT_DIST_DIR ?? ".next";
 
 // `next dev` serves public/ as it finds it, and a bare `next dev` skips the npm
 // step that writes the MapLibre worker there. Without the worker no map draws.
@@ -60,7 +62,7 @@ const ukBaseGeneration =
 // those requests - and every other /data request behind it - paid a Node
 // function. It is a routing rule with no per-request input, so it belongs here:
 // Vercel applies it at the edge and the CDN keeps serving the packs.
-const LEGACY_UK_BASE_GENERATIONS = ["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c", "f3ccf316536edb58", "89fd352b7d436a52"];
+const LEGACY_UK_BASE_GENERATIONS = ["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c", "f3ccf316536edb58", "89fd352b7d436a52", "b327d17973dcb3bb", "56952aa6534df9ba", "600fed511fff5f62", "1a73ca0b0cde0bc6", "3d14465b36f17ccc", "33463f1bfdc96ab0", "64c60f44034edf1a"];
 
 // The freshness spine reads each dataset's artifact by a path taken from
 // data/freshness_registry.json AT RUNTIME (join(process.cwd(), dataset.artifact)).
@@ -109,6 +111,7 @@ function buildTracingIncludes() {
 
   return {
     ...runtimeDataPackIncludes,
+    "/": withRuntimeDataPacks("/", ["./public/data/venues_slim.json", "./public/data/pint_prices_app_dataset.json", "./public/data/uk_prices/rows.json"]),
     "/api/diary": withRuntimeDataPacks("/api/diary", ["./public/data/pint_index/*.json", "./public/fonts/SpaceGrotesk*.ttf"]),
     // Every root-layout document executes the canonical pre-paint script.
     "/*": ["./public/theme-init.js"],
@@ -264,7 +267,7 @@ const nextConfig = {
   // These are the windows the header asks for, not a promise about age: a
   // regeneration that fails can leave older content in place for longer.
   expireTime: ISR_EXPIRE_SECONDS,
-  distDir: process.env.NEXT_DIST_DIR ?? ".next",
+  distDir,
   images: {
     qualities: [75, 78],
     // Serve AVIF first (then WebP) for every next/image. Next negotiates by
@@ -519,7 +522,6 @@ const nextConfig = {
       ),
       cacheRule("/manifest.webmanifest", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/fonts/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
-      cacheRule("/night-signals/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/sounds/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       // The map's pre-drawn icon atlases. npm run build:map-icon-sprites writes
       // them at fixed URLs, and the canvas asks with a ?v= of the PNG's own
@@ -549,15 +551,19 @@ const nextConfig = {
       cacheRule("/llms.txt", SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL),
       // Declared AFTER the asset rules on purpose: a later matching rule wins,
       // so a worker can never inherit the year-long edge window above.
-      cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js)", WORKER_CACHE_CONTROL),
+      cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js|sw-shelf\\.js)", WORKER_CACHE_CONTROL),
       cacheRule("/offline.html", WORKER_CACHE_CONTROL),
     ];
   },
 };
 
 export default function configure(phase) {
+  const readsBuildTsconfig = phase === PHASE_PRODUCTION_BUILD || phase === PHASE_DEVELOPMENT_SERVER;
   return {
     ...nextConfig,
+    ...(readsBuildTsconfig
+      ? { typescript: { ...nextConfig.typescript, tsconfigPath: writeDistTsconfig(projectRoot, distDir, "tsconfig.build.json") } }
+      : {}),
     ...(phase === PHASE_PRODUCTION_BUILD ? { outputFileTracingIncludes: buildTracingIncludes() } : {}),
   };
 }

@@ -204,7 +204,7 @@ describe("canonical invite RSVP membership store", () => {
     expect(storeHarness.rpc).toHaveBeenCalledWith("save_plan_account_invite_reply", expect.objectContaining({ p_user_id: "user-priya" }));
   });
 
-  it("answers the host's own reply as the host before 0306 is applied, when the function says forbidden", async () => {
+  it("answers the host's own reply as the host before 0311 is applied, when the function says forbidden", async () => {
     storeHarness.rpc.mockResolvedValue({ data: { outcome: "forbidden" }, error: null });
     planHost.userId = "user-host";
 

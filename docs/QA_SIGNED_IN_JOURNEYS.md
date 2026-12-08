@@ -60,28 +60,20 @@ Do this after every QA session so throwaway handles do not pile up.
 
 **If the journey never claimed a handle** (you stopped before step 3, or
 tested only the sign-in landing): delete the `auth.users` row. That is the
-whole cleanup — see the last command below.
+cleanup step - see the command below.
 
-**If the journey claimed a handle:** delete the `public.profiles` row
-*before* deleting the `auth.users` row. Deleting `auth.users` first only
-tombstones the profile (`profiles.tombstoned_at`, migration `0078`) and keeps
-the handle permanently reserved, by design, so real accounts are never
-silently freed for reuse. QA accounts should not eat handles that way.
+**If the journey claimed a handle:** delete the auth user through the admin
+API. Migration `0306` archives the account data, deletes the profile and
+reserves its handles. Earlier tombstoned profiles remain unchanged.
 
-Run with the service role, in this order:
+Find the auth user with the service role:
 
 ```sql
 -- 1. Find the auth user id.
 select id, email from auth.users where email = 'qa+journey1@pubmaxxing.com';
-
--- 2. Delete the profile row for that user. This cascades to
---    profile_handle_aliases, follows, saved_pubs, and every other table
---    that references public.profiles(id) with "on delete cascade".
---    Skip this step if the journey never claimed a handle.
-delete from public.profiles where user_id = '<uuid from step 1>';
 ```
 
-Then delete the auth user itself. This cascades `night_profiles`,
+Then delete the auth user. This cascades `night_profiles`,
 `contributor identity` / `private_account_identities`, and any other table
 keyed to `auth.users(id)` with `on delete cascade`. Use the admin API rather
 than SQL here, since `auth.users` is Supabase-managed:

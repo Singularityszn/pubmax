@@ -113,6 +113,10 @@ export type AccountDeletionDeps = {
    */
   socialMediaKeys(profileId: string): Promise<string[]>;
   evidenceCoverKeys(profileId: string): Promise<string[]>;
+  /** The cover photos of the Plans this account hosts. Empty before migration 0310. Throws on a read it could not run. */
+  planCoverKeys(userId: string): Promise<string[]>;
+  /** Stops a Plan that outlives its host from naming a removed cover. Throws when refused. */
+  clearPlanCovers(userId: string): Promise<void>;
   /** Remove these objects through the Storage API. Throws when the API refused. */
   removeObjects(keys: readonly string[]): Promise<void>;
   /** GoTrue's admin delete of the auth row. */
@@ -136,6 +140,10 @@ export type AccountDeletionOptions = {
   /** The Apple token the deleting device holds, if it signed in with Apple. */
   appleToken?: AppleToken | null;
 };
+
+function isMissingPlanCoverColumn(error: { code?: string; message?: string }): boolean {
+  return error.code === "42703" || error.code === "PGRST204" || /cover_object_key/.test(error.message ?? "");
+}
 
 function supabaseDeps(): AccountDeletionDeps {
   const admin = () => requireSupabaseAdmin();
@@ -170,38 +178,54 @@ function supabaseDeps(): AccountDeletionDeps {
       return keys;
     },
     async wallPhotoKeys(profileId) {
-      const { data, error } = await admin()
-        .from("venue_photos")
-        .select("object_key")
-        .eq("author_profile_id", profileId);
-      if (error) throw new Error(error.message);
-      return (data ?? [])
-        .map((row) => (row as { object_key?: unknown }).object_key)
-        .filter((key): key is string => typeof key === "string");
+      const keys: string[] = [];
+      let cursor: string | undefined;
+      for (;;) {
+        let query = admin().from("venue_photos")
+          .select("id, object_key").eq("author_profile_id", profileId)
+          .order("id").limit(LIST_PAGE);
+        if (cursor) query = query.gt("id", cursor);
+        const { data, error } = await query;
+        if (error) throw new Error(error.message);
+        const page = data ?? [];
+        for (const row of page) {
+          if (typeof row.object_key === "string") keys.push(row.object_key);
+        }
+        if (page.length < LIST_PAGE) return keys;
+        const last = page.at(-1);
+        if (!last) return keys;
+        cursor = last.id;
+      }
     },
     async messagePhotoKeys(profileId, handle) {
-      const keys = (rows: unknown[] | null): string[] =>
-        (rows ?? [])
-          .map((row) => (row as { attachment_object_key?: unknown }).attachment_object_key)
-          .filter((key): key is string => typeof key === "string");
-      const attached = () =>
-        admin().from("messages").select("attachment_object_key").not("attachment_object_key", "is", null);
-
-      // The account's whole message history, by either identity. `.or` is one
-      // round trip and one union; PostgREST refuses a bare `.eq` pair.
-      const { data, error } = await attached().or(
-        `sender_profile_id.eq.${profileId},sender_handle.eq.${handle}`,
-      );
-      if (!error) return keys(data);
-      // Migration 0151 has not landed yet, so the column is not there. Fall back
-      // to the handle alone, which is exactly the pre-0151 behaviour: it finds
-      // less for a renamed account rather than refusing every deletion.
-      if (isMissingSenderProfileColumn(error)) {
-        const fallback = await attached().eq("sender_handle", handle);
-        if (fallback.error) throw new Error(fallback.error.message);
-        return keys(fallback.data);
+      const read = async (legacy: boolean): Promise<string[]> => {
+        const keys: string[] = [];
+        let cursor: string | undefined;
+        for (;;) {
+          const attached = admin().from("messages").select("id, attachment_object_key")
+            .not("attachment_object_key", "is", null);
+          const query = legacy
+            ? attached.eq("sender_handle", handle)
+            : attached.or(`sender_profile_id.eq.${profileId},sender_handle.eq.${handle}`);
+          const ordered = query.order("id").limit(LIST_PAGE);
+          const { data, error } = await (cursor ? ordered.gt("id", cursor) : ordered);
+          if (error) throw error;
+          const page = data ?? [];
+          for (const row of page) {
+            if (typeof row.attachment_object_key === "string") keys.push(row.attachment_object_key);
+          }
+          if (page.length < LIST_PAGE) return keys;
+          const last = page.at(-1);
+          if (!last) return keys;
+          cursor = last.id;
+        }
+      };
+      try {
+        return await read(false);
+      } catch (error) {
+        if (isMissingSenderProfileColumn(error)) return read(true);
+        throw error;
       }
-      throw new Error(error.message);
     },
     async socialMediaKeys(profileId) {
       const keys: string[] = [];
@@ -212,13 +236,16 @@ function supabaseDeps(): AccountDeletionDeps {
         "social_video_uploads",
         "social_post_extra_photos",
       ] as const) {
-        for (let offset = 0; ; offset += LIST_PAGE) {
-          const { data, error } = await admin()
+        let cursor: string | undefined;
+        for (;;) {
+          let query = admin()
             .from(table)
             .select("object_key")
             .eq("owner_profile_id", profileId)
             .order("object_key", { ascending: true })
-            .range(offset, offset + LIST_PAGE - 1);
+            .limit(LIST_PAGE);
+          if (cursor) query = query.gt("object_key", cursor);
+          const { data, error } = await query;
           if (error) {
             if (isMissingTableSchema(error, [table])) break;
             throw new Error(error.message);
@@ -229,11 +256,17 @@ function supabaseDeps(): AccountDeletionDeps {
             if (typeof key === "string") keys.push(key);
           }
           if (page.length < LIST_PAGE) break;
+          const last = page.at(-1);
+          if (!last) break;
+          cursor = last.object_key;
         }
       }
-      for (let offset = 0; ; offset += LIST_PAGE) {
-        const { data, error } = await admin().from("social_stories").select("id, kind")
-          .eq("author_profile_id", profileId).order("id").range(offset, offset + LIST_PAGE - 1);
+      let cursor: string | undefined;
+      for (;;) {
+        let query = admin().from("social_stories").select("id, kind")
+          .eq("author_profile_id", profileId).order("id").limit(LIST_PAGE);
+        if (cursor) query = query.gt("id", cursor);
+        const { data, error } = await query;
         if (error) {
           if (isMissingTableSchema(error, "social_stories")) break;
           throw new Error(error.message);
@@ -242,12 +275,43 @@ function supabaseDeps(): AccountDeletionDeps {
           if (story.kind === "video" || story.kind === "photo") keys.push(socialStoryStorageKey(story.id, story.kind));
         }
         if (data.length < LIST_PAGE) break;
+        const last = data.at(-1);
+        if (!last) break;
+        cursor = last.id;
       }
       return keys;
     },
     async evidenceCoverKeys(profileId) {
       const { evidenceCoverKeys } = await import("@/lib/profileCoverCleanup.server");
       return evidenceCoverKeys(profileId);
+    },
+    async planCoverKeys(userId) {
+      const keys: string[] = [];
+      let cursor: string | undefined;
+      for (;;) {
+        let query = admin().from("plans").select("id, cover_object_key")
+          .eq("owner_user_id", userId).not("cover_object_key", "is", null)
+          .order("id").limit(LIST_PAGE);
+        if (cursor) query = query.gt("id", cursor);
+        const { data, error } = await query;
+        if (error) {
+          if (isMissingPlanCoverColumn(error)) return [];
+          throw new Error(error.message);
+        }
+        const page = data ?? [];
+        for (const row of page) {
+          if (typeof row.cover_object_key === "string") keys.push(row.cover_object_key);
+        }
+        if (page.length < LIST_PAGE) return keys;
+        const last = page.at(-1);
+        if (!last) return keys;
+        cursor = last.id;
+      }
+    },
+    async clearPlanCovers(userId) {
+      const { error } = await admin().from("plans").update({ cover_object_key: null })
+        .eq("owner_user_id", userId).not("cover_object_key", "is", null);
+      if (error && !isMissingPlanCoverColumn(error)) throw new Error(error.message);
     },
     async removeObjects(keys) {
       const { error } = await bucket().remove([...keys]);
@@ -311,13 +375,16 @@ async function collectOwnedObjectKeys(
   for (const folder of ownedObjectFolders({ userId, profileId: profile?.id ?? null })) {
     walked.push(...(await deps.listObjectKeys(folder)));
   }
-  const fromRows = profile
-    ? [
-        ...(await deps.wallPhotoKeys(profile.id)),
-        ...(await deps.messagePhotoKeys(profile.id, profile.handle)),
-        ...(await deps.socialMediaKeys(profile.id)),
-      ]
-    : [];
+  const fromRows = [
+    ...(await deps.planCoverKeys(userId)),
+    ...(profile
+      ? [
+          ...(await deps.wallPhotoKeys(profile.id)),
+          ...(await deps.messagePhotoKeys(profile.id, profile.handle)),
+          ...(await deps.socialMediaKeys(profile.id)),
+        ]
+      : []),
+  ];
   // A walked folder already lists every object in it, staging twins included;
   // only a ROW-named key needs its twin derived.
   const keys = [...new Set([...walked, ...ownedObjectKeysFromRows(fromRows)])];
@@ -357,6 +424,7 @@ export async function deleteOwnAccount(
       keys = keys.filter((key) => !evidence.has(key));
     }
     for (const batch of removalBatches(keys)) await deps.removeObjects(batch);
+    await deps.clearPlanCovers(id);
   } catch (err) {
     log("error", "account.delete_failed", { stage: "objects_not_removed", reason: failureReason(err) });
     return "unavailable";

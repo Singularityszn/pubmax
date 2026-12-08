@@ -40,7 +40,7 @@ function sourceDate(value: string | null | undefined): string | null {
   return value && Number.isFinite(Date.parse(value)) ? value : null;
 }
 
-async function readComparisonVenues(ids: readonly string[], now: number): Promise<LocatedVenue[]> {
+async function readComparisonVenues(ids: readonly string[]): Promise<LocatedVenue[]> {
   if (!ids.length) return [];
   const [lookups, priced, bundle] = await Promise.all([
     Promise.all(ids.map(lookupCanonicalVenue)),
@@ -79,15 +79,15 @@ async function readComparisonVenues(ids: readonly string[], now: number): Promis
         sourceUrl: sourceUrl(row.sourceUrl), publisher: row.publisher,
         date: sourceDate(row.observedAt), dateMeaning: "source-read", eligible: false });
     }
-    for (const row of evidence) row.eligible = comparisonEvidenceEligible(row, now);
+    for (const row of evidence) row.eligible = comparisonEvidenceEligible(row);
     return { id: lookup.canonicalId, name: lookup.venue.name, address: venue?.address || null,
       borough: lookup.venue.borough, evidence, readUnavailable: bundle.status === "unavailable",
       point: [lookup.venue.lng, lookup.venue.lat], mapHref: venueMapUrl(lookup.canonicalId) };
   });
 }
 
-export async function loadPubComparisonCatalogue(ids: readonly string[], now = Date.now()): Promise<PubComparisonCatalogue> {
-  const venues = await readComparisonVenues(ids, now);
+export async function loadPubComparisonCatalogue(ids: readonly string[]): Promise<PubComparisonCatalogue> {
+  const venues = await readComparisonVenues(ids);
   return { status: "ready", venues: venues.map(({ id, name, address, borough }) => ({ id, name, address, borough })),
     drinks: comparisonCatalogueDrinks(venues), meetingPoints: landmarks.map(({ id, name }) => ({ id, name })),
     coverage: venues.some((venue) => venue.readUnavailable) ? "partial" : "ready" };
@@ -117,11 +117,11 @@ async function comparisonWalk(from: LngLat, to: LngLat, signal?: AbortSignal): P
   } catch { return WALK_UNAVAILABLE; }
 }
 
-export async function loadPubComparison(request: PubComparisonRequest, signal?: AbortSignal, now = Date.now()): Promise<PubComparisonResponse> {
+export async function loadPubComparison(request: PubComparisonRequest, signal?: AbortSignal): Promise<PubComparisonResponse> {
   const meetingPoint = request.meetingPointId ? landmarks.find((point) => point.id === request.meetingPointId) : null;
   if (request.meetingPointId && !meetingPoint) throw new PubComparisonReadError(400, "Select a listed public meeting point.");
-  const venues = await readComparisonVenues(request.venueIds, now);
-  const result = comparePubOrders({ ...request, venueIds: venues.map((venue) => venue.id) }, venues, now);
+  const venues = await readComparisonVenues(request.venueIds);
+  const result = comparePubOrders({ ...request, venueIds: venues.map((venue) => venue.id) }, venues);
   if (meetingPoint) {
     const walks = await Promise.all(venues.map((venue) => comparisonWalk(meetingPoint.coordinates, venue.point, signal)));
     result.meetingPoint = { id: meetingPoint.id, name: meetingPoint.name };

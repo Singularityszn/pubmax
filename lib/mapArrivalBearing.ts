@@ -1,5 +1,3 @@
-import { MAP_PIN_READY_CEILING_MS } from "@/lib/mapPinRevealEvent";
-
 // The slight turn the map makes when it arrives, and the four cases where it
 // makes none.
 //
@@ -63,18 +61,6 @@ const ARRIVAL_BEARING_STILL_POLLS = 1;
 
 /** After pin handoff, this elapsed ceiling permits a turn even if the camera never settles. */
 const ARRIVAL_BEARING_WAIT_CEILING_MS = 6_000;
-
-/**
- * The longest the turn can take to be over, counted from the map being ready.
- *
- * The pin handoff and camera wait use their existing ceilings. The later one
- * releases the turn, then the eased move takes its second. This derived bound
- * changes neither product ceiling; browser checks use it to wait for rest.
- */
-export const MAP_ARRIVAL_BEARING_SETTLED_BY_MS =
-  Math.max(ARRIVAL_BEARING_WAIT_CEILING_MS, MAP_PIN_READY_CEILING_MS) +
-  ARRIVAL_BEARING_STILL_POLLS * ARRIVAL_BEARING_POLL_MS +
-  MAP_ARRIVAL_BEARING_DURATION_MS;
 
 export type ArrivalBearingWait = { stillPolls: number; waitedMs: number };
 

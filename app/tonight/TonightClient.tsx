@@ -1,19 +1,11 @@
 "use client";
 
-import { ReadyButton } from "@/components/ui/ready-button";
+// Tonight has three main sections: plans, what's on, and cheap pints.
+// Listings use the same sources as the map's Tonight lane.
 
-// First-class "Tonight" screen — PRIMARY What's-On spine (/api/whats-on),
-// same source as the map Tonight lane (W1). CityMCP things-to-do stays a
-// secondary Discover overlay; this page must never disagree with the lane.
-//
-// Kind chips and map deep-links mirror the lane. Walk time is a
-// straight-line haversine estimate once the viewer shares location (labelled "~").
-// React 19 safe: settle() defers setState out of the effect body.
-
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   CalendarClock,
@@ -22,49 +14,33 @@ import {
   Footprints,
   LocateFixed,
   MapPin,
+  Moon,
+  TrainFront,
   Tv,
   X,
 } from "lucide-react";
 
-import NowSegment from "@/components/nav/NowSegment";
+import MusicTonightLane from "@/components/discovery/MusicTonightLane";
 import SiteNav from "@/components/nav/SiteNav";
 import PriceBadge from "@/components/PriceBadge";
-import { Button } from "@/components/ui/button";
-import { RowList, RowListItem } from "@/components/ui/row-list";
+import { ReadyButton } from "@/components/ui/ready-button";
 import Screen from "@/components/ui/screen";
 import type { WhatsOnTonight } from "@/components/map/useWhatsOnTonight";
 import { usePublicTonightListings } from "@/components/out/usePublicTonightListings";
-import EditorialRail from "@/components/out/EditorialRail";
 import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import { SourceCredit } from "@/components/out/SourceCredit";
-import DealsTonightLane from "@/components/discovery/DealsTonightLane";
-import MusicTonightLane from "@/components/discovery/MusicTonightLane";
 import NewSinceMarker from "@/components/seen/NewSinceMarker";
 import { useNewSinceLastLook } from "@/lib/seenSinceLastLook";
 import TonightListingTimes, { useTonightListingsClock } from "./TonightListingTimes";
-import TonightChainDeals from "./TonightChainDeals";
 import TonightEventsPintBefore from "./TonightEventsPintBefore";
 import TonightCheapPints from "./TonightCheapPints";
-import TonightConditionsStrip from "./TonightConditionsStrip";
-import TonightHypedPubs from "./TonightHypedPubs";
+import TonightGoing from "./TonightGoing";
 import TonightListingsNotice from "./TonightListingsNotice";
-import TonightFromThePubs from "./TonightFromThePubs";
 import TonightGetHomeStrip from "./TonightGetHomeStrip";
-import TonightLastOrdersDoor from "./TonightLastOrdersDoor";
-import TonightLaterListings from "./TonightLaterListings";
-import TonightOpenPlans, { TonightDrinkWallLine } from "./TonightOpenPlans";
-import TonightAnswerCards from "@/components/tonight/TonightAnswerCards";
-import { useTonightAnswers } from "@/components/tonight/useTonightAnswers";
-import TonightOnTonightSummary from "./TonightOnTonightSummary";
-import TonightYourPubs from "./TonightYourPubs";
-import AreaNewsRail from "@/components/desktop/AreaNewsRail";
-import PlacePhoto from "@/components/listing/PlacePhoto";
-import type { PlacePhoto as PlacePhotoData } from "@/components/listing/placePhotoRules";
-import { compactDealAnchor, nearestCompactNightArea, type CompactNightArea } from "@/lib/nightAreaGeometry";
-import TonightShareButton from "./TonightShareButton";
-import TonightSoftPlansModule from "./TonightSoftPlansModule";
-import { useFirstListingsRead } from "./useFirstListingsRead";
-import TodayQuietPintCard from "@/app/today/TodayQuietPintCard";
+import TonightPlans from "./TonightPlans";
+import TonightEventsFeed from "./TonightEventsFeed";
+import type { CuratedCrawl } from "@/lib/curatedCrawls";
+import { compactDealAnchor, type CompactNightArea } from "@/lib/nightAreaGeometry";
 import { trackEvent } from "@/lib/analytics";
 import {
   LOCATION_FINDING_LABEL,
@@ -77,7 +53,6 @@ import {
 } from "@/lib/locationDisclosure";
 import {
   resolveTonightNear,
-  tonightHeading,
   tonightLocalityBasis,
   walkLabel,
   walkMinutes,
@@ -97,26 +72,18 @@ import {
   rememberedPatchId,
   type RememberedArea,
 } from "@/lib/nightPatches";
-import { VibeChipButton, VibeChipLink, VibeChips } from "@/components/vibe/VibeChips";
-import { planInProgress } from "@/lib/planInProgress";
-import { planOccasionHref, TONIGHT_SOFT_PLAN_CHIPS } from "@/lib/planOccasion";
-import { DRY_ROUND_LABEL, dryRoundPlanHref } from "@/lib/dryRound";
-import { palChatHref, visibleTonightVibeChips } from "@/lib/vibeChips";
 import { dealDigestNote } from "@/lib/dealsDigest";
 import { orderDealsInPlace } from "@/lib/dealsHonestyCore";
+import { withoutTonightChainRows } from "@/lib/tonightChainLanes";
 import { groupTonightListings } from "@/lib/tonightListGrouping";
-
-const LOCATION_SURFACE = "tonight-walk-and-last-train" as const;
 import {
   TONIGHT_CACHED_LISTINGS_LINE,
   tonightAcceptedVenueId,
   tonightLedeComposition,
-  tonightListingLede,
   tonightListingLanes,
   tonightEmptyLead,
   tonightHeldRowCount,
   tonightListingsNoteLine,
-  tonightLiveReadUnavailable,
   tonightNoteOffersRetry,
   tonightPaintStatus,
   tonightPicksState,
@@ -125,13 +92,10 @@ import {
 } from "@/lib/tonightOutListings";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { TonightOutAnswer } from "@/lib/tonightOutListings";
-import { hypedPubCount, type HypedPub } from "@/lib/hypedPubs";
 import type { TonightCheapPint } from "@/lib/tonightCheapPints";
-import type { TonightOperatorFact } from "@/lib/operatorFacts";
-import { tonightChainLaneOf, withoutTonightChainRows } from "@/lib/tonightChainLanes";
+import type { TonightGoing as TonightGoingLists } from "@/lib/tonightGoing";
 import type { PicksContext } from "@/lib/picksState";
 import { parsePlanOccasionIdFromSearch } from "@/lib/planOccasion";
-import type { QuietPintModule } from "@/lib/quietPint";
 import { EMPTY_KIND_OBSERVED_AT, londonServiceDayBounds, musicLaneRows, whatsOnBarePriceGbp, type WhatsOnKind, type WhatsOnRow } from "@/lib/whatsOn";
 import {
   laneKindFacets,
@@ -140,8 +104,9 @@ import {
 
 import "./tonight.css";
 import "./tonightDedup.css";
-import "./tonightLede.css";
-import "./tonightOnTonightSummary.css";
+import "./tonightVibes.css";
+
+const LOCATION_SURFACE = "tonight-walk-and-last-train" as const;
 
 type Origin = { lat: number; lng: number };
 type LocationStatus = "idle" | "requesting" | "unavailable";
@@ -151,76 +116,6 @@ function locationButtonLabel(status: LocationStatus): string {
   if (status === "unavailable") return LOCATION_RETRY_LABEL;
   return LOCATION_SHARE_LABEL[LOCATION_SURFACE];
 }
-
-// The coarse Night Area the news rail reads, derived from the area the viewer
-// already told us. Never stored, and never a new location ask.
-function areaNewsSlug(
-  tonightNear: ReturnType<typeof resolveTonightNear>,
-  areas: readonly CompactNightArea[] | undefined,
-): string | null {
-  if (!tonightNear) return null;
-  const area = nearestCompactNightArea(areas, [
-    tonightNear.near.lng,
-    tonightNear.near.lat,
-  ]);
-  return area?.slug ?? null;
-}
-
-function TonightUnmatchedNotice({ out }: { out: TonightOutAnswer }): ReactNode {
-  if (!out.body?.events.some((row) => !row.venueId)) return null;
-  return <p className="tonightProvenance">Some event listings are not matched to a pub.</p>;
-}
-
-// The rail leads with a photograph of the place the page is about: the Night
-// Area the reader told us (the same coarse area the news rail reads), else
-// London when the heading is London's. Never a pub's photograph: those go
-// only to the recommended pub they are of.
-function tonightPagePhotos(
-  photos: TonightPhotos | undefined,
-  area: string | null,
-): { lead: PlacePhotoData | null; pubs: TonightPhotos["pubPhotos"] | undefined } {
-  if (!photos) return { lead: null, pubs: undefined };
-  const lead = (area ? photos.areaPhotos[area] : undefined) ?? photos.londonPhoto;
-  return { lead, pubs: photos.pubPhotos };
-}
-
-function TonightRailPhoto({ photo }: { photo: PlacePhotoData | null }) {
-  if (!photo) return null;
-  return <PlacePhoto className="tonightRailPhoto" photo={photo} sizes="360px" />;
-}
-
-// A thin night (0-2 confirmed listings) leaves the list short enough that the
-// page dies into empty gradient below it. Rather than invent listings (never,
-// "thin nights stay thin" is honest), the rest of the page answers what
-// somebody standing here still wants: which pubs are cheap, how they get home,
-// and what else is worth planning around.
-const THIN_NIGHT_MAX_ROWS = 2;
-
-function isThinNight(empty: boolean, ready: boolean, listingCount: number): boolean {
-  return empty || (ready && listingCount <= THIN_NIGHT_MAX_ROWS);
-}
-
-type QuietAlternative = {
-  href: Route;
-  title: string;
-  sub: string;
-};
-
-// The cheapest-pints row this list used to open with is gone: the quiet page
-// now carries those pubs themselves, with their own figures, above the vibe
-// chips. A link to a list beside the list is one door too many.
-const QUIET_ALTERNATIVES: QuietAlternative[] = [
-  {
-    href: "/map",
-    title: "Check your last train home",
-    sub: "Open a pub's Getting Home tab on the map",
-  },
-  {
-    href: "/crawls",
-    title: "Browse crawls",
-    sub: "Multi-stop routes worth planning around",
-  },
-];
 
 const EMPTY_SERVER_ROWS: WhatsOnRow[] = [];
 
@@ -234,16 +129,6 @@ function initialWhatsOnView(answer: LoadWhatsOnResult | null): Pick<
     kindObservedAt: answer?.kindObservedAt ?? EMPTY_KIND_OBSERVED_AT,
   };
 }
-
-/** The photographs the server resolved for this page (app/tonight/page.tsx). */
-export type TonightPhotos = {
-  /** A recommended pub's own photograph, by venue id. */
-  pubPhotos: Readonly<Record<string, PlacePhotoData>>;
-  /** Each Night Area's photograph, by area slug. */
-  areaPhotos: Readonly<Record<string, PlacePhotoData>>;
-  /** London's, for the page when no area is known. */
-  londonPhoto: PlacePhotoData | null;
-};
 
 type InitialListings = {
   whatsOn: LoadWhatsOnResult | null;
@@ -282,81 +167,52 @@ function useInitialListings(
     out: initial?.out ?? (heldOut ? { ...liveOut, body: heldOut.body } : liveOut),
     cachedWhatsOn: heldWhatsOn !== null,
     cachedOut: initial !== null || heldOut != null,
-    checking: liveWhatsOn.status === "idle" || liveOut.pending,
     renderedAt: initial?.renderedAt,
-    // A new server response updates the page date. Browser reads do not.
-    pagePreparedAt: seed?.renderedAt,
     clearInitial,
   };
 }
 
-function listingsAreUnavailable(
-  liveStatus: Parameters<typeof tonightLiveReadUnavailable>[0],
-  liveOut: Parameters<typeof tonightLiveReadUnavailable>[1],
-  status: Parameters<typeof tonightLiveReadUnavailable>[0],
-  outAnswer: Parameters<typeof tonightLiveReadUnavailable>[1],
-  listingCount: number,
-) {
-  return tonightLiveReadUnavailable(liveStatus, liveOut, listingCount) ||
-    tonightLiveReadUnavailable(status, outAnswer, listingCount);
-}
 
 export default function TonightClient({
-  quietPint = null,
-  softPlansWindow = false,
-  mapSelectableVenueIds,
-  hypedPubs,
+  dateLabel,
+  sunsetLabel = null,
   cheapPints,
+  going = null,
+  crawls = [],
   initialListings,
-  photos,
-  operatorFacts,
   nightAreas,
+  mapSelectableVenueIds,
 }: {
-  nightAreas?: readonly CompactNightArea[];
+  /** "Saturday 5 Dec", on the London clock the page was prepared on. */
+  dateLabel?: string;
+  /** "3:53 pm", computed for central London, or null when it cannot be. */
+  sunsetLabel?: string | null;
+  /** Cheapest listed pints in London. */
+  cheapPints?: readonly TonightCheapPint[];
+  /** Busy and Quiet from real drinker logs, or null when too thin to rank. */
+  going?: TonightGoingLists;
+  /** Curated and historic London crawls to browse and join. */
+  crawls?: readonly CuratedCrawl[];
   initialListings?: InitialListings;
-  /** Server-composed quiet-pint module; null outside a quiet window. */
-  quietPint?: QuietPintModule | null;
-  /** Typical-pattern hour reads quiet — surfaces soft plan handoffs. */
-  softPlansWindow?: boolean;
+  nightAreas?: readonly CompactNightArea[];
   /** Eager-shard venue ids the map can open via `?sel=`, or null when unreadable. */
   mapSelectableVenueIds?: readonly string[] | null;
-  /** Pubs Londoners keep recommending, read at build from the committed pack. */
-  hypedPubs?: readonly HypedPub[];
-  /** Cheapest listed pints, for the nights nothing is on. */
-  cheapPints?: readonly TonightCheapPint[];
-  /** Honest photographs only: a pub's own, an area's, London's. */
-  photos?: TonightPhotos;
-  /** Published operator events and offers for tonight, read when the page was prepared. */
-  operatorFacts?: readonly TonightOperatorFact[];
 }) {
-  const [hasPlanDraft, setHasPlanDraft] = useState(false);
   const [activeKind, setActiveKind] = useState<WhatsOnKind | null>(null);
   const [origin, setOrigin] = useState<Origin | null>(null);
-  // The area the viewer last chose anywhere in the app (#427 nightPatches
-  // seam, written by the map's Near me). Read in an effect: localStorage is
-  // browser-only and the first paint must match SSR.
+  // The area the viewer last chose anywhere in the app, written by the map's
+  // Near me. Read in an effect: localStorage is browser-only and the first
+  // paint must match SSR.
   const [remembered, setRemembered] = useState<RememberedArea | null>(null);
-  // The occasion the reader arrived with, so a door out of an empty section
-  // still plans the night they came here for. Read off the address in the same
-  // deferred pass as the remembered area rather than through useSearchParams,
-  // which would put this page behind a Suspense boundary for one optional
-  // parameter. Only the closed ids answer, so nothing arbitrary is forwarded.
   const [occasion, setOccasion] = useState<string | null>(null);
   const [locationStatus, setLocationStatus] = useState<LocationStatus>("idle");
   const [acceptanceError, setAcceptanceError] = useState<TonightAcceptanceError | null>(null);
-  // The location card is a quiet, collapsed row until tapped — it must not be
-  // the first thing on the page. Once a position is shared it stays open so the
-  // last-train strip has somewhere to live.
-  const [locationOpen, setLocationOpen] = useState(false);
 
   useEffect(() => {
     trackEvent("tonight_screen_view");
     let cancelled = false;
-    // Deferred like useWhatsOnTonight's setState (react-hooks rule): the
-    // remembered area lands next microtask, before the first fetch settles.
     void Promise.resolve().then(() => {
       if (cancelled) return;
-      setHasPlanDraft(planInProgress());
       setRemembered(readRememberedArea());
       setOccasion(parsePlanOccasionIdFromSearch(window.location.search));
     });
@@ -365,14 +221,14 @@ export default function TonightClient({
     };
   }, []);
 
-  // Real position wins; else the remembered patch's heart; else store order —
-  // the same answer the map's Near me gives, so tabs stop disagreeing.
+  // Real position wins; else the remembered patch's heart; else store order,
+  // the same answer the map's Near me gives.
   const router = useRouter();
   const tonightNear = resolveTonightNear(origin, remembered);
   const { whatsOn: liveWhatsOn, out: liveOut } = usePublicTonightListings(tonightNear?.near);
   const initialAnswer = useInitialListings(initialListings, liveWhatsOn, liveOut);
   const { rows, status: paintLaneStatus } = initialAnswer.whatsOn;
-  const { whatsOnStatus: status, cachedWhatsOn, cachedOut, checking, renderedAt, pagePreparedAt, clearInitial } = initialAnswer;
+  const { whatsOnStatus: status, cachedWhatsOn, cachedOut, renderedAt, clearInitial } = initialAnswer;
   const listingsAt = useTonightListingsClock(rows, initialAnswer.out.body?.events, renderedAt);
   const { retry } = liveWhatsOn;
   const { retry: retryOut } = liveOut;
@@ -391,11 +247,9 @@ export default function TonightClient({
     () => ({ body: outBody, failed: outFailed, pending: outPending }),
     [outBody, outFailed, outPending],
   );
-  // Retained rows from either lane stay visible during retries. The live read
-  // status still controls availability notices when a server answer supplies rows.
   const paintStatus = tonightPaintStatus(paintLaneStatus, tonightHeldRowCount(rows, outAnswer));
-  const { listingRows, secondaryChainListingCount, primaryListingRows, listingsStatus, outEvents } = useMemo(() => {
-  // Both listing reads use the same instant when an offer opens or closes.
+  const { listingRows, primaryListingRows, listingsStatus, outEvents } = useMemo(() => {
+    // Both listing reads use the same instant when an offer opens or closes.
     // eslint-disable-next-line react-hooks/purity -- deliberate clock read
     const now = listingsAt ?? Date.now();
     return tonightLedeComposition(rows, outAnswer, paintStatus, now, selectableVenueIds);
@@ -413,11 +267,9 @@ export default function TonightClient({
     if (retryOutLane) retryOut();
   }, [retryWhatsOnLane, retryOutLane, retry, retryOut, clearInitial]);
 
-  // Explicit acceptance (§4.8): only "Keep this venue" reaches here. Opening a
-  // listing stays browse-only. Writes one PlanningIntent (source "tonight")
-  // carrying the remembered area and the honest source-freshness date, then hands
-  // the Venue off via the accept deep link. Storage failure stays on Tonight,
-  // reports the error, and emits nothing.
+  // Explicit acceptance: only "Keep this venue" reaches here. Opening a
+  // listing stays browse-only. Storage failure stays on Tonight, reports the
+  // error, and emits nothing.
   const acceptVenue = useCallback(
     (venueId: string, familyKey: string, evidence: TonightRowEvidence) => {
       const result = acceptTonightVenue({
@@ -461,78 +313,33 @@ export default function TonightClient({
     setLocationStatus("idle");
   }, []);
 
-  // Collapse chain-wide duplicate offers (decision #11): one card per offer
-  // family, nearest venue first, the rest behind a "Same deal at N pubs"
-  // expander. Grouped on the same near signal that orders the list, so the card
-  // and its ordering agree. Group the whole set once, then filter by kind — a
-  // family carries a single kind, so this equals grouping the kind-filtered rows.
-  // Consume the canonical model: the server already ordered, diversity-capped
-  // and flattened the rows, so regrouping with the same rule reconstructs the
-  // server's cards in the server's order (the client stops being its own
-  // grouping authority).
-  // The coarse point every deal surface on this page measures from: the centre
-  // of the viewer's nearest area, never their own fix. Same coarse read the
-  // area news rail below already takes.
+  // One card per offer family, nearest venue first, the rest behind a
+  // "Same deal at N pubs" expander. Deals order among themselves from the
+  // centre of the viewer's nearest area, never their own fix.
   const dealAnchor = useMemo(
     () => compactDealAnchor(nightAreas, tonightNear?.near),
     [tonightNear, nightAreas],
   );
   const groupedAll = useMemo(() => {
     const groups = groupTonightListings(primaryListingRows, tonightNear?.near ?? null);
-    // Deals order among themselves: nearest patch first, then closing soonest.
-    // In place, so no quiz, match or gig moves to make room, and so the order
-    // holds on the mixed list rather than only behind the Deal filter.
     return orderDealsInPlace(groups, (group) => group.row, dealAnchor);
   }, [primaryListingRows, tonightNear, dealAnchor]);
-  const groupedRows = useMemo(() => groupedAll.map((group) => group.row), [groupedAll]);
-  const groupedSecondaryAll = useMemo(() => {
-    const groups = groupTonightListings(listingRows, tonightNear?.near ?? null);
-    return orderDealsInPlace(groups, (group) => group.row, dealAnchor);
-  }, [listingRows, tonightNear, dealAnchor]);
   const grouped = useMemo(
     () => (activeKind ? groupedAll.filter((g) => g.row.kind === activeKind) : groupedAll),
     [groupedAll, activeKind],
   );
-  const secondaryHeroes = useMemo(
-    () => withoutTonightChainRows(groupedSecondaryAll.map((group) => group.row)),
-    [groupedSecondaryAll],
-  );
-  const secondaryMusic = useMemo(() => musicLaneRows(secondaryHeroes), [secondaryHeroes]);
-  const hasOtherDatedListings = listingRows.some((row) => row.kind === "music" || (
-    row.kind !== "deal" && tonightChainLaneOf(row) !== null
-  ));
-  const listingCount = primaryListingRows.length + secondaryMusic.length;
-  const listingsUnavailable = listingsAreUnavailable(liveWhatsOn.status, liveOut, status, outAnswer, listingCount);
   const facets = useMemo(() => laneKindFacets(groupedAll.map((g) => g.row)), [groupedAll]);
-  const displayedFacets = useMemo(() => laneKindFacets(grouped.map((g) => g.row)), [grouped]);
+  const musicRows = useMemo(
+    () => withoutTonightChainRows(groupTonightListings(listingRows, tonightNear?.near ?? null).map((group) => group.row)),
+    [listingRows, tonightNear],
+  );
+  const musicCount = useMemo(() => musicLaneRows(musicRows).length, [musicRows]);
   const ready = listingsStatus === "ready";
-  // Which listing cards this device has not been shown before. A card is a
-  // family (one offer at many pubs), so it is judged by every member's id
-  // (lib/seenSinceLastLook.ts); the list is remembered once it has painted.
   const groupedIds = useMemo(
     () => grouped.map((group) => [group.row.id, ...group.alternates.map((alt) => alt.id)]),
     [grouped],
   );
   const newSinceLastLook = useNewSinceLastLook("tonight", groupedIds, ready);
-  const firstListingsRead = useFirstListingsRead(listingsStatus);
-  const listingLede = useMemo(
-    () =>
-      firstListingsRead ? (
-        <span className="tonightLedeHold" aria-hidden="true" />
-      ) : (
-        tonightListingLede(listingsStatus, primaryListingRows, selectableVenueIds)
-      ),
-    [firstListingsRead, primaryListingRows, listingsStatus, selectableVenueIds],
-  );
-  const visibleVibeChips = useMemo(
-    () => visibleTonightVibeChips(ready ? facets.map((facet) => facet.kind) : []),
-    [facets, ready],
-  );
-
-  const empty = listingsStatus === "empty";
-  // What a fallback door must not drop. The patch id is already validated by
-  // readRememberedArea; a remembered BOROUGH carries no patch, so it is left
-  // off rather than guessed at.
   const picksContext = useMemo<PicksContext>(
     () => ({
       patchId: rememberedPatchId(remembered),
@@ -540,15 +347,8 @@ export default function TonightClient({
     }),
     [remembered, occasion],
   );
-  const pubSuggestionCount = hypedPubCount(hypedPubs);
-  // A lane that could not answer is named beside the cards, not only in place
-  // of them: a degraded Out answer still carrying Ticketmaster rows makes the
-  // list short for a reason the reader is owed.
   const listingsNote = tonightListingsNoteLine(status, outAnswer, selectableVenueIds);
   const noteOffersRetry = tonightNoteOffersRetry(status, outAnswer, selectableVenueIds);
-  // ONE state for the whole section (lib/picksState.ts). `idle` is a read in
-  // flight; anything else that could not answer is unreadable. The note is the
-  // reason.
   const listingsState = useMemo(
     () =>
       tonightPicksState({
@@ -568,8 +368,7 @@ export default function TonightClient({
       retryLanes,
     ],
   );
-  // Which read a row came from decides how keeping it is recorded, so the Out
-  // lane is identified by the same reference identity the credits use.
+  // Which read a row came from decides how keeping it is recorded.
   const rowEvidence = useMemo(() => {
     const fromOut = new Set(
       tonightListingLanes(primaryListingRows, outEvents).outRows,
@@ -580,57 +379,7 @@ export default function TonightClient({
       kind: fromOut.has(row) ? "out-listing" : "whats-on",
     });
   }, [primaryListingRows, outEvents]);
-  // Unfiltered primary listing count, not the kind-filtered `visible.length` - a thin
-  // night stays thin regardless of which chip is active, and this must not
-  // flicker in/out as the user taps filters.
-  const thinNight = isThinNight(empty, ready, primaryListingRows.length);
-  const hasGeoRows =
-    ready &&
-    primaryListingRows.some(
-      (row) => typeof row.lat === "number" && typeof row.lng === "number",
-    );
-  // The Last train card's door opens this section on any night, so a busy
-  // night with no mapped rows still has somewhere to share a position.
-  const showLocation = hasGeoRows || thinNight || locationOpen;
-  const locationExpanded = locationOpen || origin != null;
-
-  // The three answers above the rows (design V1, 30 Oct 2026). Each reads what
-  // the page already holds, plus at most one small read of its own
-  // (components/tonight/useTonightAnswerReads.ts).
-  const answers = useTonightAnswers({
-    origin,
-    tonightNear,
-    listingRows: groupedRows,
-    listingsStateKind: listingsState.kind,
-    cachedRows,
-    selectableVenueIds,
-    cheapPints,
-    renderedAt,
-  });
-  const openLocation = useCallback(() => {
-    setLocationOpen(true);
-    window.requestAnimationFrame(() => {
-      document.getElementById("tonight-location")?.scrollIntoView({ block: "center" });
-    });
-  }, []);
-
-  // Secondary Deals/Music lanes reuse already-loaded all-row grouped heroes
-  // instead of each firing their own /api/whats-on fetch.
   const localityBasis = tonightLocalityBasis(origin != null, tonightNear);
-  // A chain row has its own labelled block now, so it leaves the generic Deals
-  // lane: one Wetherspoon offer under two headings is the same offer counted
-  // twice, and the unlabelled heading is the one that reads as the city's.
-  const secondaryLanes = (
-    <>
-      <div className="tonightSecondaryLanes tonightSecondaryLanes--mobile">
-        <DealsTonightLane rows={secondaryHeroes} anchor={dealAnchor} now={listingsAt} />
-      </div>
-      <MusicTonightLane rows={secondaryHeroes} cachedRows={cachedRows} />
-    </>
-  );
-  const newsArea = areaNewsSlug(tonightNear, nightAreas);
-  const { lead: leadPhoto, pubs: pubPhotos } = tonightPagePhotos(photos, newsArea);
-  const summaryRows = grouped.map((group) => group.row);
 
   return (
     <main
@@ -641,49 +390,39 @@ export default function TonightClient({
       data-picks-state={listingsState.kind}
     >
       <SiteNav active="tonight" />
-      <NowSegment current="tonight" />
 
       <Screen
         as="div"
-        className="tonightDesktopGrid"
-        title={tonightHeading(localityBasis)}
+        className="tonightColumn"
+        title="Tonight in London"
         titleId="tonight-title"
-        primary={
-          // The mobile client transition can leave Tonight mounted after a tap.
-          // eslint-disable-next-line @next/next/no-html-link-for-pages -- open the builder as a document
-          <a href="/plan">
-            {hasPlanDraft ? "Continue planning" : "Plan a crawl"}
-          </a>
+        lede={dateLabel ? `${dateLabel}.` : undefined}
+        answer={
+          <div className="tonightNightChips">
+            {sunsetLabel ? (
+              <span className="tonightNightChip">
+                <Moon size={14} aria-hidden="true" />
+                Sunset {sunsetLabel}
+              </span>
+            ) : null}
+            <a className="tonightNightChip pressable" href="#tonight-home">
+              <TrainFront size={14} aria-hidden="true" />
+              Last train home
+            </a>
+          </div>
         }
-        secondary={<a href="#tonight-events">See events</a>}
       >
-      <div className="tonightPrimary" data-status={listingsStatus}>
-      {/* The lede membership follows the Tonight rule in
-          docs/rules/app-proxy-csp-caching-and-file-tracing.md. Chain blocks
-          and cheap pints stay outside it so they cannot lead the answer. */}
-      <div className="tonightLedeRegion" data-testid="tonight-lede">
-      <TonightAnswerCards
-        {...answers}
-        listingsUnavailable={listingsUnavailable}
-        listingsChecking={checking}
-        hasOtherDatedListings={hasOtherDatedListings}
-        onShareLocation={openLocation}
-      />
-      {/* Open plans lead the recommended pubs (design V2): a night out that
-          already has people in it is the first thing worth joining. */}
-      <TonightOpenPlans body={liveOut.body} />
-      <TonightHypedPubs
-        rows={hypedPubs}
-        selectableVenueIds={selectableVenueIds}
-        photos={pubPhotos}
-      />
-      {listingLede ? <p className="screenLede">{listingLede}</p> : null}
-      <div id="tonight-events" tabIndex={-1}>
+      <TonightPlans />
+
+
+
+      <section className="tonightSection tonightWhatsOn" id="tonight-events" tabIndex={-1} aria-labelledby="tonight-whats-on-title">
+      <h2 className="tonightSectionTitle" id="tonight-whats-on-title">What&rsquo;s on tonight</h2>
       <TonightListingsNotice
         state={listingsState}
         note={listingsNote}
         noteOffersRetry={noteOffersRetry}
-        emptyLead={tonightEmptyLead(status, outAnswer, pubSuggestionCount, secondaryMusic.length, secondaryChainListingCount)}
+        emptyLead={tonightEmptyLead(status, outAnswer, cheapPints?.length ?? 0, musicCount)}
         heldRowCount={primaryListingRows.length}
         context={picksContext}
         onRetry={retryListings}
@@ -800,7 +539,7 @@ export default function TonightClient({
               return (
                 <li
                   key={row.id}
-                  className="tonightRow"
+                  className="tonightRow tonightGlassRow"
                   data-kind={row.kind}
                   data-testid="tonight-row"
                 >
@@ -829,7 +568,7 @@ export default function TonightClient({
                   )}
                   <SourceCredit source={row.source} />
                   <FootballDataCredit rowId={row.id} />
-                  {mapHref ? (
+                  {mapHref && (!link || link.external) ? (
                     <Link<string> prefetch={false}
                       className="tonightRowMapLink pressable"
                       href={mapHref}
@@ -946,266 +685,59 @@ export default function TonightClient({
         </>
       ) : null}
 
-      </div>
-      </div>
-      {/* The pubs' own words for tonight sit under the confirmed listings, in
-          their own dated block, and never lead: they are not a listing we
-          checked (TonightFromThePubs). Held until the first listings read
-          settles, so the block never stands where the lede is still growing. */}
-      <TonightFromThePubs
-        facts={operatorFacts}
-        preparedAt={pagePreparedAt}
-        held={firstListingsRead}
-      />
-      {/* Last orders sits under the lede, never in it: the answer comes first
-          and clears the docked consent card on the smallest phone, and its
-          list can name a chain pub, which the lede rule keeps out. From 21:30
-          the door is marked as the night's lead (TonightLastOrdersDoor). */}
-      <TonightLastOrdersDoor
-        origin={origin}
-        near={tonightNear}
-        onShareLocation={requestLocation}
-        locating={locationStatus === "requesting"}
-      />
-      </div>
-
-      {/* The first pub and its map action precede the listing explanation and
-          weather at every width. Both details remain available below it. */}
-      <div className="tonightWeather">
-        <TonightConditionsStrip origin={origin} tonightMode />
-      </div>
-
-      <div className="tonightHeadCredits">
-        <TonightUnmatchedNotice out={outAnswer} />
-        <TonightShareButton />
-      </div>
-
-      {/* The rail's membership and order belong to the Tonight rule in
-          docs/rules/app-proxy-csp-caching-and-file-tracing.md. */}
-      <aside className="tonightContext" aria-label="Tonight at a glance">
-        {/* Wide screens only: the rail is where a reader looks up from the
-            list, and on a phone the photograph would stand between the head
-            and the first pub (tonight.css). Hidden, the lazy image is never
-            fetched. */}
-        <TonightRailPhoto photo={leadPhoto} />
-        {ready ? (
-          <TonightOnTonightSummary
-            now={listingsAt}
-            facets={displayedFacets}
-            rows={summaryRows}
-            totalCount={grouped.length}
-          />
-        ) : null}
-
-      {/* The reader's own saved pubs, before the city's. It draws nothing and
-          asks for nothing when nothing is saved (lib/tonightYourPubs.ts). */}
-      <TonightYourPubs />
-
-      {/* Real pubs before a mood ask. A night with nothing listed still has
-          pubs in it, and a listed price is the one thing this product can put
-          in front of somebody standing on a pavement. */}
-      <TonightCheapPints rows={cheapPints} show={thinNight} />
-
-      {/* The chains keep their supply and lose the front row: each block
-          carries the chain's own name and the day its page was read. */}
-      {listingRows.some((row) => cachedRows.has(row) && tonightChainLaneOf(row) !== null) ? (
-        <p className="tonightStatus">{TONIGHT_CACHED_LISTINGS_LINE}</p>
-      ) : null}
-      <TonightChainDeals rows={listingRows} selectableVenueIds={selectableVenueIds} />
+      <MusicTonightLane rows={musicRows} cachedRows={cachedRows} />
       <TonightEventsPintBefore rows={listingRows} />
-
-      {/* Vibe chips follow the list. Nine chips wrapped to four rows above it,
-          and five of them lead off the page, so they were nine ways not to read
-          tonight's listings. They are a mood ask for a reader the list did not
-          suit, never the list's own filter, which stays above it. */}
-      {ready || empty ? (
-        /* Vibe picker (docs/VIBE_LAYER_SPEC_2026-07-19.md): the user's voice,
-           not the brand's. Kind-backed chips appear only when their listing
-           kind exists; ask-backed chips remain useful on an empty night. */
-        <VibeChips
-          shellClassName="tonightVibes"
-          groupLabel="What’s the vibe tonight"
-          lede={"What’s the vibe?"}
-        >
-          {visibleVibeChips.map((chip) =>
-            chip.tonight.type === "filter" ? (
-              <VibeChipButton
-                key={chip.id}
-                active={ready && activeKind === chip.tonight.kind}
-                onClick={() => {
-                  const kind =
-                    chip.tonight.type === "filter" ? chip.tonight.kind : null;
-                  setActiveKind((current) =>
-                    current === kind ? null : kind,
-                  );
-                  trackEvent("tonight_vibe_select", { vibe: chip.id });
-                }}
-              >
-                {chip.label}
-              </VibeChipButton>
-            ) : (
-              <VibeChipLink
-                key={chip.id}
-                href={
-                  chip.id === "quiet"
-                    ? planOccasionHref("quiet", { src: "tonight-vibes" })
-                    : palChatHref(chip)
-                }
-                onClick={() =>
-                  trackEvent("tonight_vibe_select", { vibe: chip.id })
-                }
-              >
-                {chip.label}
-              </VibeChipLink>
-            ),
-          )}
-          {/* The Dry round is an option on the planner, so this door opens the
-              planner with it on (lib/dryRound.ts). It shows in every hour,
-              because a night off the drink is not a quiet-hour idea. */}
-          <VibeChipLink href={dryRoundPlanHref("tonight-vibes")}>
-            {DRY_ROUND_LABEL}
-          </VibeChipLink>
-          {/* In a quiet hour the Ideas list below carries these same three
-              plans as rows, so the chips do not say them a second time. */}
-          {(softPlansWindow ? [] : TONIGHT_SOFT_PLAN_CHIPS).map((chip) => (
-            <VibeChipLink
-              key={chip.id}
-              href={planOccasionHref(chip.id, { src: "tonight-vibes" })}
-              onClick={() =>
-                trackEvent("tonight_vibe_select", { vibe: chip.id })
-              }
-            >
-              {chip.label}
-            </VibeChipLink>
-          ))}
-        </VibeChips>
-      ) : null}
-
-      {secondaryLanes}
-
-        <div className="tonightEditorial">
-          <EditorialRail />
-        </div>
-
-        {softPlansWindow ? (
-          <TonightSoftPlansModule hasQuietPint={Boolean(quietPint)} />
-        ) : null}
-
-        {/* Area news needs a coarse area: the shared location's nearest Night
-            Area (never stored), else the heart of the viewer's remembered patch.
-            This is the area they told us, so there is no new location ask. */}
-        <div className="tonightRail">
-          <AreaNewsRail area={newsArea} />
-        </div>
-
-        {/* What /out carried before it became a redirect here: the Drink
-            Wall, then tomorrow and the weekend, read only when a day is
-            chosen. The open plans moved above the recommended pubs. */}
-        <TonightDrinkWallLine />
-        <TonightLaterListings />
-      </aside>
-
-      <div className="tonightAfterPrimary">
-
-      {/* Heritage quiet-pint module: same TodayQuietPintCard as /today. Lives
-          after the listing spine so main-list-first stays intact, and only when
-          the server quiet window allows (null renders nothing). Not the thin-
-          night CTA strip below: that invents no pubs; this surfaces cited ones. */}
-      {quietPint ? (
-        <div className="tonightQuietPint" id="tonight-quiet-pint">
-          <TodayQuietPintCard module={quietPint} />
-        </div>
-      ) : null}
-
-      {thinNight ? (
-        <section className="tonightQuiet tonightSection" aria-labelledby="tonight-quiet-title">
-          <h2 className="tonightQuietLede tonightSectionTitle" id="tonight-quiet-title">
-            More ways to plan tonight
-          </h2>
-          <RowList className="tonightQuietList">
-            {QUIET_ALTERNATIVES.map((alt) => (
-              <RowListItem
-                key={alt.title}
-                className="tonightQuietRow"
-                href={alt.href}
-                title={alt.title}
-                meta={alt.sub}
-              />
-            ))}
-          </RowList>
-        </section>
-      ) : null}
-
-      {showLocation ? (
-        <section
-          className="tonightLocation"
-          id="tonight-location"
-          aria-label="Location for walk times and last train"
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            className="tonightLocationToggle uiButton--start"
-            aria-expanded={locationExpanded}
-            onClick={() => setLocationOpen((open) => !open)}
-          >
-            <LocateFixed size={16} aria-hidden="true" />
-            <span className="tonightLocationToggleLabel">
-              Walk times and last train
-            </span>
-            <ChevronDown
-              size={16}
-              aria-hidden="true"
-              className="tonightLocationChevron"
-              data-open={locationExpanded}
-            />
-          </Button>
-          {locationExpanded ? (
-            <div className="tonightLocationBody">
-              {/* The disclosure is lib/locationDisclosure's, not this file's:
-                  one owner for the words, so the prompt, /privacy and Today's
-                  own ask cannot drift apart (Astra F01). */}
-              <p className="tonightLocationCopy">Sharing location is optional.</p>
-              {locationDisclosureLines(LOCATION_SURFACE).map((line) => (
-                <p className="tonightLocationCopy" key={line}>
-                  {line}
-                </p>
-              ))}
-              {origin ? (
-                <ReadyButton
-                  type="button"
-                  className="tonightLocationButton"
-                  onClick={clearLocation}
-                >
-                  <X size={16} aria-hidden="true" />
-                  {LOCATION_REMOVE_LABEL}
-                </ReadyButton>
-              ) : (
-                <ReadyButton
-                  type="button"
-                  className="tonightLocationButton"
-                  onClick={requestLocation}
-                  disabled={locationStatus === "requesting"}
-                >
-                  <LocateFixed size={16} aria-hidden="true" />
-                  {locationButtonLabel(locationStatus)}
-                </ReadyButton>
-              )}
-              <span className="tonightSrOnly" role="status" aria-live="polite">
-                {locationStatus === "requesting"
-                  ? LOCATION_FINDING_STATUS
-                  : locationStatus === "unavailable"
-                    ? LOCATION_UNAVAILABLE_STATUS
-                    : origin
-                      ? "Walk times are now shown."
-                      : ""}
-              </span>
-              {origin ? <TonightGetHomeStrip origin={origin} /> : null}
-            </div>
-          ) : null}
-        </section>
-      ) : null}
+      <TonightEventsFeed crawls={crawls} />
+      </section>
+      <div className="tonightCheapSection">
+        <TonightCheapPints rows={cheapPints} />
+        <TonightGoing going={going} />
       </div>
+      <section className="tonightHomeUtility" id="tonight-home" aria-labelledby="tonight-home-title">
+        <h2 className="tonightSectionTitle" id="tonight-home-title">Getting home</h2>
+        <div className="tonightHomeCard">
+          <TrainFront size={20} aria-hidden="true" className="tonightHomeIcon" />
+          <div className="tonightHomeBody">
+            {origin ? (
+              <TonightGetHomeStrip origin={origin} />
+            ) : (
+              <>
+                <p className="tonightHomeTitle">Last train</p>
+                {/* The disclosure is lib/locationDisclosure's, so the prompt,
+                    /privacy and Today's own ask cannot drift apart. */}
+                {locationDisclosureLines(LOCATION_SURFACE).map((line) => (
+                  <p className="tonightHomeCopy" key={line}>{line}</p>
+                ))}
+              </>
+            )}
+            {origin ? (
+              <ReadyButton type="button" className="tonightLocationButton" onClick={clearLocation}>
+                <X size={16} aria-hidden="true" />
+                {LOCATION_REMOVE_LABEL}
+              </ReadyButton>
+            ) : (
+              <ReadyButton
+                type="button"
+                className="tonightLocationButton"
+                onClick={requestLocation}
+                disabled={locationStatus === "requesting"}
+              >
+                <LocateFixed size={16} aria-hidden="true" />
+                {locationButtonLabel(locationStatus)}
+              </ReadyButton>
+            )}
+            <span className="tonightSrOnly" role="status" aria-live="polite">
+              {locationStatus === "requesting"
+                ? LOCATION_FINDING_STATUS
+                : locationStatus === "unavailable"
+                  ? LOCATION_UNAVAILABLE_STATUS
+                  : origin
+                    ? "Walk times are now shown."
+                    : ""}
+            </span>
+          </div>
+        </div>
+      </section>
       </Screen>
     </main>
   );

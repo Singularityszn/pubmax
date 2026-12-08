@@ -44,7 +44,7 @@ export function isCrawlBingoNoteKind(value: unknown): value is CrawlBingoNoteKin
   return (CRAWL_BINGO_NOTE_KINDS as readonly unknown[]).includes(value);
 }
 
-export const CRAWL_BINGO_SQUARE_IDS = [
+const CRAWL_BINGO_SQUARE_IDS = [
   "price",
   "photo",
   "lastTrain",
@@ -56,9 +56,9 @@ export const CRAWL_BINGO_SQUARE_IDS = [
   "historyCard",
 ] as const;
 
-export type CrawlBingoSquareId = (typeof CRAWL_BINGO_SQUARE_IDS)[number];
+type CrawlBingoSquareId = (typeof CRAWL_BINGO_SQUARE_IDS)[number];
 
-export const CRAWL_BINGO_SIZE = CRAWL_BINGO_SQUARE_IDS.length;
+const CRAWL_BINGO_SIZE = CRAWL_BINGO_SQUARE_IDS.length;
 
 /**
  * The words on each square. The review asked for "find a fireplace" and
@@ -66,7 +66,7 @@ export const CRAWL_BINGO_SIZE = CRAWL_BINGO_SQUARE_IDS.length;
  * that square reads the dartboard amenity instead; and no mug-check surface
  * exists yet, so that square is the pub's history card.
  */
-export const CRAWL_BINGO_LABELS: Record<CrawlBingoSquareId, string> = {
+const CRAWL_BINGO_LABELS: Record<CrawlBingoSquareId, string> = {
   price: "Log one price here",
   photo: "Take a photo for the pub's wall",
   lastTrain: "Work out the last train",

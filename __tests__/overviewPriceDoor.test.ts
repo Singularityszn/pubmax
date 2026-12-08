@@ -177,7 +177,6 @@ const FIXTURES: Record<PintTrustState, () => SummaryDrop[]> = {
   "logged-once": () => [drop()],
   // A typed price with no bill (captain decision 9, 1 Nov 2026).
   unchecked: () => [drop({ priceEvidence: "unchecked", authorityKey: "key-a" })],
-  "aged-out": () => [drop({ createdAt: daysAgo(90) })],
   none: () => [],
 };
 
@@ -222,7 +221,6 @@ function renderOverview(
         signal.provisionalContributorAt,
         signal.uncheckedBy,
       ),
-      agedPrice: dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt, signal.uncheckedBy),
       disputedPrice: splitLaneInput(signal.disputedPrices, signal.disputedAt),
       communityPrices: options.communityState ?? communityPrices(VENUE_ID, options.priceReadStatus),
       dropReadStatus: options.dropReadStatus,
@@ -330,7 +328,6 @@ describe("renewed venue price reads", () => {
     const lane = venuePriceLane(
       base, signal?.latestContributorPrice, venueSourcedPrice(base), venueBundlePrices(base),
       dropLaneInput(signal?.provisionalContributorPrice, signal?.provisionalContributorAt),
-      dropLaneInput(signal?.agedContributorPrice, signal?.agedContributorAt),
       splitLaneInput(signal?.disputedPrices, signal?.disputedAt),
     );
     return {
@@ -488,7 +485,6 @@ describe("overviewPriceDoor: one door per trust state", () => {
       disputed: "choose",
       "logged-once": "confirm",
       unchecked: "confirm",
-      "aged-out": "confirm",
       none: "log",
     });
     // The states that ASK a second drinker something - one figure to confirm or
@@ -527,16 +523,10 @@ describe("overviewPriceDoor: one door per trust state", () => {
 
   it("words the confirm door over the lane's own figure (the #1492 door, kept as the primary)", () => {
     const provisional: VenuePriceLane = { lane: "provisional", provisionalPrice: 4.5, observedAt: null };
-    const aged: VenuePriceLane = { lane: "aged", agedPrice: 3.8, observedAt: null };
     expect(overviewPriceDoor("logged-once", provisional)).toEqual({
       kind: "confirm",
       label: confirmPintActionLabel(4.5),
       priceGbp: 4.5,
-    });
-    expect(overviewPriceDoor("aged-out", aged)).toEqual({
-      kind: "confirm",
-      label: "Still £3.80?",
-      priceGbp: 3.8,
     });
   });
 
@@ -771,8 +761,8 @@ describe("price precedence in the rendered Overview", () => {
     { name: "listed over provisional and baseline", base: venue({ cheapestPrice: 6.2, bundlePrices: { listed, estimate } } as Partial<Venue>), drops: [drop()], figure: "£6.00", caption: "", door: "log", source: listed.sourceUrl },
     { name: "provisional over baseline", base: venue({ cheapestPrice: 6.2 }), drops: [drop()], figure: "£4.50", caption: "", door: "confirm", source: null },
     { name: "disputed over baseline", base: venue({ cheapestPrice: 6.2 }), drops: FIXTURES.disputed(), figure: "£4.50£4.70", caption: "", door: "choose", source: null },
-    { name: "baseline over aged and estimate", base: venue({ cheapestPrice: 6.2, priceSource: "Guinndex", priceObservedAt: daysAgo(1), bundlePrices: { estimate } } as Partial<Venue>), drops: FIXTURES["aged-out"](), figure: "£6.20", caption: "", door: "log", source: null },
-    { name: "aged over estimate", base: venue({ bundlePrices: { estimate } } as Partial<Venue>), drops: FIXTURES["aged-out"](), figure: "£4.50", caption: "", door: "confirm", source: null },
+    { name: "baseline over estimate", base: venue({ cheapestPrice: 6.2, priceSource: "Guinndex", priceObservedAt: daysAgo(1), bundlePrices: { estimate } } as Partial<Venue>), drops: [], figure: "£6.20", caption: "", door: "log", source: null },
+    { name: "an old report over baseline and estimate", base: venue({ cheapestPrice: 6.2, bundlePrices: { estimate } } as Partial<Venue>), drops: [drop({ createdAt: daysAgo(400) })], figure: "£4.50", caption: "", door: "confirm", source: null },
     { name: "estimate", base: venue({ bundlePrices: { estimate } } as Partial<Venue>), drops: [], figure: "£6.50", caption: "", door: "log", source: null },
   ])("prints $name without source or date text in either layout", ({ base, drops, figure, caption, door, source }) => {
     for (const phonePrice of [true, false]) {
@@ -827,15 +817,15 @@ describe("the Overview's crawl toggle", () => {
 });
 
 describe("price actions beside the Overview", () => {
-  it("a bar can be shared without exposing pub-only actions", () => {
+  it("a bar shows no pub-only actions", () => {
     const view = document.createElement("div");
     view.innerHTML = renderToStaticMarkup(createElement(VenueActionCard, {
       venue: venue({ kind: "bar" }),
       onLogPrice: () => {},
-      shareVenue: async () => {}, currentShareFeedback: null,
+      currentShareFeedback: null,
     }));
     const actions = view.querySelector('[role="group"][aria-label="Venue actions"]');
-    expect([...actions!.querySelectorAll("button")].map((button) => button.textContent?.trim())).toEqual(["Share"]);
+    expect([...actions!.querySelectorAll("button")].map((button) => button.textContent?.trim())).toEqual([]);
   });
 
   it("the first-drop nudge adds no price action beside the supplied door", () => {

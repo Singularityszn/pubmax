@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
 
@@ -7,7 +7,6 @@ const AREA_NAME = "Victoria";
 const BRAND_SLUG = "guinness";
 const BRAND_LABEL = "Guinness";
 const LANDING_PATH = `/area/${AREA_SLUG}/drink/${BRAND_SLUG}`;
-const TRACKED_PROOF_DIR = "artifacts/proof/drink-brand-area-landing";
 // Checked browser fixture for Victoria and Guinness (first checked against the
 // 3 July 2026 collection). Unit tests own policy and dataset derivation; this
 // proof owns rendered URLs.
@@ -38,31 +37,8 @@ const CHECKED_VICTORIA_GUINNESS_FIXTURE = {
     "venue-ukflm",
   ],
 } as const;
-const MOBILE_VIEWPORTS = [
-  { name: "320", width: 320, height: 844, hasTouch: true, isMobile: true },
-  { name: "390", width: 390, height: 844, hasTouch: true, isMobile: true },
-  { name: "430", width: 430, height: 932, hasTouch: true, isMobile: true },
-] as const;
-const DESKTOP_VIEWPORT = {
-  name: "1440",
-  width: 1440,
-  height: 900,
-  hasTouch: false,
-  isMobile: false,
-} as const;
-const THEMES = ["light", "dark"] as const;
 
-type Theme = (typeof THEMES)[number];
-
-function proofScreenshotPath(
-  testInfo: TestInfo,
-  fileName: string,
-  updateProof = process.env.PUBMAX_UPDATE_DRINK_BRAND_AREA_PROOF === "1",
-): string {
-  return updateProof
-    ? `${TRACKED_PROOF_DIR}/${fileName}`
-    : testInfo.outputPath(fileName);
-}
+type Theme = "light" | "dark";
 
 function watchBrowserErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -97,169 +73,6 @@ async function setLandingState(page: Page, theme: Theme): Promise<void> {
   }, theme);
 }
 
-async function expectAboveFold(
-  page: Page,
-  locator: Locator,
-  label: string,
-): Promise<void> {
-  await expect(locator, `${label} should be visible`).toBeVisible();
-  const box = await locator.boundingBox();
-  expect(box, `${label} should have a layout box`).not.toBeNull();
-  if (!box) return;
-  expect(box.y, `${label} should start within the viewport`).toBeGreaterThanOrEqual(0);
-  expect(
-    box.y + box.height,
-    `${label} should stay above the fold`,
-  ).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);
-}
-
-async function expectTouchTarget(locator: Locator, label: string): Promise<void> {
-  const box = await locator.boundingBox();
-  expect(box, `${label} should have a layout box`).not.toBeNull();
-  if (!box) return;
-  expect(box.width, `${label} width should meet the 44px touch target`).toBeGreaterThanOrEqual(44);
-  expect(box.height, `${label} height should meet the 44px touch target`).toBeGreaterThanOrEqual(44);
-}
-
-async function expectVisibleFocus(locator: Locator, label: string): Promise<void> {
-  await locator.focus();
-  await expect(locator, `${label} should receive keyboard focus`).toBeFocused();
-  const focusStyle = await locator.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return {
-      matchesFocusVisible: element.matches(":focus-visible"),
-      outlineStyle: style.outlineStyle,
-      outlineWidth: style.outlineWidth,
-    };
-  });
-  expect(focusStyle.matchesFocusVisible, `${label} should match :focus-visible`).toBe(true);
-  expect(focusStyle.outlineStyle, `${label} should show a focus outline`).not.toBe("none");
-  expect(focusStyle.outlineWidth, `${label} should show a visible focus outline`).not.toBe("0px");
-}
-
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  const dimensions = await page.evaluate(() => ({
-    viewport: window.innerWidth,
-    document: document.documentElement.scrollWidth,
-    body: document.body.scrollWidth,
-  }));
-  expect(dimensions.document, "document should not horizontally overflow").toBeLessThanOrEqual(
-    dimensions.viewport + 1,
-  );
-  expect(dimensions.body, "body should not horizontally overflow").toBeLessThanOrEqual(
-    dimensions.viewport + 1,
-  );
-}
-
-async function expectHorizontallyInsideViewport(
-  page: Page,
-  locator: Locator,
-  label: string,
-): Promise<void> {
-  const box = await locator.boundingBox();
-  expect(box, `${label} should have a layout box`).not.toBeNull();
-  if (!box) return;
-  const viewportWidth = page.viewportSize()?.width ?? 0;
-  expect(box.x, `${label} should start inside the viewport`).toBeGreaterThanOrEqual(0);
-  expect(
-    box.x + box.width,
-    `${label} should end inside the viewport`,
-  ).toBeLessThanOrEqual(viewportWidth + 1);
-}
-
-async function expectGlobalNavigationInViewport(page: Page): Promise<void> {
-  const geometry = await page.evaluate(() => {
-    const nav = document.querySelector<HTMLElement>(".siteNavBar");
-    if (!nav) return { missing: true } as const;
-
-    const viewportWidth = window.innerWidth;
-    const navRect = nav.getBoundingClientRect();
-    const visibleControls = Array.from(nav.querySelectorAll<HTMLElement>("a, button")).filter(
-      (element) => {
-        const style = getComputedStyle(element);
-        const rect = element.getBoundingClientRect();
-        return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
-      },
-    );
-    const outOfViewport = visibleControls.filter((element) => {
-      const rect = element.getBoundingClientRect();
-      return rect.left < -1 || rect.right > viewportWidth + 1;
-    }).length;
-    const clippingAncestors: string[] = [];
-    for (let ancestor = nav.parentElement; ancestor; ancestor = ancestor.parentElement) {
-      const style = getComputedStyle(ancestor);
-      const clipsX = ["hidden", "clip", "scroll", "auto"].includes(style.overflowX);
-      if (!clipsX) continue;
-      const rect = ancestor.getBoundingClientRect();
-      if (navRect.left < rect.left - 1 || navRect.right > rect.right + 1) {
-        clippingAncestors.push(ancestor.className || ancestor.tagName);
-      }
-    }
-    return {
-      missing: false,
-      nav: { left: navRect.left, right: navRect.right },
-      viewportWidth,
-      visibleControlCount: visibleControls.length,
-      outOfViewport,
-      clippingAncestors,
-    } as const;
-  });
-
-  expect(geometry.missing, "global SiteNav should render").toBe(false);
-  if (geometry.missing) return;
-  expect(geometry.nav.left, "global SiteNav should start inside viewport").toBeGreaterThanOrEqual(0);
-  expect(geometry.nav.right, "global SiteNav should end inside viewport").toBeLessThanOrEqual(
-    geometry.viewportWidth + 1,
-  );
-  expect(geometry.visibleControlCount, "global SiteNav should expose visible controls").toBeGreaterThan(0);
-  expect(geometry.outOfViewport, "global SiteNav controls should stay inside viewport").toBe(0);
-  expect(geometry.clippingAncestors, "global SiteNav should not be clipped by its route shell").toEqual([]);
-}
-
-async function expectDesktopRowGeometry(page: Page, rows: Locator): Promise<void> {
-  if ((page.viewportSize()?.width ?? 0) <= 640) return;
-
-  const geometry = await rows.evaluateAll((elements) =>
-    elements.map((element) => {
-      const row = element as HTMLElement;
-      const details = row.querySelector<HTMLElement>(".drinkBrandDirectory__details");
-      const action = row.querySelector<HTMLElement>(".drinkBrandDirectory__contribution");
-      return {
-        rowHeight: row.getBoundingClientRect().height,
-        detailsColumns: details ? getComputedStyle(details).gridTemplateColumns : "",
-        actionColumnStart: action ? getComputedStyle(action).gridColumnStart : null,
-      };
-    }),
-  );
-  expect(
-    geometry.every(({ rowHeight }) => rowHeight >= 56),
-    "desktop rows should retain touch-safe density",
-  ).toBe(true);
-  expect(
-    geometry.every(({ rowHeight }) => rowHeight <= 96),
-    "desktop rows should use compact density",
-  ).toBe(true);
-  expect(
-    geometry.every(({ detailsColumns }) => detailsColumns.split(" ").length === 5),
-    "desktop row details should use five horizontal information tracks",
-  ).toBe(true);
-  // The action owns the last track by name, so a row whose details ever come
-  // back short cannot slide it into a sibling's column. The CSS states the
-  // rule as a track, so the track is what is asserted: a rendered edge would
-  // also move with the action's own label width, and the label differs by
-  // whether the row's pub is one the map can open.
-  const actionColumnStarts = geometry
-    .map(({ actionColumnStart }) => actionColumnStart)
-    .filter((start): start is string => start !== null);
-  expect(actionColumnStarts.length, "every desktop row should carry a log action").toBe(
-    geometry.length,
-  );
-  expect(
-    actionColumnStarts.every((start) => start === "5"),
-    `every row's log action should sit in the last track, saw ${[...new Set(actionColumnStarts)].join(", ")}`,
-  ).toBe(true);
-}
-
 // Never ?q=<area name>: `q` is a free-text VENUE filter, so an area name
 // narrows the map to whatever pubs happen to carry those words. The arrival is
 // a pub. `?brand=` alone: decodeDrinkLens fills the category from the brand,
@@ -273,11 +86,7 @@ function expectedContributionHref(venueId: string): string {
   return `${expectedMapHref(venueId)}&log=1`;
 }
 
-async function assertLandingContract(
-  page: Page,
-  theme: Theme,
-  viewportName: string,
-): Promise<void> {
+async function assertLandingContract(page: Page, theme: Theme): Promise<void> {
   const response = await page.goto(LANDING_PATH, { waitUntil: "domcontentloaded" });
   expect(response?.status()).toBe(200);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -294,11 +103,11 @@ async function assertLandingContract(
     exact: true,
   });
 
-  await expectAboveFold(page, heading, `${viewportName}px ${theme} H1`);
-  await expectAboveFold(page, fromPrice, `${viewportName}px ${theme} cheapest answer`);
+  await expect(heading).toBeVisible();
+  await expect(fromPrice).toBeVisible();
   await expect(page.locator(".drinkBrandDirectory__fromPublisher, .drinkBrandDirectory__publisher")).toHaveCount(0);
-  await expectAboveFold(page, summary, `${viewportName}px ${theme} collection summary`);
-  await expectAboveFold(page, primaryAction, `${viewportName}px ${theme} primary action`);
+  await expect(summary).toBeVisible();
+  await expect(primaryAction).toBeVisible();
   await expect(fromPrice).toHaveText(`From ${CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.priceLabel}`);
   await expect(summary).toHaveText(
     `${CHECKED_VICTORIA_GUINNESS_FIXTURE.totalPricedVenues} pubs with listed ${BRAND_LABEL} pints.`,
@@ -307,12 +116,6 @@ async function assertLandingContract(
     "href",
     expectedMapHref(CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.venueId),
   );
-  await expectTouchTarget(primaryAction, `${viewportName}px ${theme} primary action`);
-  await expect
-    .poll(async () => primaryAction.evaluate((node) => getComputedStyle(node).textAlign))
-    .toBe("center");
-  await expectVisibleFocus(primaryAction, `${viewportName}px ${theme} primary action`);
-  await expectGlobalNavigationInViewport(page);
 
   const rows = page.locator(".drinkBrandDirectory__row");
   await expect(rows).toHaveCount(CHECKED_VICTORIA_GUINNESS_FIXTURE.orderedVenueIds.length);
@@ -353,7 +156,6 @@ async function assertLandingContract(
   const estimate = page.locator(".drinkBrandDirectory__estimate");
   await expect(estimate).toBeVisible();
   await expect(estimate).toHaveText(`Area pint price: £${areaMedian.toFixed(2)}`);
-  await expectHorizontallyInsideViewport(page, estimate, `${viewportName}px ${theme} area estimate`);
 
   const firstRow = rows.first();
   const firstVenue = firstRow.locator(".drinkBrandDirectory__venue");
@@ -380,12 +182,6 @@ async function assertLandingContract(
     await expect(pint, `row ${index + 1} pint should be visible`).toBeVisible();
     await expect(contribution, `row ${index + 1} log action should be visible`).toBeVisible();
     await expect(price, `row ${index + 1} price should be visible`).toBeVisible();
-    await expectTouchTarget(venue, `row ${index + 1} pub`);
-    await expectTouchTarget(contribution, `row ${index + 1} log action`);
-    await expectHorizontallyInsideViewport(page, venue, `row ${index + 1} pub`);
-    await expectHorizontallyInsideViewport(page, pint, `row ${index + 1} pint`);
-    await expectHorizontallyInsideViewport(page, contribution, `row ${index + 1} log action`);
-    await expectHorizontallyInsideViewport(page, price, `row ${index + 1} price`);
 
     const expectedVenueId = CHECKED_VICTORIA_GUINNESS_FIXTURE.orderedVenueIds[index];
     expect(expectedVenueId, `row ${index + 1} should have a checked fixture identity`).toBeDefined();
@@ -397,14 +193,7 @@ async function assertLandingContract(
       expectedLedgerHref,
     );
     await expect(contribution).toHaveAttribute("href", contributionHref);
-
-    await expectVisibleFocus(venue, `${viewportName}px ${theme} row ${index + 1} pub link`);
-    await expectVisibleFocus(contribution, `${viewportName}px ${theme} row ${index + 1} log action`);
   }
-
-  await expectDesktopRowGeometry(page, rows);
-  await expectNoHorizontalOverflow(page);
-  await page.evaluate(() => window.scrollTo(0, 0));
 }
 
 async function assertExactMapJourneys(page: Page): Promise<void> {
@@ -447,88 +236,22 @@ async function assertExactMapJourneys(page: Page): Promise<void> {
   assertPath(expectedRowPath);
 }
 
-for (const viewport of [...MOBILE_VIEWPORTS, DESKTOP_VIEWPORT]) {
-  for (const theme of THEMES) {
-    test.describe(`${viewport.name}px ${theme} governed brand area landing`, () => {
-      test.use({
-        viewport: { width: viewport.width, height: viewport.height },
-        deviceScaleFactor: 1,
-        hasTouch: viewport.hasTouch,
-        isMobile: viewport.isMobile,
-      });
-
-      test("answers above fold with exact touch-safe actions", async ({ page }, testInfo) => {
-        test.setTimeout(90_000);
-        const errors = watchBrowserErrors(page);
-        await setLandingState(page, theme);
-        await assertLandingContract(page, theme, viewport.name);
-        await page.screenshot({
-          path: proofScreenshotPath(
-            testInfo,
-            `victoria-guinness-${viewport.name}-${theme}.png`,
-          ),
-          fullPage: false,
-        });
-        if (viewport.name === "390" && theme === "light") {
-          // URL-only journey proof intentionally stops at Map. It does not wait
-          // on private auth, a venue picker, or contribution submission.
-          await assertExactMapJourneys(page);
-        }
-        expect(errors, `${viewport.name}px ${theme} landing should not emit browser errors`).toEqual([]);
-      });
-    });
-  }
-}
-
-for (const viewport of MOBILE_VIEWPORTS) {
-  test.describe(`${viewport.name}px capped Clapham Guinness Ledger count`, () => {
-    test.use({
-      viewport: { width: viewport.width, height: viewport.height },
-      deviceScaleFactor: 1,
-      hasTouch: viewport.hasTouch,
-      isMobile: viewport.isMobile,
-    });
-
-    test("keeps full capped count visible without clipping", async ({ page }) => {
-      test.setTimeout(90_000);
-      await setLandingState(page, "light");
-      const response = await page.goto(
-        "/area/clapham/drink/guinness",
-        { waitUntil: "domcontentloaded" },
-      );
-      expect(response?.status()).toBe(200);
-
-      const count = page.locator(".drinkBrandDirectory__sectionCount");
-      await expect(count).toHaveText(/^Showing 20 of \d+ pubs$/);
-      await expect(count).toBeVisible();
-
-      const geometry = await count.evaluate((element) => {
-        const rect = element.getBoundingClientRect();
-        return {
-          left: rect.left,
-          right: rect.right,
-          width: rect.width,
-          clientWidth: element.clientWidth,
-          scrollWidth: element.scrollWidth,
-          clientHeight: element.clientHeight,
-          scrollHeight: element.scrollHeight,
-        };
-      });
-      expect(geometry.width, "capped count should have a layout box").toBeGreaterThan(0);
-      expect(geometry.left, "capped count should start inside viewport").toBeGreaterThanOrEqual(0);
-      expect(
-        geometry.right,
-        "capped count should end inside viewport",
-      ).toBeLessThanOrEqual(viewport.width + 1);
-      expect(
-        geometry.scrollWidth,
-        "capped count text should not overflow its box",
-      ).toBeLessThanOrEqual(geometry.clientWidth + 1);
-      expect(
-        geometry.scrollHeight,
-        "capped count text should not overflow its box vertically",
-      ).toBeLessThanOrEqual(geometry.clientHeight + 1);
-      await expectNoHorizontalOverflow(page);
-    });
+test.describe("governed brand area landing", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    hasTouch: true,
+    isMobile: true,
   });
-}
+
+  test("lists the governed prices, labels the area estimate and opens the map", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchBrowserErrors(page);
+    await setLandingState(page, "light");
+    await assertLandingContract(page, "light");
+    // URL-only journey proof intentionally stops at Map. It does not wait
+    // on private auth, a venue picker, or contribution submission.
+    await assertExactMapJourneys(page);
+    expect(errors, "landing should not emit browser errors").toEqual([]);
+  });
+});

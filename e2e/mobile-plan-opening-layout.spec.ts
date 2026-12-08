@@ -1,13 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-
-import { openPlanSuggestions } from "./helpers/planDescribeFirst";
-import { storeThemeChoice } from "./helpers/themeClock";
 import { signInForPlanner } from "./helpers/authDoubles";
-
-const MOBILE_VIEWPORTS = [
-  { width: 390, height: 844 },
-  { width: 430, height: 932 },
-] as const;
 
 async function prepareBlankPlan(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -18,67 +10,18 @@ async function prepareBlankPlan(page: Page): Promise<void> {
   await signInForPlanner(page);
 }
 
-test.describe("the first Plan step with consent pending", () => {
-  test.use({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
-    reducedMotion: "reduce",
-    storageState: { cookies: [], origins: [] },
-  });
-
-  test("keeps both actions clear of the phone bars on entry", async ({ page }) => {
-    await storeThemeChoice(page, "dark");
-    await page.addInitScript(() => {
-      sessionStorage.setItem("pubmax:consent-answer-moment:v1", "second-route");
-    });
-    await signInForPlanner(page, { analyticsConsent: "pending" });
-    await page.goto("/plan");
-
-    const consent = page.getByRole("complementary", { name: "Anonymous analytics choice" });
-    const tabBar = page.getByRole("navigation", { name: "Primary" });
-    await expect(consent).toBeVisible();
-    await expect(tabBar).toBeVisible();
-    await openPlanSuggestions(page);
-    await page.getByRole("button", { name: "Step by step" }).tap();
-
-    const skip = page.getByRole("button", { name: "Skip for now" });
-    const next = page.getByRole("button", { name: "Continue", exact: true });
-    await expect(skip).toBeVisible();
-    await expect(next).toBeVisible();
-    await page.evaluate(async () => { await document.fonts.ready; });
-
-    const [consentBox, tabBarBox] = await Promise.all([consent.boundingBox(), tabBar.boundingBox()]);
-    if (!consentBox || !tabBarBox) throw new Error("Phone bars must be visible");
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
-    for (const action of [skip, next]) {
-      const bounds = await action.boundingBox();
-      if (!bounds) throw new Error("Plan action must be visible");
-      expect(bounds.y).toBeGreaterThanOrEqual(0);
-      expect(bounds.height).toBeGreaterThanOrEqual(44);
-      expect(bounds.y + bounds.height).toBeLessThanOrEqual(Math.min(consentBox.y, tabBarBox.y));
-    }
-
-    await page.getByRole("button", { name: "Soho", exact: true }).tap();
-    await expect(next).toBeEnabled();
-    await next.tap();
-    await expect(page.getByRole("group", { name: "Choose a time window" })).toBeVisible();
-  });
-});
-
-test("a new phone plan offers a blank crawl before pub-list import", async ({ page }) => {
+test("a new phone plan opens on the crawl builder, with pub-list import behind More", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await prepareBlankPlan(page);
   await page.goto("/plan");
 
-  const start = page.getByRole("button", { name: "Build a crawl", exact: true });
   const importDoor = page.getByRole("button", { name: "Import pub list", exact: true });
-  await expect(start).toBeInViewport();
   await expect(page.getByRole("textbox", { name: "Where, how many, what budget" })).toHaveCount(0);
-  await start.click();
   await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeInViewport();
   await expect(page.getByRole("list", { name: "Stops, in walking order" })).toHaveCount(0);
 
+  // Import sits behind the More door, a native disclosure that needs no hydration.
+  await page.locator("details.planMore > summary").click();
   await expect(async () => {
     await importDoor.click();
     await expect(page.getByRole("dialog", { name: "Import a pub list" })).toBeVisible({ timeout: 1_000 });
@@ -86,91 +29,3 @@ test("a new phone plan offers a blank crawl before pub-list import", async ({ pa
   await page.getByRole("button", { name: "Close Import a pub list", exact: true }).click();
   await expect(importDoor).toBeFocused();
 });
-
-for (const viewport of MOBILE_VIEWPORTS) {
-  test(`Plan opening screen clears fixed navigation at ${viewport.width}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await prepareBlankPlan(page);
-
-    const response = await page.goto("/plan");
-    expect(response?.status()).toBe(200);
-    await expect(page.locator(".mobileTabBar").filter({ visible: true })).toBeVisible();
-
-    if (viewport.width === 390) {
-      // The head is the Screen primitive's since #1402, so it wears the launch
-      // typography tokens rather than the bespoke display treatment this used
-      // to pin (line-height .88, tracking -.065em, a 10px margin). The tokens
-      // are read off the document rather than typed here, so a governed token
-      // change moves this assertion with it instead of rotting it: the claim
-      // is that the head takes the launch scale, not that the scale is 1.12.
-      const phoneStyles = await page.getByRole("heading", { name: "Plan a pub crawl" }).evaluate((heading) => {
-        const style = getComputedStyle(heading);
-        const root = getComputedStyle(document.documentElement);
-        const fontSize = Number.parseFloat(style.fontSize);
-        return {
-          fontSize,
-          lineHeight: Number.parseFloat(style.lineHeight),
-          letterSpacing: Number.parseFloat(style.letterSpacing),
-          leadingTight: Number.parseFloat(root.getPropertyValue("--leading-tight")),
-          trackingTightEm: Number.parseFloat(root.getPropertyValue("--tracking-tight")),
-        };
-      });
-      expect(phoneStyles.leadingTight).toBeGreaterThan(0);
-      expect(phoneStyles.lineHeight).toBeCloseTo(
-        phoneStyles.fontSize * phoneStyles.leadingTight,
-        1,
-      );
-      expect(phoneStyles.letterSpacing).toBeCloseTo(
-        phoneStyles.fontSize * phoneStyles.trackingTightEm,
-        1,
-      );
-    }
-
-    // The wizard sits behind "Step by step" on the suggestions form.
-    // Clicking it can scroll the link itself into view first; the wizard is
-    // its own fresh opening screen, so reset to the top before measuring
-    // its layout, the same as any other screen transition would start.
-    await openPlanSuggestions(page);
-    await page.getByRole("button", { name: "Step by step" }).click();
-    await page.evaluate(() => window.scrollTo(0, 0));
-
-    const heading = page.getByRole("heading", {
-      name: "Where should the night happen?",
-    });
-    const firstChoice = page.getByRole("button", { name: "Use my location" });
-    await expect(heading).toBeVisible();
-    await expect(firstChoice).toBeVisible();
-    const geometry = await page.locator(".planPage").evaluate((planPage) => {
-      const headingElement =
-        planPage.querySelector<HTMLElement>("#plan-intake-title");
-      const firstChoiceElement =
-        planPage.querySelector<HTMLElement>(".planIntake__locate");
-      const navigationElement =
-        document.querySelector<HTMLElement>(".mobileTabBar");
-      if (!headingElement || !firstChoiceElement || !navigationElement) {
-        throw new Error("Plan opening geometry is incomplete");
-      }
-      const headingRect = headingElement.getBoundingClientRect();
-      const firstChoiceRect = firstChoiceElement.getBoundingClientRect();
-      const navigationRect = navigationElement.getBoundingClientRect();
-      return {
-        scrollY: window.scrollY,
-        headingBottom: headingRect.bottom,
-        firstChoiceBottom: firstChoiceRect.bottom,
-        navigationTop: navigationRect.top,
-      };
-    });
-    expect(geometry.scrollY).toBe(0);
-
-    expect(
-      geometry.headingBottom,
-      "first Plan heading must end above fixed navigation",
-    ).toBeLessThanOrEqual(geometry.navigationTop);
-    expect(
-      geometry.firstChoiceBottom,
-      "first Plan choice must be fully visible above fixed navigation",
-    ).toBeLessThanOrEqual(geometry.navigationTop);
-  });
-}

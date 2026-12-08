@@ -25,6 +25,7 @@ let insertFailure: { code: string; message: string; status: number } | null;
 let loseInsertResponse: boolean;
 let failReadAfterInsert: boolean;
 let roundClosed: boolean;
+let membersBeforeDepartedAt: boolean;
 let creation: {
   round: Record<string, unknown> | null;
   members: Record<string, unknown>[];
@@ -83,7 +84,12 @@ const fixtureFetch: typeof fetch = async (input, init) => {
       closed_at: roundClosed ? "2026-10-28T23:00:00.000Z" : null,
     });
   }
-  if (url.pathname === "/rest/v1/round_members") return Response.json([{ handle: "ken" }]);
+  if (url.pathname === "/rest/v1/round_members") {
+    if (membersBeforeDepartedAt && url.searchParams.get("select")?.includes("departed_at")) {
+      return Response.json({ code: "42703", message: "column round_members.departed_at does not exist" }, { status: 400 });
+    }
+    return Response.json([{ handle: "ken", joined_at: "2026-10-28T19:00:00.000Z" }]);
+  }
   if (url.pathname === "/rest/v1/round_stops") {
     return Response.json([{ id: "stop-1", venue_id: "venue-1", venue_name: "The Ship" }]);
   }
@@ -159,6 +165,7 @@ beforeEach(() => {
   loseInsertResponse = false;
   failReadAfterInsert = false;
   roundClosed = false;
+  membersBeforeDepartedAt = false;
   creation = null;
   __resetMemoryRounds();
   vi.stubEnv("SUPABASE_URL", "https://rounds-receipt.test");
@@ -172,6 +179,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it("reads Round members before the departed_at column exists", async () => {
+  membersBeforeDepartedAt = true;
+  const state = await roundsStore().getByCode(CODE);
+  expect(state?.members).toEqual([{ handle: "ken", joinedAt: "2026-10-28T19:00:00.000Z", departedAt: null }]);
 });
 
 function spend() {

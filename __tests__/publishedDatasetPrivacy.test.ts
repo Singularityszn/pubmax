@@ -95,3 +95,30 @@ assert first_nonblank(contact_values([row], "website")) == "https://parsed.examp
   const result = spawnSync("python3", ["-c", script], { encoding: "utf8" });
   expect(result.status, result.stderr).toBe(0);
 });
+
+it("keeps the website and amenities from page_facts and never a phone or email", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const script = `
+import csv, re, sys
+sys.path.insert(0, "scripts")
+from build_app_dataset import assemble_records, prep
+row = {"pub_name": "Test Arms", "address": "1 High St", "pint_name": "Lager", "price_gbp": "5.00", "latitude": "51.5", "longitude": "-0.1",
+       "page_facts": "020 7987 4396 📧 info@example.org 🌐 www.example-pub.co.uk 🍽️ Food available"}
+prepared = prep([row], "individual_pub_page")
+assert prepared[0]["phone_number"] == ""
+assert "_contact_email" not in prepared[0]
+record = assemble_records(prepared)[0]
+assert "phone_number" not in record and "email" not in record
+assert record["website"] == "https://www.example-pub.co.uk"
+assert record["food"] == "Yes"
+assert "4396" not in str(record) and "info@example.org" not in str(record)
+with open("data/pub_page_pint_prices.csv", newline="", encoding="utf-8") as handle:
+    rows = list(csv.DictReader(handle))
+assert "phone_number" not in rows[0] and "email" not in rows[0]
+for facts in (r["page_facts"] for r in rows):
+    assert "@" not in facts, facts
+    assert not re.search(r"\\d[\\d\\s().-]{6,}\\d", facts.split("🌐")[0]), facts
+`;
+  const result = spawnSync("python3", ["-c", script], { encoding: "utf8" });
+  expect(result.status, result.stderr).toBe(0);
+});

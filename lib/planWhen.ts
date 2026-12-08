@@ -1,0 +1,78 @@
+// The create sheet's Start and End rows: the words for a London start, the
+// day and time chips, and the end the route itself gives. Pure.
+
+import { londonDateTimeInputFromIso, londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
+
+const MINUTES_AT_EACH_PUB = 25;
+const DAY_CHOICES = 4;
+const TIME_CHOICES = ["18:00", "19:00", "20:00", "21:00"] as const;
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+export type PlanWhenChoice = { value: string; label: string; chosen: boolean; past: boolean };
+
+function clock(hour: number, minute: number): string {
+  const twelve = hour % 12 === 0 ? 12 : hour % 12;
+  return `${twelve}:${String(minute).padStart(2, "0")} ${hour % 24 < 12 ? "am" : "pm"}`;
+}
+
+function dayWords(year: number, month: number, day: number): string {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+}
+
+function londonToday(now: Date) {
+  return parseLondonInput(londonDateTimeInputFromIso(now.toISOString()) ?? "");
+}
+
+/**
+ * "Tonight, 7:00 pm", "Tomorrow, 7:00 pm" or "Sat 12 Dec, 7:00 pm". The day is
+ * the London calendar day of the start, the same day its chip names. Null
+ * when the value is not a London time.
+ */
+export function planStartLabel(startInput: string, now = new Date()): string | null {
+  const parts = parseLondonInput(startInput);
+  const today = londonToday(now);
+  if (!parts || !today) return null;
+  const days = Math.round((Date.UTC(parts.year, parts.month - 1, parts.day) - Date.UTC(today.year, today.month - 1, today.day)) / 86_400_000);
+  const day = days === 0 ? "Tonight" : days === 1 ? "Tomorrow" : dayWords(parts.year, parts.month, parts.day);
+  return `${day}, ${clock(parts.hour, parts.minute)}`;
+}
+
+/** The end the route gives: about 25 minutes at each pub plus the walk. Null with no pub on the route. */
+export function planEndLabel(startInput: string, stopCount: number, walkMinutes: number | null): string | null {
+  const parts = parseLondonInput(startInput);
+  if (!parts || stopCount < 1) return null;
+  const end = parts.hour * 60 + parts.minute + stopCount * MINUTES_AT_EACH_PUB + (walkMinutes ?? 0);
+  const rounded = Math.ceil(end / 5) * 5;
+  return `About ${clock(Math.floor(rounded / 60) % 24, rounded % 60)}`;
+}
+
+/** Tonight and the three days after it, each keeping the chosen clock time. */
+export function planDayChoices(startInput: string, now = new Date()): PlanWhenChoice[] {
+  const today = londonToday(now);
+  if (!today) return [];
+  const time = startInput.slice(11) || "19:00";
+  return Array.from({ length: DAY_CHOICES }, (_, offset) => {
+    const date = new Date(Date.UTC(today.year, today.month - 1, today.day + offset));
+    const value = `${date.toISOString().slice(0, 10)}T${time}`;
+    return {
+      value,
+      label: offset === 0 ? "Tonight" : offset === 1 ? "Tomorrow"
+        : dayWords(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()),
+      chosen: value.slice(0, 10) === startInput.slice(0, 10),
+      past: false,
+    };
+  });
+}
+
+/** Four evening hours on the chosen day. An hour that has gone is marked past. */
+export function planTimeChoices(startInput: string, now = new Date()): PlanWhenChoice[] {
+  const date = startInput.slice(0, 10);
+  if (!parseLondonInput(`${date}T00:00`)) return [];
+  return TIME_CHOICES.map((time) => {
+    const value = `${date}T${time}`;
+    const [hour = 0, minute = 0] = time.split(":").map(Number);
+    return { value, label: clock(hour, minute), chosen: value === startInput, past: londonNightsAhead(value, now)?.past ?? true };
+  });
+}

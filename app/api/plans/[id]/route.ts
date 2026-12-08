@@ -4,7 +4,7 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
 import { isPlanId, PLANNED_NIGHT_STATUSES, type PlanState, type PlanStopDTO } from "@/lib/plan";
-import { cleanNightContext } from "@/lib/nightPlanning";
+import { cleanNightContext, cleanPlanEditDetails } from "@/lib/nightPlanning";
 import {
   readPlanGroundingClaims,
   verifyAnchoredPlanGroundingProofV2,
@@ -22,6 +22,7 @@ import { checkPlanSeat, planRequestAccount, planSeatToken } from "@/lib/planSeat
 import { assertServerEnv } from "@/lib/serverEnv";
 import { planAcceptedEventTokens } from "@/lib/verifiedAnalytics.server";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
+import { withListedStopPints } from "@/lib/planStopListedPint.server";
 import { isPlanStopCount, PLAN_STOP_COUNT_RANGE_SENTENCE } from "@/lib/planStopCount";
 
 assertServerEnv();
@@ -78,26 +79,8 @@ function planUpdateError(error: PlanWriteError): Response {
   );
 }
 
-type ReplacementStops = { done: Response } | { stops: PlanStopDTO[] | undefined; startChanged: boolean; savedAnchor: string | null };
-
-/** Price the replacement stops against the saved Plan, and note whether the start moved. */
-async function replacementStops(
-  id: string,
-  canonicalStops: PlanStopDTO[] | null | undefined,
-  submitted: unknown,
-  nightContext: ReturnType<typeof cleanNightContext> | undefined,
-): Promise<ReplacementStops> {
-  if (!canonicalStops) return { stops: undefined, startChanged: false, savedAnchor: null };
-  const current = await planStateResult(id);
-  if (!current.ok) return { done: publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true }) };
-  if (!current.plan) return { done: publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404) };
-  const stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, submitted as unknown[], nightContext ?? current.plan.context))
-    .map((stop, position) => ({ ...stop, position }));
-  return { stops, startChanged: startStopChanged(current.plan.stops, canonicalStops), savedAnchor: current.plan.plan.anchorVenueId ?? null };
-}
-
 /** Emit the once-per-Plan plan_accepted tokens alongside the upgraded state. */
-function acceptedUpgradeResponse(planId: string, state: PlanState, anchored: boolean): Response {
+async function acceptedUpgradeResponse(planId: string, state: PlanState, anchored: boolean): Promise<Response> {
   try {
     const eventTokens = planAcceptedEventTokens({
       planId,
@@ -105,7 +88,7 @@ function acceptedUpgradeResponse(planId: string, state: PlanState, anchored: boo
       anchored,
       source: state.plan.anchorSource ?? "direct-plan",
     });
-    return jsonNoStore({ ...state, eventTokens });
+    return jsonNoStore({ ...(await withListedStopPints(state)), eventTokens });
   } catch (error) {
     const unavailable = planSigningUnavailableResponse(error);
     if (unavailable) return unavailable;
@@ -175,7 +158,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   if (projection.visibility !== "member") {
     return jsonNoStore(inviteToken ? { ...projection, inviteToken } : projection, { status: 200 });
   }
-  return jsonNoStore({ ...projection.state, inviteToken }, { status: 200 });
+  return jsonNoStore({ ...(await withListedStopPints(projection.state)), inviteToken }, { status: 200 });
 }
 
 export async function PATCH(request: Request, context: Context): Promise<Response> {
@@ -190,17 +173,38 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
   const status = typeof body.status === "string" && (PLANNED_NIGHT_STATUSES as readonly string[]).includes(body.status) ? body.status as typeof PLANNED_NIGHT_STATUSES[number] : undefined;
   const nightContext = body.context === undefined ? undefined : cleanNightContext(body.context);
+  const editDetails = body.planDetails === undefined ? undefined : cleanPlanEditDetails(body.planDetails);
   const hasStops = body.stops !== undefined;
   const canonicalStops = hasStops ? await canonicalPlanRoute(body.stops) : undefined;
   const expectedRouteRevision = typeof body.expectedRouteRevision === "number" && Number.isInteger(body.expectedRouteRevision) && body.expectedRouteRevision > 0 ? body.expectedRouteRevision : undefined;
   if (body.context !== undefined && !nightContext) return publicApiError("Add valid Plan details.", "NIGHT_CONTEXT_INVALID", 400);
+  if (body.planDetails !== undefined && !editDetails) return publicApiError("Add a valid crawl name, start time and note.", "PLAN_DETAILS_INVALID", 400);
+  if (editDetails && expectedRouteRevision === undefined) return publicApiError("Refresh the route before saving crawl details.", "PLAN_ROUTE_REVISION_REQUIRED", 400);
   if (hasStops && (!canonicalStops || !isPlanStopCount(canonicalStops.length) || expectedRouteRevision === undefined || status)) return publicApiError(`Choose ${PLAN_STOP_COUNT_RANGE_SENTENCE} different listed stops and use the latest route version.`, "PLAN_ROUTE_INVALID", 400);
-  if (!hasStops && !status && !nightContext) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
+  if (!hasStops && !status && !nightContext && !editDetails) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
   const seat = await planSeatToken(request, id, body.memberToken);
   if ("response" in seat) return seat.response;
-  const replacement = await replacementStops(id, canonicalStops, body.stops, nightContext);
-  if ("done" in replacement) return replacement.done;
-  const { stops, startChanged, savedAnchor } = replacement;
+  let current: PlanState | null = null;
+  if (canonicalStops || editDetails) {
+    const read = await planStateResult(id);
+    if (!read.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
+    if (!read.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    current = read.plan;
+    if (editDetails && Number(current.plan.routeRevision ?? 1) !== expectedRouteRevision) {
+      return planUpdateError("conflict");
+    }
+  }
+  let stops = canonicalStops;
+  const startChanged = Boolean(editDetails && current && Date.parse(current.plan.startTime) !== Date.parse(editDetails.startTime));
+  let firstStopChanged = false;
+  let savedAnchor: string | null = null;
+  if (canonicalStops) {
+    if (!current) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    firstStopChanged = startStopChanged(current.stops, canonicalStops);
+    savedAnchor = current.plan.anchorVenueId ?? null;
+    stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.context))
+      .map((stop, position) => ({ ...stop, position }));
+  }
   // Anchored upgrade (§3.3): a one-Stop draft rises to a grounded three-to-six-Stop
   // route only with a valid V2 proof over the exact new order.
   const upgrade = checkAnchoredUpgrade(stops, body.groundingProof, body.operationKey);
@@ -208,14 +212,15 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   const result = await planStore().update(id, seat.token, {
     ...(status ? { status } : {}),
     ...(nightContext ? { context: nightContext } : {}),
+    ...(editDetails ? { editDetails } : {}),
     ...(stops ? { stops, expectedRouteRevision, groundedUpgrade: upgrade.groundedUpgrade || Boolean(savedAnchor && stops[0]?.venueId === savedAnchor) } : {}),
   });
   if (!result.ok) return planUpdateError(result.error);
-  if (startChanged) deferPlanEditNotice(id);
+  if (firstStopChanged || startChanged) deferPlanEditNotice(id);
   // The first grounded route transition emits plan_accepted once - the
   // token key is planId-scoped, so replays and later route edits never re-count.
   if (upgrade.groundedUpgrade && result.plan.plan.outcome === "route" && result.plan.plan.routeReadyAt) {
     return acceptedUpgradeResponse(id, result.plan, upgrade.upgradeAnchored);
   }
-  return jsonNoStore(result.plan);
+  return jsonNoStore(await withListedStopPints(result.plan));
 }

@@ -22,20 +22,29 @@ describe("fair pint parity", () => {
       expect(rowsFromSlimPayload(compactFairPintPayload([pin, pin]))).toEqual([pin, pin]);
     }
   });
+  it("packs a listing pint's drink, publisher and day into one cell table, losslessly", () => {
+    const pin = (id: string, publisher: string) => ({
+      id, name: id, borough: "Camden", cheapestPrice: 6.5, cheapestPint: "Guinness", measure: "pint", priceSource: publisher, priceObservedAt: "2026-12-01",
+    });
+    const pins = [pin("a", "Guinndex"), pin("b", "Guinndex"), pin("c", "PubWatch UK"), { ...pin("d", "Guinndex"), measure: "half" }];
+    const packed = compactFairPintPayload(pins);
+    expect(rowsFromSlimPayload(packed)).toEqual(pins);
+    expect(JSON.stringify(packed.rows).match(/Guinndex|Guinness|2026-12-01/g)).toHaveLength(3);
+  });
   it("round trips boroughs on unpriced rows and still accepts unpacked cells", () => {
     const rows = [{ id: "unpriced", borough: "", cheapestPrice: null }, { id: "missing" }];
     expect(rowsFromSlimPayload(compactFairPintPayload(rows))).toEqual(rows);
     expect(rowsFromSlimPayload({ rows })).toEqual(rows);
   });
-  it("round trips a nearby estimate and a borough that repeats the locality", () => {
+  it("round trips a nearby estimate, amenity flags and a borough that repeats the locality", () => {
     const estimate = { priceGbp: 5.85, basis: "nearby:0.8", sampleSize: 7, computedAt: "2026-12-05T17:01:18.000Z" };
     const rows = [
-      { id: "local", borough: "Lambeth", locality: "Lambeth", cheapestPrice: null, estimate },
+      { id: "local", borough: "Lambeth", locality: "Lambeth", cheapestPrice: null, estimate, filterHints: { amenities: { food: true, pool: false } } },
       { id: "wide", borough: "Lambeth", locality: "Brixton", cheapestPrice: null, estimate: { ...estimate, basis: "nearby:2" } },
       { id: "none", borough: null, locality: null, cheapestPrice: null },
     ];
     const payload = compactFairPintPayload(rows);
-    expect(JSON.stringify(payload)).not.toMatch(/nearby|"Lambeth".*"Lambeth".*"Lambeth"/);
+    expect(JSON.stringify(payload)).not.toMatch(/nearby|"food"|"Lambeth".*"Lambeth".*"Lambeth"/);
     expect(rowsFromSlimPayload(payload)).toEqual(rows);
   });
   it("keeps exactly the generator ceiling's fixture venues", () => {
@@ -56,7 +65,7 @@ describe("fair pint parity", () => {
       fairPint: [row.pence, row.url, row.observedAt],
     }, 550, now)).map(({ id }) => id);
     expect(pins).toEqual(generator);
-    expect(pins).toEqual(["under", "equal"]);
+    expect(pins).toEqual(["under", "equal", "undated", "stale"]);
   });
 
   it.each([now, now + 61 * 86400000])("matches every shipped cell at three ceilings at %s", async (observedNow) => {

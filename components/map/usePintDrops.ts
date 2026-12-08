@@ -61,8 +61,8 @@ import {
 import type { LastPintDecision } from "@/lib/tfl";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { PintPriceSplit } from "@/lib/pintDropAgreement";
-import { BILL_READING_RECEIPT_LINE } from "@/lib/billCheck";
 import {
+  BILL_READING_RECEIPT_LINE,
   UNCHECKED_RECEIPT_LINE,
   isPricedWrite,
   isUncheckedPrice,
@@ -1078,15 +1078,11 @@ export function usePintDrops(
         latestDemoPrice: number | null;
         /** The venue's live confirmation as priceStandingFor takes it, or null. */
         confirmedPrice: ConfirmedPriceInput | null;
-        /** An in-window report that has NOT earned the map, for the sheet alone. */
+        /** A report that has NOT earned the map, for the sheet alone. */
         provisionalContributorPrice: number | null;
         /** Epoch ms that provisional report was logged, or null. */
         provisionalContributorAt: number | null;
-        /** A public report PAST the window, for the sheet's price area alone. */
-        agedContributorPrice: number | null;
-        /** Epoch ms that aged report was logged, or null. */
-        agedContributorAt: number | null;
-        /** The handle behind either figure above when it is unchecked, or null. */
+        /** The handle behind the provisional figure when it is unchecked, or null. */
         uncheckedBy: string | null;
         /** The figures this pub's drinkers disagree about, for the sheet and
          *  the peek. Never a band, a bucket or a pin figure: two prices have
@@ -1099,7 +1095,7 @@ export function usePintDrops(
     for (const [venueId, venueDrops] of mapDropsByVenueId) {
       // ONE READING of the drop lane (lib/pintTrust.ts), projected into every
       // drop-lane field of the signal. What has earned the map, what is one
-      // report short, what is past the window and whether the server minted a
+      // report short, what is aged and whether the server minted a
       // confirmation are four answers to one question, and they used to be
       // asked here as four separate calls. The order inside that reading is
       // the point: the minted confirmation comes first because the browser is

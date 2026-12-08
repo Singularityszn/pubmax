@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/routeTeardown";
 
 import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
@@ -80,7 +80,7 @@ test("Explore search, drink filters and map layers are tappable", async ({
   await expect(page).toHaveURL(/[?&]drink=gin(?:&|$)/);
   await drinks.locator(".surfaceNavHome").click();
   await expect(drinks).toHaveCount(0);
-  await expect(drink).toHaveAccessibleName("Drink shown on the map: Gin. Choose another drink");
+  await expect(drink).toHaveAccessibleName("More drinks. Drink shown on the map: Gin");
 
   const layersFab = await mobileMapShellControl(page, "more");
   await expectTapTarget(layersFab, "layers button");

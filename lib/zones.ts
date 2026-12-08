@@ -7,6 +7,8 @@
 // per-zone median "pint index", and the low-observation honesty gate. It never
 // invents a number — a zone with too few priced venues is reported as such.
 
+import { setsAreaEstimates } from "@/lib/areaEstimateSamples.mjs";
+import { chainWeightedMedian } from "@/lib/chainPubWeight.mjs";
 import { formatGbp } from "@/lib/formatGbp";
 import type { VenueKind } from "@/lib/venues";
 
@@ -75,12 +77,15 @@ export type ZonePricedVenue = {
   zone?: number | null;
   cheapestPrice?: number | null;
   kind?: VenueKind;
+  priceSource?: string;
+  /** A managed chain pub, which counts at a lower weight (lib/chainPubWeight.mjs). */
+  chain?: boolean;
 };
 
 /** One zone's row in the pint index. */
 type ZonePintIndexRow = {
   zone: ZoneId;
-  /** Median cheapest pint across priced venues in this zone, or null if gated. */
+  /** Chain-weighted median cheapest pint across priced venues in this zone, or null if gated. */
   medianGbp: number | null;
   /** Count of venues in this zone that have a numeric price. */
   pricedCount: number;
@@ -111,19 +116,21 @@ export type ZonePintIndex = {
 /**
  * Compute the per-zone pint index from priced venues. Pure and deterministic:
  * groups venues by their assigned zone, takes the median of each zone's cheapest
- * pint, and gates any zone with fewer than MIN_PRICED_VENUES priced venues.
+ * pint with chain pubs at a lower weight, and gates any zone with fewer than
+ * MIN_PRICED_VENUES priced venues.
  */
 export function computeZonePintIndex(venues: readonly ZonePricedVenue[]): ZonePintIndex {
-  const pricesByZone = new Map<ZoneId, number[]>();
+  const pricesByZone = new Map<ZoneId, { priceGbp: number; chain: boolean }[]>();
   for (const id of ZONE_IDS) pricesByZone.set(id, []);
 
   for (const venue of venues) {
     if (venue.kind !== undefined && venue.kind !== "pub") continue;
+    if (!setsAreaEstimates(venue.priceSource)) continue;
     const zone = toZoneId(venue.zone);
     if (zone === null) continue;
     const price = venue.cheapestPrice;
     if (typeof price !== "number" || !Number.isFinite(price)) continue;
-    pricesByZone.get(zone)!.push(price);
+    pricesByZone.get(zone)!.push({ priceGbp: price, chain: venue.chain === true });
   }
 
   const rows: ZonePintIndexRow[] = ZONE_IDS.map((zone) => {
@@ -133,7 +140,7 @@ export function computeZonePintIndex(venues: readonly ZonePricedVenue[]): ZonePi
       zone,
       pricedCount: prices.length,
       enough,
-      medianGbp: enough ? median(prices) : null,
+      medianGbp: enough ? chainWeightedMedian(prices) : null,
     };
   });
 

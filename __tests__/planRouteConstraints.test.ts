@@ -39,6 +39,7 @@ import type { PlanIntakeHandoff } from "@/lib/planIntake";
 import {
   assessOpeningSchedule,
   buildPriceEvidence,
+  priceEvidenceUsableForCeiling,
   type EvidenceSource,
   type PlanOpeningSchedule,
   type PlanPriceEvidence,
@@ -428,14 +429,34 @@ describe("hard evidence fences", () => {
       .toEqual({ pence: null, source: null, confidenceState: "unknown" });
   });
 
-  it("fails a ceiling closed for stale evidence and fences every alternative", () => {
-    const stale = candidate("stale", { score: 1_000, price: price(100, "stale") });
-    const rows = [1, 2, 3, 4].map((number) => candidate(`good-${number}`, { price: price(300 + number * 10) }));
-    const selection = selectGroundedPlanRoute([stale, ...rows], constraints({ budgetLimitPence: 1_000 }));
+  it("counts an old or undated sourced pint toward a pint cap and a budget total", () => {
+    const sourced = (observedAt: unknown) => buildPriceEvidence({
+      pence: 450, label: SOURCE.label, url: SOURCE.url, observedAt, now: NOW.getTime(),
+    });
+    const old = sourced(new Date(NOW.getTime() - 90 * 24 * 60 * 60 * 1000).toISOString());
+    const undated = sourced(null);
+    const invalid = sourced("not-a-date");
+    for (const evidence of [old, undated, invalid]) {
+      expect(priceEvidenceUsableForCeiling(evidence) && evidence.pence! <= 500).toBe(true);
+    }
+    const rows = [4, 5, 6].map((number) => candidate(`priced-${number}`, { score: 2_000, price: price(600) }));
+    const selection = selectGroundedPlanRoute([
+      candidate("old-1", { price: old }),
+      candidate("undated-2", { price: undated }),
+      candidate("invalid-3", { price: invalid }),
+      ...rows,
+    ], constraints({ budgetLimitPence: 1_400 }));
     expect(selection.ok).toBe(true);
     if (!selection.ok) return;
-    expect(selection.stops.map((stop) => stop.venueId)).not.toContain("stale");
-    expect(selection.alternatives.flat().every((stop) => stop.price.confidenceState !== "stale")).toBe(true);
+    expect(selection.stops.map((stop) => stop.venueId).sort()).toEqual(["invalid-3", "old-1", "undated-2"]);
+    expect(selection.stops.reduce((sum, stop) => sum + stop.price.pence!, 0)).toBe(1_350);
+  });
+
+  it("fences every alternative inside the budget", () => {
+    const rows = [1, 2, 3, 4].map((number) => candidate(`good-${number}`, { price: price(300 + number * 10) }));
+    const selection = selectGroundedPlanRoute(rows, constraints({ budgetLimitPence: 1_000 }));
+    expect(selection.ok).toBe(true);
+    if (!selection.ok) return;
     for (let position = 0; position < 3; position += 1) {
       for (const alternative of defined(selection.alternatives[position])) {
         const total = selection.stops.reduce((sum, stop, index) =>

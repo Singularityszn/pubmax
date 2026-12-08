@@ -8,12 +8,14 @@ vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import(
 const planEffects = vi.hoisted(() => ({
   after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
   send: vi.fn<PushProvider["send"]>(async (tokens) => tokens.map((token) => ({ token, status: "sent" }))),
+  deferPlanEditNotice: vi.fn(),
 }));
 vi.mock("next/server", async (original) => ({ ...await original<typeof import("next/server")>(), after: planEffects.after }));
 vi.mock("@/lib/pushProvider", async (original) => ({
   ...await original<typeof import("@/lib/pushProvider")>(),
   selectPushProvider: () => ({ send: planEffects.send }),
 }));
+vi.mock("@/lib/planCrewAlerts.server", () => ({ deferPlanEditNotice: planEffects.deferPlanEditNotice }));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -45,6 +47,7 @@ import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { PLAN_MEMBER_SESSION_MAX_AGE_SECONDS } from "@/lib/planMemberCapability";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
+import { memoryPlans } from "@/lib/planMemory.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import type { PlanState } from "@/lib/plan";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
@@ -90,6 +93,7 @@ beforeEach(() => {
   clearSocialMemoryBlocks();
   planEffects.after.mockClear();
   planEffects.send.mockClear();
+  planEffects.deferPlanEditNotice.mockClear();
 });
 
 describe("Plan public HTTP contract", () => {
@@ -226,6 +230,106 @@ describe("Plan public HTTP contract", () => {
     expect(result.stops[0]?.venueName).toBe("The Horniman at Hays");
     expect(result.actions).toEqual(state.actions);
     expect(result.plan.routeRevision).toBe(2);
+  });
+
+  it("saves published crawl details through the existing update contract and keeps its invite token", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const headers = { authorization: `Bearer ${body.memberToken}` };
+    const beforeResponse = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
+    const before = await beforeResponse.json() as PlanState & { inviteToken: string };
+
+    const response = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({
+        expectedRouteRevision: 1,
+        planDetails: {
+          title: "Friday by the river",
+          startTime: "2026-12-11T19:00:00.000Z",
+          note: "Meet by the front door",
+          drinkCategory: "beer",
+        },
+      }),
+    }), ctx(id));
+
+    expect(response.status).toBe(200);
+    const after = await response.json() as PlanState;
+    expect(after.plan).toMatchObject({
+      title: "Friday by the river",
+      startTime: "2026-12-11T19:00:00.000Z",
+      note: "Meet by the front door",
+      drinkCategory: "beer",
+    });
+    expect(after.plan.routeRevision).toBe(1);
+    expect(planEffects.deferPlanEditNotice).toHaveBeenCalledWith(id);
+    const afterRead = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
+    expect((await afterRead.json()).inviteToken).toBe(before.inviteToken);
+  });
+
+  it("edits a Plan without NightContext twice without writing partial context", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const headers = { authorization: `Bearer ${body.memberToken}` };
+    const stored = memoryPlans.get(id);
+    expect(stored?.context).toBeNull();
+
+    for (const [title, startTime] of [
+      ["Friday near Bank", "2026-12-11T19:00:00.000Z"],
+      ["Friday by the river", "2026-12-11T19:30:00.000Z"],
+    ]) {
+      const response = await PATCH(new Request(`${URL}/${id}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ expectedRouteRevision: 1, planDetails: { title, startTime } }),
+      }), ctx(id));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ plan: { title, startTime } });
+      expect(memoryPlans.get(id)?.context).toBeNull();
+    }
+  });
+
+  it("does not send a start notice for equivalent timestamp formats", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const stored = memoryPlans.get(id);
+    expect(stored).toBeDefined();
+    if (!stored) return;
+    stored.plan.startTime = "2026-12-11T19:00:00+00:00";
+
+    const response = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${body.memberToken}` },
+      body: JSON.stringify({
+        expectedRouteRevision: 1,
+        planDetails: { title: "Friday by the river", startTime: "2026-12-11T19:00:00.000Z" },
+      }),
+    }), ctx(id));
+
+    expect(response.status).toBe(200);
+    expect(planEffects.deferPlanEditNotice).not.toHaveBeenCalled();
+  });
+
+  it("refuses crawl details from a stale route revision", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const headers = { authorization: `Bearer ${body.memberToken}` };
+    const route = [...body.plan.stops].reverse();
+    const changed = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH", headers,
+      body: JSON.stringify({ expectedRouteRevision: 1, stops: route }),
+    }), ctx(id));
+    expect(changed.status).toBe(200);
+
+    const stale = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH", headers,
+      body: JSON.stringify({
+        expectedRouteRevision: 1,
+        planDetails: { title: "Stale edit", startTime: "2026-12-11T19:00:00.000Z", note: null, drinkCategory: null },
+      }),
+    }), ctx(id));
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({ code: "PLAN_ROUTE_CONFLICT" });
   });
 
   it("creates a Plan from a recovered draft that names the merged Horniman", async () => {
@@ -620,9 +724,9 @@ describe("Plan public HTTP contract", () => {
     const state = await response.json() as PlanState;
     expect(state.plan.routeRevision).toBe(2);
     expect(state.stops).toEqual([
-      { venueId: "venue-1f5ygjb", venueName: "The Bohemia", position: 0 },
-      { venueId: "venue-xjf3n0", venueName: "Arnos Arms", position: 1 },
-      { venueId: "venue-3h52h", venueName: "The Elephant Inn", position: 2 },
+      { venueId: "venue-1f5ygjb", venueName: "The Bohemia", position: 0, listedPint: expect.objectContaining({ pence: expect.any(Number) }) },
+      { venueId: "venue-xjf3n0", venueName: "Arnos Arms", position: 1, listedPint: expect.objectContaining({ pence: expect.any(Number) }) },
+      { venueId: "venue-3h52h", venueName: "The Elephant Inn", position: 2, listedPint: expect.objectContaining({ pence: expect.any(Number) }) },
     ]);
     expect(state.context).toMatchObject({ nightArea: "clapham", daypart: "evening" });
     expect(JSON.stringify(state)).not.toContain(body.memberToken);

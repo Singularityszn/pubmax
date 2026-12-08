@@ -70,19 +70,19 @@ test.describe("log intent doors", () => {
     await expect.poll(() => intentParams(page)).toEqual([]);
   });
 
-  test("the Explore tab is a way out of an open composer", async ({ page }) => {
+  test("Home in the sheet is a way out of an open composer", async ({ page }) => {
     test.slow();
     await quietMap(page, PHONE);
     await page.goto(SHARED_LINK);
     const composer = page.getByRole("form", { name: "Pint Drop composer" });
     await expect(composer).toBeVisible({ timeout: 45_000 });
 
-    await page.locator(".mobileTabBar").getByRole("link", { name: "Explore", exact: true }).click();
+    await page.locator(".mobileSheetPortal .surfaceNavHome").click();
     await expect(composer).toHaveCount(0);
     await expect(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]')).toHaveCount(0);
     await expectMobileMapShellReady(page);
     await expect(page.locator(".exploreMapDock")).toBeVisible();
-    await expect(page).toHaveURL(/\/map#explore$/);
+    await expect(page).toHaveURL(/\/map$/);
   });
 
   test("on desktop the shared link opens the venue drawer's composer, and Escape ends the request", async ({ page }) => {

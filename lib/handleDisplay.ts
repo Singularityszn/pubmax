@@ -7,6 +7,9 @@
 // Pure + backend-free: reuses normalizeHandle from lib/profiles (lowercase, strip
 // any leading @s, keep [a-z0-9_], cap length) so display and identity can't drift.
 
+import type { Route } from "next";
+
+import { DELETED_USER_LABEL, isDeletedUserHandle } from "@/lib/deletedUser";
 import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
 import { normalizeHandle } from "@/lib/profiles";
 
@@ -34,4 +37,17 @@ export function displayHandle(raw: string | null | undefined): string {
 export function dropAuthorLabel(raw: string | null | undefined): string {
   if (raw === ANON_HANDLE_LABEL || !normalizeHandle(raw)) return ANON_HANDLE_LABEL;
   return displayHandle(raw);
+}
+
+// How a person in a shared row is named: "Deleted user" for a deleted account,
+// otherwise their @handle.
+export function personLabel(raw: string | null | undefined): string {
+  return isDeletedUserHandle(raw) ? DELETED_USER_LABEL : displayHandle(raw);
+}
+
+// Where a person's name links. A deleted account and an empty handle link nowhere.
+export function profileHref(raw: string | null | undefined): Route | null {
+  const handle = normalizeHandle(raw);
+  if (!handle || isDeletedUserHandle(handle)) return null;
+  return `/u/${encodeURIComponent(handle)}` as Route;
 }

@@ -7,9 +7,14 @@ export const OSM_PUB_FACTS_LICENCE: {
   copyrightUrl: string;
 };
 
+export type FormerOperatorSite = { lat: number; lng: number; operator: string };
+
+export function formerOperatorSites(datasetRows: ReadonlyArray<Record<string, unknown>>): FormerOperatorSite[];
+
 export function buildOsmPubFacts(
   chunks: ReadonlyArray<{ timestamp: unknown; elements: unknown[] }>,
   bbox?: readonly number[],
+  formerOperators?: ReadonlyArray<FormerOperatorSite>,
 ): {
   version: 1;
   licence: typeof OSM_PUB_FACTS_LICENCE;

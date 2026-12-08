@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@/components/auth/authContext";
 import { useClientReady } from "@/lib/useClientReady";
 
 // SiteNav "More" overflow. navigationModel.ts owns primary destinations.
@@ -15,7 +16,7 @@ import { useClientReady } from "@/lib/useClientReady";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -29,7 +30,6 @@ import {
 import { createPortal } from "react-dom";
 
 import {
-  DESKTOP_ONLY_NAV_ITEMS,
   momentHref,
   navPathMatches,
   returnToFromLocation,
@@ -45,13 +45,11 @@ const SITE_NAV_MORE_LINKS: readonly SiteNavMoreLinkItem[] = [
   { href: "/near", label: "Near", description: "Find priced pubs close to you" },
   { href: "/guides", label: "Guides", description: "Pub of the week, short guides and famous pubs" },
   { href: "/historic", label: "Historic", description: "Read the stories behind old pubs" },
-  ...DESKTOP_ONLY_NAV_ITEMS.map(({ href, label, match, moreDescription }) => ({
-    href,
-    label,
-    match,
-    description: moreDescription,
-    phoneOnly: true as const,
-  })),
+  {
+    href: "/spoons-value",
+    label: "Spoons",
+    description: "Every UK Wetherspoon ranked by what a tenner buys",
+  },
   { href: "/pal", label: "Pal", description: "Ask for a pub that fits tonight" },
 ];
 
@@ -66,8 +64,6 @@ type SiteNavMoreLinkItem = {
   description: string;
   /** Path prefixes that mark this item current (defaults to href). */
   match?: readonly string[];
-  /** Listed only in the phone band, where the desktop row's door is absent. */
-  phoneOnly?: true;
   id?: never;
   onSelect?: never;
 };
@@ -78,7 +74,6 @@ type SiteNavMoreActionItem = {
   description: string;
   onSelect: () => void | Promise<void>;
   href?: never;
-  phoneOnly?: never;
 };
 
 export type SiteNavMoreItem =
@@ -96,11 +91,6 @@ type SiteNavMoreProps = {
 type MenuCoords = { top: number; right: number; maxHeight: number };
 
 const MENU_VIEWPORT_GUTTER = 8;
-const PHONE_BAND_QUERY = "(max-width: 640px)";
-
-function inPhoneBand(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia(PHONE_BAND_QUERY).matches;
-}
 
 export default function SiteNavMore({
   items = SITE_NAV_MORE_LINKS,
@@ -109,6 +99,7 @@ export default function SiteNavMore({
   className,
   includeUtilities = false,
 }: SiteNavMoreProps = {}): React.JSX.Element {
+  const { user } = useAuth();
   const ready = useClientReady();
   const pathname = usePathname() ?? "";
   const router = useRouter();
@@ -269,7 +260,8 @@ export default function SiteNavMore({
             onKeyDown={onMenuKeyDown}
           >
             {[...items, ...utilities]
-              .filter((item) => (item.href !== "/wall" || hasPhotos) && (!item.phoneOnly || inPhoneBand()))
+              .filter((item) => (item.href !== "/wall" || hasPhotos) &&
+                !(user && (item.href === "/messages" || item.href === "/activity" || item.href === "/help")))
               .map((item, index) => {
               const contents = (
                 <>
@@ -359,7 +351,7 @@ export default function SiteNavMore({
         }}
       >
         <span>{label}</span>
-        <ChevronDown size={14} aria-hidden="true" className="siteNavMoreChevron" />
+        <Ellipsis size={18} aria-hidden="true" className="siteNavMoreChevron" />
       </button>
       {menu}
     </div>

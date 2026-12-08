@@ -1,17 +1,21 @@
 "use client";
 
+import { Heart } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useRef, type MouseEventHandler, type ReactNode, type Ref } from "react";
+import { useRef, useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
 
+import { Button } from "@/components/ui/button";
+import PriceBadge from "@/components/PriceBadge";
 import HandleAvatar from "@/components/profile/HandleAvatar";
-import ReviewStars from "@/components/social/ReviewStars";
 import SocialPostActions, { type SocialPostReactionActions } from "@/components/social/SocialPostActions";
 import SocialPostCarousel from "@/components/social/SocialPostCarousel";
 import SocialMediaReview from "@/components/social/SocialMediaReview";
 import SocialPostVideoPlayer from "@/components/social/SocialPostVideoPlayer";
 import { profilePath } from "@/lib/appLink";
+import { formatGbp } from "@/lib/formatGbp";
 import { getNightArea } from "@/lib/nightAreas";
+import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { relativeTime } from "@/lib/relativeTime";
 import {
   HIDDEN_NAME_AUTHOR_LABEL,
@@ -28,13 +32,19 @@ import {
   socialPostReasonLine,
   type SocialPostLane,
 } from "@/lib/socialPostReason";
+import { formatSocialReviewRating } from "@/lib/socialPostReviews";
 import { socialTagHref } from "@/lib/socialShell";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+
+import "./socialPostCard.css";
 
 // ONE POST CARD, read on /social and on a profile's Posts section. It lives
 // here rather than inside the Social page so a profile can show a post without
 // loading the whole Social page. Editing is the page's business, so the
 // composer rides in through `editor` and this card never imports it.
+//
+// THE ORDER IS FIXED: who scored which pub, the picture, the words, the
+// reactions, then the time. A score shows once, in the disc beside the name.
 //
 // A HASHTAG IS A WAY IN: each one links to the Across-town lane filtered to it.
 
@@ -46,7 +56,7 @@ export type SocialPostCardPost = Pick<
   author: { handle: string | null; avatarUrl?: string };
 } & Partial<Pick<
   SocialPostDTO,
-  "tags" | "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
+  "tags" | "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "pintPrice" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
 >>;
 
 /** The post's media: a carousel, one photo, or a reel, edge to edge. */
@@ -55,6 +65,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
   onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void;
   onPhotoCheer?: () => void;
 }) {
+  const [burst, setBurst] = useState(0);
   const firstTap = useRef<{ image: HTMLImageElement; time: number; x: number; y: number } | null>(null);
   const mediaHeld = post.moderationState !== undefined && post.moderationState !== "approved";
   const photoHeld = mediaHeld || (post.photo?.moderationState !== undefined && post.photo.moderationState !== "approved");
@@ -65,6 +76,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
     if (previous?.image === tap.image && tap.time - previous.time <= 300 &&
       Math.hypot(tap.x - previous.x, tap.y - previous.y) <= 24) {
       firstTap.current = null;
+      setBurst((value) => value + 1);
       onPhotoCheer();
     } else {
       firstTap.current = tap;
@@ -73,6 +85,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
 
   return (
     <>
+      {post.photo || post.extraPhotos?.length ? <div className="socialPostVisual">
       {post.extraPhotos && post.extraPhotos.length > 0 ? (
         <SocialPostCarousel
           caption={post.photo?.tags && post.photo.tags.length > 0 ? post.photo.tags.map((tag) => `@${tag.handle}`).join(" ") : undefined}
@@ -105,6 +118,8 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
           ) : null}
         </figure>
       ) : null}
+      {burst > 0 ? <Heart key={burst} className="socialPostHeartBurst" aria-hidden="true" onAnimationEnd={() => setBurst(0)} /> : null}
+      </div> : null}
       {!post.photo && post.tags?.length ? <p>{post.tags.map((tag) => `@${tag.handle}`).join(" ")}</p> : null}
       {post.video ? mediaHeld ? <SocialMediaReview kind="Video" /> : (
         <SocialPostVideoPlayer video={post.video} caption={post.body} onOpen={onOpenVideo ? (opener) => onOpenVideo(post.id, opener) : undefined} />
@@ -131,18 +146,6 @@ function PostWhy({ lane, post, areaName }: { lane: SocialPostLane; post: SocialP
       <p>{SOCIAL_POST_ORDER_LINE}</p>
       {post.ownedByViewer ? null : <p>{post.author.handle ? SOCIAL_POST_CONTROL_LINE : HIDDEN_NAME_CONTROL_LINE}</p>}
     </details>
-  );
-}
-
-/** Where a post was: the pub, which opens its page, and the area. */
-function PostPlace({ venueId, venueName, areaName }: { venueId: string | null; venueName: string | null; areaName: string | null }) {
-  if (!venueName && !areaName) return null;
-  return (
-    <span className="socialPostMeta__place">
-      {venueId && venueName ? <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(venueId)}` as Route}>{venueName}</Link> : null}
-      {venueId && venueName && areaName ? " · " : null}
-      {areaName}
-    </span>
   );
 }
 
@@ -174,8 +177,10 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
   const area = post.area ? getNightArea(post.area) : null;
   const exactVenueId = post.venueProjected ? post.venueId ?? null : null;
   const venueName = exactVenueId ? post.venueName ?? null : null;
+  const pintPrice = post.pintPrice;
   const review = exactVenueId && post.review ? post.review : null;
   const when = relativeTime(post.createdAt);
+  const audience = { friends: "Mutual friends", private: "Only you", public: "Public" }[post.visibility];
   return (
     <article className="socialPostCard" data-has-media={post.photo || post.video ? "true" : undefined}>
       <header className="socialPostMeta">
@@ -184,47 +189,68 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
           avatarUrl={post.author.avatarUrl}
           className="socialPostAvatar"
           imageClassName="socialPostAvatar"
-          size={36}
+          size={44}
         />
         <div className="socialPostMeta__who">
-          <strong>
-            {post.author.handle ? (
-              <Link<string> data-pressable prefetch={false} href={profilePath(post.author.handle)}>
-                @{post.author.handle}
-              </Link>
-            ) : HIDDEN_NAME_AUTHOR_LABEL}
-          </strong>
+          <p className="socialPostMeta__line">
+            <strong>
+              {post.author.handle ? (
+                <Link<string> data-pressable prefetch={false} href={profilePath(post.author.handle)}>
+                  @{post.author.handle}
+                </Link>
+              ) : HIDDEN_NAME_AUTHOR_LABEL}
+            </strong>
+            {exactVenueId && venueName ? (
+              <>
+                {review ? " scored " : " at "}
+                <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(exactVenueId)}` as Route}>
+                  {venueName}
+                  {pintPrice ? (
+                    <>
+                      {" "}
+                      <PriceBadge
+                        size="compact"
+                        className="socialPostMeta__price"
+                        band={pintPrice.estimated ? null : priceBand(pintPrice.priceGbp, priceBandAreaForVenue(exactVenueId))}
+                      >
+                        {formatGbp(pintPrice.priceGbp)}
+                      </PriceBadge>
+                    </>
+                  ) : null}
+                </Link>
+              </>
+            ) : null}
+          </p>
           {post.nameHidden ? (
             <span className="socialPostMeta__hidden">
               {post.ownedByViewer ? HIDDEN_NAME_OWN_LINE : HIDDEN_NAME_READER_LINE}
             </span>
           ) : null}
-          <PostPlace venueId={exactVenueId} venueName={venueName} areaName={area?.name ?? null} />
+          {area ? <span className="socialPostMeta__place">{area.name}</span> : null}
         </div>
-        <div className="socialPostMeta__context">
-          {when ? <time dateTime={post.createdAt}>{when}</time> : null}
-          <span className="socialPostAudience">{post.visibility === "friends" ? "Mutual friends" : post.visibility === "private" ? "Only you" : "Public"}</span>
-        </div>
+        {review ? (
+          <span className="socialPostScore" role="img" aria-label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${formatSocialReviewRating(review.rating)} out of 5`}>
+            {formatSocialReviewRating(review.rating)}
+          </span>
+        ) : null}
       </header>
       {post.kind === "feature_request" ? (
         <p className="socialPostKind">Feature request</p>
       ) : null}
       <PostMedia post={post} onOpenVideo={onOpenVideo} onPhotoCheer={interactive ? () => reactionRef.current?.cheer() : undefined} />
-      {review ? (
-        <p className="socialPostReview">
-          <ReviewStars rating={review.rating} label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${review.rating} out of 5`} />
-          {venueName ? <span>{venueName}</span> : null}
-        </p>
-      ) : null}
       {post.body ? <p className="socialPostBody">{post.body}</p> : null}
       {exactVenueId ? (
         <p className="socialPostPlace">
-          <Link<string> prefetch={false} href={venueMapUrl(exactVenueId)}>Open venue</Link>
+          <Button asChild variant="secondary" shape="pill"><Link<string> prefetch={false} href={venueMapUrl(exactVenueId)}>Open venue</Link></Button>
         </p>
       ) : null}
       <PostTags hashtags={post.hashtags} />
       <PostActionRow post={post} interactive={interactive} reactionRef={reactionRef} />
-      {post.editedAt ? <p className="socialPostEdited">Edited</p> : null}
+      <p className="socialPostMeta__context">
+        {when ? <time dateTime={post.createdAt}>{when}</time> : null}
+        <span className="socialPostAudience">{audience}</span>
+        {post.editedAt ? <span className="socialPostEdited">Edited</span> : null}
+      </p>
       {lane ? <PostWhy lane={lane} post={post} areaName={area?.name ?? null} /> : null}
       {editor}
     </article>

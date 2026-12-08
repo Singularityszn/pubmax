@@ -3,9 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { openOverviewFold } from "./helpers/overviewFolds";
 
 // Signed out, the venue sheet used to stack its prompts: the list picker stayed
-// open under a "Saving..." button and a "Claim a handle" line, and the
-// "Set yours" link wore the browser's default blue. One prompt now owns the
-// slot at a time and the link uses the launch accent ink.
+// open under a "Saving..." button and a "Claim a handle" line. One prompt now
+// owns the slot at a time.
 
 const VENUE = "/map?sel=venue-eltcmh";
 
@@ -21,20 +20,6 @@ test.beforeEach(async ({ page }) => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
-});
-
-test("check-in prompt link uses the launch accent, not browser blue", async ({ page }) => {
-  await page.goto(VENUE);
-  await openPromptFolds(page);
-  const link = page.getByRole("link", { name: "Set yours" });
-  // The check-in tap does nothing until the auth state resolves, so retry it.
-  await expect(async () => {
-    await page.getByRole("button", { name: /Mark that you're at/ }).click();
-    await expect(link).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 20_000 });
-  const colour = await link.evaluate((el) => getComputedStyle(el).color);
-  expect(colour).not.toBe("rgb(0, 0, 238)");
-  await expect(link).toHaveClass(/sheetPromptLink/);
 });
 
 test("opening a second prompt closes the first", async ({ page }) => {

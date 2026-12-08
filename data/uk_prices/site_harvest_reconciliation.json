@@ -24618,6 +24618,73 @@
         "rowCount": 56353,
         "siteHarvestRows": 14169
       }
+    },
+    {
+      "decidedOn": "2026-12-06",
+      "rule": "isNonDrinkMenuItem (lib/nonDrinkMenuItem.mjs)",
+      "reason": "non-drink-menu-item",
+      "note": "The widened dish filter reads these menu lines as food, not drinks. The bundle drops each row. The original row stays in the ledger.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "d8fd1b34d2915c609d7c5c8a6467d9c79ac8ec099670575c264a01818e06f843",
+          "host": "the-coach-and-horses.co.uk",
+          "venueId": "venue-uk-n10266440578",
+          "category": "beer",
+          "drinkLabel": "Fish Finger haddock, tartare sauce, lettuce 726Kcal",
+          "priceGbp": 11,
+          "sourceUrl": "https://www.the-coach-and-horses.co.uk/food-and-drink/",
+          "observedAt": "2026-09-21T18:31:34.577Z"
+        },
+        {
+          "sha256": "1c345c6de088d522ca6a755f97908f1021d586d55c79757314fdd9d7ad6915f5",
+          "host": "the-coach-and-horses.co.uk",
+          "venueId": "venue-uk-n10266440578",
+          "category": "cocktail",
+          "drinkLabel": "Bubble and Squeak sour cream (vg) 592Kcl",
+          "priceGbp": 6.5,
+          "sourceUrl": "https://www.the-coach-and-horses.co.uk/food-and-drink/",
+          "observedAt": "2026-09-21T18:31:34.577Z"
+        },
+        {
+          "sha256": "fceae64709a318db48d9c72492422f39fce79fc22dd861027b1236977ce04a36",
+          "host": "tellersarmsfarnham.co.uk",
+          "venueId": "venue-uk-n3440741245",
+          "category": "cocktail",
+          "drinkLabel": "26 Spritz Menu While You Wait Crispy \"Bang Bang\" Cauliflower Bites (vg) 254kcal",
+          "priceGbp": 5,
+          "sourceUrl": "https://www.tellersarmsfarnham.co.uk/food-drinks/",
+          "observedAt": "2026-09-04T13:34:53.492Z"
+        },
+        {
+          "sha256": "bc4f0336453118183d1f4b07886f3eb67c2d3620f04caf993bd04ba2e76a6c46",
+          "host": "whitehartbarnes.co.uk",
+          "venueId": "venue-uk-w592373230",
+          "category": "coffee",
+          "drinkLabel": "Croutons, Ceasar Dressing 391 kcal Desserts Affogato",
+          "priceGbp": 6,
+          "sourceUrl": "https://www.whitehartbarnes.co.uk/food-and-drinks",
+          "observedAt": "2026-09-04T13:40:39.529Z"
+        },
+        {
+          "sha256": "af5025b8ec12753405c316c33f5f054f4d40e18c63765247fca387833236b74f",
+          "host": "bedfordarms.co.uk",
+          "venueId": "venue-uk-w619265567",
+          "category": "cocktail",
+          "drinkLabel": "Crispy Crushed New Potatoes (vg, gf) chive creme fraiche 139 kcal",
+          "priceGbp": 6,
+          "sourceUrl": "https://www.bedfordarms.co.uk/food-drinks/",
+          "observedAt": "2026-09-21T19:01:31.164Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6398,
+        "siteHarvestRows": 2283
+      },
+      "currentBundle": {
+        "rowCount": 57176,
+        "siteHarvestRows": 14993
+      }
     }
   ],
   "bundleReconciliations": [
@@ -24851,6 +24918,222 @@
         "siteHarvestRows": 16004
       },
       "bundleSha256": "d26d985fbd22b5d5e4343599da309a18c463510c01615ed6994eca1f62e76a6f"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 15,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 60636,
+        "siteHarvestRows": 16004
+      },
+      "currentBundle": {
+        "rowCount": 61006,
+        "siteHarvestRows": 16004
+      },
+      "bundleSha256": "d6d652648ac37ed17c22ed94d1db4e125c1bc4c69350d34d16943ce6f37b7539"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 16,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 57176,
+        "siteHarvestRows": 14993
+      },
+      "currentBundle": {
+        "rowCount": 64272,
+        "siteHarvestRows": 15999
+      },
+      "bundleSha256": "7754b44b64624257f838d8eee97ea5f9ccb49b8c2fae563b8995e22c8d114cf2"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 16,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 64272,
+        "siteHarvestRows": 15999
+      },
+      "currentBundle": {
+        "rowCount": 64272,
+        "siteHarvestRows": 15999
+      },
+      "bundleSha256": "a78da34d75d58ba7041f0f030aaed004511c47348dd1336d4a7650b6f25ececf"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 16,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 64272,
+        "siteHarvestRows": 15999
+      },
+      "currentBundle": {
+        "rowCount": 64272,
+        "siteHarvestRows": 15999
+      },
+      "bundleSha256": "318f2720d0a0021e585c74eaf9bd1fa882a3ec10b9c7da96fe8a208aa884eb37"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 16,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 64272,
+        "siteHarvestRows": 15999
+      },
+      "currentBundle": {
+        "rowCount": 64272,
+        "siteHarvestRows": 15999
+      },
+      "bundleSha256": "0d79d330adfba6ed8992babed3ecee96b4eb6b5f6208aea72236ec5f16e20f6c"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 16,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 64272,
+        "siteHarvestRows": 15999
+      },
+      "currentBundle": {
+        "rowCount": 65044,
+        "siteHarvestRows": 15999
+      },
+      "bundleSha256": "6bba89f44385d1bc25c9698c22a38c6cca1ab3fad917a72084bbb667b471c25d"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 16,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 65044,
+        "siteHarvestRows": 15999
+      },
+      "currentBundle": {
+        "rowCount": 65101,
+        "siteHarvestRows": 15999
+      },
+      "bundleSha256": "31abac3152d5df686b39cf5020b596cdd71c1e0a7121379462b0b38a9aaa6bc1"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 16,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 65101,
+        "siteHarvestRows": 15999
+      },
+      "currentBundle": {
+        "rowCount": 68787,
+        "siteHarvestRows": 15999
+      },
+      "bundleSha256": "3fd851537840a2b5a5b49dfded262b7c52f5471d0d42db2fb7a6652a346477fe"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 16,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 68787,
+        "siteHarvestRows": 15999
+      },
+      "currentBundle": {
+        "rowCount": 68787,
+        "siteHarvestRows": 15999
+      },
+      "bundleSha256": "f291a201507757d802f011a17cbe6d487f3d67077dd05f9325d06761d52d759b"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 16,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 68787,
+        "siteHarvestRows": 15999
+      },
+      "currentBundle": {
+        "rowCount": 70214,
+        "siteHarvestRows": 15999
+      },
+      "bundleSha256": "2163c1698fd948ca39bed707c197f6957a33784ae4d4dd548006e74b7619fc9f"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 16,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 70214,
+        "siteHarvestRows": 15999
+      },
+      "currentBundle": {
+        "rowCount": 72416,
+        "siteHarvestRows": 15999
+      },
+      "bundleSha256": "f0bb0e69ac64b8afd3e934054914d58734fb1e0606faf8b48005a300aee9b034"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 16,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 72416,
+        "siteHarvestRows": 15999
+      },
+      "currentBundle": {
+        "rowCount": 92903,
+        "siteHarvestRows": 15999
+      },
+      "bundleSha256": "efab24b678e56f2094473840ee682f583fd5eec7ceb9e91d4cc4367e2ca4b13c"
     }
   ]
 }

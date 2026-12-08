@@ -1,3 +1,16 @@
+// Build the SLIM venue index the map needs to render pins + labels + price
+// colour + neighbourhood, WITHOUT shipping the ~6 MB raw price dataset to every visitor.
+//
+// The map only needs, per venue: a stable id (to deep-link + fetch heavy detail
+// on open), name, lat/lng, the cheapest numeric price (for the label + colour),
+// and a borough plus any existing locality. This script groups the raw rows the SAME way
+// lib/venues.ts#groupVenuePrices does — same FNV-1a stable id, same grouping
+// key — so every slim id is byte-identical to the "venue-…" id the rest of the
+// app links by. The heavy detail (all prices, amenities, curation) is fetched
+// lazily per-id via /api/venue/[id].
+//
+// Run once at build/refresh:  node scripts/build_slim_index.mjs
+//
 // The grouping/id logic below is a plain-JS MIRROR of lib/venues.ts (importing
 // TS from a .mjs is awkward); __tests__/venuesSlim.test.ts asserts a sample of
 // the ids this produces equals stableVenueIdFromKey(venueGroupingKey(...)) from
@@ -35,6 +48,7 @@ import { legacyOsmVenueKind } from "../lib/legacyOsmVenueKind.mjs";
 import { buildVenueFeatureHints } from "./lib/venueFeatureHints.mjs";
 import { readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
 import { UK_OSM_PUBS_FILE } from "../lib/ukOsmPubsFile.mjs";
+import { isManagedChainPub } from "./lib/chainPubClassifier.mjs";
 
 const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 const { LONDON_NEARBY_PRICES_FILE, londonNearbyPriceRows } = await tsImport("../lib/nearbyPricePack.ts", import.meta.url);
@@ -827,6 +841,20 @@ export function slimBundlePriceCoverage(slim, recordedPintVenueIds) {
   };
 }
 
+// The priced London pubs that belong to a managed chain, read from the OSM twin's
+// operator and website tags and the operator suffix a dataset filed on the name.
+// The zone index counts them at a lower weight (lib/chainPubWeight.mjs).
+export function slimChainPintVenueIds(slim, ukOsmPubs) {
+  const twins = new Map(ukOsmPubs.filter((pub) => pub.curatedRef?.id).map((pub) => [pub.curatedRef.id, pub]));
+  return slim
+    .filter((venue) => typeof venue.cheapestPrice === "number" && (!venue.kind || venue.kind === "pub"))
+    .filter((venue) => {
+      const osm = twins.get(venue.id);
+      return isManagedChainPub({ website: osm?.website, operator: osm?.operator, brewery: osm?.brewery, name: venue.sourceName ?? venue.name });
+    })
+    .map((venue) => venue.id);
+}
+
 function groupLondonRows(rows) {
   // Group rows by the canonical key. Preserve first-seen order so the first row
   // of a group supplies name/lat/lng/borough — matching groupVenuePrices, whose
@@ -1047,9 +1075,10 @@ async function main() {
   }
   applySlimListingPrices(slim, bundleRows ?? [], priceNow);
   applySlimLocalEstimates(slim, bundleRows);
+  const ukOsmPubs = JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs;
   const featureHints = buildVenueFeatureHints(
     slim,
-    JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs,
+    ukOsmPubs,
     JSON.parse(await readFile(path.join(ROOT, "data/osm/facts/london_pub_facts.json"), "utf8")).rows,
     Object.values(readPlacesEnrichmentPacks(ROOT)).flatMap((pack) => pack.venues),
     JSON.parse(await readFile(path.join(ROOT, "data/amenities/london_pub_website_hours_dogs.json"), "utf8")).rows,
@@ -1080,6 +1109,7 @@ async function main() {
   const slimText = JSON.stringify({
     ...buildShardPayload(slim),
     ...bundlePriceCoverage,
+    chainPintVenueIds: slimChainPintVenueIds(slim, ukOsmPubs),
     d: priceDatasetDigest,
     generatedAt: builtAt.toISOString(),
   });
@@ -1097,7 +1127,7 @@ async function main() {
     return;
   }
   await writeFile(SLIM_PATH, slimText);
-  await writeFile(path.join(DATA_DIR, LONDON_NEARBY_PRICES_FILE), JSON.stringify({ ...buildShardPayload(londonNearbyPriceRows(slim, priceNow)), d: priceDatasetDigest }));
+  await writeFile(path.join(DATA_DIR, LONDON_NEARBY_PRICES_FILE), JSON.stringify({ ...buildShardPayload(londonNearbyPriceRows(slim)), d: priceDatasetDigest }));
 
   // --- spatially shard the slim index for the map's first paint --------------
   const cells = classifySpatialShards(slim, SPATIAL_GRID);
@@ -1147,19 +1177,11 @@ async function main() {
   const kb = (bytes) => (bytes / 1024).toFixed(1);
   const mb = (bytes) => (bytes / (1024 * 1024)).toFixed(2);
 
-  console.log(
-    `raw:   ${rows.length} price rows   ${mb(rawBytes)} MB (${rawBytes} bytes)`,
-  );
-  console.log(
-    `slim:  ${slim.length} venues       ${kb(slimBytes)} KB (${slimBytes} bytes)`,
-  );
-  console.log(
-    `saved: ${mb(rawBytes - slimBytes)} MB   (slim is ${(100 - (slimBytes / rawBytes) * 100).toFixed(1)}% smaller)`,
-  );
+  console.log(`raw:   ${rows.length} price rows   ${mb(rawBytes)} MB (${rawBytes} bytes)`);
+  console.log(`slim:  ${slim.length} venues       ${kb(slimBytes)} KB (${slimBytes} bytes)`);
+  console.log(`saved: ${mb(rawBytes - slimBytes)} MB   (slim is ${(100 - (slimBytes / rawBytes) * 100).toFixed(1)}% smaller)`);
   console.log(`wrote: ${path.relative(ROOT, SLIM_PATH)}`);
-  console.log(
-    `detail rows: ${slim.length} venues ${mb(detailBytes)} MB (${detailBytes} bytes)`,
-  );
+  console.log(`detail rows: ${slim.length} venues ${mb(detailBytes)} MB (${detailBytes} bytes)`);
   console.log(`wrote: ${path.relative(ROOT, DETAIL_ROWS_PATH)}`);
   console.log(`wrote: ${path.relative(ROOT, DETAIL_INDEX_PATH)}`);
 
@@ -1171,9 +1193,7 @@ async function main() {
     .sort((a, b) => a - b)
     .map((z) => `z${z}:${zoneCounts[z]}`)
     .join(" ");
-  console.log(
-    `zones: ${zoneSummary}${zoneUnknown ? ` unknown:${zoneUnknown}` : ""} (nearest-station)`,
-  );
+  console.log(`zones: ${zoneSummary}${zoneUnknown ? ` unknown:${zoneUnknown}` : ""} (nearest-station)`);
 
   console.log("");
   console.log(`shards: ${cells.size} spatial cell(s), one central compatibility core`);
@@ -1185,12 +1205,8 @@ async function main() {
       `  ${slug.padEnd(24)} ${String(count).padStart(4)} venues   ${kb(bytes)} KB`,
     );
   }
-  console.log(
-    `  core compatibility cell: ${coreId}`,
-  );
-  console.log(
-    `  TOTAL all shards:  ${kb(totalShardBytes)} KB / ${kb(TOTAL_BUDGET_BYTES)} KB budget`,
-  );
+  console.log(`  core compatibility cell: ${coreId}`);
+  console.log(`  TOTAL all shards:  ${kb(totalShardBytes)} KB / ${kb(TOTAL_BUDGET_BYTES)} KB budget`);
 
   if (coreBytes >= SHARD_BUDGET_BYTES) {
     throw new Error(

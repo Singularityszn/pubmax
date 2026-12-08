@@ -297,7 +297,7 @@ header.loginPageHead {
   gap: 0.5rem;
 }
 
-.loginPage .authSignIn.authMagicLinkButton:disabled {
+.loginPage .authMagicLinkButton:disabled {
   opacity: 1;
   border-color: var(--line);
   background: transparent;

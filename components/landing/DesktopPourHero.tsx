@@ -1,0 +1,573 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useMemo, useState } from "react";
+import { Plus, Check, X } from "lucide-react";
+import SignInButton from "@/components/auth/SignInButton";
+import { PRIMARY_NAV_ITEMS, primaryNavLabel } from "@/components/nav/navigationModel";
+import { socialSurfaceName } from "@/lib/socialLaunch";
+import { useNowHref } from "@/lib/useNowHref";
+import { trackEvent } from "@/lib/analytics";
+import {
+  countPourPubs,
+  formatPenceGbp,
+  snapPourBudget,
+  POUR_LANES,
+  POUR_MIN_PENCE,
+  type PourDrinkRow,
+  type PourLane,
+  type PourLaneId,
+} from "@/lib/landingPourData";
+import { BUBBLE_COUNT, clamp, CX, ICE_SPECS, LUMP_INDICES, N_WAVE, usePourVesselEngine, VESSEL_SPECS } from "@/lib/pourVesselEngine";
+import { venueMapUrl } from "@/lib/venueMapUrl";
+import { buildPourMapHref, buildPourPlanHref } from "@/lib/landingPourLinks";
+import PourRightFlipCard from "./PourRightFlipCard";
+import "./desktopPourHero.css";
+import "./desktopPourResponsive.css";
+const DEFAULT_LANE = POUR_LANES[0]!;
+const DEFAULT_BUDGET_PENCE = 500;
+/* Fallback SSR pint silhouette so first paint is crisp before SVG sampling runs on mount */
+const SSR_PINT_OUT =
+  "M628,292 C622,326 617,348 619,368 C621,388 629,398 633,418 L658,794 Q660,812 676,812 L824,812 Q840,812 842,794 L867,418 C871,398 879,388 881,368 C883,348 878,326 872,292";
+const SSR_PINT_CAV =
+  "M635,292 C629,326 624,348 626,368 C628,388 636,398 640,418 L664,780 Q665,790 674,790 L826,790 Q835,790 836,780 L860,418 C864,398 872,388 874,368 C876,348 871,326 865,292 Z";
+const SSR_LIQ = "M595,556 L905,556 L905,820 L595,820 Z";
+const SSR_HEAD = "M595,556 L905,556 L905,582 L595,582 Z";
+export default function DesktopPourHero({
+  lanes = POUR_LANES,
+  socialFriendsLaunchEnabled,
+}: {
+  lanes?: readonly PourLane[];
+  socialFriendsLaunchEnabled: boolean;
+}) {
+  const nowHref = useNowHref();
+  const activeLanes = lanes.length > 0 ? lanes : POUR_LANES;
+  const [laneId, setLaneId] = useState<PourLaneId>("beer");
+  const [budgetPence, setBudgetPence] = useState<number>(DEFAULT_BUDGET_PENCE);
+  const [budgetInput, setBudgetInput] = useState<string | null>(null);
+  const [crawlStops, setCrawlStops] = useState<PourDrinkRow[]>([]);
+  const [pouring, setPouring] = useState(false);
+  const laneIndex = useMemo(
+    () => Math.max(0, activeLanes.findIndex((l) => l.id === laneId)),
+    [activeLanes, laneId],
+  );
+  const lane = activeLanes[laneIndex] ?? activeLanes[0] ?? DEFAULT_LANE;
+  const rulerMaxPence = Math.max(lane.defaultMaxPence, Math.ceil((lane.rows.at(-1)?.pricePence ?? 0) / 100) * 100, Math.ceil(budgetPence / 100) * 100);
+  const targetFrac = clamp(
+    (budgetPence - POUR_MIN_PENCE) / Math.max(100, rulerMaxPence - POUR_MIN_PENCE),
+    0.04,
+    0.98,
+  );
+  const matchingRows = useMemo(
+    () => lane.rows.filter((r) => r.pricePence <= budgetPence),
+    [lane.rows, budgetPence],
+  );
+  const matchingCount = countPourPubs(lane.priceHistogram, budgetPence);
+  const totalCount = countPourPubs(lane.priceHistogram, Infinity);
+  const nextRow = useMemo(
+    () => lane.rows.find((r) => r.pricePence > budgetPence) ?? null,
+    [lane.rows, budgetPence],
+  );
+  const litBoroughs = useMemo(
+    () => new Set(Object.entries(lane.boroughMinPence).filter(([, price]) => price <= budgetPence).map(([borough]) => borough)),
+    [lane.boroughMinPence, budgetPence],
+  );
+  const allLaneBoroughs = useMemo(
+    () => new Set(Object.keys(lane.boroughMinPence)),
+    [lane.boroughMinPence],
+  );
+  const displayRows = useMemo(
+    () => matchingRows.slice(0, 4),
+    [matchingRows],
+  );
+  const rulerTicks = useMemo(() => {
+    const step = rulerMaxPence <= 600 ? 100 : rulerMaxPence <= 900 ? 100 : 200;
+    const ticks: number[] = [];
+    for (let p = POUR_MIN_PENCE; p <= rulerMaxPence; p += step) ticks.push(p);
+    if (ticks[ticks.length - 1] !== rulerMaxPence) ticks.push(rulerMaxPence);
+    return ticks;
+  }, [rulerMaxPence]);
+  const { svgRef, tmpPathRef, ggRef, gfillRef, goutRef, cavPRef, liqRef, headRef, surfRef, shineRef, g0Ref, g1Ref, streamRef, lvlLineRef, knobRef, knobBadgeTextRef, coffeeUnderRef, strawRef, pickRef, limeRef, steamRef, iceGroupRef, lumpsGroupRef, bubsGroupRef, engineRef, wakeRef } = usePourVesselEngine(laneIndex, budgetPence, rulerMaxPence, targetFrac);
+  const updateBudgetFromClientY = useCallback(
+    (clientY: number) => {
+      const svg = svgRef.current;
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      const svgY = 110 + ((clientY - rect.top) / rect.height) * 790;
+      const E = engineRef.current;
+      const rawFrac = (E.yBot - svgY) / Math.max(80, E.yBot - E.yTop);
+      const frac = clamp((rawFrac - 0.05) / 0.95, 0, 1);
+      const rawPence = POUR_MIN_PENCE + frac * (rulerMaxPence - POUR_MIN_PENCE);
+      const snapped = snapPourBudget(rawPence);
+      setBudgetPence(clamp(snapped, POUR_MIN_PENCE, rulerMaxPence));
+    },
+    [rulerMaxPence, engineRef, svgRef],
+  );
+  const handleStagePointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    engineRef.current.dragging = true;
+    setPouring(true);
+    updateBudgetFromClientY(event.clientY);
+  };
+  const handleStagePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const nx = clamp((event.clientX - rect.left) / rect.width, 0, 1);
+    const E = engineRef.current;
+    wakeRef.current();
+    E.rotT = clamp((nx - 0.5) * (E.dragging ? 10 : 4.2), -6, 6);
+    if (E.dragging) {
+      updateBudgetFromClientY(event.clientY);
+      const idx = Math.floor(nx * (N_WAVE - 1));
+      E.v[idx] = (E.v[idx] ?? 0) + clamp(event.movementX * 3.2, -55, 55);
+      return;
+    }
+    const idx = Math.floor(nx * (N_WAVE - 1));
+    E.v[idx] = (E.v[idx] ?? 0) + clamp((event.movementY + event.movementX * 0.4) * 3.5, -48, 48);
+  };
+  const handleStagePointerUp = () => {
+    engineRef.current.dragging = false;
+    engineRef.current.rotT = 0;
+    wakeRef.current();
+    setPouring(false);
+  };
+  const handleStagePointerLeave = () => {
+    if (!engineRef.current.dragging) {
+      engineRef.current.rotT = 0;
+    wakeRef.current();
+    }
+  };
+  const handleKnobKeyDown = (event: React.KeyboardEvent<SVGGElement>) => {
+    let next = budgetPence;
+    if (event.key === "ArrowUp" || event.key === "ArrowRight") next += 10;
+    else if (event.key === "ArrowDown" || event.key === "ArrowLeft") next -= 10;
+    else if (event.key === "PageUp") next += 50;
+    else if (event.key === "PageDown") next -= 50;
+    else if (event.key === "Home") next = POUR_MIN_PENCE;
+    else if (event.key === "End") next = rulerMaxPence;
+    else return;
+    event.preventDefault();
+    setBudgetPence(clamp(next, POUR_MIN_PENCE, rulerMaxPence));
+  };
+  const toggleCrawlStop = (item: PourDrinkRow) => {
+    setCrawlStops((prev) =>
+      prev.some((s) => s.id === item.id)
+        ? prev.filter((s) => s.id !== item.id)
+        : [...prev, item],
+    );
+  };
+  const crawlTotalPence = crawlStops.reduce((sum, s) => sum + s.pricePence, 0);
+  const mapHref = buildPourMapHref(lane.id, budgetPence);
+  const planHref = buildPourPlanHref(crawlStops);
+  const activeSpec = VESSEL_SPECS[laneIndex] ?? VESSEL_SPECS[0]!;
+  return (
+    <section className="dpHero" aria-labelledby="dp-hero-title"><header className="dpTopBar">
+        <Link href="/" prefetch={false} className="dpWordmark" aria-label="PUBMAXX home">
+          PUBMAXX
+        </Link>
+        <div className="dpNavGroup">
+          <nav className="dpNavPill" aria-label="Primary">
+            {PRIMARY_NAV_ITEMS.map((item) => (
+              <Link<string> key={item.key} href={item.key === "now" ? nowHref : item.href} prefetch={false}
+                onClick={item.key === "map" ? () => trackEvent("landing_cta_clicked", { target: "map" }) : undefined}>
+                {primaryNavLabel(item, socialSurfaceName(socialFriendsLaunchEnabled))}
+              </Link>
+            ))}
+          </nav>
+          <Link href="/pal" prefetch={false} className="dpNavPal">Pub Pal</Link>
+          <SignInButton compact />
+        </div>
+      </header>
+      <div className="dpGrid">
+        <div className="dpLeft">
+          <p className="dpEyebrow">Not just the cheapest pint. The cheapest drink.</p>
+          <h1 id="dp-hero-title" className="dpTitle">
+            Pour your budget.
+            <br />
+            See what it buys.
+          </h1>
+          <p className="dpLead">
+            Choose a drink, then adjust your budget to find pubs across London.
+          </p>
+          <div className="dpDrinkTabs" role="group" aria-label="Choose a drink">
+            {activeLanes.map((item) => {
+              const active = item.id === lane.id;
+              const matchCount = countPourPubs(item.priceHistogram, budgetPence);
+              const minPence = item.rows[0]?.pricePence ?? 0;
+              const sub =
+                matchCount > 0
+                  ? `${matchCount} ${matchCount === 1 ? "pub" : "pubs"}`
+                  : item.rows.length ? `from ${formatPenceGbp(minPence)}` : "No prices yet";
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={active}
+                  className={active ? "dpDrinkTab isSelected" : "dpDrinkTab"}
+                  onClick={() => setLaneId(item.id)}
+                >
+                  <span className="dpDrinkTabLabel">{item.label}</span>
+                  <span className="dpDrinkTabSub">{sub}</span>
+                </button>
+              );
+            })}
+          </div><div className="dpBudgetBlock">
+            <label className="dpBudgetFigure">
+              <span aria-hidden="true">£</span>
+              <input aria-label="Drink budget in pounds" type="number" min={POUR_MIN_PENCE / 100} max={rulerMaxPence / 100} step="0.10" value={budgetInput ?? (budgetPence / 100).toFixed(2)}
+                onFocus={() => setBudgetInput((budgetPence / 100).toFixed(2))}
+                onChange={(event) => setBudgetInput(event.target.value)}
+                onBlur={() => {
+                  const value = budgetInput ?? "";
+                  const amount = Number(value);
+                  if (value.trim() && Number.isFinite(amount)) setBudgetPence(clamp(snapPourBudget(Math.round(amount * 100)), POUR_MIN_PENCE, rulerMaxPence));
+                  setBudgetInput(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    const value = event.currentTarget.value;
+                    const amount = Number(value);
+                    if (value.trim() && Number.isFinite(amount)) {
+                      const next = clamp(snapPourBudget(Math.round(amount * 100)), POUR_MIN_PENCE, rulerMaxPence);
+                      setBudgetPence(next);
+                      setBudgetInput((next / 100).toFixed(2));
+                    }
+                  } else if (event.key === "Escape") {
+                    setBudgetInput((budgetPence / 100).toFixed(2));
+                  }
+                }} />
+            </label>
+            <p className="dpBudgetAnswer" aria-live="polite">
+              {matchingCount > 0 ? (
+                <>
+                  <strong>
+                    {lane.one.charAt(0).toUpperCase() + lane.one.slice(1)} at {matchingCount}{" "}
+                    of {totalCount} pubs
+                  </strong>. Prices within budget are listed in {litBoroughs.size} {litBoroughs.size === 1 ? "borough" : "boroughs"}.
+                </>
+              ) : (
+                <>
+                  {lane.rows.length ? `No ${lane.noun} at ${formatPenceGbp(budgetPence)} among listed pubs.` : `No ${lane.label.toLowerCase()} prices listed yet.`}{" "}
+                  {nextRow ? `Next starts at ${formatPenceGbp(nextRow.pricePence)}.` : ""}
+                </>
+              )}
+            </p>
+          </div>
+          <div className="dpCtas">
+            <Link<string>
+              href={mapHref}
+              prefetch={false}
+              className="dpCtaPrimary"
+              onClick={() => trackEvent("landing_cta_clicked", { target: "map" })}
+            >
+              Open the map →
+            </Link>
+            <Link<string>
+              href={planHref}
+              prefetch={false}
+              className="dpCtaSecondary"
+              onClick={() => trackEvent("landing_cta_clicked", { target: "plan" })}
+            >
+              Plan a crawl
+            </Link>
+          </div>
+        </div><div className="dpCenter">
+          <svg
+            ref={svgRef}
+            className={pouring ? "dpArchSvg isPouring" : "dpArchSvg"}
+            viewBox="510 110 480 790"
+            role="group"
+            aria-label={`Interactive ${lane.label} glass poured to ${formatPenceGbp(budgetPence)}`}
+            onPointerDown={handleStagePointerDown}
+            onPointerMove={handleStagePointerMove}
+            onPointerUp={handleStagePointerUp}
+            onPointerCancel={handleStagePointerUp}
+            onPointerLeave={handleStagePointerLeave}
+          >
+            <defs>
+              <clipPath id="dp-cav">
+                <path ref={cavPRef} d={SSR_PINT_CAV} />
+              </clipPath>
+              <linearGradient id="dp-liq-grad" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="330" y2="790">
+                <stop ref={g0Ref} offset="0" stopColor="#078673" />
+                <stop ref={g1Ref} offset="1" stopColor="#0b2e28" />
+              </linearGradient>
+            </defs>
+            <path d="M520,894V346A230,230 0 0 1 980,346V894Z" fill="#F0DCCB" />
+            <rect x="520" y="818" width="460" height="76" rx="14" fill="#0B2E28" />
+            <text
+              x="750"
+              y="862"
+              textAnchor="middle"
+              fill="#F0DCCB"
+              className="dpPlinthCaption"
+            >
+              DRAG THE GLASS UP · TYPE £ · ARROW KEYS
+            </text>
+            <path d="M738,116V144a12,12 0 0 0 24,0V116Z" fill="#0B2E28" />
+            <path ref={tmpPathRef} fill="none" stroke="none" />
+            <line
+              x1="576"
+              x2="576"
+              y1={activeSpec.top}
+              y2={activeSpec.bot}
+              stroke="#0B2E28"
+              strokeOpacity="0.22"
+              strokeWidth="2"
+            />
+            <g aria-hidden="true">
+              {rulerTicks.map((tick) => {
+                const frac = clamp((tick - POUR_MIN_PENCE) / Math.max(100, rulerMaxPence - POUR_MIN_PENCE), 0, 1);
+                const y = activeSpec.bot - (0.05 + 0.95 * frac) * (activeSpec.bot - activeSpec.top);
+                const lit = tick <= budgetPence;
+                return (
+                  <g key={tick} transform={`translate(0 ${y.toFixed(1)})`}>
+                    <line
+                      x1="564"
+                      x2="578"
+                      y1="0"
+                      y2="0"
+                      stroke={lit ? "#078673" : "#0B2E28"}
+                      strokeOpacity={lit ? 0.9 : 0.32}
+                      strokeWidth="2.2"
+                    />
+                    <text
+                      x="558"
+                      y="4"
+                      textAnchor="end"
+                      className={lit ? "dpTickText isLit" : "dpTickText"}
+                    >
+                      £{(tick / 100).toFixed(0)}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+            <line
+              ref={lvlLineRef}
+              x1="588"
+              x2="948"
+              y1="556"
+              y2="556"
+              stroke="#0B2E28"
+              strokeOpacity="0.32"
+              strokeWidth="1.6"
+              strokeDasharray="4 6"
+            />
+            <g ref={ggRef}>
+              <g ref={coffeeUnderRef} opacity="0">
+                <path
+                  d="M585,806H915Q900,824 860,824H640Q600,824 585,806Z"
+                  fill="#FFFFFF"
+                  stroke="#0B2E28"
+                  strokeWidth="4"
+                  strokeLinejoin="round"
+                />
+                <path d="M877,578C928,572 930,684 869,694" fill="none" stroke="#0B2E28" strokeWidth="20" />
+                <path d="M877,578C928,572 930,684 869,694" fill="none" stroke="#F8EFE8" strokeWidth="10" />
+              </g>
+              <path ref={gfillRef} d={SSR_PINT_CAV} fill="#FFFFFF" fillOpacity="0.64" />
+              <g clipPath="url(#dp-cav)">
+                <path ref={liqRef} d={SSR_LIQ} fill="url(#dp-liq-grad)" />
+                <g ref={bubsGroupRef}>
+                  {Array.from({ length: BUBBLE_COUNT }).map((_, i) => (
+                    <circle key={i} cx={CX} cy={650} r={2.5} fill="#FFFFFF" fillOpacity="0" />
+                  ))}
+                </g>
+                <g ref={iceGroupRef} opacity="0">
+                  {ICE_SPECS.map((_, i) => (
+                    <g key={i}>
+                      <rect
+                        x="-23"
+                        y="-23"
+                        width="46"
+                        height="46"
+                        rx="9"
+                        fill="#FFFFFF"
+                        fillOpacity="0.92"
+                        stroke="#0B2E28"
+                        strokeWidth="3.5"
+                      />
+                    </g>
+                  ))}
+                </g>
+                <path ref={headRef} d={SSR_HEAD} fill="#FFFFFF" />
+                <g ref={lumpsGroupRef}>
+                  {LUMP_INDICES.map((_, i) => (
+                    <circle key={i} cx={CX} cy={556} r={10 + ((i * 5) % 3) * 2.5} fill="#FFFFFF" />
+                  ))}
+                </g>
+                <path ref={surfRef} fill="none" stroke="#F0DCCB" strokeWidth="3" />
+                <path
+                  ref={shineRef}
+                  d="M684,360 L694,760"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeOpacity="0.7"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                />
+              </g>
+              <g ref={strawRef} opacity="0">
+                <path d="M784,768L826,234" stroke="#0B2E28" strokeWidth="15" strokeLinecap="round" />
+                <path d="M784,768L826,234" stroke="#EC5677" strokeWidth="8" strokeLinecap="round" />
+              </g>
+              <g ref={pickRef} opacity="0">
+                <path d="M710,505L890,360" stroke="#0B2E28" strokeWidth="4" strokeLinecap="round" />
+                <circle cx="786" cy="444" r="15" fill="#078673" stroke="#0B2E28" strokeWidth="3.5" />
+                <circle cx="791" cy="440" r="5" fill="#EC5677" />
+                <circle cx="890" cy="360" r="7.5" fill="#EC5677" stroke="#0B2E28" strokeWidth="3" />
+              </g>
+              <path
+                ref={goutRef}
+                d={SSR_PINT_OUT}
+                fill="none"
+                stroke="#0B2E28"
+                strokeWidth="5"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+              <g ref={limeRef} opacity="0">
+                <circle cx="664" cy="302" r="33" fill="#078673" stroke="#0B2E28" strokeWidth="4" />
+                <circle cx="664" cy="302" r="23" fill="#F0DCCB" />
+                <path
+                  d="M664,279V325M644,290.5L684,313.5M644,313.5L684,290.5"
+                  stroke="#078673"
+                  strokeWidth="3"
+                />
+              </g>
+              <g ref={steamRef} opacity="0" fill="none" stroke="#0B2E28" strokeOpacity="0.34" strokeWidth="5" strokeLinecap="round">
+                <path />
+                <path />
+                <path />
+              </g>
+            </g>
+            <rect
+              ref={streamRef}
+              x="744"
+              y="144"
+              width="0"
+              height="0"
+              rx="4"
+              stroke="#0B2E28"
+              strokeWidth="2"
+              style={{ opacity: 0 }}
+            />
+            <g
+              ref={knobRef}
+              transform="translate(0 556)"
+              className="dpSliderKnob"
+              role="slider"
+              tabIndex={0}
+              aria-label={`Drink budget for ${lane.label}`}
+              aria-valuemin={POUR_MIN_PENCE / 100}
+              aria-valuemax={rulerMaxPence / 100}
+              aria-valuenow={Number((budgetPence / 100).toFixed(2))}
+              aria-valuetext={`${formatPenceGbp(budgetPence)} for ${lane.one}`}
+              onKeyDown={handleKnobKeyDown}
+            >
+              <circle cx="576" cy="0" r="22" fill="#EC5677" fillOpacity="0.22" />
+              <circle cx="576" cy="0" r="15" fill="#EC5677" stroke="#0B2E28" strokeWidth="2.8" />
+              <path d="M570,-4.5h12M570,0h12M570,4.5h12" stroke="#0B2E28" strokeWidth="2" strokeLinecap="round" />
+              <rect x="874" y="-15" width="76" height="30" rx="15" fill="#0B2E28" />
+              <text
+                ref={knobBadgeTextRef}
+                x="912"
+                y="5"
+                textAnchor="middle"
+                fill="#FFFFFF"
+                className="dpKnobPriceText"
+              >
+                {formatPenceGbp(budgetPence)}
+              </text>
+            </g>
+          </svg></div>
+        <aside className="dpRightPanel" aria-label="Where in London and matching drinks">
+          <PourRightFlipCard
+            lane={lane}
+            budgetPence={budgetPence}
+            matchingRows={matchingRows}
+            litBoroughs={litBoroughs}
+            allLaneBoroughs={allLaneBoroughs}
+          />
+          <div className="dpPanelSection dpDrinksListWrap">
+            <div className="dpPanelHead">
+              <span className="dpPanelKicker">What {formatPenceGbp(budgetPence)} gets you</span>
+              <span className="dpPanelSub">{lane.label}</span>
+            </div>
+            <ul className="dpRowList">
+              {displayRows.map((item) => {
+                const added = crawlStops.some((s) => s.id === item.id);
+                return (
+                  <li key={item.id} className="dpPubRow">
+                    <div className="dpRowCopy">
+                      <strong><Link<string> href={venueMapUrl(item.venueId)} prefetch={false}>{item.pub}</Link></strong>
+                      <span>{item.drink} · {item.borough}</span>
+                    </div>
+                    <span className="dpRowPrice">{formatPenceGbp(item.pricePence)}</span>
+                    <button
+                      type="button"
+                      className={added ? "dpAddBtn isAdded" : "dpAddBtn"}
+                      aria-pressed={added}
+                      aria-label={added ? `Remove ${item.pub} from crawl` : `Add ${item.pub} to crawl`}
+                      onClick={() => toggleCrawlStop(item)}
+                    >
+                      {added ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {matchingCount > displayRows.length ? (
+              <Link<string> href={mapHref} prefetch={false} className="dpMoreMap" onClick={() => trackEvent("landing_cta_clicked", { target: "map" })}>
+                {lane.id === "beer" && budgetPence >= 300 && budgetPence <= 800
+                  ? `${matchingCount - displayRows.length} more on the map`
+                  : "See all on the map"} →
+              </Link>
+            ) : null}
+            {nextRow ? (
+              <div className="dpNextRow" aria-label={`Next threshold ${formatPenceGbp(nextRow.pricePence)}`}>
+                <span className="dpNextTag">NEXT</span>
+                <div className="dpRowCopy">
+                  <strong>{nextRow.pub}</strong>
+                  <span>{nextRow.drink} · {nextRow.borough}</span>
+                </div>
+                <span className="dpRowPrice">{formatPenceGbp(nextRow.pricePence)}</span>
+              </div>
+            ) : null}
+          </div>
+          <div className="dpCrawlTray" aria-live="polite">
+            {crawlStops.length === 0 ? (
+              <p className="dpCrawlEmpty">Tap + to add a pub to your plan.</p>
+            ) : (
+              <>
+                <div className="dpCrawlTop">
+                  <strong>
+                    {crawlStops.length} {crawlStops.length === 1 ? "stop" : "stops"} · Total{" "}
+                    {formatPenceGbp(crawlTotalPence)}
+                  </strong>
+                  <Link<string> href={planHref} prefetch={false} className="dpCrawlGo">
+                    Open Plan →
+                  </Link>
+                </div>
+                <div className="dpCrawlChips">
+                  {crawlStops.map((stop) => (
+                    <button
+                      key={stop.id}
+                      type="button"
+                      className="dpCrawlChip"
+                      onClick={() => toggleCrawlStop(stop)}
+                      aria-label={`Remove ${stop.pub}`}
+                    >
+                      <span>{stop.pub}</span>
+                      <X size={12} aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </aside></div>
+      <div className="dpAwning" aria-hidden="true" /></section>
+  );
+}

@@ -292,7 +292,6 @@ vocabularies. The column here is the question the event exists to answer.
 | `price_submitted` | A price landed. The product's core action. |
 | `price_submit_outcome` | What that price turned out to be worth: trusted, still one voice, or kept on the page. |
 | `price_submit_failed` | Why a price did not land. |
-| `soft_drinks_water_price_submitted` | A drinker opened the log door from that view for a subtype. |
 | `price_impact_opened` | A credited submitter opened their own impact. |
 | `contribution_gate` | Where identity added friction, and which step. |
 | `mission_viewed` | A ranked price mission was shown. |
@@ -429,8 +428,6 @@ vocabularies. The column here is the question the event exists to answer.
 | `pwa_install_prompt_available` | The browser offered an install. |
 | `pwa_install_completed` | The install landed. |
 | `pwa_standalone_launch` | The app opened installed. |
-| `native_push_prompt_enable` | The push explainer was accepted. |
-| `native_push_prompt_later` | It was deferred. |
 | `activity_pulse` | One coarse day bucket per identity per day. The return-rate rail. |
 | `error_shown` | An error notice was put in front of a reader, on which surface, and of which kind. |
 

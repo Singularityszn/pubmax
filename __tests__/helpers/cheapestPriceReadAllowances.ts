@@ -25,7 +25,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "toolProposePlan", "count": 1, "reason": "Transports stops after the shared concierge ranker."},
   ],
   "lib/beers.ts": [
-    {"owner": "favoritePintPriceEvidence", "count": 1, "reason": "Reads matching corroborated evidence before priced detail rows. Uses the slim listing only before details load. Checks the serving and age in each case."},
+    {"owner": "favoritePintPriceEvidence", "count": 1, "reason": "Reads matching corroborated evidence before priced detail rows. Uses the slim listing only before details load. Checks the serving in each case."},
   ],
   "lib/boroughNeighbourhoodLinks.ts": [
     {"owner": "nightAreaBoroughSlugs", "count": 1, "reason": "Counts listed coverage to offer area links without choosing a cheapest pub."},
@@ -69,9 +69,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/out/venueMatch.server.ts": [
     {"owner": "loadPricedPubs", "count": 2, "reason": "Carries each pub's slim pin figure, with its source and day, to the pint-before pairing, which picks the nearest pub and never ranks by price."},
   ],
-  "lib/hypedPubs.ts": [
-    {"owner": "hypedPubPriceIndex", "count": 1, "reason": "Keeps ordinary display prices for editorial picks."},
-  ],
   "lib/landingPubCard.ts": [
     {"owner": "buildLandingPubCard", "count": 4, "reason": "Filters through comparableVenuePint before choosing the landing price."},
     {"owner": "buildLandingAnchorRail", "count": 3, "reason": "Filters through comparableVenuePint before the rail price order."},
@@ -80,7 +77,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "nearestPubsToStation", "count": 2, "reason": "Chooses pubs by distance and carries their ordinary display prices."},
   ],
   "lib/lazyVenueDetail.ts": [
-    {"owner": "mergeLazyDetailPins", "count": 4, "reason": "Carries a priced slim pin's complete evidence onto an unpriced detail, and keeps an expired figure from returning as current, without ranking."},
+    {"owner": "mergeLazyDetailPins", "count": 3, "reason": "Carries a priced slim pin's complete evidence onto an unpriced detail without ranking."},
   ],
   "lib/lastTrain.server.ts": [
     {"owner": "nearestPubsToStation", "count": 1, "reason": "Chooses pubs by distance and carries their ordinary display prices."},
@@ -154,6 +151,9 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/pintFacts.ts": [
     {"owner": "pintFactStats", "count": 2, "reason": "Excludes explicit non-pints from the average and carries each qualified extreme's own evidence."},
   ],
+  "lib/pintRoulette.ts": [
+    {"owner": "pintRoulettePointFromVenue", "count": 1, "reason": "Copies a map pin's figure with its source and day. The wheel's listed-pint rule decides whether it may win."},
+  ],
   "lib/pintRouletteFacts.server.ts": [
     {"owner": "pintRouletteFacts", "count": 2, "reason": "Builds facts for a selected venue without selecting a winner."},
   ],
@@ -209,7 +209,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "tonightCheapestAnswer", "count": 2, "reason": "Prints the qualified nearby winner."},
   ],
   "lib/tonightCheapPints.ts": [
-    {"owner": "tonightCheapPints", "count": 4, "reason": "Orders the stronger hunt output and preserves chain diversity."},
+    {"owner": "tonightCheapPintRows", "count": 4, "reason": "Orders the stronger hunt output for Tonight and the map's cheapest pint card."},
   ],
   "lib/venueFoodMenu.ts": [
     {"owner": "anchorFoodItem", "count": 3, "reason": "Preserves non-pint food display and serving contracts."},
@@ -230,7 +230,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/venuePriceLane.ts": [
     {"owner": "venuePriceLane", "count": 3, "reason": "Preserves ordinary price lane precedence and display."},
     {"owner": "venuePriceLaneObservedGbp", "count": 3, "reason": "Reads an ordinary selected display lane without ranking."},
-    {"owner": "venueOldListedPrice", "count": 1, "reason": "Hands an expired listed figure to the venue sheet and peek when no lane holds a price."},
   ],
   "lib/venues.ts": [
     {"owner": "mergeVenueDrops", "count": 3, "reason": "Preserves contributor overlay and ordinary visibility; the held figure's evidence decides supersession (#3550)."},
@@ -242,9 +241,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "isValidSlimVenue", "count": 1, "reason": "Validates the slim transport shape."},
     {"owner": "normalizeRows", "count": 1, "reason": "Transports ordinary prices with evidence."},
   ],
-  "lib/wildPriceGlass.ts": [
-    {"owner": "boroughMedians", "count": 1, "reason": "Computes area medians outside cheapest-answer scope."},
-  ],
   "lib/zonePriceEstimate.ts": [
     {"owner": "zonePintIndexFromSlimPayload", "count": 1, "reason": "Transports ordinary zone statistics inputs."},
   ],
@@ -253,7 +249,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "lib/slimPayload.ts": [
     {"owner": "rowsFromSlimPayload", "count": 1, "reason": "Restores recorded-price availability from the slim transport without ranking prices."},
-    {"owner": "withCurrentListing", "count": 2, "reason": "Moves an expired listed figure out of cheapestPrice into oldListedPrice (lib/priceTier.ts listedPriceExpired)."},
+    {"owner": "withoutPricedEstimate", "count": 1, "reason": "Drops the estimate from a pub that holds a recorded figure."},
   ],
   "lib/zones.ts": [
     {"owner": "computeZonePintIndex", "count": 1, "reason": "Computes zone medians outside cheapest-answer scope."},
@@ -283,6 +279,9 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "VenuePriceSummary", "count": 5, "reason": "Displays a selected venue price lane."},
     {"owner": "VenueOverviewTab", "count": 2, "reason": "Passes selected display prices to history and share views."},
   ],
+  "components/map/inspector/VenuePintsTab.tsx": [
+    {"owner": "VenuePintsTab", "count": 1, "reason": "Gives the Pint Drop composer the recorded pint for its far-price ask."},
+  ],
   "components/map/inspector/useVenueShare.ts": [
     {"owner": "useVenueShare", "count": 1, "reason": "Shares the explicitly selected venue price."},
   ],
@@ -310,9 +309,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "components/pubs/PubsGallery.tsx": [
     {"owner": "PubsGallery", "count": 5, "reason": "Preserves user-selected general gallery browsing, and joins each card to its own price evidence only when the amounts match."},
   ],
-  "components/tonight/useTonightAnswerReads.ts": [
-    {"owner": "useTonightNearbyVenues", "count": 1, "reason": "Carries serving and evidence into the Tonight ranker."},
-  ],
   "components/wild/PalHop.tsx": [
     {"owner": "beerFor", "count": 2, "reason": "Names the beer for an already chosen hop without price ranking."},
   ],
@@ -328,9 +324,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "app/today/page.tsx": [
     {"owner": "pricedVenuePriceById", "count": 2, "reason": "Keeps ordinary display prices separate from qualified quiet-pick prices."},
   ],
-  "app/tonight/page.tsx": [
-    {"owner": "TonightPage", "count": 3, "reason": "Keeps ordinary display and nearby evidence separate from qualified quiet-pick prices."},
-  ],
   "scripts/build_map_search_index.ts": [
     {"owner": "main", "count": 1, "reason": "Carries pub price availability and observation day into search ranking, which checks expiry at query time."},
   ],
@@ -343,6 +336,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "scripts/build_slim_index.mjs": [
     {"owner": "applySlimLocalEstimates", "count": 1, "reason": "Labels an unpriced row with a nearby-median estimate, never a recorded price."},
     {"owner": "slimBundlePriceCoverage", "count": 1, "reason": "Publishes bundle-price availability for unpriced slim rows without ranking prices."},
+    {"owner": "slimChainPintVenueIds", "count": 1, "reason": "Lists priced chain pubs so the zone median can weight them, without ranking prices."},
   ],
   "scripts/build_uk_price_bundle.mjs": [
     {"owner": "collectRows", "count": 1, "reason": "Checks only for a null city baseline before offering a labelled sampled estimate, without ranking prices or granting price authority."},

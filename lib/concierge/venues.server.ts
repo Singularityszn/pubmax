@@ -6,8 +6,7 @@ import path from "node:path";
 import { getCity, type CityId } from "@/lib/cities";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import type { FairPintEvidence } from "@/lib/fairPint";
-import { listedPriceExpiresAt } from "@/lib/priceTier";
-import { rowsFromSlimPayload, withCurrentListing } from "@/lib/slimPayload";
+import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { slimVenueNameFields } from "@/lib/venueDisplay";
 import { isVenueFeatureObservation, type VenueFeatureObservation } from "@/lib/venueFeatureEvidence";
 import { isVerifiedClosedCuratedVenue, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
@@ -16,8 +15,7 @@ type SlimRow = Record<string, unknown>;
 
 const shipped = new Map<CityId, unknown[]>();
 const inflight = new Map<CityId, Promise<unknown[]>>();
-/** Venues judged at `from`, which stay true until the next current listing expires. */
-const judged = new Map<CityId, { from: number; until: number; venues: ConciergeVenue[] }>();
+const judged = new Map<CityId, ConciergeVenue[]>();
 
 function bool(record: Record<string, unknown>, key: string): boolean {
   return record[key] === true;
@@ -114,25 +112,17 @@ function toVenue(value: unknown): ConciergeVenue | null {
   };
 }
 
-/**
- * Read and defensively normalise the server-owned city venue index. A listed
- * price is judged at `now` (lib/slimPayload.ts), so Pal and Plan answer at the
- * instant they were asked.
- */
-export async function loadConciergeVenues(cityId: CityId, now: number = Date.now()): Promise<ConciergeVenue[]> {
+/** Read and defensively normalise the server-owned city venue index. */
+export async function loadConciergeVenues(cityId: CityId): Promise<ConciergeVenue[]> {
   const hit = judged.get(cityId);
-  if (hit && hit.from <= now && now <= hit.until) return hit.venues;
+  if (hit) return hit;
   const rows = await loadShippedRows(cityId);
-  let until = Number.POSITIVE_INFINITY;
   const venues: ConciergeVenue[] = [];
   for (const row of rows) {
-    const current = withCurrentListing(row, now);
-    const expiresAt = listedPriceExpiresAt((current as { priceObservedAt?: string } | null)?.priceObservedAt);
-    if (expiresAt !== null && expiresAt >= now) until = Math.min(until, expiresAt);
-    const venue = toVenue(current);
+    const venue = toVenue(row);
     if (venue) venues.push(venue);
   }
-  if (rows.length > 0) judged.set(cityId, { from: now, until, venues });
+  if (rows.length > 0) judged.set(cityId, venues);
   return venues;
 }
 
@@ -154,7 +144,7 @@ async function loadShippedRows(cityId: CityId): Promise<unknown[]> {
         "utf8",
       );
       const parsed: unknown = JSON.parse(raw);
-      const rows = rowsFromSlimPayload(parsed, null) ?? [];
+      const rows = rowsFromSlimPayload(parsed) ?? [];
       shipped.set(cityId, rows);
       return rows;
     } catch {

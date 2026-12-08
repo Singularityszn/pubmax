@@ -304,28 +304,17 @@ describe("SummonMatesDialog", () => {
     expect(shared.text).not.toMatch(/Pint Prices|read 9 November/);
   });
 
-  it("drops a price that passes the 30-day line when the page resumes", async () => {
+  it("keeps an old price when the page resumes and when the reader shares", async () => {
     state.phase = "signed-out";
-    // 10:00 on 18 October in London: 30 London days before 17 November.
     state.warm = lambDetail("2026-10-18T09:00:00Z");
     await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
     expect(preview()).toContain(PRICE_SENTENCE);
 
-    vi.setSystemTime(new Date("2026-11-18T00:30:00Z"));
+    vi.setSystemTime(new Date("2027-11-18T00:30:00Z"));
     await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
-    expect(preview()).toBeNull();
-  });
-
-  it("checks the price's age again when the reader shares", async () => {
-    state.phase = "signed-out";
-    state.warm = lambDetail("2026-10-18T09:00:00Z");
-    await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
     expect(preview()).toContain(PRICE_SENTENCE);
-
-    vi.setSystemTime(new Date("2026-11-18T00:30:00Z"));
     await act(async () => button(/^Share a link$/).click());
-    expect(state.shared[0]!.text).not.toContain("£4.50");
-    expect(preview()).toBeNull();
+    expect(state.shared[0]!.text).toContain("£4.50");
   });
 
   it("stands its modal claim down for a gate and returns focus to the control that opened it", async () => {

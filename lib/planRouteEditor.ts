@@ -16,7 +16,7 @@
  * the route that will be.
  */
 
-import type { SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
+import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { isPlanStopCount } from "@/lib/planStopCount";
 
@@ -31,6 +31,22 @@ export type EditableStop = {
   selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence;
   alternatives?: RouteAlternative[];
 };
+
+export function editableStopsFromStored(value: unknown): EditableStop[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry, index) => {
+    if (!entry || typeof entry !== "object") return [];
+    const stop = entry as Record<string, unknown>;
+    if (typeof stop.venueId !== "string" || typeof stop.venueName !== "string") return [];
+    const selectedDrinkPriceEvidence = cleanSelectedDrinkPriceEvidence(stop.selectedDrinkPriceEvidence);
+    return [{
+      venueId: stop.venueId,
+      venueName: stop.venueName,
+      position: index,
+      ...(selectedDrinkPriceEvidence ? { selectedDrinkPriceEvidence } : {}),
+    }];
+  });
+}
 
 export type PendingRoute = {
   stops: EditableStop[];

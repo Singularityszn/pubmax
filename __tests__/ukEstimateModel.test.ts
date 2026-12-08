@@ -1,8 +1,12 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { collectRows } from "../scripts/build_uk_price_bundle.mjs";
 import { CITIES } from "../scripts/fetch_city_osm_pubs.mjs";
+import { isManagedChainPub } from "../scripts/lib/chainPubClassifier.mjs";
 import { buildUkEstimateModel } from "../scripts/lib/ukEstimateModel.mjs";
+import { loadUkEstimateModel } from "../scripts/lib/loadUkEstimateModel.mjs";
 import { indexUkBeerEstimates } from "../scripts/lib/ukEstimateProjection.mjs";
 import { isSampledPintEstimate } from "../lib/sampledPintEstimate";
 
@@ -11,7 +15,7 @@ describe("UK estimate model", () => {
     const report = {
       droppedRefusedHost: 0, droppedOtherBranch: 0, droppedDemoFixture: 0,
       droppedUnresolvedVenue: 0, droppedInvalidRow: 0, droppedCategoryContradiction: 0,
-      droppedOlderThanOnRecord: 0, pubsWithNoBasis: 0,
+      droppedOlderThanOnRecord: 0, droppedReadDatedOnPriced: 0, droppedReadDatedUnsourced: 0, pubsWithNoBasis: 0,
     };
     const { rows } = await collectRows(report, "2026-11-21T03:36:22.131Z");
     const estimates = indexUkBeerEstimates(rows);
@@ -61,6 +65,20 @@ describe("UK estimate model", () => {
       priceGbp: 6, basis: "postcode_area", sampleSize: 3, detail: "M",
     });
   });
+  it("counts ten chain pubs as one independent, and still estimates from chains alone", () => {
+    const chains = Array.from({ length: 12 }, (_, index) => ({ ...samples[0], id: `chain-${index}`, priceGbp: 3.5, chain: true }));
+    const target = { id: "target", lat: 53.55, lng: -2.3, postcode: "M9 1AA" };
+    expect(buildUkEstimateModel([...samples, ...chains])(target)).toEqual({
+      priceGbp: 5, basis: "postcode_area", sampleSize: 15, detail: "M",
+    });
+    expect(buildUkEstimateModel(chains)(target)).toMatchObject({ priceGbp: 3.5, sampleSize: 12 });
+  });
+  it("names a managed chain pub by operator, website or menu page, not by its name alone", () => {
+    expect(isManagedChainPub({ operator: "Sizzling Pubs" })).toBe(true);
+    expect(isManagedChainPub({ website: "https://www.tobycarvery.co.uk/restaurants/x" })).toBe(true);
+    expect(isManagedChainPub({ name: "The Plough" }, "https://www.sizzlingpubs.co.uk/x/menu")).toBe(true);
+    expect(isManagedChainPub({ name: "The Ember Inn", operator: "Free House" })).toBe(false);
+  });
   it("refuses a basis below the sample floor and counts each pub once", () => {
     const model = buildUkEstimateModel([samples[0], samples[0], samples[1]]);
     expect(model({ id: "target", lat: 53.48, lng: -2.24, locality: "Manchester", postcode: "M1 1AA" })).toBeNull();
@@ -77,6 +95,21 @@ describe("UK estimate model", () => {
       priceGbp: 6, basis: "uk_median", sampleSize: 3, detail: "UK",
     });
   });
+  it("keeps a pub's dated price over its undated one, then the cheaper of two equal reads", () => {
+    const [a, b, c] = samples;
+    const north = { ...b, postcode: "IV1 1AA" };
+    const now = Date.parse("2026-11-21T00:00:00Z");
+    const model = buildUkEstimateModel([
+      { ...a, priceGbp: 11 },
+      { ...a, priceGbp: 5, observedAt: "2026-11-01" },
+      { ...north, priceGbp: 9, observedAt: "2026-11-02T10:00:00Z" },
+      { ...north, priceGbp: 6, observedAt: "2026-11-02T10:00:00Z" },
+      { ...c, postcode: null },
+    ], now);
+    expect(model({ id: "remote", lat: 49.9, lng: -6.3 })).toEqual({
+      priceGbp: 6, basis: "uk_median", sampleSize: 3, detail: "UK",
+    });
+  });
   it("excludes the target and invalid or duplicate records from the wider bases", () => {
     const model = buildUkEstimateModel([...samples, samples[0], { ...samples[0], id: "invalid", priceGbp: 99 }]);
     expect(model({ id: "a", lat: 49.9, lng: -6.3 })).toBeNull();
@@ -87,5 +120,44 @@ describe("UK estimate model", () => {
     expect(projected).toMatchObject({ priceGbp: 6, sampleSize: 3, computedAt: input.observedAt });
     const estimate = { ...input, computedAt: input.observedAt };
     expect(isSampledPintEstimate(estimate)).toBe(true);
+  });
+  it("never lets a Cheapest Pint listing set another pub's estimate", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "uk-estimate-"));
+    const write = (name: string, value: unknown) => {
+      mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+      writeFileSync(path.join(root, name), JSON.stringify(value));
+    };
+    for (const city of Object.values(CITIES).filter((entry) => entry.enabled)) write(`data/cities/${city.id}/osm_pubs.json`, { pubs: [] });
+    const pubs = [5, 6, 7, 4.19, 4.19, 4.19].map((priceGbp, index) => ({
+      osmId: `node/${index + 1}`, name: `Pub ${index + 1}`, lat: 53.48 + index * 0.002, lng: -2.24,
+      locality: "Manchester", postcode: `M1 ${index + 1}AA`, priceGbp,
+    }));
+    write("data/osm/uk/uk_osm_pubs.json", { pubs });
+    const london = [
+      ...[5, 6, 7].map((price, index) => ({ id: `london-${index}`, priceSource: "Pint Prices", cheapestPrice: price })),
+      { id: "london-cp", priceSource: "Cheapest Pint", cheapestPrice: 2.49 },
+    ].map((row, index) => ({
+      ...row, lat: 51.54 + index * 0.002, lng: -0.14, borough: "Camden", cheapestPint: "Carlsberg", measure: "pint", priceObservedAt: "2026-11-01",
+    }));
+    write("public/data/venues_slim.json", { rows: london });
+    const bundleRows = pubs.map((pub, index) => {
+      const cheapestPint = index >= 3;
+      return {
+        venueId: `venue-uk-n${index + 1}`, name: pub.name, category: "beer", priceGbp: pub.priceGbp, standing: "listed",
+        lane: cheapestPint ? "listing-site" : "site-harvest",
+        sourceUrl: cheapestPint ? `https://www.cheapestpint.uk/pub/pub-${index + 1}` : `https://pub-${index + 1}.example.co.uk/drinks`,
+        publisher: cheapestPint ? "Cheapest Pint" : null,
+        observedAt: "2026-11-01", basis: null, sampleSize: null, servingSize: "Pint", drinkLabel: "Carlsberg",
+      };
+    });
+    const computedAt = "2026-12-01T00:00:00.000Z";
+    const withListings = await loadUkEstimateModel(root, { bundleRows, computedAt });
+    const withoutListings = await loadUkEstimateModel(root, { bundleRows: bundleRows.filter((row) => row.publisher === null), computedAt });
+    const manchester = { id: "target-mcr", lat: 53.55, lng: -2.3, locality: "Manchester" };
+    // The oracle is the median of the three pubs' own menu prices, £5, £6 and £7.
+    expect(withListings.estimateFor(manchester)).toEqual({ priceGbp: 6, basis: "locality", sampleSize: 3, detail: "Manchester", computedAt });
+    expect(withListings.estimateFor(manchester)).toEqual(withoutListings.estimateFor(manchester));
+    const camden = { id: "target-camden", lat: 51.6, lng: -0.2, locality: "Camden" };
+    expect(withListings.estimateFor(camden)).toEqual({ priceGbp: 6, basis: "locality", sampleSize: 3, detail: "Camden", computedAt });
   });
 });

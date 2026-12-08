@@ -1,8 +1,8 @@
 "use client";
 
+import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import { isProoflessReleasedRoute, recoverPlanDrafts, resolveRequestedPlanIntent } from "@/lib/planDraftArbitration";
 import { deferOnboardingSwitch, hasOnboardingAlternative, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
-
 import {
   FormEvent,
   useCallback,
@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
 } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -23,10 +24,16 @@ import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
+import { planStopPrice } from "@/components/plan/planStopPrice";
+import { totalPlanPricePence } from "@/lib/planPerHead";
+import { planWindowContainsStart } from "@/lib/planWindowContainsStart";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
-import { PLAN_EARLY_SUGGEST_ID, PLAN_EARLY_RECOVERY_PROBE, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
+import PlanDraftBack from "@/components/plan/PlanDraftBack";
+import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
-import Screen from "@/components/ui/screen";
+import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
+import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
+import PlanWhen from "@/components/plan/PlanWhen";
 import PourLine from "@/components/plan/PourLine";
 import { composerEntryMode, composerRouteStaleForSave, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
 import { stopZoneEstimate, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
@@ -36,9 +43,12 @@ import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { readProviderAccountSignal, readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { haptic } from "@/lib/nativeHaptics";
-import { PLAN_FIELD_LABEL, PLAN_HEADING, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
+import { finishPendingCoverRetry, savePendingPlanCover, type PendingCoverState } from "@/components/plan/planCoverPreset";
+import { formatPence } from "@/lib/formatGbp";
+import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
 import { moveItem } from "@/lib/planStopReorder";
+import { nearestNeighbourOrder, routeWalkMinutes } from "@/lib/planAddMorePubs";
 import { heldSwapLine, isPriceLedAsk, swapDraftStop, swapPriceNote } from "@/lib/planStopSwap";
 import {
   measuredLegMinutes, routeHasKnownPintServings, routeHeading, routeStartLabel, routeSummaryLine, type MeasuredLegMinutes,
@@ -57,6 +67,9 @@ import {
   palDraftCheckingLine,
   palDraftRouteLines,
   palPlanDraftFor,
+  handPickedAttempt,
+  handPickedRouteNote,
+  stopOneAnchor,
   type PalDraftAttempt,
   type PalPlanDraft,
 } from "@/lib/palPlanHandoff";
@@ -126,6 +139,12 @@ import {
 } from "@/lib/planningIntent";
 import {
   composerCreatePayload,
+  COMPOSER_OWNERSHIP_CHANGED,
+  assertComposerOwnership,
+  composerAcceptanceStorage,
+  ownsAcceptance,
+  readComposerAcceptanceRecords,
+  type ComposerRequestOwner,
   clearPersistedPlanDrafts,
   composerLockErrorFromResponse,
   lockRefusal,
@@ -148,7 +167,7 @@ import {
 import { writePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { planReportLine, rememberPlanReportLine } from "@/lib/planReportLine";
 import { markPalRouteActivation } from "@/lib/pubPal";
-import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
+import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { clearPersistentPlanMutationKey, preparePlanMutationKey, rememberPlanMutationKey, type StoredMutationKey } from "@/lib/planMutationKey";
 import { writeDeviceNightContext } from "@/lib/nightProfileClient";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
@@ -777,74 +796,7 @@ export function parsePlanRouteDraft(raw: string | null): StoredRouteDraft | null
   }
 }
 
-const COMPOSER_OWNERSHIP_CHANGED = "The saved planning request changed. Reload the plan before continuing.";
-
-function assertComposerOwnership(owned: boolean): void {
-  if (!owned) throw new Error(COMPOSER_OWNERSHIP_CHANGED);
-}
-
 type ComposerDraftPair = { v1: string | null; v2: string | null };
-type ComposerRequestOwner = {
-  identity: ComposerHydration["acceptedAnchor"];
-  session: Record<string, string | null | undefined> | null;
-  local: Record<string, string | null | undefined> | null;
-};
-
-function readComposerAcceptanceRecords(): Omit<ComposerRequestOwner, "identity"> {
-  function read(storage: Storage | null, keys: string[]): Record<string, string | null | undefined> | null {
-    if (!storage) return null;
-    return Object.fromEntries(keys.map((key) => {
-      try { return [key, storage.getItem(key)]; } catch { return [key, undefined]; }
-    }));
-  }
-  return {
-    session: read(safeSessionStorage(), [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLANNING_INTENT_STORAGE_KEY]),
-    local: read(safeLocalStorage(), [PLAN_INTAKE_STORAGE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]),
-  };
-}
-
-function ownsAcceptance(owner: ComposerRequestOwner | null): boolean {
-  if (!owner) return true;
-  const current = readComposerAcceptanceRecords();
-  const rawIntent = current.session?.[PLANNING_INTENT_STORAGE_KEY];
-  const intent = rawIntent ? parsePlanningIntent(rawIntent) : null;
-  if (intent && owner.identity) {
-    const anchor = owner.identity;
-    if (anchor.venueId !== intent.acceptedVenueId || anchor.source !== intent.source
-      || anchor.cityId !== intent.cityId || anchor.startsAt !== intent.startsAt
-      || anchor.expiresAt !== intent.expiresAt
-      || JSON.stringify(anchor.acceptedArea) !== JSON.stringify(intent.acceptedArea)) return false;
-  }
-  return (["session", "local"] as const).every((scope) => {
-    const expected = owner[scope];
-    const stored = current[scope];
-    return expected === null || stored !== null
-      && Object.entries(expected).every(([key, value]) => stored[key] === value);
-  });
-}
-
-function composerAcceptanceStorage(
-  storage: Storage | null,
-  owner: ComposerRequestOwner | null,
-  scope: "session" | "local",
-): Storage | null {
-  if (!storage || !owner) return storage;
-  function write(key: string, value: string | null) {
-    if (!ownsAcceptance(owner)) throw new Error(COMPOSER_OWNERSHIP_CHANGED);
-    if (value === null) storage!.removeItem(key);
-    else storage!.setItem(key, value);
-    const expected = owner![scope];
-    if (expected && Object.hasOwn(expected, key) && storage!.getItem(key) === value) expected[key] = value;
-  }
-  return {
-    getItem: (key) => storage.getItem(key),
-    setItem: (key, value) => write(key, value),
-    removeItem: (key) => write(key, null),
-    key: (index) => storage.key(index),
-    get length() { return storage.length; },
-    clear: () => { throw new Error("Clear individual planning records instead."); },
-  };
-}
 type ComposerGeneratedRelease = {
   operationKey: string;
   provisionalSavedAt: string;
@@ -1143,7 +1095,7 @@ function keepsProvisionalComposerIntake(input: {
 }
 
 function composerSessionDraftForSave(
-  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode">,
+  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource">,
   input: {
     provisionalStop: boolean;
     retainedPreview: ReturnType<typeof retainedComposerPreviewForSave>;
@@ -2074,14 +2026,6 @@ type UrlPrefill = {
 
 const NO_URL_PREFILL: UrlPrefill = { ask: null, handoffAsk: null };
 
-function planWindowContainsStart(option: (typeof PLAN_TIME_WINDOWS)[number], exactStartIso: string): boolean {
-  const clock = londonDateTimeInputFromIso(exactStartIso)?.slice(11);
-  if (!clock) return false;
-  return option.end === null
-    ? clock >= option.start || clock < "04:00"
-    : clock >= option.start && clock < option.end;
-}
-
 function reconcilePlanStart(draft: PlanIntakeDraft, value: string): PlanIntakeDraft {
   if (!draft.answers.timeWindow) return draft;
   const exactStartIso = londonDateTimeInputToIso(value, new Date());
@@ -2163,6 +2107,7 @@ function PlanComposerForm({
   starter,
   areaTimeFits,
   earlyChoice,
+  more,
 }: {
   recoveredDraft: ReturnType<typeof parsePlanDraft>;
   recoveredRouteDraft: StoredRouteDraft | null;
@@ -2182,9 +2127,11 @@ function PlanComposerForm({
   starter: PlanEntryStarter | null;
   areaTimeFits: PlanAreaTimeFits | null;
   earlyChoice: boolean;
+  more: ReactNode;
 }) {
   const router = useRouter();
   const formLifetime = useRef<AbortController | null>(null);
+  const pendingCoverState = useRef<PendingCoverState>({ cover: null, retryPlanId: null });
   useLayoutEffect(() => {
     const lifetime = new AbortController();
     formLifetime.current = lifetime;
@@ -2208,7 +2155,13 @@ function PlanComposerForm({
   // anchored generation body and the draft the effects persist - stops holding
   // an acceptance in the same beat.
   const [acceptanceReleased, setAcceptanceReleased] = useState(false);
+  const [eventResolved, setEventResolved] = useState(false);
+  const [handPickedVenueId, setHandPickedVenueId] = useState(recoveredDraft?.handPickedVenueId ?? null);
+  const [handPickedSource, setHandPickedSource] = useState<"tonight" | "map-search">(recoveredDraft?.handPickedSource ?? "tonight");
   const handoff = acceptanceReleased ? null : hydratedHandoff;
+  const eventConflict = eventResolved ? undefined : handoff?.conflicts.find(
+    (conflict) => conflict.code === "intent-preserved-existing" && conflict.setAside?.venueId,
+  );
   const heldVenueId = handoff?.heldVenueId ?? null;
   const liveHeldVenueId = useRef(heldVenueId);
   useEffect(() => {
@@ -2302,6 +2255,14 @@ function PlanComposerForm({
   const showPlanEntry = !readOnly && !ownCrawl && !suggestionsOpened && !earlyChoice && !askDraftQuery && !conciergeQuery && !stops.length
     && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft && !handoff
     && !(canPersist && dryRoundFromSearch(window.location.search));
+  // One door, one sheet: a blank start is the builder itself (issue #3913).
+  // It becomes the reader's own crawl, and reads the pub list, on first use.
+  const building = ownCrawl || showPlanEntry;
+  function startOwnCrawl() {
+    if (!showPlanEntry || !canPersist) return;
+    setTitle("");
+    setOwnCrawl(true);
+  }
   const askDraftConsumedRef = useRef(false);
   // The crawl an ask drafted, read from the same session draft. takePalDraft
   // owns when a generation spends it and when a failed one gives it back
@@ -2733,6 +2694,7 @@ function PlanComposerForm({
       explicitNightContext,
       requestedStopCountSource: planIntake.answers.stopCountSource,
       ...composerEntryMode(ownCrawl, wizardChosen),
+      ...(handPickedVenueId ? { handPickedVenueId, ...(handPickedSource === "map-search" ? { handPickedSource } : {}) } : {}),
     }, {
       provisionalStop, retainedPreview, routeStale, routeSaveRevoked: routeSaveRevoked.current,
       keepRevocation, routeReference, requestedStopCount, persistedAcceptedAnchor,
@@ -2776,7 +2738,7 @@ function PlanComposerForm({
       routeSaved,
       previewSaved, hasRouteDetails, certificate,
     }));
-  }, [acceptanceReleased, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
+  }, [acceptanceReleased, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handPickedSource, handPickedVenueId, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
 
   useEffect(() => {
     if (ownCrawl || showPlanEntry || hasDurableIntakeDraft) return;
@@ -3115,12 +3077,61 @@ function PlanComposerForm({
     if (removed) haptic("selection-released");
   }
 
+  const pendingEvent = acceptedOwner?.session?.[PLANNING_INTENT_STORAGE_KEY];
+  const eventIntent = pendingEvent ? parsePlanningIntent(pendingEvent) : null;
+  const suggestedVenueId = eventConflict?.setAside?.venueId;
+  const suggestedVenue = eventIntent?.source === "tonight" && eventIntent.acceptedVenueId === suggestedVenueId
+    ? venueById.get(eventIntent.acceptedVenueId) : undefined;
+  const eventBlock = eventStopBlock(suggestedVenue?.id, stops.map((stop) => stop.venueId));
+  // Without a source of its own, Stop 1 cannot anchor a kept route, so the added pub starts it.
+  const eventStartsRoute = !stopOneAnchor(handoff?.acceptedAnchor, planAnchor, stops[0]?.venueId);
+
+  function resolveEventSuggestion(add: boolean) {
+    const owner = requestOwner.current;
+    const session = safeSessionStorage();
+    if (!canPersist || activityRef.current !== "idle" || !pendingEvent || !owner?.session || !session) return;
+    if (owner.session[PLANNING_INTENT_STORAGE_KEY] !== pendingEvent) return;
+    if (!parsePlanningIntent(pendingEvent) || !ownsAcceptance(owner, pendingEvent)) {
+      setError("This suggestion changed. Reopen Plan to see the latest draft.");
+      return;
+    }
+    // The stop is added before the suggestion is settled, so a refused add leaves the choice open.
+    if (add) {
+      const picked = suggestedVenue && pickedPlanStop({ key: Math.max(0, ...stops.map((stop) => stop.key)) + 1, venueId: "", venueName: "", alternatives: [] }, suggestedVenue);
+      if (eventBlock || !suggestedVenue || !picked || !applyStopIdentityMutation(
+        eventStartsRoute ? [picked, ...stops] : [...stops, picked],
+        "Stop added. Refresh the route before locking.",
+      )) return;
+      setHandPickedVenueId(suggestedVenue.id);
+      setHandPickedSource("tonight");
+    }
+    settlePlanningIntent("dismissed", { storage: session });
+    if (readComposerAcceptanceRecords().session?.[PLANNING_INTENT_STORAGE_KEY] !== null) {
+      setError("We could not save that choice. Try again.");
+      return;
+    }
+    owner.session[PLANNING_INTENT_STORAGE_KEY] = null;
+    setEventResolved(true);
+  }
+
   function addStop() {
     if (stops.length >= MAX_PLAN_STOP_COUNT) return;
     applyStopIdentityMutation(
       [...stops, { key: Math.max(0, ...stops.map((stop) => stop.key)) + 1, venueId: "", venueName: "", alternatives: [] }],
       "Stop added. Refresh the route before locking.",
     );
+  }
+
+  /** Add more pubs: the chosen pub joins, and the route walks nearest-first from Stop 1. */
+  function addVenue(venue: PlanVenueOption) {
+    if (stops.length >= MAX_PLAN_STOP_COUNT) return;
+    const added = pickedPlanStop({ key: Math.max(0, ...stops.map((stop) => stop.key)) + 1, venueId: "", venueName: "", alternatives: [] }, venue);
+    if (!applyStopIdentityMutation(
+      nearestNeighbourOrder([...stops, added], (stop) => venueById.get(stop.venueId)),
+      `${venue.name} added. Refresh the route before locking.`,
+    )) return;
+    setHandPickedVenueId(venue.id);
+    setHandPickedSource("map-search");
   }
 
   /** One card moved to a new place. The haptic is the gesture's: a kept drop. */
@@ -3135,6 +3146,7 @@ function PlanComposerForm({
   function updateOwnStops(next: DraftStop[], message: string) {
     if (activityRef.current !== "idle") return;
     pendingDraftSave.current = true;
+    startOwnCrawl();
     setStops(next);
     setPlanAnchor((anchor) => anchor?.outcome === "anchor-only" && next.length > 1
       ? { ...anchor, outcome: "route" }
@@ -3291,7 +3303,13 @@ function PlanComposerForm({
     const { query, intake, submittedContext } = request;
     // A crawl the Pal (or Ask the map) drafted for THIS ask is kept. This
     // generation spends it, and only a failure below gives it back.
-    const { draft: palDraft, giveBack: givePalDraftBack } = takePalDraft(palDraftRef, query);
+    // A pub the drinker added from What's on pins the stops, and the Pal draft stays held.
+    const pinned = handPickedAttempt({
+      stopIds: completeStops.map((stop) => stop.venueId), addedVenueId: handPickedVenueId, source: handPickedSource,
+      firstAnchor: stopOneAnchor(handoff?.acceptedAnchor, planAnchor, completeStops[0]?.venueId),
+      countFollowsCards: intake.answers.stopCountSource === "route-edit",
+    }, intake.answers.stopCount ?? null);
+    const { draft: palDraft, giveBack: givePalDraftBack } = pinned ? { draft: null, giveBack: () => {} } : takePalDraft(palDraftRef, query);
     // A start that passed while the page stayed open is not sent. The field
     // takes the current default, and that is the start the request carries.
     let submittedStart = startTime;
@@ -3311,9 +3329,10 @@ function PlanComposerForm({
       const baseContext = { ...submittedContext };
       const { response, body: rawBody, attempt: taken } = await requestPlanGeneration(
         palDraft,
-        palDraftAttempts(palDraft, handoff?.acceptedAnchor, intake.answers.stopCount ?? null),
+        pinned ? [pinned] : palDraftAttempts(palDraft, handoff?.acceptedAnchor, intake.answers.stopCount ?? null),
         (attempt) => buildPlanGenerationIntakeBody(
-          intake,
+          // A pinned list sends its own length, never the count an empty card left.
+          attempt === pinned ? applyPlanStopCount(intake, null, attempt.context.stopCount, "route-edit").draft : intake,
           query,
           null,
           { ...baseContext, ...attempt.context },
@@ -3396,7 +3415,7 @@ function PlanComposerForm({
       setPlanAnchor(generatedAnchor);
       markPalRouteActivation();
       if (new URLSearchParams(window.location.search).get("from") === "onboarding") {
-        recordPlanHighIntentAction();
+        recordWebPushHighIntentAction();
       }
       trackEvent("plan_started");
       trackEvent("plan_generated", { stops: suggested.length, grounded });
@@ -3405,8 +3424,9 @@ function PlanComposerForm({
         conciergeNote,
         routeStatus: generationStatus,
       });
+      const dropped = handPickedRouteNote(handPickedVenueId, stops, suggested.map((stop) => stop.venueId));
       setConciergeNote(shown.conciergeNote);
-      setRouteStatus(shown.routeStatus);
+      setRouteStatus(dropped ? `${dropped} ${shown.routeStatus}` : shown.routeStatus);
       setRouteRevealTick((tick) => tick + 1);
       setRouteDrawKey(suggested.map((stop) => stop.venueId).join(">"));
       if (body.inferredContext) {
@@ -3521,6 +3541,7 @@ function PlanComposerForm({
     beginActivity("locking");
     setError("");
     try {
+      if (await finishPendingCoverRetry(pendingCoverState, (id) => { clearConsumedComposerDrafts(requestOwner.current); router.push(`/plan/${id}#share`); })) return;
       const exactStartIso = resolveFutureLondonStartIso(
         startTime,
         planIntake.answers.exactStartIso,
@@ -3588,6 +3609,7 @@ function PlanComposerForm({
           }
         }
       }
+      await savePendingPlanCover(planId, pendingCoverState);
       trackEvent("plan_saved", { stops: completeStops.length, grounded });
       trackMeaningfulCoreAction("plan_saved");
       const owner = requestOwner.current;
@@ -3848,43 +3870,44 @@ function PlanComposerForm({
   const fieldNight = londonNightsAhead(startTime);
   const fieldWantsTonight = !fieldNight || fieldNight.nights !== 0 || fieldNight.past;
   const tonightLabel = tonightChoiceLabel();
+  const pickStart = (value: string) => { startOwnCrawl(); updatePlanStartTime(value); };
+  const timeField = (
+    <div className="planComposer__field">
+      <label htmlFor="plan-time">{building ? "Date and time (London)" : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
+      <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={lockHint === PLAN_START_TIME_HINT ? "plan-lock-hint" : undefined} value={startTime} onChange={(event) => pickStart(event.target.value)} />
+      {/* Late in the evening the default is tomorrow at 19:00, so the night
+          the reader is standing in needs a door of its own. It carries the
+          date because an early-hours slot reads as tomorrow on a calendar
+          and as tonight on a night out. */}
+      {tonightLabel && fieldWantsTonight ? (
+        <button type="button" className="planComposer__tonight" data-testid="plan-tonight-choice" disabled={submitting}
+          onClick={() => { const slot = tonightLondonStartInput(); if (slot) pickStart(slot); }}>
+          Tonight, {tonightLabel}
+        </button>
+      ) : null}
+    </div>
+  );
   const fieldsBlock = (
     <>
       <div className="planComposer__field planComposer__field--wide">
-        <label htmlFor="plan-title">{ownCrawl ? "Name the crawl" : "Name the night"}</label>
-        <input id="plan-title" type="text" maxLength={80} disabled={submitting} value={title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; setTitle(event.target.value); }} />
+        <label htmlFor="plan-title">{building ? "Name the crawl" : "Name the night"}</label>
+        <input id="plan-title" type="text" maxLength={80} placeholder={building ? "Name the crawl" : undefined} disabled={submitting} readOnly={showPlanEntry && !canPersist} value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
       </div>
       {creatorName ? <p>Shown on the invite as {creatorName}</p> : null}
-      <div className="planComposer__field">
-        <label htmlFor="plan-time">{ownCrawl ? "Date and time (London)" : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
-        <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={lockHint === PLAN_START_TIME_HINT ? "plan-lock-hint" : undefined} value={startTime} onChange={(event) => updatePlanStartTime(event.target.value)} />
-        {/* Late in the evening the default is tomorrow at 19:00, so the night
-            the reader is standing in needs a door of its own. It carries the
-            date because an early-hours slot reads as tomorrow on a calendar
-            and as tonight on a night out. */}
-        {tonightLabel && fieldWantsTonight ? (
-          <button
-            type="button"
-            className="planComposer__tonight"
-            data-testid="plan-tonight-choice"
-            disabled={submitting}
-            onClick={() => {
-              const slot = tonightLondonStartInput();
-              if (slot) updatePlanStartTime(slot);
-            }}
-          >
-            Tonight, {tonightLabel}
-          </button>
-        ) : null}
-      </div>
-
+      {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
     </>
   );
 
   const routeArea = routeNight?.nightArea ? getNightArea(routeNight.nightArea) : null;
   const areaName = routeArea ? planAreaName(routeArea.name, routeNight?.areaFocus) : null;
   const viewStops = priceStops.filter((stop) => stop.venueName.trim() && stop.venueId.trim());
-  const summaryLine = routeSummaryLine(viewStops, measured, startTime);
+  const allowPintPrices = !nightContext || planUsesPintPrices(nightContext);
+  const summaryStops = viewStops.map((stop) => {
+    const venue = venueById.get(stop.venueId);
+    const estimate = publicPriceAbsent.has(stop.venueId) ? stopZoneEstimate(stop, venue, displayZoneIndex) : null;
+    return { ...stop, displayPrice: planStopPrice(stop, venue, estimate, allowPintPrices) };
+  });
+  const summaryLine = routeSummaryLine(summaryStops, measured, startTime);
   const stripStops = viewStops.map(({ venueId, venueName }, position) => {
     const venue = venueById.get(venueId);
     const location = venue?.lat !== undefined && venue.lng !== undefined
@@ -3917,7 +3940,7 @@ function PlanComposerForm({
         measured={measured}
         venues={venues}
         zoneIndex={displayZoneIndex}
-        allowPintPrices={!nightContext || planUsesPintPrices(nightContext)}
+        allowPintPrices={allowPintPrices}
         canAdd={stops.length < MAX_PLAN_STOP_COUNT}
         refreshKey={routeRevealTick}
         removable={stops.length > 1}
@@ -3939,6 +3962,8 @@ function PlanComposerForm({
         onPick={pickVenue}
         onReorder={reorderStops}
         onAdd={addStop}
+        onAddVenue={addVenue}
+        startInput={startTime}
       />
       {routeCheckNoticeText ? <p className="planResult__provenance">{routeCheckNoticeText}</p> : null}
     </fieldset>
@@ -3961,7 +3986,7 @@ function PlanComposerForm({
         </button>
       </div>
       <p className="planResult__summary" data-testid="plan-route-summary">{summaryLine}</p>
-      <Button type="button" variant="secondary" disabled={lockBusy} onClick={editGeneratedStops}>Edit stops</Button>
+      <Button type="button" variant="secondary" shape="pill" disabled={lockBusy} onClick={editGeneratedStops}>Edit stops</Button>
       {routeStatusLine}
       {routeStaleNotice}
     </section>
@@ -3986,11 +4011,9 @@ function PlanComposerForm({
       stops={viewStops.map((stop) => ({ venueId: stop.venueId, venueName: stop.venueName }))}
     />
   ) : null;
-  const resultFinePrint = viewStops.some((stop) => typeof stop.estimatedPintPricePence === "number" && stop.estimatedPintPricePence > 0) ? (
-    <p className="planResult__provenance">
-      {routeHasKnownPintServings(viewStops) ? "One pint per person at each stop. " : ""}
-    </p>
-  ) : null;
+  const resultFinePrint = routeHasKnownPintServings(summaryStops)
+    ? <p className="planResult__provenance">One pint per person at each stop.</p>
+    : null;
 
   function openOwnCrawl() {
     setTitle("");
@@ -4011,20 +4034,27 @@ function PlanComposerForm({
     setSuggestionsOpened(true);
   }
 
-  if (ownCrawl) return (
-    <form id="plan-composer" className="planComposer planOwnCrawl" onSubmit={submit} noValidate>
-      {saveSignIn}
-      <header className="planOwnCrawl__heading">
-        <h1>Build a crawl</h1>
-        {stops.length === 0 ? <Button type="button" variant="secondary" onClick={openSuggestions}>Suggest pubs</Button> : null}
-      </header>
-      {draftSaveNotice}
-      <fieldset className="planOwnCrawl__controls" disabled={submitting}>
+  const moreDoor = <PlanMoreDoor live={canPersist} ask={building && stops.length === 0 ? openSuggestions : undefined}>{more}</PlanMoreDoor>;
+  const sheet = (
+    <PlanCreateSheet
+      askDisabled={!canPersist || sorting || submitting} onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
+      onPendingCover={(cover) => { pendingCoverState.current.cover = cover; }}
+      meetName={stops[0]?.venueName ?? null}
+      saveDisabled={!canPersist || lockBusy || stops.length === 0} isSaving={submitting}
+      notice={draftSaveNotice} details={fieldsBlock}
+      perHead={summaryStops.length && summaryStops.every((stop) => stop.displayPrice) ? { amount: formatPence(totalPlanPricePence(summaryStops)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null}
+      foot={<>
+        <p className="planComposer__srOnly" role="status">{routeStatus}</p>
+        {resultStrip}
+        {error ? <PlanComposerErrorNotice message={error} /> : null}
+      </>}
+    >
+      <fieldset className="planOwnCrawl__controls" disabled={submitting || !canPersist} onFocus={startOwnCrawl} onChange={startOwnCrawl} onClick={startOwnCrawl}>
         <PlanManualStops
           stops={stops}
           lockedFirstVenueId={heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops}
-          venues={venues}
+          venues={venues} areaCityId={acceptedCityId}
           measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}
@@ -4032,56 +4062,39 @@ function PlanComposerForm({
             setVenueIndexStatus("reading");
             setVenueIndexRead((read) => read + 1);
           }}
-          prices={{ zoneIndex: displayZoneIndex, publicPriceAbsent, allowPintPrices: !nightContext || planUsesPintPrices(nightContext) }}
+          prices={{ zoneIndex: displayZoneIndex, publicPriceAbsent, allowPintPrices }}
         />
       </fieldset>
-      <p className="planComposer__srOnly" role="status">{routeStatus}</p>
-      {stops.length > 0 ? (
-        <>
-          {resultStrip}
-          <section className="planOwnCrawl__details" aria-labelledby="plan-own-crawl-details">
-            <h2 id="plan-own-crawl-details">Crawl details</h2>
-            {fieldsBlock}
-          </section>
-          {error ? <PlanComposerErrorNotice message={error} /> : null}
-          <Button type="submit" disabled={lockBusy}>
-            {submitting ? "Saving crawl…" : "Save crawl"}
-          </Button>
-        </>
-      ) : null}
-    </form>
+    </PlanCreateSheet>
   );
 
   return (
-    <form id={showPlanEntry ? undefined : "plan-composer"} className="planComposer" data-plan-entry={showPlanEntry ? "" : undefined} data-result={resultMode ? "true" : undefined} onSubmit={submit} noValidate>
+    <div className={building && !readOnly ? "planCreateOverlay" : undefined} inert={readOnly || undefined}>
+    <form id={showPlanEntry ? undefined : "plan-composer"} className={building ? "planComposer planOwnCrawl" : "planComposer"} data-plan-entry={showPlanEntry ? "" : undefined} data-result={resultMode ? "true" : undefined} onSubmit={submit} noValidate>
       {saveSignIn}
-      {/* The painted describe-first form stays below the entry, hidden, so
+      {/* The painted describe-first form stays under the sheet, hidden, so
           Suggest pubs can open it before hydration (planEarlyChoice.ts). */}
-      {showPlanEntry ? <>
-        <Screen
-          className="planOwnCrawl__entry"
-          title={PLAN_HEADING}
-          titleId="plan-entry-title"
-          primary={<button type="button" disabled={!canPersist} onClick={openOwnCrawl}>Build a crawl</button>}
-          secondary={<>
-            <button type="button" suppressHydrationWarning popoverTarget={canPersist ? undefined : PLAN_EARLY_SUGGEST_ID} popoverTargetAction="show" onClick={openSuggestions}>Suggest pubs</button>
-            {canPersist ? null : <script dangerouslySetInnerHTML={{ __html: PLAN_EARLY_RECOVERY_PROBE }} />}
-          </>}
-        />
-        {canPersist ? null : <div id={PLAN_EARLY_SUGGEST_ID} className="planComposer__earlyChoice" popover="manual" />}
+      {building ? <>
+        {sheet}
+        {showPlanEntry && !canPersist ? <div id={PLAN_EARLY_SUGGEST_ID} className="planComposer__earlyChoice" popover="manual" /> : null}
       </> : null}
-      {tuneOpen ? null : draftSaveNotice}
-      {generationFailed ? <p>Your request stays here. <a data-plan-recovery="map" href="/map" target="_blank" rel="noopener noreferrer">Browse pubs on the map</a></p> : null}
-      {handoff && (
+      {tuneOpen || building ? null : draftSaveNotice}
+      {generationFailed ? <p>Your request stays here. <PlanMapRecoveryLink /></p> : null}
+      {handoff && !ownCrawl && (
         <AcceptedContextPanel
-          handoff={handoff}
+          handoff={eventResolved ? { ...handoff, conflicts: handoff.conflicts.filter(
+            (conflict) => conflict.code !== "intent-preserved-existing",
+          ) } : handoff}
+          eventActions={eventConflict && eventIntent?.source === "tonight" ? <PlanEventChoice
+            venueName={suggestedVenue?.name} block={eventBlock} startsRoute={eventStartsRoute} disabled={!canPersist || submitting || sorting} busy={sorting}
+            onAdd={() => resolveEventSuggestion(true)} onKeep={() => resolveEventSuggestion(false)} /> : null}
           acceptedVenueName={acceptedVenueName}
           venues={venues}
           onRelease={releaseAcceptance}
           releaseDisabled={submitting}
         />
       )}
-      {planComposerShowsDescribeFirst({
+      {ownCrawl ? null : planComposerShowsDescribeFirst({
         heldVenueId,
         completed: planIntake.completed,
         entryMode,
@@ -4116,7 +4129,7 @@ function PlanComposerForm({
           }}
         />
       ) : null}
-      {composerVisible ? (
+      {composerVisible && !ownCrawl ? (
         <>
           {resultMode ? (
             <>
@@ -4172,6 +4185,8 @@ function PlanComposerForm({
         </>
       ) : null}
     </form>
+    {moreDoor}
+    </div>
   );
 }
 
@@ -4219,7 +4234,9 @@ function trackPlanLockEvents(
 
 // The recovery boundary arbitrates saved drafts before the composer mounts.
 // eslint-disable-next-line complexity
-export default function PlanComposer({ starter = null, areaTimeFits = null }: {
+export default function PlanComposer({ starter = null, areaTimeFits = null, more = null }: {
+  /** The rarely used doors, shown behind the sheet's one More disclosure. */
+  more?: ReactNode;
   /** The prerendered starter shown in suggestions (lib/planStarter.ts). */
   starter?: PlanEntryStarter | null;
   /** Which times each area's listed opening hours can meet, read with the page. */
@@ -4229,6 +4246,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
   const [recoveryVersion, setRecoveryVersion] = useState(0);
   const [keptRequest, setKeptRequest] = useState<string | null>(null);
   const [switchError, setSwitchError] = useState("");
+  const [startedOver, setStartedOver] = useState(false);
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -4347,6 +4365,8 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
         fromUrl.handoffAsk,
     );
   }, [hydrated, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
+  const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
+    && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
   if (hydrated && !identityResolved && (incomingRequest || hasOnboardingAlternative(safeSessionStorage()))) {
     return <p className="planComposer" role="status">Checking your saved plan…</p>;
   }
@@ -4386,6 +4406,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
       </div>
       {switchError ? <p role="alert">{switchError}</p> : null}
     </section> : null}
+    {draftBack ? <PlanDraftBack owner={acceptedOwner} onStartOver={() => { setStartedOver(true); setRecoveryVersion((version) => version + 1); }} /> : null}
     <div inert={alternative?.phase === "deferred" ? true : undefined}>
     <PlanComposerForm
       key={`${remount ? "hydrated" : "server"}:${accountGeneration}:${recoveryVersion}`}
@@ -4403,6 +4424,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
       handoff={handoff}
       starter={starter}
       areaTimeFits={areaTimeFits}
+      more={more}
       earlyChoice={accountGeneration === 0 && !remount && earlyChoice}
       canPersist={hydrated && alternative?.phase !== "deferred"}
       readOnly={alternative?.phase === "deferred"}

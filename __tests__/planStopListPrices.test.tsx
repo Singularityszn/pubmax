@@ -240,17 +240,19 @@ describe("PlanStopList prices", () => {
     expect(card.textContent).not.toContain(priceStandingLabel("none"));
   });
 
-  it("estimates a manually chosen stop after confirmed price absence", async () => {
+  it("includes a confirmed zone estimate in a partial manual crawl subtotal", async () => {
     await mount({
-      stops: [picked],
+      ownCrawl: true,
+      stops: [picked, { ...third, estimatedPintPricePence: null, pintPriceEvidence: undefined }],
       venues: [{ id: picked.venueId, name: picked.venueName, zone: 4, hasRecordedPrice: false }],
       zoneIndex: {
         rows: [{ zone: 4, medianGbp: 4.95, pricedCount: 66, enough: true }],
         ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z",
       },
     });
-    expect(dom.host!.textContent).toContain("£4.95");
-    expect(dom.host!.textContent).not.toContain(priceStandingLabel("none"));
+    expect(cards()[0]?.querySelector(".planStop__price")?.textContent).toBe("£4.95");
+    expect(cards()[1]?.querySelector(".planStop__price")).toBeNull();
+    expect(dom.host!.querySelector('[role="status"]')?.textContent).toContain("£4.95 for 1 priced stop");
   });
 
   it("prints the route's area only on stops the generator placed there", async () => {

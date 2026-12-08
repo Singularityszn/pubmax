@@ -8,7 +8,7 @@ import type { PlanConstraint, PlanConstraintKind, PlanInvite, PlanRouteProposal,
 import { discardBody } from "@/lib/responseBody";
 import { publishPlanCollaborationChange, subscribePlanCollaborationChange, type PlanCollaborationChangeKind } from "@/lib/planContinuity";
 import { trackEvent } from "@/lib/analytics";
-import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
+import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { formatInviteExpiry, invitePrivacyBlurb } from "@/lib/planInviteUi";
 import MatchGroupPrefs from "@/components/plan/MatchGroupPrefs";
 import SlidingDoors from "@/components/plan/SlidingDoors";
@@ -269,10 +269,9 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       setStatus(decision ? `Proposal ${operation}.` : "Your vote is in.");
       await refresh();
       if (operation === "accepted") {
-        // Confirming a route proposal is a first meaningful plan action
-        // inside the native shell — the contextual push pre-permission
-        // explainer's earliest opportunity. No-op on web/SSR.
-        recordPlanHighIntentAction();
+        // Confirming a route proposal is a first meaningful plan action, the
+        // installed-PWA push explainer's earliest opportunity.
+        recordWebPushHighIntentAction();
         window.location.reload();
       }
     } catch (caught) { setError(caught instanceof Error ? caught.message : decision ? "The route was not changed." : "Could not record your vote."); }

@@ -8,9 +8,8 @@ vi.mock("@/lib/alertSink", () => ({ sendAlert: alerts.send }));
 
 // Hermetic: reads the real committed freshness registry from disk (like
 // /api/freshness); no Supabase env → the overlay is empty and every artifact-
-// backed feed keeps its disk-derived stamp. The two store-only feeds,
-// night_signal_candidates and whats_on, have no artifact at all, so
-// with no Supabase credentials they honestly read "unknown" — unmeasurable
+// backed feed keeps its disk-derived stamp. The store-only whats_on feed has
+// no artifact at all, so with no Supabase credentials they honestly read "unknown" — unmeasurable
 // without credentials, never silently fresh. Never 500s.
 
 import { GET } from "@/app/api/cron/freshness-audit/route";
@@ -133,7 +132,7 @@ describe("GET /api/cron/freshness-audit", () => {
     // file a read-only serverless filesystem can never advance.
     const res = await GET(req("Bearer test-secret"));
     const body = await res.json();
-    const STORE_STAMPED_FEEDS = new Set(["night_signal_candidates", "whats_on", "weather"]);
+    const STORE_STAMPED_FEEDS = new Set(["whats_on", "weather"]);
     const unresolvedIds = (body.unresolved as Array<{ id: string }>).map((n) => n.id);
     expect(unresolvedIds.every((id) => STORE_STAMPED_FEEDS.has(id))).toBe(true);
     for (const notice of body.unresolved as Array<{ detail: string }>) {

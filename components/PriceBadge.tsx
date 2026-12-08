@@ -12,7 +12,7 @@ import { formatGbp } from "@/lib/formatGbp";
 import styles from "./PriceBadge.module.css";
 
 type PriceBadgeVariant = "baseline" | "current" | "cheap" | "increase" | "neutral";
-type PriceBadgeSize = "default" | "display";
+type PriceBadgeSize = "default" | "compact" | "display";
 
 type PriceBadgeProps = {
   children?: ReactNode;
@@ -54,6 +54,7 @@ export default function PriceBadge({
     // inset shadows and the lean, which were the defect.
     "price-plaque",
     styles.badge,
+    size === "compact" && styles.compact,
     size === "display" && styles.display,
     className,
   ]

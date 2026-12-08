@@ -4,6 +4,8 @@ import { cleanText } from "@/lib/textClean";
 import { cleanNightContext, type NightContext } from "@/lib/nightPlanning";
 import { isPlanStopCount } from "@/lib/planStopCount";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
+import type { PlanStopListedPint } from "@/lib/planStopDrinkPrice";
+import type { DrinkCategory } from "@/lib/drinks";
 
 export const PLAN_TITLE_MAX = 80;
 export const DEFAULT_PLAN_COMPOSER_TITLE = "Tonight, sorted";
@@ -29,6 +31,8 @@ export type PlanDTO = {
   id: string;
   title: string;
   startTime: string;
+  note?: string | null;
+  drinkCategory?: DrinkCategory | null;
   createdAt: string;
   /** Incremented only when the canonical ordered Crawl Route is replaced. Legacy records read as revision 1. */
   routeRevision?: number | string;
@@ -125,6 +129,8 @@ export type PlanStopDTO = {
   venueName: string;
   position: number;
   selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence;
+  /** Read-only: the index's listed pint, added to a member's read. Never stored. */
+  listedPint?: PlanStopListedPint;
 };
 
 export type PlanState = {

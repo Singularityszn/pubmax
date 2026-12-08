@@ -13,6 +13,10 @@ export const buttonVariants = cva("uiButton", {
       large: "uiButton--large",
       icon: "uiButton--icon",
     },
+    shape: {
+      default: "",
+      pill: "uiButton--pill",
+    },
   },
-  defaultVariants: { variant: "primary", size: "default" },
+  defaultVariants: { variant: "primary", size: "default", shape: "default" },
 });

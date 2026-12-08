@@ -6,6 +6,7 @@ import { isAbsolute, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
+import { outputTail } from "./command-output.mjs";
 import { performanceBrowserArgs } from "./performance-browser-command.mjs";
 import { removeSupabaseProjectLeftovers } from "./supabase-project-cleanup.mjs";
 
@@ -40,17 +41,19 @@ async function command(program, args, { capture = false, env = process.env, clea
     const child = spawn(program, args, { cwd: ROOT, env, detached: true, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit" });
     if (child.pid) processGroups.add(child.pid);
     let output = "";
+    const tail = outputTail();
     if (capture) {
       child.stdout.on("data", (chunk) => {
         output += chunk.subarray(0, Math.max(0, 1024 * 1024 - Buffer.byteLength(output))).toString("utf8");
+        tail.append(chunk);
       });
-      child.stderr.resume();
+      child.stderr.on("data", (chunk) => tail.append(chunk));
     }
     child.once("error", reject);
     child.once("close", (code, signal) => {
       if (interrupted && !cleanup) reject(new Error("Disposable Plan auth interrupted."));
       else if (code === 0) resolve(output);
-      else reject(new Error(`${program} ${args[0]} failed (${signal ?? code}).`));
+      else reject(new Error(`${program} ${args[0]} failed (${signal ?? code}).${capture ? `\n${tail}` : ""}`));
     });
   });
 }

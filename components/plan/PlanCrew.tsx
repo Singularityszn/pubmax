@@ -21,7 +21,7 @@ import { isIdentityNudgePending, recordPlanNudgeTrigger } from "@/lib/identityNu
 import { rememberLastCrew } from "@/lib/lastCrew";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { clearPersistentPlanMutationKey, persistentPlanMutationKey } from "@/lib/planMutationKey";
-import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
+import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { subscribeToAuthFragmentRestored } from "@/lib/authRedirect";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
@@ -402,7 +402,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
       // nudge wins the shared moment; push defers to a pending identity nudge.
       recordPlanNudgeTrigger(planId);
       if (!isIdentityNudgePending()) {
-        recordPlanHighIntentAction();
+        recordWebPushHighIntentAction();
       }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not join this plan.");

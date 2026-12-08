@@ -392,7 +392,6 @@ describe("THE LOCAL public error envelope", () => {
   it("routes every documented THE LOCAL error through the flat public helper", () => {
     const files = [
       ...routeFiles(join(ROOT, "app/api/plans")),
-      ...routeFiles(join(ROOT, "app/api/night-areas")),
       join(ROOT, "app/api/late-food/route.ts"),
       join(ROOT, "app/api/me/night-profile/route.ts"),
     ];

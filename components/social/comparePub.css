@@ -197,10 +197,24 @@
   font-size: var(--text-base);
 }
 
-.comparePub__place,
-.comparePub__score {
+.comparePub__place {
   font-family: var(--font-data);
   font-size: var(--text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.comparePub__score {
+  display: inline-grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 2px solid var(--pint);
+  border-radius: 50%;
+  color: var(--tint-ink-positive);
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

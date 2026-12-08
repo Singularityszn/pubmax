@@ -100,9 +100,37 @@
     background: none;
   }
 
-  .mobileSharedSheetFooter .venueActionCardActions > .venueSheetStickyGhost:not([aria-expanded="true"]) {
-    border-color: transparent;
-    background: transparent;
+  /* One row: the coral door, then More as a round button beside it. */
+  .mobileSharedSheetFooter .venueActionCard:has(.venueActionMoreToggle) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .mobileSharedSheetFooter .venueActionCard:has(.venueActionMoreToggle) > *,
+  .mobileSharedSheetFooter .venueActionCardActions > * {
+    grid-column: 1 / -1;
+  }
+
+  .mobileSharedSheetFooter .venueActionCard:has(.venueActionMoreToggle) > .mobileVenuePeekFrame {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .mobileSharedSheetFooter .venueActionCard:has(.venueActionMoreToggle) > .venueActionCardActions {
+    display: contents;
+  }
+
+  .mobileSharedSheetFooter .venueActionCardActions > .venueActionMoreToggle {
+    grid-column: 2;
+    grid-row: 2;
+    width: 52px;
+    min-height: 52px;
+    padding: 0;
+    border-radius: var(--radius-pill);
+  }
+
+  .mobileSharedSheetFooter .venueActionMoreToggle > span {
+    display: none;
   }
 
   /* The row keeps the peek's grid and type; it loses the rules and the
@@ -210,7 +238,7 @@
       flex-direction: column;
     }
 
-    .mapDrawer.right:not(.mobileSharedSheet) .venueInspector > :is(.venueSheetGrabZone, .inspectorTitle, h3) {
+    .mapDrawer.right:not(.mobileSharedSheet) .venueInspector > :is(.venueSheetGrabZone, .venueHero, .venueHeroHead) {
       order: -2;
     }
 
@@ -268,7 +296,7 @@
     overflow-wrap: break-word;
   }
 
-  .venueActionCard .mobileVenuePeekSummary button {
+  .venueActionCard .mobileVenuePeekSummary button:not(.uiButton) {
     min-height: var(--control-height);
     padding: 6px var(--control-pad-x);
     border: 0;

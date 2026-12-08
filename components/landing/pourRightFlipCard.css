@@ -1,0 +1,419 @@
+.prfcCard {
+  --prfc-pink: var(--dp-pink, #ec5677);
+  --prfc-cream: var(--dp-cream, #f0dccb);
+  --prfc-white: var(--dp-white, #ffffff);
+  --prfc-emerald: var(--dp-emerald, #078673);
+  --prfc-bottle: var(--dp-bottle, #0b2e28);
+  --prfc-ink: var(--dp-ink, #141a18);
+  --prfc-muted: var(--dp-muted, #525e59);
+
+  width: 100%;
+  min-height: 248px;
+  padding: 10px 12px 12px;
+  border-radius: 22px;
+  border: 1px solid rgb(20 26 24 / 0.08);
+  background: var(--prfc-white);
+  color: var(--prfc-ink);
+  box-shadow: 0 24px 48px -22px rgb(20 26 24 / 0.26);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.prfcCard,
+.prfcCard * {
+  box-sizing: border-box;
+}
+
+.prfcTopBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+}
+
+.prfcSwitcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid rgb(20 26 24 / 0.08);
+  background: #f4f1ed;
+  min-width: 0;
+}
+
+.prfcSwitchBtn {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 8px;
+  background: transparent;
+  color: var(--prfc-muted);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.prfcSwitchBtn.isActive {
+  background: var(--prfc-bottle);
+  color: var(--prfc-white);
+  box-shadow: 0 7px 14px -9px rgb(11 46 40 / 0.55);
+}
+
+.prfcSwitchBtn:focus-visible,
+.prfcFlipBtn:focus-visible,
+.prfcBoroughTile:focus-visible {
+  outline: 2px solid var(--prfc-pink);
+  outline-offset: 1px;
+}
+
+.prfcCountSlot {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+  color: var(--prfc-emerald);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.prfcFlipBtn {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgb(20 26 24 / 0.12);
+  border-radius: 999px;
+  background: var(--prfc-white);
+  color: var(--prfc-ink);
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.prfcFlipBtn svg {
+  display: block;
+  transition: transform var(--duration-slow) var(--ease-out-strong);
+}
+
+.prfcCard.isFlipped .prfcFlipBtn svg {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .prfcSwitchBtn:not(.isActive):hover {
+    background: var(--prfc-white);
+    color: var(--prfc-ink);
+  }
+
+  .prfcFlipBtn:hover {
+    background: #faf6f1;
+    border-color: rgb(20 26 24 / 0.24);
+  }
+}
+
+.prfcScene {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 180px;
+  margin-top: 8px;
+}
+
+.prfcInner {
+  position: absolute;
+  inset: 0;
+}
+
+.prfcFace {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity var(--duration-slow) var(--ease-out-strong), transform var(--duration-slow) var(--ease-out-strong);
+}
+
+.prfcFaceBack {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+.prfcInner.isFlipped .prfcFaceFront {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+
+.prfcInner.isFlipped .prfcFaceBack {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.prfcFrontContent {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prfcBoroughGrid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.prfcBoroughTile {
+  appearance: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  cursor: default;
+  text-decoration: none;
+  font-family: var(--font-data, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.prfcBoroughTile--lit {
+  border: 1px solid var(--prfc-emerald);
+  background: var(--prfc-emerald);
+  color: var(--prfc-white);
+}
+
+.prfcBoroughTile--above {
+  border: 1.5px solid rgb(20 26 24 / 0.45);
+  background: #faf6f1;
+  color: var(--prfc-ink);
+}
+
+.prfcBoroughTile--none {
+  border: 1px dashed rgb(20 26 24 / 0.16);
+  background: #f4f1ed;
+  color: rgb(20 26 24 / 0.42);
+}
+
+.prfcBoroughLegend {
+  flex: 0 0 auto;
+  min-height: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--prfc-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.prfcBoroughLegend span {
+  display: inline-flex;
+  align-items: center;
+}
+
+.prfcLegDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 3px;
+}
+
+.prfcLegDot--lit {
+  background: var(--prfc-emerald);
+}
+
+.prfcLegDot--above {
+  border: 1.5px solid rgb(20 26 24 / 0.45);
+  background: #faf6f1;
+}
+
+.prfcLegDot--none {
+  border: 1px dashed rgb(20 26 24 / 0.25);
+  background: #f4f1ed;
+}
+
+.prfcBackContent {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prfcCompare {
+  flex: 0 0 52px;
+  min-height: 0;
+  padding: 5px 8px;
+  border-radius: 12px;
+  background: var(--prfc-cream);
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  overflow: hidden;
+}
+
+.prfcCompareLine {
+  min-width: 0;
+  min-height: 14px;
+  display: flex;
+  align-items: center;
+}
+
+.prfcCompareText {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--prfc-ink);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prfcCompareLine--value .prfcCompareText {
+  color: var(--prfc-bottle);
+}
+
+.prfcCompareVs {
+  color: var(--prfc-muted);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 9px;
+  text-transform: uppercase;
+}
+
+.prfcFigure {
+  font-family: var(--font-data, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.prfcRoundList {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  overflow: hidden;
+}
+
+.prfcRoundRow {
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 7px;
+  border-radius: 9px;
+  background: #f8f5f1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.prfcRoundCopy {
+  min-width: 0;
+  display: grid;
+  gap: 0;
+}
+
+.prfcRoundCopy strong {
+  overflow: hidden;
+  color: var(--prfc-ink);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.12;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prfcRoundCopy span {
+  overflow: hidden;
+  color: var(--prfc-muted);
+  font-size: 9.5px;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prfcRoundMath {
+  display: grid;
+  gap: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.prfcRoundMath strong {
+  color: var(--prfc-bottle);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.prfcRoundMath > span {
+  color: var(--prfc-muted);
+  font-size: 9px;
+  line-height: 1.15;
+}
+
+.prfcEmpty {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 18px;
+  border-radius: 12px;
+  background: #faf6f1;
+  color: var(--prfc-muted);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prfcFlipBtn svg,
+  .prfcCard.isFlipped .prfcFlipBtn svg {
+    transform: none;
+    transition: none;
+  }
+
+  .prfcFace {
+    transition: none;
+    transform: none;
+  }
+}
+
+a.prfcBoroughTile { cursor: pointer; }
+:root[data-theme="dark"] .prfcCard { --prfc-white: #182e29; --prfc-ink: #f4eee8; --prfc-muted: #c2d0c9; --prfc-bottle: #d5eee5; --prfc-emerald: #53c9ac; background: #182e29; }
+:root[data-theme="dark"] .prfcSwitcher,
+:root[data-theme="dark"] .prfcBoroughTile--none { background: #32453f; color: #c2d0c9; }
+:root[data-theme="dark"] .prfcBoroughTile--above { background: #263c36; color: #f4eee8; border-color: #a0b5ab; }
+:root[data-theme="dark"] .prfcBoroughTile--lit { color: #0b2e28; }
+:root[data-theme="dark"] .prfcSwitchBtn.isActive { color: #0b2e28; }
+
+:root[data-theme="dark"] .prfcCompare,
+:root[data-theme="dark"] .prfcRoundRow,
+:root[data-theme="dark"] .prfcEmpty { background: #263c36; }
+:root[data-theme="dark"] .prfcFlipBtn:hover,
+:root[data-theme="dark"] .prfcSwitchBtn:not(.isActive):hover { background: #32453f; color: #f4eee8; }

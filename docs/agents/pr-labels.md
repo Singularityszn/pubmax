@@ -7,7 +7,7 @@ the label names, colours and descriptions.
 
 `.github/workflows/pr-labels.yml` sets these labels when a pull request opens, reopens, gets a push,
 becomes ready for review, or changes its base branch. It removes them when they stop applying.
-Do not set them by hand.
+Do not set them by hand. The workflow skips a pull request from a fork, because its token is read-only there.
 
 The size counts added plus deleted lines. It does not count generated data under `public/data/`,
 `data/uk_prices/`, `data/cities/` and `data/generated/`, so a data refresh is not always `size:XXL`. The size

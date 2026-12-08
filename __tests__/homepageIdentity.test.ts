@@ -8,6 +8,14 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-nonce": "homepage-identity-nonce" }),
 }));
 vi.mock("next/font/google", () => ({
+  Bricolage_Grotesque: () => ({
+    variable: "display",
+    style: { fontFamily: "Display, Display Fallback" },
+  }),
+  Plus_Jakarta_Sans: () => ({
+    variable: "body",
+    style: { fontFamily: "Body, Body Fallback" },
+  }),
   Space_Grotesk: () => ({
     variable: "display",
     style: { fontFamily: "Display, Display Fallback" },

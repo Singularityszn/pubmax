@@ -6,6 +6,8 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import EmptyState from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
+import "./planAccountGate.css";
 import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import { readDeviceHandle } from "@/lib/identityClaimClient";
 import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
@@ -35,7 +37,13 @@ function serverPlannerPath(): string {
 }
 
 /** The planner opens for an account with a handle. Everyone else gets the one step before it. */
-export default function PlanAccountGate({ children }: { children: ReactNode }) {
+export default function PlanAccountGate({ children, quiet = false, closed = null }: {
+  children: ReactNode;
+  /** Shown under the step before the planner, for a door that needs no account. */
+  closed?: ReactNode;
+  /** A second gated part of the same page: it shows nothing until the planner opens. */
+  quiet?: boolean;
+}) {
   const { user, handle, identityResolved, identityUnavailable, retryIdentity } = useAuth();
   const session = useViewerSession();
   const deviceIdentity = useSyncExternalStore(subscribeDeviceIdentity, readDeviceIdentity, noDeviceIdentity);
@@ -61,24 +69,25 @@ export default function PlanAccountGate({ children }: { children: ReactNode }) {
   if (state === "planner" && !opened) setOpened(true);
   if (state === "planner" && user?.id && openedOwner !== user.id) setOpenedOwner(user.id);
   if (state === "planner" || (state === "pending" && opened) || ((state === "sign-in" || state === "unavailable") && opened && !!openedOwner && openedOwner === deviceOwner && (!user || user.id === openedOwner))) return <>{children}</>;
+  if (quiet) return null;
   if (state === "pending") return <div className="planAccountGate" aria-busy="true" />;
   return (
+    <>
     <div className="planAccountGate" role="status">
       {state === "sign-in" ? (
-        <EmptyState
-          pageHeading
-          title="Sign in to plan a crawl"
-          action={
+        <>
+          <EmptyState pageHeading title="Sign in to plan a crawl">
+            Your crew gets the plan from your handle.
+          </EmptyState>
+          <Button asChild variant="primary" shape="pill">
             <Link<string>
               href={planSignInHref(plannerPath)}
               onClick={() => keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage())}
             >
               Sign in
             </Link>
-          }
-        >
-          Your crew gets the plan from your handle.
-        </EmptyState>
+          </Button>
+        </>
       ) : state === "claim" ? (
         <EmptyState
           pageHeading
@@ -99,5 +108,7 @@ export default function PlanAccountGate({ children }: { children: ReactNode }) {
         />
       )}
     </div>
+    {state !== "sign-in" ? closed : null}
+    </>
   );
 }

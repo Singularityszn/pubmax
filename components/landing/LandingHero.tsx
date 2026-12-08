@@ -22,6 +22,7 @@ import {
 } from "@/lib/landingHero";
 
 import type { LandingCardStation, LandingPubCardData } from "@/lib/landingPubCard";
+import type { PourLane } from "@/lib/landingPourData";
 import { landingPhotoFor } from "@/lib/landingImagery";
 import { readRecentLondonPints, subscribeRecentLondonPints, type RecentLondonPints } from "@/lib/recentLondonPints";
 
@@ -29,8 +30,26 @@ import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { formatPrice } from "@/lib/venues";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
+import DesktopPourHero from "./DesktopPourHero";
 import LandingPhoto, { LandingPhotoCredit } from "./LandingPhoto";
 import LandingZoneChip from "./LandingZoneChip";
+
+const desktopQuery = "(min-width: 768px)";
+function subscribeDesktop(callback: () => void) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const media = window.matchMedia(desktopQuery);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+function isDesktop() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia(desktopQuery).matches;
+}
+function serverDesktop() { return false; }
 
 /** What the card really paints at: the answer column, capped at the card. */
 const ANSWER_PHOTO_SIZES = "(max-width: 959px) calc(100vw - 2rem), 480px";
@@ -113,13 +132,19 @@ function nearAnswer({ ranked, savingLine }: RecentLondonPints): Answer | null {
 export default function LandingHero({
   card,
   rail,
+  pourLanes,
+  socialFriendsLaunchEnabled,
 }: {
   /** The one real pub, or null when the data cannot back one. */
   card: LandingPubCardData | null;
   rail: LandingRailRow[];
+  pourLanes?: readonly PourLane[];
+  socialFriendsLaunchEnabled: boolean;
 }) {
+  const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, serverDesktop);
   const recent = useSyncExternalStore(subscribeRecentLondonPints, readRecentLondonPints, () => null);
   const nearby = recent && nearAnswer(recent);
+
   const primary = (
     <Link<string>
       prefetch={false}
@@ -130,35 +155,42 @@ export default function LandingHero({
     </Link>
   );
 
+
   return (
-    <Screen
-      className="lpHero"
-      title="Find your next pub"
-      titleId="hero-title"
-      primary={primary}
-      secondary={
-        <>
-          <Link prefetch={false} href="/map" onClick={() => trackLandingCta("map")}>
-            Open the map
-          </Link>
-          {LANDING_QUIET_DOORS.map((door) => (
-            <Link<string>
-              key={door.href}
-              prefetch={false}
-              href={door.href}
-              className={door.className}
-              onClick={() => trackLandingCta(door.cta)}
-            >
-              {door.label}
-            </Link>
-          ))}
-        </>
-      }
-    >
-      {card && (recent && nearby ? (
-        <AnswerCard key={recent.locatedAt} answer={nearby} />
-      ) : <AnswerCard answer={anchorAnswer(card, rail)} />)}
-    </Screen>
+    <>
+      {desktop ? <DesktopPourHero lanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} /> : null}
+
+      <div className="lpMobileHeroFallback">
+        <Screen
+          className="lpHero"
+          title="Find your next pub"
+          titleId="hero-title"
+          primary={primary}
+          secondary={
+            <>
+              <Link prefetch={false} href="/map" onClick={() => trackLandingCta("map")}>
+                Open the map
+              </Link>
+              {LANDING_QUIET_DOORS.map((door) => (
+                <Link<string>
+                  key={door.href}
+                  prefetch={false}
+                  href={door.href}
+                  className={door.className}
+                  onClick={() => trackLandingCta(door.cta)}
+                >
+                  {door.label}
+                </Link>
+              ))}
+            </>
+          }
+        >
+          {card && (recent && nearby ? (
+            <AnswerCard key={recent.locatedAt} answer={nearby} />
+          ) : <AnswerCard answer={anchorAnswer(card, rail)} />)}
+        </Screen>
+      </div>
+    </>
   );
 }
 

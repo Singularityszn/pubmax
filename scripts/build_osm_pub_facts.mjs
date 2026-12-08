@@ -15,6 +15,10 @@
 // and the pack carries `extractedAt`, the oldest chunk stamp it covers. A
 // mapper's own `check_date` rides on the row as a tag.
 //
+// FORMER OPERATORS: a brand or operator tag that names the operator a
+// `price_superseded` price row says left the pub is left out, so the sheet
+// never prints a chain the pub no longer belongs to.
+//
 // No network. Run after `npm run fetch:uk-pubs` refreshes the raw chunks:
 //   npm run build:osm-pub-facts
 
@@ -23,13 +27,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { OSM_PUB_FACTS_TRACING_INCLUDE } from "../lib/osmPubFactsFile.mjs";
+import { isSupersededPriceRow } from "../lib/priceRowEligibility.mjs";
 import { GREATER_LONDON_BBOX } from "./fetch_uk_osm_venues.mjs";
 import { coveringStamp } from "./lib/coveringStamp.mjs";
+import { haversineMeters } from "./lib/geo.mjs";
 import { OSM_PUB_FACT_TAGS, readOsmPubFacts } from "./lib/osmPubNormalizer.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RAW_DIR = path.join(ROOT, "data", "osm", "uk", "raw");
 const OUT_PATH = path.join(ROOT, OSM_PUB_FACTS_TRACING_INCLUDE);
+const DATASET_PATH = path.join(ROOT, "public", "data", "pint_prices_app_dataset.json");
 const BUDGET_BYTES = 768 * 1024;
 
 export const OSM_PUB_FACTS_LICENCE = {
@@ -44,6 +51,49 @@ function inBbox(lat, lng, bbox) {
   return lat >= south && lat <= north && lng >= west && lng <= east;
 }
 
+// A pub this close to the point of a superseded price row is that pub.
+const FORMER_OPERATOR_METERS = 50;
+const OPERATOR_FILLER_WORDS = new Set(["brewery", "company", "group", "holding", "limited", "pub", "tavern"]);
+
+/**
+ * The operator each `price_superseded` row says left its pub, at the pub's
+ * point (lib/priceRowEligibility.mjs owns the marker).
+ */
+export function formerOperatorSites(datasetRows) {
+  return datasetRows.flatMap((row) => {
+    const lat = Number(row?.latitude);
+    const lng = Number(row?.longitude);
+    const operator = row?.price_superseded?.operator;
+    return isSupersededPriceRow(row) && typeof operator === "string" && Number.isFinite(lat) && Number.isFinite(lng)
+      ? [{ lat, lng, operator }]
+      : [];
+  });
+}
+
+function operatorWords(value) {
+  return new Set(
+    value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").split(" ")
+      .map((word) => word.replace(/s$/, ""))
+      .filter((word) => word.length >= 4 && !OPERATOR_FILLER_WORDS.has(word)),
+  );
+}
+
+/**
+ * The tags without a brand or operator that names an operator the price rows
+ * say left this pub. OSM can keep a chain's tag for years after it sold a pub.
+ */
+function withoutFormerOperator(tags, lat, lng, formerOperators) {
+  const departed = formerOperators
+    .filter((site) => haversineMeters(lat, lng, site.lat, site.lng) <= FORMER_OPERATOR_METERS)
+    .flatMap((site) => [...operatorWords(site.operator)]);
+  if (departed.length === 0) return tags;
+  const kept = { ...tags };
+  for (const key of ["brand", "operator"]) {
+    if (typeof kept[key] === "string" && [...operatorWords(kept[key])].some((word) => departed.includes(word))) delete kept[key];
+  }
+  return kept;
+}
+
 /**
  * The pack body for `chunks`, each `{ timestamp, elements }` as a raw Overpass
  * file holds them. Only `amenity=pub` elements inside `bbox` count. A pub two
@@ -51,8 +101,9 @@ function inBbox(lat, lng, bbox) {
  *
  * @param {ReadonlyArray<{ timestamp: unknown, elements: unknown[] }>} chunks
  * @param {readonly number[]} [bbox] south, west, north, east
+ * @param {ReadonlyArray<{ lat: number, lng: number, operator: string }>} [formerOperators] see formerOperatorSites
  */
-export function buildOsmPubFacts(chunks, bbox = GREATER_LONDON_BBOX) {
+export function buildOsmPubFacts(chunks, bbox = GREATER_LONDON_BBOX, formerOperators = []) {
   const seen = new Set();
   const rows = [];
   const stamps = [];
@@ -70,7 +121,7 @@ export function buildOsmPubFacts(chunks, bbox = GREATER_LONDON_BBOX) {
       const osmId = `${element.type}/${element.id}`;
       if (seen.has(osmId)) continue;
       seen.add(osmId);
-      const facts = readOsmPubFacts(tags);
+      const facts = readOsmPubFacts(withoutFormerOperator(tags, lat, lng, formerOperators));
       if (!facts) continue;
       // An undated chunk cannot date its facts, so it publishes none.
       if (!readOn) continue;
@@ -110,7 +161,8 @@ async function readChunks() {
 }
 
 async function main() {
-  const pack = buildOsmPubFacts(await readChunks());
+  const dataset = JSON.parse(await readFile(DATASET_PATH, "utf8"));
+  const pack = buildOsmPubFacts(await readChunks(), GREATER_LONDON_BBOX, formerOperatorSites(dataset));
   if (!pack.extractedAt) throw new Error("OSM pub facts: no dated chunk holds a London pub fact.");
   const body = `${JSON.stringify(pack)}\n`;
   const bytes = Buffer.byteLength(body);

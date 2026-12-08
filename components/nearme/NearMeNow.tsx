@@ -109,6 +109,12 @@ export type NearMeNowProps = {
    */
   venues?: PricedPoint[];
   /**
+   * Map mode: the same scope that selects the map's cheapest pint (lib/cheapestPintScope.ts).
+   * If supplied, this is the only source for the price list. A new function
+   * makes the sheet answer again. It must not reject.
+   */
+  loadPints?: () => Promise<PricedPoint[] | null>;
+  /**
    * Map mode: a location the caller already resolved (the map's Near-me
    * geolocation), so the sheet answers immediately without a second prompt.
    */
@@ -316,6 +322,7 @@ export default function NearMeNow({
   mapHref,
   autoLocate = false,
   venues,
+  loadPints,
   initialLocation = null,
   initialPatchId = null,
   syncPatchToUrl = false,
@@ -455,6 +462,11 @@ export default function NearMeNow({
     }
     return loadingSlimRef.current;
   }, [cityId]);
+  // `ranked` is the list the price rows come from. `slim` answers the rest.
+  const loadRanked = useCallback(async () => {
+    const [slim, pints] = await Promise.all([loadSlim(), loadPints?.() ?? null]);
+    return { slim, ranked: loadPints ? (pints ?? []) : slim };
+  }, [loadPints, loadSlim]);
 
   // Answer from a patch centre with the same ranker the located path uses, so
   // walk minutes stay real (they read from the patch's walking heart).
@@ -471,11 +483,11 @@ export default function NearMeNow({
       setBorough(null);
       setOutsideCoverage(null);
       if (reason !== null) setPatchReason(reason);
-      void loadSlim()
-        .then((slim) => {
+      void loadRanked()
+        .then(({ slim, ranked }) => {
           if (!ownsAnswer(generation)) return;
           try {
-            const answer = rankNearMe(next.lat, next.lng, slim);
+            const answer = rankNearMe(next.lat, next.lng, ranked);
             // A centre the reader fell back to (location off or unavailable)
             // is not where they are standing; its rows carry no walk time.
             const fallbackCentre = reason === "denied" || reason === "unavailable";
@@ -519,16 +531,16 @@ export default function NearMeNow({
           setState("ready");
         });
     },
-    [beginAnswer, loadSlim, ownsAnswer, pathname, router, setNearDrinks, syncPatchToUrl],
+    [beginAnswer, loadRanked, ownsAnswer, pathname, router, setNearDrinks, syncPatchToUrl],
   );
 
   const pickBorough = useCallback(
     (name: string, answerSource: NearAnswerSource = "picked-area") => {
       const generation = beginAnswer();
       retryTargetRef.current = { kind: "borough", name, source: answerSource };
-      void loadSlim().then((slim) => {
+      void loadRanked().then(({ ranked }) => {
         if (!ownsAnswer(generation)) return;
-        setCards(rankBoroughCheapest(slim, name));
+        setCards(rankBoroughCheapest(ranked, name));
         setNearDrinks(null, []);
         setBorough(name);
         setPatch(null);
@@ -540,7 +552,7 @@ export default function NearMeNow({
         writeRememberedArea({ kind: "borough", name });
       });
     },
-    [beginAnswer, loadSlim, ownsAnswer, setNearDrinks],
+    [beginAnswer, loadRanked, ownsAnswer, setNearDrinks],
   );
 
   // No fix (denied / unavailable / nothing priced in range): answer anyway.
@@ -568,14 +580,14 @@ export default function NearMeNow({
   const answerLocation = useCallback((lat: number, lng: number, locatedAt?: number) => {
     const generation = ++answerGenerationRef.current;
     retryTargetRef.current = { kind: "location", lat, lng };
-    void loadSlim().then((slim) => {
+    void loadRanked().then(({ slim, ranked }) => {
       if (!ownsAnswer(generation)) return;
       setActiveAnswerGeneration(generation);
       setNearest(null);
       setNearestPub(null);
-      const answer = rankNearMe(lat, lng, slim);
+      const answer = rankNearMe(lat, lng, ranked);
       setNearestPub(nearestListedPub(lat, lng, slim, answerPubIds(answer)));
-      if (answer.scope === "none") {
+      if (answer.scope === "none" && !loadPints) {
         // Located fine, but nothing priced in range — be honest that we do
         // not cover here yet, name the REAL nearest patch, and let them
         // register demand, instead of silently pretending central London.
@@ -611,7 +623,7 @@ export default function NearMeNow({
       setOutsideCoverage(null);
       setAnswerContext({ source: "location", generation });
     });
-  }, [answerWithoutFix, cityId, loadSlim, ownsAnswer, pathname, setNearDrinks]);
+  }, [answerWithoutFix, cityId, loadPints, loadRanked, ownsAnswer, pathname, setNearDrinks]);
 
   const refreshAnswer = useCallback(() => {
     const target = retryTargetRef.current;
@@ -638,6 +650,13 @@ export default function NearMeNow({
       refreshAnswer();
     });
   }, [loadSlim, ownsAnswer, refreshAnswer, venues]);
+
+  const answeredPintsRef = useRef(loadPints);
+  useEffect(() => {
+    if (answeredPintsRef.current === loadPints) return;
+    answeredPintsRef.current = loadPints;
+    refreshAnswer();
+  }, [loadPints, refreshAnswer]);
 
   const locate = useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -1099,14 +1118,14 @@ function NearMeLocatedAnswer({
     <>
       <header className="nmnHead">
         <AnswerHeadline
-          text={nearMeAnswerHeadline({ scope })}
+          text={scope === "none" ? "No recent pint prices to show near you" : nearMeAnswerHeadline({ scope })}
           titledByHost={titledByHost}
         />
         {scope === "widened" ? (
           <p className="nmnWiden">Not many priced pubs on your doorstep. These are the nearest, a bit further out.</p>
-        ) : (
+        ) : scope === "walkable" ? (
           <p className="nmnSub">Within about a 12-minute walk.</p>
-        )}
+        ) : null}
         {savingLine ? (
           <>
             <p className="nmnSaving" data-testid="near-saving-line">

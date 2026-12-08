@@ -1,9 +1,5 @@
 import "server-only";
 
-import {
-  createProfileAvatarModerationAdapter,
-  type ProfileAvatarModerationAdapter,
-} from "@/lib/profileAvatarModeration";
 import { crosspostVenuePhotoToFeed } from "@/lib/venuePhotoCrosspost.server";
 import {
   supabaseVenuePhotoStorage,
@@ -12,13 +8,11 @@ import {
 
 export type VenuePhotoRouteDeps = {
   storage: VenuePhotoStorage;
-  moderation: () => ProfileAvatarModerationAdapter;
   crosspost: typeof crosspostVenuePhotoToFeed;
 };
 
 const defaultVenuePhotoRouteDeps: VenuePhotoRouteDeps = {
   storage: supabaseVenuePhotoStorage,
-  moderation: () => createProfileAvatarModerationAdapter(),
   crosspost: crosspostVenuePhotoToFeed,
 };
 

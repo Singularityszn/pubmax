@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import "./planPubComparison.css";
 
@@ -15,7 +15,7 @@ export default function PlanPubComparison() {
     const revealLinkedComparison = () => {
       const panel = comparison.current;
       if (!panel || window.location.hash !== "#compare-pubs") return;
-      panel.open = true;
+      for (let door: HTMLDetailsElement | null = panel; door; door = door.parentElement?.closest("details") ?? null) door.open = true;
       panel.scrollIntoView({ block: "start" });
     };
     revealLinkedComparison();
@@ -33,7 +33,8 @@ export default function PlanPubComparison() {
       }}
     >
       <summary>Compare pub prices and walks</summary>
-      {opened ? <>
+      {/* Its own boundary: the form's chunk must not suspend the planner around this door. */}
+      {opened ? <Suspense fallback={null}>
         <PubComparisonForm />
         <section className="pubToolsMethod" aria-labelledby="pub-tools-method">
           <h2 id="pub-tools-method">How the comparison works</h2>
@@ -41,7 +42,7 @@ export default function PlanPubComparison() {
           <p>If a price is missing, you will see a subtotal for the drinks with listed prices.</p>
           <p>Walking times use the same public meeting point for each pub.</p>
         </section>
-      </> : null}
+      </Suspense> : null}
     </details>
   );
 }

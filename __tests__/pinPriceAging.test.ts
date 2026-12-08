@@ -114,6 +114,7 @@ describe("the phone peek's price chip", () => {
     publisher: null,
     observedOn,
   });
+  // The day line says when; the figure itself never ages.
   const render = (lane: VenuePriceLane, compact = false) =>
     renderToStaticMarkup(
       createElement(VenuePeekPintPrice, {
@@ -128,21 +129,12 @@ describe("the phone peek's price chip", () => {
         dropReadStatus: "ready",
         onLog: () => {},
       }),
-    );
+    ).replace(/<small data-price-day="">[^<]*<\/small>/, "");
 
   it.each([false, true])("renders an old or undated price exactly like a recent one in compact=%s", (compact) => {
     const recent = render(baseline(new Date(Date.now() - 20 * DAY).toISOString().slice(0, 10)), compact);
     expect(recent).toContain("£4.55");
     expect(render(baseline(new Date(Date.now() - 400 * DAY).toISOString().slice(0, 10)), compact)).toBe(recent);
     expect(render(baseline(null), compact)).toBe(recent);
-  });
-
-  it.each([false, true])("prints an aged Pint Drop with no date, name or hedge in compact=%s", (compact) => {
-    const date = new Date(Date.now() - 40 * DAY).toISOString();
-    const aged = render({ lane: "aged", agedPrice: 4.5, observedAt: date }, compact);
-    expect(aged).toContain("£4.50");
-    expect(aged).not.toContain("may have changed");
-    expect(aged).not.toContain(date);
-    expect(aged).not.toContain("Logged by");
   });
 });

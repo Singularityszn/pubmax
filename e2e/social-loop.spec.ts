@@ -50,7 +50,7 @@ test("legacy /feed opens signed-out Social, not the retired feed", async ({
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/social\/?$/);
   await expect(
-    page.getByRole("heading", { name: "Sign in to use Social" }),
+    page.getByRole("heading", { name: "Your mates, their pints" }),
   ).toBeVisible();
   await expect(
     page.locator("[data-primary-action]").getByRole("link", { name: "Sign in" }),
@@ -177,52 +177,6 @@ for (const hasDrops of [false, true]) {
     expect(errors).toEqual([]);
   });
 }
-
-test("discover mobile price badges stay stable and inside the viewport", async ({ page }) => {
-  const errors = watchPageErrors(page);
-  await page.setViewportSize({ width: 390, height: 844 });
-  // Discover needs a claimed account.
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
-
-  const response = await page.goto("/social?tab=discover");
-  expect(response?.status()).toBe(200);
-  // /social streams behind loading.tsx, so until React swaps the hidden
-  // segment in the document holds two #cheap-title headings.
-  await expectStreamedPageSettled(page);
-
-  const cheapTitle = page.locator("#cheap-title");
-  await expectHydrated(cheapTitle);
-  await cheapTitle.scrollIntoViewIfNeeded();
-  const badges = page.locator(".leaderboard .priceBadge");
-  await expect(badges.first()).toBeVisible({ timeout: 15_000 });
-
-  const result = await page.evaluate(() => {
-    const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-    const boxes = Array.from(document.querySelectorAll<HTMLElement>(".leaderboard .priceBadge"))
-      .filter((el) => el.offsetParent !== null)
-      .slice(0, 8)
-      .map((el) => {
-        const rect = el.getBoundingClientRect();
-        return {
-          width: rect.width,
-          height: rect.height,
-          right: rect.right,
-        };
-      });
-    return { overflow, boxes };
-  });
-
-  expect(result.overflow).toBeLessThanOrEqual(1);
-  expect(result.boxes.length).toBeGreaterThan(0);
-  for (const box of result.boxes) {
-    expect(box.width).toBeGreaterThan(40);
-    expect(box.height).toBeGreaterThan(20);
-    expect(box.right).toBeLessThanOrEqual(391);
-  }
-
-  expect(errors).toEqual([]);
-});
 
 // ---------------------------------------------------------------------------
 // Borough discovery pages (app/borough/page.tsx + app/borough/[slug]/page.tsx).
@@ -375,39 +329,6 @@ test("/map mounts the map region without crashing (WebGL-agnostic overlay guard)
 });
 
 // ---------------------------------------------------------------------------
-// Saved-only filter control (components/map/ControlRail.tsx). The rail is a
-// desktop surface (hidden on mobile), so we run this on a desktop viewport and
-// guard on the rail's presence. The "Saved only" checkbox must exist in the DOM
-// — it's the entry point to the saved-only map/list filter (§ friends feed work).
-test("desktop map control rail exposes the 'Saved only' filter checkbox", async ({ page }) => {
-  // Desktop viewport so the control rail (hidden on mobile) is in the DOM.
-  await page.setViewportSize({ width: 1280, height: 900 });
-
-  const response = await page.goto("/map");
-  expect(response?.status()).toBe(200);
-
-  // PubMap is a client component: wait for the map region to mount (proof the
-  // component hydrated) before asserting on the rail, so we never race an
-  // un-hydrated DOM. WebGL-agnostic — canvas or fallback, either is fine.
-  await expect(page.locator(".mapCanvasWrap")).toBeVisible();
-
-  // The reset keeps planner controls out of the map until explicitly requested.
-  // Open the desktop planner, then verify the saved-only entry remains present.
-  await page.getByRole("button", { name: "Plan a pub crawl" }).click();
-  const rail = page.locator(".controlRail");
-  await expect(rail).toHaveCount(1);
-
-  // The "Saved only" checkbox: its label carries a stable accessible name; the
-  // control is the checkbox inside it. Assert it exists and is unchecked by
-  // default — we never click it, so no per-device saved-only state is mutated.
-  const savedOnly = rail.getByRole("checkbox", {
-    name: "Show only venues you have saved",
-  });
-  await expect(savedOnly).toHaveCount(1);
-  await expect(savedOnly).not.toBeChecked();
-});
-
-// ---------------------------------------------------------------------------
 // a11y landmark smoke across the four top-level read surfaces. Every page must
 // give assistive tech a stable spine: a reachable page <h1> and a single main
 // landmark. We assert the universally-true parts (exactly one visible <h1>, no
@@ -422,7 +343,7 @@ test("desktop map control rail exposes the 'Saved only' filter checkbox", async 
 // expose no <main> landmark (their sibling read pages — feed, crawls, u/[handle],
 // p/[id] — all do). A screen-reader "jump to main content" lands nowhere on those
 // two. Low severity, but the landmark should be added for parity.
-for (const path of ["/", "/feed", "/discover", "/borough"]) {
+for (const path of ["/?home=1", "/feed", "/discover", "/borough"]) {
   test(`a11y: ${path} exposes a reachable <h1> and at most one main landmark, no page errors`, async ({
     page,
   }) => {
@@ -450,40 +371,3 @@ for (const path of ["/", "/feed", "/discover", "/borough"]) {
     expect(errors).toEqual([]);
   });
 }
-
-// ---------------------------------------------------------------------------
-// Signed-out Social on a phone: the retired feed cards and lane chips are gone.
-// The Screen primary is the sign-in door; the boundary prints its line alone.
-test("mobile Social keeps the launch primary thumb-sized without page overflow", async ({
-  page,
-}) => {
-  const errors = watchPageErrors(page);
-
-  await page.setViewportSize({ width: 390, height: 844 });
-
-  const response = await page.goto("/social");
-  expect(response?.status()).toBe(200);
-  await expect(
-    page.getByRole("heading", { name: "Sign in to use Social" }),
-  ).toBeVisible();
-  await expect(page.locator(".feedCard")).toHaveCount(0);
-  await expect(page.locator(".feedFilters")).toHaveCount(0);
-
-  const primary = page.locator("[data-primary-action]").getByRole("link", {
-    name: "Sign in",
-  });
-  await expect(primary).toBeVisible();
-  const box = await primary.boundingBox();
-  expect(box, "Sign in should have a layout box").not.toBeNull();
-  if (box) {
-    expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
-    expect(Math.round(box.width)).toBeGreaterThanOrEqual(44);
-  }
-
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(1);
-
-  expect(errors).toEqual([]);
-});

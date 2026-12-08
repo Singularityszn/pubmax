@@ -1,0 +1,13 @@
+.planCoverSlot { display: grid; justify-items: center; gap: var(--space-3); min-width: 0; }
+.planCoverSlot__art { width: 80%; height: 80%; }
+.planCoverSlot__tileArt { display: block; width: 100%; height: 100%; }
+.planCoverSlot__hero { position: relative; display: grid; place-items: center; width: min(240px, 64vw); aspect-ratio: 1; overflow: hidden; border-radius: 18px; box-shadow: var(--sheet-material-shadow); }
+.planCoverSlot__photo { width: 100%; height: 100%; background-size: cover; background-position: center; }
+.planCoverSlot__choices { display: flex; align-items: center; gap: var(--space-1); max-width: 100%; padding: var(--space-2); border: 1px solid var(--line); border-radius: 14px; background: var(--panel-raised); overflow-x: auto; }
+.planCoverSlot__label { padding-inline: var(--space-1); color: var(--muted); font-size: var(--text-sm); }
+.planCoverSlot__upload { position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--sheet-material-border); border-radius: 50%; color: var(--ink); background: var(--sheet-material); backdrop-filter: var(--glass-filter); cursor: pointer; }
+.planCoverSlot__upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.planCoverSlot__upload:has(input:focus-visible), .planCoverSlot__tile:focus-visible { outline: 2px solid var(--color-focus, var(--color-accent)); outline-offset: 2px; }
+.planCoverSlot__tile { flex: none; width: 44px; height: 44px; padding: 2px; border: 2px solid transparent; border-radius: var(--radius); cursor: pointer; }
+.planCoverSlot__tile[aria-pressed="true"] { border-color: var(--ink); }
+@media (min-width: 1024px) { .planCoverSlot__hero { width: 100%; max-width: 310px; } }

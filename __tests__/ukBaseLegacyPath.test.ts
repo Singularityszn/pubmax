@@ -28,7 +28,7 @@ const ACTIVE_MANIFEST = JSON.parse(
 // (#1425). It is a routing rule with no per-request input, so it is a
 // build-time rewrite now and the packs stay on the edge.
 describe("UK base generation compatibility", () => {
-  it.each(["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c"])("rewrites requests for generation %s to active shards", async (generation) => {
+  it.each(["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c", "b327d17973dcb3bb", "600fed511fff5f62"])("rewrites requests for generation %s to active shards", async (generation) => {
     const activeGeneration =
       ACTIVE_MANIFEST.urlPrefix.match(/packs\/([a-f0-9]{16})\//)?.[1] ?? "";
     expect(activeGeneration).toMatch(/^[a-f0-9]{16}$/);
@@ -41,7 +41,7 @@ describe("UK base generation compatibility", () => {
 
     expect(rule).toBeDefined();
     const match = getPathMatch(rule!.source);
-    for (const shard of ["53.25_-4.00.json", "51.50_0.25.json"]) {
+    for (const shard of ["53.25_-4.00.json", "51.50_0.25.json", "53.50_-2.25.json"]) {
       const params = match(`/data/uk_base/packs/${generation}/${shard}`);
       expect(params).toBeTruthy();
       if (!params) throw new Error("Legacy shard did not match");

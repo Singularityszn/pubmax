@@ -58,3 +58,22 @@ export function planActivationPill(input: {
   }
   return { active: false, strong: DESCRIBE_OUTING_LABEL, small: null, label: DESCRIBE_OUTING_LABEL };
 }
+
+export type PlanDoor = { label: string; text: string; open: () => void };
+
+/**
+ * The words on the phone map's one door into planning: the foot button and the
+ * Layers row. `href` is the plan on tonight, which opens in place when nothing
+ * is picked on this map. With no plan and nothing picked, the foot button
+ * passes `createHref` and opens the create sheet.
+ */
+export function planDoorWords(input: Parameters<typeof planActivationPill>[0] & {
+  activePlanHref: string | null | undefined;
+  /** Where the invitation goes when no plan is active and nothing is picked: the one create sheet. */
+  createHref?: string;
+}): { label: string; text: string; href: string | null } {
+  const pill = planActivationPill(input);
+  const label = input.activePlanHref && !pill.active ? "Open active Plan" : pill.label;
+  const href = input.builtStopCount === 0 ? input.activePlanHref ?? (pill.active ? null : input.createHref ?? null) : null;
+  return { label, text: pill.active ? pill.strong : label, href };
+}

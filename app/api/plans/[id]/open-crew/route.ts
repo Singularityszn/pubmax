@@ -10,7 +10,7 @@
 // Two authorities, both required: the verified Social actor (who will own the
 // crew) and the plan's host seat, claimed by that account or by nobody. The
 // database checks both again inside open_social_crew_with_plan_atomic (0208,
-// 0306), which is the one write.
+// 0311), which is the one write.
 
 import { publicApiError } from "@/lib/apiError";
 import { OPEN_PLAN_PLACE_REFUSED_LINE } from "@/lib/openSocialCrew";

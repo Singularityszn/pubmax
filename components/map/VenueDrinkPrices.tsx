@@ -37,7 +37,7 @@ import "./venueDrinkPrices.css";
  * inviting a contribution.
  *
  * Deliberately UNGATED, like the row it replaces: this is what people reported,
- * so an uncorroborated or aged-out figure still shows here in full.
+ * so an uncorroborated figure still shows here in full.
  */
 export default function VenueDrinkPrices({
   venueId,
@@ -52,7 +52,14 @@ export default function VenueDrinkPrices({
   communityPrices,
   onLogPrice,
   canLog,
+  part = "all",
 }: {
+  /**
+   * The phone sheet prints the other drinks above its folds ("others") and
+   * keeps the lane's row and its invite in the Price fold ("lane"), so no
+   * figure prints twice.
+   */
+  part?: "all" | "lane" | "others";
   venueId: string;
   venueName: string;
   /** The pub's freshest community price per drink, unfiltered by trust. */
@@ -89,7 +96,9 @@ export default function VenueDrinkPrices({
   canLog: boolean;
 }) {
   const ordered = orderVenueDrinkPrices(rows, activeLane);
-  const [lead, ...rest] = ordered;
+  const others = ordered.filter((row) => !row.inActiveLane);
+  const lead = part === "others" ? undefined : part === "lane" ? ordered.find((row) => row.inActiveLane) : ordered[0];
+  const rest = part === "others" ? others : part === "lane" ? [] : ordered.slice(1);
   // A beer figure wears its price BAND (lib/priceBand.ts); the pint terciles
   // say nothing about a wine or a cocktail, so every other row stays in ink.
   const bandArea = priceBandAreaForVenue(venueId);
@@ -99,7 +108,7 @@ export default function VenueDrinkPrices({
   // The empty statement is the shared helper's, so a read that failed or one
   // still running can never settle as "nobody has logged this here".
   const laneEmptyNote =
-    laneRow || laneLoggedPriceShown || absenceBelowPrice
+    part === "others" || laneRow || laneLoggedPriceShown || absenceBelowPrice
       ? null
       : drinkLensEmptyVenueNote(laneNoun, readStatus);
   const invite =
@@ -112,11 +121,11 @@ export default function VenueDrinkPrices({
           readStatus,
         );
 
-  if (!lead && !laneEmptyNote) return null;
+  if (!lead && rest.length === 0 && !laneEmptyNote) return null;
 
   return (
     <section
-      className="venueDrinkPrices"
+      className={part === "others" ? "venueDrinkPrices venueDrinkPrices--card" : "venueDrinkPrices"}
       aria-label={`Drink prices at ${venueName}`}
     >
       {lead ? (

@@ -111,10 +111,13 @@ export default function SocialStoriesRow({ viewerHandle }: { viewerHandle: strin
     }
   }
 
+  // A failed read shows no row, and the row reads again when the reader comes
+  // back to the tab. An open composer stays mounted, so a draft is never lost.
   if (!loaded && !failed) return null;
+  if (failed && !composing) return null;
   return (
     <section aria-label="Stories" className="socialStories">
-      {failed ? <button ref={fallback} type="button" className="socialStories__retry" onClick={() => void refresh()}>Reload stories</button> : (
+      {failed ? null : (
         <ul className="socialStories__rings">
           <li><button ref={fallback} type="button" className="socialStories__ring" onClick={() => setComposing(true)}>
             <span className="socialStories__avatar socialStories__avatar--add"><Plus size={24} aria-hidden="true" /></span>
