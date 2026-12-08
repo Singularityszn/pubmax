@@ -71,7 +71,7 @@ export default function LandingPage({
       <SiteNav active="home" socialLabel={socialLabel} />
 
       <main id="main">
-        <LandingHero card={card} rail={rail} pourLanes={pourLanes} />
+        <LandingHero card={card} rail={rail} pourLanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
         {huntCities}
         <LandingFaq />
       </main>

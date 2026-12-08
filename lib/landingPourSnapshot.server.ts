@@ -9,7 +9,7 @@ import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { isLivePintBundleRow, isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
 import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 
-type SnapshotRow = PourDrinkRow & { venueId?: string; source: string; observedAt: string };
+type SnapshotRow = PourDrinkRow & { venueId: string; source: string; observedAt: string };
 type SlimVenue = { id: string; name: string; borough: string; lat: number; lng: number };
 type PintRow = { app_price_id: string; pub_name: string; pint_name: string; price_gbp: number; latitude: number; longitude: number; primary_borough: string; pub_url: string; scraped_at_values: string; price_superseded?: unknown; has_individual_pub_page_row?: boolean; data_quality_notes?: string };
 
@@ -29,11 +29,6 @@ function exactPence(price: unknown): number | null {
   if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) return null;
   const pence = Math.round(price * 100);
   return Math.abs(price * 100 - pence) < 0.000001 ? pence : null;
-}
-
-function distributed(rows: SnapshotRow[], limit: number): SnapshotRow[] {
-  if (rows.length <= limit) return rows;
-  return Array.from({ length: limit }, (_, index) => rows[Math.round(index * (rows.length - 1) / (limit - 1))]!);
 }
 
 function cleanDrink(value: string): string | null {
@@ -72,7 +67,8 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
       const observedAt = (item.scraped_at_values ?? "").split("|").sort().at(-1) ?? "";
       if (!pence || !borough || !item.pub_name || !drink || !item.pub_url || !recent(observedAt) || !item.has_individual_pub_page_row || item.data_quality_notes?.includes("not_found_on_individual_pub_page_extract") || !isLivePintPriceRow(item)) continue;
       const venue = venueByPoint.get(`${item.pub_name.toLowerCase()}|${item.latitude}|${item.longitude}`);
-      rows.beer.push({ id: item.app_price_id, pricePence: pence, drink, pub: item.pub_name, borough, source: item.pub_url, observedAt, ...(venue ? { venueId: venue.id } : {}) });
+      if (!venue || !venues.has(venue.id)) continue;
+      rows.beer.push({ id: item.app_price_id, pricePence: pence, drink, pub: venue.name, borough, source: item.pub_url, observedAt, venueId: venue.id });
     }
   }
 
@@ -83,7 +79,7 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
     const pub = venue?.name ?? item.name;
     const pence = exactPence(item.priceGbp);
     const drink = cleanDrink(item.drinkLabel ?? "");
-    if (!lane || item.standing !== "listed" || !pence || !borough || !pub || !drink || !item.sourceUrl || !recent(item.observedAt)) continue;
+    if (!venue || !lane || item.standing !== "listed" || !pence || !borough || !pub || !drink || !item.sourceUrl || !recent(item.observedAt)) continue;
     if (lane === "beer" && !isLivePintBundleRow(item)) continue;
     if (lane === "cocktail" && (isNonAlcoholicDrink(drink) || nonAlcoholicCocktail.test(drink))) continue;
     if (lane === "coffee" && !/\bflat\s+white\b/i.test(drink)) continue;
@@ -96,7 +92,7 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
   return POUR_LANES.map((lane) => {
     const latest = new Map<string, SnapshotRow>();
     for (const row of rows[lane.id]) {
-      const key = row.venueId ?? `${row.pub.toLowerCase()}|${row.borough}`;
+      const key = row.venueId;
       const previous = latest.get(key);
       const day = row.observedAt.slice(0, 10);
       const previousDay = previous?.observedAt.slice(0, 10) ?? "";
@@ -104,13 +100,28 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
     }
     const sorted = [...latest.values()].sort((a, b) => a.pricePence - b.pricePence || a.pub.localeCompare(b.pub));
     const boroughMinPence: Record<string, number> = {};
-    for (const row of sorted) boroughMinPence[row.borough] = Math.min(boroughMinPence[row.borough] ?? Infinity, row.pricePence);
+    const priceHistogram: Record<number, number> = {};
+    for (const row of sorted) {
+      boroughMinPence[row.borough] = Math.min(boroughMinPence[row.borough] ?? Infinity, row.pricePence);
+      const bucket = Math.ceil(row.pricePence / 10) * 10;
+      priceHistogram[bucket] = (priceHistogram[bucket] ?? 0) + 1;
+    }
+    const sampled = new Map(sorted.slice(0, 4).map((row) => [row.venueId, row]));
+    const tierBuckets = new Set<number>();
+    for (const row of sorted) {
+      const bucket = Math.ceil(row.pricePence / 10) * 10;
+      if (!tierBuckets.has(bucket)) {
+        tierBuckets.add(bucket);
+        sampled.set(row.venueId, row);
+      }
+    }
     return {
       ...lane,
       boroughMinPence,
-      rows: distributed(sorted, 16).map(({ venueId, pricePence, drink, pub, borough }, index) => ({
+      priceHistogram,
+      rows: [...sampled.values()].sort((a, b) => a.pricePence - b.pricePence || a.pub.localeCompare(b.pub)).map(({ venueId, pricePence, drink, pub, borough }, index) => ({
         id: `${lane.id}-${index}`,
-        ...(venueId ? { venueId } : {}),
+        venueId,
         pricePence,
         drink,
         pub,

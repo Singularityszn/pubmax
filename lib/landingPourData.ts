@@ -4,7 +4,7 @@ type PourGlassKind = "pint" | "wine" | "collins" | "tulip" | "cup";
 
 export type PourDrinkRow = {
   id: string;
-  venueId?: string;
+  venueId: string;
   pricePence: number;
   drink: string;
   pub: string;
@@ -23,7 +23,7 @@ export type PourLane = {
   headColor: string;
   hasFoam: boolean;
   hasBubbles: boolean;
-  mapDrinkParam: string;
+  priceHistogram: Readonly<Record<number, number>>;
   rows: readonly PourDrinkRow[];
   boroughMinPence: Readonly<Record<string, number>>;
 };
@@ -48,7 +48,7 @@ export const POUR_LANES: readonly PourLane[] = [
     headColor: "#ffffff",
     hasFoam: true,
     hasBubbles: true,
-    mapDrinkParam: "beer",
+    priceHistogram: {},
     rows: [],
     boroughMinPence: {},
   },
@@ -64,7 +64,7 @@ export const POUR_LANES: readonly PourLane[] = [
     headColor: "#ffffff",
     hasFoam: false,
     hasBubbles: false,
-    mapDrinkParam: "wine",
+    priceHistogram: {},
     rows: [],
     boroughMinPence: {},
   },
@@ -80,7 +80,7 @@ export const POUR_LANES: readonly PourLane[] = [
     headColor: "#ffffff",
     hasFoam: false,
     hasBubbles: true,
-    mapDrinkParam: "cocktails",
+    priceHistogram: {},
     rows: [],
     boroughMinPence: {},
   },
@@ -96,7 +96,7 @@ export const POUR_LANES: readonly PourLane[] = [
     headColor: "#ffffff",
     hasFoam: true,
     hasBubbles: true,
-    mapDrinkParam: "alcohol-free",
+    priceHistogram: {},
     rows: [],
     boroughMinPence: {},
   },
@@ -112,7 +112,7 @@ export const POUR_LANES: readonly PourLane[] = [
     headColor: "#f0dccb",
     hasFoam: true,
     hasBubbles: false,
-    mapDrinkParam: "coffee",
+    priceHistogram: {},
     rows: [],
     boroughMinPence: {},
   },
@@ -158,4 +158,13 @@ export const POUR_MIN_PENCE = 200;
 
 export function formatPenceGbp(pence: number): string {
   return `£${(pence / 100).toFixed(2)}`;
+}
+
+export function snapPourBudget(pence: number): number {
+  return Math.round(pence / 10) * 10;
+}
+
+export function countPourPubs(histogram: Readonly<Record<number, number>>, budgetPence: number): number {
+  return Object.entries(histogram).reduce((count, [price, pubs]) =>
+    Number(price) <= budgetPence ? count + pubs : count, 0);
 }

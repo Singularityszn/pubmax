@@ -42,7 +42,7 @@ const card: LandingPubCardData = {
 
 function renderCard(overrides: Partial<LandingPubCardData> = {}) {
   return new JSDOM(renderToStaticMarkup(createElement(LandingHero, {
-    card: { ...card, ...overrides }, rail: [],
+    card: { ...card, ...overrides }, rail: [], socialFriendsLaunchEnabled: true,
   }))).window.document;
 }
 

@@ -133,11 +133,13 @@ export default function LandingHero({
   card,
   rail,
   pourLanes,
+  socialFriendsLaunchEnabled,
 }: {
   /** The one real pub, or null when the data cannot back one. */
   card: LandingPubCardData | null;
   rail: LandingRailRow[];
   pourLanes?: readonly PourLane[];
+  socialFriendsLaunchEnabled: boolean;
 }) {
   const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, serverDesktop);
   const recent = useSyncExternalStore(subscribeRecentLondonPints, readRecentLondonPints, () => null);
@@ -156,7 +158,7 @@ export default function LandingHero({
 
   return (
     <>
-      {desktop ? <DesktopPourHero lanes={pourLanes} /> : null}
+      {desktop ? <DesktopPourHero lanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} /> : null}
 
       <div className="lpMobileHeroFallback">
         <Screen

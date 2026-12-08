@@ -2,7 +2,7 @@ import type { Route } from "next";
 
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import type { DrinkCategory } from "@/lib/drinks";
-import type { PourDrinkRow, PourLaneId } from "@/lib/landingPourData";
+import { snapPourBudget, type PourDrinkRow, type PourLaneId } from "@/lib/landingPourData";
 
 // URL handoff helpers for the desktop homepage Morphing Pour
 // (components/landing/DesktopPourHero.tsx). Every param emitted here is one the
@@ -10,9 +10,7 @@ import type { PourDrinkRow, PourLaneId } from "@/lib/landingPourData";
 // and /plan through lib/planOccasion.ts parsePlanDescribeFromSearch.
 
 // The `drink=` value /map accepts for each pour lane. Beer carries none: it is
-// the lane the map rests in, so its link stays short. POUR_LANES.mapDrinkParam
-// says "cocktails" for the cocktail lane, but parseDrinkCategoryParam only
-// takes a DrinkCategory - "cocktails" decodes to no lens at all.
+// the lane the map rests in, so its link stays short.
 const LANE_DRINK_PARAM: Record<Exclude<PourLaneId, "beer">, DrinkCategory> = {
   wine: "wine",
   cocktail: "cocktail",
@@ -27,7 +25,7 @@ function pourMapParams(laneId: PourLaneId, budgetPence: number): URLSearchParams
     // appliedPintPriceCap keeps exact £3-£8 10p steps and snaps the rest to the
     // nearest of {Any, 7, 6, 5.5, 5} (a tie goes looser, so 8.50 reads as Any).
     // A pour under £3 therefore opens a £3 cap: the tightest /map can express.
-    params.set("max", (budgetPence / 100).toFixed(2));
+    params.set("max", (snapPourBudget(budgetPence) / 100).toFixed(2));
   } else {
     params.set("drink", LANE_DRINK_PARAM[laneId]);
     // No `max` here: it is a PINT cap. filtersForDrinkPriceLens resets maxPrice

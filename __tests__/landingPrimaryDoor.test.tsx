@@ -84,6 +84,7 @@ describe("the landing hero's public price door", () => {
       geolocation: { value: { getCurrentPosition } },
     }));
     await render(createElement(LandingHero, {
+      socialFriendsLaunchEnabled: true,
       card: {
         id: "venue-anchor", name: "The Anchor", area: "City of London", primaryBorough: "City of London",
         station: { name: "Blackfriars", zone: 1 }, priceGbp: 5, pintName: "a pint of Pravha",
@@ -103,20 +104,20 @@ describe("the landing hero's public price door", () => {
   });
 
   it("answers a first-time visitor in one tap, with no first-run gate in front", async () => {
-    await render(createElement(LandingHero, { card: null, rail: [] }));
+    await render(createElement(LandingHero, { card: null, rail: [], socialFriendsLaunchEnabled: true }));
 
     expect(nearHref()).toBe("/near?locate=1");
   });
 
   it("keeps /near for a returning visitor with the seen mark", async () => {
     markTourSeen();
-    await render(createElement(LandingHero, { card: null, rail: [] }));
+    await render(createElement(LandingHero, { card: null, rail: [], socialFriendsLaunchEnabled: true }));
 
     expect(nearHref()).toBe("/near?locate=1");
   });
 
   it("does not move when the seen mark is recorded", async () => {
-    await render(createElement(LandingHero, { card: null, rail: [] }));
+    await render(createElement(LandingHero, { card: null, rail: [], socialFriendsLaunchEnabled: true }));
     expect(nearHref()).toBe("/near?locate=1");
 
     await act(async () => {

@@ -57,6 +57,7 @@ async function openLanding(page: Page, viewport: { width: number; height: number
 // app's own vocabulary and leads with the loop. Social is a main tab, so the
 // bar carries it once, and the footer keeps its own link.
 test("landing nav speaks the app's vocabulary and the footer keeps Social", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-01T20:00:00Z"));
   await openLanding(page, { width: 1440, height: 900 });
 
   const nav = page.locator(".dpNavPill");
@@ -468,7 +469,7 @@ test("desktop homepage carries Pub Pal in the top bar and nowhere else", async (
   await prepareClearanceLanding(page, "dark", true);
   await page.goto("/?home=1");
   const primary = page.locator(".dpCtaPrimary");
-  const door = page.locator(".dpNavPill").getByRole("link", { name: "Pub Pal", exact: true });
+  const door = page.locator(".dpTopBar").getByRole("link", { name: "Pub Pal", exact: true });
   await expect(primary).toBeVisible();
   await expect(door).toBeVisible();
   await expect(door).toHaveAttribute("href", "/pal");
