@@ -239,7 +239,7 @@
 .matchGroupPrefs__chips,
 .matchGroupPrefs__actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .planCollab .matchGroupPrefs__chip { min-height: 36px; padding: 7px 10px; border-color: var(--line); background: var(--panel-raised); color: var(--ink-soft); font-size: var(--text-xs); }
-.planCollab .matchGroupPrefs__chip[aria-pressed="true"] { border-color: var(--state-selected-border); background: var(--state-selected-surface); color: var(--color-text); }
+.planCollab .matchGroupPrefs__chip[aria-pressed="true"] { border-color: var(--state-selected-border); background: var(--state-selected-surface); color: var(--state-selected-ink); }
 .matchGroupPrefs__summary,
 .matchGroupPrefs__mustHaves { padding: 10px; border-radius: var(--radius); background: var(--panel-raised); color: var(--ink-soft); font-size: var(--text-xs); line-height: 1.45; }
 .matchGroupPrefs__mustHaves { border: 1px solid var(--line); }

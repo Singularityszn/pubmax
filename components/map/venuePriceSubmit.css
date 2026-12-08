@@ -134,7 +134,7 @@
 .vpsubCatOn {
   border-color: var(--state-selected-border);
   background: var(--state-selected-surface);
-  color: var(--color-text);
+  color: var(--state-selected-ink);
   font-weight: 700;
 }
 

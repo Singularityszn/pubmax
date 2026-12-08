@@ -121,8 +121,8 @@
     content: "";
     position: absolute;
     z-index: -1;
-    --map-veil-strong: color-mix(in srgb, var(--paper) 68%, transparent);
-    --map-veil-soft: color-mix(in srgb, var(--paper) 34%, transparent);
+    --map-veil-strong: color-mix(in srgb, var(--paper) 78%, transparent);
+    --map-veil-soft: color-mix(in srgb, var(--paper) 42%, transparent);
     pointer-events: none;
   }
 
@@ -136,10 +136,12 @@
     background: linear-gradient(to top, var(--map-veil-strong), var(--map-veil-soft) 58%, transparent);
   }
 
-  @media (prefers-reduced-transparency: reduce) {
-    .mapTopBar::before,
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .mapTopBar::before {
+      background: linear-gradient(to bottom, var(--paper) 0%, var(--paper) 78%, color-mix(in srgb, var(--paper) 0%, transparent) 100%);
+    }
     .exploreMapEdge::before {
-      background: var(--paper);
+      background: linear-gradient(to top, var(--paper) 0%, var(--paper) 78%, color-mix(in srgb, var(--paper) 0%, transparent) 100%);
     }
   }
 
@@ -303,13 +305,20 @@
     text-overflow: ellipsis;
   }
 
+  .mapChipRow .exploreFilter > .mobileMapActiveDrink {
+    color: var(--state-selected-ink);
+    font-weight: 750;
+  }
+
   .mapChip[aria-pressed="true"],
-  .mapChipRow .exploreFilter[aria-expanded="true"] {
+  .mapChipRow .exploreFilter[aria-expanded="true"],
+  .mapChipRow .exploreFilter[aria-pressed="true"] {
     color: var(--paper);
   }
 
   .mapChip[aria-pressed="true"]::before,
-  .mapChipRow .exploreFilter[aria-expanded="true"]::before {
+  .mapChipRow .exploreFilter[aria-expanded="true"]::before,
+  .mapChipRow .exploreFilter[aria-pressed="true"]::before {
     border-color: var(--ink);
     background: var(--ink);
   }
