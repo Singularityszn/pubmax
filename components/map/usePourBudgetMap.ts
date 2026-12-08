@@ -14,10 +14,9 @@ export function mergeListedDrinkLensPrices(
   prices: ReturnType<typeof trustedDrinkLensPrices>,
   listed: ReadonlyMap<string, number>,
   category: DrinkCategory,
-  communityRows: ReadonlyMap<string, readonly CommunityPrice[]>,
 ) {
   for (const [venueId, pence] of listed) {
-    if (prices.has(venueId) || communityRows.get(venueId)?.some((row) => row.drinkCategory === category)) continue;
+    if (prices.has(venueId)) continue;
     prices.set(venueId, {
       venueId,
       category,
@@ -41,7 +40,7 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
   const listed = useNonBeerListedPrices(category);
   const drinkLensPrices = useMemo(() => {
     if (!category) return null;
-    return mergeListedDrinkLensPrices(trustedDrinkLensPrices(rows, category), listed, category, rows);
+    return mergeListedDrinkLensPrices(trustedDrinkLensPrices(rows, category), listed, category);
   }, [category, listed, rows]);
   const pricePence = useMemo(() => new Map([...(drinkLensPrices ?? [])].map(([id, price]) => [id, Math.round(price.priceGbp * 100)])), [drinkLensPrices]);
   const filterVenues = useCallback(<T extends { id: string }>(venues: T[]) =>

@@ -49,17 +49,14 @@ describe("pour budget links and filtering", () => {
     expect(filterVenuesByDrinkMax(venues, new Map(), null)).toBe(venues);
   });
 
-  it("keeps the community price when the listed menu price is older or cheaper", () => {
-    const communityRow = {
-      venueId: "pub-1", drinkCategory: "wine" as const, priceGbp: 8,
-      submittedAt: 1, source: "community" as const,
-    };
+  it("keeps a trusted community price over listed menus, while letting listed menus fill in when no trusted community price exists", () => {
     const community = new Map([[
       "pub-1",
       { venueId: "pub-1", category: "wine" as const, categoryLabel: "Wine", priceGbp: 8, submittedAt: 1, source: "community" as const },
     ]]);
-    const prices = mergeListedDrinkLensPrices(community, new Map([["pub-1", 500]]), "wine", new Map([["pub-1", [communityRow]]]));
+    const prices = mergeListedDrinkLensPrices(community, new Map([["pub-1", 500], ["pub-2", 620]]), "wine");
     expect(prices.get("pub-1")).toMatchObject({ priceGbp: 8, source: "community" });
+    expect(prices.get("pub-2")).toMatchObject({ priceGbp: 6.2, source: "listed-menu" });
   });
 
   it("rejects an alcohol-free Clean R entry from the cocktail lane", () => {
