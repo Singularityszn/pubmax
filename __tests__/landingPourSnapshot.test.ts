@@ -13,7 +13,8 @@ vi.mock("node:fs/promises", () => ({
 }));
 
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
-import { countPourPubs } from "@/lib/landingPourData";
+import { buildPourMapHref } from "@/lib/landingPourLinks";
+import { countPourPubs, snapPourBudget } from "@/lib/landingPourData";
 
 describe("landing pour snapshot", () => {
   it("counts all mapped venues, including those outside the sample, and excludes unmatched venues", async () => {
@@ -23,5 +24,17 @@ describe("landing pour snapshot", () => {
     expect(countPourPubs(beer.priceHistogram, 310)).toBe(11);
     expect(countPourPubs(beer.priceHistogram, 320)).toBe(20);
     expect(beer.boroughMinPence.Camden).toBe(300);
+  });
+});
+
+describe("landing pour budgets and counts", () => {
+  it("snaps budgets to ten pence before handing them to the map", () => {
+    expect(snapPourBudget(505)).toBe(510);
+    expect(buildPourMapHref("beer", 505)).toContain("max=5.10");
+  });
+
+  it("counts every pub at or below the cap, including prices between steps", () => {
+    expect(countPourPubs({ 300: 2, 310: 3, 320: 1 }, 310)).toBe(5);
+    expect(countPourPubs({ 300: 2, 310: 3, 320: 1 }, 300)).toBe(2);
   });
 });

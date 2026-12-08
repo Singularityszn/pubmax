@@ -31,11 +31,6 @@ function exactPence(price: unknown): number | null {
   return Math.abs(price * 100 - pence) < 0.000001 ? pence : null;
 }
 
-function distributed(rows: SnapshotRow[], limit: number): SnapshotRow[] {
-  if (rows.length <= limit) return rows;
-  return Array.from({ length: limit }, (_, index) => rows[Math.round(index * (rows.length - 1) / (limit - 1))]!);
-}
-
 function cleanDrink(value: string): string | null {
   const drink = value.trim();
   if (
@@ -97,7 +92,7 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
   return POUR_LANES.map((lane) => {
     const latest = new Map<string, SnapshotRow>();
     for (const row of rows[lane.id]) {
-      const key = row.venueId ?? `${row.pub.toLowerCase()}|${row.borough}`;
+      const key = row.venueId;
       const previous = latest.get(key);
       const day = row.observedAt.slice(0, 10);
       const previousDay = previous?.observedAt.slice(0, 10) ?? "";
@@ -120,14 +115,13 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
         sampled.set(row.venueId, row);
       }
     }
-    for (const row of distributed(sorted, 16)) sampled.set(row.venueId, row);
     return {
       ...lane,
       boroughMinPence,
       priceHistogram,
       rows: [...sampled.values()].sort((a, b) => a.pricePence - b.pricePence || a.pub.localeCompare(b.pub)).map(({ venueId, pricePence, drink, pub, borough }, index) => ({
         id: `${lane.id}-${index}`,
-        ...(venueId ? { venueId } : {}),
+        venueId,
         pricePence,
         drink,
         pub,

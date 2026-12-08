@@ -2,6 +2,10 @@
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { Plus, Check, X } from "lucide-react";
+import SignInButton from "@/components/auth/SignInButton";
+import { PRIMARY_NAV_ITEMS, primaryNavLabel } from "@/components/nav/navigationModel";
+import { socialSurfaceName } from "@/lib/socialLaunch";
+import { useNowHref } from "@/lib/useNowHref";
 import { trackEvent } from "@/lib/analytics";
 import {
   countPourPubs,
@@ -30,11 +34,12 @@ const SSR_LIQ = "M595,556 L905,556 L905,820 L595,820 Z";
 const SSR_HEAD = "M595,556 L905,556 L905,582 L595,582 Z";
 export default function DesktopPourHero({
   lanes = POUR_LANES,
-  socialFriendsLaunchEnabled = true,
+  socialFriendsLaunchEnabled,
 }: {
   lanes?: readonly PourLane[];
-  socialFriendsLaunchEnabled?: boolean;
-} = {}) {
+  socialFriendsLaunchEnabled: boolean;
+}) {
+  const nowHref = useNowHref();
   const activeLanes = lanes.length > 0 ? lanes : POUR_LANES;
   const [laneId, setLaneId] = useState<PourLaneId>("beer");
   const [budgetPence, setBudgetPence] = useState<number>(DEFAULT_BUDGET_PENCE);
@@ -160,13 +165,18 @@ export default function DesktopPourHero({
         <Link href="/" prefetch={false} className="dpWordmark" aria-label="PUBMAXX home">
           PUBMAXX
         </Link>
-        <nav className="dpNavPill" aria-label="Primary">
-          <Link href="/map" prefetch={false} onClick={() => trackEvent("landing_cta_clicked", { target: "map" })}>
-            Explore
-          </Link>
-          <Link href="/tonight" prefetch={false}>Tonight</Link>
-          {socialFriendsLaunchEnabled ? <Link href="/social" prefetch={false}>Social</Link> : null}
-        </nav>
+        <div className="dpNavGroup">
+          <nav className="dpNavPill" aria-label="Primary">
+            {PRIMARY_NAV_ITEMS.map((item) => (
+              <Link<string> key={item.key} href={item.key === "now" ? nowHref : item.href} prefetch={false}
+                onClick={item.key === "map" ? () => trackEvent("landing_cta_clicked", { target: "map" }) : undefined}>
+                {primaryNavLabel(item, socialSurfaceName(socialFriendsLaunchEnabled))}
+              </Link>
+            ))}
+          </nav>
+          <Link href="/pal" prefetch={false} className="dpNavPal">Pub Pal</Link>
+          <SignInButton compact />
+        </div>
       </header>
       <div className="dpGrid">
         <div className="dpLeft">
@@ -210,12 +220,24 @@ export default function DesktopPourHero({
                 onBlur={() => {
                   const value = budgetInput ?? "";
                   const amount = Number(value);
-                  if (value.trim() && Number.isFinite(amount)) setBudgetPence(clamp(snapPourBudget(amount * 100), POUR_MIN_PENCE, rulerMaxPence));
+                  if (value.trim() && Number.isFinite(amount)) setBudgetPence(clamp(snapPourBudget(Math.round(amount * 100)), POUR_MIN_PENCE, rulerMaxPence));
                   setBudgetInput(null);
                 }}
-                onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    const value = event.currentTarget.value;
+                    const amount = Number(value);
+                    if (value.trim() && Number.isFinite(amount)) {
+                      const next = clamp(snapPourBudget(Math.round(amount * 100)), POUR_MIN_PENCE, rulerMaxPence);
+                      setBudgetPence(next);
+                      setBudgetInput((next / 100).toFixed(2));
+                    }
+                  } else if (event.key === "Escape") {
+                    setBudgetInput((budgetPence / 100).toFixed(2));
+                  }
+                }} />
             </label>
-            <p className="dpBudgetAnswer">
+            <p className="dpBudgetAnswer" aria-live="polite">
               {matchingCount > 0 ? (
                 <>
                   <strong>
@@ -280,7 +302,7 @@ export default function DesktopPourHero({
               fill="#F0DCCB"
               className="dpPlinthCaption"
             >
-              DRAG THE GLASS UP · SCROLL · ARROW KEYS
+              DRAG THE GLASS UP · TYPE £ · ARROW KEYS
             </text>
             <path d="M738,116V144a12,12 0 0 0 24,0V116Z" fill="#0B2E28" />
             <path ref={tmpPathRef} fill="none" stroke="none" />
@@ -479,7 +501,7 @@ export default function DesktopPourHero({
                 return (
                   <li key={item.id} className="dpPubRow">
                     <div className="dpRowCopy">
-                      <strong>{item.venueId ? <Link<string> href={venueMapUrl(item.venueId)} prefetch={false}>{item.pub}</Link> : item.pub}</strong>
+                      <strong><Link<string> href={venueMapUrl(item.venueId)} prefetch={false}>{item.pub}</Link></strong>
                       <span>{item.drink} · {item.borough}</span>
                     </div>
                     <span className="dpRowPrice">{formatPenceGbp(item.pricePence)}</span>
@@ -496,7 +518,13 @@ export default function DesktopPourHero({
                 );
               })}
             </ul>
-            {matchingCount > displayRows.length ? <Link<string> href={mapHref} prefetch={false}>{matchingCount - displayRows.length} more on the map →</Link> : null}
+            {matchingCount > displayRows.length ? (
+              <Link<string> href={mapHref} prefetch={false} className="dpMoreMap" onClick={() => trackEvent("landing_cta_clicked", { target: "map" })}>
+                {lane.id === "beer" && budgetPence >= 300 && budgetPence <= 800
+                  ? `${matchingCount - displayRows.length} more on the map`
+                  : "See all on the map"} →
+              </Link>
+            ) : null}
             {nextRow ? (
               <div className="dpNextRow" aria-label={`Next threshold ${formatPenceGbp(nextRow.pricePence)}`}>
                 <span className="dpNextTag">NEXT</span>
