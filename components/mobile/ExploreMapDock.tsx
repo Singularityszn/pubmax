@@ -17,15 +17,17 @@ export function ExploreFilter({
   children,
   onClick,
   expanded,
+  pressed,
   label,
 }: {
   children: ReactNode;
   onClick: () => void;
   expanded: boolean;
+  pressed?: boolean;
   label?: string;
 }) {
   return (
-    <button type="button" className="exploreFilter" aria-expanded={expanded} aria-label={label} onClick={onClick}>
+    <button type="button" className="exploreFilter" aria-expanded={expanded} aria-pressed={pressed} aria-label={label} onClick={onClick}>
       {children}
     </button>
   );
