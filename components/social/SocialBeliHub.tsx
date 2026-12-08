@@ -2,6 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -14,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SiteNav from "@/components/nav/SiteNav";
 import FindYourLot from "@/components/social/FindYourLot";
@@ -23,11 +25,14 @@ import SocialSectionTabs from "@/components/social/SocialSectionTabs";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { formatCrawlStyleLabel, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { myListPath } from "@/lib/myListTabs";
+import type { BuiltInListType } from "@/lib/savedListPolicy";
+import { toggleSaveDurable } from "@/lib/savedPubs";
 import { tonightCheapPintHref, type TonightCheapPint } from "@/lib/tonightCheapPints";
 
 import "./socialBeliHub.css";
 
 const SIGN_IN_HREF = "/login?mode=signin&from=%2Fsocial" as Route;
+const WANT_TO_VISIT: BuiltInListType = "Want to Visit";
 
 export default function SocialBeliHub({
   crawls,
@@ -40,13 +45,31 @@ export default function SocialBeliHub({
   viewerSignedIn: boolean;
   friendsLaunchEnabled: boolean;
 }) {
+  const router = useRouter();
   const session = useViewerSession();
+  const handle = useViewerHandle() ?? "";
   const viewerSignedIn = session.signedIn || (!session.signedOut && serverSignedIn);
   const [search, setSearch] = useState("");
   const [friendQuery, setFriendQuery] = useState("");
   const [notice, setNotice] = useState("");
+  const [savingVenueId, setSavingVenueId] = useState<string | null>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
   const [inviteError, setInviteError] = useState(false);
+
+  async function savePubToWant(pub: TonightCheapPint) {
+    if (savingVenueId) return;
+    setSavingVenueId(pub.venueId);
+    try {
+      const saved = await toggleSaveDurable(handle, pub.venueId, WANT_TO_VISIT, undefined, "pub", true);
+      if (handle.trim() && saved === null) {
+        setNotice(`Could not save ${pub.name} right now. Try again.`);
+        return;
+      }
+      router.push<string>(myListPath("want"));
+    } finally {
+      setSavingVenueId(null);
+    }
+  }
 
   useEffect(() => {
     if (friendsLaunchEnabled && !serverSignedIn && session.signedIn) window.location.reload();
@@ -119,7 +142,7 @@ export default function SocialBeliHub({
           <button type="submit" aria-label="Search"><ArrowRight size={18} aria-hidden="true" /></button>
         </form>
 
-        <PubRankCompareModal />
+        <PubRankCompareModal friendsLaunchEnabled={friendsLaunchEnabled} />
 
         <nav className="socialMobileShortcuts" aria-label="Social shortcuts">
           <a href="#social-friends"><Users size={15} aria-hidden="true" /> Friends</a>
@@ -171,9 +194,20 @@ export default function SocialBeliHub({
                         <button type="button" className="socialPostActionBtn" onClick={() => void sharePub(pub)}>
                           <Share2 size={16} aria-hidden="true" /> Share
                         </button>
-                        <Link<string> href={viewerSignedIn ? myListPath("want") : SIGN_IN_HREF} prefetch={false} className="socialPostActionBtn">
-                          <Bookmark size={16} aria-hidden="true" /> Save
-                        </Link>
+                        {viewerSignedIn ? (
+                          <button
+                            type="button"
+                            className="socialPostActionBtn"
+                            disabled={savingVenueId === pub.venueId}
+                            onClick={() => void savePubToWant(pub)}
+                          >
+                            <Bookmark size={16} aria-hidden="true" /> {savingVenueId === pub.venueId ? "Saving…" : "Save"}
+                          </button>
+                        ) : (
+                          <Link<string> href={SIGN_IN_HREF} prefetch={false} className="socialPostActionBtn">
+                            <Bookmark size={16} aria-hidden="true" /> Save
+                          </Link>
+                        )}
                       </div>
                     </article>
                   ))}
