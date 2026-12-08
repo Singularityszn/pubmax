@@ -4043,13 +4043,10 @@ function PlanComposerForm({
   const moreDoor = <PlanMoreDoor live={canPersist} ask={building && stops.length === 0 ? openSuggestions : undefined}>{more}</PlanMoreDoor>;
   const sheet = (
     <PlanCreateSheet
-      askDisabled={!canPersist || sorting || submitting}
-      onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
+      askDisabled={!canPersist || sorting || submitting} onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
       onPendingCover={(cover) => { pendingCoverState.current.cover = cover; }}
-      saveDisabled={!canPersist || lockBusy || stops.length === 0}
-      saveLabel={submitting ? "Saving crawl…" : stops.length === 0 ? "Add a pub to start" : "Save crawl"}
-      notice={draftSaveNotice}
-      details={fieldsBlock}
+      saveDisabled={!canPersist || lockBusy || stops.length === 0} saveLabel={submitting ? "Saving crawl…" : stops.length === 0 ? "Add a pub to start" : "Save crawl"}
+      notice={draftSaveNotice} details={fieldsBlock}
       foot={<>
         <p className="planComposer__srOnly" role="status">{routeStatus}</p>
         {resultStrip}

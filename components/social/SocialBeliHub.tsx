@@ -86,7 +86,10 @@ export default function SocialBeliHub({
 
       <main id="main-content" className="socialBeliMain">
         <header className="socialBeliHeader">
-          <SocialSectionTabs active="feed" />
+          <div className="socialBeliTitleRow">
+            <h1 className="socialBeliHeading">Your mates, their pints</h1>
+            <SocialSectionTabs active="feed" />
+          </div>
           {viewerSignedIn ? <span className="socialBeliSignInPill">Signed in</span> : <Link<string> href={SIGN_IN_HREF} prefetch={false} className="socialBeliSignInPill">
             <UserPlus size={15} aria-hidden="true" />
             Sign in to post &amp; add friends

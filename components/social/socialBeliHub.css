@@ -21,6 +21,21 @@
   gap: 12px;
 }
 
+.socialBeliTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.socialBeliHeading {
+  margin: 0;
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
 .socialBeliSignInPill {
   display: inline-flex;
   align-items: center;
