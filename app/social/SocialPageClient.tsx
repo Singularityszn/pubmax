@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { Route } from "next";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -16,6 +17,7 @@ import CrewsPanelPlaceholder from "@/components/social/CrewsPanelPlaceholder";
 import PeopleDirectory from "@/components/social/PeopleDirectory";
 import ReelsPending from "@/components/social/ReelsPending";
 import SocialSectionTabs from "@/components/social/SocialSectionTabs";
+import SocialBeliHub from "@/components/social/SocialBeliHub";
 import SharedSocialPostCard from "@/components/social/SocialPostCard";
 import SocialFeedLoading from "@/components/social/SocialFeedLoading";
 import PubRankingPlaceholder from "@/components/social/PubRankingPlaceholder";
@@ -37,12 +39,12 @@ import { discardBody } from "@/lib/responseBody";
 import { getCity } from "@/lib/cities";
 import { nightAreasByCity } from "@/lib/nightAreas";
 import { normalizeHandle } from "@/lib/profiles";
+import { socialHandleClaimHref } from "@/lib/accountClaimReturnTo";
 import { relativeTime } from "@/lib/relativeTime";
 import type { SocialAccessState } from "@/lib/socialAccess";
 import {
   SOCIAL_SIGNED_OUT_VALUE_LINE,
   socialBoundaryCopy,
-  socialInviteMessage,
   socialLoadingLabel,
   socialSurfaceName,
   type SocialBoundaryCopyState,
@@ -57,6 +59,8 @@ import { matchesSocialPostFeedSelection } from "@/lib/socialPostFeedMembership";
 import type { SocialPostLane } from "@/lib/socialPostReason";
 import type { FeaturedOpenTableResult } from "@/lib/featuredOpenTable.server";
 import type { SocialAlternatives } from "@/lib/socialAlternatives";
+import type { TonightCheapPint } from "@/lib/tonightCheapPints";
+import { askToRankAPub, clearSocialPubRankAfterSignIn, hasSocialPubRankAfterSignIn } from "@/lib/socialPubRankings";
 import { forgetSurfaceSnapshot, forgetSurfaceSnapshots, readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { chronological, mergeSocialPostHead, readSocialPostHead, readSocialPostWindow, SOCIAL_REFRESH_PAGE_CAP, type SocialPostPage, type SocialPostWindow } from "@/lib/socialPostWindow";
 
@@ -124,6 +128,9 @@ type SocialPageClientProps = {
   friendsLaunchEnabled?: boolean;
   publicAlternatives?: SocialAlternatives;
   featuredOpenTable?: FeaturedOpenTableResult;
+  publicPints?: readonly TonightCheapPint[];
+  publicCrawls?: readonly CuratedCrawl[];
+  serverSignedOut?: boolean;
 };
 
 class SocialFeedDenied extends Error {}
@@ -400,6 +407,9 @@ function SocialPageAccountState({
   friendsLaunchEnabled = true,
   publicAlternatives,
   featuredOpenTable,
+  publicPints = [],
+  publicCrawls = [],
+  serverSignedOut = false,
 }: SocialPageClientProps) {
   const surfaceName = socialSurfaceName(friendsLaunchEnabled);
   const { accountRevision, user, identityResolved, identityUnavailable, retryIdentity } = useAuth();
@@ -416,8 +426,7 @@ function SocialPageAccountState({
     : accessRead;
   const [draftScope, setDraftScope] = useState<string | null>(null);
   const [viewerHandle, setViewerHandle] = useState<string | null>(null);
-  // Find your lot mounts in the door while the session resolves and in the
-  // rail after, so the typed handle lives here and survives that swap.
+  // The feed search passes a handle query to the one friend-search rail.
   const [findLotQuery, setFindLotQuery] = useState("");
   const [submittedPost, setSubmittedPost] = useState<SocialPostDTO | null>(null);
   const [accessAttempt, setAccessAttempt] = useState(0);
@@ -865,10 +874,32 @@ function SocialPageAccountState({
     showPostsControls &&
     (!feedHref || feedStatus === "ready" || feedStatus === "error");
   const checkingPosts = friendsLaunchEnabled && isPosts && viewerPhase === "resolved" && access === "checking";
+  const showPublicSocialHub = isPosts && !checkingPosts && (
+    viewerPhase === "signed-out" ||
+    (viewerPhase === "resolved" && access !== "checking" && !showPostsControls)
+  );
+  const rankUnavailableReason = !friendsLaunchEnabled
+    ? "Social is in preview right now."
+    : viewerPhase === "unresolved"
+      ? "Checking your account."
+      : viewerPhase === "signed-out"
+        ? "Sign in to rank pubs."
+        : access === "checking"
+          ? "Checking your Social access."
+          : access === "onboarding_required"
+            ? "Choose a handle to rank pubs."
+            : access === "suspended"
+              ? "This account is suspended."
+              : access === "unavailable"
+                ? "Ranking is unavailable right now."
+                : "Ranking is not available here.";
+  const rankClaimHandleHref: Route | undefined = viewerPhase === "resolved" && access === "onboarding_required"
+    ? socialHandleClaimHref("/social")
+    : undefined;
   const checkingTools = checkingPosts || (showPostsControls && !showViewerCards);
   const composeReady = showPostsControls && draftScope !== null;
   // Verified posts carry the compose door in the Feed lead, beside Rank a pub.
-  const compose: ReactElement = composeReady ? (
+  const compose: ReactElement | undefined = !showPostsControls ? undefined : composeReady ? (
     <SocialComposer
       key={draftScope}
       draftScope={draftScope}
@@ -918,6 +949,11 @@ function SocialPageAccountState({
   // Until the account answers, the posts tab has no feed to lay beside a rail,
   // so the page is one reading column centred with the head.
   const doorMode = friendsLaunchEnabled && isPosts && (viewerPhase !== "resolved" || identityUnavailable);
+  useEffect(() => {
+    if (!showPostsControls || !hasSocialPubRankAfterSignIn()) return;
+    clearSocialPubRankAfterSignIn();
+    askToRankAPub();
+  }, [showPostsControls]);
   const identityRecovery = identityUnavailable ? (
     <section className="socialDoorSlot" role="alert">
       <EmptyState
@@ -932,9 +968,9 @@ function SocialPageAccountState({
         <SocialSectionTabs active={isPosts ? "feed" : null} />
         <Screen
           as="section"
-          title={isPosts ? <span className="srOnly">{surfaceName}</span> : "Pubs and pints"}
+          title={isPosts ? (friendsLaunchEnabled && (viewerPhase === "signed-out" || (viewerPhase === "unresolved" && serverSignedOut)) ? "Your mates, their pints" : surfaceName) : "Pubs and pints"}
           titleId="social-title"
-          answer={showPostsControls ? <SocialFeedLead compose={compose} onMateQueryChange={setFindLotQuery} /> : undefined}
+          answer={isPosts ? <SocialFeedLead compose={compose} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
         >
         {doorMode ? (
@@ -942,23 +978,29 @@ function SocialPageAccountState({
             {identityRecovery}
             {publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
             {!identityUnavailable ? (
-            <section className="socialDoorSlot" aria-label={`${surfaceName} posts`} aria-busy>
-              <div aria-hidden className="socialRailContent">
-                <EmptyState title={socialLoadingLabel(friendsLaunchEnabled)}>
-                  {SOCIAL_SIGNED_OUT_VALUE_LINE}
-                </EmptyState>
-              </div>
-              <div className="socialRailPending">
-                <SocialViewerState
-                  phase="unresolved"
-                  loadingLabel={socialLoadingLabel(friendsLaunchEnabled)}
-                  inviteMessage={socialInviteMessage(friendsLaunchEnabled)}
-                />
-              </div>
+            <section className="socialDoorSlot" aria-label={`${surfaceName} posts`} aria-busy={viewerPhase === "unresolved"}>
+              {viewerPhase === "unresolved" ? (
+                <>
+                  <div aria-hidden className="socialRailContent">
+                    <EmptyState title={socialLoadingLabel(friendsLaunchEnabled)}>
+                      {SOCIAL_SIGNED_OUT_VALUE_LINE}
+                    </EmptyState>
+                  </div>
+                  <div className="socialRailPending">
+                    <SocialViewerState
+                      phase="unresolved"
+                      loadingLabel={socialLoadingLabel(friendsLaunchEnabled)}
+                      inviteMessage={"Sign in to read and share posts."}
+                    />
+                  </div>
+                </>
+              ) : null}
+              {showPublicSocialHub ? <SocialBeliHub crawls={publicCrawls} pints={publicPints} /> : null}
             </section>
             ) : null}
-            {/* ONE live copy of the search-and-invite surface on this page. */}
-            <FindYourLot myHandle={viewerHandle} compact query={findLotQuery} onQueryChange={setFindLotQuery} />
+            {friendsLaunchEnabled && isPosts && viewerPhase === "signed-out" ? (
+              <FindYourLot compact query={findLotQuery} onQueryChange={setFindLotQuery} />
+            ) : null}
             {/* The founders wall: one quiet link, no count, and no branch on the
                 reader (lib/foundingMembers.ts). */}
             <FoundersWallLink className="socialFoundersLink" />
@@ -968,6 +1010,7 @@ function SocialPageAccountState({
         <div className={isPosts ? "socialLayout" : "socialLayout socialLayout--discover"}>
           <div className="socialFeedColumn">
             {identityRecovery}
+            {showPublicSocialHub ? <SocialBeliHub crawls={publicCrawls} pints={publicPints} /> : null}
             {showPostsControls && viewerHandle ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle} /> : null}
             {isPosts && publicAlternatives && !showPostsControls && !checkingPosts ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
             {showPostsControls ? <PostsControls state={initialState} /> : null}

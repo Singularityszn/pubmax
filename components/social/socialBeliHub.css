@@ -1,282 +1,8 @@
-.socialBeliShell {
-  min-height: 100svh;
-  padding-bottom: 72px;
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.socialBeliMain {
-  display: grid;
-  gap: 22px;
-  width: min(1120px, calc(100% - 32px));
-  margin: 18px auto 0;
-}
-
-.socialBeliHeader {
-  display: grid;
-  gap: 8px;
-}
-
-.socialBeliHeading {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 34px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
-}
-
-.socialBeliSignIn {
-  display: inline-flex;
-  width: fit-content;
-  min-height: 44px;
-  align-items: center;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--panel-raised);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.socialSearch {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 44px;
-  align-items: center;
-  gap: 10px;
-  min-height: 54px;
-  padding: 0 8px 0 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius);
-  background: var(--panel-raised);
-  color: var(--ink-soft);
-}
-
-.socialSearch input {
-  width: 100%;
-  min-width: 0;
-  padding: 12px 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-}
-
-.socialSearch input::placeholder {
-  color: var(--muted);
-  opacity: 1;
-}
-
-.socialSearch button,
-.socialRankHero,
-.socialMobileShortcuts button,
-.socialRailInviteBtn,
-.socialPostActionBtn {
-  font: inherit;
-}
-
-.socialSearch button {
-  display: grid;
-  min-width: 44px;
-  min-height: 44px;
-  place-items: center;
-  border: 0;
-  border-radius: var(--control-radius);
-  background: var(--surface-subtle);
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.socialSearch:focus-within {
-  border-color: var(--river);
-  outline: 3px solid color-mix(in srgb, var(--river) 22%, transparent);
-  outline-offset: 1px;
-}
-
-.socialRankHero {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  width: 100%;
-  min-height: 82px;
-  padding: 16px 20px;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--pink);
-  color: var(--ink-deep);
-  text-align: left;
-  cursor: pointer;
-  transition: transform 160ms ease-out, box-shadow 160ms ease-out;
-}
-
-.socialRankHero:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--pink) 22%, transparent);
-}
-
-.socialRankHero:focus-visible,
-.socialBeliSignIn:focus-visible,
-.socialSearch button:focus-visible,
-.socialMobileShortcuts a:focus-visible,
-.socialMobileShortcuts button:focus-visible,
-.socialPostActionBtn:focus-visible,
-.socialRailListLink:focus-visible,
-.socialRailInviteBtn:focus-visible {
-  outline: 3px solid var(--river);
-  outline-offset: 3px;
-}
-
-.socialRankHero__icon {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ink-deep) 9%, transparent);
-}
-
-.socialRankHero__copy {
-  display: grid;
-  gap: 3px;
-}
-
-.socialRankHero__copy strong {
-  font-size: 17px;
-  line-height: 1.2;
-}
-
-.socialRankHero__copy small {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.socialRankInviteScrim {
-  position: fixed;
-  z-index: calc(var(--z-tabbar) + 10);
-  inset: 0;
-  display: grid;
-  align-items: end;
-  justify-items: center;
-  padding-top: env(safe-area-inset-top, 0px);
-  background: color-mix(in srgb, var(--ink) 45%, transparent);
-}
-
-.socialRankInvite {
-  position: relative;
-  display: grid;
-  gap: 12px;
-  width: min(480px, 100%);
-  padding: 28px 22px calc(24px + env(safe-area-inset-bottom, 0px));
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--panel-overlay);
-  color: var(--ink);
-  box-shadow: var(--sheet-material-shadow);
-}
-
-.socialRankInvite h2 {
-  max-width: 18ch;
-  margin: 0;
-  padding-right: 36px;
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  line-height: 1.2;
-}
-
-.socialRankInvite p {
-  max-width: 42ch;
-  margin: 0;
-  color: var(--ink-soft);
-  line-height: 1.5;
-}
-
-.socialRankInvite__close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  display: grid;
-  min-width: 44px;
-  min-height: 44px;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--surface-subtle);
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.socialRankInvite__action {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--control-radius);
-  background: var(--pink);
-  color: var(--ink-deep);
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.socialRankInvite__close:focus-visible,
-.socialRankInvite__action:focus-visible {
-  outline: 3px solid var(--river);
-  outline-offset: 3px;
-}
-
-.socialMobileShortcuts {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 0 0 4px;
-  scrollbar-width: none;
-}
-
-.socialMobileShortcuts::-webkit-scrollbar {
-  display: none;
-}
-
-.socialMobileShortcuts a,
-.socialMobileShortcuts button {
-  display: inline-flex;
-  min-width: 44px;
-  min-height: 44px;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-  padding: 0 13px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--panel-raised);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.socialBeliGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 30px;
-  align-items: start;
-}
-
-.socialBeliFeedCol,
-.socialBeliRail,
 .socialFeedSection,
 .socialBeliStream {
   display: grid;
   gap: 16px;
   min-width: 0;
-}
-
-.socialBeliFeedCol {
-  gap: 32px;
 }
 
 .socialSectionHeading {
@@ -288,8 +14,7 @@
   border-bottom: 1px solid var(--hairline);
 }
 
-.socialSectionHeading h2,
-.socialRailGlassCard h2 {
+.socialSectionHeading h2 {
   margin: 0;
   font-family: var(--font-display);
   font-size: 20px;
@@ -297,8 +22,7 @@
   letter-spacing: -0.02em;
 }
 
-.socialSectionHeading p,
-.socialRailSub {
+.socialSectionHeading p {
   margin: 4px 0 0;
   color: var(--muted);
   font-size: 13px;
@@ -322,19 +46,14 @@
 }
 
 .socialPubCard,
-.socialCrawlCard,
-.socialRailGlassCard {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--panel-raised);
-}
-
-.socialPubCard,
 .socialCrawlCard {
   display: grid;
   gap: 11px;
+  min-width: 0;
   padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-raised);
 }
 
 .socialPubCard__topline {
@@ -383,8 +102,7 @@
 }
 
 .socialPubCard h3 a:hover,
-.socialSectionHeading > a:hover,
-.socialRailListLink:hover {
+.socialSectionHeading > a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -394,36 +112,6 @@
   color: var(--muted);
   font-size: 13px;
   line-height: 1.45;
-}
-
-.socialPostGlassFoot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  padding-top: 8px;
-  border-top: 1px solid var(--hairline);
-}
-
-.socialPostActionBtn {
-  display: inline-flex;
-  min-width: 44px;
-  min-height: 44px;
-  align-items: center;
-  gap: 6px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: var(--control-radius);
-  background: transparent;
-  color: var(--ink-soft);
-  font-size: 12px;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.socialPostActionBtn:hover {
-  background: var(--surface-subtle);
-  color: var(--ink);
 }
 
 .socialCrawlCard__head {
@@ -478,9 +166,7 @@
   line-height: 1.5;
 }
 
-.socialActionNotice,
-.socialEmptyNote,
-.socialSearchResult {
+.socialEmptyNote {
   margin: 0;
   padding: 12px 14px;
   border-radius: var(--control-radius);
@@ -490,152 +176,15 @@
   line-height: 1.5;
 }
 
-.socialRailGlassCard {
-  display: grid;
-  gap: 14px;
-  padding: 18px;
-}
-
-.socialRailHead {
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.socialRailInviteBtn {
-  display: inline-flex;
-  min-width: 44px;
-  min-height: 44px;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-  padding: 0 11px;
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius);
-  background: var(--panel-raised);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.socialRailListButtons {
-  display: grid;
-  gap: 2px;
-}
-
-.socialRailListLink {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--hairline);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.socialRailListLink:last-child {
-  border-bottom: 0;
-}
-
 @media (min-width: 768px) {
-  .socialBeliMain {
-    width: min(1120px, calc(100% - 64px));
-    gap: 24px;
-    margin-top: 28px;
-  }
-
-  .socialRankHero {
-    width: min(480px, 100%);
-  }
-
   .socialPubCard,
   .socialCrawlCard {
     padding: 18px 20px;
   }
 }
 
-@media (min-width: 900px) {
-  .socialMobileShortcuts {
-    display: none;
-  }
-
-  .socialBeliGrid {
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.62fr);
-    gap: 24px;
-  }
-}
-
-@media (min-width: 1100px) {
-  .socialBeliGrid {
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.54fr);
-    gap: 32px;
-  }
-
-  .socialBeliRail {
-    position: sticky;
-    top: 88px;
-  }
-}
-
 @media (max-width: 480px) {
-  .socialBeliMain {
-    width: min(100% - 24px, 600px);
-    margin-top: 12px;
-    gap: 18px;
-  }
-
-  .socialBeliHeading {
-    font-size: 25px;
-  }
-
-  .socialRankHero {
-    min-height: 76px;
-    padding: 14px;
-  }
-
-  .socialPostGlassFoot {
-    justify-content: space-between;
-  }
-
-  .socialPubCard .socialPostGlassFoot {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2px;
-  }
-
-  .socialPostActionBtn {
-    gap: 4px;
-    padding: 0 5px;
-    font-size: 12px;
-  }
-
-  .socialPubCard .socialPostActionBtn {
-    justify-content: center;
-  }
-
-  .socialSectionHeading h2,
-  .socialRailGlassCard h2 {
+  .socialSectionHeading h2 {
     font-size: 18px;
-  }
-}
-
-@media (min-width: 641px) {
-  .socialRankInviteScrim {
-    align-items: center;
-    padding: 24px;
-  }
-
-  .socialRankInvite {
-    border-radius: var(--radius-lg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .socialRankHero {
-    transition: none;
   }
 }
