@@ -104,6 +104,26 @@ of these applied:
 - When a decision changes, rewrite or delete the old text. Do not append.
 - Talk to the captain in Simplified Technical English. Follow `.agents/skills/ste/SKILL.md`.
 
+## Rule and Enforcement Table
+
+| Rule | Enforcement |
+| --- | --- |
+| Price reads and authority follow policy | `price-read/reviewed` and `PRICE_AUTHORITY_FENCE_CONFIG` in ESLint; price accuracy also needs Review / judgment |
+| Never invent venue facts, hours or prices | Review / judgment; grounded answer and price tests cover selected paths |
+| Harvest URLs pass the source policy | `lib/harvest/sourcePolicy.ts`; Review / judgment for each caller |
+| Referrals grant recognition only | `__tests__/referralMarkLaw.test.ts` |
+| Keep performance ceilings and measure the first priced pin | `perf/AGENTS.md` and performance CI; Review / judgment for changes and approval |
+| Use design primitives and CSS tokens | `gate:css-hygiene` and `voice-honesty/copy` in ESLint; Review / judgment for other styling |
+| Keep UI copy honest and in the product voice | `voice-honesty/copy` in ESLint for selected literals; Review / judgment for other copy |
+| Keep source files within 800 lines | ESLint `max-lines` with `lib/lineCountBaseline.mjs`; CSS uses `gate:css-hygiene` with its baseline |
+| Keep migration prefixes and sequence numbers unique | `gate:unique-migrations`, with existing sequence pairs recorded in its baseline |
+| Keep code free of unused exports | `npm run deadcode` and `scripts/deadcode-gate.mjs` |
+| Check changed code and workflow files | `npm run verify:no-mistakes:changed` and `npm run lint:workflows`; CI runs broader checks |
+| Protect accounts, prices and persisted state | ESLint account, price, Pint Drop and status-writer fences; tests cover selected paths |
+| Never apply migrations or deploy without the captain | Review / judgment |
+| Keep scope, accessibility, design and onboarding clear | Review / judgment and the applicable tests |
+| Use one focused PR and merge only on the captain's word | Review / judgment; CI checks the latest commit |
+
 ## Where things live
 
 Each agent reads the nearest `AGENTS.md` up the tree from the file it edits.
