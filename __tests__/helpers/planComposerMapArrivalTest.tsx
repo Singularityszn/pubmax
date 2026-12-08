@@ -66,5 +66,6 @@ export function registerPlanComposerMapArrivalTests(input: {
 
       expect(readPlanDraftEnvelope(sessionStorage)?.draft.entryMode).toBe("wizard");
     });
+
   });
 }

@@ -4049,7 +4049,7 @@ function PlanComposerForm({
       <fieldset className="planOwnCrawl__controls" disabled={submitting || !canPersist} onFocus={startOwnCrawl} onChange={startOwnCrawl} onClick={startOwnCrawl}>
         <PlanManualStops
           stops={stops}
-          lockedFirstVenueId={heldVenueId ?? planAnchor?.venueId}
+          lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops}
           venues={venues} areaCityId={acceptedCityId}
           measured={measured}

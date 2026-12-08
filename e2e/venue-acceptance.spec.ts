@@ -47,7 +47,7 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
   expect(box?.height).toBeGreaterThanOrEqual(44);
   expect(overflow).toBeLessThanOrEqual(1);
 
-  await accept.tap();
+  await accept.click();
   await expect(page).toHaveURL(/\/plan\?build=1/);
   const intent = await page.evaluate((key) => {
     const raw = sessionStorage.getItem(key);
@@ -57,7 +57,7 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
     source: "map-search",
     acceptedVenueId: VENUE_ID,
   });
-  await expect(page.getByRole("heading", { name: "Make your own crawl" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible();
   const stopNames = page.getByRole("list", { name: "Stops, in walking order" }).getByRole("link");
   await expect(stopNames).toHaveText([VENUE_NAME]);
   await page.evaluate(() => {
@@ -71,14 +71,13 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
   });
   await page.screenshot({ path: proofShotPath(testInfo, "artifacts/proof/venue-acceptance/accepted-plan-390-dark.png") });
   await page.getByRole("searchbox", { name: "Find a pub" }).fill("Ten Bells");
-  await page.getByRole("button", { name: "Add Ten Bells", exact: true }).tap();
+  await page.getByRole("button", { name: "Add Ten Bells", exact: true }).click();
   await expect(stopNames).toHaveText([VENUE_NAME, "Ten Bells"]);
   await page.getByLabel("Name the crawl").fill("Crawl from Arnos Arms");
-  await page.getByLabel("Your name").fill("Crawl host");
   await page.reload();
   await expect(stopNames).toHaveText([VENUE_NAME, "Ten Bells"]);
   const planUrl = new URL(page.url());
-  await page.getByRole("button", { name: "Save crawl", exact: true }).tap();
+  await page.getByRole("button", { name: "Create & get invite link", exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === "/login"
     && url.searchParams.get("from") === `${planUrl.pathname}${planUrl.search}`);
 });
