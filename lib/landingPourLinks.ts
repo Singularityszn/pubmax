@@ -22,7 +22,10 @@ const LANE_DRINK_PARAM: Record<Exclude<PourLaneId, "beer">, DrinkCategory> = {
 function pourMapParams(laneId: PourLaneId, budgetPence: number): URLSearchParams {
   const params = new URLSearchParams();
   if (laneId === "beer") {
-    // Beer retains the map's pint-cap clamp and ten-pence snap.
+    // `max` is the pint cap, decoded in pounds and clamped to [3, 10], then
+    // appliedPintPriceCap keeps exact £3-£8 10p steps and snaps the rest to the
+    // nearest of {Any, 7, 6, 5.5, 5} (a tie goes looser, so 8.50 reads as Any).
+    // A pour under £3 therefore opens a £3 cap: the tightest /map can express.
     params.set("max", (snapPourBudget(budgetPence) / 100).toFixed(2));
   } else {
     params.set("drink", LANE_DRINK_PARAM[laneId]);
