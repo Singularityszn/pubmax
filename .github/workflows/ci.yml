@@ -150,6 +150,8 @@ jobs:
           npx eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/
           git ls-files -z -- 'app/*.ts' 'app/*.tsx' ':!app/api/' | xargs -0 npx eslint --no-cache
           npm run lint:workflows
+          npm run gate:css-hygiene
+          npm run gate:unique-migrations
 
       - name: Save the ESLint cache
         if: steps.scope.outputs.scope != 'docs' && github.event_name == 'push' && github.ref == 'refs/heads/main'
