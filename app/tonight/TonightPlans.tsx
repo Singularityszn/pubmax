@@ -78,7 +78,6 @@ function PlanRow({ plan, nowMs, detail, chatId, lead = false }: {
     <li className="tonightGlassRow" data-testid={lead ? "tonight-your-plan" : undefined}>
       <span className="tonightGlassArt" aria-hidden="true">🍻</span>
       <div className="tonightGlassBody">
-        <span className="tonightGlassMeta">You</span>
         <h3 className="tonightGlassTitle"><Link<string> href={planHref} prefetch={false}>{plan.title}</Link></h3>
         <p className="tonightGlassDetail"><Clock size={14} aria-hidden="true" /> {planWhen(plan.startTime, nowMs)}</p>
         {stops.length ? <p className="tonightGlassDetail"><MapPin size={14} aria-hidden="true" /> {stops.join(" → ")}</p> : null}
@@ -108,8 +107,8 @@ export default function TonightPlans() {
   const { lead, others } = tonightPlans(read.status === "ready" ? read.plans : [], nowMs);
   const visible = lead ? [lead, ...others] : [];
   return (
-    <section className="tonightSection" aria-labelledby="tonight-your-events-title">
-      <h2 className="tonightSectionTitle" id="tonight-your-events-title">Your Events</h2>
+    <section className="tonightSection" aria-labelledby="tonight-your-plans-title">
+      <h2 className="tonightSectionTitle" id="tonight-your-plans-title">Your plans</h2>
       {visible.length ? (
         <ul className="tonightGlassList">
           {visible.map((plan, index) => index === 0

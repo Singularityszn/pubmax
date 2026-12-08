@@ -6,17 +6,17 @@ import { MapPin } from "lucide-react";
 import { useState } from "react";
 import { curatedCrawlMapHref, curatedCrawlStopCount, type CuratedCrawl } from "@/lib/curatedCrawls";
 
-type Filter = "all" | "classic" | "historic";
+type Filter = "all" | "trails" | "historic";
 
 export default function TonightEventsFeed({ crawls }: { crawls: readonly CuratedCrawl[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const visible = crawls.filter((crawl) => filter === "all" ||
-    (filter === "historic" ? crawl.crawlStyle === "heritage" : (crawl.crawlStyle === "balanced" && (!crawl.altStyle || crawl.altStyle === "pint")))).slice(0, 4);
+    (filter === "historic" ? crawl.crawlStyle === "heritage" : crawl.crawlStyle !== "heritage")).slice(0, 4);
   return (
     <section className="tonightSection" aria-labelledby="tonight-crawls-title">
       <h2 className="tonightSectionTitle" id="tonight-crawls-title">Curated London crawls</h2>
       <div className="tonightFilters" role="group" aria-label="Filter London crawls">
-        {([ ["all", "All"], ["classic", "Classic"], ["historic", "Historic walks"] ] as const).map(([value, label]) => (
+        {([ ["all", "All"], ["trails", "City trails"], ["historic", "Historic walks"] ] as const).map(([value, label]) => (
           <button key={value} type="button" className="tonightChip" data-active={filter === value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>
         ))}
       </div>
