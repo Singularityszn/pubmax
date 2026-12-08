@@ -32,6 +32,18 @@ test.beforeEach(async ({ page }) => {
   }, ANALYTICS_CONSENT_KEY);
 });
 
+test("mobile map sign-in keeps the selected venue and price intent", async ({ page }) => {
+  await page.goto(`/map?sel=${SEED_VENUE_ID}&contribute=price`);
+
+  const mapSignIn = page.locator(".mapTopBar").getByRole("link", { name: "Sign in" });
+  await expect(mapSignIn).toBeVisible();
+  await mapSignIn.click();
+
+  await expect(page).toHaveURL(
+    new RegExp(`/login\\?from=%2Fmap%3Fsel%3D${SEED_VENUE_ID}%26contribute%3Dprice`),
+  );
+});
+
 test("a real signed-out browser reaches account-first sign-in at the same venue", async ({
   page,
 }) => {

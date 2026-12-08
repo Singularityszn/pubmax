@@ -1,6 +1,5 @@
 "use client";
 
-import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -10,7 +9,7 @@ import { Search, X } from "lucide-react";
 import { useAuth } from "@/components/auth/authContext";
 import { PalPillButton } from "@/components/nav/PalNavButton";
 import YouAvatarLink from "@/components/nav/YouAvatarLink";
-import { ARRIVAL_FROM_PARAM } from "@/lib/arrivalWelcome";
+import { signInPageHref, signInPageHrefFromLocation } from "@/lib/arrivalWelcome";
 
 // The phone map's top bar: search and Pal for everyone, plus sign-in for a
 // stranger or Messages, activity and profile doors for a signed-in person.
@@ -33,7 +32,7 @@ export default function MapTopBar({
 }) {
   const signedIn = Boolean(useAuth().user);
   const pathname = usePathname() ?? "/map";
-  const signInHref = `/login?${new URLSearchParams({ [ARRIVAL_FROM_PARAM]: pathname })}` as Route;
+  const signInHref = signInPageHref(pathname);
   return (
     <div className="mapTopBar">
       <nav className="mapTopRow" aria-label="Search and account">
@@ -56,7 +55,23 @@ export default function MapTopBar({
             <YouAvatarLink className="mapTopAvatar" signedInOnly />
           </>
         ) : (
-          <Link<string> href={signInHref} prefetch={false} className="mapTopSignIn">Sign in</Link>
+          <Link<string>
+            href={signInHref}
+            prefetch={false}
+            className="mapTopSignIn"
+            onClick={(event) => {
+              event.currentTarget.href = signInPageHrefFromLocation(window.location, pathname);
+            }}
+            onContextMenu={(event) => {
+              event.currentTarget.href = signInPageHrefFromLocation(window.location, pathname);
+            }}
+            onNavigate={(event) => {
+              event.preventDefault();
+              window.location.assign(signInPageHrefFromLocation(window.location, pathname));
+            }}
+          >
+            Sign in
+          </Link>
         )}
       </nav>
       {children}

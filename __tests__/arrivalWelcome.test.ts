@@ -16,6 +16,7 @@ import {
   parseArrivalIntent,
   peekArrival,
   rememberChosenIntent,
+  signInPageHrefFromLocation,
   takeChosenIntent,
   type ArrivalStorage,
 } from "@/lib/arrivalWelcome";
@@ -102,6 +103,16 @@ describe("the door a person chose", () => {
 });
 
 describe("where a completed sign-in lands", () => {
+  it("keeps the live query in the sign-in return URL", () => {
+    const href = signInPageHrefFromLocation(
+      { pathname: "/map", search: "?sel=venue-16pnwmm&contribute=price" },
+      "/map",
+    );
+    const url = new URL(href, "https://pubmax.invalid");
+
+    expect(url.searchParams.get("from")).toBe("/map?sel=venue-16pnwmm&contribute=price");
+  });
+
   it("returns a signed-in drinker to the page they came from", () => {
     expect(arrivalDestination("signin", "/map?sel=the-eagle", "/u/you")).toBe(
       "/map?sel=the-eagle",

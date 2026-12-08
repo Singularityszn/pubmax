@@ -16,6 +16,7 @@
 // person actually arrives at.
 
 import { safeAuthNext } from "@/lib/authRedirect";
+import type { Route } from "next";
 
 /** Which door the person came through. The two differ in copy and in landing. */
 export type ArrivalIntent = "signin" | "signup";
@@ -30,6 +31,22 @@ export const ARRIVAL_FROM_PARAM = "from";
  * tells the reader they are already in.
  */
 export const LOGIN_ADD_ACCOUNT_PARAM = "add";
+
+/** Build the sign-in page URL that returns to the page which opened it. */
+export function signInPageHref(from: string): Route {
+  const params = new URLSearchParams({ [ARRIVAL_FROM_PARAM]: from });
+  return `/login?${params.toString()}` as Route;
+}
+
+/** Read the live route when the visitor presses a sign-in link. */
+export function signInPageHrefFromLocation(
+  location: { pathname?: string; search?: string } | null | undefined,
+  fallback: string,
+): Route {
+  const pathname = location?.pathname;
+  if (!pathname || !pathname.startsWith("/")) return signInPageHref(fallback);
+  return signInPageHref(`${pathname}${location?.search ?? ""}`);
+}
 const MARKER_KEY = "pubmax:arrival-welcome:v1";
 const CHOSEN_INTENT_KEY = "pubmax:arrival-intent:v1";
 
