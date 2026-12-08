@@ -73,7 +73,6 @@ html[data-theme="dark"] {
   --color-action-primary-hover: #f3718f;
   --color-on-primary: #141a18;
   --river: #2ab69e;
-
 }
 html:not([data-theme="dark"]) body:has(.tonightPage, .planPage, .socialPage, .todayPage) {
   background-color: #faf8f5;
@@ -181,8 +180,8 @@ html:not([data-theme="dark"]) .siteNavLink.active {
   padding: 16px 18px 18px;
   border-radius: 20px;
   background: var(--glass-fill-dense);
-  backdrop-filter: blur(26px) saturate(1.8);
-  -webkit-backdrop-filter: blur(26px) saturate(1.8);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
   border: 1px solid var(--glass-edge);
   box-shadow:
     inset 0 1.5px 0 var(--glass-highlight),

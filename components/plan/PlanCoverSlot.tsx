@@ -22,7 +22,7 @@ export default function PlanCoverSlot({ onPendingCover }: { onPendingCover?: (co
   }
   return (
     <section className="planCoverSlot" aria-label="Plan cover">
-      <div className="planCoverSlot__hero" data-cover={selected}>
+      <div className="planCoverSlot__hero" style={{ backgroundColor: PLAN_COVER_PRESETS[selected]?.color ?? PLAN_COVER_PRESETS[0].color }}>
         {preview ? <div className="planCoverSlot__photo" role="img" aria-label="Selected cover" style={{ backgroundImage: `url("${preview}")` }} /> : <VesselGlyph className="planCoverSlot__art" kind={PLAN_COVER_PRESETS[selected]?.kind ?? "beer"} arch />}
         <label className="planCoverSlot__upload"><ImagePlus size={19} aria-hidden="true" /><input aria-label="Upload cover photo" type="file" accept={PROFILE_IMAGE_PICKER_ACCEPT} onChange={(event) => {
           const next = event.target.files?.[0] ?? null;
@@ -37,7 +37,7 @@ export default function PlanCoverSlot({ onPendingCover }: { onPendingCover?: (co
             key={preset.name}
             type="button"
             className="planCoverSlot__tile"
-            data-cover={index}
+            style={{ backgroundColor: preset.color }}
             aria-label={`Choose ${preset.name} cover`}
             aria-pressed={!file && selected === index}
             onClick={() => {

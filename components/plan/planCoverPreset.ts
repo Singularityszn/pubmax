@@ -24,7 +24,7 @@ async function renderPresetCoverFile(index: number): Promise<File | null> {
   if (!ctx) return null;
   ctx.fillStyle = preset.color;
   ctx.fillRect(0, 0, 800, 800);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${vesselArtwork(preset.kind, true)}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 100 100">${vesselArtwork(preset.kind, true)}</svg>`;
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   try {
     const image = new Image();
@@ -34,14 +34,14 @@ async function renderPresetCoverFile(index: number): Promise<File | null> {
       image.src = url;
     });
     ctx.drawImage(image, 80, 80, 640, 640);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+    if (!blob) return null;
+    return new File([blob], `plan-cover-${index}.jpg`, { type: "image/jpeg" });
   } catch {
     return null;
   } finally {
     URL.revokeObjectURL(url);
   }
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-  if (!blob) return null;
-  return new File([blob], `plan-cover-${index}.jpg`, { type: "image/jpeg" });
 }
 
 async function uploadPendingPlanCover(

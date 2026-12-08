@@ -53,21 +53,8 @@ html[data-theme="dark"] {
     0 1px 2px rgba(0, 0, 0, 0.46),
     0 22px 58px rgba(0, 0, 0, 0.58);
 
-  /* Hairline (dark-mode-v1) — a DEDICATED divider token, tuned to x.com's
-     structural-edge contrast. Their reference is #2f3336 on #000 (~1.6:1); this
-     reproduces that RATIO against our warm near-blacks (~1.75:1 vs --paper,
-     ~1.5:1 vs a raised card), so card / nav / chip edges are unmistakably
-     present without going gray-on-gray. Warm-neutral (R≥G≥B), never coral, so
-     it reads as structure, not accent.
-       The map's readTokens() reads --line (for the dusk road tint) but never
-     --hairline, so --hairline is free to be this bright at :root. The
-     `html[data-theme="dark"] body` rule below then re-points --line at
-     --hairline for every DOM surface UNDER body — cards, nav, chips, and the
-     tonight/feed surfaces this lane can't edit all consume var(--line), so the
-     brighter edge flows in automatically. The WebGL map reads --line from
-     document.documentElement (ABOVE body), so its road tint stays #2c2c30 and
-     the basemap is untouched. One token, both goals. */
-  --hairline: #3b3a37;
+  /* DOM edges use the bottle-green hairline. The map keeps its own --line. */
+  --hairline: #3b675d;
 
   /* Accent demotion: coral carries branded actions while amber stays a route
      every other accent drops to a low-chroma tint so it can't bloom on
@@ -79,10 +66,6 @@ html[data-theme="dark"] {
      amber brand. Amber remains transport/price semantics, coral owns action. */
   --brass: #ff5a5f;
   --brass-bright: #ff7a55;
-  /* Coral as INK needs no deepening here: on the dark ladder --brass reads
-     6.48:1 on --paper, 6.03:1 on --panel and 5.32:1 on --panel-raised, all
-     past AA. Deepening it would only make the accent harder to see, so dark
-     keeps the one coral and the light-only value stays in globals.css. */
   --brass-ink: #ff5a5f;
   --night-amber: #f0a01a;
   --river: #7aa6cc; /* info / by-water — muted steel blue (was #64b5ff) */
@@ -91,7 +74,7 @@ html[data-theme="dark"] {
   --neon: #78bd97; /* muted green (was #5cff99) */
   --grape: #9b90c0; /* muted violet (was #a78bfa) — no purple mesh */
   --pink: #cf8bb6; /* muted pink (was #ff7ac8) */
-  --color-on-accent: var(--ink-deep);
+  --color-on-accent: #141a18;
 
   /* Accent role discipline (token-system-v2) — dark tuning. The role tokens
      themselves are defined in globals.css as color-mix over the palette; most
@@ -139,14 +122,10 @@ html[data-theme="dark"] {
   --map-sky-horizon: var(--brass);
   --map-building-emissive: #8f7d6b;
   --map-park-tint: #3f5c38;
-  /* Crawl walk-route line — bright coral-ember so the route pops on the OLED
-     ink basemap (the dark-mode counterpart to the light dark-crimson). */
+  /* Crawl walk-route line on the night basemap. */
   --route-line: #ff6b5c;
 
-  /* Apple-neutral elevation language (replaces amber street-light bloom): a
-     top-inset hairline catches light on the card's top edge, a 1px dark ring
-     contains it against near-black, and a soft NEUTRAL drop gives depth — all
-     achromatic, no amber glow. Token NAMES kept; consumers unchanged. */
+  /* A top inset and dark shadow define elevated surfaces. */
   --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 16px 40px rgba(0, 0, 0, 0.55);
   --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.45), 0 6px 18px rgba(0, 0, 0, 0.5);
   --shadow-inset-press: inset 0 1px 2px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
