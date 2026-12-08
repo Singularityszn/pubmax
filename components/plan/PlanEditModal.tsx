@@ -13,7 +13,7 @@ import { savePendingPlanCover } from "@/components/plan/planCoverPreset";
 import { londonDateTimeInputFromIso, londonDateTimeInputToIso } from "@/lib/planIntake";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import type { DrinkCategory } from "@/lib/drinks";
-import type { EditableStop } from "@/lib/planRouteEditor";
+import { editableStopsFromStored, type EditableStop } from "@/lib/planRouteEditor";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { Button } from "@/components/ui/button";
@@ -21,17 +21,6 @@ import { IconButton } from "@/components/ui/icon-button";
 import "./planEditModal.css";
 
 type EditDraft = { title: string; startInput: string; note: string; drinkCategory: DrinkCategory | "" };
-
-function stopDrafts(value: unknown): EditableStop[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((entry, index) => {
-    if (!entry || typeof entry !== "object") return [];
-    const stop = entry as Record<string, unknown>;
-    return typeof stop.venueId === "string" && typeof stop.venueName === "string"
-      ? [{ venueId: stop.venueId, venueName: stop.venueName, position: index }]
-      : [];
-  });
-}
 
 function sameStops(left: readonly EditableStop[], right: readonly EditableStop[]): boolean {
   return left.length === right.length && left.every((stop, index) => stop.venueId === right[index]?.venueId);
@@ -143,7 +132,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
       });
       const cover = coverResponse.ok ? await coverResponse.json().catch(() => null) as { available?: unknown; coverId?: unknown } | null : null;
       setState(body);
-      setStops(stopDrafts(body.stops));
+      setStops(editableStopsFromStored(body.stops));
       setDraft(draftFromState(body));
       if (typeof body.inviteToken === "string") setCurrentInviteToken(body.inviteToken);
       setCurrentCoverUrl(cover?.available === true && typeof cover.coverId === "string"
@@ -179,7 +168,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
           startTime,
           note: draft.note,
           stops,
-          originalStops: stopDrafts(state.stops),
+          originalStops: editableStopsFromStored(state.stops),
           inviteToken: currentInviteToken,
           context: state.context,
           drinkCategory: draft.drinkCategory,
@@ -195,7 +184,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         stops: stops as PlanStopDTO[],
       };
       setState(nextState);
-      setStops(stopDrafts(nextState.stops));
+      setStops(editableStopsFromStored(nextState.stops));
       setDraft(draftFromState(nextState));
       onSaved?.(nextState);
       if (coverRef.current.cover) {
