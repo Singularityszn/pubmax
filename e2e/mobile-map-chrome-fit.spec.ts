@@ -278,6 +278,28 @@ for (const viewport of VIEWPORTS) {
     await expect(dock.getByRole("button")).toHaveCount(1);
     await expect(dock.getByRole("button", { name: "Plan a pub crawl", exact: true })).toBeVisible();
     const topBar = page.locator(".mapTopBar");
+    const messages = topBar.getByRole("link", { name: /^Messages(?:, .+)?$/ });
+    const activity = topBar.getByRole("link", { name: /^(?:Activity|Activity: .+)$/ });
+    const profile = topBar.getByRole("link", { name: "You", exact: true });
+    const pal = topBar.getByRole("link", { name: /^Pub Pal(?:, .+)?$/ });
+    for (const accountDoor of [messages, activity, profile, pal]) {
+      await expect(accountDoor).toBeVisible();
+      const box = (await accountDoor.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    }
+    await expect(topBar.locator(".palPillDoorWord")).toBeHidden();
+    await expect(topBar.locator(".siteNavBell")).toHaveCount(2);
+    for (const chip of await topBar.locator(".mapChip, .exploreFilter").all()) {
+      const dimensions = await chip.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const pill = getComputedStyle(element, "::before");
+        return { height: rect.height, inset: pill.insetBlockStart };
+      });
+      expect(dimensions.height).toBeGreaterThanOrEqual(44);
+      expect(dimensions.inset).toBe("3px");
+    }
     await expect(topBar.getByRole("group", { name: "Drink" }).getByRole("button")).toHaveText(["Lager", "Ale", "Guinness", "Cider", "Wine"]);
     await expect(page.locator(".palSummon, .mapArrivalCard, .fairPintCard").filter({ visible: true })).toHaveCount(0);
     const dockBox = (await dock.boundingBox())!;
