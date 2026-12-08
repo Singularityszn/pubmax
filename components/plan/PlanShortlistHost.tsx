@@ -10,7 +10,7 @@ import { errorMessageFrom, offlineOrMessage, readApiJson } from "@/lib/apiErrorM
 import { formatGbp } from "@/lib/formatGbp";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
 import { defaultLondonStartInput, londonDateTimeInputToIso } from "@/lib/planIntake";
-import { clearPlanCapability, restorePlanCapability } from "@/lib/planSessionCapability";
+import { clearPlanCapability, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { DEFAULT_PLAN_SHORTLIST_TITLE, type ShortlistView } from "@/lib/planShortlist";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import ActivePlanMarker, { PlanAccountClaim } from "./ActivePlanMarker";
@@ -77,7 +77,7 @@ export default function PlanShortlistHost({ planId }: { planId: string }) {
     setPending(true);
     try {
       await restorePlanCapability(planId);
-      const response = await fetch(`/api/plans/${planId}/invite-rotate`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/invite-rotate`, {
         method: "POST", headers: { "content-type": "application/json" }, body: "{}",
       });
       if (response.status === 401 || response.status === 403) clearPlanCapability(planId);

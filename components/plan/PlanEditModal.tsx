@@ -17,6 +17,7 @@ import type { DrinkCategory } from "@/lib/drinks";
 import { editableStopsFromStored, type EditableStop } from "@/lib/planRouteEditor";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import "./planEditModal.css";
@@ -61,7 +62,7 @@ function sendPlanEditPatch(
   planId: string,
   memberToken: string,
   input: Parameters<typeof planEditPatchBody>[0],
-  request: typeof fetch = fetch,
+  request: (input: string, init?: RequestInit) => Promise<Response> = fetchPlanSeat,
 ): Promise<Response> {
   return request(`/api/plans/${planId}`, {
     method: "PATCH",
@@ -120,7 +121,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     setLoading(true);
     setNotice("");
     try {
-      const response = await fetch(`/api/plans/${planId}`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}`, {
         cache: "no-store",
         headers: { authorization: `Bearer ${memberToken}` },
       });
@@ -129,7 +130,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
       }
       const body = await response.json() as { inviteToken?: unknown };
       if (!isPlanState(body)) throw new Error("Could not read the crawl details.");
-      const coverResponse = await fetch(`/api/plans/${planId}/cover?meta=1`, {
+      const coverResponse = await fetchPlanSeat(`/api/plans/${planId}/cover?meta=1`, {
         cache: "no-store",
         headers: { authorization: `Bearer ${memberToken}` },
       });

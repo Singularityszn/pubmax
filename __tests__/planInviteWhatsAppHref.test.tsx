@@ -35,6 +35,7 @@ const PLAN = "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e";
 const TOKEN = "693fb655a1c34e7d8b0f2a1c4d5e6f70";
 
 vi.mock("@/lib/planSessionCapability", () => ({
+  fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
   parsePlanCapabilitySnapshot: () => ({
     token: "member-token",
     collaborationAuthorized: true,

@@ -4,6 +4,7 @@
 import { errorMessageFrom, offlineOrMessage, readApiJson } from "@/lib/apiErrorMessage";
 import { fitMomentPhoto } from "@/lib/momentPhotoFit";
 import { isPlanCoverState, PLAN_COVER_FIELD, type PlanCoverState } from "@/lib/planCover";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 import { unreadableImageMessageFor } from "@/lib/profileImagePicker";
 import { discardBody } from "@/lib/responseBody";
 import { UPLOAD_PHOTO_MAX_BYTES, UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
@@ -16,7 +17,7 @@ const FAILED = "Could not save the cover photo. Try again.";
 /** What this reader may know about the cover, or null when the read did not answer. */
 export async function readPlanCover(planId: string, signal?: AbortSignal): Promise<PlanCoverState | null> {
   try {
-    const response = await fetch(`/api/plans/${planId}/cover?meta=1`, { cache: "no-store", signal });
+    const response = await fetchPlanSeat(`/api/plans/${planId}/cover?meta=1`, { cache: "no-store", signal });
     if (!response.ok) {
       discardBody(response);
       return null;
@@ -30,7 +31,7 @@ export async function readPlanCover(planId: string, signal?: AbortSignal): Promi
 
 async function change(planId: string, init: RequestInit): Promise<PlanCoverChange> {
   try {
-    const response = await fetch(`/api/plans/${planId}/cover`, init);
+    const response = await fetchPlanSeat(`/api/plans/${planId}/cover`, init);
     const body = await readApiJson(response);
     if (response.ok && isPlanCoverState(body)) return { ok: true, cover: body };
     return { ok: false, message: errorMessageFrom(body, FAILED) };

@@ -6,7 +6,7 @@ import { publicApiError } from "@/lib/apiError";
 import { isPlanId } from "@/lib/plan";
 import { collaborationErrorResponse, collaborationIdempotencyKey } from "@/lib/planCollaborationHttp";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { fireAndForgetPush, notifyPlanUpdate } from "@/lib/pushSender";
 import { pushTokenStore } from "@/lib/pushTokenStore";
 import { planStateResult, planStore } from "@/lib/planStore";
@@ -25,9 +25,11 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
-  const memberToken = planMemberCapability(request, body.memberToken);
   const decision = body.decision === "accepted" ? "accepted" : body.decision === "rejected" ? "rejected" : null;
   if (!decision) return publicApiError("Choose accepted or rejected.", "PLAN_COLLAB_INVALID", 400);
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
+  const memberToken = seat.token;
   const before = decision === "accepted" ? await planStateResult(id) : null;
   if (before && !before.ok) return collaborationErrorResponse("error");
   if (before?.ok && !before.plan) return collaborationErrorResponse("not_found");

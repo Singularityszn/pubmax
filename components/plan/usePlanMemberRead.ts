@@ -35,6 +35,7 @@ import {
   parsePlanCapabilitySnapshot,
   planCapabilityEvent,
   readPlanCapabilitySnapshot,
+  fetchPlanSeat,
 } from "@/lib/planSessionCapability";
 import { discardBody } from "@/lib/responseBody";
 
@@ -53,7 +54,7 @@ export function readPlanMemberProjection(planId: string): Promise<unknown> {
   if (pending) return pending;
   const request = (async () => {
     try {
-      const response = await fetch(`/api/plans/${planId}`, { cache: "no-store" });
+      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
       if (!response.ok) {
         discardBody(response);
         return null;
