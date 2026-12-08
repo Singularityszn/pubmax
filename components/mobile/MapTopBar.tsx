@@ -12,10 +12,9 @@ import { PalPillButton } from "@/components/nav/PalNavButton";
 import YouAvatarLink from "@/components/nav/YouAvatarLink";
 import { ARRIVAL_FROM_PARAM } from "@/lib/arrivalWelcome";
 
-// The phone map's top bar (#3913): the search pill, the Pal's door, and Sign in
-// for a stranger or the bell and the face for a person. The bell loads only
-// for a signed-in reader, so a stranger downloads nothing more and the pins
-// keep the network.
+// The phone map's top bar: search and Pal for everyone, plus sign-in for a
+// stranger or Messages, activity and profile doors for a signed-in person.
+// Signed-in doors load only after auth, so strangers keep the map's network.
 const SignedInDoors = dynamic(() => import("./MapSignedInDoors"), { ssr: false, loading: () => null });
 
 export default function MapTopBar({
