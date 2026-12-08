@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense, type CSSProperties } from "react";
 import { headers } from "next/headers";
-import { Space_Grotesk, Inter } from "next/font/google";
+import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import ConsentAwareVercelAnalytics from "@/components/ConsentAwareVercelAnalytics";
 import ConsentAwareVercelSpeedInsights from "@/components/ConsentAwareVercelSpeedInsights";
@@ -93,26 +93,21 @@ const SPECULATION_RULES = {
 // A face ready for first text paint can render on this visit. Otherwise the
 // matched fallback stays visible. Browsers may skip or cancel the download.
 // https://www.w3.org/TR/css-fonts-4/#valdef-font-face-font-display-optional
-const displayFace = Space_Grotesk({
+const displayFace = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-display",
   display: "optional",
   preload: false,
-  // Variable weight axis (300–700). Weight is set per-rule in CSS (headings
-  // 500–700 per the display-weight discipline); the variable face carries the
-  // full range, so no reflow between weights.
   weight: "variable",
-  // adjustFontFallback defaults ON: next/font emits a metric-matched
-  // "Space Grotesk Fallback" @font-face (size-adjust + ascent/descent/line-gap
-  // overrides) to keep text metrics consistent. Kept explicit.
   adjustFontFallback: true,
 });
 
-const bodySans = Inter({
+const bodySans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-body",
   display: "optional",
   preload: false,
+  weight: "variable",
 });
 
 // Vendored, not fetched. next/font/google rewrites each face's file URL into a

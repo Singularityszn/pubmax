@@ -9,12 +9,12 @@ import { useAuth } from "@/components/auth/authContext";
 import { usePlanCardDetail } from "@/components/messages/usePlanCardDetail";
 import { usePlanChatSent } from "@/components/plan/PlanChatSend";
 import { RowList, RowListItem } from "@/components/ui/row-list";
+import { planInProgress } from "@/lib/planInProgress";
 import type { SavedPlanPage } from "@/lib/authorCrawlList";
 import { authedFetch } from "@/lib/authedFetch";
 import { planJoinedLine } from "@/lib/messagePlanDetail";
 import { planChatHref } from "@/lib/planChatSent";
 import { isPlanId } from "@/lib/planId";
-import { planInProgress } from "@/lib/planInProgress";
 import { discardBody } from "@/lib/responseBody";
 import { tonightPlans } from "@/lib/tonightPlans";
 
@@ -84,7 +84,7 @@ function YourPlanCard({ plan, nowMs }: { plan: PlanSummary; nowMs: number }) {
       </h2>
       {detail?.perHead ? <p className="tonightYourPlanHead"><span className="tonightYourPlanFigure">{detail.perHead}</span> a head</p> : null}
       {stops.length > 0 ? <p className="tonightYourPlanStops">{stops.join(" → ")}</p> : null}
-      <div data-primary-action="">
+      <div>
         <Link<string> className="tonightYourPlanAction" href={chatId ? planChatHref(chatId, plan.id) : planHref} prefetch={false}>
           {chatId ? "Open the chat" : "Open the plan"}
         </Link>
@@ -94,17 +94,12 @@ function YourPlanCard({ plan, nowMs }: { plan: PlanSummary; nowMs: number }) {
   );
 }
 
-/**
- * Tonight holds planning: the plan you have, the door to a new one, and your
- * other plans. The plan you have spends the page's one coral. Without one, the
- * door to a new plan does.
- */
+/** Show the viewer's plans and keep the planner one tap away. */
 export default function TonightPlans() {
   const userId = useAuth().user?.id ?? null;
   const plans = useOwnPlans(userId);
   const [nowMs] = useState(() => Date.now());
   const [drafting, setDrafting] = useState(false);
-  // Storage is read after mount, so the prerendered page and the first paint agree.
   useEffect(() => {
     void Promise.resolve().then(() => setDrafting(planInProgress()));
   }, []);
@@ -120,17 +115,17 @@ export default function TonightPlans() {
       {lead ? <YourPlanCard plan={lead} nowMs={nowMs} /> : null}
       <section className="tonightSection tonightPlanSection" aria-label="Plan your pub crawl">
         {lead ? entry : <div data-primary-action="">{entry}</div>}
-        {others.length > 0 ? (
-          <>
-            <h2 className="tonightSectionTitle">My plans</h2>
-            <RowList className="tonightMyPlans">
-              {others.map((plan) => (
-                <RowListItem key={plan.id} href={`/plan/${plan.id}` as Route} title={plan.title} meta={planWhen(plan.startTime, nowMs)} />
-              ))}
-            </RowList>
-          </>
-        ) : null}
       </section>
+      {others.length > 0 ? (
+        <section className="tonightSection tonightPlanSection" aria-label="My plans">
+          <h2 className="tonightSectionTitle">My plans</h2>
+          <RowList className="tonightMyPlans">
+            {others.map((plan) => (
+              <RowListItem key={plan.id} href={`/plan/${plan.id}` as Route} title={plan.title} meta={planWhen(plan.startTime, nowMs)} />
+            ))}
+          </RowList>
+        </section>
+      ) : null}
     </>
   );
 }

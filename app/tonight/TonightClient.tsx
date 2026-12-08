@@ -40,6 +40,8 @@ import TonightGoing from "./TonightGoing";
 import TonightListingsNotice from "./TonightListingsNotice";
 import TonightGetHomeStrip from "./TonightGetHomeStrip";
 import TonightPlans from "./TonightPlans";
+import TonightEventsFeed from "./TonightEventsFeed";
+import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import { compactDealAnchor, type CompactNightArea } from "@/lib/nightAreaGeometry";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -104,6 +106,7 @@ import {
 
 import "./tonight.css";
 import "./tonightDedup.css";
+import "./tonightVibes.css";
 
 const LOCATION_SURFACE = "tonight-walk-and-last-train" as const;
 
@@ -177,6 +180,7 @@ export default function TonightClient({
   sunsetLabel = null,
   cheapPints,
   going = null,
+  crawls = [],
   initialListings,
   nightAreas,
   mapSelectableVenueIds,
@@ -189,6 +193,8 @@ export default function TonightClient({
   cheapPints?: readonly TonightCheapPint[];
   /** Busy and Quiet from real drinker logs, or null when too thin to rank. */
   going?: TonightGoingLists;
+  /** Curated and historic London crawls to browse and join. */
+  crawls?: readonly CuratedCrawl[];
   initialListings?: InitialListings;
   nightAreas?: readonly CompactNightArea[];
   /** Eager-shard venue ids the map can open via `?sel=`, or null when unreadable. */
@@ -405,11 +411,13 @@ export default function TonightClient({
               <TrainFront size={14} aria-hidden="true" />
               Last train home
             </a>
+            <Link href="/plan" prefetch={false} className="tonightNightChip tonightHostChip pressable">
+              Host a crawl <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </div>
         }
       >
       <TonightPlans />
-
       <TonightGoing going={going} />
       <TonightCheapPints rows={cheapPints} />
 
@@ -731,6 +739,7 @@ export default function TonightClient({
       <MusicTonightLane rows={musicRows} cachedRows={cachedRows} />
       <TonightEventsPintBefore rows={listingRows} />
       </section>
+      <TonightEventsFeed crawls={crawls} />
       </Screen>
     </main>
   );

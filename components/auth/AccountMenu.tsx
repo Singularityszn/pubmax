@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import AccountDeviceControls from "@/components/auth/AccountDeviceControls";
 import type { SignOutScope } from "@/components/auth/AuthProvider";
@@ -59,56 +59,96 @@ export default function AccountMenu({
   addAccountHref?: Route;
   extraControls?: ReactNode;
 }): React.JSX.Element {
+  const [pane, setPane] = useState<"main" | "help">("main");
   // /u/[handle] is a dynamic route, so these three need a cast.
   const profilePath = (handle ? `/u/${handleOnly(handle)}` : "/u/you") as Route;
   const wantedPath = `${profilePath}#wanted` as Route;
   const editPath = `${profilePath}?edit=1` as Route;
   return (
     <div className="authMenu authAccountMenu" id={id} aria-label="Account options" ref={menuRef}>
-      <div className="authAccountCard">
-        <HandleAvatar
-          handle={handle ?? ""}
-          avatarUrl={avatarUrl}
-          displayName={name}
-          // The nav chip's own letters, so the chip and this card agree.
-          initials={authAvatarInitials(name)}
-          className="authAccountAvatar authAccountAvatarFallback"
-          imageClassName="authAccountAvatar"
-          size={44}
-        />
-        <span className="authAccountCardText">
-          <span className="authAccountName">{name}</span>
-          <span className="authAccountHandle">
-            {handle ? displayHandle(handle) : "Claim your @handle"}
-          </span>
-        </span>
-      </div>
+      {pane === "help" ? (
+        <div className="barHatchPane" aria-label="Help and feedback">
+          <button
+            type="button"
+            className="barHatchBack"
+            onClick={() => setPane("main")}
+          >
+            ← Back to account
+          </button>
+          <p className="barHatchTitle">How can we help?</p>
+          <nav className="authAccountLinks" aria-label="Help options">
+            <Link href="/map" prefetch={false} onClick={onNavigate}>
+              Wrong pint price? Pick a pub on the map
+            </Link>
+            <Link href="/feedback" prefetch={false} onClick={onNavigate}>
+              Send product feedback
+            </Link>
+            <Link href="/help" prefetch={false} onClick={onNavigate}>
+              Help, safety &amp; account guide
+            </Link>
+          </nav>
+        </div>
+      ) : (
+        <>
+          <div className="authAccountCard">
+            <HandleAvatar
+              handle={handle ?? ""}
+              avatarUrl={avatarUrl}
+              displayName={name}
+              // The nav chip's own letters, so the chip and this card agree.
+              initials={authAvatarInitials(name)}
+              className="authAccountAvatar authAccountAvatarFallback"
+              imageClassName="authAccountAvatar"
+              size={44}
+            />
+            <span className="authAccountCardText">
+              <span className="authAccountName">{name}</span>
+              <span className="authAccountHandle">
+                {handle ? displayHandle(handle) : "Claim your @handle"}
+              </span>
+            </span>
+          </div>
 
-      <nav className="authAccountLinks" aria-label="Your pages">
-        <Link<string> href={profilePath} onClick={onNavigate}>
-          Your profile
-        </Link>
-        <Link<string> href={wantedPath} onClick={onNavigate}>
-          Your pubs to try
-        </Link>
-        <Link<string> href={editPath} onClick={onNavigate}>
-          Edit profile
-        </Link>
-      </nav>
+          <nav className="authAccountLinks" aria-label="Your pages">
+            <Link href="/messages" prefetch={false} onClick={onNavigate}>
+              Messages
+            </Link>
+            <Link href="/activity" prefetch={false} onClick={onNavigate}>
+              Notifications
+            </Link>
+            <Link<string> href={profilePath} onClick={onNavigate}>
+              Your profile
+            </Link>
+            <Link<string> href={wantedPath} onClick={onNavigate}>
+              Your pubs to try
+            </Link>
+            <Link<string> href={editPath} onClick={onNavigate}>
+              Edit profile
+            </Link>
+            <button
+              type="button"
+              className="barHatchTrigger"
+              onClick={() => setPane("help")}
+            >
+              Help &amp; feedback →
+            </button>
+          </nav>
 
-      {email ? <p className="authAccountEmail">{email}</p> : null}
+          {email ? <p className="authAccountEmail">{email}</p> : null}
 
-      <AccountDeviceControls
-        handle={handle}
-        activeUserId={activeUserId}
-        deviceAccounts={deviceAccounts}
-        {...(onSwitchAccount ? { onSwitchAccount } : {})}
-        addAccountHref={addAccountHref}
-        onSignOut={onSignOut}
-        signOutDisabled={Boolean(signOutDisabled)}
-        {...(onNavigate ? { onNavigate } : {})}
-      />
-      {extraControls}
+          <AccountDeviceControls
+            handle={handle}
+            activeUserId={activeUserId}
+            deviceAccounts={deviceAccounts}
+            {...(onSwitchAccount ? { onSwitchAccount } : {})}
+            addAccountHref={addAccountHref}
+            onSignOut={onSignOut}
+            signOutDisabled={Boolean(signOutDisabled)}
+            {...(onNavigate ? { onNavigate } : {})}
+          />
+          {extraControls}
+        </>
+      )}
     </div>
   );
 }

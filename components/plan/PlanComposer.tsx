@@ -4043,6 +4043,8 @@ function PlanComposerForm({
       saveDisabled={!canPersist || lockBusy || stops.length === 0}
       saveLabel={submitting ? "Saving crawl…" : stops.length === 0 ? "Add a pub to start" : "Save crawl"}
       notice={draftSaveNotice}
+      coverTitle={effectiveTitle}
+      stopCount={stops.length}
       details={fieldsBlock}
       foot={<>
         <p className="planComposer__srOnly" role="status">{routeStatus}</p>

@@ -14,10 +14,21 @@ import { PLAN_HEADING } from "@/lib/planCopy";
  * the save in its bar, then the prototype's order: what the crawl is called
  * and when, then the pubs, then the one action.
  */
-export default function PlanCreateSheet({ saveDisabled, saveLabel, notice, details, children, foot }: {
+export default function PlanCreateSheet({
+  saveDisabled,
+  saveLabel,
+  notice,
+  coverTitle = "",
+  stopCount = 0,
+  details,
+  children,
+  foot,
+}: {
   saveDisabled: boolean;
   saveLabel: string;
   notice: ReactNode;
+  coverTitle?: string;
+  stopCount?: number;
   /** The name and the time. */
   details: ReactNode;
   /** The pub picker and the stops. */
@@ -32,7 +43,7 @@ export default function PlanCreateSheet({ saveDisabled, saveLabel, notice, detai
         <IconButton type="submit" variant="primary" aria-label="Save crawl now" disabled={saveDisabled}><Check size={20} aria-hidden="true" /></IconButton>
       </header>
       {notice}
-      <PlanCoverSlot />
+      <PlanCoverSlot title={coverTitle} stopCount={stopCount} />
       <section className="planOwnCrawl__details" aria-label="Crawl details">{details}</section>
       {children}
       {foot}

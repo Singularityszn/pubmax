@@ -58,7 +58,11 @@
       window.navigator?.standalone === true || window.matchMedia?.("(display-mode: standalone)")?.matches
     );
     if (!native && !standalone) {
-      destination = "/map#explore";
+      var isMobileViewport = window.matchMedia?.("(pointer: coarse)")?.matches === true &&
+        Math.min(window.innerWidth, window.innerHeight) < 768;
+      if (isMobileViewport) {
+        destination = "/map#explore";
+      }
       return;
     }
 

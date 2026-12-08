@@ -1517,7 +1517,121 @@ html[data-theme="dark"] .planPage {
 /* Dark ink on amber fills only — primary CTAs use coral + --color-on-accent. */
 html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
 
+/* Keep the invite text readable over the lighter cover palettes in both themes. */
+:root .planLumaCover[data-cover-theme="pink"],
+:root .planLumaCover[data-cover-theme="emerald"],
+:root .planLumaCover[data-cover-theme="vanilla"] {
+  color: #141a18;
+}
+
+/* The buttons keep a 44px target while the colour mark remains a neat 24px dot. */
+:root .planLumaCover__swatch[data-swatch] {
+  position: relative;
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+:root .planLumaCover__swatch.isSelected {
+  box-shadow: none;
+  transform: none;
+}
+
+:root .planLumaCover__swatch::before {
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgb(255 255 255 / 0.9);
+  border-radius: 50%;
+  content: "";
+  transition: box-shadow 140ms ease;
+}
+
+:root .planLumaCover__swatch[data-swatch="pink"]::before { background: #ec5677; }
+:root .planLumaCover__swatch[data-swatch="emerald"]::before { background: #078673; }
+:root .planLumaCover__swatch[data-swatch="vanilla"]::before { background: #f0dccb; }
+:root .planLumaCover__swatch[data-swatch="dusk"]::before { background: #14221e; }
+:root .planLumaCover__swatch.isSelected::before {
+  box-shadow: 0 0 0 2px rgb(20 26 24 / 0.42);
+}
+
+:root .planLumaCover__emojiBtn {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  color: #141a18;
+  touch-action: manipulation;
+}
+
+:root .planLumaCover__swatch:focus-visible,
+:root .planLumaCover__emojiBtn:focus-visible {
+  outline: 2px solid var(--color-focus, var(--color-accent-ink));
+  outline-offset: 2px;
+}
+
+.planOwnCrawl__entry,
+.planOwnCrawl__controls,
+.planOwnCrawl__controls > *,
+.planLumaCoverWrap,
+.planLumaCover,
+.planLumaCover__foot,
+.planLumaCover__stamp {
+  min-width: 0;
+}
+
+.planLumaCover__foot {
+  flex-wrap: wrap;
+}
+
+.planLumaCover__stamp {
+  overflow-wrap: anywhere;
+}
+
+.planOwnCrawl .planArea__cards {
+  max-width: 100%;
+  scroll-padding-inline: var(--space-4);
+  overscroll-behavior-x: contain;
+}
+
+:root[data-theme="dark"] .planLumaCover__controls {
+  background: var(--panel-raised);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .planLumaCover__emojiBtn:not(.isSelected) {
+  color: #f6f1eb;
+}
+
 @media (max-width: 640px) {
+  .planLumaCover__foot {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .planLumaCover__stamp {
+    font-size: clamp(20px, 6vw, 26px);
+    line-height: 1.12;
+  }
+
+  .planLumaCover__controls {
+    justify-content: space-between;
+    padding-inline: 10px;
+  }
+
+  .planOwnCrawl .planArea__cards {
+    margin-inline: calc(var(--space-2) * -1);
+    padding-inline: var(--space-2);
+    scroll-padding-inline: var(--space-2);
+  }
+
   .planIntake__stage:has(.planIntake__areaPicker) { padding-bottom: var(--space-3); }
   .planIntake__areaPicker { margin-top: var(--space-4); }
   .planIntake__choices--areas { column-gap: var(--space-1); }

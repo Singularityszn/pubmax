@@ -4,20 +4,18 @@ import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
 import { loadLondonPintRanking } from "@/lib/londonPintRanking.server";
 import { loadTonightGoing } from "@/lib/tonightGoing.server";
 import { loadTodayOutAnswer, loadTodayWhatsOnAnswer } from "@/lib/todayListings.server";
+import { curatedCrawls } from "@/lib/curatedCrawls";
+import { loadHeritageCrawls } from "@/lib/heritageCrawls";
 import { TONIGHT_CHEAP_PINTS_LIMIT } from "@/lib/tonightCheapPints";
 import { formatConditionDate } from "@/lib/tonightConditions";
 import { tonightNightAreas } from "@/lib/tonightNightAreas.server";
 import { daylightForPoint } from "@/lib/weatherDaylight";
-import SocialAccountGate from "@/components/social/SocialAccountGate";
-import { sendsSocialPage } from "@/lib/socialAccountState";
-import { readSocialAccountState } from "@/lib/socialAccountState.server";
-import { safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
 import TonightClient from "./TonightClient";
 import { initialTonightOutAnswer } from "./initialOutAnswer";
 
 // The server composes the listing answer through the same readers as Today.
 // The browser revalidates it through the shared map and Out API readers.
-// Vibes needs an account with a handle, so the document is private and unindexed.
+// Account-specific plans load in the browser, so this page stays out of search results.
 export const metadata: Metadata = {
   title: "Tonight in London",
   description: "Check sourced London pub listings for tonight on PUBMAXX, with map links when available.",
@@ -50,31 +48,23 @@ const SUNSET_TIME = new Intl.DateTimeFormat("en-GB", {
   hour12: true,
 });
 
-export default async function TonightPage({ searchParams }: {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-} = {}) {
-  const incoming = await searchParams;
-  const query = new URLSearchParams();
-  for (const key of ["day", "occasion", "mode"]) {
-    const value = incoming?.[key];
-    if (typeof value !== "string") continue;
-    const candidate = new URLSearchParams({ [key]: value });
-    if (safeSocialReturnTo(`/tonight?${candidate}`)) query.set(key, value);
-  }
-  const returnTo = query.size ? `/tonight?${query}` : "/tonight";
-  const account = await readSocialAccountState();
-  if (!sendsSocialPage(account)) return <SocialAccountGate surface="tonight" returnTo={returnTo} server={account} />;
+export default async function TonightPage(
+  _props?: { searchParams?: Promise<Record<string, string | string[] | undefined>> },
+) {
+  void _props;
   const now = new Date();
-  const [mapSelectableVenueIds, whatsOn, out, cheapPints, going] = await Promise.all([
+  const [mapSelectableVenueIds, whatsOn, out, cheapPints, going, heritageCrawls] = await Promise.all([
     loadMapSelectableVenueIds(),
     loadTodayWhatsOnAnswer(now.getTime(), { pubOnly: true, limit: 60 }),
     loadTodayOutAnswer(now.getTime()),
     loadLondonPintRanking(TONIGHT_CHEAP_PINTS_LIMIT),
     loadTonightGoing(now.getTime()),
+    loadHeritageCrawls().catch(() => []),
   ]);
   const sunset = daylightForPoint(LONDON_CENTRE.lat, LONDON_CENTRE.lng, now)?.sunsetAt ?? null;
+  const crawls = [...curatedCrawls.slice(0, 4), ...heritageCrawls.slice(0, 3)];
 
-  const page = (
+  return (
     <TonightClient
       dateLabel={formatConditionDate(now)}
       sunsetLabel={sunset ? SUNSET_TIME.format(sunset) : null}
@@ -89,7 +79,7 @@ export default async function TonightPage({ searchParams }: {
       }
       cheapPints={cheapPints}
       going={going}
+      crawls={crawls}
     />
   );
-  return <SocialAccountGate surface="tonight" returnTo={returnTo} server={account}>{page}</SocialAccountGate>;
 }
