@@ -11,7 +11,14 @@ import { isLimited } from "@/lib/pintDrops";
 import { isRsvpStatus } from "@/lib/planInvite";
 import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { resolveClassicInvitePlan } from "@/lib/planInviteResolve";
-import { PlanCrewFullError, RsvpCapExceededError, UnknownPlanError, rsvpStore } from "@/lib/planInviteRsvpStore";
+import {
+  PlanCrewFullError,
+  PlanHostCannotRsvpError,
+  PlanInviteMembershipMismatchError,
+  RsvpCapExceededError,
+  UnknownPlanError,
+  rsvpStore,
+} from "@/lib/planInviteRsvpStore";
 import { attachPlanMemberSession } from "@/lib/planMemberCapability";
 import { planCrewCommittedReceipt, type PlanCrewCommittedReceipt } from "@/lib/planCrewCommitted.server";
 import { planStateResult } from "@/lib/planStore";
@@ -97,6 +104,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     }
     if (err instanceof PlanCrewFullError) {
       return publicApiError("This Plan's crew is full.", "PLAN_CREW_FULL", 409);
+    }
+    if (err instanceof PlanInviteMembershipMismatchError) {
+      return publicApiError("That RSVP belongs to another Plan member.", "PLAN_INVITE_RSVP_FORBIDDEN", 403);
+    }
+    if (err instanceof PlanHostCannotRsvpError) {
+      return publicApiError("Host is already in this Plan.", "PLAN_HOST_CANNOT_RSVP", 409);
     }
     console.error("[invite-rsvp] POST failed:", err instanceof Error ? err.stack || err.message : err);
     return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });

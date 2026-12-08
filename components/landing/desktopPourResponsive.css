@@ -26,15 +26,6 @@
   .dpRightPanel {
     padding: 16px;
   }
-
-  .dpBoroughGrid {
-    grid-template-rows: repeat(7, 28px);
-    gap: 4px;
-  }
-
-  .dpBoroughTile {
-    font-size: 11px;
-  }
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -109,7 +100,6 @@
   .dpCtaSecondary:focus-visible,
   .dpAddBtn:focus-visible,
   .dpCrawlChip:focus-visible,
-  .dpBoroughTile:focus-visible,
   .dpSliderKnob:focus-visible {
     outline: 3px solid var(--dp-ink, #141a18);
     outline-offset: 3px;
@@ -119,19 +109,9 @@
   .dpCtaPrimary:focus-visible,
   .dpCtaSecondary:focus-visible,
   .dpAddBtn:focus-visible,
-  .dpCrawlChip:focus-visible,
-  .dpBoroughTile:focus-visible {
+  .dpCrawlChip:focus-visible {
     position: relative;
     z-index: 1;
-  }
-
-  .dpBoroughTile--none {
-    color: #525e59;
-    border-color: #707a75;
-  }
-
-  .dpBoroughTile--above {
-    border-color: #525e59;
   }
 }
 

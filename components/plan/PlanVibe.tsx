@@ -12,7 +12,7 @@ import ShareBar from "@/components/share/ShareBar";
 import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
-import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
+import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { VIBE_CHIPS, VIBE_SLUGS, type VibeChip, type VibeChipId } from "@/lib/vibeChips";
 import { vibeTallyLine, type VibeTally } from "@/lib/vibeTally";
 
@@ -83,7 +83,7 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
     let cancelled = false;
     void (async () => {
       try {
-        const response = await fetch(`/api/plans/${planId}/vibe-votes`, { cache: "no-store" });
+        const response = await fetchPlanSeat(`/api/plans/${planId}/vibe-votes`, { cache: "no-store" });
         if (!response.ok || cancelled) {
           discardBody(response);
           return;
@@ -107,7 +107,7 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
     setPending(chip.id);
     setNote("");
     try {
-      const response = await fetch(`/api/plans/${planId}/vibe-votes`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/vibe-votes`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
         body: JSON.stringify({ vibe: chip.id }),
@@ -121,7 +121,7 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
       }
       setMyVibe(chip.id);
       trackEvent("plan_vibe_vote", { vibe: chip.id });
-      const tallied = await fetch(`/api/plans/${planId}/vibe-votes`, { cache: "no-store" });
+      const tallied = await fetchPlanSeat(`/api/plans/${planId}/vibe-votes`, { cache: "no-store" });
       if (tallied.ok) {
         const talliedBody = await tallied.json() as { ok?: unknown; tally?: unknown };
         const fresh = talliedBody?.ok === true ? cleanTally(talliedBody.tally) : null;

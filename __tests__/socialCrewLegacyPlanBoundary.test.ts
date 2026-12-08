@@ -45,6 +45,7 @@ function query(table: keyof typeof fixture.rows) {
   return builder;
 }
 
+vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
 vi.mock("@/lib/supabase", () => ({
   isSupabaseConfigured: () => fixture.configured,
   requireSupabaseAdmin: () => ({

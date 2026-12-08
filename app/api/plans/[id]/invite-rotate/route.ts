@@ -1,7 +1,7 @@
 // Host-only rotation of a plan's public invite token. Mints a fresh token,
 // invalidating the old /invite/[token] link immediately. Lives under
 // /api/plans/[id]/… so the path-scoped HttpOnly member cookie
-// (Path=/api/plans/${planId}) is sent and planMemberCapability can restore
+// (Path=/api/plans/${planId}) is sent and planSeatToken can restore
 // host authority. Mirrors invite-rsvp/route.ts's fencing order.
 
 import { requireJsonObject } from "@/lib/boundedRequest.server";
@@ -11,8 +11,8 @@ import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isPlanId } from "@/lib/plan";
-import { planMemberCapability } from "@/lib/planMemberCapability";
-import { planMemberIdentity, planStateResult, rotateInviteToken } from "@/lib/planStore";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
+import { planStateResult, rotateInviteToken } from "@/lib/planStore";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -45,9 +45,9 @@ export async function POST(request: Request, context: Context): Promise<Response
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
 
-  const memberToken = planMemberCapability(request, body.memberToken);
-  const identity = await planMemberIdentity(planId, memberToken);
-  if (!identity || identity.role !== "host") {
+  const seat = await planSeatToken(request, planId, body.memberToken);
+  if ("response" in seat) return seat.response;
+  if (seat.identity?.role !== "host") {
     return publicApiError("Only the host can make a new link.", "PLAN_INVITE_ROTATE_FORBIDDEN", 403);
   }
 

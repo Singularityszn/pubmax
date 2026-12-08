@@ -78,7 +78,7 @@ vi.mock("@/lib/authSessionResumeClient", () => ({
   redeemPersistedSession: h.redeem,
   fetchResumeHint: h.readHint,
   clearPersistedSession: h.clearPersistedSession, persistSessionForResume: async () => "stored", markResumePersisted: () => {},
-  resumeAlreadyPersisted: () => true, requestResumeLink: vi.fn(),
+  resumeAlreadyPersisted: () => true, requestResumeLink: vi.fn(), readResumePersistedAccount: () => null,
 }));
 import { bindDeviceAccountOwner, deviceAccountOwner, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { ensureSupabaseBrowser } from "@/lib/authClient";
