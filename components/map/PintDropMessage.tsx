@@ -8,8 +8,11 @@ import { Button } from "@/components/ui/button";
 import ReceiptShareStep from "@/components/pintdrop/ReceiptShareStep";
 import type { DropMsg } from "@/components/map/usePintDrops";
 import { haptic } from "@/lib/nativeHaptics";
+import { readProviderAccountRevision, readProviderAccountSignal } from "@/lib/authProviderRevision";
 
 const RECEIPT_STAMP_DELAY_MS = 420;
+// Both message surfaces can show the same completed submission.
+const announcedSaves = new WeakSet<NonNullable<DropMsg["saved"]>>();
 
 // The line a Pint Drop answers with, wherever the venue sheet shows it: the
 // words, the next-step links and, for a saved public drop,
@@ -22,17 +25,31 @@ export default function PintDropMessage({
   /** On its own line under the Log button, as the Pints tab shows it. */
   block?: boolean;
 }) {
+  const saved = msg.ok ? msg.saved : undefined;
+  const hasReceipt = Boolean(msg.receipt);
   useLayoutEffect(() => {
-    if (!msg.ok || (!msg.receipt && !msg.links?.some((link) => link.href === "/social"))) return;
-    if (!msg.receipt) {
+    if (!saved || announcedSaves.has(saved)) return;
+    if (msg.accountRevision !== undefined && msg.accountRevision !== readProviderAccountRevision()) return;
+    const accountSignal = readProviderAccountSignal();
+    const announce = () => {
+      if (accountSignal.aborted || announcedSaves.has(saved)) return;
+      announcedSaves.add(saved);
       haptic("contribution-kept");
+    };
+    if (!hasReceipt) {
+      announce();
       return;
     }
 
     // Keep this aligned with the stub's print duration and Stamp delay.
-    const timer = window.setTimeout(() => haptic("contribution-kept"), RECEIPT_STAMP_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [msg.ok, msg.links, msg.receipt]);
+    const timer = window.setTimeout(announce, RECEIPT_STAMP_DELAY_MS);
+    const cancel = () => window.clearTimeout(timer);
+    accountSignal.addEventListener("abort", cancel, { once: true });
+    return () => {
+      cancel();
+      accountSignal.removeEventListener("abort", cancel);
+    };
+  }, [saved, hasReceipt, msg.accountRevision]);
 
   return (
     <>
@@ -58,7 +75,7 @@ export default function PintDropMessage({
           </span>
         ) : null}
       </span>
-      {msg.ok && msg.receipt ? <ReceiptShareStep key={msg.receipt.dropId} share={msg.receipt} /> : null}
+      {saved && msg.receipt ? <ReceiptShareStep key={msg.receipt.dropId} share={msg.receipt} /> : null}
     </>
   );
 }
