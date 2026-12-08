@@ -35,9 +35,9 @@ import {
 const ROOT = process.cwd();
 const THEMES = ["light", "dark"] as const;
 const SHEETS = ["main", "landmarks"] as const;
-const PRE_SPLIT_ICON_PIXEL_HASHES = {
-  light: "8fbd4fce46970f704faf647e568e3a50b75c6886b2af27c7e48bc1bbd8443c0f",
-  dark: "12acf592cfce3f83b281176642a06ae38bce4c4ebb9f8d4af0561b188e217649",
+const ICON_PIXEL_HASHES = {
+  light: "8232c9ac0587447b0538d165661408acd5840bbdb2c053126e4faf869a1afcdc",
+  dark: "db5f6b6732d3d7f485fdc83401bc911255b86c25bbeeeba9849675137e494d3b",
 };
 const specsFor = (sheet: typeof SHEETS[number]) =>
   MAP_ICON_SPECS.filter((spec) => (spec.ns === "lm") === (sheet === "landmarks"));
@@ -102,7 +102,7 @@ describe("map icon sprite fence", () => {
     }
   });
 
-  it("decodes both sheets without changing any pre-split icon pixel", async () => {
+  it("decodes both sheets without changing any icon pixel", async () => {
     for (const theme of THEMES) {
       const images = new Map<string, SpriteImage>();
       for (const sheet of SHEETS) {
@@ -124,7 +124,7 @@ describe("map icon sprite fence", () => {
           images.set(id, { width: at.width, height: at.height, data });
         }
       }
-      expect(iconPixelHash(images)).toBe(PRE_SPLIT_ICON_PIXEL_HASHES[theme]);
+      expect(iconPixelHash(images)).toBe(ICON_PIXEL_HASHES[theme]);
       expect(png(theme).length).toBeLessThan((theme === "light" ? 70900 : 79101) - 12000);
     }
   });
@@ -181,7 +181,7 @@ describe("iconTokensMatch", () => {
 
   it("accepts another browser's rounding of a computed colour", () => {
     expect(
-      iconTokensMatch(drawn, { ...live, pillSurface: "rgb(255, 252, 249)", ink: "#18171A" }),
+      iconTokensMatch(drawn, { ...live, pillSurface: "rgb(254, 255, 255)", ink: "#141A18" }),
     ).toBe(true);
   });
 
@@ -390,7 +390,7 @@ describe("scene icon registration", () => {
           expect(entry?.image).toMatchObject({ width: spec.size * 2, height: (spec.height ?? spec.size) * 2 });
         }
         const images = new Map([...map.images].map(([id, entry]) => [id, entry.image as SpriteImage]));
-        expect(iconPixelHash(images)).toBe(PRE_SPLIT_ICON_PIXEL_HASHES[theme]);
+        expect(iconPixelHash(images)).toBe(ICON_PIXEL_HASHES[theme]);
       });
     }
     expect(fetch).toHaveBeenCalledTimes(4);

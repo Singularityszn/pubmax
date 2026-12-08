@@ -849,7 +849,7 @@ for (const viewport of VIEWPORTS) {
     const primary = page.getByRole("navigation", { name: "Primary" });
     await expect(primary.locator("a").first()).toHaveAttribute("href", "/map#explore");
     await expect(primary.locator("a").first()).toHaveAttribute("aria-label", "Explore");
-    await expect(primary.getByRole("link", { name: "Vibes", exact: true })).toHaveCount(1);
+    await expect(primary.getByRole("link", { name: "Tonight", exact: true })).toHaveCount(1);
     await expect(primary.locator('a[href="/social"]')).toHaveCount(1);
     await expect(primary.locator('a[href="/pal"]')).toHaveCount(0);
     await expect(primary.locator("a")).toHaveCount(PHONE_NAV_ITEMS.length);

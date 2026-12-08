@@ -1,3 +1,4 @@
+import { vesselArtwork } from "@/components/brand/VesselGlyph";
 import { uploadPlanCover, type PlanCoverChange } from "@/lib/planCoverClient";
 
 export type PendingPlanCover =
@@ -5,12 +6,12 @@ export type PendingPlanCover =
   | { kind: "preset"; index: number };
 
 export const PLAN_COVER_PRESETS = [
-  { emoji: "🍻", from: "#EC5677", to: "#A32A48" },
-  { emoji: "🪩", from: "#078673", to: "#0B2E28" },
-  { emoji: "🍺", from: "#F0DCCB", to: "#D4B196" },
-  { emoji: "🎉", from: "#EC5677", to: "#0B2E28" },
-  { emoji: "🎄", from: "#10A38B", to: "#078673" },
-  { emoji: "🔥", from: "#1B4B42", to: "#0B2E28" },
+  { name: "beer", kind: "beer", color: "#EC5677" },
+  { name: "wine", kind: "wine", color: "#078673" },
+  { name: "cocktail", kind: "cocktail", color: "#0B2E28" },
+  { name: "alcohol-free", kind: "af", color: "#EC5677" },
+  { name: "coffee", kind: "coffee", color: "#078673" },
+  { name: "cream beer", kind: "beer", color: "#F0DCCB" },
 ] as const;
 
 async function renderPresetCoverFile(index: number): Promise<File | null> {
@@ -21,18 +22,26 @@ async function renderPresetCoverFile(index: number): Promise<File | null> {
   canvas.height = 800;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  const grad = ctx.createLinearGradient(0, 0, 800, 800);
-  grad.addColorStop(0, preset.from);
-  grad.addColorStop(1, preset.to);
-  ctx.fillStyle = grad;
+  ctx.fillStyle = preset.color;
   ctx.fillRect(0, 0, 800, 800);
-  ctx.font = "300px Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(preset.emoji, 400, 420);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-  if (!blob) return null;
-  return new File([blob], `plan-cover-${index}.jpg`, { type: "image/jpeg" });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 100 100">${vesselArtwork(preset.kind, true)}</svg>`;
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  try {
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error("Could not render the chosen cover."));
+      image.src = url;
+    });
+    ctx.drawImage(image, 80, 80, 640, 640);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+    if (!blob) return null;
+    return new File([blob], `plan-cover-${index}.jpg`, { type: "image/jpeg" });
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 async function uploadPendingPlanCover(

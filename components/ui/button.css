@@ -64,14 +64,14 @@
 
 /* The one painted control on a screen. */
 .uiButton--primary {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-action-primary);
+  color: var(--color-on-primary);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .uiButton--primary:not([aria-disabled="true"]):hover {
-    background: var(--color-accent-strong);
-    color: var(--color-on-accent-strong);
+    background: var(--color-action-primary-hover);
+    color: var(--color-on-primary);
   }
 }
 

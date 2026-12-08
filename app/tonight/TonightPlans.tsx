@@ -16,6 +16,7 @@ import type { SavedPlanPage } from "@/lib/authorCrawlList";
 import { authedFetch } from "@/lib/authedFetch";
 import { isPlanId } from "@/lib/planId";
 import { discardBody } from "@/lib/responseBody";
+import PlanArch from "./PlanArch";
 
 type PlanSummary = SavedPlanPage["plans"][number];
 
@@ -76,7 +77,7 @@ function PlanRow({ plan, nowMs, detail, chatId, lead = false }: {
   const planHref = `/plan/${plan.id}` as Route;
   return (
     <li className="tonightGlassRow" data-testid={lead ? "tonight-your-plan" : undefined}>
-      <span className="tonightGlassArt" aria-hidden="true">🍻</span>
+      <PlanArch letter={plan.title.trim().charAt(0).toLocaleUpperCase("en-GB") || "P"} />
       <div className="tonightGlassBody">
         <h3 className="tonightGlassTitle"><Link<string> href={planHref} prefetch={false}>{plan.title}</Link></h3>
         <p className="tonightGlassDetail"><Clock size={14} aria-hidden="true" /> {planWhen(plan.startTime, nowMs)}</p>
@@ -106,6 +107,15 @@ export default function TonightPlans() {
   }, []);
   const { lead, others } = tonightPlans(read.status === "ready" ? read.plans : [], nowMs);
   const visible = lead ? [lead, ...others] : [];
+  if (!userId || read.status !== "ready" || visible.length === 0) {
+    return (
+      <div data-primary-action="">
+        <Link className="tonightPlanEntry" href="/plan" prefetch={false}>
+          <span className="tonightPlanEntryTitle">{drafting ? "Continue planning" : "Plan your pub crawl"}</span>
+        </Link>
+      </div>
+    );
+  }
   return (
     <section className="tonightSection" aria-labelledby="tonight-your-plans-title">
       <h2 className="tonightSectionTitle" id="tonight-your-plans-title">Your plans</h2>
@@ -115,7 +125,7 @@ export default function TonightPlans() {
             ? <LeadPlanRow key={plan.id} plan={plan} nowMs={nowMs} />
             : <PlanRow key={plan.id} plan={plan} nowMs={nowMs} />)}
         </ul>
-      ) : <p className="tonightGoingLine">{!userId ? "Your plans will appear here." : read.status === "loading" ? "Your plans are loading." : read.status === "failed" ? "Your plans are unavailable." : "Your plans will appear here."}</p>}
+      ) : null}
       <div data-primary-action="">
         <Link className="tonightPlanEntry" href="/plan" prefetch={false}>
           <span className="tonightPlanEntryTitle">{drafting ? "Continue planning" : "Plan your pub crawl"}</span>

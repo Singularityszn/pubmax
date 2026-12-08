@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import SiteNav from "@/components/nav/SiteNav";
 import SharedSocialPost from "@/components/social/SharedSocialPost";
 import SocialAccountGate from "@/components/social/SocialAccountGate";
-import SocialBeliHub from "@/components/social/SocialBeliHub";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import { buildCityRivalrySnapshot } from "@/lib/cityRivalry";
 import { curatedCrawls } from "@/lib/curatedCrawls";
@@ -107,30 +106,17 @@ export default async function SocialPage({
   if (!state.valid) redirect("/social");
 
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
-  const returnTo = socialShellHref(state);
   const account = state.tab === "posts" ? await readSocialAccountState() : "ready";
-  const signedOutSocialHub = state.tab === "posts" && (!friendsLaunchEnabled || account === "signed_out");
-
-  if (signedOutSocialHub) {
-    const [heritageCrawls, cheapPints] = await Promise.all([
-      loadHeritageCrawls().catch(() => []),
-      loadLondonPintRanking(8).catch(() => []),
-    ]);
-    return (
-      <SocialBeliHub
-        crawls={[...curatedCrawls.slice(0, 4), ...heritageCrawls.slice(0, 2)]}
-        pints={cheapPints}
-        viewerSignedIn={sendsSocialPage(account)}
-        friendsLaunchEnabled={friendsLaunchEnabled}
-      />
-    );
-  }
-
-  const [rivalry, heritageCrawls] =
-    state.tab === "discover"
-      ? await Promise.all([buildCityRivalrySnapshot(), loadHeritageCrawls()])
-      : [[], []];
-  const posts = friendsLaunchEnabled && state.tab === "posts";
+  const [rivalry, heritageCrawls, publicPints] = state.tab === "discover"
+    ? await Promise.all([buildCityRivalrySnapshot(), loadHeritageCrawls(), Promise.resolve([])])
+    : state.tab === "posts"
+      ? await Promise.all([
+        Promise.resolve([]),
+        loadHeritageCrawls().catch(() => []),
+        loadLondonPintRanking(8).catch(() => []),
+      ])
+      : [[], [], []];
+  const posts = friendsLaunchEnabled && state.tab === "posts" && sendsSocialPage(account);
   const [publicAlternatives, featuredOpenTable] = posts
     ? await Promise.all([
       loadSocialAlternatives(),
@@ -146,9 +132,12 @@ export default async function SocialPage({
       friendsLaunchEnabled={friendsLaunchEnabled}
       publicAlternatives={publicAlternatives}
       featuredOpenTable={featuredOpenTable}
+      publicPints={publicPints}
+      publicCrawls={state.tab === "posts" ? [...curatedCrawls.slice(0, 4), ...heritageCrawls.slice(0, 2)] : []}
+      serverSignedOut={account === "signed_out"}
     />
   );
-  return friendsLaunchEnabled && state.tab === "posts"
-    ? <SocialAccountGate returnTo={returnTo} server={account}>{page}</SocialAccountGate>
+  return friendsLaunchEnabled && state.tab === "posts" && account !== "signed_out" && !sendsSocialPage(account)
+    ? <SocialAccountGate returnTo={socialShellHref(state)} server={account}>{page}</SocialAccountGate>
     : page;
 }
