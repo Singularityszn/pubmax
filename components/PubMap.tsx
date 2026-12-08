@@ -1,5 +1,5 @@
 "use client";
-import { activeMapDrinkChip, pickMapDrinkChip } from "@/lib/mapDrinkChips";
+import { activeMapDrinkChip, isPintsChipPressed, pickMapDrinkChip } from "@/lib/mapDrinkChips";
 import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
 
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
@@ -181,6 +181,7 @@ const MobileMapShell = dynamic(() => import("@/components/mobile/MobileMapShell"
 const PintRoulette = dynamic(() => import("@/components/map/pintRoulette/PintRoulette"), { ssr: false });
 import { Sheet } from "@/components/ui/sheet";
 import { useMobileTflStatus } from "@/components/mobile/useMobileTflStatus";
+import MapLensChips from "@/components/mobile/MapLensChips";
 import { Button } from "@/components/ui/button";
 import type { GeneratedMobilePlan } from "@/components/plan/MobilePlanActivation";
 const SpoonsValueLensControl = dynamic(
@@ -5742,6 +5743,7 @@ export default function PubMap({
         drinkControl={experienceLens === "food" ? null : <div className="mobileFilterDrink"><span>Drink</span><Button type="button" variant="secondary" onClick={() => changeMapOverlay("drink")}>{drinkLaneLabel(activeMapDrinkLane)}</Button></div>}
         lead={isLondon ? <MobileMapTonightLens rowCount={tonightPubListingCount(whatsOnTonight.rows)} nearReader={userLocation != null} onOpen={() => changeMapOverlay("tonight")} /> : null}
       >
+        <MapLensChips lensDrink={experienceLens === "all" && !ukPlaceArrival ? activeMapDrinkLane : null} priceBand={ukPlaceArrival ? null : priceBanded.choice} />
         <MapExperienceLensControl lens={experienceLens} allSelected={!drinkFiltersActive} summary={experienceSummary} onChange={changeExperienceLens} />
         <TonightArcChips visibility={venueKindVisibility} restaurantLayerAvailable={londonRestaurantRead.layerAvailable} experienceLens={experienceLens} variant="sheet" onChange={setVenueKindVisibility} />
         <section className="toggles mobileMapSavedOnly">
@@ -5803,8 +5805,7 @@ export default function PubMap({
       <>
       {mobileShellReady && mobileViewport ? (
       <MobileMapShell
-        cityId={cityId}
-        cityLabel={mapChipLabel}
+        cityId={cityId} cityLabel={mapChipLabel}
         limitedCoverage={Boolean(ukPlaceArrival)}
         overlay={mobileShellState.overlay}
         onOverlayChange={changeMapOverlay}
@@ -5819,9 +5820,8 @@ export default function PubMap({
         onDismissNearMeError={() => setNearbyError(null)}
         nearbyCount={nearbyMapResultForView?.venueIds.length ?? 0}
         drinkFiltersActive={drinkFiltersActive}
-        drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)}
-        planDoor={mobilePlanDoor("/plan")}
-        drinkChip={activeMapDrinkChip(filters)}
+        drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} planDoor={mobilePlanDoor("/plan")}
+        drinkChip={activeMapDrinkChip(filters)} pintsActive={isPintsChipPressed(filters)}
         onDrinkChip={(chip) => pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
         experienceFilterLabel={
           experienceLens === "no-alcohol"
@@ -5841,8 +5841,6 @@ export default function PubMap({
         outdoorSeatingActive={filters.requireOutdoorSeating}
         savedOnlyActive={savedOnly}
         priceCap={experienceLens === "all" && mapDrinkLensCategory === null && hasPintPriceCap(filters.maxPrice) ? filters.maxPrice : null}
-        priceBand={priceBanded.choice}
-        lensDrink={experienceLens === "all" ? activeMapDrinkLane : null}
         pin={explorePin && {
           ...explorePin,
           open: () => {
@@ -5874,6 +5872,8 @@ export default function PubMap({
               status={drinkIndexStatus}
               coverage={experienceLens === "all" ? drinkCoverage : undefined}
               variant="sheet" twentyBuys={experienceLens === "all"}
+              activeMapChip={activeMapDrinkChip(filters)}
+              onMapChipChange={(chip) => pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
               onChange={(lane) => {
                 changeDrinkLane(lane);
                 // Selecting a drink returns the map to its drink lanes.

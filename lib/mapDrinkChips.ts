@@ -7,7 +7,7 @@ import type { Filters } from "@/lib/venues";
 // subtypes, Guinness is a pint brand, and Wine is a lane. A chip adds no price
 // of its own: the pins keep the figures the map already trusts.
 
-export type MapDrinkChipId = "lager" | "ale" | "guinness" | "cider" | "wine";
+export type MapDrinkChipId = "pints" | "lager" | "ale" | "guinness" | "cider" | "wine";
 
 export type MapDrinkChip = { id: MapDrinkChipId; label: string };
 
@@ -18,6 +18,8 @@ export const MAP_DRINK_CHIPS: readonly MapDrinkChip[] = [
   { id: "cider", label: "Cider" },
   { id: "wine", label: "Wine" },
 ];
+
+export const MORE_DRINK_PINT_CHIPS = MAP_DRINK_CHIPS.filter((chip) => chip.id !== "wine");
 
 const PINT_SUBTYPES: Partial<Record<MapDrinkChipId, string>> = {
   lager: "beer-lager",
@@ -31,6 +33,11 @@ const PINT_BRANDS: Partial<Record<MapDrinkChipId, string>> = {
 
 function isPintLane(filters: Filters): boolean {
   return filters.drinkCategory === "" || filters.drinkCategory === DEFAULT_DRINK_LANE;
+}
+
+/** True when the map filters rest on plain pints (independent of saved favourite pint). */
+export function isPintsChipPressed(filters: Filters): boolean {
+  return isPintLane(filters) && !filters.topShelfOnly && !filters.drinkBrand && !filters.drinkSubtype;
 }
 
 /** The chip the filters match, or null when none does. */
@@ -52,6 +59,7 @@ export function activeMapDrinkChip(filters: Filters): MapDrinkChipId | null {
  */
 export function filtersForMapDrinkChip(filters: Filters, id: MapDrinkChipId): Filters {
   const resting = applyDrinkLane(filters, DEFAULT_DRINK_LANE, { clearRefinements: true });
+  if (id === "pints") return resting;
   if (activeMapDrinkChip(filters) === id) return resting;
   if (id === "wine") return applyDrinkLane(filters, "wine", { clearRefinements: true });
   return {
