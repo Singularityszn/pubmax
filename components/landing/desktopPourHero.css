@@ -51,7 +51,7 @@
   .dpWordmark {
     font-family: var(--font-display);
     font-size: clamp(2.2rem, 4.2vw, 3.3rem);
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.045em;
     line-height: 0.9;
     color: var(--dp-white);
@@ -91,7 +91,7 @@
     font-size: 13px;
     font-weight: 700;
     text-decoration: none;
-    transition: background-color 140ms ease;
+    transition: background-color var(--duration-base) var(--ease-out);
   }
 
   .dpNavPill a:hover {
@@ -130,7 +130,7 @@
   .dpEyebrow {
     margin: 0;
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--dp-ink);
@@ -140,7 +140,7 @@
     margin: 0;
     font-family: var(--font-display);
     font-size: clamp(2.1rem, 3.5vw, 3.1rem);
-    font-weight: 800;
+    font-weight: 700;
     line-height: 0.98;
     letter-spacing: -0.035em;
     color: var(--dp-ink);
@@ -171,7 +171,7 @@
     background: rgb(255 255 255 / 0.86);
     color: var(--dp-ink);
     cursor: pointer;
-    transition: transform 140ms ease, background-color 140ms ease, color 140ms ease;
+    transition: transform var(--duration-base) var(--ease-out), background-color var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out);
   }
 
   .dpDrinkTab:hover {
@@ -188,13 +188,13 @@
 
   .dpDrinkTabLabel {
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1.15;
   }
 
   .dpDrinkTabSub {
     font-family: var(--font-data);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     opacity: 0.78;
   }
@@ -208,7 +208,7 @@
   .dpBudgetFigure {
     font-family: var(--font-display);
     font-size: clamp(3rem, 5vw, 4.4rem);
-    font-weight: 800;
+    font-weight: 700;
     line-height: 0.95;
     letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
@@ -255,10 +255,10 @@
     background: var(--dp-bottle);
     color: var(--dp-white);
     font-size: 14px;
-    font-weight: 800;
+    font-weight: 700;
     text-decoration: none;
     box-shadow: 0 14px 28px -12px rgb(11 46 40 / 0.45);
-    transition: transform 150ms ease, background-color 150ms ease;
+    transition: transform var(--duration-base) var(--ease-out), background-color var(--duration-base) var(--ease-out);
   }
 
   .dpCtaPrimary:hover {
@@ -276,9 +276,9 @@
     color: var(--dp-ink);
     border: 1.5px solid var(--dp-ink);
     font-size: 14px;
-    font-weight: 800;
+    font-weight: 700;
     text-decoration: none;
-    transition: background-color 150ms ease;
+    transition: background-color var(--duration-base) var(--ease-out);
   }
 
   .dpCtaSecondary:hover {
@@ -328,7 +328,7 @@
   .dpKnobPriceText {
     font-family: var(--font-data);
     font-size: 14px;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .dpSliderKnob {
@@ -370,7 +370,7 @@
 
   .dpPanelKicker {
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--dp-ink);
@@ -385,20 +385,20 @@
   }
 
   .dpBubbleDot {
-    animation: dpBubbleRise 2.4s ease-in infinite;
+    animation: dpBubbleRise calc(var(--duration-ambient) * 1.75) var(--ease-standard) infinite;
   }
 
   .dpSteamLine {
-    animation: dpSteamRise 2.6s ease-in-out infinite;
+    animation: dpSteamRise calc(var(--duration-ambient) * 2) var(--ease-standard) infinite;
   }
 
   .dpSteamLine--b {
-    animation-delay: 0.9s;
+    animation-delay: var(--duration-slow);
   }
 
   .dpGarnishPop {
     transform-origin: center;
-    animation: dpTilePop 300ms cubic-bezier(0.22, 1.32, 0.36, 1) both;
+    animation: dpTilePop var(--duration-slow) var(--ease-spring) both;
   }
 
   @keyframes dpTilePop {
@@ -464,8 +464,8 @@
     background: var(--dp-pink);
     color: var(--dp-ink);
     font-family: var(--font-data);
-    font-size: 10px;
-    font-weight: 800;
+    font-size: 11px;
+    font-weight: 700;
     flex: 0 0 auto;
   }
 
@@ -504,7 +504,7 @@
 
   .dpRowCopy strong {
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--dp-ink);
     white-space: nowrap;
     overflow: hidden;
@@ -524,9 +524,10 @@
   }
 
   .dpRowPrice {
+    font-variant-numeric: tabular-nums;
     font-family: var(--font-data);
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--dp-bottle);
     flex: 0 0 auto;
   }
@@ -542,7 +543,7 @@
     place-items: center;
     cursor: pointer;
     flex: 0 0 auto;
-    transition: background-color 140ms ease, color 140ms ease;
+    transition: background-color var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out);
   }
 
   .dpAddBtn.isAdded {
@@ -583,7 +584,7 @@
     background: var(--dp-bottle);
     color: var(--dp-white);
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
   }
