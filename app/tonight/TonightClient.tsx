@@ -411,15 +411,12 @@ export default function TonightClient({
               <TrainFront size={14} aria-hidden="true" />
               Last train home
             </a>
-            <Link href="/plan" prefetch={false} className="tonightNightChip tonightHostChip pressable">
-              Host a crawl <ArrowRight size={14} aria-hidden="true" />
-            </Link>
           </div>
         }
       >
       <TonightPlans />
-      <TonightGoing going={going} />
       <TonightCheapPints rows={cheapPints} />
+      <TonightGoing going={going} />
 
       <section className="tonightSection tonightHome" id="tonight-home" aria-labelledby="tonight-home-title">
         <h2 className="tonightSectionTitle" id="tonight-home-title">Getting home</h2>
@@ -590,7 +587,7 @@ export default function TonightClient({
               return (
                 <li
                   key={row.id}
-                  className="tonightRow"
+                  className="tonightRow tonightGlassRow"
                   data-kind={row.kind}
                   data-testid="tonight-row"
                 >
