@@ -409,7 +409,7 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     justify-content: center;
     gap: 2px;
     /* Keep ≥44px hit area for thumbs (WCAG 2.5.5 minimum). */
-    min-height: 56px;
+    min-height: 52px;
     padding: 4px 2px;
     border-radius: calc(var(--tab-rail-radius) - var(--tab-inset));
     color: var(--muted);

@@ -19,8 +19,8 @@ import { pubPalMascotSlugFor } from "@/lib/pubPalMascot";
 // (navigationModel.ts keeps the five), and it is there from the first paint.
 // By the captain's call (1 Nov 2026, launch plan decision 13) it left the
 // phone dock, so it has three forms:
-// - PalPillButton, the face and the word "Pal", in the phone top bar of the
-//   map (MapTopBar.tsx) and of every inner screen (SiteNav.tsx);
+// - PalPillButton, the face and word "Pal", in phone navigation. MapTopBar
+//   hides the visible word but keeps the Pal name in its accessible label;
 // - PalTopBarButton, an icon button in the nearby list's header;
 // - PalSiteNavButton, the desktop form styled by palNav.css.
 //
@@ -164,7 +164,7 @@ export function PalSiteNavButton({ pathname }: { pathname: string }) {
   );
 }
 
-/** The Pal's door as a pill with the word "Pal": the phone top bars (#3913). */
+/** The Pal's phone navigation door. The map top bar hides its visible word. */
 export function PalPillButton({ pathname }: { pathname: string }) {
   const { pal, cheering } = usePalForNav();
   const active = palNavActive(pathname);
