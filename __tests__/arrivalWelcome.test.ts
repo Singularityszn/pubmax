@@ -117,7 +117,6 @@ describe("signInPageHrefFromLocation", () => {
 });
 
 describe("where a completed sign-in lands", () => {
-
   it("returns a signed-in drinker to the page they came from", () => {
     expect(arrivalDestination("signin", "/map?sel=the-eagle", "/u/you")).toBe(
       "/map?sel=the-eagle",

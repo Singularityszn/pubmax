@@ -47,6 +47,7 @@ export function signInPageHrefFromLocation(
   if (!pathname || !pathname.startsWith("/")) return signInPageHref(fallback);
   return signInPageHref(`${pathname}${location?.search ?? ""}`);
 }
+
 const MARKER_KEY = "pubmax:arrival-welcome:v1";
 const CHOSEN_INTENT_KEY = "pubmax:arrival-intent:v1";
 

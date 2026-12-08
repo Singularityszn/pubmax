@@ -17,7 +17,6 @@
 
 import AccountErrorNotice from "@/components/auth/AccountErrorNotice";
 import type { Route } from "next";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { LogIn } from "lucide-react";
