@@ -196,13 +196,25 @@
   }
 
   .pintReceipt--full .pintReceipt__totalFigure {
-    animation: pintReceiptPress 220ms var(--ease-out-strong) 520ms both;
+    animation: pintReceiptStamp 260ms var(--ease-out-strong) 520ms both;
+  }
+
+  .pintReceipt--stub .pintReceipt__totalFigure {
+    animation: pintReceiptStamp 260ms var(--ease-out-strong) 420ms;
+  }
+
+  .receiptShareStep__counter {
+    animation: pintReceiptJolt 260ms var(--ease-out-strong) 420ms;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pintReceipt {
-    animation: pintReceiptFade var(--duration-slow) var(--ease-out) both;
+    animation: none;
+  }
+
+  .receiptShareStep__counter {
+    animation: none;
   }
 }
 
@@ -218,24 +230,33 @@
   }
 }
 
-@keyframes pintReceiptPress {
-  from {
-    opacity: 0;
+@keyframes pintReceiptStamp {
+  0% {
+    opacity: 0.82;
     transform: scale(1.12);
   }
 
-  to {
+  62% {
+    opacity: 1;
+    transform: scale(0.98);
+  }
+
+  100% {
     opacity: 1;
     transform: scale(1);
   }
 }
 
-@keyframes pintReceiptFade {
-  from {
-    opacity: 0;
+@keyframes pintReceiptJolt {
+  0% {
+    transform: translateX(-2px);
   }
 
-  to {
-    opacity: 1;
+  48% {
+    transform: translateX(2px);
+  }
+
+  100% {
+    transform: translateX(0);
   }
 }

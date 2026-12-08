@@ -1,11 +1,15 @@
 "use client";
 
+import { useLayoutEffect } from "react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 
 import ReceiptShareStep from "@/components/pintdrop/ReceiptShareStep";
 import type { DropMsg } from "@/components/map/usePintDrops";
+import { haptic } from "@/lib/nativeHaptics";
+
+const RECEIPT_STAMP_DELAY_MS = 420;
 
 // The line a Pint Drop answers with, wherever the venue sheet shows it: the
 // words, the next-step links and, for a saved public drop,
@@ -18,6 +22,18 @@ export default function PintDropMessage({
   /** On its own line under the Log button, as the Pints tab shows it. */
   block?: boolean;
 }) {
+  useLayoutEffect(() => {
+    if (!msg.ok || (!msg.receipt && !msg.links?.some((link) => link.href === "/social"))) return;
+    if (!msg.receipt) {
+      haptic("contribution-kept");
+      return;
+    }
+
+    // Keep this aligned with the stub's print duration and Stamp delay.
+    const timer = window.setTimeout(() => haptic("contribution-kept"), RECEIPT_STAMP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [msg.ok, msg.links, msg.receipt]);
+
   return (
     <>
       <span

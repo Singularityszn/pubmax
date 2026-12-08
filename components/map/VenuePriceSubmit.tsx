@@ -66,6 +66,8 @@ import PalCheer from "@/components/pal/PalCheer";
 import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
 import { announcePalMoment } from "@/lib/palMoments";
 
+const STAMP_LANDING_DELAY_MS = 320;
+
 export type VenuePriceSubmitMission = {
   reason: PriceEvidenceMissionReason;
   drinkCategory?: DrinkCategory;
@@ -274,7 +276,12 @@ export default function VenuePriceSubmit({
   // Claimed synchronously before the first await, so two taps in one tick
   // cannot both run the write (battle test D10).
   const logInFlight = useRef(false);
+  const contributionHapticTimer = useRef<number | null>(null);
   const [farAsked, setFarAsked] = useState(false);
+
+  useEffect(() => () => {
+    if (contributionHapticTimer.current !== null) window.clearTimeout(contributionHapticTimer.current);
+  }, []);
 
   function enterPrice(next: string) {
     setPrice(next);
@@ -488,10 +495,6 @@ export default function VenuePriceSubmit({
           return;
         }
         trackEvent("price_submitted", { category });
-        // A Pint Drop is the action this whole product is built around, so it
-        // gets the one two-beat tap in the vocabulary. Fire-and-forget: the
-        // receipt below never waits on a vibrator (lib/nativeHaptics.ts).
-        haptic("contribution-kept");
         // Every Pal on screen thanks the person (lib/palMoments.ts).
         announcePalMoment({ kind: "price-added" });
         // Pub crawl bingo reads this kept price for tonight's plan (lib/crawlBingo.ts).
@@ -525,23 +528,22 @@ export default function VenuePriceSubmit({
             trackEvent("mission_newly_trusted", analytics);
           }
         }
+        const outcomeLine = confirmationOutcomeLine(result.confirmationOutcome, Number(price.replace(",", ".")));
+        const nonPint = measureIsPint(submittedMeasure) ? undefined : { priceGbp: Number(price.replace(",", ".")), measureName: drinkMeasureName(submittedMeasure, measureLabel) };
+        const hasReceipt = Boolean(missionReceipt || nonPint || stamped || result.price || outcomeLine);
+        if (contributionHapticTimer.current !== null) window.clearTimeout(contributionHapticTimer.current);
+        // The confirmation card lands at 320ms. The haptic never gates the saved price.
+        contributionHapticTimer.current = hasReceipt
+          ? window.setTimeout(() => haptic("contribution-kept"), STAMP_LANDING_DELAY_MS)
+          : null;
+        if (!hasReceipt) haptic("contribution-kept");
         setLogged({
           category,
           attribution: result.attribution,
           pointsEarned: result.pointsEarned,
           missionReceipt,
-          outcomeLine: confirmationOutcomeLine(
-            result.confirmationOutcome,
-            Number(price.replace(",", ".")),
-          ),
-          ...(measureIsPint(submittedMeasure)
-            ? {}
-            : {
-                nonPint: {
-                  priceGbp: Number(price.replace(",", ".")),
-                  measureName: drinkMeasureName(submittedMeasure, measureLabel),
-                },
-              }),
+          outcomeLine,
+          ...(nonPint ? { nonPint } : {}),
         });
         setPrice("");
         setHeldCategory(null);
