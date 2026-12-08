@@ -667,3 +667,43 @@ html[data-theme="dark"] .invite__primary {
     grid-column: 1;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .invite__thumbFrame[data-walk-visible] [data-walk="line"] {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  .invite__thumbFrame[data-walk-visible] [data-walk="stop"] {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  .invite__thumbFrame[data-walk-visible="true"] [data-walk="line"] {
+    animation: invite-walk-line 800ms var(--ease-out-strong) both;
+  }
+
+  .invite__thumbFrame[data-walk-visible="true"] [data-walk="stop"] {
+    animation: invite-walk-stop 200ms var(--ease-out-strong) var(--walk-delay) both;
+  }
+
+  .inviteRsvp__guestStatus[data-stamp="true"] {
+    animation: invite-stamp 260ms var(--ease-out-strong) both;
+  }
+}
+
+@keyframes invite-walk-line {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes invite-walk-stop {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes invite-stamp {
+  0% { transform: scale(1.12); }
+  60% { transform: scale(0.98); }
+  100% { transform: scale(1); }
+}

@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 type RouteThumbnailProps = {
   /** Ordered stop coordinates in [lng, lat] (GeoJSON) order. */
   points: readonly [number, number][];
@@ -12,6 +14,7 @@ type RouteThumbnailProps = {
   stopNumbers?: readonly number[];
   linePoints?: readonly [number, number][];
   numberSize?: "default" | "compact";
+  walk?: boolean;
 };
 
 const VIEW = 100;
@@ -24,6 +27,7 @@ export default function RouteThumbnail({
   stopNumbers,
   linePoints,
   numberSize = "default",
+  walk = false,
 }: RouteThumbnailProps) {
   if (points.length < 2) return null;
 
@@ -82,6 +86,10 @@ export default function RouteThumbnail({
   ]) ?? coords;
   const polylinePoints = lineCoords.map(([x, y]) => `${x!.toFixed(1)},${y!.toFixed(1)}`).join(" ");
 
+  const distances = coords.map((point, i) => i === 0 ? 0 : Math.hypot(point[0] - coords[i - 1]![0], point[1] - coords[i - 1]![1]));
+  const totalDistance = distances.reduce((sum, distance) => sum + distance, 0);
+  const cumulativeDistances = distances.map((_, i) => distances.slice(0, i + 1).reduce((sum, distance) => sum + distance, 0));
+
   const previewYs = [...lineCoords, ...pinCoords].map((point) => point[1]!);
   const previewTop = linePoints?.length ? Math.max(0, Math.min(...previewYs) - 10) : 0;
   const previewBottom = linePoints?.length ? Math.min(VIEW, Math.max(...previewYs) + 10) : VIEW;
@@ -96,6 +104,8 @@ export default function RouteThumbnail({
     >
       <polyline
         points={polylinePoints}
+        pathLength={walk ? 1 : undefined}
+        data-walk={walk ? "line" : undefined}
         fill="none"
         stroke="currentColor"
         strokeWidth={numberSize === "compact" ? 1.5 : 2.5}
@@ -106,11 +116,24 @@ export default function RouteThumbnail({
       {coords.map(([trueX, trueY], i) => {
         const [x, y] = stopNumbers ? pinCoords[i]! : [trueX, trueY];
         const stopNumber = stopNumbers?.[i];
+        const progress = totalDistance ? cumulativeDistances[i]! / totalDistance : i / (coords.length - 1);
+        // Invert the line's cubic-bezier y coordinate to place each pop at its route position.
+        let low = 0;
+        let high = 1;
+        for (let step = 0; step < 16; step += 1) {
+          const t = (low + high) / 2;
+          const y = 3 * (1 - t) * (1 - t) * t + 3 * (1 - t) * t * t + t * t * t;
+          if (y < progress) low = t; else high = t;
+        }
+        const t = (low + high) / 2;
+        const time = 3 * (1 - t) * (1 - t) * t * 0.23 + 3 * (1 - t) * t * t * 0.32 + t * t * t;
+        const walkProps = walk ? { "data-walk": "stop", style: { "--walk-delay": `${Math.round(time * 800)}ms`, transformBox: "fill-box", transformOrigin: "center" } as CSSProperties } : {};
         if (stopNumber === undefined) {
           return (
             <circle
               // Coordinate pairs can repeat (out-and-back routes); index keys a static list.
               key={`${x}-${y}-${i}`}
+              {...walkProps}
               cx={x}
               cy={y}
               r={i === 0 || i === coords.length - 1 ? 4 : 2.6}
@@ -119,7 +142,7 @@ export default function RouteThumbnail({
           );
         }
         return (
-          <g key={`${x}-${y}-${i}`} aria-hidden="true">
+          <g key={`${x}-${y}-${i}`} aria-hidden="true" {...walkProps}>
             <circle cx={x} cy={y} r={numberSize === "compact" ? 4.5 : 7} fill="currentColor" />
             <text
               x={x}
