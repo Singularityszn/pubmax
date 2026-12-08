@@ -8,6 +8,7 @@ import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { isLivePintBundleRow, isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
 import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
+import { isEligibleLandingNonBeerRow } from "@/lib/landingNonBeerEligibility";
 
 type SnapshotRow = PourDrinkRow & { venueId: string; source: string; observedAt: string };
 type SlimVenue = { id: string; name: string; borough: string; lat: number; lng: number };
@@ -15,7 +16,6 @@ type PintRow = { app_price_id: string; pub_name: string; pint_name: string; pric
 
 const boroughs = new Map(LONDON_BOROUGH_TILES.map(({ name }) => [name.toLowerCase(), name]));
 const laneForCategory: Record<string, PourLaneId> = { beer: "beer", wine: "wine", cocktail: "cocktail", "alcohol-free": "af", coffee: "coffee" };
-const nonAlcoholicCocktail = /\b(?:mocktail|virgin|no[ -]alcohol|non[ -]alcoholic|alcohol[ -]free|zero[ -]proof|0[.,]0\s*%?)\b/i;
 
 async function readTextOrNull(filePath: string): Promise<unknown> {
   try {
@@ -81,10 +81,7 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
     const drink = cleanDrink(item.drinkLabel ?? "");
     if (!venue || !lane || item.standing !== "listed" || !pence || !borough || !pub || !drink || !item.sourceUrl || !recent(item.observedAt)) continue;
     if (lane === "beer" && !isLivePintBundleRow(item)) continue;
-    if (lane === "cocktail" && (isNonAlcoholicDrink(drink) || nonAlcoholicCocktail.test(drink))) continue;
-    if (lane === "coffee" && !/\bflat\s+white\b/i.test(drink)) continue;
-    if (lane === "wine" && !/\b(?:125|175|250)\s*ml\b/i.test(item.servingSize ?? "")) continue;
-    if (lane === "af" && /\b(?:bottle|btl|750\s*ml)\b/i.test(item.servingSize ?? "")) continue;
+    if (lane !== "beer" && !isEligibleLandingNonBeerRow(lane, drink, item.servingSize, isNonAlcoholicDrink(drink))) continue;
     const serving = item.servingSize && item.servingSize !== "unknown" && !drink.toLowerCase().includes(item.servingSize.toLowerCase()) ? `, ${item.servingSize}` : "";
     rows[lane].push({ id: `${lane}-${item.venueId}-${rows[lane].length}`, venueId: item.venueId, pricePence: pence, drink: drink + serving, pub, borough, source: item.sourceUrl, observedAt: item.observedAt });
   }

@@ -111,6 +111,7 @@ describe("crawlUrl", () => {
       altStyle: "pint", // additive alt-style field, defaults to "pint" (issue #31)
       landmarkId: "",
       crawlId: "",
+      drinkMaxPence: null,
     });
   });
 

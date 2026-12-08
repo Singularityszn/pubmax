@@ -1,0 +1,40 @@
+.pourBudgetFilterChipWrap {
+  position: fixed;
+  z-index: 12;
+  top: calc(env(safe-area-inset-top, 0px) + 5.25rem);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.pourBudgetFilterChip {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--state-selected-border);
+  border-radius: 999px;
+  background: var(--state-selected-surface);
+  color: var(--state-selected-ink);
+  box-shadow: var(--shadow-raised);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  pointer-events: auto;
+}
+
+.pourBudgetFilterChip:focus-visible {
+  outline: 3px solid var(--brass-ink);
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .pourBudgetFilterChipWrap {
+    top: calc(env(safe-area-inset-top, 0px) + 5.75rem);
+    left: auto;
+    right: 1rem;
+    transform: none;
+  }
+}

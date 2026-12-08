@@ -41,7 +41,7 @@ export type MapLensPrice = {
   priceGbp: number;
   submittedAt?: number;
   observedAt?: string;
-  source: "community" | "sourced-anchor";
+  source: "community" | "sourced-anchor" | "listed-menu";
   sourceUrl?: string;
 };
 

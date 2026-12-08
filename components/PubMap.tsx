@@ -503,6 +503,8 @@ import { usePrivateMapCamera } from "@/components/map/usePrivateMapCamera";
 import { mapAreaOpeningView } from "@/lib/mapAreaArrival";
 import { useMapPinsRevealed } from "@/components/map/useMapPinsRevealed";
 import { useMapSecondaryStreamHold } from "@/components/map/useMapSecondaryStreamHold";
+import PourBudgetFilterChip from "@/components/map/PourBudgetFilterChip";
+import { usePourBudgetMap } from "@/components/map/usePourBudgetMap";
 import { useMapRingLoads } from "@/components/map/pubmap/useMapRingLoads";
 import { markPalRouteActivation } from "@/lib/pubPal";
 import {
@@ -1522,6 +1524,7 @@ export default function PubMap({
   const [storedFilters, setFilters] = useState<Filters>(() =>
     lastOrdersMapRequested(currentSearch()) ? { ...restoredSession.filters, lastOrders: true } : restoredSession.filters,
   );
+  const [drinkMaxPence, setDrinkMaxPence] = useState<number | null>(() => seed.drinkMaxPence);
   const { filters, setViewFilters } = useSearchViewFilters(storedFilters, setFilters);
   const { ids: lastOrdersIds, reading: lastOrdersReading, failed: lastOrdersFailed } = useLastOrdersVenueIds(
     filters.lastOrders === true,
@@ -1919,19 +1922,7 @@ export default function PubMap({
       communityPrices.noAlcoholIndexStatus,
     ],
   );
-  const drinkLensPrices = useMemo(
-    () =>
-      mapDrinkLensCategory
-        ? trustedDrinkLensPrices(
-            communityPrices.byVenueId,
-            mapDrinkLensCategory,
-          )
-        : null,
-    [
-      communityPrices.byVenueId,
-      mapDrinkLensCategory,
-    ],
-  );
+  const { drinkLensPrices, filterVenues: filterDrinkBudgetVenues, effectivePinCap } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence);
   const noAlcoholLensPrices = useMemo(
     () =>
       trustedNoAlcoholLensPrices(
@@ -2803,15 +2794,15 @@ export default function PubMap({
   const pipelineVenues = useMemo(
     () =>
       stablePipelineVenues(
-        filterMapVenues(
+        filterDrinkBudgetVenues(filterMapVenues(
           venues,
           effectiveMapFilters,
           (id) => Boolean(venueSignals.get(id)?.hasPintDrops),
           (id) => openNowStateById?.get(id) ?? "unknown",
           venueSignals,
-        ),
+        )),
       ),
-    [effectiveMapFilters, venues, venueSignals, openNowStateById, stablePipelineVenues],
+    [effectiveMapFilters, venues, venueSignals, openNowStateById, stablePipelineVenues, filterDrinkBudgetVenues],
   );
   const filteredVenues = useMemo(() => {
     const saved = savedOnly ? pipelineVenues.filter((v) => savedIds.has(v.id)) : pipelineVenues;
@@ -2831,26 +2822,27 @@ export default function PubMap({
     savedIds,
     lastOrdersIds,
   });
+  const budgetPinVenues = filterDrinkBudgetVenues(pinVenues);
 
   const nearbyMapResultForView = useMemo(() => {
     if (!nearbyMapResult) return null;
     const { location } = nearbyMapResult;
-    const nextVenues = nearMeMapVenues(location.lat, location.lng, pinVenues);
+    const nextVenues = nearMeMapVenues(location.lat, location.lng, budgetPinVenues);
     const nextIds = nextVenues.map((venue) => venue.id);
-    const nextStrategy = withinNearMeRing(location, pinVenues) >= NEAR_ME_MAP_MIN_VENUES
+    const nextStrategy = withinNearMeRing(location, budgetPinVenues) >= NEAR_ME_MAP_MIN_VENUES
       ? "within-radius"
       : "nearest-20";
     const sameIds = nearbyMapResult.venueIds.length === nextIds.length &&
       nearbyMapResult.venueIds.every((id, index) => id === nextIds[index]);
     if (sameIds && nearbyMapResult.strategy === nextStrategy) return nearbyMapResult;
     return { ...nearbyMapResult, venueIds: nextIds, strategy: nextStrategy };
-  }, [pinVenues, nearbyMapResult]);
+  }, [budgetPinVenues, nearbyMapResult]);
 
   // Deep-links from /pubs (?sel=) must still paint the pin even if a filter
   // would otherwise hide a scraped gazetteer pub.
   const mapMembershipVenues = useMemo(
-    () => venuesInNearbyMembership(pinVenues, nearbyMapResultForView),
-    [pinVenues, nearbyMapResultForView],
+    () => venuesInNearbyMembership(budgetPinVenues, nearbyMapResultForView),
+    [budgetPinVenues, nearbyMapResultForView],
   );
   const experienceVisibleMapVenues = useMemo(
     () =>
@@ -2870,7 +2862,7 @@ export default function PubMap({
     () => withForcedVenue(priceBanded.venues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
     [priceBanded.venues, venueById, selectedVenueId, filters.query, searchPickedVenueId],
   );
-  const pinPriceStandings = usePinPriceStandings(canvasVenues, venueSignals, zoneIndex, favoritePint, effectiveMapFilters.maxPrice);
+  const pinPriceStandings = usePinPriceStandings(canvasVenues, venueSignals, zoneIndex, favoritePint, effectivePinCap ?? effectiveMapFilters.maxPrice);
   const mapResultsSettled = useMemo(() => loaded && loadedCityId === cityId && !lastOrdersReading, [loaded, loadedCityId, cityId, lastOrdersReading]);
   const mapResultsFailed = useMemo(() => venueIndexFailed || lastOrdersFailed, [venueIndexFailed, lastOrdersFailed]);
   const { queryVenues, pintCapMatched, resultCount: queryResultCount } = useMapQueryResults({ canvasVenues, filteredVenues, maxPrice: effectiveMapFilters.maxPrice, venueSignals, settled: mapResultsSettled, failed: mapResultsFailed });
@@ -3202,6 +3194,7 @@ export default function PubMap({
         altStyle,
         landmarkId: activeLandmarkId,
         crawlId: activeCrawl?.id ?? "",
+        drinkMaxPence,
       }),
       [
         mode,
@@ -3212,6 +3205,7 @@ export default function PubMap({
         altStyle,
         activeLandmarkId,
         activeCrawl?.id,
+        drinkMaxPence,
       ],
     ),
     restoredMobileSession !== null,
@@ -5550,6 +5544,12 @@ export default function PubMap({
   const mobileShellReady = mobileShellIsReady(mapLoadingActive, mobileShellState.overlay);
   const desktopLayersReaderKey = renderDesktopLayersReaderKey();
   const desktopLayersPriceFilter = renderDesktopLayersPriceFilter();
+  const budgetLane = activeMapDrinkLane === "beer" ? "beer"
+    : activeMapDrinkLane === "alcohol-free" ? "af"
+      : activeMapDrinkLane === "wine" || activeMapDrinkLane === "cocktail" || activeMapDrinkLane === "coffee" ? activeMapDrinkLane : null;
+  const activeBudgetPence = budgetLane === "beer"
+    ? hasPintPriceCap(filters.maxPrice) ? Math.round(filters.maxPrice * 100) : null
+    : budgetLane ? drinkMaxPence : null;
   const drinkFiltersActive = drinkFiltersActiveFor({
     favoritePint,
     drinkCategory: filters.drinkCategory,
@@ -6754,6 +6754,13 @@ export default function PubMap({
 
       {/* List view provides the keyboard alternative to the canvas pins. */}
       <section className="mapStage" data-curated-walk-open={Boolean(curatedWalk && planningOpen)} aria-label={`Interactive pub map of ${mapDisplayName}`}>
+        <PourBudgetFilterChip
+          lane={budgetLane ?? "beer"}
+          maxPence={activeBudgetPence}
+          onClear={() => activeMapDrinkLane === DEFAULT_DRINK_LANE
+            ? setFilters((current) => ({ ...current, maxPrice: seedCrawlState("").filters.maxPrice }))
+            : setDrinkMaxPence(null)}
+        />
         {/* One toast at a time. A soft retry owns the surface outright, so the
             arrival and national-browse banners stand down with the selection
             note rather than stacking under it. */}

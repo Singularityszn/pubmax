@@ -12,6 +12,7 @@ import {
   parseDrinkCategoryParam,
 } from "@/lib/drinkBrands";
 import { isMapLensDrinkCategory } from "@/lib/drinks";
+import { parseDrinkMaxPence } from "@/lib/pourBudgetFilter";
 import { parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
 import { parseZoneParam } from "@/lib/zones";
 import { clamp } from "@/lib/mathClamp";
@@ -67,6 +68,8 @@ export type CrawlUrlState = {
   landmarkId?: string;
   /** Named curated crawl id (`?crawl=victorian-soho`) for map-first hydration. */
   crawlId?: string;
+  /** Exact non-beer budget cap, separate from the pint `max` filter. */
+  drinkMaxPence?: number | null;
 };
 
 /** Normalize a crawl= param to a slug-ish id (defensive; never throws). */
@@ -98,6 +101,19 @@ function parseNum(raw: string | null, min: number, max: number): number | undefi
   if (raw === null) return undefined;
   const n = Number(raw);
   return Number.isFinite(n) ? clamp(n, min, max) : undefined;
+}
+
+function encodeDrinkMax(params: URLSearchParams, category: string | null, pence: number | null | undefined): void {
+  if ((category === "wine" || category === "cocktail" || category === "alcohol-free" || category === "coffee") && pence != null) {
+    params.set("drinkMax", (pence / 100).toFixed(2));
+  }
+}
+
+function decodeDrinkMax(params: URLSearchParams, category: string | undefined): number | null | undefined {
+  if (category === "wine" || category === "cocktail" || category === "alcohol-free" || category === "coffee") {
+    return parseDrinkMaxPence(params.get("drinkMax"));
+  }
+  return undefined;
 }
 
 export function encodeCrawl(state: CrawlUrlState): string {
@@ -147,6 +163,7 @@ export function encodeCrawl(state: CrawlUrlState): string {
     params.set("sub", subtype.id);
   }
   if (filters.topShelfOnly && encodedCategory) params.set("topshelf", "1");
+  encodeDrinkMax(params, encodedCategory, state.drinkMaxPence);
   // Zone lens: only a concrete 1–6 zone is encoded ("" / "all" is the default).
   const zone = parseZoneParam(filters.zone);
   if (zone !== null && zone !== "all") params.set("zone", String(zone));
@@ -267,6 +284,8 @@ export function decodeCrawl(
   if (q) filters.query = q.slice(0, 80);
 
   if (decodeDrinkLens(params, filters)) out.altStyle = "mocktail";
+  const drinkMaxPence = decodeDrinkMax(params, filters.drinkCategory);
+  if (drinkMaxPence !== undefined) out.drinkMaxPence = drinkMaxPence;
 
   // Zone lens deep-link (?zone=3). Only a valid 1–6 zone sets the filter.
   const zone = parseZoneParam(params.get("zone"));
@@ -313,6 +332,7 @@ export function seedCrawlState(search: string): {
   altStyle: AltCrawlStyle;
   landmarkId: string;
   crawlId: string;
+  drinkMaxPence: number | null;
 } {
   const decoded = decodeCrawl(new URLSearchParams(search));
   return {
@@ -324,5 +344,6 @@ export function seedCrawlState(search: string): {
     altStyle: decoded.altStyle ?? "pint",
     landmarkId: decoded.landmarkId ?? "",
     crawlId: decoded.crawlId ?? "",
+    drinkMaxPence: decoded.drinkMaxPence ?? null,
   };
 }

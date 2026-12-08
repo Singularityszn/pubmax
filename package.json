@@ -85,6 +85,7 @@
     "merge:london-osm": "node scripts/merge_outer_london_osm.mjs",
     "promote:london-osm": "node --import tsx scripts/promote_london_osm_pubs.mjs",
     "build:map-search": "node --import tsx scripts/build_map_search_index.ts",
+    "build:nonbeer-listed-index": "node --import tsx scripts/build-nonbeer-listed-index.mjs",
     "build:city-slim": "node scripts/build_city_slim_index.mjs",
     "build:pubmaxxing-seed": "node scripts/build_pubmaxxing_seed.mjs",
     "build:uk-base": "node scripts/build_uk_base_shards.mjs && node scripts/build_uk_base_overview.mjs && node scripts/build_uk_place_index.mjs && node scripts/build_uk_pub_search_index.mjs",
