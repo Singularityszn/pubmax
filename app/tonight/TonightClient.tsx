@@ -689,11 +689,10 @@ export default function TonightClient({
       <TonightEventsPintBefore rows={listingRows} />
       <TonightEventsFeed crawls={crawls} />
       </section>
-      <section className="tonightCheapSection" aria-labelledby="tonight-cheap-near-title">
-        <h2 className="tonightSectionTitle" id="tonight-cheap-near-title">Cheap pints in London</h2>
+      <div className="tonightCheapSection">
         <TonightCheapPints rows={cheapPints} />
         <TonightGoing going={going} />
-      </section>
+      </div>
       <section className="tonightHomeUtility" id="tonight-home" aria-labelledby="tonight-home-title">
         <h2 className="tonightSectionTitle" id="tonight-home-title">Getting home</h2>
         <div className="tonightHomeCard">

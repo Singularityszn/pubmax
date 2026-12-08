@@ -150,7 +150,7 @@ test.describe("mobile bottom-tab navigation", () => {
   for (const width of [390, 440]) {
     test(`Tonight opens the crawl builder in one more tap at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
-      // Tonight needs a claimed account.
+      // Sign in so the planner test can resume an account-owned draft.
       await installAuthDoubles(page);
       await seedSignedIn(page, "A");
       await page.clock.setFixedTime(new Date("2026-01-15T10:00:00Z"));

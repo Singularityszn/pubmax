@@ -966,7 +966,7 @@ function SocialPageAccountState({
         <SocialSectionTabs active={isPosts ? "feed" : null} />
         <Screen
           as="section"
-          title={isPosts ? "Your mates, their pints" : "Pubs and pints"}
+          title={isPosts ? (doorMode && friendsLaunchEnabled && viewerPhase === "signed-out" ? "Your mates, their pints" : surfaceName) : "Pubs and pints"}
           titleId="social-title"
           answer={isPosts ? <SocialFeedLead compose={compose} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}

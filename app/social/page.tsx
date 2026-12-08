@@ -12,7 +12,7 @@ import { FEATURED_OPEN_TABLE_SELECTION } from "@/lib/featuredOpenTableSelection"
 import { loadHeritageCrawls } from "@/lib/heritageCrawls";
 import { loadLondonPintRanking } from "@/lib/londonPintRanking.server";
 import { isSocialPostId, socialPostPermalink, type SocialPostView } from "@/lib/socialPostPermalink";
-import { parseSocialShellSearch } from "@/lib/socialShell";
+import { parseSocialShellSearch, socialShellHref } from "@/lib/socialShell";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV, socialSurfaceName } from "@/lib/socialLaunch";
 import { loadSocialAlternatives } from "@/lib/socialAlternatives.server";
 import { sendsSocialPage } from "@/lib/socialAccountState";
@@ -136,5 +136,7 @@ export default async function SocialPage({
       publicCrawls={state.tab === "posts" ? [...curatedCrawls.slice(0, 4), ...heritageCrawls.slice(0, 2)] : []}
     />
   );
-  return page;
+  return friendsLaunchEnabled && state.tab === "posts" && account !== "signed_out" && !sendsSocialPage(account)
+    ? <SocialAccountGate returnTo={socialShellHref(state)} server={account}>{page}</SocialAccountGate>
+    : page;
 }
