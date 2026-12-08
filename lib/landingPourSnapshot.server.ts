@@ -108,7 +108,14 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
     return {
       ...lane,
       boroughMinPence,
-      rows: distributed(sorted, 16).map(({ pricePence, drink, pub, borough }, index) => ({ id: `${lane.id}-${index}`, pricePence, drink, pub, borough })),
+      rows: distributed(sorted, 16).map(({ venueId, pricePence, drink, pub, borough }, index) => ({
+        id: `${lane.id}-${index}`,
+        ...(venueId ? { venueId } : {}),
+        pricePence,
+        drink,
+        pub,
+        borough,
+      })),
     };
   });
 }

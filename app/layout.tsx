@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense, type CSSProperties } from "react";
 import { headers } from "next/headers";
-import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import localFont from "next/font/local";
 import ConsentAwareVercelAnalytics from "@/components/ConsentAwareVercelAnalytics";
 import ConsentAwareVercelSpeedInsights from "@/components/ConsentAwareVercelSpeedInsights";
@@ -93,7 +93,7 @@ const SPECULATION_RULES = {
 // A face ready for first text paint can render on this visit. Otherwise the
 // matched fallback stays visible. Browsers may skip or cancel the download.
 // https://www.w3.org/TR/css-fonts-4/#valdef-font-face-font-display-optional
-const displayFace = Bricolage_Grotesque({
+const displayFace = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-display",
   display: "optional",
@@ -102,7 +102,7 @@ const displayFace = Bricolage_Grotesque({
   adjustFontFallback: true,
 });
 
-const bodySans = Plus_Jakarta_Sans({
+const bodySans = Inter({
   subsets: ["latin"],
   variable: "--font-body",
   display: "optional",

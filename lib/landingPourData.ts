@@ -4,6 +4,7 @@ type PourGlassKind = "pint" | "wine" | "collins" | "tulip" | "cup";
 
 export type PourDrinkRow = {
   id: string;
+  venueId?: string;
   pricePence: number;
   drink: string;
   pub: string;

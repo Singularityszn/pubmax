@@ -60,25 +60,18 @@ export function buildPourBoroughMapHref(
 }
 
 /**
- * The crawl tray's "Open Plan" link. /plan has no stops param: the only
- * pub-name handoff it honours is `?query=`, the Pub Pal ask that prefills the
- * describe field and auto-generates once. `describe` and `occasion` accept
- * only shipped chip text or closed ids, so arbitrary pub names ride `query`.
+ * The crawl tray's "Open Plan" link. When selected rows carry real venue IDs,
+ * hand them straight to the map crawl builder (`?mode=build&pubs=...`) so the
+ * exact chosen pubs and order are preserved; otherwise open `/plan`.
  */
 export function buildPourPlanHref(stops: readonly PourDrinkRow[]): Route {
-  const pubs: string[] = [];
-  let length = 0;
+  const venueIds: string[] = [];
   for (const stop of stops) {
-    const pub = stop.pub.trim();
-    if (!pub || pubs.includes(pub)) continue;
-    // The reader bounds the ask at 500 chars (cleanText) - drop a tail stop
-    // rather than let a pub name be severed mid-word.
-    const next = length + (pubs.length ? 2 : 0) + pub.length;
-    if (next > 500) break;
-    pubs.push(pub);
-    length = next;
+    const id = stop.venueId?.trim();
+    if (!id || venueIds.includes(id)) continue;
+    venueIds.push(id);
   }
-  if (pubs.length === 0) return "/plan";
-  const params = new URLSearchParams({ query: pubs.join(", ") });
-  return `/plan?${params.toString()}`;
+  if (venueIds.length === 0) return "/plan";
+  const params = new URLSearchParams({ mode: "build", pubs: venueIds.join(",") });
+  return cityAwareMapPath("london", params);
 }

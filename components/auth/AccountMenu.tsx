@@ -110,12 +110,6 @@ export default function AccountMenu({
           </div>
 
           <nav className="authAccountLinks" aria-label="Your pages">
-            <Link href="/messages" prefetch={false} onClick={onNavigate}>
-              Messages
-            </Link>
-            <Link href="/activity" prefetch={false} onClick={onNavigate}>
-              Notifications
-            </Link>
             <Link<string> href={profilePath} onClick={onNavigate}>
               Your profile
             </Link>

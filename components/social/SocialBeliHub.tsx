@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Bookmark,
@@ -15,6 +15,7 @@ import {
   UserPlus,
 } from "lucide-react";
 
+import { useAuth } from "@/components/auth/AuthProvider";
 import SiteNav from "@/components/nav/SiteNav";
 import FindYourLot from "@/components/social/FindYourLot";
 import PeopleDirectory from "@/components/social/PeopleDirectory";
@@ -43,7 +44,7 @@ const POSTER_EMOJIS = ["🍻", "✍️", "📚", "🌉", "🏛️"] as const;
 export default function SocialBeliHub({
   crawls,
   pints,
-  viewerSignedIn,
+  viewerSignedIn: serverSignedIn,
   friendsLaunchEnabled,
 }: {
   crawls: readonly CuratedCrawl[];
@@ -51,12 +52,20 @@ export default function SocialBeliHub({
   viewerSignedIn: boolean;
   friendsLaunchEnabled: boolean;
 }) {
+  const auth = useAuth();
+  const viewerSignedIn = !auth.loading ? Boolean(auth.user) : serverSignedIn;
   const [filter, setFilter] = useState<FeedFilter>("all");
   const [draft, setDraft] = useState("");
   const [showSignInHint, setShowSignInHint] = useState(false);
   const [inviteCopied, setInviteCopied] = useState(false);
   const [inviteError, setInviteError] = useState(false);
   const [noticeCrawlId, setNoticeCrawlId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (friendsLaunchEnabled && !serverSignedIn && !auth.loading && auth.user) {
+      window.location.reload();
+    }
+  }, [friendsLaunchEnabled, serverSignedIn, auth.loading, auth.user]);
 
   const showCrawls = filter === "all" || filter === "crawls";
   const showRankings = filter === "all" || filter === "rankings";
