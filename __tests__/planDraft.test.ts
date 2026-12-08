@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { appendMapPubToManualDraft, parsePlanDraft, parsePlanDraftEnvelope, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { resolvePlanManualArrival } from "@/lib/planManualArrival";
 
 describe("parsePlanDraft", () => {
   it("appends a new same-city map pub to a manual draft and deduplicates it", () => {
@@ -15,6 +16,21 @@ describe("parsePlanDraft", () => {
       { key: 2, venueId: "venue-b", venueName: "Pub B" },
     ]);
     expect(appendMapPubToManualDraft(appended, { venueId: "venue-b", venueName: "Pub B", cityId: "london" })).toBe(appended);
+  });
+
+  it("ignores a cross-city map arrival so an existing draft keeps its own city", () => {
+    const draft = {
+      title: "Manchester crawl", creatorName: "Captain", startTime: "", conciergeQuery: "",
+      cityId: "manchester" as const, entryMode: "manual" as const,
+      stops: [{ key: 1, venueId: "mcr-1", venueName: "The Briton's Protection" }],
+    };
+    const arrival = resolvePlanManualArrival({
+      requested: true,
+      planningIntent: { version: 1, source: "map-search", cityId: "london", acceptedVenueId: "ldn-1", acceptedAt: 1000 },
+      recoveredDraft: draft,
+      handoff: null,
+    });
+    expect(arrival).toEqual({ active: false, acceptedVenueId: null, cityId: null, draft, intent: null });
   });
 
   it("keeps guided fields and stops while placing the map pub first", () => {
