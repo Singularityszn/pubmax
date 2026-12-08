@@ -36,6 +36,7 @@ import {
 } from "@/lib/cityPreference";
 
 import { usePlanMapHref } from "@/components/nav/PlanMapNavigation";
+import SignInNavLink from "@/components/auth/SignInNavLink";
 
 // Shared app-wide top navigation, including the landing page.
 //
@@ -124,7 +125,6 @@ function SiteNavActions({ className = "siteNavActions", showSignIn }: {
   const signInRoutes = ["/map", "/tonight", "/plan", "/social", "/pal"];
   const signInRoute = signInRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
   const showSignInFallback = signInRoute && pathname !== "/pal/chat";
-  const signInHref = `/login?from=${encodeURIComponent(pathname)}` as Route;
 
   return (
     <div className={className}>
@@ -144,12 +144,12 @@ function SiteNavActions({ className = "siteNavActions", showSignIn }: {
         <>
           <SignInButton compact />
           {showSignInFallback ? (
-            <Link<string>
+            <SignInNavLink
+              fallbackPath={pathname || null}
               className="authCompactTrigger siteNavSignInFallback"
-              href={signInHref}
             >
               Sign in
-            </Link>
+            </SignInNavLink>
           ) : null}
         </>
       ) : null}
