@@ -22,6 +22,7 @@ const loads = vi.hoisted(() => ({
   out: vi.fn(async () => ({ body: null })),
   rivalry: vi.fn(async () => []),
   heritage: vi.fn(async () => []),
+  pints: vi.fn(async () => []),
   alternatives: vi.fn(async () => undefined),
 }));
 
@@ -35,10 +36,10 @@ vi.mock("@/lib/todayListings.server", () => ({
 }));
 vi.mock("@/lib/cityRivalry", () => ({ buildCityRivalrySnapshot: loads.rivalry }));
 vi.mock("@/lib/heritageCrawls", () => ({ loadHeritageCrawls: loads.heritage }));
+vi.mock("@/lib/londonPintRanking.server", () => ({ loadLondonPintRanking: loads.pints }));
 vi.mock("@/lib/socialAlternatives.server", () => ({ loadSocialAlternatives: loads.alternatives }));
 
 import SocialAccountGate from "@/components/social/SocialAccountGate";
-import SocialBeliHub from "@/components/social/SocialBeliHub";
 import SocialPage from "@/app/social/page";
 import SocialPageClient from "@/app/social/SocialPageClient";
 import TodayClient from "@/app/today/TodayClient";
@@ -211,9 +212,9 @@ describe("the account-only pages", () => {
     request.cookie = `${AUTH_RESUME_COOKIE}=fabricated`;
     const result = await SocialPage({ searchParams: Promise.resolve({}) });
     expect(isValidElement(result)).toBe(true);
-    const hub = result as ReactElement<{ viewerSignedIn?: boolean }>;
-    expect(hub.type).toBe(SocialBeliHub);
-    expect(hub.props.viewerSignedIn).toBe(false);
+    const page = result as ReactElement<{ initialState?: { tab?: string } }>;
+    expect(page.type).toBe(SocialPageClient);
+    expect(page.props.initialState?.tab).toBe("posts");
     expect(loads.rivalry).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
   });
@@ -245,13 +246,14 @@ describe("the account-only pages", () => {
     expect(page.props.children).toBeDefined();
   });
 
-  it("renders the public Social hub for a signed-out visitor without loading private feeds", async () => {
+  it("renders the shared Social shell and public preview for a signed-out visitor", async () => {
     const result = await SocialPage({ searchParams: Promise.resolve({}) });
 
     expect(isValidElement(result)).toBe(true);
-    const hub = result as ReactElement<{ viewerSignedIn?: boolean }>;
-    expect(hub.type).toBe(SocialBeliHub);
-    expect(hub.props.viewerSignedIn).toBe(false);
+    const page = result as ReactElement<{ initialState?: { tab?: string }; publicPints?: readonly unknown[] }>;
+    expect(page.type).toBe(SocialPageClient);
+    expect(page.props.initialState?.tab).toBe("posts");
+    expect(page.props.publicPints).toEqual([]);
     expect(loads.rivalry).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
   });
@@ -271,8 +273,8 @@ describe("the account-only pages", () => {
     const page = await SocialPage({ searchParams: Promise.resolve({}) });
 
     expect(isValidElement(page)).toBe(true);
-    const hub = page as ReactElement<{ friendsLaunchEnabled?: boolean }>;
-    expect(hub.type).toBe(SocialBeliHub);
-    expect(hub.props.friendsLaunchEnabled).toBe(false);
+    const shared = page as ReactElement<{ friendsLaunchEnabled?: boolean }>;
+    expect(shared.type).toBe(SocialPageClient);
+    expect(shared.props.friendsLaunchEnabled).toBe(false);
   });
 });

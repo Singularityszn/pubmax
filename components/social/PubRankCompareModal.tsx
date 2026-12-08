@@ -1,79 +1,42 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import type { Route } from "next";
-import { Plus, X } from "lucide-react";
-import { createPortal } from "react-dom";
+import { Plus } from "lucide-react";
 
+import SignInNavLink from "@/components/auth/SignInNavLink";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
-import { useFocusTrap } from "@/lib/useFocusTrap";
+import { ICON_SIZE } from "@/lib/iconScale";
+import { askToRankAPub } from "@/lib/socialPubRankings";
 
-const SIGN_IN_HREF = "/login?mode=signin&from=%2Fsocial" as Route;
-
-/** Opens the existing account-backed head-to-head ranking flow. */
-export default function PubRankCompareModal({
-  friendsLaunchEnabled = true,
-}: {
-  friendsLaunchEnabled?: boolean;
-}) {
-  const { signedIn } = useViewerSession();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const dialogRef = useRef<HTMLElement>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
-  const socialUnavailable = signedIn && !friendsLaunchEnabled;
-
-  function open() {
-    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setDialogOpen(true);
-  }
-
-  const close = useCallback(() => setDialogOpen(false), []);
-  useDismissOnEscape(dialogOpen, close, dialogRef);
-  useFocusTrap(dialogOpen, dialogRef, "strict-modal");
-
-  useEffect(() => {
-    if (!dialogOpen) openerRef.current?.focus({ preventScroll: true });
-  }, [dialogOpen]);
-
-  return (
+/** Opens the real ranking flow, or returns a guest to it after sign-in. */
+export default function PubRankCompareModal() {
+  const viewer = useViewerSession();
+  const content = (
     <>
-      <button type="button" className="socialRankHero" onClick={open}>
-        <span className="socialRankHero__icon" aria-hidden="true"><Plus size={22} /></span>
-        <span className="socialRankHero__copy">
-          <strong>Rank a pub</strong>
-          <small>Compare it against your list</small>
-        </span>
-      </button>
-
-      {dialogOpen ? (
-        createPortal(
-          <div className="socialRankInviteScrim" onMouseDown={(event) => {
-            if (event.target === event.currentTarget) close();
-          }}>
-            <section ref={dialogRef} className="socialRankInvite" role="dialog" aria-modal="true" aria-labelledby="social-rank-invite-title">
-              <button type="button" className="socialRankInvite__close" aria-label="Close" onClick={close}>
-                <X size={19} aria-hidden="true" />
-              </button>
-              {socialUnavailable ? (
-                <>
-                  <h2 id="social-rank-invite-title">Pub rankings are not open yet</h2>
-                  <p>Social ranking is closed right now. You can still browse listed London pub prices on the map.</p>
-                  <Link href="/map" prefetch={false} className="socialRankInvite__action">Explore London pubs on the map</Link>
-                </>
-              ) : (
-                <>
-                  <h2 id="social-rank-invite-title">Your pub list, in your order</h2>
-                  <p>Sign in to compare a London pub with your list and save where it lands.</p>
-                  <Link<string> href={SIGN_IN_HREF} prefetch={false} className="socialRankInvite__action">Sign in to save your ranking</Link>
-                </>
-              )}
-            </section>
-          </div>,
-          document.body,
-        )
-      ) : null}
+      <span className="socialRankCardDisc" aria-hidden="true"><Plus size={ICON_SIZE.large} /></span>
+      <span className="socialRankCardText">
+        <b>Rank a pub</b>
+        <small>{viewer.signedIn ? "Compare it against your list" : "Sign in to compare it with your list"}</small>
+      </span>
     </>
+  );
+  if (viewer.signedOut) {
+    return (
+      <SignInNavLink
+        fallbackPath="/social"
+        className="socialRankCard"
+        onPress={() => {
+          try {
+            window.sessionStorage.setItem("pubmax:social-rank-after-sign-in", "1");
+          } catch {}
+        }}
+      >
+        {content}
+      </SignInNavLink>
+    );
+  }
+  return (
+    <button type="button" className="socialRankCard" onClick={askToRankAPub} disabled={!viewer.signedIn} aria-busy={viewer.unresolved}>
+      {viewer.unresolved ? <span className="socialRankCardText"><b>Checking your account…</b></span> : content}
+    </button>
   );
 }

@@ -7,6 +7,15 @@
   color: var(--ink);
 }
 
+.tonightCheapSection .tonightCheapPints > .tonightSectionTitle {
+  display: none;
+}
+
+.tonightCheapSection .tonightGoing .tonightSectionTitle {
+  margin-top: var(--space-4);
+  font-size: var(--text-base);
+}
+
 :root[data-theme="dark"] .tonightPage {
   --tonight-surface: var(--paper);
   --tonight-card: var(--panel-raised);
@@ -95,6 +104,33 @@
   border-radius: 13px;
   background: color-mix(in srgb, var(--pink) 24%, var(--panel-raised));
   font-size: 26px;
+}
+
+.tonightPlanArt {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--river) 14%, var(--panel-raised));
+  color: var(--ink);
+}
+
+.tonightPlanArt svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.tonightPlanArt text {
+  fill: currentColor;
+  stroke: none;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
 }
 
 .tonightGlassRow:nth-child(3n + 2) .tonightGlassArt {

@@ -1,6 +1,5 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { useState } from "react";
@@ -13,10 +12,10 @@ export default function TonightEventsFeed({ crawls }: { crawls: readonly Curated
   const visible = crawls.filter((crawl) => filter === "all" ||
     (filter === "historic" ? crawl.crawlStyle === "heritage" : crawl.crawlStyle !== "heritage")).slice(0, 4);
   return (
-    <section className="tonightSection" aria-labelledby="tonight-crawls-title">
-      <h2 className="tonightSectionTitle" id="tonight-crawls-title">Curated London crawls</h2>
+    <div className="tonightCrawlFeed" aria-labelledby="tonight-crawls-title">
+      <h3 className="tonightSectionTitle" id="tonight-crawls-title">Vibes and curated crawls</h3>
       <div className="tonightFilters" role="group" aria-label="Filter London crawls">
-        {([ ["all", "All"], ["trails", "City trails"], ["historic", "Historic walks"] ] as const).map(([value, label]) => (
+        {([ ["all", "All"], ["trails", "Vibes"], ["historic", "Historic walks"] ] as const).map(([value, label]) => (
           <button key={value} type="button" className="tonightChip" data-active={filter === value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>
         ))}
       </div>
@@ -26,17 +25,22 @@ export default function TonightEventsFeed({ crawls }: { crawls: readonly Curated
         <ul className="tonightGlassList">
           {visible.map((crawl) => (
             <li key={crawl.id} className="tonightGlassRow">
-              <span className="tonightGlassArt" aria-hidden="true">{crawl.crawlStyle === "heritage" ? "🏛️" : "🍺"}</span>
+              <span className="tonightPlanArt" aria-hidden="true">
+                <svg viewBox="0 0 64 64" focusable="false">
+                  <path d="M12 54V30a20 20 0 0 1 40 0v24" />
+                  <path d="M20 54V31a12 12 0 0 1 24 0v23" />
+                  <text x="32" y="44" textAnchor="middle">{crawl.name.trim().charAt(0).toLocaleUpperCase("en-GB") || "P"}</text>
+                </svg>
+              </span>
               <div className="tonightGlassBody">
                 <span className="tonightGlassMeta">{crawl.crawlStyle === "heritage" ? "Historic walk" : "Curated crawl"}</span>
                 <h3 className="tonightGlassTitle"><Link<string> href={curatedCrawlMapHref(crawl)} prefetch={false}>{crawl.name}</Link></h3>
                 <p className="tonightGlassDetail"><MapPin size={14} aria-hidden="true" /> {curatedCrawlStopCount(crawl)} {curatedCrawlStopCount(crawl) === 1 ? "stop" : "stops"}</p>
-                {crawl.venueIds[0] ? <Link<string> className="tonightChip" href={`/map?sel=${encodeURIComponent(crawl.venueIds[0])}` as Route} prefetch={false}>Open on map</Link> : null}
               </div>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }

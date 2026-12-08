@@ -2,19 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Plus, Search } from "lucide-react";
+import { ArrowRight, Search, Share2 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactElement } from "react";
 
 import RobinMark from "@/components/brand/RobinMark";
 import HandleAvatar from "@/components/profile/HandleAvatar";
+import PubRankCompareModal from "@/components/social/PubRankCompareModal";
 import { authedActionFetch } from "@/lib/authedFetch";
-import { ICON_SIZE } from "@/lib/iconScale";
 import { londonDayKey } from "@/lib/londonHour";
 import { parseMatesBoard } from "@/lib/matesBoard";
 import { parseOpenCrawlListing, type OpenCrawlListing } from "@/lib/openCrawl";
 import { discardBody } from "@/lib/responseBody";
 import { crewPath } from "@/lib/socialCrewsUi";
-import { askToRankAPub } from "@/lib/socialPubRankings";
+import { socialInviteMessage } from "@/lib/socialLaunch";
 
 import "./socialFeedLead.css";
 
@@ -37,10 +37,14 @@ type Tonight =
   | { status: "ready"; plans: TonightPlan[]; hasMates: boolean };
 
 /** Open crawls that start today in London and that you or a mate host. A failed read says so. */
-function useTonightWithMates(): { tonight: Tonight; retry: () => void } {
+function useTonightWithMates(enabled: boolean): { tonight: Tonight; retry: () => void } {
   const [tonight, setTonight] = useState<Tonight>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    if (!enabled) {
+      void Promise.resolve().then(() => setTonight({ status: "ready", plans: [], hasMates: false }));
+      return;
+    }
     const controller = new AbortController();
     void Promise.all([
       readJson("/api/social/mates-board", controller.signal),
@@ -69,7 +73,7 @@ function useTonightWithMates(): { tonight: Tonight; retry: () => void } {
       if (!controller.signal.aborted) setTonight({ status: "error" });
     });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, enabled]);
   const retry = () => {
     setTonight({ status: "loading" });
     setAttempt((value) => value + 1);
@@ -78,23 +82,43 @@ function useTonightWithMates(): { tonight: Tonight; retry: () => void } {
 }
 
 /** The head of the Feed: rank a pub, the compose door beside it, then your mates' plans for tonight. */
-export default function SocialFeedLead({ compose, onMateQueryChange }: {
-  compose: ReactElement;
+export default function SocialFeedLead({ compose, onMateQueryChange, loadMates = false }: {
+  compose?: ReactElement;
   onMateQueryChange: (query: string) => void;
+  loadMates?: boolean;
 }) {
   const router = useRouter();
-  const { tonight, retry } = useTonightWithMates();
+  const { tonight, retry } = useTonightWithMates(loadMates);
   const [searchQuery, setSearchQuery] = useState("");
+  const [inviteStatus, setInviteStatus] = useState("");
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = searchQuery.trim();
     if (query.startsWith("@")) {
+      if (!loadMates) {
+        setInviteStatus("Sign in to search for mates.");
+        return;
+      }
       onMateQueryChange(query.slice(1));
       document.getElementById("social-friends")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     if (query) router.push<string>(`/map?q=${encodeURIComponent(query)}`);
+  }
+
+  async function inviteMates() {
+    const url = new URL("/social", window.location.origin).toString();
+    const text = `Your mates' pints and pub plans are here. ${url}`;
+    try {
+      if (navigator.share) await navigator.share({ title: socialInviteMessage(), text, url });
+      else await navigator.clipboard.writeText(text);
+      setInviteStatus("Invite message ready to share.");
+    } catch (error) {
+      if ((error as { name?: unknown } | null)?.name !== "AbortError") {
+        setInviteStatus("Could not prepare the invite. Try copying the page link.");
+      }
+    }
   }
 
   return (
@@ -111,18 +135,14 @@ export default function SocialFeedLead({ compose, onMateQueryChange }: {
         <button type="submit" aria-label="Search"><ArrowRight size={18} aria-hidden="true" /></button>
       </form>
       <div className="socialFeedLeadRow">
-      <button type="button" className="socialRankCard" onClick={askToRankAPub}>
-        <span className="socialRankCardDisc" aria-hidden="true">
-          <Plus size={ICON_SIZE.large} />
-        </span>
-        <span className="socialRankCardText">
-          <b>Rank a pub</b>
-          <small>Compare it against your list</small>
-        </span>
-      </button>
+      <PubRankCompareModal />
       {compose}
+      <button type="button" className="socialInviteButton" onClick={() => void inviteMates()}>
+        <Share2 size={16} aria-hidden="true" /> Invite mates
+      </button>
       </div>
-      <section className="socialTonight" aria-labelledby="social-tonight-title" aria-busy={tonight.status === "loading"}>
+      {inviteStatus ? <p className="socialInviteStatus" role="status">{inviteStatus}</p> : null}
+      {loadMates ? <section className="socialTonight" aria-labelledby="social-tonight-title" aria-busy={tonight.status === "loading"}>
         <h2 id="social-tonight-title">Tonight with your mates</h2>
         {tonight.status === "loading" ? (
           <div className="socialTonightNote" />
@@ -160,6 +180,7 @@ export default function SocialFeedLead({ compose, onMateQueryChange }: {
           </ul>
         )}
       </section>
+      : null}
     </div>
   );
 }
