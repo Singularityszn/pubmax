@@ -71,6 +71,23 @@
     text-decoration: none;
   }
 
+  .dpInboxActions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 2px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 999px;
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+  }
+
+  .dpInboxActions:empty {
+    display: none;
+  }
+
   .dpNavPill {
     display: inline-flex;
     align-items: center;

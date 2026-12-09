@@ -34,6 +34,7 @@ import {
   readPreferredCity,
   subscribePreferredCity,
 } from "@/lib/cityPreference";
+import { matchesMedia, subscribeMedia } from "@/lib/mediaQuery";
 
 import { usePlanMapHref } from "@/components/nav/PlanMapNavigation";
 import SignInNavLink from "@/components/auth/SignInNavLink";
@@ -132,8 +133,7 @@ function SiteNavActions({ className = "siteNavActions", showSignIn }: {
       {/* The 1:1 messaging inbox (E4) and the notification bell (story 34).
           Both are signed-in only: a stranger has no inbox and no activity, so
           the components render nothing until a session exists. */}
-      <MessagesLink />
-      <NotificationBell />
+      <SiteNavInboxControls />
       {/* palNav.css selects the desktop or phone form at each width. */}
       <PalSiteNavButton pathname={pathname} />
       <PalPillButton pathname={pathname} />
@@ -161,8 +161,26 @@ function SiteNavActions({ className = "siteNavActions", showSignIn }: {
   );
 }
 
+export function SiteNavInboxControls() {
+  return (
+    <>
+      <MessagesLink />
+      <NotificationBell />
+    </>
+  );
+}
+
 /** The width from which each door wears its icon and a hover pill glides. */
 const SITE_NAV_GLIDE_QUERY = "(min-width: 1024px) and (hover: hover) and (pointer: fine)";
+const DESKTOP_LANDING_QUERY = "(min-width: 768px)";
+
+function subscribeDesktopLanding(onChange: () => void): () => void {
+  return subscribeMedia(DESKTOP_LANDING_QUERY, onChange);
+}
+
+function isDesktopLanding(): boolean {
+  return matchesMedia(DESKTOP_LANDING_QUERY);
+}
 
 /**
  * Glide the hover pill to `link`. The first door the pointer meets gets the
@@ -200,6 +218,7 @@ export default function SiteNav({
   const linksRef = useRef<HTMLUListElement>(null);
   const glideRef = useRef<HTMLLIElement>(null);
   const pathname = usePathname() ?? "";
+  const desktopLanding = useSyncExternalStore(subscribeDesktopLanding, isDesktopLanding, () => false);
   const primaryActive = primaryKeyForLegacyActive(active);
   const contextSocialLabel = useSocialSurfaceName();
   const socialSurfaceLabel = socialLabel ?? contextSocialLabel;
@@ -307,7 +326,7 @@ export default function SiteNav({
         <li ref={glideRef} className="siteNavGlide" aria-hidden="true" data-visible="false" />
       </ul>
 
-      <SiteNavActions showSignIn={showSignIn} />
+      {pathname === "/" && desktopLanding ? null : <SiteNavActions showSignIn={showSignIn} />}
       <span data-site-nav-complete="" hidden />
     </nav>
     <MobileWildNightPreviewGate />

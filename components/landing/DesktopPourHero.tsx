@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Plus, Check, X } from "lucide-react";
 import SignInButton from "@/components/auth/SignInButton";
 import { PRIMARY_NAV_ITEMS, primaryNavLabel } from "@/components/nav/navigationModel";
+import { SiteNavInboxControls } from "@/components/nav/SiteNav";
 import { socialSurfaceName } from "@/lib/socialLaunch";
 import { useNowHref } from "@/lib/useNowHref";
 import { trackEvent } from "@/lib/analytics";
@@ -174,6 +175,9 @@ export default function DesktopPourHero({
               </Link>
             ))}
           </nav>
+          <div className="dpInboxActions">
+            <SiteNavInboxControls />
+          </div>
           <Link href="/pal" prefetch={false} className="dpNavPal">Pub Pal</Link>
           <SignInButton compact />
         </div>
