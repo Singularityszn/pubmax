@@ -67,9 +67,9 @@ function loadSeed(file: string): FamousVenueRow[] {
 }
 
 const PACKS = [
-  ["bars.json", 25, "bar"],
-  ["late_food.json", 18, "food"],
-  ["restaurants.json", 22, "restaurant"],
+  ["bars.json", 23, "bar"],
+  ["late_food.json", 17, "food"],
+  ["restaurants.json", 21, "restaurant"],
 ] as const;
 
 describe("famous venue seeds", () => {
@@ -91,7 +91,7 @@ describe("famous venue seeds", () => {
   });
   it("admits a current alias when the shipped canonical row has lapsed", () => {
     const rows = [...loadSeed("late_food.json"), ...loadSeed("restaurants.json")];
-    const alias = rows.find((row) => row.id === "food-duck-waffle")!;
+    const alias = { ...rows.find((row) => row.id === "food-duck-waffle")!, observedAt: "2026-11-22", expiresAt: "2026-12-22" };
     const canonical = rows.find((row) => row.id === "restaurant-duck-and-waffle")!;
     const refreshAt = new Date("2026-11-23T00:00:00Z");
     const expired = { ...canonical, observedAt: "2026-11-21", expiresAt: "2026-11-22" };
@@ -122,9 +122,13 @@ describe("famous venue seeds", () => {
       "bar-oriole", "food-antepliler", "restaurant-st-john-smithfield", "restaurant-veeraswamy",
     ]);
     expect(lateNovember.rows.map((row) => row.originalSeedRow.id)).toEqual(["bar-punch-room"]);
-    const audit = { rows: [...october.rows, ...november.rows, ...lateNovember.rows] };
+    const december = loadAudit("withheld_2026-12-09.json");
+    expect(december.rows.map((row) => row.originalSeedRow.id)).toEqual([
+      "bar-viajante87", "bar-cahoots", "food-kebab-kid-fulham", "restaurant-hoppers-soho",
+    ]);
+    const audit = { rows: [...october.rows, ...november.rows, ...lateNovember.rows, ...december.rows] };
     const active = PACKS.flatMap(([file]) => loadSeed(file));
-    expect(active).toHaveLength(65);
+    expect(active).toHaveLength(61);
     const activeIds = new Set(active.map((row) => row.id));
     expect(activeIds.has("food-lahore-kebab-house")).toBe(true);
     for (const row of audit.rows) {
@@ -148,7 +152,7 @@ describe("famous venue seeds", () => {
     const sourceUrl = "https://www.thewolseleypiccadilly.com/app/uploads/2017/10/00728_WOLSELEY_OG_Winter_2026_All_Day_KCALS_BREAKFAST.pdf";
     expect(row).toMatchObject({
       sourceUrl,
-      observedAt: "2026-11-22",
+      observedAt: "2026-12-09",
       anchor: { kind: "signature_dish", label: "The English", course: "breakfast", price: 24.5,
         observedAt: "2026-10-21", sourceUrl },
     });

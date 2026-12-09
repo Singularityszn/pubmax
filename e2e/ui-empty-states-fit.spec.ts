@@ -1,8 +1,8 @@
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 import { randomUUID } from "node:crypto";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
 
 test.describe("UI empty states and layout fit", () => {
   test.beforeEach(async ({ page }) => {
@@ -30,79 +30,84 @@ test.describe("UI empty states and layout fit", () => {
     }
   });
 
-  test("On tonight panel resolves route or fails closed", async ({ page, request }) => {
-    const startTime = new Date().toISOString();
-    const venueResponse = await request.get("/data/venues_slim.json");
-    const venues = (
-      (await venueResponse.json()) as { rows: Array<{ id: string; name: string }> }
-    ).rows.filter((venue) => !isNonPublicVenueName(venue.name)).slice(0, 2);
-    const createdResponse = await request.post("/api/plans", {
-      headers: { "idempotency-key": randomUUID() },
-      data: {
-        title: "Panel crawl",
-        creatorName: "Panel host",
-        startTime,
-        stops: venues.map((venue) => ({ venueId: venue.id, venueName: venue.name })),
-      },
-    });
-    expect(createdResponse.ok()).toBe(true);
-    const created = (await createdResponse.json()) as {
-      plan: { plan: { id: string; startTime: string } };
-      memberToken: string;
-    };
-    const planId = created.plan.plan.id;
-    const planStart = created.plan.plan.startTime;
-    await page.setViewportSize({ width: 390, height: 844 });
-    // Vibes needs a claimed account to draw the plan panel.
-    await installAuthDoubles(page);
-    await seedSignedIn(page, "A");
-    await page.addInitScript(({ id, start, token }) => {
-      localStorage.setItem(
-        "pubmax_active_plan",
-        JSON.stringify({
-          version: 1,
-          id,
-          startTime: start,
-          stopIndex: 0,
-          role: "host",
-          endingPreview: null,
-          palContext: null,
-        }),
+  test("On tonight panel resolves route or fails closed", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp }) => {
+    const host = await seedRealPlanHost(page);
+    try {
+      await completeRealPlanHostOnboarding(page);
+      const request = page.context().request;
+      const startTime = new Date().toISOString();
+      const venueResponse = await request.get("/data/venues_slim.json");
+      const venues = (
+        (await venueResponse.json()) as { rows: Array<{ id: string; name: string }> }
+      ).rows.filter((venue) => !isNonPublicVenueName(venue.name)).slice(0, 2);
+      const createdResponse = await request.post("/api/plans", {
+        headers: { authorization: `Bearer ${host.accessToken}`, "idempotency-key": randomUUID(), "x-real-ip": ownClientIp },
+        data: {
+          title: "Panel crawl",
+          creatorName: "Panel host",
+          startTime,
+          stops: venues.map((venue) => ({ venueId: venue.id, venueName: venue.name })),
+        },
+      });
+      expect(createdResponse.status()).toBe(201);
+      const created = (await createdResponse.json()) as {
+        plan: { plan: { id: string; startTime: string } };
+      };
+      const planId = created.plan.plan.id;
+      const planStart = created.plan.plan.startTime;
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.addInitScript(({ id, start, ownerId }) => {
+        localStorage.setItem(
+          "pubmax_active_plan",
+          JSON.stringify({
+            version: 1,
+            ownerId,
+            id,
+            startTime: start,
+            stopIndex: 0,
+            role: "host",
+            endingPreview: null,
+            palContext: null,
+          }),
+        );
+      }, { id: planId, start: planStart, ownerId: host.userId });
+      await page.goto("/tonight");
+      await page.getByRole("dialog", { name: "Add a password?", exact: true })
+        .getByRole("button", { name: "No thanks", exact: true }).click();
+      // No floating Create rides over the plan (it left with the five-tab dock,
+      // 1 Nov 2026), so the body's foot is the tab bar's lane alone, with the
+      // panel open or closed.
+      await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
+      const showPlan = page.getByRole("button", { name: "Show tonight's plan" });
+      await expect(showPlan).toBeVisible();
+      const padding = () => page.evaluate(() =>
+        Number.parseFloat(getComputedStyle(document.body).paddingBottom),
       );
-      sessionStorage.setItem(`pubmax-plan-member:${id}`, token);
-    }, { id: planId, start: planStart, token: created.memberToken });
-    await page.goto("/tonight");
-    // No floating Create rides over the plan (it left with the five-tab dock,
-    // 1 Nov 2026), so the body's foot is the tab bar's lane alone, with the
-    // panel open or closed.
-    await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
-    const showPlan = page.getByRole("button", { name: "Show tonight's plan" });
-    await expect(showPlan).toBeVisible();
-    const padding = () => page.evaluate(() =>
-      Number.parseFloat(getComputedStyle(document.body).paddingBottom),
-    );
-    const before = await padding();
-    await showPlan.click();
-    const dialog = page.getByRole("dialog", { name: "Tonight's plan" });
-    await expect(dialog).toBeVisible();
-    const barBox = (await page.getByRole("navigation", { name: "Primary" }).boundingBox())!;
-    expect(await padding()).toBeGreaterThanOrEqual(barBox.height);
-    await expect(
-      dialog.getByText("Loading tonight's route…"),
-    ).toBeHidden({ timeout: 15_000 });
-    // The loading line going away does not mean the next state has painted:
-    // the panel can spend a frame between the two, so wait for one of its two
-    // end states rather than reading both at that instant.
-    await expect
-      .poll(
-        async () =>
-          (await dialog.locator(".nightCard__now").count()) +
-          (await dialog.getByText("Tonight's route isn't open here yet.").count()),
-        { message: "the panel shows the route or says it is not open", timeout: 15_000 },
-      )
-      .toBeGreaterThan(0);
-    await dialog.getByRole("button", { name: "Hide tonight's plan" }).click();
-    await expect(dialog).toBeHidden();
-    await expect.poll(padding).toBe(before);
+      const before = await padding();
+      await showPlan.click();
+      const dialog = page.getByRole("dialog", { name: "Tonight's plan" });
+      await expect(dialog).toBeVisible();
+      const barBox = (await page.getByRole("navigation", { name: "Primary" }).boundingBox())!;
+      expect(await padding()).toBeGreaterThanOrEqual(barBox.height);
+      await expect(
+        dialog.getByText("Loading tonight's route…"),
+      ).toBeHidden({ timeout: 15_000 });
+      // The loading line going away does not mean the next state has painted:
+      // the panel can spend a frame between the two, so wait for one of its two
+      // end states rather than reading both at that instant.
+      await expect
+        .poll(
+          async () =>
+            (await dialog.locator(".nightCard__now").count()) +
+            (await dialog.getByText("Tonight's route isn't open here yet.").count()),
+          { message: "the panel shows the route or says it is not open", timeout: 15_000 },
+        )
+        .toBeGreaterThan(0);
+      await dialog.getByRole("button", { name: "Hide tonight's plan" }).click();
+      await expect(dialog).toBeHidden();
+      await expect.poll(padding).toBe(before);
+    } finally {
+      await host.cleanup();
+    }
   });
 });
