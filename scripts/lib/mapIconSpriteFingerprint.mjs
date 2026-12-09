@@ -48,7 +48,7 @@ export const MAP_ICON_SPRITE_SOURCES = [
 ];
 
 /** The stylesheets the theme tokens are declared in (`:root` and `html[data-theme="dark"]`). */
-export const MAP_ICON_TOKEN_CSS_FILES = ["app/globals.css", "app/theme.css"];
+export const MAP_ICON_TOKEN_CSS_FILES = ["app/globals.css", "app/theme.css", "app/materials.css"];
 
 /**
  * Each `Tokens` field `iconTokensFor` reads, and the CSS custom property it

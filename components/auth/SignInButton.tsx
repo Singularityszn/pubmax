@@ -17,7 +17,6 @@
 
 import AccountErrorNotice from "@/components/auth/AccountErrorNotice";
 import type { Route } from "next";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { LogIn } from "lucide-react";
@@ -38,6 +37,7 @@ import { prepareBrowserSignIn } from "@/lib/prepareBrowserSignIn";
 import { displayHandle, handleOnly } from "@/lib/handleDisplay";
 import { authAvatarInitials } from "@/lib/authAvatarInitials";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
+import SignInNavLink from "@/components/auth/SignInNavLink";
 import {
   ARRIVAL_FROM_PARAM,
   LOGIN_ADD_ACCOUNT_PARAM,
@@ -60,17 +60,6 @@ function readClientHydration(): boolean {
 
 function readServerHydration(): boolean {
   return false;
-}
-
-/**
- * Hand the page they are standing on to /login, so signing in returns them to
- * it instead of parking them on the account surface. Read at click time, not at
- * render, so the link is right on whichever page the nav happens to be on.
- */
-function loginHref(pathname: string | null): Route {
-  if (!pathname || !pathname.startsWith("/")) return "/login";
-  const params = new URLSearchParams({ [ARRIVAL_FROM_PARAM]: pathname });
-  return `/login?${params.toString()}`;
 }
 
 /**
@@ -166,7 +155,6 @@ export default function SignInButton({
   // its list and its sign-out scope from this, so neither can drift.
   const deviceAccounts = useDeviceAccounts();
   const pathname = usePathname();
-  const signInHref = loginHref(pathname);
   const addAccountHref = addAccountLoginHref(pathname);
   const [busy, setBusy] = useState<"google" | "apple" | "microsoft" | "out" | null>(null);
   const operationRef = useRef<symbol | null>(null);
@@ -566,11 +554,10 @@ export default function SignInButton({
         data-auth-resolved={clientHydrated ? "true" : "false"}
       >
         <div className="authCompact">
-          <Link<string>
-            prefetch={false}
-            href={signInHref}
+          <SignInNavLink
+            fallbackPath={pathname}
             className="authCompactTrigger"
-            aria-label="Sign in"
+            ariaLabel="Sign in"
           >
             <span className="authCompactIcon">
               <LogIn size={16} aria-hidden="true" />
@@ -578,7 +565,7 @@ export default function SignInButton({
             <span className="authCompactLabel">
               <span>Sign in</span>
             </span>
-          </Link>
+          </SignInNavLink>
         </div>
       </div>
     );
@@ -630,14 +617,13 @@ export default function SignInButton({
                     cancelAuthAttempt={cancelAuthAttempt}
                   />
                 ) : null}
-                <Link<string>
-                  prefetch={false}
-                  href={signInHref}
+                <SignInNavLink
+                  fallbackPath={pathname}
                   className="authMagicLinkCancel"
-                  onClick={() => setMenuOpen(false)}
+                  onPress={() => setMenuOpen(false)}
                 >
                   Open full sign-in page
-                </Link>
+                </SignInNavLink>
               </>
             ) : null}
           </div>

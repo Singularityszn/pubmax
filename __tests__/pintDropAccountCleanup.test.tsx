@@ -17,6 +17,8 @@ vi.mock("@/components/auth/authContext", () => ({
 }));
 vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "disposable-token" }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+const haptic = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/nativeHaptics", () => ({ haptic }));
 
 import { writeActiveRoundCode } from "@/lib/activeRound";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
@@ -24,6 +26,7 @@ import { publishAuthActionState } from "@/lib/authedFetch";
 import { usePintDrops, type DropWithPhotos, type PintDropsState } from "@/components/map/usePintDrops";
 import { readOptimisticSpills, writeOptimisticSpills } from "@/lib/optimisticSpillPost";
 import PintDropComposer from "@/components/map/PintDropComposer";
+import PintDropMessage from "@/components/map/PintDropMessage";
 import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { readLastLoggedDrink, readPintDropDraft, takePintDropSignInHandoff, writeLastLoggedDrink, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import type { SpeechRecognitionLike } from "@/lib/pintDropSpeech";
@@ -63,9 +66,10 @@ const otherPending: DropWithPhotos = {
   },
 };
 
-function Probe({ composer = false, venueId = "venue-1" }: { composer?: boolean | "when-open"; venueId?: string }) {
+function Probe({ composer = false, feedback = false, venueId = "venue-1" }: { composer?: boolean | "when-open"; feedback?: boolean; venueId?: string }) {
   const state = usePintDrops();
   useEffect(() => { drops = state; }, [state]);
+  if (feedback) return state.dropMsg ? createElement(PintDropMessage, { msg: state.dropMsg }) : null;
   return composer && (composer === true || state.composerOpen)
     ? createElement(PintDropComposer, { venueId, state })
     : createElement("p", { role: "status" }, state.dropMsg?.text);
@@ -97,6 +101,7 @@ async function startPrice(withBill: boolean, withPint = true) {
 }
 
 beforeEach(async () => {
+  haptic.mockReset();
   auth.id = "pending-account-a";
   auth.handle = "alice";
   setProviderIdentity("supabase", auth.id);
@@ -126,11 +131,16 @@ beforeEach(async () => {
       if (String(url) === "/api/pint-drops") {
         return new Promise<Response>((resolve, reject) => {
           const signal = init.signal!;
-          requests.push({ signal, body: init.body as FormData, resolve, reject });
-          signal.addEventListener("abort", () => {
+          const onAbort = () => {
             aborted += 1;
             reject(signal.reason);
-          }, { once: true });
+          };
+          requests.push({
+            signal, body: init.body as FormData,
+            resolve: (response) => { signal.removeEventListener("abort", onAbort); resolve(response); },
+            reject: (error) => { signal.removeEventListener("abort", onAbort); reject(error); },
+          });
+          signal.addEventListener("abort", onAbort, { once: true });
         });
       }
       if (String(url).startsWith("/api/rounds/") && holdRound &&
@@ -147,12 +157,48 @@ beforeEach(async () => {
   await act(async () => { root.render(createElement(Probe)); });
 });
 
+it("does not celebrate an optimistic price that the server refuses", async () => {
+  await act(async () => root.render(createElement(Probe, { feedback: true })));
+  const { pending } = await startPrice(false, false);
+  expect(container.textContent).toContain("Saving your Pint Drop");
+  expect(drops.dropMsg?.saved).toBeUndefined();
+  expect(haptic).not.toHaveBeenCalled();
+  await act(async () => {
+    defined(requests[0]).resolve(new Response(JSON.stringify({ error: "Price refused" }), { status: 400 }));
+    await pending;
+  });
+  expect(container.querySelector('[role="alert"]')).not.toBeNull();
+  expect(drops.dropMsg?.saved).toBeUndefined();
+  expect(haptic).not.toHaveBeenCalled();
+});
+
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   publishAuthActionState({ status: "unknown", identityResolved: false });
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+it.each(["public", "friends"] as const)("announces the completed %s price once after the server answers", async (visibility) => {
+  await act(async () => root.render(createElement(Probe, { feedback: true })));
+  await act(async () => { drops.setVisibility(visibility); });
+  vi.useFakeTimers();
+  const { pending } = await startPrice(false, false);
+  expect(haptic).not.toHaveBeenCalled();
+  await act(async () => {
+    defined(requests[0]).resolve(new Response(JSON.stringify({ drop: { ...serverDrop("saved-price"), visibility } }), { status: 201 }));
+    await pending;
+  });
+  expect(drops.dropMsg?.saved?.requestId).toBe(defined(requests[0]).body.get("clientRequestId"));
+  expect(Boolean(container.querySelector(".pintReceipt--stub"))).toBe(visibility === "public");
+  if (visibility === "public") expect(haptic).not.toHaveBeenCalled();
+  await act(async () => { await vi.advanceTimersByTimeAsync(420); });
+  expect(haptic).toHaveBeenCalledExactlyOnceWith("contribution-kept");
+  await act(async () => root.render(createElement(Probe, { feedback: true })));
+  await act(async () => { await vi.advanceTimersByTimeAsync(420); });
+  expect(haptic).toHaveBeenCalledTimes(1);
 });
 
 it.each([false, true])("disposes the abandoned account's pending price after a real abort (bill: %s)", async (withBill) => {
@@ -246,6 +292,7 @@ it("does not show account A's saved-price receipt to account B", async () => {
     await pending;
   });
   expect(drops.dropMsg?.ok).toBe(true);
+  expect(drops.dropMsg?.saved?.requestId).toBe(defined(requests[0]).body.get("clientRequestId"));
   await act(async () => { switchAccount("pending-account-b", "bob"); });
   expect(drops.dropMsg).toBeNull();
 });

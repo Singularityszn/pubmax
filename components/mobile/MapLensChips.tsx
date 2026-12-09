@@ -6,7 +6,7 @@ import type { DrinkCategory } from "@/lib/drinks";
 import { MAP_PRICE_BAND_CHIPS, setMapPriceBandChoice, type MapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 import { setTwentyBuysOn, subscribeTwentyBuys, twentyBuysOn, twentyBuysUnits } from "@/lib/twentyBuys";
 
-import { MapChip } from "./MapChipRow";
+import { MapChip, MapChipRow } from "./MapChipRow";
 
 /**
  * The lead of the phone map's second chip row (#3913): the £20 lens switch,
@@ -23,8 +23,9 @@ export default function MapLensChips({
   priceBand: MapPriceBandChoice | null;
 }) {
   const lensOn = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
+  if (!lensDrink && !priceBand) return null;
   return (
-    <>
+    <MapChipRow label="Price lenses">
       {lensDrink ? (
         <MapChip tone="lens" pressed={lensOn} onClick={() => setTwentyBuysOn(!lensOn)}>
           £20 buys{lensOn ? ` · ${twentyBuysUnits(lensDrink)[1]}` : ""}
@@ -36,6 +37,6 @@ export default function MapLensChips({
           {chip.label}
         </MapChip>
       )) : null}
-    </>
+    </MapChipRow>
   );
 }

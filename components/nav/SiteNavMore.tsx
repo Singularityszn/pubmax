@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@/components/auth/authContext";
 import { useClientReady } from "@/lib/useClientReady";
 
 // SiteNav "More" overflow. navigationModel.ts owns primary destinations.
@@ -15,7 +16,7 @@ import { useClientReady } from "@/lib/useClientReady";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -98,6 +99,7 @@ export default function SiteNavMore({
   className,
   includeUtilities = false,
 }: SiteNavMoreProps = {}): React.JSX.Element {
+  const { user } = useAuth();
   const ready = useClientReady();
   const pathname = usePathname() ?? "";
   const router = useRouter();
@@ -258,7 +260,8 @@ export default function SiteNavMore({
             onKeyDown={onMenuKeyDown}
           >
             {[...items, ...utilities]
-              .filter((item) => (item.href !== "/wall" || hasPhotos))
+              .filter((item) => (item.href !== "/wall" || hasPhotos) &&
+                !(user && (item.href === "/messages" || item.href === "/activity" || item.href === "/help")))
               .map((item, index) => {
               const contents = (
                 <>
@@ -348,7 +351,7 @@ export default function SiteNavMore({
         }}
       >
         <span>{label}</span>
-        <ChevronDown size={14} aria-hidden="true" className="siteNavMoreChevron" />
+        <Ellipsis size={18} aria-hidden="true" className="siteNavMoreChevron" />
       </button>
       {menu}
     </div>

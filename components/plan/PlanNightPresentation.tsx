@@ -6,6 +6,7 @@ import { discardBody } from "@/lib/responseBody";
 import { Button } from "@/components/ui/button";
 import { Mail } from "lucide-react";
 import "./planNightPresentation.css";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type PresentationContext = {
   value: PlanPresentation | null;
@@ -47,7 +48,7 @@ async function requestPresentation(url: string, options: RequestInit, controller
   controller.signal.addEventListener("abort", rejectCancelled, { once: true });
   const timeout = setTimeout(() => controller.abort(), 8_000);
   const read = async () => {
-    const response = await fetch(url, { ...options, signal: controller.signal });
+    const response = await fetchPlanSeat(url, { ...options, signal: controller.signal });
     if (controller.signal.aborted || !response.ok) { discardBody(response); throw new Error("unavailable"); }
     return response.json();
   };

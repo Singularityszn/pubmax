@@ -1,9 +1,7 @@
 "use client";
 
-// Tonight, in the order of the agreed design (issue #3913): your plan, the
-// door to a new one, the cheapest pints, getting home, then what's on. What's
-// on reads the What's-On spine (/api/whats-on) and the Out lane, the same
-// source as the map's Tonight lane, so the two never disagree.
+// Tonight has three main sections: plans, what's on, and cheap pints.
+// Listings use the same sources as the map's Tonight lane.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -40,6 +38,8 @@ import TonightGoing from "./TonightGoing";
 import TonightListingsNotice from "./TonightListingsNotice";
 import TonightGetHomeStrip from "./TonightGetHomeStrip";
 import TonightPlans from "./TonightPlans";
+import TonightEventsFeed from "./TonightEventsFeed";
+import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import { compactDealAnchor, type CompactNightArea } from "@/lib/nightAreaGeometry";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -104,6 +104,7 @@ import {
 
 import "./tonight.css";
 import "./tonightDedup.css";
+import "./tonightVibes.css";
 
 const LOCATION_SURFACE = "tonight-walk-and-last-train" as const;
 
@@ -177,6 +178,7 @@ export default function TonightClient({
   sunsetLabel = null,
   cheapPints,
   going = null,
+  crawls = [],
   initialListings,
   nightAreas,
   mapSelectableVenueIds,
@@ -189,6 +191,8 @@ export default function TonightClient({
   cheapPints?: readonly TonightCheapPint[];
   /** Busy and Quiet from real drinker logs, or null when too thin to rank. */
   going?: TonightGoingLists;
+  /** Curated and historic London crawls to browse and join. */
+  crawls?: readonly CuratedCrawl[];
   initialListings?: InitialListings;
   nightAreas?: readonly CompactNightArea[];
   /** Eager-shard venue ids the map can open via `?sel=`, or null when unreadable. */
@@ -410,57 +414,10 @@ export default function TonightClient({
       >
       <TonightPlans />
 
-      <TonightGoing going={going} />
-      <TonightCheapPints rows={cheapPints} />
 
-      <section className="tonightSection tonightHome" id="tonight-home" aria-labelledby="tonight-home-title">
-        <h2 className="tonightSectionTitle" id="tonight-home-title">Getting home</h2>
-        <div className="tonightHomeCard">
-          <TrainFront size={20} aria-hidden="true" className="tonightHomeIcon" />
-          <div className="tonightHomeBody">
-            {origin ? (
-              <TonightGetHomeStrip origin={origin} />
-            ) : (
-              <>
-                <p className="tonightHomeTitle">Last train</p>
-                {/* The disclosure is lib/locationDisclosure's, so the prompt,
-                    /privacy and Today's own ask cannot drift apart. */}
-                {locationDisclosureLines(LOCATION_SURFACE).map((line) => (
-                  <p className="tonightHomeCopy" key={line}>{line}</p>
-                ))}
-              </>
-            )}
-            {origin ? (
-              <ReadyButton type="button" className="tonightLocationButton" onClick={clearLocation}>
-                <X size={16} aria-hidden="true" />
-                {LOCATION_REMOVE_LABEL}
-              </ReadyButton>
-            ) : (
-              <ReadyButton
-                type="button"
-                className="tonightLocationButton"
-                onClick={requestLocation}
-                disabled={locationStatus === "requesting"}
-              >
-                <LocateFixed size={16} aria-hidden="true" />
-                {locationButtonLabel(locationStatus)}
-              </ReadyButton>
-            )}
-            <span className="tonightSrOnly" role="status" aria-live="polite">
-              {locationStatus === "requesting"
-                ? LOCATION_FINDING_STATUS
-                : locationStatus === "unavailable"
-                  ? LOCATION_UNAVAILABLE_STATUS
-                  : origin
-                    ? "Walk times are now shown."
-                    : ""}
-            </span>
-          </div>
-        </div>
-      </section>
 
       <section className="tonightSection tonightWhatsOn" id="tonight-events" tabIndex={-1} aria-labelledby="tonight-whats-on-title">
-      <h2 className="tonightSectionTitle" id="tonight-whats-on-title">What&rsquo;s on in London</h2>
+      <h2 className="tonightSectionTitle" id="tonight-whats-on-title">What&rsquo;s on tonight</h2>
       <TonightListingsNotice
         state={listingsState}
         note={listingsNote}
@@ -582,7 +539,7 @@ export default function TonightClient({
               return (
                 <li
                   key={row.id}
-                  className="tonightRow"
+                  className="tonightRow tonightGlassRow"
                   data-kind={row.kind}
                   data-testid="tonight-row"
                 >
@@ -611,7 +568,7 @@ export default function TonightClient({
                   )}
                   <SourceCredit source={row.source} />
                   <FootballDataCredit rowId={row.id} />
-                  {mapHref ? (
+                  {mapHref && (!link || link.external) ? (
                     <Link<string> prefetch={false}
                       className="tonightRowMapLink pressable"
                       href={mapHref}
@@ -730,6 +687,56 @@ export default function TonightClient({
 
       <MusicTonightLane rows={musicRows} cachedRows={cachedRows} />
       <TonightEventsPintBefore rows={listingRows} />
+      <TonightEventsFeed crawls={crawls} />
+      </section>
+      <div className="tonightCheapSection">
+        <TonightCheapPints rows={cheapPints} />
+        <TonightGoing going={going} />
+      </div>
+      <section className="tonightHomeUtility" id="tonight-home" aria-labelledby="tonight-home-title">
+        <h2 className="tonightSectionTitle" id="tonight-home-title">Getting home</h2>
+        <div className="tonightHomeCard">
+          <TrainFront size={20} aria-hidden="true" className="tonightHomeIcon" />
+          <div className="tonightHomeBody">
+            {origin ? (
+              <TonightGetHomeStrip origin={origin} />
+            ) : (
+              <>
+                <p className="tonightHomeTitle">Last train</p>
+                {/* The disclosure is lib/locationDisclosure's, so the prompt,
+                    /privacy and Today's own ask cannot drift apart. */}
+                {locationDisclosureLines(LOCATION_SURFACE).map((line) => (
+                  <p className="tonightHomeCopy" key={line}>{line}</p>
+                ))}
+              </>
+            )}
+            {origin ? (
+              <ReadyButton type="button" className="tonightLocationButton" onClick={clearLocation}>
+                <X size={16} aria-hidden="true" />
+                {LOCATION_REMOVE_LABEL}
+              </ReadyButton>
+            ) : (
+              <ReadyButton
+                type="button"
+                className="tonightLocationButton"
+                onClick={requestLocation}
+                disabled={locationStatus === "requesting"}
+              >
+                <LocateFixed size={16} aria-hidden="true" />
+                {locationButtonLabel(locationStatus)}
+              </ReadyButton>
+            )}
+            <span className="tonightSrOnly" role="status" aria-live="polite">
+              {locationStatus === "requesting"
+                ? LOCATION_FINDING_STATUS
+                : locationStatus === "unavailable"
+                  ? LOCATION_UNAVAILABLE_STATUS
+                  : origin
+                    ? "Walk times are now shown."
+                    : ""}
+            </span>
+          </div>
+        </div>
       </section>
       </Screen>
     </main>

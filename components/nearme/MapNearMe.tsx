@@ -16,7 +16,7 @@ import NearMeNow from "./NearMeNow";
 
 /**
  * The map's Near me sheet. Its price list ranks the city's pack, the list the
- * map's bottom card reads, under the same pints drinkers confirmed today
+ * map's cheapest pint scope reads, under the same pints drinkers confirmed today
  * (lib/cheapestPintScope.ts), so the sheet and the card name the same cheapest
  * pint at the same figure for one location. The map's own pubs still answer
  * every other line of the sheet.
@@ -33,7 +33,7 @@ export default function MapNearMe({
   cityId: CityId;
   /** The map's filtered pubs, including those without a price. */
   venues: readonly Venue[];
-  /** The pubs and signals the bottom card reads today's confirmed pints from. */
+  /** The pubs and signals used to select today's confirmed pint in this scope. */
   livePubs: readonly Venue[];
   signals: GoldenPintSignals;
   near: { lat: number; lng: number } | null;

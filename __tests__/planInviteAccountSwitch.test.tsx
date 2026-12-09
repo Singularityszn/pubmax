@@ -4,22 +4,31 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const auth = vi.hoisted(() => ({ userId: "account-a", handle: "alder" }));
+const auth = vi.hoisted(() => ({ userId: "account-a" as string | null, handle: "alder" as string | null }));
+const haptics = vi.hoisted(() => ({ haptic: vi.fn() }));
+vi.mock("@/lib/nativeHaptics", () => haptics);
 const fetches = vi.hoisted(() => ({ authedActionFetch: vi.fn() }));
 
 vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({
-    user: { id: auth.userId },
+    user: auth.userId ? { id: auth.userId } : null,
     handle: auth.handle,
     identityResolved: true,
     identityUnavailable: false,
   }),
 }));
 vi.mock("@/components/auth/useViewerSession", () => ({
-  useViewerSession: () => ({ signedIn: true, signedOut: false }),
+  useViewerSession: () => ({ signedIn: Boolean(auth.userId), signedOut: !auth.userId }),
+}));
+const doors = vi.hoisted(() => ({ signIn: vi.fn(() => "#sign-in"), claim: vi.fn(() => "#claim") }));
+vi.mock("@/lib/planAccountGate", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/planAccountGate")>(),
+  planSignInHref: doors.signIn,
+  planHandleClaimHref: doors.claim,
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/planSessionCapability", () => ({
+  fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
   planCapabilityEvent: () => "capability",
   readPlanCapabilitySnapshot: () => "|0|",
   parsePlanCapabilitySnapshot: () => ({ token: "", role: null }),
@@ -79,6 +88,9 @@ afterEach(async () => {
   root = null;
   container = null;
   auth.userId = "account-a";
+  auth.handle = "alder";
+  doors.signIn.mockClear();
+  doors.claim.mockClear();
   fetches.authedActionFetch.mockReset();
   localStorage.clear();
   window.history.replaceState(null, "", "/");
@@ -95,6 +107,15 @@ it.each(["going", "maybe", "declined"] as const)("keeps a failed %s reply for a 
   expect(container!.textContent).toContain("Couldn't save that RSVP.");
   expect(window.location.search).toBe(`?rsvp=${status}`);
   expect(peekPendingPlanInviteRsvp(window.location.search, token, localStorage, Date.now())).toBe(status);
+});
+
+it("tells the host on a device without the host seat that the host is already in", async () => {
+  window.history.replaceState(null, "", `/invite/${token}?rsvp=going`);
+  markPlanInviteRsvpDoorTaken(localStorage, token, "going", Date.now());
+  const pending = installFetch();
+  await render(inviteElement());
+  await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({ error: "Host is already in this Plan.", code: "PLAN_HOST_CANNOT_RSVP" }, 409)));
+  expect(container!.textContent).toContain("Host is already in this Plan.");
 });
 
 it("clears a failed replay when a different reply succeeds", async () => {
@@ -134,6 +155,41 @@ async function render(node: ReturnType<typeof createElement>) {
   root = createRoot(container);
   await act(async () => root!.render(node));
 }
+
+it("opens sign-in without a reply and keeps selected replies for replay", async () => {
+  auth.userId = null;
+  await render(inviteElement());
+  const submit = container!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  expect(submit.textContent).toBe("Sign in to RSVP");
+  expect(submit.disabled).toBe(false);
+  await act(async () => submit.click());
+  expect(doors.signIn).toHaveBeenCalledWith(`/invite/${token}`);
+  expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBeNull();
+  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.click());
+  await act(async () => submit.click());
+  expect(doors.signIn).toHaveBeenLastCalledWith(`/invite/${token}?rsvp=going`);
+  expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBe("going");
+});
+
+it("requires a reply only after the account is ready", async () => {
+  installFetch();
+  await render(inviteElement());
+  const submit = container!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  expect(submit.textContent).toBe("RSVP");
+  expect(submit.disabled).toBe(true);
+  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.click());
+  expect(submit.disabled).toBe(false);
+});
+
+it("opens handle claim without a reply", async () => {
+  auth.handle = null;
+  await render(inviteElement());
+  const submit = container!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  expect(submit.textContent).toBe("Choose a handle to RSVP");
+  expect(submit.disabled).toBe(false);
+  await act(async () => submit.click());
+  expect(doors.claim).toHaveBeenCalledWith(`/invite/${token}`);
+});
 
 it("drops a shortlist vote when the account changes before the response", async () => {
   const pending = installFetch();
@@ -268,4 +324,19 @@ it("drops a reaction when the account changes before the response", async () => 
   });
 
   expect(container!.querySelector('button[aria-label="Cheers"]')?.getAttribute("aria-pressed")).toBe("false");
+});
+
+it("stamps the guest and plays a haptic after a Going reply succeeds", async () => {
+  haptics.haptic.mockClear();
+  const pending = installFetch();
+  await render(inviteElement());
+  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.click());
+  await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  expect(haptics.haptic).not.toHaveBeenCalled();
+  await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({
+    summary: { counts: { going: 1, maybe: 0, declined: 0 }, guests: [{ id: "guest", displayName: "@alder", status: "going" }] },
+    memberToken: "a".repeat(64), role: "guest", collaborationAuthorized: false,
+  })));
+  expect(haptics.haptic).toHaveBeenCalledWith("selection-kept");
+  expect(container!.querySelector('[data-stamp="true"]')?.textContent).toBe("Going");
 });

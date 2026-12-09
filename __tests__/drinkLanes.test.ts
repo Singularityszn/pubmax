@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { cheapestOtherDrinkPrice, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
 import { initialFilters } from "@/lib/venues";
-import { activeMapDrinkChip, filtersForMapDrinkChip, MAP_DRINK_CHIPS } from "@/lib/mapDrinkChips";
+import { activeMapDrinkChip, filtersForMapDrinkChip, MAP_DRINK_CHIPS, pickMapDrinkChip } from "@/lib/mapDrinkChips";
 
 function price(drinkCategory: DrinkCategory, priceGbp: number, submittedAt: number): CommunityPrice {
   return { venueId: "the-crown", drinkCategory, priceGbp, submittedAt, source: "community" };
@@ -95,5 +95,22 @@ describe("the phone map's drink chips", () => {
     expect(activeMapDrinkChip(initialFilters)).toBeNull();
     expect(activeMapDrinkChip({ ...initialFilters, drinkCategory: "gin" })).toBeNull();
     expect(activeMapDrinkChip({ ...initialFilters, drinkCategory: "beer", drinkSubtype: "beer-lager", drinkBrand: "guinness" })).toBeNull();
+  });
+
+  it("resets Pints refinements without clearing the saved favourite pint", () => {
+    const filters = { ...initialFilters, drinkBrand: "guinness", drinkSubtype: "beer-lager", topShelfOnly: true };
+    const next = filtersForMapDrinkChip(filters, "pints");
+    expect(next).toMatchObject({ drinkCategory: "", drinkBrand: "", drinkSubtype: "", topShelfOnly: false });
+
+    let updated = filters;
+    const changeFavoritePint = vi.fn();
+    pickMapDrinkChip("pints", {
+      experienceLens: "all",
+      changeExperienceLens: vi.fn(),
+      changeFavoritePint,
+      setFilters: (update) => { updated = update(filters); },
+    });
+    expect(updated).toMatchObject({ drinkBrand: "", drinkSubtype: "", topShelfOnly: false });
+    expect(changeFavoritePint).not.toHaveBeenCalled();
   });
 });

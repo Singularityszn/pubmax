@@ -128,6 +128,18 @@ describe("Supabase Plan creation context", () => {
     expect(supabase.rpc).toHaveBeenCalledOnce();
   });
 
+  it("passes a context-only update through without an extra pre-read", async () => {
+    const get = vi.spyOn(supabasePlanStore, "get").mockResolvedValue(STATE);
+    supabase.rpc.mockResolvedValue({ data: "ok", error: null });
+    const context = { ...CONTEXT, drinkCategory: "wine" as const };
+
+    const result = await supabasePlanStore.update(STATE.plan.id, "host-token", { context });
+
+    expect(result.ok).toBe(true);
+    expect(supabase.rpc).toHaveBeenCalledWith("update_legacy_plan_status_context_atomic", expect.objectContaining({ p_context: context }));
+    expect(get).toHaveBeenCalledOnce();
+  });
+
   it("keeps durable create request hash stable when resolved price evidence changes", async () => {
     vi.spyOn(supabasePlanStore, "get").mockResolvedValue(STATE);
     const evidence = { category: "wine", pence: 750, serving: null, source: "community", reportedAt: "2026-09-25T12:00:00.000Z" } as const;

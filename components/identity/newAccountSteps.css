@@ -260,8 +260,8 @@
 }
 
 .newAccountTipLog {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-action-primary);
+  color: var(--color-on-primary);
 }
 
 .newAccountTipPal {

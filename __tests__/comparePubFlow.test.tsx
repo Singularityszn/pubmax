@@ -251,11 +251,11 @@ describe("a list that moved in another tab", () => {
   it("never asks against the old list when the refresh fails", async () => {
     await open(list(["crown", "loved"], ["lamb", "loved"]), { id: "anchor", name: "The anchor" });
     await click("Loved it");
-    await click(/^NewThe anchor/);
+    await click(/^New pubThe anchor/);
     expect(button(/The crown/)).toBeDefined();
     net.post.mockResolvedValueOnce(answer({ code: "STALE_RANKING", error: "Your list changed." }, 409));
     net.get.mockResolvedValueOnce(reply({ code: "RANKING_UNAVAILABLE" }, 503));
-    await click(/^NewThe anchor/);
+    await click(/^New pubThe anchor/);
     expect(heading()).toBe("Your list changed");
     expect(button(/The lamb/)).toBeUndefined();
     expect(button(/The crown/)).toBeUndefined();

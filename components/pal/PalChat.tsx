@@ -25,6 +25,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUp, MapPin, Sparkles } from "lucide-react";
 
 import PalChatCompanion from "./PalChatCompanion";
+import PalThinkingSteps from "./PalThinkingSteps";
 import { PubPalMascot } from "@/components/pal/PubPalMascot";
 import PalRecommendationMap from "@/components/pal/PalRecommendationMap";
 import Screen from "@/components/ui/screen";
@@ -1060,14 +1061,10 @@ function PalChatBody({ owner }: { owner: string | null }) {
             </div>
           ) : pending ? (
             <div className="palChatRow palChatRow--pal">
-              <p className="palChatBubble palChatBubble--pending">
-                <span className="palChatDots" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <span className="palChatSr">Checking what&apos;s on record</span>
-              </p>
+              <div className="palChatBubble palChatBubble--pending" role="status" aria-live="polite">
+                <PalThinkingSteps />
+                <span className="palChatSr" aria-hidden="true">Checking what&apos;s on record</span>
+              </div>
             </div>
           ) : null}
         </div>

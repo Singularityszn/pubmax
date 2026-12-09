@@ -44,7 +44,7 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); });
 
 describe("the quiet-pub prices passed to the public pages", () => {
-  const todayClient = async () => (await TodayPage()).props.children;
+  const todayClient = async () => await TodayPage();
   it("Today prefers the qualified cheaper pint and retains other rows and prices", async () => {
     const document = await todayClient();
     const quiet = document.props.quietPint;

@@ -68,6 +68,7 @@ vi.mock("@/lib/analytics", () => ({
 }));
 
 import PlanComposer, { planComposerVenueIndexPath } from "@/components/plan/PlanComposer";
+import { registerPlanComposerMapArrivalTests } from "./helpers/planComposerMapArrivalTest";
 import { registerPlanComposerSwapTest } from "./helpers/planComposerSwapTest";
 import { registerPlanComposerPriceEstimateTests } from "./helpers/planComposerPriceEstimateTest";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
@@ -157,6 +158,8 @@ async function mountComposer(): Promise<void> {
     await vi.waitFor(() => expect(document.querySelector(".planStops__placeholder")).toBeNull(), { timeout: 4000 });
   }
 }
+
+registerPlanComposerMapArrivalTests({ mountComposer, fetchMock: () => fetchMock });
 
 describe("onboarding after a kept pub", () => {
   beforeEach(() => {

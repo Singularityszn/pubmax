@@ -71,7 +71,7 @@ describe("the account gate's first paint", () => {
   it("paints the server's sign-in gate before the browser answers", () => {
     const html = firstPaint("signed_out");
 
-    expect(html).toContain("Sign in to use Vibes");
+    expect(html).toContain("Sign in to use Tonight");
     expect(html).toContain('href="/login?mode=signin&amp;from=%2Ftonight"');
   });
 
@@ -80,7 +80,7 @@ describe("the account gate's first paint", () => {
       createElement(SocialAccountGate, { surface: "today", returnTo: "/today", server: "signed_out" }),
     );
 
-    expect(html).toContain("Sign in to use Vibes");
+    expect(html).toContain("Sign in to use Tonight");
     expect(html).toContain('href="/login?mode=signin&amp;from=%2Ftoday"');
   });
 
@@ -96,7 +96,7 @@ describe("the account gate's first paint", () => {
     viewer.signedOut = true;
     const html = firstPaint("ready");
 
-    expect(html).toContain("Sign in to use Vibes");
+    expect(html).toContain("Sign in to use Tonight");
     expect(html).not.toContain("Tonight listings");
   });
 
@@ -105,7 +105,7 @@ describe("the account gate's first paint", () => {
     const html = firstPaint("signed_out");
 
     expect(html).toContain("Checking your account");
-    expect(html).not.toContain("Sign in to use Vibes");
+    expect(html).not.toContain("Sign in to use Tonight");
   });
 
   it("asks an account without a handle to create one, even on a page the server sent", () => {

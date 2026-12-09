@@ -323,7 +323,7 @@ describe("Tonight's serialized Out answer", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     try {
-      const page = (await TonightPage()).props.children;
+      const page = await TonightPage();
       const initial = page.props.initialListings;
 
       expect(Buffer.byteLength(JSON.stringify(largeAnswer))).toBeGreaterThan(40_000);

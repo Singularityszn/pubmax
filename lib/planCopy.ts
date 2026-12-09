@@ -17,6 +17,10 @@ export const PLAN_SUBMIT_LABEL = "Plan it";
 /** The same action once a route is already on the page. */
 export const PLAN_RESUBMIT_LABEL = "Plan it again";
 
+/** The submit action on the new crawl builder. */
+export const PLAN_CREATE_SAVE_LABEL = "Create & get invite link";
+export const PLAN_CREATE_SAVING_LABEL = "Saving crawl…";
+
 /** The quiet way into the step-by-step form instead of typing. */
 export const PLAN_STEP_BY_STEP_LABEL = "Step by step";
 

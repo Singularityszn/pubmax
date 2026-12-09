@@ -559,16 +559,16 @@
    it would paint near-black text on a near-black fill. Dark wears the house
    primary instead: coral with on-accent ink, as components/ui/button.css does. */
 html[data-theme="dark"] .invite__primary {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-action-primary);
+  border-color: var(--color-action-primary);
+  color: var(--color-on-primary);
 }
 
 @media (hover: hover) and (pointer: fine) {
   html[data-theme="dark"] .invite__primary:hover {
-    background: var(--color-accent-strong);
-    border-color: var(--color-accent-strong);
-    color: var(--color-on-accent-strong);
+    background: var(--color-action-primary-hover);
+    border-color: var(--color-action-primary-hover);
+    color: var(--color-on-primary);
   }
 }
 
@@ -589,6 +589,21 @@ html[data-theme="dark"] .invite__primary {
   display: grid;
   gap: 0;
   overflow-wrap: anywhere;
+}
+
+.invite__cover {
+  position: relative;
+  width: 100%;
+  min-height: clamp(12rem, 42vw, 22rem);
+  margin: var(--space-4) 0;
+  overflow: hidden;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--ink-deep);
+  background-image: var(--invite-cover-image, none), linear-gradient(135deg, var(--pint), var(--ink-deep));
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
 }
 
 .invite__timeline {
@@ -651,4 +666,46 @@ html[data-theme="dark"] .invite__primary {
   .invite__route {
     grid-column: 1;
   }
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .invite__thumbFrame[data-walk-visible] [data-walk="line"] {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  .invite__thumbFrame[data-walk-visible] [data-walk="stop"] {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  .invite__thumbFrame[data-walk-visible="true"] [data-walk="line"] {
+    animation: invite-walk-line 800ms var(--ease-out-strong) both;
+  }
+
+  .invite__thumbFrame[data-walk-visible="true"] [data-walk="stop"] {
+    animation: invite-walk-stop 200ms var(--ease-out-strong) var(--walk-delay) both;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inviteRsvp__guestStatus[data-stamp="true"] {
+    animation: invite-stamp 260ms var(--ease-out-strong) both;
+  }
+}
+
+@keyframes invite-walk-line {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes invite-walk-stop {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes invite-stamp {
+  0% { transform: scale(1.12); }
+  60% { transform: scale(0.98); }
+  100% { transform: scale(1); }
 }

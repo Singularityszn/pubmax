@@ -2,24 +2,24 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { isPlanId } from "@/lib/plan";
 import { deferPlanEditNotice } from "@/lib/planCrewAlerts.server";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { shortlistMutationResponse, shortlistWriteGate } from "@/lib/planShortlistHttp.server";
 import { mutatePlanShortlist, readPlanShortlist } from "@/lib/planShortlistStore";
-import { planMemberIdentityResult, planStateResult } from "@/lib/planStore";
+import { planStateResult } from "@/lib/planStore";
 
 type Context = { params: Promise<{ id: string }> };
 
-async function requireOrganiser(request: Request, { params }: Context) {
+async function requireOrganiser(request: Request, { params }: Context, read: boolean) {
   const { id } = await params;
   if (!isPlanId(id)) return { response: shortlistMutationResponse({ status: "missing" }) };
-  const member = await planMemberIdentityResult(id, planMemberCapability(request, null));
-  if (!member.ok) return { response: shortlistMutationResponse({ status: "unavailable" }) };
+  const member = await planSeatToken(request, id, null, { read });
+  if ("response" in member) return { response: member.response };
   if (member.identity?.role !== "host") return { response: shortlistMutationResponse({ status: "forbidden" }) };
   return { id, hostId: member.identity.memberId };
 }
 
 export async function GET(request: Request, context: Context): Promise<Response> {
-  const organiser = await requireOrganiser(request, context);
+  const organiser = await requireOrganiser(request, context, true);
   if (organiser.response) return organiser.response;
   const [result, plan] = await Promise.all([readPlanShortlist(organiser.id), planStateResult(organiser.id)]);
   if (!plan.ok) return shortlistMutationResponse({ status: "unavailable" });
@@ -40,7 +40,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
 export async function POST(request: Request, context: Context): Promise<Response> {
   const refusal = await shortlistWriteGate(request, "confirm");
   if (refusal) return refusal;
-  const organiser = await requireOrganiser(request, context);
+  const organiser = await requireOrganiser(request, context, false);
   if (organiser.response) return organiser.response;
   const body = await request.json().catch(() => null);
   const start = typeof body?.startTime === "string" ? Date.parse(body.startTime) : NaN;

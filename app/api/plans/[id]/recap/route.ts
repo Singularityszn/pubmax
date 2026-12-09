@@ -6,6 +6,7 @@ import { publicApiError } from "@/lib/apiError";
 import { callerUserId } from "@/lib/authServer";
 import { isPlanId } from "@/lib/plan";
 import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { planStore } from "@/lib/planStore";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
 import { assembleMemberRecap } from "@/lib/planRecapView.server";
@@ -72,8 +73,11 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (!memberToken || !recap || recap.planId !== id) {
     return error("Add the valid Plan recap and member capability.", "INVALID_RECAP", 400);
   }
+  const seat = await planSeatToken(request, id, undefined, { token: memberToken, account: ownerId });
+  if ("response" in seat) return seat.response;
+  if (!seat.token) return error("That member capability cannot save this recap.", "MEMBER_FORBIDDEN", 403);
 
-  const result = await promotePendingPlanRecapToMemory(ownerId, recap, memberToken);
+  const result = await promotePendingPlanRecapToMemory(ownerId, recap, seat.token);
   if (!result.ok) {
     // Park only retryable failures so a conflict/forbidden draft cannot overwrite
     // a good account copy. Device localStorage remains the other hold.

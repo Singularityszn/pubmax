@@ -16,6 +16,7 @@ import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { useAuth } from "@/components/auth/authContext";
 import { finishPlanActionShare } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type CollaborationState = {
   memberId: string;
@@ -81,7 +82,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     const controller = new AbortController();
     refreshRequestRef.current = { generation, controller };
     try {
-      const response = await fetch(`/api/plans/${planId}/collaboration`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/collaboration`, {
         cache: "no-store",
         signal: controller.signal,
         headers: { authorization: `Bearer ${memberToken}` },
@@ -127,7 +128,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     if (!requireAccount()) return;
     setPending("invite"); setError(""); setStatus("");
     try {
-      const response = await fetch(`/api/plans/${planId}/invites`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/invites`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
         body: JSON.stringify({ expiresInMinutes: 1_440 }),
@@ -165,7 +166,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
   async function revokeInvite(inviteId: string) {
     setPending("invite"); setError("");
     try {
-      const response = await fetch(`/api/plans/${planId}/invites/${inviteId}`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/invites/${inviteId}`, {
         method: "DELETE",
         headers: { authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
       });
@@ -190,7 +191,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     if (!constraintValue.trim()) return;
     setPending("constraint"); setError("");
     try {
-      const response = await fetch(`/api/plans/${planId}/constraints`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/constraints`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
         body: JSON.stringify({ kind, priority, value: constraintValue }),
@@ -210,7 +211,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     if (!proposalReason.trim() || !Number.isInteger(revision)) return;
     setPending("proposal"); setError("");
     try {
-      const response = await fetch(`/api/plans/${planId}/proposals`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/proposals`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
         body: JSON.stringify({ reason: proposalReason, expectedRouteRevision: revision, stops: draftStops, resolvedConstraintIds: [] }),
@@ -232,7 +233,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     if (sources.some((source) => !source.sourceUrl || !source.publisher)) return;
     setPending("resolution"); setError("");
     try {
-      const response = await fetch(`/api/plans/${planId}/constraints/${resolutionConstraintId}/resolve`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/constraints/${resolutionConstraintId}/resolve`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
         body: JSON.stringify({ evidence: { proposalId: proposal.id, routeRevision: proposal.expectedRouteRevision, sources } }),
@@ -255,7 +256,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     setPending(`${proposalId}:${operation}`); setError("");
     const decision = operation === "accepted" || operation === "rejected";
     try {
-      const response = await fetch(`/api/plans/${planId}/proposals/${proposalId}/${decision ? "decision" : "votes"}`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/proposals/${proposalId}/${decision ? "decision" : "votes"}`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": key },
         body: JSON.stringify(decision ? { decision: operation } : { value: operation }),

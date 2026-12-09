@@ -103,9 +103,11 @@ function runEntryInit(options: {
         ? undefined
         : { isNativePlatform: () => options.native !== false },
     matchMedia: (query: string) => ({ matches:
-      (query === "(max-width: 640px)" && options.phone === true) ||
+      ((query === "(max-width: 640px)" || query === "(max-width: 767px)" || query === "(pointer: coarse)") && options.phone === true) ||
       (query === "(display-mode: standalone)" && options.standalone === true),
     }),
+    innerWidth: options.phone ? 390 : 1440,
+    innerHeight: options.phone ? 844 : 900,
     document: { currentScript },
     navigator: { standalone: options.navigatorStandalone },
     location: {
@@ -122,8 +124,12 @@ function runEntryInit(options: {
 }
 
 describe("the browser's pre-render entry decision", () => {
-  it.each([true, false])("replaces a plain root visit with the London map at any width (phone %s), even without storage", (phone) => {
-    expect(runEntryInit({ native: false, phone, storageUnavailable: true }).replaced).toEqual(["/map#explore"]);
+  it("replaces a plain root phone visit with the London map, even without storage", () => {
+    expect(runEntryInit({ native: false, phone: true, storageUnavailable: true }).replaced).toEqual(["/map#explore"]);
+  });
+
+  it("keeps a plain root desktop visit on the desktop homepage", () => {
+    expect(runEntryInit({ native: false, phone: false, storageUnavailable: true }).replaced).toEqual([]);
   });
 
   it.each([
@@ -214,9 +220,10 @@ describe("the native shell's pre-render entry decision", () => {
     expect(session.getItem(NATIVE_FIRST_RUN_HANDOFF_KEY)).toMatch(/^\d+$/);
   });
 
-  it("opens the map in a browser without a native session mark", () => {
+  it("opens the map in a phone browser without a native session mark", () => {
     const { replaced, session } = runEntryInit({
       native: false,
+      phone: true,
       local: { [NATIVE_FIRST_RUN_DONE_KEY]: "1" },
     });
 
