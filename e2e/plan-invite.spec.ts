@@ -3,7 +3,7 @@ import type { Browser, BrowserContext, Page, Response } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { expect, test } from "./helpers/ownClientIp";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { setFirstPintIn } from "./helpers/planFirstPint";
@@ -20,8 +20,7 @@ async function signIn(page: Page) {
   const account = await seedRealPlanHost(page);
   accounts.push(account);
   const handle = await completeRealPlanHostOnboarding(page);
-  await expect.poll(async () => (await page.context().cookies())
-    .some((cookie) => cookie.name === "pubmax_session_read")).toBe(true);
+  await expectRealPlanAccountReadCookie(page.context());
   return { ...account, handle };
 }
 

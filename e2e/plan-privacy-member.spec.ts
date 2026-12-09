@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { test, expect } from "./helpers/ownClientIp";
 import { assertPrivateResponses } from "./helpers/privacyResponse";
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
 
 // Both the claimed seat and its account read credential are required.
 // The anonymous half stays in plan-privacy-boundary.spec.ts.
@@ -12,7 +12,7 @@ test("host and joined guest both see the route; a stranger sees the preview", as
   const hostAccount = await seedRealPlanHost(page);
   try {
     const hostHandle = await completeRealPlanHostOnboarding(page);
-    await expect.poll(async () => (await page.context().cookies()).some((cookie) => cookie.name === "pubmax_session_read")).toBe(true);
+    await expectRealPlanAccountReadCookie(page.context());
     const request = page.context().request;
     const headers = { "x-real-ip": ownClientIp };
     const venues = ((await (await request.get("/data/venues_slim.json")).json() as { rows: Array<{ id: string; name: string }> }).rows).filter((venue) => !isNonPublicVenueName(venue.name)).slice(0, 3);
@@ -75,7 +75,7 @@ test("host and joined guest both see the route; a stranger sees the preview", as
         const guestAccount = await seedRealPlanHost(guestPage);
         try {
           const guestHandle = await completeRealPlanHostOnboarding(guestPage);
-          await expect.poll(async () => (await guestContext.cookies()).some((cookie) => cookie.name === "pubmax_session_read")).toBe(true);
+          await expectRealPlanAccountReadCookie(guestContext);
           const guest = guestContext.request;
           await guestContext.addCookies(memberCookies);
           await assertPreview(guest, "other-account-seat");

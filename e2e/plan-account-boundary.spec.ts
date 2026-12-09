@@ -7,7 +7,7 @@ import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuth
 import { createPlanIntakeDraft, skipRemainingPlanIntake } from '../lib/planIntake';
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
 
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from './helpers/realPlanAuth';
+import { completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from './helpers/realPlanAuth';
 import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 // Oracle: #2539 and the recorded account-departure decisions. A departing
 // person's unpublished Plan must not survive, while their Pal survives a
@@ -150,7 +150,7 @@ async function seedRealBoundaryAccounts(page: Page, recovery: boolean, ownClient
     });
     const accounts = { A: account(sessionA, handleA), B: account(sessionB, handleB) };
     expect(sessionA.user.id === hostA.userId && sessionB.user.id === hostB.userId).toBe(true);
-    await expect.poll(async () => (await page.context().cookies()).some(cookie => cookie.name === 'pubmax_session_read')).toBe(true);
+    await expectRealPlanAccountReadCookie(page.context());
     await seedDraftStorage(page, accounts, recovery);
     let providerPage: Page | undefined;
     // A second same-origin tab runs the installed SDK. Its storage writes and

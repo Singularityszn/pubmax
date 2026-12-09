@@ -2,7 +2,7 @@ import { isNonPublicVenueName } from "@/lib/venueKindFilters";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { storeThemeChoice } from "./helpers/themeClock";
 import { expectHydrated } from "./helpers/streamedPage";
 import { expect, test } from "./helpers/ownClientIp";
@@ -49,8 +49,7 @@ async function signInAccount(page: Page) {
   const account = await seedRealPlanHost(page);
   accounts.push(account);
   const handle = await completeRealPlanHostOnboarding(page);
-  await expect.poll(async () => (await page.context().cookies())
-    .some((cookie) => cookie.name === "pubmax_session_read")).toBe(true);
+  await expectRealPlanAccountReadCookie(page.context());
   return { ...account, handle };
 }
 

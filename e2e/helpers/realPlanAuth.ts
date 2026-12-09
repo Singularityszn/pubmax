@@ -1,6 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { expect, type Page, type Request } from "@playwright/test";
+import { expect, type BrowserContext, type Page, type Request } from "@playwright/test";
+
+export async function expectRealPlanAccountReadCookie(context: BrowserContext): Promise<void> {
+  await expect.poll(async () => (await context.cookies())
+    .some((cookie) => cookie.name === "pubmax_session_read")).toBe(true);
+}
 
 export async function seedRealPlanHost(page: Page): Promise<{ userId: string; accessToken: string; cleanup: () => Promise<void>; signOut: () => Promise<void> }> {
   const url = process.env.PW_DISPOSABLE_SUPABASE_URL;
