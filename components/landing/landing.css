@@ -177,7 +177,6 @@ body:has(.lp) {
    display line, so every section under it takes the h2 step (--text-xl). One
    role, one size: the six titles were set at four sizes and four trackings. */
 .lpCollageTitle,
-.lpHuntCitiesTitle,
 .lpAnswersTitle,
 .lpFaqTitle,
 .lpDiscovery h2,
@@ -526,9 +525,7 @@ body:has(.lp) {
 /* Each link is a 44px target that reaches past its line rather than
    spacing the sentence out (the same pattern as app/today/today.css
    `.todayProvenanceLink`). */
-.lpHuntWhere a,
-.lpHuntCityPub a,
-.lpHuntCityEmpty a {
+.lpHuntWhere a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -538,53 +535,6 @@ body:has(.lp) {
   vertical-align: middle;
   color: inherit;
   text-underline-offset: 3px;
-}
-
-/* Britain's cheapest pint, city by city: rows, not cards, with a hairline
-   between each, the same rhythm as the rail under the pub card. */
-.lpHunt {
-  width: min(var(--lp-max), calc(100% - 2 * var(--page-gutter)));
-  margin: 0 auto;
-  padding: clamp(32px, 5vw, 64px) 0 0;
-  display: grid;
-  gap: var(--space-3);
-}
-
-.lpHuntCityList { margin: 0; padding: 0; list-style: none; display: grid; }
-
-.lpHuntCityRow {
-  display: grid;
-  grid-template-columns: minmax(0, 9rem) auto minmax(0, 1fr);
-  column-gap: var(--space-3);
-  row-gap: 2px;
-  align-items: center;
-  min-height: 52px;
-  padding: var(--space-2) 0;
-}
-.lpHuntCityRow + .lpHuntCityRow { border-top: 1px solid var(--line-soft); }
-
-.lpHuntCityName {
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: var(--tracking-tight);
-}
-.lpHuntCityPrice .priceBadge { font-size: var(--text-sm); }
-.lpHuntCityPub { min-width: 0; overflow-wrap: anywhere; }
-.lpHuntCityEmpty {
-  grid-column: 2 / -1;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
-.lpHuntDearest { margin-top: var(--space-3); }
-
-/* A phone gives the city its own line, so the figure and the pub keep the
-   width a long pub name needs. */
-@media (max-width: 640px) {
-  .lpHuntCityRow { grid-template-columns: auto minmax(0, 1fr); }
-  .lpHuntCityName { grid-column: 1 / -1; }
-  .lpHuntCityEmpty { grid-column: 1 / -1; }
-  .lpHuntDearest { width: 100%; padding: var(--space-3) var(--space-4); }
 }
 
 /* ── Today and tonight: two answers, one sentence each ──────────────────── */

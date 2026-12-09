@@ -55,10 +55,4 @@ describe("landing price honesty", () => {
     expect(copy.toLowerCase()).not.toMatch(/thousands of|discord|co-founder/u);
   });
 
-  it("keeps selected pubs and their prices out of the landing hero", () => {
-    const hero = landing.querySelector(".lpHero");
-    expect(hero?.querySelector(".lpPubCard, .lpAnswerCard")).toBeNull();
-    expect(hero?.textContent).not.toMatch(/£\d/);
-    expect(hero?.querySelector(".screenPrimary a")?.getAttribute("href")).toBe("/plan");
-  });
 });

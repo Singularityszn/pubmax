@@ -64,10 +64,7 @@
   border: 1px solid var(--line-soft);
 }
 
-/* A band carries no text over it but its own credit, so the full dimming a
-   card needs would be dimming for nothing: the scrim only deepens the foot,
-   and the credit brings its own surface at the SAME alpha the contract is
-   proved at, so a photograph can never be what makes that line unreadable. */
+/* The credit carries its own surface, so the gradient need not dim the band. */
 .landingPhoto--band .landingPhoto__scrim {
   background: linear-gradient(
     to top,

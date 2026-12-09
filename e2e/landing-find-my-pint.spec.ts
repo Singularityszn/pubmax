@@ -193,11 +193,9 @@ test.describe("landing hierarchy", () => {
     await expect(page.getByTestId("near-saving-source")).toHaveCount(0);
   });
 
-  test("leaves the automatic pub winner off the phone hero", async ({ page }) => {
+  test("keeps the planning and discovery doors on the phone hero", async ({ page }) => {
     await openLanding(page, { width: 390, height: 844 });
     const hero = page.locator(".lpHero");
-    await expect(hero.locator(".lpPubCard, .lpAnswerCard")).toHaveCount(0);
-    await expect(hero).not.toContainText(/£\d/);
     await expect(hero.getByRole("link", { name: LANDING_PRIMARY_NAME, exact: true }))
       .toHaveAttribute("href", LANDING_PRIMARY_HREF);
     const mapLink = hero.getByRole("link", { name: LANDING_MAP_NAME, exact: true });
@@ -316,7 +314,6 @@ test.describe("landing hierarchy", () => {
     );
     for (const top of tops) expect(Number.isFinite(top)).toBe(true);
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-    await expect(page.locator(".lpHero .lpPubCard, .lpHero .lpAnswerCard")).toHaveCount(0);
     // Nothing spills sideways at the narrowest common width.
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

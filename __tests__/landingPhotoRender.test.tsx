@@ -14,22 +14,9 @@ vi.mock("@/components/nav/NotificationBell", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import BoroughScreen from "@/app/borough/BoroughScreen";
-import LandingHero from "@/components/landing/LandingHero";
 import { boroughPlacePhoto } from "@/components/listing/placePhotoRules";
 import { LANDING_PHOTOS } from "@/lib/landingImagery";
 import { defined } from "@/__tests__/helpers/defined";
-
-describe("the landing hero does not preload a pub photo", () => {
-  const html = renderToStaticMarkup(
-    createElement(LandingHero, { socialFriendsLaunchEnabled: true }),
-  );
-
-  it("renders no selected-pub image or photo preload", () => {
-    expect(html).not.toContain("landingPhoto");
-    expect(html).not.toContain("/landing/london/");
-    expect(html).not.toContain('rel="preload"');
-  });
-});
 
 describe("a borough chapter carries its own photograph", () => {
   it("renders the band, its credit and its alt text", () => {

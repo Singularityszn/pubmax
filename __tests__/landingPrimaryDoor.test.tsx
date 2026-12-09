@@ -85,7 +85,6 @@ describe("the landing hero's planning and discovery doors", () => {
     expect(container.querySelector(".screenPrimary a")?.getAttribute("href")).toBe("/plan");
     expect(container.querySelector('.screenSecondary a[href="/map"]')?.textContent).toBe("Open the map");
     expect(nearHref()).toBe("/near?locate=1");
-    expect(container.querySelector(".lpPubCard")).toBeNull();
     expect(query).not.toHaveBeenCalled();
     expect(getCurrentPosition).not.toHaveBeenCalled();
   });

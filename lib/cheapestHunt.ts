@@ -117,21 +117,6 @@ import type { Venue } from "@/lib/venues";
 /** The hero card describes a search across covered UK cities. */
 export const HUNT_HERO_TITLE = "The cheapest pint we found across UK cities";
 
-/** The city-by-city section's heading. */
-export const HUNT_CITIES_TITLE = "Cheapest pints we found, by city";
-
-/** What a city on the map with no listed price says, and the door it opens. */
-export const HUNT_CITY_EMPTY_LINE = "No prices yet.";
-export const HUNT_CITY_EMPTY_ACTION = "Log the first one.";
-
-/**
- * What a city says when it holds published pint prices but none of them names
- * its pint, so none may stand as the city's cheapest (`huntRowNamesItsDrink`).
- * It is not "No prices yet", because that would be untrue of the city.
- */
-export const HUNT_CITY_UNNAMED_LINE = "Prices listed.";
-export const HUNT_CITY_UNNAMED_ACTION = "Log yours.";
-
 export type HuntStanding = "listed" | "confirmed";
 
 /** Which reader a pint came through: our London pub list, or the UK price bundle. */

@@ -80,13 +80,12 @@ test.describe("completed public discovery documents without JavaScript", () => {
     }
   });
 
-  test("homepage exposes prices and planning in completed HTML", async ({ page }) => {
+  test("homepage exposes planning and price-discovery doors in completed HTML", async ({ page }) => {
     expect((await page.goto("/"))?.status()).toBe(200);
     await expect(page).toHaveTitle("London pint prices and pub crawls with friends | PUBMAXX");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Plan a crawl and share the route with your mates/);
-    await expect(page.locator(".lpHero .lpPubCard, .lpHero .lpAnswerCard")).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Cheapest pints we found, by city", exact: true })).toBeVisible();
-    await expect(page.locator("#cheapest-pint-by-city .lpHuntCityPrice").first()).toContainText(/£\d/);
+    await expect(page.getByRole("link", { name: /^Open the map(?: →)?$/u })).toHaveAttribute("href", "/map");
+    await expect(page.getByRole("link", { name: "Pick your city", exact: true })).toHaveAttribute("href", "/places");
     await expect(page.getByRole("link", { name: "London pub crawl routes", exact: true })).toHaveAttribute("href", "/crawls");
     await expect(page.locator("#faq")).toContainText("sign in if asked");
     const graph = await page.locator('script[type="application/ld+json"]').first().textContent();

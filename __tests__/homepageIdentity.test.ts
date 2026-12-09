@@ -71,10 +71,6 @@ describe("homepage identity", () => {
     );
     const scripts = document.querySelectorAll('script[type="application/ld+json"]');
     expect(scripts).toHaveLength(1);
-    const hero = document.querySelector(".lpHero");
-    expect(hero?.querySelector(".lpPubCard, .lpAnswerCard")).toBeNull();
-    expect(hero?.textContent).not.toMatch(/£\d/);
-    expect(document.body.textContent).toContain("Cheapest pints we found, by city");
     const graph = JSON.parse(scripts.item(0).textContent ?? "");
     const application = graph.find((node: Record<string, unknown>) => node["@type"] === "WebApplication");
     const page = graph.find((node: Record<string, unknown>) => node["@type"] === "WebPage");

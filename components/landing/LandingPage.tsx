@@ -3,7 +3,7 @@
 import Link from "next/link";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import SiteNav from "@/components/nav/SiteNav";
@@ -24,12 +24,9 @@ import "./landing.css";
 
 export default function LandingPage({
   pourLanes,
-  huntCities = null,
-
   socialFriendsLaunchEnabled = true,
 }: {
   pourLanes?: readonly PourLane[];
-  huntCities?: ReactNode;
   socialFriendsLaunchEnabled?: boolean;
 }) {
   const router = useRouter();
@@ -66,7 +63,6 @@ export default function LandingPage({
 
       <main id="main">
         <LandingHero pourLanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
-        {huntCities}
         <LandingFaq />
       </main>
 
