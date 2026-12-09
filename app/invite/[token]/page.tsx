@@ -314,6 +314,12 @@ export default async function PlanInvitePage({ params }: PageProps) {
               }}
             />
           ) : null}
+          {cover.ok && cover.coverId ? <div
+            className="invite__cover"
+            role="img"
+            aria-label={`${state.plan.title} crawl cover`}
+            style={{ "--invite-cover-image": `url("/api/plans/${encodeURIComponent(lookup.planId)}/cover?invite=${encodeURIComponent(token)}")` } as CSSProperties}
+          /> : null}
         </header>
 
         <section className="invite__reply" aria-labelledby="invite-reply-heading">
@@ -358,12 +364,6 @@ export default async function PlanInvitePage({ params }: PageProps) {
               </p>
             </WalkFrame>
           ) : null}
-          {cover.ok && cover.coverId ? <div
-            className="invite__cover"
-            role="img"
-            aria-label={`${state.plan.title} crawl cover`}
-            style={{ "--invite-cover-image": `url("/api/plans/${encodeURIComponent(lookup.planId)}/cover?invite=${encodeURIComponent(token)}")` } as CSSProperties}
-          /> : null}
         </div>
         <InvitePageView hasRsvps={summaries.rsvp.guests.length > 0} />
       </div>
