@@ -41,7 +41,7 @@ export function useEventRsvp(occurrence: ListingOccurrence) {
   async function setStatus(status: ListingRsvpStatus) {
     if (!token || busy.current || state.phase === "loading") return;
     busy.current = true;
-    dispatch({ scope, event: { type: "save" } });
+    dispatch({ scope, event: { type: "save", status } });
     try {
       const response = await fetch("/api/listing-rsvps", { method: "PUT",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
