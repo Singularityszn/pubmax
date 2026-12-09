@@ -17,7 +17,7 @@ const auth = vi.hoisted(() => ({
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => auth }));
 
 import PlanAccountGate from "@/components/plan/PlanAccountGate";
-import { bindDeviceAccountOwner, emitDeviceIdentityChanged, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, emitDeviceIdentityChanged } from "@/lib/deviceAccountIdentity";
 
 afterEach(() => {
   localStorage.clear();
@@ -56,7 +56,6 @@ it("keeps an open draft during recovery only for its owner", async () => {
   expect(host.querySelector("input")).not.toBeNull();
 
   await act(async () => {
-    releaseDeviceAccountOwner(localStorage, sessionStorage);
     auth.user = null;
     auth.handle = null;
     auth.providerAuthState = "signed-out";
