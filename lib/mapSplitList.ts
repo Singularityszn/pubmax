@@ -425,7 +425,12 @@ export function mapSplitListVenues(input: {
   filtered: readonly Venue[];
   heldIds: ReadonlySet<string> | null;
 }): readonly Venue[] {
-  if (input.followMap || input.heldIds === null) return input.visible;
+  if (input.followMap || input.heldIds === null) {
+    const allowed = new Set(input.filtered.map((venue) => venue.id));
+    return input.visible.every((venue) => allowed.has(venue.id))
+      ? input.visible
+      : input.visible.filter((venue) => allowed.has(venue.id));
+  }
   const held = input.heldIds;
   return input.filtered.filter((venue) => held.has(venue.id));
 }

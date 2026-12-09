@@ -21,7 +21,7 @@ import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
-import { drinkLensEmptyVenueNote } from "@/lib/mapExperienceLens";
+import { drinkLensEmptyVenueNote, drinkLensUnknownRowLabel } from "@/lib/mapExperienceLens";
 import { drinkLaneLogActionLabel, drinkLaneLogInvite } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
 import {
@@ -312,7 +312,7 @@ describe("the prices-by-drink block over a lone Pint Drop", () => {
   it("prints a price on record without an absence line", () => {
     const html = renderSelectedVenue([], venue({ cheapestPrice: 6, cheapestPint: "Lager" }));
     expect(html).toContain("£6.00");
-    expect(html).not.toContain("No regular beer price logged");
+    expect(html).not.toContain(BEER_ABSENCE_NOTE);
   });
 
   it("holds that line over a drinker's own report, which IS a log", () => {
@@ -331,7 +331,7 @@ describe("the prices-by-drink block over a lone Pint Drop", () => {
     for (const absence of [
       BEER_ABSENCE_NOTE,
       "No price yet",
-      "no beer price logged",
+      drinkLensUnknownRowLabel("beer", "ready"),
       firstDropNudgeCopy(VENUE_ID).line,
     ]) {
       expect(html, absence).not.toContain(absence);

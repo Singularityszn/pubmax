@@ -1,3 +1,4 @@
+import { drinkLensUnknownRowLabel } from "@/lib/mapExperienceLens";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { desktopPlannerDrawer, expectSoleDesktopDrawer } from "./helpers/mapSurfaceDrawers";
@@ -744,7 +745,7 @@ for (const scenario of [
     await expect(rows.nth(0)).toContainText(names[0]!);
     await expect(rows.nth(1)).toContainText(names[1]!);
     await expect(rows.nth(0)).toContainText("£4.60, community report");
-    await expect(rows.nth(1)).toContainText(`no ${scenario.noun} price logged`);
+    await expect(rows.nth(1)).toContainText(drinkLensUnknownRowLabel(scenario.noun, "ready"));
     await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
     await expect(route.locator(".routeMetrics")).not.toContainText("estimated round");
     await expect(route).not.toContainText("pint stop");

@@ -243,7 +243,7 @@ describe("the list beside the map, at desktop width", () => {
   it("draws a new list for each settled view instead of moving rows, and keeps a focused row focused", () => {
     const cheaper = venue("venue-mitre", "The Mitre", 3.9);
     const settle = (visibleVenues: Venue[]) => {
-      render({ visibleVenues });
+      render({ visibleVenues, filteredVenues: visibleVenues });
       act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     };
     const crownRow = () => rows().find((row) => row.dataset.venueId === CROWN.id);
@@ -273,7 +273,7 @@ describe("the list beside the map, at desktop width", () => {
 
     // Pubs keep arriving as the map streams in more of the view.
     const boot = venue("venue-boot", "The Boot", 3.9);
-    render({ onSelectVenue, visibleVenues: [CROWN, ANCHOR, boot] });
+    render({ onSelectVenue, visibleVenues: [CROWN, ANCHOR, boot], filteredVenues: [CROWN, ANCHOR, boot] });
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     expect(rowNames()).toEqual(["The Anchor", "The Crown"]);
     act(() => rows()[1]!.click());

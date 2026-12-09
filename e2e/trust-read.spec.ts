@@ -1,3 +1,4 @@
+import { drinkLensEmptyVenueNote, drinkLensUnknownRowLabel } from "@/lib/mapExperienceLens";
 import { expect, test, type Page } from "@playwright/test";
 
 import {
@@ -25,8 +26,9 @@ const VENUE_ID = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ABSENCES = [
   "No price yet",
-  "No beer price logged here yet",
-  "no beer price logged",
+  drinkLensEmptyVenueNote("beer", "ready"),
+  drinkLensEmptyVenueNote("regular beer", "ready"),
+  drinkLensUnknownRowLabel("beer", "ready"),
   "needs a second drinker",
   "needs a fresh drinker",
 ];

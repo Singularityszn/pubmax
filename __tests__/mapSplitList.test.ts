@@ -167,6 +167,13 @@ describe("which venues the list shows", () => {
     ).toBe(visible);
   });
 
+  it("removes prices above a newly read cap before the visible snapshot settles", () => {
+    const visible = [venue({ id: "under" }), venue({ id: "over" }), venue({ id: "unknown" })];
+    const filtered = visible.filter(({ id }) => id !== "over");
+    const shown = mapSplitListVenues({ followMap: true, visible, filtered, heldIds: null });
+    expect(shown.map(({ id }) => id)).toEqual(["under", "unknown"]);
+  });
+
   it("keeps the view it last searched while the toggle is off, through the live filters", () => {
     const filtered = [venue({ id: "a" }), venue({ id: "c" })];
     const shown = mapSplitListVenues({
