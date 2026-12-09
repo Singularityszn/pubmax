@@ -28,7 +28,8 @@ const DISPOSABLE_PLAN_DB = process.env.PW_DISPOSABLE_PLAN_DB === "1";
 const DISPOSABLE_PLAN_SHORTLIST = DISPOSABLE_PLAN_DB && process.env.PW_DISPOSABLE_PLAN_SHORTLIST === "1";
 // Only the disposable runner serves next dev: it is how a real emailed link
 // reaches a local GoTrue (scripts/e2e/run-disposable-plan-auth.mjs). It runs
-// Turbopack, not `npm run dev`'s webpack, so cold routes compile inside a test.
+// Turbopack. The Plan email lane prepares measured cold server payloads over
+// HTTP. This can warm route/file caches; browser/client execution stays cold.
 const DISPOSABLE_DEV_SERVER = DISPOSABLE_PLAN_DB && process.env.PW_DEV_SERVER === "1";
 const DISPOSABLE_SUPABASE_URL = process.env.PW_DISPOSABLE_SUPABASE_URL;
 const DISPOSABLE_SERVICE_ROLE_KEY = process.env.PW_DISPOSABLE_SERVICE_ROLE_KEY;
@@ -254,6 +255,9 @@ export const PREBUILT_SERVER_BUILDS = [
 
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: DISPOSABLE_DEV_SERVER && process.env.PW_DISPOSABLE_MAIL_URL
+    ? "./e2e/preparePlanAuthCompiler.ts"
+    : undefined,
   fullyParallel: true,
   // Observed on the local rig: at four workers the single production-style
   // server died mid-suite and every later context reported connection refused
@@ -311,7 +315,10 @@ export default defineConfig({
     ] : []),
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        ...(process.env.UI_UX_BROWSER_CHANNEL ? UI_UX_BROWSER_USE : {}),
+      },
       // The GL specs listed below need their dedicated projects' launch flags
       // (SwiftShader or --disable-webgl). This project supplies neither flag,
       // so running those specs here would false-fail. Screenshots are
@@ -322,7 +329,7 @@ export default defineConfig({
         "**/prod-smoke/**",
         "**/reliability/**",
         "**/screenshots.spec.ts",
-        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts"]),
+        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts", "**/a11y-plan-disposable.spec.ts"]),
         "**/price-contribution-auth.spec.ts",
         "**/price-contribution-entry.spec.ts",
         // Keyless-shape composer submit: runs only against the keyless build,
