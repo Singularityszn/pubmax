@@ -18,7 +18,18 @@ export default function SocialMediaTiles({
     <ul className={strip ? styles.strip : styles.grid}>
       {posts.map((post) => {
         const extra = post.extraPhotos?.find((item) => item.moderationState === "approved");
-        if (!post.photo && !post.video && !extra) return null;
+        if (!post.photo && !post.video && !extra) {
+          // The grid shows every post, so its count matches the profile's.
+          if (strip) return null;
+          const words = post.body || post.venueName || "Post";
+          return (
+            <li key={post.id}>
+              <Link<string> href={socialPostPermalink(post.id, "gallery")} prefetch={false} className={`${styles.tile} ${styles.textTile}`} aria-label={words}>
+                <span aria-hidden="true">{words}</span>
+              </Link>
+            </li>
+          );
+        }
         const primaryHeld = post.photo?.moderationState !== undefined && post.photo.moderationState !== "approved";
         const photo = post.photo && !primaryHeld ? `/api/social/media/${post.photo.mediaId}` : extra?.url;
         const source = post.video ? post.video.posterUrl : photo;

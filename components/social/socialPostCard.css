@@ -91,6 +91,47 @@
   line-height: 1.25;
 }
 
+/* A reel is the first tile in the row. The whole tile opens the reels viewer. */
+.socialPostStrip__tile--video .socialPostVideo,
+.socialPostStrip__tile--video .socialPostVideo video {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.socialPostStrip__tile--video .socialPostVideo__open {
+  inset: 0;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 8px;
+  border-radius: 0;
+  background: linear-gradient(transparent 55%, rgb(0 0 0 / 55%));
+}
+
+.socialPostStrip__tile--video .socialPostVideo__held {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 4px 6px;
+  font-size: var(--text-xs);
+}
+
+/* The face opens the author's profile: a 48px target beside the sentence. */
+.socialPostMeta {
+  align-items: flex-start;
+}
+
+.socialPostAvatarLink {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+}
+
+.socialPostMeta .socialPostAvatar {
+  width: 48px;
+  height: 48px;
+}
+
 .socialPostMeta__price {
   margin-inline-start: var(--space-1);
   vertical-align: middle;

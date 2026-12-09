@@ -89,10 +89,17 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
     })),
   ];
 
+  const video = post.video && !mediaHeld ? post.video : null;
+
   return (
     <>
-      {photos.length > 0 ? <div className="socialPostVisual">
+      {photos.length > 0 || video ? <div className="socialPostVisual">
         <ul className="socialPostStrip" aria-label={photos.length > 1 ? `${photos.length} photos` : undefined}>
+          {video ? (
+            <li className="socialPostStrip__tile socialPostStrip__tile--video">
+              <SocialPostVideoPlayer video={video} caption={post.body} onOpen={onOpenVideo ? (opener) => onOpenVideo(post.id, opener) : undefined} />
+            </li>
+          ) : null}
           {photos.map((photo) => (
             <li key={photo.key} className="socialPostStrip__tile">
               {!photo.src ? <SocialMediaReview tile /> : (
@@ -112,9 +119,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
         </ul>
       {burst > 0 ? <Heart key={burst} className="socialPostHeartBurst" aria-hidden="true" onAnimationEnd={() => setBurst(0)} /> : null}
       </div> : null}
-      {post.video ? mediaHeld ? <SocialMediaReview kind="Video" /> : (
-        <SocialPostVideoPlayer video={post.video} caption={post.body} onOpen={onOpenVideo ? (opener) => onOpenVideo(post.id, opener) : undefined} />
-      ) : null}
+      {post.video && mediaHeld ? <SocialMediaReview kind="Video" /> : null}
     </>
   );
 }
@@ -174,16 +179,24 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
   const mates = [...new Set([...(post.tags ?? []), ...(post.photo?.tags ?? [])].map((tag) => tag.handle))];
   const price = pintPrice && exactVenueId ? pintPrice : null;
   const audience = { friends: "Mutual friends", private: "Only you", public: "Public" }[post.visibility];
+  const avatar = (
+    <HandleAvatar
+      handle={post.author.handle ?? HIDDEN_NAME_AUTHOR_LABEL}
+      avatarUrl={post.author.avatarUrl}
+      className="socialPostAvatar"
+      imageClassName="socialPostAvatar"
+      size={48}
+    />
+  );
   return (
     <article className="socialPostCard" data-has-media={post.photo || post.video ? "true" : undefined}>
       <header className="socialPostMeta">
-        <HandleAvatar
-          handle={post.author.handle ?? HIDDEN_NAME_AUTHOR_LABEL}
-          avatarUrl={post.author.avatarUrl}
-          className="socialPostAvatar"
-          imageClassName="socialPostAvatar"
-          size={44}
-        />
+        {post.author.handle ? (
+          // The name beside the face is the same link for a screen reader.
+          <Link<string> prefetch={false} href={profilePath(post.author.handle)} className="socialPostAvatarLink" tabIndex={-1} aria-hidden="true">
+            {avatar}
+          </Link>
+        ) : avatar}
         <div className="socialPostMeta__who">
           <p className="socialPostMeta__line">
             <strong>

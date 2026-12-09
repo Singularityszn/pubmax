@@ -4,9 +4,8 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { Search, Share2 } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactElement } from "react";
+import { useEffect, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 
-import RobinMark from "@/components/brand/RobinMark";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import PubRankCompareModal from "@/components/social/PubRankCompareModal";
 import { authedActionFetch } from "@/lib/authedFetch";
@@ -105,56 +104,55 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
   }
 
   if (!loadMates) return null;
+  const plans = tonight.status === "ready" ? tonight.plans : [];
   return (
-    <section className="socialTonight" aria-labelledby="social-tonight-title" aria-busy={tonight.status === "loading"}>
-      <h2 id="social-tonight-title">Tonight with your mates</h2>
-      {tonight.status === "loading" ? (
-        <div className="socialTonightNote" />
-      ) : tonight.status === "error" ? (
-        <div className="socialTonightNote" role="status">
-          <b>Couldn&rsquo;t load tonight&rsquo;s plans</b>
-          <button type="button" onClick={retry}>Try again</button>
-        </div>
-      ) : tonight.plans.length === 0 ? (
-        <div className="socialTonightNote" role="status">
-          <RobinMark className="socialTonightRobin" />
-          <b>{tonight.hasMates ? "No plans tonight yet" : "No mates on here yet"}</b>
-          {tonight.hasMates
-            ? "When a mate hosts a crawl tonight, it shows up here."
-            : "Add a mate. Their plans for tonight show up here."}
-        </div>
-      ) : (
-        <ul>
-          {tonight.plans.map((plan) => (
-            <li key={plan.crewId} className="socialTonightPlan">
-              <p className="socialTonightHost">
-                <HandleAvatar handle={plan.hostHandle} size={32} className="socialTonightAvatar" />
-                <span>{plan.mine ? "You are hosting" : `@${plan.hostHandle} is hosting`}</span>
-              </p>
-              <h3>{plan.title}</h3>
-              <p className="socialTonightMeta">
-                {plan.meetingVenueName} · <span className="socialTonightFigure">{TIME.format(new Date(plan.startTime))}</span>
-              </p>
-              <p className="socialTonightFoot">
-                <span><span className="socialTonightFigure">{plan.memberCount}</span> going</span>
-                <Link<string> prefetch={false} href={crewPath(plan.crewId)}>{plan.mine ? "Open" : "Ask to join"}</Link>
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-      <button type="button" className="socialInviteButton" onClick={() => void inviteMates()}>
-        <Share2 size={16} aria-hidden="true" /> Invite mates
-      </button>
-      {inviteStatus ? <p className="socialInviteStatus" role="status">{inviteStatus}</p> : null}
-    </section>
+    <>
+      {tonight.status === "error" ? (
+        <section className="socialTonight" aria-labelledby="social-tonight-title">
+          <h2 id="social-tonight-title">Tonight with your mates</h2>
+          <div className="socialTonightNote" role="status">
+            <b>Couldn&rsquo;t load tonight&rsquo;s plans</b>
+            <button type="button" onClick={retry}>Try again</button>
+          </div>
+        </section>
+      ) : plans.length > 0 ? (
+        <section className="socialTonight" aria-labelledby="social-tonight-title">
+          <h2 id="social-tonight-title">Tonight with your mates</h2>
+          <ul>
+            {plans.map((plan) => (
+              <li key={plan.crewId} className="socialTonightPlan">
+                <p className="socialTonightHost">
+                  <HandleAvatar handle={plan.hostHandle} size={32} className="socialTonightAvatar" />
+                  <span>{plan.mine ? "You are hosting" : `@${plan.hostHandle} is hosting`}</span>
+                </p>
+                <h3>{plan.title}</h3>
+                <p className="socialTonightMeta">
+                  {plan.meetingVenueName} · <span className="socialTonightFigure">{TIME.format(new Date(plan.startTime))}</span>
+                </p>
+                <p className="socialTonightFoot">
+                  <span><span className="socialTonightFigure">{plan.memberCount}</span> going</span>
+                  <Link<string> prefetch={false} href={crewPath(plan.crewId)}>{plan.mine ? "Open" : "Ask to join"}</Link>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <div className="socialInviteRow">
+        <button type="button" className="socialInviteButton" onClick={() => void inviteMates()}>
+          <Share2 size={16} aria-hidden="true" /> Invite mates
+        </button>
+        {inviteStatus ? <p className="socialInviteStatus" role="status">{inviteStatus}</p> : null}
+      </div>
+    </>
   );
 }
 
-/** The head of the Feed, in the Beli Ledger order: search, Log a pub visit, the section tabs, then the ask row. */
-export default function SocialFeedLead({ compose, tabs, viewerHandle, onMateQueryChange, loadMates = false, canRank, canSignIn, rankUnavailableReason, claimHandleHref }: {
+/** The head of the Feed, in the Beli Ledger order: search, Log a pub visit, the section tabs, stories, then the ask row. */
+export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, onMateQueryChange, loadMates = false, canRank, canSignIn, rankUnavailableReason, claimHandleHref }: {
   compose?: ReactElement;
   tabs: ReactElement;
+  stories?: ReactNode;
   viewerHandle: string | null;
   onMateQueryChange: (query: string) => void;
   loadMates?: boolean;
@@ -197,6 +195,7 @@ export default function SocialFeedLead({ compose, tabs, viewerHandle, onMateQuer
       {searchStatus ? <p className="socialInviteStatus" role="status">{searchStatus}</p> : null}
       <PubRankCompareModal canRank={canRank} canSignIn={canSignIn} unavailableReason={rankUnavailableReason} claimHandleHref={claimHandleHref} />
       {tabs}
+      {stories}
       {compose ? (
         <div className="socialAskRow">
           {viewerHandle ? <HandleAvatar handle={viewerHandle} size={40} className="socialAskAvatar" /> : null}

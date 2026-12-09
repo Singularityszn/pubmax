@@ -478,12 +478,10 @@ span.socialPostAvatar {
   color: var(--ink);
 }
 
-/* The handle and the pub sit in one sentence. Block padding keeps each link a
-   44px target without making the line taller. */
+/* The handle and the pub sit in one sentence, as plain inline links. Padded
+   inline-blocks overlapped once the sentence wrapped, so a tap on the author
+   opened the pub. The avatar beside them is the author's large target. */
 .socialPostMeta__line a {
-  display: inline-block;
-  margin-block: -12px;
-  padding-block: 12px;
   color: inherit;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -1876,6 +1874,15 @@ span.socialPostAvatar {
   margin-inline-start: calc(-1 * var(--control-pad-x));
 }
 
+/* Reels and Refresh share one row, so the first post stays high on a phone. */
+.socialFeedControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
 .socialPostCard .socialPostPhoto figcaption {
   margin: 8px 14px 0;
 }
@@ -1949,25 +1956,72 @@ span.socialPostAvatar {
   font-size: var(--text-xs);
 }
 
-.socialReelsEntry {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
+/* Reels are one more circle at the front of the stories row. */
+.socialStoriesLine {
+  display: flex;
+  align-items: flex-start;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--panel-raised);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 700;
+  min-width: 0;
 }
 
-.socialReelsEntry span {
-  font-family: var(--font-data);
-  color: var(--ink-soft);
+.socialStoriesLine > .socialStories {
+  flex: 1;
+  min-width: 0;
+}
+
+.socialReelsEntry {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  justify-self: start;
+  gap: 4px;
+  width: 60px;
+  padding: 2px 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.socialReelsEntry__ring {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 50px;
+  height: 50px;
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+}
+
+.socialReelsEntry__count {
+  color: var(--color-text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The lanes are a short chip row, with Refresh as an icon at its end. */
+.socialLaneRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.socialLaneRow .socialLaneNav {
+  flex: 1;
+  grid-auto-columns: max-content;
+  justify-content: start;
+  padding: 0;
+  border: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.socialLaneRow .socialLaneNav a {
+  border-radius: var(--radius-pill);
 }
 
 /* Reels: full screen, one clip per swipe, white type over a scrim. The
@@ -2220,10 +2274,11 @@ span.socialPostAvatar {
 }
 
 .pubRanking__score {
-  display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center;
-  border: 1px solid var(--pint); border-radius: 50%; color: var(--tint-ink-positive);
-  font-family: var(--font-data); font-size: var(--text-sm); font-weight: 700;
-  font-variant-numeric: tabular-nums; text-align: right;
+  display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center;
+  border: 1.5px solid var(--line); border-radius: 50%;
+  background: var(--panel-raised); color: var(--ink);
+  font-size: var(--text-sm); font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .pubRanking__rank {
@@ -2303,20 +2358,49 @@ span.socialPostAvatar {
   font-weight: 750;
 }
 
-/* On a desktop the Feed is one column with the rail on its right. The head
-   sits over the feed column, at the feed's width, like the phone layout. */
+/* On a desktop the Feed is one centred column. The head sits over it, and the
+   rail stands on the right from the top of the page and stays in view. */
 @media (min-width: 1024px) {
   .socialPage > .screen:has(> .socialLayout:not(.socialLayout--discover)) {
-    max-width: 904px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: start;
+    gap: var(--space-5) 24px;
+    max-width: 960px;
     margin-inline: auto;
   }
 
+  .socialPage > .screen:has(> .socialLayout:not(.socialLayout--discover)) > * {
+    grid-column: 1 / -1;
+  }
+
   .socialPage > .screen:has(> .socialLayout:not(.socialLayout--discover)) > .screenHead {
-    max-width: calc(100% - 304px);
+    grid-column: 1;
+    grid-row: 1;
   }
 
   .socialLayout:not(.socialLayout--discover) {
-    grid-template-columns: minmax(0, 1fr) 280px;
+    display: contents;
+  }
+
+  .socialLayout:not(.socialLayout--discover) > .socialFeedColumn {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .socialPage > .screen:has(> .socialLayout:not(.socialLayout--discover)) > .screenHead {
+    max-width: none;
+  }
+
+  .socialLayout:not(.socialLayout--discover) > .socialControlRail {
+    --rail-top: calc(var(--topbar-inset) + var(--topbar-h) + var(--space-4));
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    top: var(--rail-top);
+    margin-top: var(--space-6);
+    max-height: calc(100dvh - var(--rail-top) - var(--space-4));
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .socialLayout:not(.socialLayout--discover) :is(.socialPostList, .socialFeedHeading, .socialFeedInlineError, .socialFeedControls, .socialFeedNewPosts) {
