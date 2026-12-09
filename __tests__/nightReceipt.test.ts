@@ -6,7 +6,6 @@ const auth = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // A durable store whose rows the test sets. Off by default: the memory store runs.
 const durable = vi.hoisted(() => {
@@ -55,7 +54,7 @@ vi.mock("@/lib/authServer", () => ({
     : { status: auth.status },
 }));
 
-import { POST as CREATE } from "@/app/api/plans/route";
+import { readCredentialCookie } from "./helpers/planSeatAccount";
 import { GET } from "@/app/api/plans/[id]/route";
 import type { PlanMemberRole, PlanState } from "@/lib/plan";
 import { projectNightReceipt, type NightReceipt } from "@/lib/nightReceipt";
@@ -279,19 +278,20 @@ const ACCOUNT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const GUEST_ACCOUNT = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
+// A Plan saved through the route is born with its host seat claimed. These
+// reads also cover an unclaimed host, so the Plan is made in the store.
 async function hostedPlan({ completed = true } = {}) {
-  const created = await CREATE(new Request("http://localhost/api/plans", {
-    method: "POST",
-    headers: { "idempotency-key": `night-receipt-${crypto.randomUUID()}` },
-    body: JSON.stringify({
-      title: "Receipt night",
-      startTime: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      creatorName: HOST_NAME,
-      stops: [{ venueId: "venue-7tarkc" }, { venueId: "venue-122cuu1" }, { venueId: "venue-s2ppfm" }],
-    }),
-  }));
-  expect(created.status).toBe(201);
-  const host = await created.json() as { plan: { plan: { id: string } }; memberToken: string };
+  const host = await memoryPlanStore.create({
+    title: "Receipt night",
+    startTime: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    creatorName: HOST_NAME,
+    stops: [
+      { venueId: "venue-7tarkc", venueName: "First stop" },
+      { venueId: "venue-122cuu1", venueName: "Second stop" },
+      { venueId: "venue-s2ppfm", venueName: "Third stop" },
+    ],
+  });
+  if (!host.ok) throw new Error("plan create failed");
   const planId = host.plan.plan.id;
   const joined = await memoryPlanStore.join(planId, MATE_NAME);
   if (!joined.ok) throw new Error("guest join failed");
@@ -432,11 +432,12 @@ describe("the account-bound Night Receipt read", () => {
     await bindSeat(planId, hostToken, ACCOUNT_A);
     signedIn(ACCOUNT_B);
 
+    const readCredential = await readCredentialCookie(ACCOUNT_A);
     const byCookie = await GET(new Request(`http://localhost/api/plans/${planId}`, {
-      headers: { cookie: `${planMemberCookieName(planId)}=${encodeURIComponent(hostToken)}` },
+      headers: { cookie: `${planMemberCookieName(planId)}=${encodeURIComponent(hostToken)}; ${readCredential}` },
     }), ctx(planId));
     const byBearer = await GET(new Request(`http://localhost/api/plans/${planId}`, {
-      headers: { authorization: `Bearer ${hostToken}` },
+      headers: { authorization: `Bearer ${hostToken}`, cookie: readCredential },
     }), ctx(planId));
     const preview = await GET(new Request(`http://localhost/api/plans/${planId}`), ctx(planId));
     for (const response of [byCookie, byBearer]) {

@@ -9,7 +9,7 @@ import {
   type PlanLiveLocationFailure,
   type PlanLiveLocationOperation,
 } from "@/lib/planLiveLocationStore";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { socialCrewActor } from "@/lib/socialCrewHttp";
@@ -30,10 +30,11 @@ function refusal(error: PlanLiveLocationFailure): Response {
 }
 
 /** `?via=crew` is an Open Crew seat, proved by the signed-in account. Anything else is a Plan seat. */
-async function authority(request: Request, operation: PlanLiveLocationOperation): Promise<{ ok: true; authority: PlanLiveLocationAuthority | null } | { ok: false; response: Response }> {
+async function authority(request: Request, id: string, operation: PlanLiveLocationOperation): Promise<{ ok: true; authority: PlanLiveLocationAuthority | null } | { ok: false; response: Response }> {
   if (new URL(request.url).searchParams.get("via") !== "crew") {
-    const token = planMemberCapability(request, undefined);
-    return { ok: true, authority: token ? { kind: "plan", token } : null };
+    const seat = await planSeatToken(request, id, undefined, { read: operation === "read" });
+    if ("response" in seat) return { ok: false, response: seat.response };
+    return { ok: true, authority: seat.token ? { kind: "plan", token: seat.token } : null };
   }
   if (operation === "stop") {
     const verified = await verifyCallerAuth(request);
@@ -70,7 +71,7 @@ async function handle(request: Request, context: Context, operation: PlanLiveLoc
       body = raw as Record<string, unknown>;
     } catch { return refusal("invalid"); }
   }
-  const seat = await authority(request, operation);
+  const seat = await authority(request, id, operation);
   if (!seat.ok) return seat.response;
   const result = await operatePlanLiveLocation(id, seat.authority, operation, body);
   if (!result.ok) return refusal(result.error);

@@ -23,6 +23,7 @@ import {
   planCapabilityEvent,
   readPlanCapabilitySnapshot,
   restorePlanCapability,
+  fetchPlanSeat,
 } from "@/lib/planSessionCapability";
 
 // Task: plan-invite-host-ui, deliverable 1. Copy-invite-link surface on the
@@ -168,7 +169,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
     setRotating(true);
     setStatus("");
     try {
-      const res = await fetch(`/api/plans/${planId}/invite-rotate`, {
+      const res = await fetchPlanSeat(`/api/plans/${planId}/invite-rotate`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ memberToken }),

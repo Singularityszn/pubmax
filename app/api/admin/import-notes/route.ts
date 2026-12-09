@@ -8,6 +8,7 @@
 
 import { isModerator } from "@/lib/adminAuth";
 import { publicApiError } from "@/lib/apiError";
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { jsonNoStore } from "@/lib/apiResponses";
 import {
   dismissImportNote,
@@ -47,7 +48,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = requireJsonObject(await request.json());
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
@@ -73,7 +74,7 @@ export async function PATCH(request: Request): Promise<Response> {
   }
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = requireJsonObject(await request.json());
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }

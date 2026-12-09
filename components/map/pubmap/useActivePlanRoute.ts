@@ -12,6 +12,7 @@ import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
 import { planNextStopVenue } from "@/lib/activePlanRoute";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import type { Venue } from "@/lib/venues";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 // C2 — the map's view of "is a plan on tonight, and what are its stops". Reuses
 // the SAME client pointer (lib/activePlan) that drives the Night Mode shell card:
@@ -65,7 +66,7 @@ export function useActivePlanRoute(): PlanStopDTO[] {
       requestController?.abort();
       requestController = new AbortController();
       const controller = requestController;
-      fetch(`/api/plans/${ref.id}`, { cache: "no-store", signal: controller.signal })
+      fetchPlanSeat(`/api/plans/${ref.id}`, { cache: "no-store", signal: controller.signal })
         .then((res) => (res.ok ? res.json() : null))
         .then((body: PlanState | null) => {
           if (!active || controller !== requestController) return;

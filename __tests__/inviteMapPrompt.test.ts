@@ -274,6 +274,29 @@ describe("invite RSVP member capability", () => {
     delete (globalThis as { window?: unknown }).window;
   });
 
+  it("clears another account's host capability and retries through the public invite route", async () => {
+    (globalThis as { window?: unknown }).window = { dispatchEvent: () => undefined };
+    writePlanCapability("plan-stale-host", { token: "stale-host-token", role: "host", collaborationAuthorized: true });
+    const request = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ code: "PLAN_MEMBER_SESSION_REVOKED" }), { status: 403 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ summary: {} }), { status: 200 }));
+
+    const result = await postInviteRsvp({
+      planId: "plan-stale-host",
+      inviteToken: "classic-token",
+      status: "going",
+      capability: { token: "stale-host-token", role: "host" },
+    }, request);
+
+    expect(request.mock.calls.map(([url]) => url)).toEqual([
+      "/api/plans/plan-stale-host/invite-rsvp",
+      "/api/invite/classic-token/rsvp",
+    ]);
+    expect(result?.capability).toBeNull();
+    expect(readPlanCapabilitySnapshot("plan-stale-host")).toBe("|0|");
+    delete (globalThis as { window?: unknown }).window;
+  });
+
   it("does not retry a revoked RSVP after the account changes while reading the error", async () => {
     const { setProviderIdentity } = await import("@/lib/authProviderRevision");
     setProviderIdentity("supabase", "account-a");

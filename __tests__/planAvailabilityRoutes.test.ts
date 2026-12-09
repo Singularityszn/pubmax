@@ -13,6 +13,7 @@ vi.mock("@/lib/planStore", () => ({
   planStateResult: seams.state,
   planCompletionResult: seams.completion,
   planStore: () => ({ update: seams.update }),
+  planMemberSeatResult: async () => ({ ok: true, seat: { identity: { memberId: "member", role: "host", collaborationAuthorized: true }, userId: null } }),
 }));
 
 import { GET as GET_PLAN, PATCH } from "@/app/api/plans/[id]/route";

@@ -11,7 +11,7 @@ import { boundedFormData, RequestBodyTooLargeError } from "@/lib/boundedRequest.
 import { isLimited } from "@/lib/pintDrops";
 import { PLAN_COVER_FIELD, type PlanCoverFailure, type PlanCoverResult } from "@/lib/planCover";
 import { readPlanCover, readPlanCoverBytes, removePlanCover, setPlanCover } from "@/lib/planCoverStore";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { UPLOAD_FIELDS_ALLOWANCE_BYTES, UPLOAD_PHOTO_MAX_BYTES, UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
@@ -49,7 +49,9 @@ async function limited(request: Request, id: string): Promise<boolean> {
 export async function GET(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
   const query = new URL(request.url).searchParams;
-  const reader = { memberToken: planMemberCapability(request, undefined), inviteToken: query.get("invite") };
+  const seat = await planSeatToken(request, id, undefined, { read: true });
+  if ("response" in seat) return seat.response;
+  const reader = { memberToken: seat.token, inviteToken: query.get("invite") };
   if (query.has("meta")) return answer(await readPlanCover(id, reader));
   const cover = await readPlanCoverBytes(id, reader);
   if (!cover.ok) return refuse(cover.error);
@@ -70,11 +72,15 @@ export async function POST(request: Request, context: Context): Promise<Response
       ? publicApiError(`Cover photo must be ${UPLOAD_PHOTO_MAX_LABEL} or smaller.`, "PLAN_COVER_TOO_LARGE", 413)
       : refuse("invalid");
   }
-  return answer(await setPlanCover(id, planMemberCapability(request, form.get("memberToken")), form.get(PLAN_COVER_FIELD)));
+  const seat = await planSeatToken(request, id, form.get("memberToken"));
+  if ("response" in seat) return seat.response;
+  return answer(await setPlanCover(id, seat.token, form.get(PLAN_COVER_FIELD)));
 }
 
 export async function DELETE(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
   if (await limited(request, id)) return publicApiError("Too many changes. Try again shortly.", "PLAN_COVER_RATE_LIMITED", 429, { retryable: true });
-  return answer(await removePlanCover(id, planMemberCapability(request, undefined)));
+  const seat = await planSeatToken(request, id, undefined);
+  if ("response" in seat) return seat.response;
+  return answer(await removePlanCover(id, seat.token));
 }

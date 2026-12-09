@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import RouteThumbnail from "@/app/crawls/RouteThumbnail";
+import WalkFrame from "./WalkFrame";
 import InvitePageView from "@/components/plan/InvitePageView";
 import { PintPriceBadge } from "@/components/PriceBadge";
 
@@ -350,8 +351,9 @@ export default async function PlanInvitePage({ params }: PageProps) {
           </ol>
 
           {routePoints.length >= 2 ? (
-            <div className="invite__thumbFrame">
+            <WalkFrame>
               <RouteThumbnail
+                walk
                 className="invite__thumb"
                 points={routePoints}
                 stopNumbers={routeStops.map((entry) => entry.number)}
@@ -360,7 +362,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
               <p className="invite__thumbNote">
                 Straight lines between stops, not a walking route.
               </p>
-            </div>
+            </WalkFrame>
           ) : null}
         </div>
         <InvitePageView hasRsvps={summaries.rsvp.guests.length > 0} />

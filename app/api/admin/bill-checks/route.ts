@@ -18,6 +18,7 @@
 // either decision, and a hidden price comes back through the queues that
 // already restore one. Same admin gate as every other queue (lib/adminAuth.ts).
 
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { isModerator } from "@/lib/adminAuth";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -161,7 +162,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = requireJsonObject(await request.json());
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }

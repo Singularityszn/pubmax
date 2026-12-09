@@ -2,7 +2,7 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { isPlanId } from "@/lib/planId";
 import { operatePlanBeacon, type PlanBeaconFailure } from "@/lib/planBeaconStore";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
@@ -39,7 +39,9 @@ async function handle(request: Request, context: Context, operation: "read" | "s
       }
     } catch { return refusal("invalid"); }
   }
-  const result = await operatePlanBeacon(id, planMemberCapability(request, undefined), operation, body);
+  const seat = await planSeatToken(request, id, undefined, { read: operation === "read" });
+  if ("response" in seat) return seat.response;
+  const result = await operatePlanBeacon(id, seat.token, operation, body);
   if (!result.ok) return refusal(result.error);
   return jsonNoStore(result.view, { headers: PRIVATE });
 }

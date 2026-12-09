@@ -5,7 +5,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { isPlanId } from "@/lib/plan";
 import { collaborationErrorResponse, collaborationIdempotencyKey } from "@/lib/planCollaborationHttp";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { isVibeChipId } from "@/lib/vibeChips";
 
@@ -37,7 +37,9 @@ export async function POST(request: Request, context: Context): Promise<Response
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
   if (!isVibeChipId(body.vibe)) return publicApiError("Pick one of the vibe chips.", "PLAN_VIBE_INVALID", 400);
-  const result = await planCollaborationStore().recordVibeVote(id, planMemberCapability(request, body.memberToken), body.vibe, collaborationIdempotencyKey(request, body));
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
+  const result = await planCollaborationStore().recordVibeVote(id, seat.token, body.vibe, collaborationIdempotencyKey(request, body));
   if (!result.ok) return collaborationErrorResponse(result.error);
   return jsonNoStore(result, { status: 201 });
 }
