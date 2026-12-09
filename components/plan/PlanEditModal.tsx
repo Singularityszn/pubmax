@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
 
@@ -106,8 +106,17 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   const [notice, setNotice] = useState("");
   const coverRef = useRef<PendingCoverState>({ cover: null, retryPlanId: null });
   const attemptRef = useRef(0);
+  const parentRefreshRef = useRef(0);
+  const mountedRef = useRef(false);
+  const ownerRef = useRef({ planId, memberToken, isHost, onSaved });
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    ownerRef.current = { planId, memberToken, isHost, onSaved };
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, [planId, memberToken, isHost, onSaved]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -174,6 +183,8 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     }
     const attempt = attemptRef.current;
     const pendingCover = { current: coverRef.current };
+    const stillOwner = () => mountedRef.current && ownerRef.current.planId === planId
+      && ownerRef.current.memberToken === memberToken && ownerRef.current.isHost;
     setSaving(true);
     setNotice("Saving crawl changes…");
     try {
@@ -197,11 +208,24 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         plan: { ...state.plan, title: draft.title, startTime, note: draft.note || null, drinkCategory: draft.drinkCategory || null },
         stops: stops as PlanStopDTO[],
       };
-      if (attempt === attemptRef.current) {
+      if (attempt === attemptRef.current && stillOwner()) {
         setState(nextState);
         setStops(editableStopsFromStored(nextState.stops));
         setDraft(draftFromState(nextState));
-        onSaved?.(nextState);
+        parentRefreshRef.current++;
+        ownerRef.current.onSaved?.(nextState);
+      } else {
+        if (stillOwner() && ownerRef.current.onSaved) {
+          const refresh = ++parentRefreshRef.current;
+          void fetchPlanSeat(`/api/plans/${planId}`, {
+            cache: "no-store", headers: { authorization: `Bearer ${memberToken}` },
+          }).then(async (response) => {
+            const canonical = await readApiJson(response);
+            if (response.ok && isPlanState(canonical) && stillOwner() && refresh === parentRefreshRef.current) {
+              ownerRef.current.onSaved?.(canonical);
+            }
+          }).catch(() => undefined);
+        }
       }
       if (pendingCover.current.cover) {
         try {
