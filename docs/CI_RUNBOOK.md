@@ -174,8 +174,8 @@ request to it, or use the "Merge when ready" button.
 
 ## Runners
 
-Jobs use GitHub-hosted `ubuntu-latest` by default, including Browser law
-pins. The `MACOS_JOBS` list in `scripts/ci/workflow-runner-policy.mjs` owns the
+Jobs use GitHub-hosted `ubuntu-latest` by default.
+The `MACOS_JOBS` list in `scripts/ci/workflow-runner-policy.mjs` owns the
 macOS exceptions and their reasons. They run on the self-hosted `pubmax-mac` pool
 (see "Self-hosted Mac runners" below):
 
@@ -189,6 +189,11 @@ macOS exceptions and their reasons. They run on the self-hosted `pubmax-mac` poo
 
 The `PINNED_LINUX` list in the same file owns hosted Ubuntu image pins. The
 `RLS session check` job uses `ubuntu-24.04` on GitHub because that image has PostgreSQL 16.
+`Browser law pins` also uses `ubuntu-24.04`. A hosted Ubuntu 26.04 image
+updated only Microsoft's apt indexes and could not install Playwright's font
+dependencies. The precise image provisioning fault is unknown. Playwright
+supports both Ubuntu releases. The job keeps the full dependency installation
+and all browser assertions.
 
 When `PUBMAX_SELF_HOSTED` is not `off`, selected merge-group jobs use
 `pubmax-linux`. `MERGE_QUEUE_LINUX_JOBS` in
@@ -220,11 +225,11 @@ measure itself on a private repository's 2 vCPU runner; that is why it is
 not on the pull-request path.
 
 ```yaml
-# default, including Browser law pins
+# default
 runs-on: ubuntu-latest
 # the MACOS_JOBS list only
 runs-on: pubmax-mac
-# hosted runner for the RLS session check job
+# hosted runner for RLS session check and Browser law pins
 runs-on: ubuntu-24.04
 ```
 

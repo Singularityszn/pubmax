@@ -19,7 +19,7 @@ export function browserPolicy(workflows, check) {
     assert.equal(browserJobCondition(lawPins.if, { event: "schedule" }), false);
     assert.equal(browserJobCondition(lawPins.if, { cancelled: true }), false);
     assert.equal(browserJobName(lawPins.name), "Browser law pins");
-    assert.equal(lawPins["runs-on"], "ubuntu-latest");
+    assert.equal(lawPins["runs-on"], "ubuntu-24.04");
     const area = lawPins.steps.findIndex((entry) => entry.name === "Classify the browser area");
     assert.equal(area, 1);
     assert.equal(lawPins.steps[0].with?.["fetch-depth"], 2);
