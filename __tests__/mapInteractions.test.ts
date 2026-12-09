@@ -200,7 +200,7 @@ describe("venue pin interactions", () => {
     ]);
   });
 
-  it("hands a drink-lens pin its price with the drink name", () => {
+  it("hands a drink-lens pin its price without label text", () => {
     const venue = makeVenue({ id: "venue-wine" });
     const lensPrices = new Map([
       ["venue-wine", { venueId: "venue-wine", category: "wine" as const, categoryLabel: "Wine", priceGbp: 6.5, source: "community" as const }],
@@ -231,7 +231,7 @@ describe("venue pin interactions", () => {
 
     clickHandler?.({ point: { x: 10, y: 100 } });
 
-    expect(onVenueClick).toHaveBeenCalledWith("venue-wine", "£6.50 Wine");
+    expect(onVenueClick).toHaveBeenCalledWith("venue-wine", "£6.50");
   });
 });
 

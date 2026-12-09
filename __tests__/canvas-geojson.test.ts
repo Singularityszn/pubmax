@@ -113,7 +113,7 @@ describe("pin city price bands", () => {
     const drink = pubsToGeoJSON(
       [venue], signals, null, "beer", null, null, lensPrices,
     ).features[0]?.properties;
-    expect(drink).toMatchObject({ bucket, priceLabel: "£5.50 Beer" });
+    expect(drink).toMatchObject({ bucket, priceLabel: "£5.50" });
 
     const spoons = pubsToGeoJSON(
       [venue], signals, null, null, null, null, null, null,
@@ -423,7 +423,7 @@ describe("pubsToGeoJSON provisional mark", () => {
 });
 
 describe("pubsToGeoJSON experience-lens price isolation", () => {
-  it("prints a category-labelled lens figure and never borrows pint state", () => {
+  it("prints only the selected drink price and never borrows pint state", () => {
     const venue = makeVenue({ id: "soft", cheapestPrice: 6 });
     const signals = new Map<string, VenueSignal>([
       [
@@ -454,14 +454,14 @@ describe("pubsToGeoJSON experience-lens price isolation", () => {
       lensPrices,
     ).features[0]?.properties ?? {};
 
-    expect(props.priceLabel).toBe("£3.20 Soft drinks");
+    expect(props.priceLabel).toBe("£3.20");
     expect(props.bucket).toBe(priceBucket(3.2));
     expect(props.drops).toBe(false);
     expect(props.provisional).toBe(false);
     expect(venue.cheapestPrice).toBe(6);
   });
 
-  it("shows whisky as whisky and leaves a pint-only pub unknown", () => {
+  it("prices whisky and leaves a pint-only pub unknown", () => {
     const known = makeVenue({ id: "known", cheapestPrice: 5 });
     const pintOnly = makeVenue({ id: "pint-only", cheapestPrice: 4 });
     const lensPrices = new Map([
@@ -487,7 +487,7 @@ describe("pubsToGeoJSON experience-lens price isolation", () => {
 
     expect(knownFeature?.properties).toMatchObject({
       bucket: priceBucket(6),
-      priceLabel: "£6 Whisky",
+      priceLabel: "£6",
     });
     expect(unknownFeature?.properties?.bucket).toBe(priceBucket(null));
     expect(unknownFeature?.properties?.priceLabel).toBeUndefined();

@@ -4,3 +4,19 @@
   font-size: var(--text-base);
   line-height: 1.15;
 }
+
+.venueHeroHead:has(.venueHeroPrice small) {
+  flex-wrap: wrap;
+}
+
+.venueHeroHead:has(.venueHeroPrice small) .venueHeroName {
+  flex: 1 1 10rem;
+}
+
+.venueHeroHead:has(.venueHeroPrice small) .venueHeroPrice {
+  max-inline-size: 100%;
+}
+
+.venueHeroPrice > span > small {
+  overflow-wrap: anywhere;
+}

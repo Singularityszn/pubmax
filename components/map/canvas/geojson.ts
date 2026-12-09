@@ -263,7 +263,7 @@ function pinBucketAndTag(args: {
   const basePriceLabel = formatPinPriceLabel(sourcedPrice);
   const lensPriceLabel =
     lensPrice?.category && formatPinPriceLabel(lensPrice.priceGbp)
-      ? `${formatPinPriceLabel(lensPrice.priceGbp)} ${lensPrice.categoryLabel}`
+      ? formatPinPriceLabel(lensPrice.priceGbp)
       : null;
   return {
     bucket,

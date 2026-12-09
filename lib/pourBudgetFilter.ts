@@ -1,7 +1,5 @@
 import type { PourLaneId } from "@/lib/landingPourData";
 
-export type NonBeerLane = Exclude<PourLaneId, "beer">;
-
 const LABELS: Record<PourLaneId, string> = {
   beer: "Pints",
   wine: "Wine",

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import PriceBadge from "@/components/PriceBadge";
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -49,7 +50,7 @@ export function VenueActionLensPrice({ venueId, price, noun, status, compact = f
           {formatPrice(price.priceGbp)}
         </PriceBadge>
       ) : <strong>Unknown</strong>}
-      {!compact || !price ? <small>{price?.categoryLabel ?? drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small> : null}
+      {price?.drinkLabel ? <small>{listedPourDrinkLabel({ drink: price.drinkLabel, servingSize: price.servingSize ?? null })}</small> : !compact || !price ? <small>{price?.categoryLabel ?? drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small> : null}
     </span>
   );
 }

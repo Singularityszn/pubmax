@@ -49,14 +49,16 @@ describe("pour budget links and filtering", () => {
     expect(filterVenuesByDrinkMax(venues, new Map(), null)).toBe(venues);
   });
 
-  it("keeps a trusted community price over listed menus, while letting listed menus fill in when no trusted community price exists", () => {
-    const community = new Map([[
-      "pub-1",
-      { venueId: "pub-1", category: "wine" as const, categoryLabel: "Wine", priceGbp: 8, submittedAt: 1, source: "community" as const },
-    ]]);
-    const prices = mergeListedDrinkLensPrices(community, new Map([["pub-1", 500], ["pub-2", 620]]), "wine");
-    expect(prices.get("pub-1")).toMatchObject({ priceGbp: 8, source: "community" });
-    expect(prices.get("pub-2")).toMatchObject({ priceGbp: 6.2, source: "listed-menu" });
+  it("uses the named listed serving under a cap and restores community authority without a cap", () => {
+    const community = () => new Map([
+      ["pub-1", { venueId: "pub-1", category: "wine" as const, categoryLabel: "Wine", priceGbp: 8, source: "community" as const }],
+      ["pub-3", { venueId: "pub-3", category: "wine" as const, categoryLabel: "Wine", priceGbp: 3, source: "community" as const }],
+    ]);
+    const listed = new Map([["pub-1", { pricePence: 500, drink: "Chenin Blanc", servingSize: "125ml", sourceUrl: "https://example.com/menu", observedAt: "2026-12-01" }]]);
+    const capped = mergeListedDrinkLensPrices(community(), listed, "wine", true);
+    expect(capped.get("pub-1")).toMatchObject({ priceGbp: 5, drinkLabel: "Chenin Blanc", servingSize: "125ml", source: "listed-menu" });
+    expect(capped.has("pub-3")).toBe(false);
+    expect(mergeListedDrinkLensPrices(community(), listed, "wine", false).get("pub-1")).toMatchObject({ priceGbp: 8, source: "community" });
   });
 
   it("rejects an alcohol-free Clean R entry from the cocktail lane", () => {
@@ -74,15 +76,15 @@ describe("pour budget links and filtering", () => {
   });
 
   it("uses the latest cocktail menu reading before choosing its lowest price", () => {
-    expect(nonBeerListed.prices.cocktail["venue-5nr401"]).toBe(1100);
+    expect(nonBeerListed.prices.cocktail["venue-5nr401"]?.pricePence).toBe(1100);
   });
 
   it("loads the compact file only when a non-beer lens opens", async () => {
-    const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ version: 1, prices: { wine: { "pub-1": 525 }, cocktail: {}, af: {}, coffee: {} } }) }));
+    const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ version: 2, prices: { wine: { "pub-1": { pricePence: 525, drink: "Chenin Blanc", servingSize: "125ml", sourceUrl: "https://example.com/menu", observedAt: "2026-12-01" } }, cocktail: {}, af: {}, coffee: {} } }) }));
     vi.stubGlobal("fetch", fetcher);
     function Probe({ category }: { category: "beer" | "whisky" | "wine" }) {
-      const prices = useNonBeerListedPrices(category, "london");
-      return createElement("output", null, prices.get("pub-1") ?? "none");
+      const { prices } = useNonBeerListedPrices(category, "london");
+      return createElement("output", null, prices.get("pub-1")?.pricePence ?? "none");
     }
     host = document.createElement("div");
     root = createRoot(host);
@@ -98,11 +100,11 @@ describe("pour budget links and filtering", () => {
   it("loads London prices only in London and retries after a drink change", async () => {
     const fetcher = vi.fn()
       .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue({ ok: true, json: async () => ({ prices: { wine: { "pub-1": 525 }, cocktail: {}, af: {}, coffee: {} } }) });
+      .mockResolvedValue({ ok: true, json: async () => ({ version: 2, prices: { wine: { "pub-1": { pricePence: 525, drink: "Chenin Blanc", servingSize: "125ml", sourceUrl: "https://example.com/menu", observedAt: "2026-12-01" } }, cocktail: {}, af: {}, coffee: {} } }) });
     vi.stubGlobal("fetch", fetcher);
     function Probe({ category, city }: { category: "beer" | "wine"; city: string }) {
-      const prices = useNonBeerListedPrices(category, city);
-      return createElement("output", null, prices.get("pub-1") ?? "none");
+      const { prices, status } = useNonBeerListedPrices(category, city);
+      return createElement("output", null, `${status}:${prices.get("pub-1")?.pricePence ?? "none"}`);
     }
     host = document.createElement("div");
     root = createRoot(host);
@@ -110,10 +112,11 @@ describe("pour budget links and filtering", () => {
     expect(fetcher).not.toHaveBeenCalled();
     await act(async () => { root?.render(createElement(Probe, { category: "wine", city: "london" })); });
     expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(host.textContent).toBe("degraded:none");
     await act(async () => { root?.render(createElement(Probe, { category: "beer", city: "london" })); });
     await act(async () => { root?.render(createElement(Probe, { category: "wine", city: "london" })); });
     expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(host.textContent).toBe("525");
+    expect(host.textContent).toBe("ready:525");
   });
 
   it("clears only the cap and keeps the selected drink lens in the URL", () => {

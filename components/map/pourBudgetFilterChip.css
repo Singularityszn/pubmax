@@ -1,34 +1,11 @@
 .pourBudgetFilterChipWrap {
   display: flex;
+  flex: 0 0 auto;
   min-width: 0;
   align-items: center;
 }
 
-.pourBudgetFilterChip {
-  display: inline-flex;
-  min-height: 44px;
-  max-width: 100%;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.8rem;
-  border: 1px solid var(--state-selected-border);
-  border-radius: 999px;
-  background: var(--state-selected-surface);
-  color: var(--state-selected-ink);
-  box-shadow: var(--shadow-raised);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
 .pourBudgetFilterChipCount {
-  opacity: 0.78;
-  font-size: 0.75rem;
-}
-
-.pourBudgetFilterChip:focus-visible {
-  outline: 3px solid var(--brass-ink);
-  outline-offset: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
 }

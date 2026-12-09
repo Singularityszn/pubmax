@@ -43,6 +43,8 @@ export type MapLensPrice = {
   observedAt?: string;
   source: "community" | "sourced-anchor" | "listed-menu";
   sourceUrl?: string;
+  drinkLabel?: string;
+  servingSize?: string | null;
 };
 
 /** Pint and brand refinements cannot answer a category-price lens. */

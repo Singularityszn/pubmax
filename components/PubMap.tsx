@@ -1923,7 +1923,7 @@ export default function PubMap({
       communityPrices.noAlcoholIndexStatus,
     ],
   );
-  const { drinkLensPrices, filterVenues: filterDrinkBudgetVenues, effectivePinCap, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
+  const { budgetReadStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, effectivePinCap, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
   const noAlcoholLensPrices = useMemo(
     () =>
       trustedNoAlcoholLensPrices(
@@ -5570,7 +5570,7 @@ export default function PubMap({
   function renderBudgetChip() {
     if (!budgetLane || activeBudgetPence === null) return null;
     const count = budgetLane === "beer" ? pintCapMatched?.priced ?? 0 : kindVisibleMapVenues.reduce((n, venue) => n + Number(Math.round((drinkLensPrices?.get(venue.id)?.priceGbp ?? Infinity) * 100) <= activeBudgetPence), 0);
-    return <PourBudgetFilterChip lane={budgetLane} maxPence={activeBudgetPence} pricedCount={count} onClear={clearBudget} />;
+    return <PourBudgetFilterChip lane={budgetLane} maxPence={activeBudgetPence} pricedCount={count} readStatus={budgetReadStatus} onClear={clearBudget} />;
   }
   function mobilePlanDoor(createHref?: string): PlanDoor {
     const builtStopCount = builtStopCountFor({ mode, routeMappedActive, builtCount: builtIds.length });
