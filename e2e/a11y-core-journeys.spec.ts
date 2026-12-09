@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 import { runAccessibilityGate } from "./accessibilityGate";
@@ -27,11 +25,6 @@ const VIEWPORTS = [PHONE, DESKTOP] as const;
 // A curated pub with a price, so the venue sheet opens on a real Overview
 // rather than the unknown-selection fallback.
 const SELECTED_VENUE_ID = "venue-xjf3n0";
-
-type PlanCreateResponse = {
-  memberToken: string;
-  plan: { plan: { id: string; startTime: string } };
-};
 
 /**
  * The map canvas is a WebGL surface axe cannot inspect and MapLibre owns its
@@ -153,65 +146,5 @@ test.describe("axe: the core journeys carry no serious or critical violation", (
 
   test("account: the viewer's own page", async ({ page }, testInfo) => {
     await gateRoute({ page, testInfo, path: "/u/you" });
-  });
-});
-
-test.describe("axe: a shared Plan reads for its host and for a guest", () => {
-  test.describe.configure({ timeout: 240_000 });
-
-  const stops = [
-    { venueId: "venue-xjf3n0", venueName: "Arnos Arms" },
-    { venueId: "venue-1f5ygjb", venueName: "The Bohemia" },
-    { venueId: "venue-3h52h", venueName: "The Elephant Inn" },
-  ];
-
-  async function createPlan(page: Page): Promise<string> {
-    // The page's OWN request context, so the HttpOnly member cookie lands on
-    // this browser context and the page reads on the host branch.
-    const api = page.context().request;
-    const created = await api.post("/api/plans", {
-      headers: { "idempotency-key": randomUUID() },
-      data: {
-        title: "Accessibility gate crawl",
-        startTime: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
-        creatorName: "Gate host",
-        stops,
-      },
-    });
-    expect(created.status()).toBe(201);
-    const body = (await created.json()) as PlanCreateResponse;
-    const planId = body.plan.plan.id;
-    const ready = await api.patch(`/api/plans/${planId}`, {
-      data: {
-        memberToken: body.memberToken,
-        status: "ready",
-        context: {
-          nightArea: "clapham",
-          daypart: "evening",
-          partyType: "friends",
-          groupSize: 3,
-          budget: "value",
-        },
-      },
-    });
-    expect(ready.ok()).toBeTruthy();
-    return planId;
-  }
-
-  test("as the host", async ({ page }, testInfo) => {
-    const planId = await createPlan(page);
-    await gateRoute({ page, testInfo, path: `/plan/${planId}` });
-  });
-
-  test("as a guest with no seat", async ({ page, browser }, testInfo) => {
-    const planId = await createPlan(page);
-    // A second, cookie-free context is the uninvited link recipient.
-    const guestContext = await browser.newContext();
-    const guest = await guestContext.newPage();
-    try {
-      await gateRoute({ page: guest, testInfo, path: `/plan/${planId}` });
-    } finally {
-      await guestContext.close();
-    }
   });
 });

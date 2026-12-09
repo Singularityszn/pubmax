@@ -6,7 +6,7 @@ import { MAGIC_LINK_SENT_MESSAGE } from "@/lib/passwordlessAuth";
 
 import { LANDING_MAP_NAME } from "./helpers/landingHero";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { mobileMapShellControl } from "./helpers/mobileMapShell";
+import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
 
 /**
  * GAP 18 (mobile store-readiness audit, 2026-09-04, 390x844).
@@ -170,12 +170,12 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
   await quietFirstRun(page);
 
   await page.goto("/");
-  await tapUntil(
-    page.locator(".lpHero").getByRole("link", { name: LANDING_MAP_NAME }),
-    "Open the map",
-    page.locator(".exploreMapDock"),
-  );
+  await Promise.all([
+    page.waitForURL((url) => url.pathname === "/map"),
+    tap(page.locator(".lpHero").getByRole("link", { name: LANDING_MAP_NAME }), "Open the map"),
+  ]);
   await expect(page).toHaveURL(/\/map$/);
+  await expectMapLoadingFrameReleased(page);
 
   const more = await mobileMapShellControl(page, "more");
   const layers = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]:visible');
@@ -216,9 +216,15 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
   await tapUntil(
     composer.getByRole("link", { name: "Sign in to post" }),
     "Sign in to post",
+    page.getByRole("dialog", { name: "Sign in to keep your prices", exact: true }),
+  );
+  await tapUntil(
+    page.getByRole("link", { name: "More ways to sign in", exact: true }),
+    "More ways to sign in",
     page.getByRole("heading", { name: "Sign in or create your account", exact: true }),
   );
   await expect(page).toHaveURL(/\/login\?/);
+  await expect(page.getByRole("button", { name: "Sign in with handle and password", exact: true })).toBeEnabled();
   if (door === "New here") {
     const tab = page.getByRole("tab", { name: "New here", exact: true });
     await tapUntil(tab, "New here", page.getByRole("heading", { name: "Make an account" }));
@@ -257,6 +263,7 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
     return url.pathname === "/map" && url.searchParams.get("sel") === venueId && url.searchParams.get("log") === "1";
   }, { message: "the new account is back at the pub it was logging", timeout: 30_000 }).toBe(true);
 
+  await expectMapLoadingFrameReleased(returned);
   const returnedComposer = returned.getByRole("form", { name: "Pint Drop composer" });
   await expect(returnedComposer.locator(".spillComposerIntro")).toContainText(venueName!);
   await expect(returnedComposer.getByLabel("What did it cost?")).toHaveValue(NEW_DRINKER_PRICE);

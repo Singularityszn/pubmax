@@ -311,7 +311,10 @@ export default defineConfig({
     ] : []),
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        ...(process.env.UI_UX_BROWSER_CHANNEL ? UI_UX_BROWSER_USE : {}),
+      },
       // The GL specs listed below need their dedicated projects' launch flags
       // (SwiftShader or --disable-webgl). This project supplies neither flag,
       // so running those specs here would false-fail. Screenshots are
@@ -322,7 +325,7 @@ export default defineConfig({
         "**/prod-smoke/**",
         "**/reliability/**",
         "**/screenshots.spec.ts",
-        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts"]),
+        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts", "**/a11y-plan-disposable.spec.ts"]),
         "**/price-contribution-auth.spec.ts",
         "**/price-contribution-entry.spec.ts",
         // Keyless-shape composer submit: runs only against the keyless build,
