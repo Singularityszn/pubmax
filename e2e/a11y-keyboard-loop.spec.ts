@@ -1,9 +1,8 @@
-import { randomUUID } from "node:crypto";
-
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { PHONE_NAV_ITEMS } from "../components/nav/navigationModel";
 import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
+import { readFocus, type FocusReport } from "./helpers/keyboardFocus";
 import { describeFirstQuery } from "./helpers/planDescribeFirst";
 
 /**
@@ -24,52 +23,6 @@ const PHONE = { width: 390, height: 844 } as const;
 // the phone-chrome specs already hold the primaries to it; this is the line
 // below which nothing may fall.
 const TARGET_SIZE_FLOOR = 24;
-
-type FocusReport = {
-  tag: string;
-  className: string;
-  name: string;
-  width: number;
-  height: number;
-  /** True when the element, or a wrapper owning its ring, paints one. */
-  hasFocusIndicator: boolean;
-};
-
-async function readFocus(page: Page): Promise<FocusReport | null> {
-  return page.evaluate(() => {
-    const el = document.activeElement as HTMLElement | null;
-    if (!el || el === document.body) return null;
-    const paintsRing = (node: HTMLElement): boolean => {
-      const style = getComputedStyle(node);
-      return (
-        (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-        (style.boxShadow !== "none" && style.boxShadow.trim().length > 0)
-      );
-    };
-    // A bare input inside a painted field is the house pattern, and there the
-    // WRAPPER owns the ring on :focus-within, so look a few levels up.
-    let ring = false;
-    let node: HTMLElement | null = el;
-    for (let depth = 0; depth < 4 && node; depth += 1) {
-      if (paintsRing(node)) {
-        ring = true;
-        break;
-      }
-      node = node.parentElement;
-    }
-    const box = el.getBoundingClientRect();
-    return {
-      tag: el.tagName,
-      className: typeof el.className === "string" ? el.className : "",
-      name:
-        el.getAttribute("aria-label") ??
-        (el.textContent ?? "").trim().slice(0, 60),
-      width: Math.round(box.width),
-      height: Math.round(box.height),
-      hasFocusIndicator: ring,
-    };
-  });
-}
 
 /** Tab forward until the focused element's accessible name matches, or give up. */
 async function tabTo(
@@ -234,45 +187,6 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
       await live.count(),
       "the plan surface owns a live region",
     ).toBeGreaterThan(0);
-  });
-
-  test("share and join: a Plan's own page is operable from the keyboard", async ({
-    page,
-  }) => {
-    await page.setViewportSize(DESKTOP);
-    const api = page.context().request;
-    const created = await api.post("/api/plans", {
-      headers: { "idempotency-key": randomUUID() },
-      data: {
-        title: "Keyboard loop crawl",
-        startTime: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
-        creatorName: "Keyboard host",
-        stops: [
-          { venueId: "venue-xjf3n0", venueName: "Arnos Arms" },
-          { venueId: "venue-1f5ygjb", venueName: "The Bohemia" },
-        ],
-      },
-    });
-    expect(created.status()).toBe(201);
-    const planId = (await created.json()).plan.plan.id as string;
-
-    await page.goto(`/plan/${planId}`);
-    await page.waitForTimeout(2_000);
-
-    // Every control on the shared surface has to be reachable AND show focus.
-    const reports: FocusReport[] = [];
-    for (let step = 0; step < 40; step += 1) {
-      await page.keyboard.press("Tab");
-      const focus = await readFocus(page);
-      if (focus) reports.push(focus);
-    }
-    expect(reports.length, "the Plan page has reachable controls").toBeGreaterThan(3);
-    expect(
-      reports
-        .filter((report) => !report.hasFocusIndicator)
-        .map((report) => `${report.tag}.${report.className} "${report.name}"`),
-      "every focused control paints a focus indicator",
-    ).toEqual([]);
   });
 });
 
