@@ -264,6 +264,14 @@ describe("deskHoursCaption", () => {
   const weekdayHours = parseOsmOpeningHours("Mo-Fr 07:00-17:00");
   const everyDay = parseOsmOpeningHours("Mo-Su 08:00-22:00");
 
+  it.each([
+    { raw: "Mo-Fr 10:00-17:00, Tu 10:00-19:00", at: "2026-10-27T12:00:00Z", want: "Open until 19:00" },
+    { raw: "Tu 10:00-12:00, Tu 11:30-14:00, Tu 14:00-18:00", at: "2026-10-27T11:00:00Z", want: "Open until 18:00" },
+    { raw: "Tu 10:00-12:00, Tu 12:30-14:00", at: "2026-10-27T11:00:00Z", want: "Open until 12:00" },
+  ])("names the end of the continuous opening: $raw", ({ raw, at, want }) => {
+    expect(deskHoursCaption(parseOsmOpeningHours(raw), new Date(at), LONDON)).toBe(want);
+  });
+
   it("names open, later-today, closed and unknown in house voice", () => {
     expect(deskHoursCaption(everyDay, new Date("2026-08-16T15:00:00+01:00"), LONDON)).toBe("Open until 22:00");
     expect(deskHoursCaption(weekdayHours, new Date("2026-08-17T06:00:00+01:00"), LONDON)).toBe("Opens 07:00");

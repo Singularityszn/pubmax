@@ -237,16 +237,23 @@ function hoursCaptionFromClock(
   if (!windows || windows.length === 0) return "Closed today";
 
   if (open === true) {
-    for (const window of windows) {
+    const spans = windows.flatMap((window) => {
       const opens = clockMinutes(window.opens);
       const closes = clockMinutes(window.closes);
-      if (opens === null || closes === null) continue;
-      const adjustedClose = closes <= opens ? closes + 24 * 60 : closes;
+      return opens === null || closes === null ? [] : [[opens, closes <= opens ? closes + 24 * 60 : closes] as const];
+    });
+    for (const [opens, adjustedClose] of spans) {
       const adjustedNow = clock.minutes < opens && adjustedClose >= 24 * 60
         ? clock.minutes + 24 * 60
         : clock.minutes;
       if (adjustedNow >= opens && adjustedNow < adjustedClose) {
-        return openWindowCaption(opens, adjustedClose);
+        let close = adjustedClose;
+        for (let step = 0; step < spans.length; step += 1) {
+          const next = spans.find(([start, end]) => start <= close && end > close);
+          if (!next) break;
+          close = next[1];
+        }
+        return openWindowCaption(opens, close);
       }
     }
   }
