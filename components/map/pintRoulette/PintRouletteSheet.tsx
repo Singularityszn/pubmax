@@ -109,7 +109,7 @@ export default function PintRouletteSheet({
                 Spin again
               </Button>
             </div>
-            <p className="pintRouletteNote">{landed ? (session.pick.drawPoolSize === 1 ? "The only pub. " : `One of ${session.pick.drawPoolSize} pubs. `) : ""}A priced pint{within}.</p>
+            <p className="pintRouletteNote">{landed ? (session.pick.drawPoolSize === 1 ? (session.pick.poolSize === 1 ? "The only pub. " : "The only other pub. ") : `One of ${session.pick.drawPoolSize} pubs. `) : ""}A priced pint{within}.</p>
             {landed && session.spinsLeft === 0 ? <p className="pintRouletteNote">{PINT_ROULETTE_START.spinsLeft} spins per visit.</p> : null}
           </>
         )}

@@ -220,7 +220,7 @@ describe("the card", () => {
     expect(html).toContain("The Harp");
     expect(html).toContain("£4.80");
     expect(html).not.toContain("On record · Pint Prices · read 2 Oct");
-    expect(pintRoulettePoolLine({ ...pick, poolSize: 2, drawPoolSize: 1 }, 5)).toContain("the only pub");
+    expect(pintRoulettePoolLine({ ...pick, poolSize: 2, drawPoolSize: 1 }, 5)).toContain("the only other pub");
     expect(html).toContain("7 min walk");
     expect(html).toContain("Grade II listed.");
     expect(html).toContain("Spin again");

@@ -49,7 +49,7 @@ function capPhrase(cap: number | null): string {
 
 /** The card's honest framing: random, from how many, within what. */
 export function pintRoulettePoolLine(pick: PintRoulettePick, cap: number | null): string {
-  const pubs = pick.drawPoolSize === 1 ? "the only pub" : `one of ${pick.drawPoolSize} pubs`;
+  const pubs = pick.poolSize === 1 ? "the only pub" : pick.drawPoolSize === 1 ? "the only other pub" : `one of ${pick.drawPoolSize} pubs`;
   return `Picked at random from ${pubs} with a listed pint${capPhrase(cap)} within ${PINT_ROULETTE_WALK_MINUTES} minutes' walk.`;
 }
 
