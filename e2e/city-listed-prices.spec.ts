@@ -162,4 +162,7 @@ test("an unpriced Manchester pub shows its estimate as a plain price", async ({ 
   expect(await paintedPinPrice(page, id)).toBeNull();
   await capture(page, "manchester-estimated-pub-sheet-and-pin");
   await closePub(page);
+  const listed = page.locator(`.mapSplitList [data-venue-id="${id}"]`);
+  await expect(listed).toContainText(/£\d/);
+  await expect(listed).not.toContainText(/est\.|Estimat/);
 });
