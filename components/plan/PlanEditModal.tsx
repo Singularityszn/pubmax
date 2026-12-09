@@ -100,6 +100,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   const [state, setState] = useState<PlanState | null>(null);
   const [stops, setStops] = useState<EditableStop[]>([]);
   const [draft, setDraft] = useState<EditDraft | null>(null);
+  const [coverSlotKey, setCoverSlotKey] = useState(0);
   const [currentInviteToken, setCurrentInviteToken] = useState(inviteToken ?? "");
   const [currentCoverUrl, setCurrentCoverUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -119,6 +120,8 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     if (!memberToken || !isHost) return;
     const attempt = ++attemptRef.current;
     setSaving(false);
+    coverRef.current = { cover: null, retryPlanId: null };
+    setCoverSlotKey((key) => key + 1);
     setOpen(true);
     setSaved(false);
     setLoading(true);
@@ -255,7 +258,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
                 </select>
               </label> : null}
               {currentCoverUrl ? <Image className="planEditModal__currentCover" src={currentCoverUrl} alt="Current crawl cover" width={640} height={280} unoptimized /> : null}
-              <PlanCoverSlot onPendingCover={(cover) => { coverRef.current.cover = cover; }} />
+              <PlanCoverSlot key={coverSlotKey} onPendingCover={(cover) => { coverRef.current.cover = cover; }} />
               {currentInviteToken ? <a className="planEditModal__invite" href={`/invite/${currentInviteToken}`}>Your current invite link stays live</a> : null}
             </> : <p>Could not load the crawl. Close this window and try again.</p>}
             {notice ? <p role="status" className="planEditModal__notice">{notice}</p> : null}
