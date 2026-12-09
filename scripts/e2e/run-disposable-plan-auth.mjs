@@ -257,6 +257,7 @@ async function runDisposableProject(shortlistProject) {
         "e2e/plan-privacy-boundary.spec.ts",
         "e2e/plan-privacy-member.spec.ts",
         "e2e/plan-public-preview-cache.spec.ts",
+        "e2e/plan-route-editor-integrity.spec.ts",
         "--output=test-results/plan-auth/production",
       ], "Plan capability recovery|invite loop|axe: a shared Plan|@disposable-plan-auth|Night Receipt|completed Plan recap|share and join:|M01:|M02:|anonymous plan surfaces|host and joined guest|anonymous anchored Plan|the worker refuses legacy Plan HTML", {});
       await playwright(["e2e/log-intent-composer.spec.ts", "--output=test-results/plan-auth/onboarding"], "new phone account", {
