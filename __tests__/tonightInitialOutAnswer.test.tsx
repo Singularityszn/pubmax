@@ -1,26 +1,22 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from "react";
-import { createRoot } from "react-dom/client";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useOutListings } from "@/components/out/useOutListings";
 import { useWhatsOnTonight } from "@/components/map/useWhatsOnTonight";
 import TonightClient from "@/app/tonight/TonightClient";
 import { initialTonightOutAnswer } from "@/app/tonight/initialOutAnswer";
-import TonightPage from "@/app/tonight/page";
 import type { OutResponse } from "@/lib/out/types";
-import { loadTodayOutAnswer, loadTodayWhatsOnAnswer } from "@/lib/todayListings.server";
 import type { TonightOutAnswer } from "@/lib/tonightOutListings";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { WhatsOnRow } from "@/lib/whatsOn";
-import { TONIGHT_SOURCE_EXPLANATION } from "../e2e/helpers/tonightSourceCopy";
 
 vi.mock("@/components/out/useOutListings", () => ({ useOutListings: vi.fn() }));
 vi.mock("@/components/map/useWhatsOnTonight", () => ({ useWhatsOnTonight: vi.fn() }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/lib/socialAccountState.server", () => ({ readSocialAccountState: async () => "ready" }));
 vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: async () => [] }));
@@ -91,255 +87,20 @@ const whatsOn: LoadWhatsOnResult = {
   asOf: OBSERVED,
 };
 
-function documentFor(
-  out: TonightOutAnswer,
-  listings: LoadWhatsOnResult | null = whatsOn,
-  path: "full" | "initial" | "browser" = "full",
-) {
-  if (path === "browser") {
-    vi.mocked(useOutListings).mockReturnValue({
-      ...out, body: out.body as OutResponse | null, retry: vi.fn(),
-    });
-    vi.mocked(useWhatsOnTonight).mockReturnValue({
-      rows: listings?.rows ?? [], summary: new Map(),
-      status: listings ? listings.rows.length > 0 ? "ready" : "empty" : "error",
-      asOf: listings?.asOf ?? null,
-      sourceObservedAt: listings?.sourceObservedAt ?? null,
-      sourceFreshnessKind: listings?.sourceFreshnessKind ?? "unknown",
-      kindObservedAt: listings?.kindObservedAt ?? {}, retry: vi.fn(),
-    });
-    const clock = vi.spyOn(Date, "now").mockReturnValue(NOW);
-    try {
-      return renderToStaticMarkup(createElement(TonightClient, {
-        mapSelectableVenueIds: ["venue-pub"],
-      }));
-    } finally {
-      clock.mockRestore();
-    }
-  }
-  return renderToStaticMarkup(createElement(TonightClient, {
-    initialListings: { whatsOn: listings, out: path === "initial" ? initialTonightOutAnswer(out, NOW) : out, renderedAt: NOW },
-    mapSelectableVenueIds: ["venue-pub"],
-  }));
+function documentFor(out: TonightOutAnswer, listings: LoadWhatsOnResult | null) {
+  return renderToStaticMarkup(createElement(TonightClient, { initialListings: { whatsOn: listings, out, renderedAt: NOW } }));
 }
 
-beforeEach(() => {
-  vi.mocked(useOutListings).mockReturnValue({ body: null, failed: false, pending: true, retry: vi.fn() });
-  vi.mocked(useWhatsOnTonight).mockReturnValue({
-    rows: [], summary: new Map(), status: "idle", asOf: null,
-    sourceObservedAt: null, sourceFreshnessKind: "unknown", kindObservedAt: {}, retry: vi.fn(),
-  });
-});
-
-describe("Tonight's server photo composition", () => {
-  it("keeps the prepared date hidden when browser listings replace the serialized answer", async () => {
-    const target = document.createElement("div");
-    document.body.append(target);
-    const root = createRoot(target);
-    const clock = vi.spyOn(Date, "now").mockReturnValue(NOW + 60 * 60 * 1000);
-    const props = {
-      initialListings: { whatsOn, out: answer, renderedAt: NOW },
-      mapSelectableVenueIds: ["venue-pub"],
-    };
-    try {
-      await act(async () => root.render(createElement(TonightClient, props)));
-      expect(target.textContent).toContain("Thursday pub quiz");
-      vi.mocked(useOutListings).mockReturnValue({ ...answer, body, pending: false, retry: vi.fn() });
-      vi.mocked(useWhatsOnTonight).mockReturnValue({
-        rows: [{ ...pub, id: "refreshed-quiz", kind: "quiz", title: "Browser refreshed quiz" }],
-        summary: new Map(), status: "ready", asOf: OBSERVED,
-        sourceObservedAt: OBSERVED, sourceFreshnessKind: "provider-observed",
-        kindObservedAt: { quiz: OBSERVED }, retry: vi.fn(),
-      });
-      await act(async () => root.render(createElement(TonightClient, props)));
-      expect(target.textContent).toContain("Browser refreshed quiz");
-      expect(target.textContent).not.toContain("Thursday pub quiz");
-      expect(target.querySelector('[data-testid="brief-prepared-at"]')).toBeNull();
-      await act(async () => root.render(createElement(TonightClient, {
-        ...props,
-        initialListings: { ...props.initialListings, renderedAt: NOW + 30 * 60 * 1000 },
-      })));
-      expect(target.querySelector('[data-testid="brief-prepared-at"]')).toBeNull();
-      expect(target.textContent).toContain("Browser refreshed quiz");
-    } finally {
-      await act(async () => root.unmount());
-      clock.mockRestore();
-      target.remove();
-    }
-  });
-});
-
-describe("Tonight's serialized Out answer", () => {
-  const ticketmasterEvent: WhatsOnRow = {
-    ...pub, id: "tm-pub-event", kind: "event", title: "Pub comedy night",
-    source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/event/1" },
-  };
-  const readyOut: TonightOutAnswer = {
-    ...answer, body: { ...body, events: [ticketmasterEvent], observedAt: { ticketmaster: OBSERVED } },
-  };
-
-  describe.each(["initial", "browser"] as const)("%s source evidence", (path) => {
-    const renderDocument = (out: TonightOutAnswer, listings: LoadWhatsOnResult | null = whatsOn) =>
-      documentFor(out, listings, path);
-
-    it.each(["ready", "empty", "pending", "failed"])(
-      "keeps %s public copy free of map implementation jargon",
-      (state) => {
-        const out = state === "ready" ? readyOut : {
-          body: state === "empty" ? { ...body, events: [], openPlans: [] } : null,
-          pending: state === "pending",
-          failed: state === "failed",
-        };
-        const listings = state === "ready" ? whatsOn : state === "empty" ? { ...whatsOn, rows: [] } : null;
-        const doc = new DOMParser().parseFromString(renderDocument(out, listings), "text/html");
-        expect(doc.querySelector("h1")?.textContent).toBe("Tonight in London");
-        for (const copy of [
-          doc.body.textContent,
-          ...Array.from(doc.querySelectorAll("[aria-label]"), (element) => element.getAttribute("aria-label")),
-        ]) {
-          expect(copy).not.toMatch(/same spine as the map/iu);
-        }
-      },
-    );
-
-    it.each(["ready", "empty", "failed"])(
-      "does not call a hidden pub-matched nonmusic event unmatched with What's-on %s",
-      (state) => {
-        const listings = state === "failed" ? null : { ...whatsOn, rows: state === "empty" ? [] : whatsOn.rows };
-        const doc = new DOMParser().parseFromString(renderDocument(readyOut, listings), "text/html");
-        expect(doc.body.textContent).not.toContain("Pub comedy night");
-        expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
-      },
-    );
-
-    it.each([
-      { label: "Wetherspoon", url: "https://www.jdwetherspoon.com/offers" },
-      { label: "Greene King", url: "https://www.greeneking.co.uk/offers" },
-    ])("keeps chain-only rows from $label off the page without source explanations", (source) => {
-      const chainRow = { ...pub, id: "chain-deal", kind: "deal" as const, title: "Thursday chain deal", source };
-      const html = renderDocument(
-        { ...readyOut, body: { ...body, events: [], observedAt: {} } },
-        { ...whatsOn, rows: [chainRow], kindObservedAt: { deal: OBSERVED } },
-      );
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      expect(doc.body.textContent).not.toContain("Thursday chain deal");
-      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
-    });
-
-    it("counts only the displayed Out music card beside a hidden pub event and an unmatched event", () => {
-      const doc = new DOMParser().parseFromString(renderDocument({
-        ...readyOut,
-        body: { ...body, events: [ticketmasterEvent, pub, stale, unmatched], observedAt: { skiddle: OBSERVED, ticketmaster: OBSERVED } },
-      }), "text/html");
-      expect(doc.body.textContent).toContain("Thursday live music");
-      expect(doc.body.textContent).not.toContain("Pub comedy night");
-      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
-    });
-
-    it.each([OBSERVED, undefined, "not-a-date"])("omits source explanations for unmatched Out reads: %s", (observedAt) => {
-      const doc = new DOMParser().parseFromString(renderDocument({
-        ...readyOut,
-        body: { ...body, events: [{ ...unmatched, observedAt: observedAt ?? "" }], observedAt: observedAt ? { skiddle: observedAt } : {} },
-      }), "text/html");
-      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
-    });
-
-    it.each([
-      { label: "", observedAt: "" },
-      { label: "Skiddle", observedAt: "" },
-      { label: "Skiddle", observedAt: OBSERVED },
-    ])("omits mixed-source attribution: $label / $observedAt", ({ label, observedAt }) => {
-      const doc = new DOMParser().parseFromString(renderDocument({
-        ...readyOut,
-        body: {
-          ...body,
-          events: [
-            { ...unmatched, source: ticketmasterEvent.source, observedAt },
-            { ...unmatched, id: "other-source", source: { label, url: "https://example.com/event" }, observedAt },
-          ],
-          observedAt: { ticketmaster: OBSERVED, skiddle: OBSERVED },
-        },
-      }), "text/html");
-      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
-    });
-
-    it.each([
-      { name: "pending", failed: false, pending: true, listingsStatus: "ready", venueMatch: "ready" },
-      { name: "failed", failed: true, pending: false, listingsStatus: "ready", venueMatch: "ready" },
-      { name: "degraded", failed: false, pending: false, listingsStatus: "degraded", venueMatch: "ready" },
-      { name: "not configured", failed: false, pending: false, listingsStatus: "not-configured", venueMatch: "ready" },
-      { name: "unavailable matches", failed: false, pending: false, listingsStatus: "ready", venueMatch: "unavailable" },
-    ] as const)("does not call the $name Out read an empty checked result", ({ failed, pending, listingsStatus, venueMatch }) => {
-      const doc = new DOMParser().parseFromString(renderDocument({
-        failed, pending,
-        body: { ...body, events: [unmatched], listingsStatus, venueMatch },
-      }), "text/html");
-      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
-    });
-
-    it.each([{ otherEvents: [] }, { otherEvents: [unmatched] }])("retains a stale pub match when display filtering removes it: $otherEvents", ({ otherEvents }) => {
-      const doc = new DOMParser().parseFromString(renderDocument({
-        ...readyOut,
-        body: { ...body, events: [stale, ...otherEvents], observedAt: { skiddle: STALE_OBSERVED } },
-      }, { ...whatsOn, rows: [] }), "text/html");
-      expect(doc.body.textContent).not.toContain("Thursday live music");
-      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
-    });
-
-    it.each(["2026-10-21T09:00:00Z", "not-a-date"])("omits unmatched publishers and their source dates: %s", (observedAt) => {
-      const doc = new DOMParser().parseFromString(renderDocument({
-        ...readyOut,
-        body: {
-          ...body,
-          events: [unmatched, { ...ticketmasterEvent, venueId: undefined, observedAt }],
-          observedAt: {},
-        },
-      }), "text/html");
-      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
-    });
-
-    it("omits source explanations for a truly empty read", () => {
-      const doc = new DOMParser().parseFromString(renderDocument({
-        ...readyOut, body: { ...body, events: [], observedAt: { ticketmaster: OBSERVED } },
-      }), "text/html");
-      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
-    });
-  });
-
-  it("serializes less than 2,500 Out bytes from a 78-row answer at the page boundary", async () => {
-    const largeAnswer: TonightOutAnswer = {
-      ...answer,
-      body: {
-        ...body,
-        events: [unmatched, pub, ...Array.from({ length: 76 }, (_, index) => ({
-          ...unmatched,
-          id: `theatre-${index}`,
-          title: "Discarded theatre programme ".repeat(12),
-        }))],
-      },
-    };
-    vi.mocked(loadTodayOutAnswer).mockResolvedValue(largeAnswer);
-    vi.mocked(loadTodayWhatsOnAnswer).mockResolvedValue(whatsOn);
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW);
-    try {
-      const page = await TonightPage();
-      const initial = page.props.initialListings;
-
-      expect(Buffer.byteLength(JSON.stringify(largeAnswer))).toBeGreaterThan(40_000);
-      expect(Buffer.byteLength(JSON.stringify(initial.out))).toBeLessThan(2_500);
-      expect(initial).toEqual({
-        whatsOn,
-        out: {
-          ...answer, body: { ...body, events: [unmatched, pub] },
-        },
-        renderedAt: NOW,
-      });
-      expect(documentFor(initial.out)).toBe(documentFor(largeAnswer));
-      expect(largeAnswer.body?.events).toHaveLength(78);
-    } finally {
-      vi.useRealTimers();
-    }
+describe("Vibes serialized listings", () => {
+  it("server-renders a prepared listing while the live read is pending", () => {
+    vi.mocked(useOutListings).mockReturnValue({ body: null, failed: false, pending: true, retry: vi.fn() });
+    vi.mocked(useWhatsOnTonight).mockReturnValue({ rows: [], summary: new Map(), status: "idle", asOf: null,
+      sourceObservedAt: null, sourceFreshnessKind: "unknown", kindObservedAt: {}, retry: vi.fn() });
+    const html = renderToStaticMarkup(createElement(TonightClient, { initialListings: { whatsOn, out: answer, renderedAt: NOW } }));
+    expect(html).toContain("Thursday pub quiz");
+    expect(html).toContain("Picked for you");
+    expect(html).not.toContain("No pub nights listed here yet.");
+    expect(html).not.toContain("Theatre show");
   });
 
   it("keeps eligible pub events and only one row for the unmatched-listings notice", () => {

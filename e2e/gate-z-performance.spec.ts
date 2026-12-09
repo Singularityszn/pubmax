@@ -66,7 +66,7 @@ test("Gate Z mobile lab budgets stay inside the release targets", async ({ page 
   await expectMobileMapShellReady(page, 45_000);
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
 
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Tonight", exact: true }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes", exact: true }).click();
   await expect(page).toHaveURL(/\/tonight$/);
   await expect(page.getByTestId("tonight-screen")).toBeVisible();
   const mapLink = page.getByRole("link", { name: "Open the map", exact: true });

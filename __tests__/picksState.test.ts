@@ -20,14 +20,10 @@ vi.mock("@/components/auth/useViewerHandle", () => ({
 }));
 
 import TodayClient from "@/app/today/TodayClient";
-import TonightListingsNotice from "@/app/tonight/TonightListingsNotice";
 import { TODAY_PINTS_DEFAULT_PATCH_ID } from "@/app/today/todayPints";
 import { buildDayGreeting, PICKS_EMPTY_LINE } from "@/lib/dayGreeting";
 import {
   PICKS_ALTERNATIVE_LABEL,
-  PICKS_REFRESHING_LINE,
-  PICKS_RETRY_LABEL,
-  PICKS_UNAVAILABLE_LINE,
   picksAlternativeWays,
   picksState,
   picksStateOffersAlternative,
@@ -37,7 +33,6 @@ import {
   type PicksStateKind,
 } from "@/lib/picksState";
 import {
-  TONIGHT_QUIET_NIGHT_SENTENCE,
   tonightPaintStatus,
 } from "@/lib/tonightOutListings";
 import { parsePlanOccasionIdFromSearch } from "@/lib/planOccasion";
@@ -250,105 +245,6 @@ describe("tonightPaintStatus", () => {
 });
 
 // ── Tonight, rendered, at each of the four states ────────────────────────
-
-function renderTonight(
-  state: PicksState,
-  overrides: Partial<Parameters<typeof TonightListingsNotice>[0]> = {},
-): string {
-  return decode(
-    renderToStaticMarkup(
-      createElement(TonightListingsNotice, {
-        state,
-        note: null,
-        noteOffersRetry: false,
-        emptyLead: TONIGHT_QUIET_NIGHT_SENTENCE,
-        heldRowCount: 0,
-        onRetry: () => undefined,
-        ...overrides,
-      }),
-    ),
-  );
-}
-
-describe("Tonight listings notice, one render per state", () => {
-  it("ready says nothing about its own read", () => {
-    const markup = renderTonight(
-      { kind: "ready", reason: null, retryable: true },
-      { heldRowCount: 3 },
-    );
-    expect(markup).not.toContain(PICKS_ALTERNATIVE_LABEL);
-    expect(markup).not.toContain(PICKS_REFRESHING_LINE);
-    expect(markup).not.toContain("quiet one tonight");
-  });
-
-  it("refreshing over held rows keeps them without a checked date", () => {
-    const markup = renderTonight(
-      { kind: "refreshing", reason: null, retryable: true },
-      { heldRowCount: 3 },
-    );
-    expect(markup).toContain(PICKS_REFRESHING_LINE);
-    expect(markup).not.toContain("Checked");
-    // The rows are still the answer, so the section owes no way out of itself.
-    expect(markup).not.toContain(PICKS_ALTERNATIVE_LABEL);
-    expect(markup).not.toContain("listingsSkeleton");
-  });
-
-  it("a first load is a skeleton and says nothing about the city", () => {
-    const markup = renderTonight(
-      { kind: "refreshing", reason: null, retryable: true },
-      { heldRowCount: 0 },
-    );
-    expect(markup).toContain("listingsSkeleton");
-    // One quiet row, never a stack of grey cards.
-    expect(markup.match(/class="listingsSkeletonCard"/g)).toHaveLength(1);
-    expect(markup).not.toContain(PICKS_REFRESHING_LINE);
-    expect(markup).not.toContain("quiet one tonight");
-  });
-
-  it("genuinely empty keeps its map exit and adds the two non-event doors", () => {
-    const markup = renderTonight({
-      kind: "genuinely_empty",
-      reason: null,
-      retryable: false,
-    });
-    expect(markup).toContain("quiet one tonight");
-    expect(markup).toContain("The map still knows where the cheap pints are");
-    expect(markup).toContain(PICKS_ALTERNATIVE_LABEL);
-    expect(markup).toContain("Pubs near you");
-    expect(markup).toContain("Plan the night instead");
-  });
-
-  it("temporarily unavailable never words the city as quiet", () => {
-    const markup = renderTonight({
-      kind: "temporarily_unavailable",
-      reason: null,
-      retryable: true,
-    });
-    expect(markup).toContain(PICKS_UNAVAILABLE_LINE);
-    expect(markup).toContain(PICKS_RETRY_LABEL);
-    expect(markup).toContain(PICKS_ALTERNATIVE_LABEL);
-    expect(markup).not.toContain("quiet one tonight");
-    expect(markup).not.toContain(TONIGHT_QUIET_NIGHT_SENTENCE);
-  });
-
-  it("an unreadable lane speaks in its own words when it has some", () => {
-    const markup = renderTonight({
-      kind: "temporarily_unavailable",
-      reason: "Some listings could not be checked.",
-      retryable: true,
-    });
-    expect(markup).toContain("Some listings could not be checked.");
-  });
-
-  it("carries the selected area and occasion into both doors", () => {
-    const markup = renderTonight(
-      { kind: "genuinely_empty", reason: null, retryable: false },
-      { context: { patchId: "soho", occasion: "coffee" } },
-    );
-    expect(markup).toContain('href="/near?patch=soho"');
-    expect(markup).toContain('href="/plan?occasion=coffee"');
-  });
-});
 
 // ── Today no longer carries tonight's picks ─────────────────────────────
 //

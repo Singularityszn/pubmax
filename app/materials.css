@@ -112,7 +112,7 @@ html:not([data-theme="dark"]) body:has(.tonightPage, .planPage, .socialPage, .to
     inset 0 1px 0 rgb(255 255 255 / 0.25),
     0 4px 12px -6px var(--pink-glow);
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .siteNavBar.siteNavBar {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
