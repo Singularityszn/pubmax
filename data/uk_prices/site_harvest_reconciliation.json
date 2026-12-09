@@ -24685,6 +24685,43 @@
         "rowCount": 57176,
         "siteHarvestRows": 14993
       }
+    },
+    {
+      "decidedOn": "2026-12-09",
+      "rule": "isNonDrinkMenuItem (lib/nonDrinkMenuItem.mjs)",
+      "reason": "non-drink-menu-item",
+      "note": "The sandwich with cheddar and pickle and the sourdough with evoo are food. The bundle withdraws these two menu lines. Both original rows stay in the ledger.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "92fa6c2913facec854563e05d53638b188eb653287022b91241f5260e9a207a1",
+          "host": "themilbankarms.com",
+          "venueId": "venue-uk-w1005692066",
+          "category": "cocktail",
+          "drinkLabel": "Sourdough, evoo, black truffle balsamic",
+          "priceGbp": 5,
+          "sourceUrl": "https://www.themilbankarms.com/menus",
+          "observedAt": "2026-09-04T14:12:18.092Z"
+        },
+        {
+          "sha256": "ec02760a1fe99f66e929766ce8393f72e907f244532678ee5fcfa5a3c0ea84c2",
+          "host": "theploughinncheshire.com",
+          "venueId": "venue-uk-w958642992",
+          "category": "beer",
+          "drinkLabel": "95 Sandwiches S e r v e d 12 – 4 pm Snowdonia Mature Cheddar & Sweet Pickle (V)",
+          "priceGbp": 10.95,
+          "sourceUrl": "https://theploughinncheshire.com/menus/",
+          "observedAt": "2026-09-04T14:04:46.649Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6396,
+        "siteHarvestRows": 2281
+      },
+      "currentBundle": {
+        "rowCount": 57174,
+        "siteHarvestRows": 14991
+      }
     }
   ],
   "bundleReconciliations": [
@@ -25134,6 +25171,24 @@
         "siteHarvestRows": 15999
       },
       "bundleSha256": "efab24b678e56f2094473840ee682f583fd5eec7ceb9e91d4cc4367e2ca4b13c"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 17,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 57174,
+        "siteHarvestRows": 14991
+      },
+      "currentBundle": {
+        "rowCount": 92901,
+        "siteHarvestRows": 15997
+      },
+      "bundleSha256": "d4613f452f6448ec308a6524d40cd363dcdca110f3ec0b0c27f7f0ff4b920a55"
     }
   ]
 }
