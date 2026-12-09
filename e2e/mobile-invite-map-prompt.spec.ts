@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { storeThemeChoice } from "./helpers/themeClock";
+import { expectHydrated } from "./helpers/streamedPage";
 import { expect, test } from "./helpers/ownClientIp";
 
 type Venue = {
@@ -244,16 +245,42 @@ test("guest RSVP reveals one ordered map handoff that fits mobile", { tag: "@dis
 
 test("Maybe RSVP reveals the canonical one-stop map handoff", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await signInAccount(page);
+  const guest = await signInAccount(page);
   const { token, venues } = await createInvite(browser, baseURL!, ownClientIp, 1);
+  const identityHeld = Promise.withResolvers<void>();
+  const releaseIdentity = Promise.withResolvers<void>();
+  await page.route((url) => url.pathname === "/api/identity/handle/current", async (route) => {
+    const response = await route.fetch({ headers: { ...route.request().headers(), "x-real-ip": ownClientIp } });
+    identityHeld.resolve();
+    await releaseIdentity.promise;
+    await route.fulfill({ response });
+  });
 
-  await page.goto(`/invite/${token}`);
-  await page.getByRole("button", { name: "Maybe", exact: true }).click();
-  await page.getByRole("button", { name: "RSVP", exact: true }).click();
+  try {
+    await page.goto(`/invite/${token}`);
+    await identityHeld.promise;
+    const statusRow = page.locator(".inviteRsvp__statusRow");
+    await expect(statusRow.getByRole("button")).toHaveCount(3);
+    for (const name of ["Going", "Maybe", "Can't go"]) {
+      await expect(statusRow.getByRole("button", { name, exact: true })).toBeDisabled();
+    }
+    releaseIdentity.resolve();
+    await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${guest.handle}`);
+    for (const name of ["Going", "Maybe", "Can't go"]) {
+      await expect(statusRow.getByRole("button", { name, exact: true })).toBeEnabled();
+    }
+    const maybe = page.getByRole("button", { name: "Maybe", exact: true });
+    await expectHydrated(maybe);
+    await maybe.click();
+    await expect(maybe).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "RSVP", exact: true }).click();
 
-  await expect(page.getByText("RSVP saved.", { exact: true })).toBeVisible();
-  const handoff = page.getByRole("link", { name: "Open these stops on the map" });
-  await expect(handoff).toHaveAttribute("href", `/map?sel=${encodeURIComponent(venues[0]!.id)}`);
+    await expect(page.getByText("RSVP saved.", { exact: true })).toBeVisible();
+    const handoff = page.getByRole("link", { name: "Open these stops on the map" });
+    await expect(handoff).toHaveAttribute("href", `/map?sel=${encodeURIComponent(venues[0]!.id)}`);
+  } finally {
+    releaseIdentity.resolve();
+  }
 });
 
 test("failed guest RSVP stays on invite without a map handoff", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
