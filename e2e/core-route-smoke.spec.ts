@@ -17,7 +17,7 @@ type CoreRoute = {
 // can every durable destination render from a clean, keyless production build?
 const CORE_ROUTES: CoreRoute[] = [
   { name: "Today", path: "/today", ready: '[data-testid="today-screen"] h1', signedIn: true },
-  { name: "Tonight", path: "/tonight", ready: '[data-testid="tonight-screen"] h1', signedIn: true },
+  { name: "Vibes", path: "/tonight", ready: '[data-testid="tonight-screen"] h1', signedIn: true },
   { name: "Explore map", path: "/map", ready: ".mapCanvasWrap", allowMapTeardownErrors: true },
   { name: "Plan", path: "/plan", ready: 'main.planPage h1:has-text("Plan a pub crawl")', signedIn: true },
   { name: "Moment", path: "/moment", ready: 'form[aria-label="Private Moment composer"]' },

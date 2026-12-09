@@ -27,7 +27,7 @@
 // docs/rules/lib-prices-trust-and-drinks.md owns the ranking contract.
 
 import type { Route } from "next";
-import { CHEAPEST_PINT_WINDOW_MONTHS, recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
+import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isVerifiedClosedCuratedVenue, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
 import type { HuntStanding } from "@/lib/cheapestHunt";
@@ -94,7 +94,6 @@ export function tonightCheapPintHref(row: Pick<TonightCheapPint, "venueId" | "ma
 /** How many rows the quiet page carries. Enough to choose from, short enough to read. */
 export const TONIGHT_CHEAP_PINTS_LIMIT = 4;
 
-export const TONIGHT_CHEAP_PINTS_TITLE = `Cheapest pints in the last ${CHEAPEST_PINT_WINDOW_MONTHS} months`;
 
 const CHAIN_LABELS: Record<TonightChainLaneKey, string> = {
   wetherspoon: "Wetherspoon",

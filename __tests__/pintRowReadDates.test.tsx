@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import DrinkBrandLandingContent from "@/components/drinks/DrinkBrandLandingContent";
-import TonightCheapPints from "@/app/tonight/TonightCheapPints";
 import { buildDrinkBrandLanding } from "@/lib/drinkBrandLanding";
 import { oldestPintRead } from "@/lib/drinks";
 import { nearPriceTrustObservedAt, resolveNearPriceTrust } from "@/lib/nearPriceTrust";
@@ -57,21 +56,6 @@ describe("a price is dated by its own row's read", () => {
       createElement(DrinkBrandLandingContent, { landing: landing!, mapSelectableVenueIds: null }),
     );
     expect(html).toContain("£5.00");
-    expect(html).not.toContain("3 July 2026");
-    expect(html).not.toContain("2 October 2026");
-  });
-
-  it("shows quiet-night pint figures without their read dates", () => {
-    const html = renderToStaticMarkup(
-      createElement(TonightCheapPints, {
-        rows: [
-          { venueId: "a", name: "A", borough: "Camden", priceGbp: 4, chain: null, observedAt: OCTOBER },
-          { venueId: "b", name: "B", borough: "Camden", priceGbp: 4.2, chain: null, observedAt: JULY },
-        ],
-      }),
-    );
-    expect(html).toContain("£4.00");
-    expect(html).toContain("£4.20");
     expect(html).not.toContain("3 July 2026");
     expect(html).not.toContain("2 October 2026");
   });

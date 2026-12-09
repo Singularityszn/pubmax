@@ -24,7 +24,6 @@ import {
   type WhatsOnKind,
   type WhatsOnRow,
 } from "@/lib/whatsOn";
-import { picksState, type PicksState } from "@/lib/picksState";
 
 type TonightSelectableVenueIds = MapSelectableVenueIds | undefined;
 
@@ -371,49 +370,11 @@ export function tonightListingsStatus(
  * A first load holds nothing, so `idle` passes straight through and the
  * skeleton is still what an arriving reader meets.
  */
-/** Rows the surface is holding right now, from BOTH lanes. */
-export function tonightHeldRowCount(
-  rows: readonly WhatsOnRow[],
-  out: TonightOutAnswer,
-): number {
-  return rows.length + (out.body?.events.length ?? 0);
-}
-
 export function tonightPaintStatus(
   whatsOn: TonightWhatsOnStatus,
   heldRowCount: number,
 ): TonightWhatsOnStatus {
   return whatsOn === "idle" && heldRowCount > 0 ? "ready" : whatsOn;
-}
-
-/**
- * Tonight's whole picks state, composed where the other Tonight rules live.
- *
- * `picksState` owns the four words; this owns what THIS page means by each of
- * its inputs, so the component reads one call rather than five branches, and a
- * reader looking for how Tonight decides finds it beside the lane reports it is
- * built from.
- *
- * `unreadable` is deliberately wider than `listingsStatus === "error"`: a lane
- * NOBODY ASKED reports a note while the status stays `empty`, and to a reader
- * that is the same absence as a lane that failed (battle test M07). The note is
- * present for both; `retryable` says which of the two it was.
- */
-export function tonightPicksState(input: {
-  visibleCount: number;
-  whatsOn: TonightWhatsOnStatus;
-  out: TonightOutAnswer;
-  listingsStatus: TonightListingsStatus;
-  note: string | null;
-  retryLanes: { whatsOn: boolean; out: boolean };
-}): PicksState {
-  return picksState({
-    visibleCount: input.visibleCount,
-    inFlight: input.whatsOn === "idle" || input.out.pending,
-    unreadable: input.listingsStatus === "error" || input.note !== null,
-    reason: input.note,
-    retryable: input.retryLanes.whatsOn || input.retryLanes.out,
-  });
 }
 
 export const TONIGHT_WHATS_ON_FAILED_LINE =

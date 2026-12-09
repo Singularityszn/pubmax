@@ -17,6 +17,16 @@ export type ListingRsvpSummary = {
   matesGoing: string[];
 };
 
+export function listingGoingLine(summary: ListingRsvpSummary): string | null {
+  if (summary.goingCount === 0) return null;
+  const names = [...(summary.status === "going" ? ["You"] : []), ...summary.matesGoing].slice(0, 2);
+  if (names.length === 0) return `${summary.goingCount} going`;
+  const remaining = summary.goingCount - names.length;
+  if (remaining > 0) return `${names.join(", ")} and ${remaining} more going`;
+  if (names.length === 2) return `${names[0]} and ${names[1]} are going`;
+  return `${names[0]} ${names[0] === "You" ? "are" : "is"} going`;
+}
+
 export function listingOccurrence(row: WhatsOnRow): ListingOccurrence | null {
   if (!row.venueId || row.kind === "deal") return null;
   const parsed = listingOccurrenceSchema.safeParse({
@@ -34,17 +44,17 @@ export function listingOccurrenceKey(value: ListingOccurrence): string {
 export type ListingRsvpState =
   | { phase: "loading" }
   | { phase: "ready"; summary: ListingRsvpSummary }
-  | { phase: "saving"; summary?: ListingRsvpSummary }
+  | { phase: "saving"; summary?: ListingRsvpSummary; pendingStatus: ListingRsvpStatus }
   | { phase: "failed"; message: string; summary?: ListingRsvpSummary };
 export type ListingRsvpEvent =
-  | { type: "save" }
+  | { type: "save"; status: ListingRsvpStatus }
   | { type: "received"; summary: ListingRsvpSummary }
   | { type: "failed"; message: string };
 
 export function transitionListingRsvp(state: ListingRsvpState, event: ListingRsvpEvent): ListingRsvpState {
   switch (event.type) {
     case "save": return state.phase === "ready" || state.phase === "failed"
-      ? { phase: "saving", summary: state.summary } : state;
+      ? { phase: "saving", summary: state.summary, pendingStatus: event.status } : state;
     case "received": return { phase: "ready", summary: event.summary };
     case "failed": return { phase: "failed", message: event.message,
       ...("summary" in state ? { summary: state.summary } : {}) };

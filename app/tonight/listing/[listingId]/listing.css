@@ -19,6 +19,8 @@
 .listingHead h1 { margin: 0; font: 700 var(--text-xl)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-tight); overflow-wrap: anywhere; }
 .listingDate { margin: var(--space-2) 0 0; color: var(--ink-soft); font-size: var(--text-base); }
 .listingActions { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: var(--space-2); margin: var(--space-4) 0; }
+.listingActions--rsvp { grid-template-columns: 1fr 1fr; margin-top: var(--space-3); }
+.listingRsvp { margin-top: var(--space-4); }
 .listingAction { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); min-height: 64px; padding: var(--space-2); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--panel-raised); color: var(--ink); font: var(--control-font-weight) var(--control-font-size)/var(--leading-snug) var(--font-body); text-align: center; text-decoration: none; overflow-wrap: anywhere; }
 .listingActionPrimary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .listingShareNotice { color: var(--ink-soft); }

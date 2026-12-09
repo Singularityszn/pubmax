@@ -119,12 +119,3 @@ export function writeRememberedArea(area: RememberedArea): void {
     // Storage full / disabled / private mode — degrade silently.
   }
 }
-
-export function clearRememberedArea(): void {
-  if (!hasStorage()) return;
-  try {
-    window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // ignore
-  }
-}
