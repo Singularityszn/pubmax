@@ -1,40 +1,8 @@
-// THE LANDING PHOTOGRAPHS OF LONDON: one owner for what a landing may show.
+// Catalogue entries require committed files and recorded licences. Venue-sheet
+// image URLs do not grant permission to re-host their bytes here. The manual
+// entry point is scripts/landing/build-landing-photos.mjs.
 //
-// Captain 6 Sep 2026: "I want the landing pages to show the pictures of
-// London." This module is the whole policy and the whole set. It is a PURE
-// LEAF (no fs, no React, no venue index) so the browser can resolve a
-// photograph when the landing swaps its answer for a near-you one without
-// pulling a data lane in behind it.
-//
-// FOUR RULES.
-//
-// (1) A PHOTOGRAPH IS A COMMITTED, LICENCE-RECORDED FILE, NEVER A THIRD-PARTY
-//     URL. Every entry below names its photographer, its licence and the page
-//     it came from, and the bytes live under /landing/london/ where
-//     __tests__/publicAssetCaching.test.ts already classifies them immutable.
-//     The venue lane's own photographs (lib/venueImages.ts, proxied through
-//     /api/image-proxy) are deliberately NOT reachable from here: those are
-//     Google Places photographs, whose terms forbid our re-hosting them, and
-//     the chains' own marketing images, which nobody licensed us to re-encode.
-//     scripts/landing/build-landing-photos.mjs carries that reading in full.
-//
-// (2) NOTHING IS GENERATED AND NOTHING IS STOCK-DRESSED AS A PUB. A photograph
-//     is of a REAL place, `place` says which, and `landingPhotoFor` reports the
-//     SCOPE it matched at, so a page can never print a picture of the Thames
-//     under a caption that reads as this pub's own front door.
-//
-// (3) A SLOT ALWAYS ANSWERS. The chain is the pub, then the area, then the
-//     borough, then London itself. There is no "No photo yet" on a landing:
-//     London is a photograph we hold for every reader.
-//     The home pub card is the one exception. It takes only the `pub` scope,
-//     so a card naming a pub we hold no photograph of is text and price, never
-//     a view of somewhere else read as that pub's front door.
-//
-// (4) TEXT OVER A PHOTOGRAPH IS AA BY CONSTRUCTION, NOT BY SAMPLING. A card
-//     scrim is opaque enough that the WORST pixel a photograph could carry
-//     (pure white) still clears the ratio. `landingPhotoScrimContrast` is that
-//     arithmetic and the test spends it, so a new photograph can never be the
-//     thing that breaks the contrast promise.
+// The matched scope lets a fallback credit name the place actually shown.
 
 type LandingPhotoCredit = {
   author: string;
@@ -51,7 +19,7 @@ export type LandingPhoto = {
   alt: string;
   width: number;
   height: number;
-  /** Inline placeholder, so a card never opens as a hole. */
+  /** Inline placeholder for the photo band. */
   blurDataUrl: string;
   credit: LandingPhotoCredit;
 };
@@ -223,8 +191,7 @@ export const LANDING_PHOTOS: Record<string, LandingPhoto> = {
 export const LONDON_PHOTO_ID = "city-of-london";
 
 /**
- * A pub we hold a photograph OF, keyed by curated venue id. The landing's pub
- * card shows a photograph only from this table, never a match by name.
+ * A pub photograph is keyed by curated venue id, never matched by name.
  */
 export const PUB_PHOTOS: Record<string, string> = {
   // The Black Friar, Blackfriars.
@@ -298,7 +265,7 @@ export function landingPhotoSrcSet(photo: LandingPhoto, format: "avif" | "webp")
  * Whether the credit has to name the PLACE as well as the photographer.
  *
  * It does whenever the photograph is not of the thing the surface already
- * names: a picture of the City of London under a card headed "The Blackfriar"
+ * names: a picture of the City of London beside a heading "The Blackfriar"
  * would otherwise read as that pub's own front door. Where the picture IS the
  * pub, the heading above it has already said so.
  */

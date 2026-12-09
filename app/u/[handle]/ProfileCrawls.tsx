@@ -74,7 +74,7 @@ export function useProfileCrawlCount({ viewer, youRoute, ownStoryCount, publicSt
   publicStoryCount: number | null;
   retry: number;
 }) {
-  const ownerReadable = viewer.ready && viewer.signedIn && (viewer.ownsProfile || (youRoute && !viewer.handle));
+  const ownerReadable = viewer.ready && viewer.signedIn && viewer.ownsProfile;
   const savedPlans = useProfileSavedPlans(ownerReadable ? viewer.key : null, retry);
   const ownStoryTotal = youRoute ? 0 : ownStoryCount;
   const count = !ownerReadable

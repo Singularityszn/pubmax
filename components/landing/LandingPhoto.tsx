@@ -1,4 +1,4 @@
-// One photograph of London, rendered the same way on every landing.
+// A photo band uses the encoded files directly and carries its own credit.
 //
 // A plain <picture> rather than next/image, for two reasons a landing feels:
 // the files are already encoded at the two widths and both formats
@@ -8,7 +8,7 @@
 // front of the first paint the better.
 //
 // The placeholder is inline base64 in the element's own style, so it paints
-// with the HTML and the card never opens as a hole. The credit is part of the
+// with the HTML and the band never opens as a hole. The credit is part of the
 // component rather than the caller's problem: a CC BY photograph without its
 // photographer's name beside it is one we had no right to publish.
 
@@ -31,7 +31,6 @@ export default function LandingPhoto({
   sizes,
   priority = false,
   preloadMedia,
-  variant = "card",
   className = "",
 }: {
   resolved: ResolvedLandingPhoto;
@@ -45,14 +44,12 @@ export default function LandingPhoto({
    * other viewports keep the image lazy and fetch it after their own LCP.
    */
   preloadMedia?: string;
-  /** `card` fills its parent behind content; `band` is a framed picture. */
-  variant?: "card" | "band";
   className?: string;
 }) {
   const { photo } = resolved;
   return (
     <div
-      className={`landingPhoto landingPhoto--${variant} ${className}`.trim()}
+      className={`landingPhoto landingPhoto--band ${className}`.trim()}
       data-photo-scope={resolved.scope}
     >
       {preloadMedia ? (
@@ -83,7 +80,7 @@ export default function LandingPhoto({
         />
       </picture>
       <span className="landingPhoto__scrim" aria-hidden="true" />
-      {variant === "band" ? <LandingPhotoCredit resolved={resolved} /> : null}
+      <LandingPhotoCredit resolved={resolved} />
     </div>
   );
 }
@@ -93,23 +90,17 @@ export default function LandingPhoto({
  * photographer's name beside it is one we had no right to publish, so this is
  * part of the lane rather than a caller's option.
  *
- * A `band` carries it over its own scrim. A CARD renders it IN FLOW as its
- * last line instead: the card's content is the whole of its box, so an
- * overlaid credit would sit on the line above it, and reserving room by
- * guessing at how many lines the credit wraps to is a guess that is wrong at
- * some width. The place is named only when the photograph is NOT of the thing
- * the surface already names, which is the whole honesty of the fallback.
+ * The band keeps the credit above its scrim. The place is named when the
+ * photograph shows another part of the area rather than the named pub.
  */
-export function LandingPhotoCredit({
+function LandingPhotoCredit({
   resolved,
-  className = "",
 }: {
   resolved: ResolvedLandingPhoto;
-  className?: string;
 }) {
   const { photo } = resolved;
   return (
-    <p className={`landingPhotoCredit ${className}`.trim()}>
+    <p className="landingPhotoCredit">
       {landingPhotoCreditNamesPlace(resolved.scope) ? (
         <>
           <a href={photo.credit.sourceUrl} target="_blank" rel="noopener noreferrer">

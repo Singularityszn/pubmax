@@ -1,5 +1,18 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test as base } from "./helpers/ownClientIp";
+import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+
+const test = base.extend<{ realHost: Awaited<ReturnType<typeof seedRealPlanHost>> }>({
+  realHost: async ({ page }, provide) => {
+    const host = await seedRealPlanHost(page);
+    try {
+      await completeRealPlanHostOnboarding(page);
+      await provide(host);
+    } finally {
+      await host.cleanup();
+    }
+  },
+});
 
 const stops = [
   { venueId: "venue-xjf3n0", venueName: "Arnos Arms" },
@@ -7,15 +20,15 @@ const stops = [
   { venueId: "venue-3h52h", venueName: "The Elephant Inn" },
 ];
 
-test("a legacy arrival retry proves neither a table location nor a completed reveal", async ({ page }, testInfo) => {
+test("a legacy arrival retry proves neither a table location nor a completed reveal", { tag: "@disposable-plan-auth" }, async ({ page, realHost, ownClientIp }, testInfo) => {
   const created = await page.request.post("/api/plans", {
-    headers: { "idempotency-key": randomUUID() },
+    headers: { authorization: `Bearer ${realHost.accessToken}`, "idempotency-key": randomUUID(), "x-real-ip": ownClientIp },
     data: { title: "Legacy arrival", creatorName: "Host", startTime: new Date(Date.now() + 3_600_000).toISOString(), stops },
   });
   expect(created.status()).toBe(201);
   const host = await created.json();
   const id: string = host.plan.plan.id;
-  const headers = { authorization: `Bearer ${host.memberToken}` };
+  const headers = { authorization: `Bearer ${host.memberToken}`, "x-real-ip": ownClientIp };
   const key = randomUUID();
   const submit = () => page.request.post(`/api/plans/${id}/actions`, {
     headers: { ...headers, "idempotency-key": key }, data: { type: "arrived", stopPosition: 1 },
@@ -56,16 +69,16 @@ test("a legacy arrival retry proves neither a table location nor a completed rev
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
   test.describe(`V1 night extras at ${viewport.width}px`, () => {
     test.use({ viewport });
-    test("host settings, guest reveals, table finding and stranger refusal", async ({ page, browser }, testInfo) => {
+    test("host settings, guest reveals, table finding and stranger refusal", { tag: "@disposable-plan-auth" }, async ({ page, browser, realHost, ownClientIp }, testInfo) => {
       const created = await page.request.post("/api/plans", {
-        headers: { "idempotency-key": randomUUID() },
+        headers: { authorization: `Bearer ${realHost.accessToken}`, "idempotency-key": randomUUID(), "x-real-ip": ownClientIp },
         data: { title: "A night with surprises", creatorName: "Host", startTime: new Date(Date.now() + 3_600_000).toISOString(), stops },
       });
       expect(created.status()).toBe(201);
       const host = await created.json();
       const id: string = host.plan.plan.id;
       const arrival = await page.request.post(`/api/plans/${id}/actions`, {
-        headers: { "idempotency-key": randomUUID(), authorization: `Bearer ${host.memberToken}` },
+        headers: { "idempotency-key": randomUUID(), authorization: `Bearer ${host.memberToken}`, "x-real-ip": ownClientIp },
         data: {
           type: "arrived",
           stopPosition: 0,
@@ -98,23 +111,31 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
       await testInfo.attach("host-plan", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
       const canonical = await (await page.request.get(`/api/plans/${id}`)).json();
-      const guestContext = await browser.newContext({ viewport });
+      const base = new URL(page.url()).origin;
+      const guestContext = await browser.newContext({ viewport, baseURL: base, extraHTTPHeaders: { "x-real-ip": ownClientIp } });
       try {
         const guestPage = await guestContext.newPage();
-        const base = new URL(page.url()).origin;
-        const joined = await guestContext.request.post(`${base}/api/plans/${id}/join`, {
-          headers: { "idempotency-key": randomUUID() }, data: { name: "Guest", inviteToken: canonical.inviteToken },
-        });
-        expect(joined.ok()).toBe(true);
-        await guestPage.goto(`${base}/plan/${id}`);
-        if (viewport.width < 768) {
-          await guestPage.getByRole("button", { name: "View full plan", exact: true }).click();
+        const guest = await seedRealPlanHost(guestPage);
+        try {
+          await completeRealPlanHostOnboarding(guestPage);
+          const joined = await guestContext.request.post(`${base}/api/plans/${id}/join`, {
+            headers: { authorization: `Bearer ${guest.accessToken}`, "idempotency-key": randomUUID() }, data: { name: "Guest", inviteToken: canonical.inviteToken },
+          });
+          expect(joined.status()).toBe(200);
+          const guestSession = await guestContext.request.get(`${base}/api/plans/${id}/session`);
+          expect(await guestSession.json()).toMatchObject({ active: true, role: "guest" });
+          await guestPage.goto(`${base}/plan/${id}`);
+          if (viewport.width < 768) {
+            await guestPage.getByRole("button", { name: "View full plan", exact: true }).click();
+          }
+          await expect(guestPage.getByRole("button", { name: "Open stop 2", exact: true })).toBeVisible();
+          await expect(guestPage.getByRole("button", { name: "Turn off mystery envelopes" })).toHaveCount(0);
+          await expect(guestPage.getByRole("region", { name: "Find our table", exact: true }).getByText("Upstairs, beside the window", { exact: true })).toBeVisible();
+          await guestPage.getByRole("button", { name: "Show full route" }).click();
+          await expect(guestPage.getByRole("button", { name: /^Open stop/ })).toHaveCount(0);
+        } finally {
+          await guest.cleanup();
         }
-        await expect(guestPage.getByRole("button", { name: "Open stop 2", exact: true })).toBeVisible();
-        await expect(guestPage.getByRole("button", { name: "Turn off mystery envelopes" })).toHaveCount(0);
-        await expect(guestPage.getByRole("region", { name: "Find our table", exact: true }).getByText("Upstairs, beside the window", { exact: true })).toBeVisible();
-        await guestPage.getByRole("button", { name: "Show full route" }).click();
-        await expect(guestPage.getByRole("button", { name: /^Open stop/ })).toHaveCount(0);
       } finally { await guestContext.close(); }
 
       const stranger = await browser.newContext();

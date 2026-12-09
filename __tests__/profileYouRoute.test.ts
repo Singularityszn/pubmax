@@ -71,7 +71,7 @@ describe("signed-out /u/you surface", () => {
     expect(profileSocialDataForLaunch(true, data)).toBe(data);
   });
 
-  it("keeps the account invitation ahead of a failed public read", () => {
+  it("keeps the You door neutral until the canonical profile is ready", () => {
     const surface = profileSurfaceFor({
       routeHandle: "you",
       identityResolved: true,
@@ -89,6 +89,29 @@ describe("signed-out /u/you surface", () => {
     expect(html).not.toContain("@you");
     expect(html).not.toContain("Couldn&#x27;t load pints");
     expect(html).not.toContain("profileErrorState");
+    for (const viewerHandle of ["", "alice"]) {
+      expect(profileSurfaceFor({
+        routeHandle: "you",
+        identityResolved: true,
+        hasUser: true,
+        viewerHandle,
+        state: "ready",
+      })).toBe("identity-loading");
+    }
+    expect(profileSurfaceFor({
+      routeHandle: "alice",
+      identityResolved: true,
+      hasUser: true,
+      viewerHandle: "alice",
+      state: "ready",
+    })).toBe("profile");
+    expect(profileSurfaceFor({
+      routeHandle: "alice",
+      identityResolved: true,
+      hasUser: false,
+      viewerHandle: "",
+      state: "ready",
+    })).toBe("profile");
   });
 });
 

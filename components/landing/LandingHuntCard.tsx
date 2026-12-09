@@ -7,22 +7,8 @@ import { HUNT_HERO_TITLE, type HuntPint } from "@/lib/cheapestHunt";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { formatPrice } from "@/lib/venues";
 
-// The first thing the front door shows (captain decisions 2 and 3, 1 Nov
-// 2026): the cheapest pint found across the UK cities on our map, with the pub
-// and price. It replaced the stock photograph of Tower Bridge.
-//
-// A SERVER COMPONENT, AND IT STAYS ONE. app/page.tsx renders it at prerender and
-// hands the finished element to the client hero as a slot, so the card costs
-// the landing no JavaScript at all (perf/route-budgets.json). Nothing here may
-// take a hook or an event handler.
-//
-// NO JOKE IN SIGHT OF THE FIGURE (docs/VOICE.md, "Where the jokes live"). The
-// heading sets the scope; the figure line says
-// what the data says and nothing more. lib/cheapestHunt.ts decides the winner,
-// so this file only prints it: an estimate can never reach it.
-
 /** The figure stamp, wearing its band and no other colour (lib/priceBand.ts). */
-export function HuntPrice({ pint }: { pint: Pick<HuntPint, "priceGbp" | "venueId"> }) {
+function HuntPrice({ pint }: { pint: Pick<HuntPint, "priceGbp" | "venueId"> }) {
   return (
     <PriceBadge variant="current" band={priceBand(pint.priceGbp, priceBandAreaForVenue(pint.venueId))}>
       {formatPrice(pint.priceGbp)}
