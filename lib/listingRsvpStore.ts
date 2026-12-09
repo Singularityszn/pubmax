@@ -71,7 +71,9 @@ export async function readListingRsvps(userId: string, occurrences: ListingOccur
 
 export async function setListingRsvp(userId: string, occurrence: ListingOccurrence, status: ListingRsvpStatus): Promise<ListingRsvpSummary | null> {
   const key = listingOccurrenceKey(occurrence);
-  const rows = await loadServedWhatsOnListings({ bundled: loadBaselineWhatsOn(), now: Date.now() });
+  const rows = await loadServedWhatsOnListings({
+    bundled: loadBaselineWhatsOn(), now: Date.now(), listingId: occurrence.listingId, city: "all",
+  });
   if (!rows.some((row) => {
     const identity = listingOccurrence(row);
     return identity !== null && listingOccurrenceKey(identity) === key;

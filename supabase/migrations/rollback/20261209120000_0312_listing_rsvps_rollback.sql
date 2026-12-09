@@ -1,4 +1,5 @@
 -- Cost: removes all listing RSVP answers and counts. Plan RSVPs are unchanged.
+-- Dropping the functions removes their service-only grants. No browser grant is restored.
 begin;
 drop function public.listing_going_counts(text[]);
 drop function public.read_listing_rsvps(text[], uuid[]);

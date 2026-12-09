@@ -11,7 +11,7 @@ create table public.listing_rsvps (
 create index listing_rsvps_going on public.listing_rsvps (occurrence_key) where status = 'going';
 alter table public.listing_rsvps enable row level security;
 revoke all on public.listing_rsvps from public, anon, authenticated;
-grant select, insert, update, delete on public.listing_rsvps to authenticated, service_role;
+grant select, insert, update, delete on public.listing_rsvps to service_role;
 
 create function pubmax_private.rls_listing_rsvp_mate(p_subject uuid)
 returns boolean language sql stable security definer set search_path = ''
@@ -43,16 +43,16 @@ revoke all on function pubmax_private.listing_rsvp_updated_at() from public, ano
 create trigger listing_rsvp_updated_at before update on public.listing_rsvps
   for each row execute function pubmax_private.listing_rsvp_updated_at();
 
--- Only aggregates cross the public boundary. Names and account IDs never do.
+-- The authenticated API exposes totals, never a browser-callable database function.
 create function public.listing_going_counts(p_keys text[])
 returns table (occurrence_key text, going_count bigint)
-language sql stable security definer set search_path = '' as $$
+language sql stable security invoker set search_path = '' as $$
   select r.occurrence_key, count(*) from public.listing_rsvps r
   where r.occurrence_key = any(p_keys[1:30]) and r.status = 'going'
   group by r.occurrence_key;
 $$;
 revoke all on function public.listing_going_counts(text[]) from public, anon, authenticated;
-grant execute on function public.listing_going_counts(text[]) to anon, authenticated, service_role;
+grant execute on function public.listing_going_counts(text[]) to service_role;
 
 create function public.read_listing_rsvps(p_keys text[], p_users uuid[])
 returns setof public.listing_rsvps

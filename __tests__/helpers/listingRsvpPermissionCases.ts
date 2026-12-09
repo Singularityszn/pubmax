@@ -30,7 +30,7 @@ describe("listing RSVPs: the account, the mate and the count", () => {
       expect(body.summaries[0].goingCount).toBe(2);
       expect(JSON.stringify(body)).not.toMatch(/alicepm|bobpm/);
     }
-    expect(visibleRows("authenticated", ALICE, `select count(*) from public.listing_rsvps where occurrence_key='${occurrenceKey}'`)).toBe(2);
+    expect(visibleRows("authenticated", ALICE, `select count(*) from public.listing_rsvps where occurrence_key='${occurrenceKey}'`)).toBe(0);
     expect(visibleRows("authenticated", DAVE, "select count(*) from public.listing_rsvps")).toBe(0);
   });
 
@@ -53,6 +53,18 @@ describe("listing RSVPs: the account, the mate and the count", () => {
     expect(truth(`select status from public.listing_rsvps where user_id='${BOB}' and occurrence_key='${occurrenceKey}'`)).toBe("going");
     expect((await PUT(request("/api/listing-rsvps", { method: "PUT", bearer: ACTORS.BEARER_ALICE,
       body: { ...body, occurrence: { ...occurrence, listingId: "invented" } } }))).status).toBe(404);
+    const manchester = { ...occurrence, listingId: "matrix-manchester-quiz", venueId: "venue-mcr-123" };
+    await whatsOnListingStore().replaceKind("quiz", [{
+      id: manchester.listingId, venueId: manchester.venueId, startsAt: manchester.startsAt,
+      placeName: "Manchester pub", lat: 53.4808, lng: -2.2426,
+      kind: "quiz", title: "Manchester quiz", confidence: "listed",
+      source: { label: "Manchester pub", url: "https://example.com/manchester" }, observedAt: new Date().toISOString(),
+    }], new Date().toISOString());
+    const cityReply = await PUT(request("/api/listing-rsvps", { method: "PUT", bearer: ACTORS.BEARER_ALICE,
+      body: { occurrence: manchester, status: "going" } }));
+    expect(cityReply.status).toBe(200);
+    expect((await cityReply.json()).summary.status).toBe("going");
+    truth(`delete from public.listing_rsvps where user_id='${ALICE}'`);
     truth(`delete from public.listing_rsvps where occurrence_key='${occurrenceKey}'`);
   });
 });
