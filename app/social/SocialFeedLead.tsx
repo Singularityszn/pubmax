@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Search, Share2 } from "lucide-react";
+import { Search, Share2 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactElement } from "react";
 
 import RobinMark from "@/components/brand/RobinMark";
@@ -81,35 +81,10 @@ function useTonightWithMates(enabled: boolean): { tonight: Tonight; retry: () =>
   return { tonight, retry };
 }
 
-/** The head of the Feed: rank a pub, the compose door beside it, then your mates' plans for tonight. */
-export default function SocialFeedLead({ compose, onMateQueryChange, loadMates = false, canRank, canSignIn, rankUnavailableReason, claimHandleHref }: {
-  compose?: ReactElement;
-  onMateQueryChange: (query: string) => void;
-  loadMates?: boolean;
-  canRank: boolean;
-  canSignIn: boolean;
-  rankUnavailableReason: string;
-  claimHandleHref?: Route;
-}) {
-  const router = useRouter();
+/** Tonight's plans from you and your mates, with the invite beside them. Social's rail holds it, under the feed on a phone. */
+export function SocialTonight({ loadMates }: { loadMates: boolean }) {
   const { tonight, retry } = useTonightWithMates(loadMates);
-  const [searchQuery, setSearchQuery] = useState("");
   const [inviteStatus, setInviteStatus] = useState("");
-
-  function submitSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const query = searchQuery.trim();
-    if (query.startsWith("@")) {
-      if (!loadMates) {
-        setInviteStatus("Sign in to search for mates.");
-        return;
-      }
-      onMateQueryChange(query.slice(1));
-      document.getElementById("social-friends")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-    if (query) router.push<string>(`/map?q=${encodeURIComponent(query)}`);
-  }
 
   async function inviteMates() {
     const url = new URL("/social", window.location.origin).toString();
@@ -129,6 +104,84 @@ export default function SocialFeedLead({ compose, onMateQueryChange, loadMates =
     }
   }
 
+  if (!loadMates) return null;
+  return (
+    <section className="socialTonight" aria-labelledby="social-tonight-title" aria-busy={tonight.status === "loading"}>
+      <h2 id="social-tonight-title">Tonight with your mates</h2>
+      {tonight.status === "loading" ? (
+        <div className="socialTonightNote" />
+      ) : tonight.status === "error" ? (
+        <div className="socialTonightNote" role="status">
+          <b>Couldn&rsquo;t load tonight&rsquo;s plans</b>
+          <button type="button" onClick={retry}>Try again</button>
+        </div>
+      ) : tonight.plans.length === 0 ? (
+        <div className="socialTonightNote" role="status">
+          <RobinMark className="socialTonightRobin" />
+          <b>{tonight.hasMates ? "No plans tonight yet" : "No mates on here yet"}</b>
+          {tonight.hasMates
+            ? "When a mate hosts a crawl tonight, it shows up here."
+            : "Add a mate. Their plans for tonight show up here."}
+        </div>
+      ) : (
+        <ul>
+          {tonight.plans.map((plan) => (
+            <li key={plan.crewId} className="socialTonightPlan">
+              <p className="socialTonightHost">
+                <HandleAvatar handle={plan.hostHandle} size={32} className="socialTonightAvatar" />
+                <span>{plan.mine ? "You are hosting" : `@${plan.hostHandle} is hosting`}</span>
+              </p>
+              <h3>{plan.title}</h3>
+              <p className="socialTonightMeta">
+                {plan.meetingVenueName} · <span className="socialTonightFigure">{TIME.format(new Date(plan.startTime))}</span>
+              </p>
+              <p className="socialTonightFoot">
+                <span><span className="socialTonightFigure">{plan.memberCount}</span> going</span>
+                <Link<string> prefetch={false} href={crewPath(plan.crewId)}>{plan.mine ? "Open" : "Ask to join"}</Link>
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" className="socialInviteButton" onClick={() => void inviteMates()}>
+        <Share2 size={16} aria-hidden="true" /> Invite mates
+      </button>
+      {inviteStatus ? <p className="socialInviteStatus" role="status">{inviteStatus}</p> : null}
+    </section>
+  );
+}
+
+/** The head of the Feed, in the Beli Ledger order: search, Log a pub visit, the section tabs, then the ask row. */
+export default function SocialFeedLead({ compose, tabs, viewerHandle, onMateQueryChange, loadMates = false, canRank, canSignIn, rankUnavailableReason, claimHandleHref }: {
+  compose?: ReactElement;
+  tabs: ReactElement;
+  viewerHandle: string | null;
+  onMateQueryChange: (query: string) => void;
+  loadMates?: boolean;
+  canRank: boolean;
+  canSignIn: boolean;
+  rankUnavailableReason: string;
+  claimHandleHref?: Route;
+}) {
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchStatus, setSearchStatus] = useState("");
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = searchQuery.trim();
+    if (query.startsWith("@")) {
+      if (!loadMates) {
+        setSearchStatus("Sign in to search for mates.");
+        return;
+      }
+      onMateQueryChange(query.slice(1));
+      document.getElementById("social-friends")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (query) router.push<string>(`/map?q=${encodeURIComponent(query)}`);
+  }
+
   return (
     <div className="socialFeedLead">
       <form className="socialFeedSearch" role="search" onSubmit={submitSearch}>
@@ -140,55 +193,16 @@ export default function SocialFeedLead({ compose, onMateQueryChange, loadMates =
           placeholder="Search a pub or a mate"
           aria-label="Search a pub or a mate"
         />
-        <button type="submit" aria-label="Search"><ArrowRight size={18} aria-hidden="true" /></button>
       </form>
-      <div className="socialFeedLeadRow">
+      {searchStatus ? <p className="socialInviteStatus" role="status">{searchStatus}</p> : null}
       <PubRankCompareModal canRank={canRank} canSignIn={canSignIn} unavailableReason={rankUnavailableReason} claimHandleHref={claimHandleHref} />
-      {compose}
-      <button type="button" className="socialInviteButton" onClick={() => void inviteMates()}>
-        <Share2 size={16} aria-hidden="true" /> Invite mates
-      </button>
-      </div>
-      {inviteStatus ? <p className="socialInviteStatus" role="status">{inviteStatus}</p> : null}
-      {loadMates ? <section className="socialTonight" aria-labelledby="social-tonight-title" aria-busy={tonight.status === "loading"}>
-        <h2 id="social-tonight-title">Tonight with your mates</h2>
-        {tonight.status === "loading" ? (
-          <div className="socialTonightNote" />
-        ) : tonight.status === "error" ? (
-          <div className="socialTonightNote" role="status">
-            <b>Couldn&rsquo;t load tonight&rsquo;s plans</b>
-            <button type="button" onClick={retry}>Try again</button>
-          </div>
-        ) : tonight.plans.length === 0 ? (
-          <div className="socialTonightNote" role="status">
-            <RobinMark className="socialTonightRobin" />
-            <b>{tonight.hasMates ? "No plans tonight yet" : "No mates on here yet"}</b>
-            {tonight.hasMates
-              ? "When a mate hosts a crawl tonight, it shows up here."
-              : "Add a mate. Their plans for tonight show up here."}
-          </div>
-        ) : (
-          <ul>
-            {tonight.plans.map((plan) => (
-              <li key={plan.crewId} className="socialTonightPlan">
-                <p className="socialTonightHost">
-                  <HandleAvatar handle={plan.hostHandle} size={32} className="socialTonightAvatar" />
-                  <span>{plan.mine ? "You are hosting" : `@${plan.hostHandle} is hosting`}</span>
-                </p>
-                <h3>{plan.title}</h3>
-                <p className="socialTonightMeta">
-                  {plan.meetingVenueName} · <span className="socialTonightFigure">{TIME.format(new Date(plan.startTime))}</span>
-                </p>
-                <p className="socialTonightFoot">
-                  <span><span className="socialTonightFigure">{plan.memberCount}</span> going</span>
-                  <Link<string> prefetch={false} href={crewPath(plan.crewId)}>{plan.mine ? "Open" : "Ask to join"}</Link>
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      : null}
+      {tabs}
+      {compose ? (
+        <div className="socialAskRow">
+          {viewerHandle ? <HandleAvatar handle={viewerHandle} size={40} className="socialAskAvatar" /> : null}
+          {compose}
+        </div>
+      ) : null}
     </div>
   );
 }
