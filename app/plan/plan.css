@@ -1811,6 +1811,7 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
 .invitePreview {
   padding: var(--space-5) 0 0;
 }
+.invitePreview h2, .planCrew__list li > span { overflow-wrap: anywhere; }
 .invitePreview h2 {
   margin: var(--space-2) 0 var(--space-6);
   font-family: var(--display, var(--serif));
