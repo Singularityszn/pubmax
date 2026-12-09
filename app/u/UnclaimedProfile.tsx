@@ -36,8 +36,8 @@ export default function UnclaimedProfile({ handle }: { handle: string }) {
           alignItems: "center",
           padding: "0 20px",
           borderRadius: "var(--control-radius, 14px)",
-          background: "var(--color-accent)",
-          color: "var(--color-on-accent)",
+          background: "var(--color-action-primary)",
+          color: "var(--color-on-primary)",
           textDecoration: "none",
           fontWeight: 600,
         }}>

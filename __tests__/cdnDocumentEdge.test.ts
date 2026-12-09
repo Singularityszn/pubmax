@@ -105,7 +105,7 @@ describe("the CDN documents on the canonical host", () => {
   });
 
   it("keeps the trailing-slash 308 and every other document on the proxy", () => {
-    for (const path of ["/map/", "/tonight/", "/near/", "/nearby/", "/login", "/u/you", "/places", "/map/london", "/nearby/extra", "/todays", "/plan/0f8b7d2e-3c4a-4b5d-8e6f-1a2b3c4d5e6f", "/pal/chat", "/planner", "/palette"]) {
+    for (const path of ["/tonight", "/today", "/map/", "/tonight/", "/near/", "/nearby/", "/login", "/u/you", "/places", "/map/london", "/nearby/extra", "/todays", "/plan/0f8b7d2e-3c4a-4b5d-8e6f-1a2b3c4d5e6f", "/pal/chat", "/planner", "/palette"]) {
       expect(matches(`${CANONICAL}${path}`), path).toBe(true);
     }
   });
@@ -175,7 +175,7 @@ describe("the static policy is the policy the proxy would have sent", () => {
     expect(byPath.get("/map")?.missing).toEqual(
       MAP_DOCUMENT_QUERY_KEYS.map((key) => ({ type: "query", key })),
     );
-    for (const path of ["/tonight", "/today", "/near", "/nearby"]) {
+    for (const path of ["/near", "/nearby"]) {
       expect(byPath.get(path)?.missing, path).toBeUndefined();
       expect(byPath.get(path)?.has, path).toBeUndefined();
     }

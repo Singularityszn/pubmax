@@ -1,3 +1,4 @@
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { test, expect, type Page } from "@playwright/test";
 
 // Explore-London routing (issue #20, user stories 25-26): a crawl is a real
@@ -42,7 +43,7 @@ async function prepareMobileMap(page: Page): Promise<void> {
 async function openPlanner(page: Page) {
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
   const planner = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
-  if ((await planner.count()) === 0) await page.locator(".mobilePlanActivation").click();
+  if ((await planner.count()) === 0) await openPlanFromMobileMap(page);
   await expect(planner).toBeVisible();
   await expect(page.locator(".mobileSheetPortal:visible")).toHaveCount(1);
   return planner;

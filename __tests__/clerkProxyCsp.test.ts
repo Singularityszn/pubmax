@@ -39,8 +39,8 @@ const PUBLISHABLE_KEY = "pk_test_cmFyZS10cm91dC0yOS5jbGVyay5hY2NvdW50cy5kZXYk";
 const FRONTEND_API = "https://rare-trout-29.clerk.accounts.dev";
 
 /**
- * The default path is a NONCE route on purpose. `/`, `/map`, `/tonight`,
- * `/today` and `/near` are the prerendered documents that drop the nonce
+ * The default path is a NONCE route on purpose. `/`, `/map` and `/near` are
+ * among the prerendered documents that drop the nonce
  * (captain decisions 2026-08-09 and 2026-09-05), so asserting the strict policy
  * through any of them would assert nothing.
  * `/login` is the identity door: if the nonce ever leaks away from it, sign-in
@@ -252,16 +252,18 @@ describe("the CSP the proxy actually ships", () => {
 // of public, anonymous documents may be prerendered and held by the CDN, which
 // a per-request nonce makes impossible, so they take `script-src
 // 'unsafe-inline'` instead. The list opened as `/` and `/map` (2026-08-09) and
-// widened to the other logged-out pages, `/tonight`, `/today` and `/near`
-// (captain 2026-09-05, "Widen"), then to `/plan` and `/pal` (product decision
-// 2026-10-17). What must never happen is the exception
+// widened to the other logged-out pages, such as `/near` (captain
+// 2026-09-05, "Widen"), then to `/plan` and `/pal` (product decision
+// 2026-10-17). `/tonight` and `/today` left it when Vibes began to read the
+// account. What
+// must never happen is the exception
 // spreading to a route where a session is resolved, a handle is printed, or a
 // moderator acts. `__tests__/cdnCachedDocuments.test.ts` holds the page files
 // behind the list to `force-static`; this file holds the policy each answers.
 describe("the prerendered documents drop the nonce, and only they do", () => {
   // `/plan` and `/pal` joined on 17 Oct 2026 (product decision); their deeper
   // paths, an invite and the chat, stay on the nonce below.
-  const CDN_CACHED_EXACT = ["/", "/map", "/tonight", "/today", "/near", "/nearby", "/plan", "/pal"];
+  const CDN_CACHED_EXACT = ["/", "/map", "/near", "/nearby", "/plan", "/pal", "/app-entry"];
   // One live URL per public SEO route shape (task vercel-f2-seo-cdn,
   // 2026-10-15). They take exactly the policy the exact paths take.
   const CDN_CACHED_SEO = [
@@ -288,6 +290,8 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     // nonce. __tests__/onboardingWebDocument.test.ts fences who is let in.
     "/onboarding",
     "/social",
+    "/tonight",
+    "/today",
     "/u/you",
     "/messages",
     "/admin",
@@ -633,7 +637,7 @@ describe("the middleware gate needs BOTH keys", () => {
       const urls = [
         "https://pubmax-preview.vercel.app/api/social/access",
         "https://pubmax-preview.vercel.app/api/price-submit",
-        "https://pubmax-preview.vercel.app/api/cron/refresh-night-signals",
+        "https://pubmax-preview.vercel.app/api/cron/harvest-refresh",
         "https://pubmaxxing.com/api/pub-pal",
         "https://pubmaxxing.com/api/version",
         "https://pubmaxxing.com/api",

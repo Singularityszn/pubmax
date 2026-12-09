@@ -19,19 +19,18 @@ import { pubPalMascotSlugFor } from "@/lib/pubPalMascot";
 // (navigationModel.ts keeps the five), and it is there from the first paint.
 // By the captain's call (1 Nov 2026, launch plan decision 13) it left the
 // phone dock, so it has three forms:
-// - PalTopBarButton, an icon button in the phone top bar (SiteNav.tsx), on
-//   every page that carries the bar, Plan included;
-// - PalMapEdgeButton, the same icon button on the phone map's edge column
-//   (components/mobile/MobileMapShell.tsx), because the map draws its own top
-//   bar and that bar has no room for a sixth control;
+// - PalPillButton, the face and word "Pal", in phone navigation. MapTopBar
+//   hides the visible word but keeps the Pal name in its accessible label;
+// - PalTopBarButton, an icon button in the nearby list's header;
 // - PalSiteNavButton, the desktop form styled by palNav.css.
 //
 // Only a person's OWN stored Pal puts a face on it: the Pal stored on this
 // device must pass the live ownership check in useOwnPal. Provider sign-out
 // can retain the cache, so its owner stamp alone cannot authorise a portrait.
 // A stranger, a signed-out device, another account, or a person who
-// hid their Pal from shortcuts sees a drawn bird, so the door costs a stranger
-// no image request on any page. A muted Pal is shown asleep, and a
+// hid their Pal from shortcuts sees a drawn bird on the icon and desktop doors
+// and the Circuit Robin on the pill. palNav.css inlines that robin, so the
+// door costs a stranger no image request on any page. A muted Pal is shown asleep, and a
 // Pal moment (lib/palMoments.ts) makes the face hop once.
 
 const PAL_NAV_HREF = "/pal";
@@ -81,8 +80,9 @@ function usePalForNav(): { pal: PubPal | null; cheering: boolean } {
   return { pal: palForNav(pal, accountId), cheering };
 }
 
-function PalNavFace({ pal, size }: { pal: PubPal | null; size: 32 }) {
+function PalNavFace({ pal, size, mascot = false }: { pal: PubPal | null; size: 32; mascot?: boolean }) {
   if (!pal) {
+    if (mascot) return <span className="palNavFace palNavFace--mascot" aria-hidden="true" />;
     return (
       <span className="palNavFace palNavFace--bird" aria-hidden="true">
         <Bird size={20} />
@@ -139,14 +139,9 @@ function PalIconDoor({
   );
 }
 
-/** The Pal's door in the phone top bar, beside the theme and account controls. */
+/** The Pal's door as an icon button, in the nearby list's header. */
 export function PalTopBarButton({ pathname }: { pathname: string }) {
   return <PalIconDoor pathname={pathname} className="palTopBarDoor" variant="ghost" />;
-}
-
-/** The Pal's door on the phone map's edge column, above Near me. */
-export function PalMapEdgeButton({ pathname }: { pathname: string }) {
-  return <PalIconDoor pathname={pathname} className="mobileMapPalDoor" variant="secondary" />;
 }
 
 /** The desktop Pal button. palNav.css owns its responsive form. */
@@ -164,6 +159,25 @@ export function PalSiteNavButton({ pathname }: { pathname: string }) {
     >
       <PalNavFace pal={pal} size={32} />
       <span className="siteNavPalName">{pal ? pal.name : "Pal"}</span>
+      <NavPendingIndicator />
+    </Link>
+  );
+}
+
+/** The Pal's phone navigation door. The map top bar hides its visible word. */
+export function PalPillButton({ pathname }: { pathname: string }) {
+  const { pal, cheering } = usePalForNav();
+  const active = palNavActive(pathname);
+  return (
+    <Link<string>
+      href={PAL_NAV_HREF}
+      prefetch={false}
+      className={"palPillDoor navPendingLink" + (active ? " isActive" : "") + (cheering ? " isCheering" : "")}
+      aria-label={palNavLabel(pal)}
+      aria-current={active ? "page" : undefined}
+    >
+      <PalNavFace pal={pal} size={32} mascot />
+      <span className="palPillDoorWord">Pal</span>
       <NavPendingIndicator />
     </Link>
   );

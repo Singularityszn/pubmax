@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  UNPRICED_VENUE_TRUST_LINE,
   mapPriceTrustBeats,
+  unpricedVenueTrustLine,
 } from "@/lib/mapPriceTrust";
 import { COMMUNITY_PROVISIONAL_SHORT_NOTE } from "@/lib/communityPrice";
 
@@ -17,11 +17,19 @@ describe("mapPriceTrustBeats", () => {
     expect(beats.find((beat) => beat.id === "provisional")?.detail).toBe(
       COMMUNITY_PROVISIONAL_SHORT_NOTE,
     );
-    expect(beats.find((beat) => beat.id === "unknown")?.detail).toMatch(/trusted pint price/i);
+    expect(beats.find((beat) => beat.id === "unknown")?.detail).toMatch(/pint price/i);
   });
 
   it("keeps the unpriced sheet line honest about grey pins", () => {
-    expect(UNPRICED_VENUE_TRUST_LINE).toMatch(/Grey on the map/);
-    expect(UNPRICED_VENUE_TRUST_LINE).not.toMatch(/!/);
+    for (const replacesEstimate of [true, false]) {
+      expect(unpricedVenueTrustLine(replacesEstimate)).toMatch(/Grey on the map/);
+      expect(unpricedVenueTrustLine(replacesEstimate)).not.toMatch(/!/);
+    }
+  });
+
+  it("asks for a second drinker only where one report cannot set the pin", () => {
+    expect(unpricedVenueTrustLine(true)).toMatch(/goes on the map/);
+    expect(unpricedVenueTrustLine(true)).not.toMatch(/second/i);
+    expect(unpricedVenueTrustLine(false)).toMatch(/second drinker/);
   });
 });

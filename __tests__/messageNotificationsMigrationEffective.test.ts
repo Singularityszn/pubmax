@@ -285,6 +285,61 @@ describe("Plan push ownership migration", () => {
     }
   });
 
+  it("targets only active account sessions for 0298 and rolls back", () => {
+    const users = ["a0000000-0000-4000-8000-000000000011", "a0000000-0000-4000-8000-000000000012", "a0000000-0000-4000-8000-000000000013"];
+    const sessions = ["d0000000-0000-4000-8000-000000000011", "d0000000-0000-4000-8000-000000000012", "d0000000-0000-4000-8000-000000000013"];
+    const migration = "20261203150000_0298_account_push_targets.sql";
+    database.sql("create table if not exists public.plan_crew_members (plan_id uuid, user_id uuid, membership_revoked_at timestamptz)");
+    database.sql("create table if not exists public.plans (id uuid primary key, start_time timestamptz)");
+    database.applyFile(join(process.cwd(), "supabase/migrations/20261201170000_0282_plan_push_ownership.sql"));
+    database.applyFile(join(process.cwd(), "supabase/migrations", migration));
+    try {
+      for (const [index, user] of users.entries()) {
+        database.sql(`insert into auth.users(id) values ('${user}');
+          insert into auth.sessions(id, user_id, not_after) values ('${sessions[index]}', '${user}', ${index === 2 ? "now() - interval '1 day'" : "null"});
+          insert into public.plan_push_owners(token_hash, token, platform, user_id, session_id, sequence)
+            values ('account-${index}', 'account-device-${index}', 'web', '${user}', '${sessions[index]}', 1);`);
+      }
+      const targets = (ids: string[]) => database.sql(`set role service_role;
+        select token from public.account_push_targets(array[${ids.map((id) => `'${id}'`).join(",")}]::uuid[]) order by token; reset role;`);
+      expect(targets(users)).toBe("account-device-0\naccount-device-1");
+      expect(targets([users[1]!])).toBe("account-device-1");
+      expect(targets([users[2]!])).toBe("");
+      expect(targets([])).toBe("");
+      expect(database.sql("select has_function_privilege('anon', 'public.account_push_targets(uuid[])', 'EXECUTE')")).toBe("f");
+      expect(database.sql("select has_function_privilege('authenticated', 'public.account_push_targets(uuid[])', 'EXECUTE')")).toBe("f");
+
+      const plan = "e0000000-0000-4000-8000-000000000011";
+      database.sql(`insert into public.plans(id) values ('${plan}');
+        insert into public.plan_crew_members(plan_id, user_id) values ('${plan}', '${users[0]}'), ('${plan}', '${users[1]}');`);
+      const permitted = () => database.sql(`set role service_role;
+        select token from public.plan_push_permitted_targets('${plan}', array['${users[0]}']::uuid[]); reset role;`);
+      expect(permitted()).toBe("account-device-0");
+      database.sql(`update public.plan_push_owners set user_id = '${users[1]}', session_id = '${sessions[1]}' where token = 'account-device-0'`);
+      expect(permitted()).toBe("");
+      expect(database.sql("select has_function_privilege('authenticated', 'public.plan_push_permitted_targets(uuid,uuid[])', 'EXECUTE')")).toBe("f");
+      database.sql(`create table if not exists public.plan_stops (plan_id uuid, venue_id text, position integer);
+        update public.plans set start_time = '2026-12-04 20:00Z' where id = '${plan}';
+        insert into public.plan_stops values ('${plan}', 'lamb', 0);`);
+      const claim = (hash: string, venue: string, time: string) => database.sql(`set role service_role;
+        select public.claim_plan_start_alert('${plan}', '${hash}', '${venue}', '${time}'); reset role;`);
+      expect(claim("lamb-8pm", "lamb", "2026-12-04 20:00Z")).toBe("t");
+      expect(claim("lamb-8pm", "lamb", "2026-12-04 20:00Z")).toBe("f");
+      database.sql(`update public.plans set start_time = '2026-12-04 21:00Z' where id = '${plan}'; update public.plan_stops set venue_id = 'crown' where plan_id = '${plan}';`);
+      expect(claim("crown-9pm", "crown", "2026-12-04 21:00Z")).toBe("t");
+      expect(claim("lamb-8pm", "lamb", "2026-12-04 20:00Z")).toBe("f");
+      expect(database.sql("select has_function_privilege('authenticated', 'public.claim_plan_start_alert(uuid,text,text,timestamptz)', 'EXECUTE')")).toBe("f");
+      expect(database.sql("select has_table_privilege('authenticated', 'public.plan_start_alerts', 'SELECT')")).toBe("f");
+      database.sql(`delete from public.plans where id = '${plan}'`);
+      expect(database.sql("select count(*) from public.plan_start_alerts")).toBe("0");
+    } finally {
+      database.applyFile(join(process.cwd(), "supabase/migrations/rollback", migration.replace(/\.sql$/, "_rollback.sql")));
+      database.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261201170000_0282_plan_push_ownership_rollback.sql"));
+    }
+    expect(database.sql("select to_regprocedure('public.account_push_targets(uuid[])') is null")).toBe("t");
+    expect(database.sql("select to_regclass('public.plan_start_alerts') is null")).toBe("t");
+  });
+
   it("keeps the later detach when an older bind arrives and denies browser access", () => {
     const migration = join(process.cwd(), "supabase/migrations/20261201170000_0282_plan_push_ownership.sql");
     const rollback = join(process.cwd(), "supabase/migrations/rollback/20261201170000_0282_plan_push_ownership_rollback.sql");

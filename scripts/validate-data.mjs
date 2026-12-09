@@ -1,12 +1,10 @@
+import { validateCuratedReviewedLookup } from "./lib/validateCuratedReviewedLookup.mjs";
 import { legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
 import { applySlimListingPrices, expandFairPintPin } from "../lib/slimListingPrices.mjs";
+import { ukBaseListedPintsMatchShard } from "../lib/ukBaseListedPrice.mjs";
 // Build-time data validation for the bundled datasets shipped in public/data.
-// The app is deliberately keyless/offline and reads these JSON files directly,
-// so a truncated or malformed dataset silently degrades the map instead of
-// throwing. This script validates every bundled dataset with the SAME rules the
-// app uses at runtime (mirroring lib/pois.ts isValidPoi) and exits non-zero on
-// any error, so CI blocks a merge that would ship broken data.
+// CI checks the same bundled files that the keyless app reads at runtime.
 // Run: node scripts/validate-data.mjs
 
 import { createHash } from "node:crypto";
@@ -53,7 +51,7 @@ import {
   isValidExclusionEntry,
 } from "./lib/pricedIndexExclusions.mjs";
 import { nightOutPlaceRowValidationErrors } from "../lib/nightOutPlaceContract.mjs";
-import { isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
+import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
 import { CITY_VENUE_PACKS } from "../lib/cityVenuePacks.mjs";
 import { isLivePintPriceRow, priceSupersededErrors } from "../lib/priceRowEligibility.mjs";
 import { CITY_BOUNDS } from "../lib/cityBounds.mjs";
@@ -502,7 +500,7 @@ function slimPayloadClock(payload) {
 }
 
 function currentFamousVenues(rows, builtAt) {
-  return rows.filter((row) => isCurrentFamousVenue(row, builtAt));
+  return canonicalFamousRows(rows.filter((row) => isCurrentFamousVenue(row, builtAt)), loadJson("venue_id_aliases.json").aliases);
 }
 
 function isReplacedByFamousVenue(first, famousRows) {
@@ -1122,7 +1120,7 @@ function validatePintPrices() {
     if (typeof row.pub_name !== "string" || row.pub_name.length === 0) {
       errs.add(`${where}: missing/empty pub_name`);
     }
-    for (const error of priceSupersededErrors(row)) {
+    for (const error of [...["email", "phone_number"].filter((key) => Object.hasOwn(row, key)).map((key) => `carries "${key}", and a public file holds no email or phone number`), ...priceSupersededErrors(row)]) {
       errs.add(`${where} (${row.pub_name}): ${error}`);
     }
     const price = row.price_gbp;
@@ -1566,7 +1564,7 @@ export function validateCityPackRow(cityId, row, ids, bounds) {
     comparablePint(row) === null
   )) {
     errors.push(
-      `${cityId}: venue "${label}" needs a positive pint price with a source and a valid observation date, or null`,
+      `${cityId}: venue "${label}" needs a positive pint price with a source, or null`,
     );
   }
   const lat = row?.lat;
@@ -2132,6 +2130,7 @@ function validateUkBaseManifestShape(manifest) {
   const errors = [];
   const shards = Array.isArray(manifest.shards) ? manifest.shards : [];
   if (shards.length === 0) errors.push("manifest lists no shards");
+  if (manifest.estimateComputedAt !== undefined && (typeof manifest.estimateComputedAt !== "string" || !Number.isFinite(Date.parse(manifest.estimateComputedAt)))) errors.push("manifest estimateComputedAt must be an ISO timestamp");
   const urlPrefix =
     typeof manifest.urlPrefix === "string" &&
     /^\/data\/uk_base\/packs\/[a-f0-9]{16}\/$/.test(manifest.urlPrefix)
@@ -2140,7 +2139,6 @@ function validateUkBaseManifestShape(manifest) {
   if (!urlPrefix) errors.push("manifest has no usable shard URL prefix");
   return { errors, shards, urlPrefix };
 }
-
 function validateUkBasePayloadBudgets(manifestRaw, jsonFiles) {
   const manifestErrors = [];
   const manifestBytes = Buffer.byteLength(manifestRaw);
@@ -2188,7 +2186,7 @@ function loadUkBaseCuratedVenueIds() {
   return { errors, curatedVenueIds };
 }
 
-function validateUkBaseShardBody(shard, urlPrefix, onDisk) {
+function validateUkBaseShardBody(shard, urlPrefix, onDisk, manifestEstimateComputedAt) {
   const errors = [];
   if (Object.hasOwn(shard ?? {}, "url")) {
     errors.push(`shard "${shard?.id}": repeats a derivable URL`);
@@ -2234,13 +2232,16 @@ function validateUkBaseShardBody(shard, urlPrefix, onDisk) {
       `shard "${shard.id}": ${rows.length} rows, manifest says ${shard.count}`,
     );
   }
-  if (body.estimates !== undefined) errors.push(...validateUkBaseShardEstimates(shard, body, rows.length));
+  if (body.estimates !== undefined) errors.push(...validateUkBaseShardEstimates(shard, body, rows.length, manifestEstimateComputedAt));
+  if (body.listedPints !== undefined && !ukBaseListedPintsMatchShard(body.listedPints, rows)) {
+    errors.push(`shard "${shard.id}": listed pints must match shard pubs and carry a valid price and date`);
+  }
   return { errors, rows };
 }
 
 // A shard's estimates run parallel to its pub rows, each one null or a tuple
 // of pence, basis index, sample size, detail and an optional observed date.
-function validateUkBaseShardEstimates(shard, body, rowCount) {
+function validateUkBaseShardEstimates(shard, body, rowCount, manifestEstimateComputedAt) {
   if (!Array.isArray(body.estimates) || body.estimates.length !== rowCount ||
     !Array.isArray(body.estimateBases) || !body.estimateBases.every((basis) => ["nearby", "locality", "postcode_area", "nearest_region", "uk_median", "regional_baseline", "chain_menu"].includes(basis))) {
     return [`shard "${shard.id}": estimates must align with pub rows and declare their bases`];
@@ -2248,7 +2249,7 @@ function validateUkBaseShardEstimates(shard, body, rowCount) {
   const errors = [];
   for (const [index, estimate] of body.estimates.entries()) {
     if (estimate === null) continue;
-    if (isMalformedUkBaseEstimate(estimate, body.estimateBases[estimate?.[1]], body.estimateComputedAt)) {
+    if (isMalformedUkBaseEstimate(estimate, body.estimateBases[estimate?.[1]], body.estimateComputedAt ?? manifestEstimateComputedAt)) {
       errors.push(`shard "${shard.id}": invalid estimate at row ${index}`);
     }
   }
@@ -2262,7 +2263,7 @@ function isMalformedUkBaseEstimate(estimate, basis, computedAt) {
     !Number.isInteger(estimate[2]) || estimate[2] < 3 ||
     typeof computedAt !== "string" || !Number.isFinite(Date.parse(computedAt)) ||
     (estimate[4] !== undefined && (typeof estimate[4] !== "string" || !Number.isFinite(Date.parse(estimate[4])))) ||
-    !((basis === "nearby" && estimate[3] === 2) ||
+    !((basis === "nearby" && (estimate[3] === 0.8 || estimate[3] === 2)) ||
       (["locality", "postcode_area", "nearest_region", "uk_median", "regional_baseline", "chain_menu"].includes(basis) && typeof estimate[3] === "string" && estimate[3].trim().length > 0));
 }
 
@@ -2371,19 +2372,18 @@ function validateUkBaseShards() {
     console.log(`FAIL ${name}: missing/broken manifest (${e.message})`);
     return { ok: false, count: 0 };
   }
-
   const {
     errors: manifestErrors,
     shards,
     urlPrefix,
   } = validateUkBaseManifestShape(manifest);
   addUkBaseErrors(errs, manifestErrors);
-
+  addUkBaseErrors(errs, validateCuratedReviewedLookup(UK_BASE_DIR, manifest));
   // Files on disk must match the manifest exactly: an orphan is dead weight in
   // the repo, and a missing one is a 404 mid-pan.
   const jsonFiles = listUkBaseJsonFiles(UK_BASE_DIR);
   const shardJsonFiles = jsonFiles.filter(
-    (file) => file !== UK_PLACE_INDEX_FILE && file !== UK_BASE_OVERVIEW_FILE,
+    (file) => file !== UK_PLACE_INDEX_FILE && file !== UK_BASE_OVERVIEW_FILE && file !== "curated-reviewed-keys.json",
   );
   const onDisk = new Set(
     shardJsonFiles.filter((file) => file !== "manifest.json"),
@@ -2404,7 +2404,7 @@ function validateUkBaseShards() {
   let pubCount = 0;
   const shardRows = [];
   for (const shard of shards) {
-    const bodyResult = validateUkBaseShardBody(shard, urlPrefix, onDisk);
+    const bodyResult = validateUkBaseShardBody(shard, urlPrefix, onDisk, manifest.estimateComputedAt);
     addUkBaseErrors(errs, bodyResult.errors);
     if (!bodyResult.rows) continue;
     shardRows.push({ id: shard.id, rows: bodyResult.rows });
@@ -4266,13 +4266,13 @@ const DATASET_RUNS = [
   { id: "coffee_pilot", run: validateCoffeePilot },
 ];
 
+export function validateDatasets(ids = DATASET_RUNS.map(({ id }) => id)) {
+  return DATASET_RUNS.filter(({ id }) => ids.includes(id)).map(({ id, run }) => ({ id, ...classificationFor(id), ...run() }));
+}
+
 async function main() {
   console.log("Validating bundled datasets in public/data …\n");
-  const results = DATASET_RUNS.map(({ id, run }) => ({
-    id,
-    ...classificationFor(id),
-    ...run(),
-  }));
+  const results = validateDatasets();
   const hardFailures = results.filter((r) => !r.ok && r.required);
   const softDegradations = results.filter((r) => !r.ok && !r.required);
   if (softDegradations.length > 0) {

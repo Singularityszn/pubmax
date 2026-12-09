@@ -4,6 +4,8 @@ import tsParser from "@typescript-eslint/parser";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 
+import { VOICE_HONESTY_FENCE_CONFIG } from "./lib/voiceHonestyLint.mjs";
+import { ENV_COVERAGE_FENCE_CONFIG } from "./lib/envCoverageLint.mjs";
 import { LINE_COUNT_BASELINE } from "./lib/lineCountBaseline.mjs";
 import { ACCOUNT_SURFACE_FENCE_CONFIG } from "./lib/accountSurfaceLint.mjs";
 import { AVATAR_EXCLUSION_FENCE_CONFIG, avatarExclusionFiles } from "./lib/avatarExclusionLint.mjs";
@@ -74,7 +76,7 @@ const PRICE_SOURCE_HREF_SYNTAX = [
   {
     selector:
       "JSXAttribute[name.name='href'] > JSXExpressionContainer :matches(JSXExpressionContainer > MemberExpression, ChainExpression > MemberExpression):matches([object.name='publisher'], [object.property.name='publisher'], [object.property.name='sourcedPrice'], [object.property.name='listed'])",
-    message: "Render a price publisher link with components/venue/PriceSourceName, or check it with safePriceSourceHref.",
+    message: "Check a price publisher link with safePriceSourceHref.",
   },
 ];
 
@@ -174,8 +176,7 @@ const eslintConfig = [
     // edit leaves behind when it lifts a statement out and does not read the
     // line back. Both are errors because warnings do not fail lint.
     // docs/CI_RUNBOOK.md owns the merge requirements.
-    // The matching export-list debris (`export { a, b,  }`) has no core rule,
-    // so __tests__/handWrittenSourceFence.test.ts scans for it instead.
+    // The matching export-list debris (`export { a, b,  }`) has no core rule.
     rules: {
       "no-empty": ["error", { allowEmptyCatch: true }],
       "no-extra-semi": "error",
@@ -226,6 +227,8 @@ const eslintConfig = [
   },
   // The client router cache is only safe while no page reads the request's
   // credential and nothing calls router.refresh(). See lib/routerCacheFence.mjs.
+  ...VOICE_HONESTY_FENCE_CONFIG,
+  ...ENV_COVERAGE_FENCE_CONFIG,
   ...ROUTER_CACHE_FENCE_CONFIG,
   ...AVATAR_EXCLUSION_FENCE_CONFIG,
   // One writer module per persisted lifecycle. See lib/statusWriterFence.mjs.

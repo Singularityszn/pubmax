@@ -13,6 +13,7 @@ import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import { clearRememberedArea, writeRememberedArea } from "@/lib/nightPatches";
 import { loadTodayWhatsOnAnswer } from "@/lib/todayListings.server";
 import { clearSurfaceCache, SURFACE_CACHE_RETRY_BACKOFF_MS } from "@/lib/surfaceDataCache";
+import { TONIGHT_CACHED_LISTINGS_LINE } from "@/lib/tonightOutListings";
 import { __resetWhatsOnLiveTopUp, loadWhatsOn, type LoadWhatsOnResult } from "@/lib/whatsOnStore";
 
 const listingStore = vi.hoisted(() => ({ readAll: vi.fn() }));
@@ -91,23 +92,6 @@ describe("Tonight's server listing composition", () => {
     vi.restoreAllMocks();
   });
 
-  it("places the pub's own facts after the lede and before last orders", () => {
-    const html = renderToStaticMarkup(createElement(TonightClient, {
-      initialListings: { whatsOn, out, renderedAt: NOW },
-      operatorFacts: [{ id: "fact", venueId: "venue-quiz", venueName: "The Fixture Arms", kind: "event", title: "Quiz", body: "Tonight", field: null, when: null, onDate: "2026-10-16", publishedAt: OBSERVED }],
-    }));
-    const host = document.createElement("div");
-    host.innerHTML = html;
-    const lede = host.querySelector('[data-testid="tonight-lede"]');
-    const block = host.querySelector('[data-testid="tonight-from-the-pubs"]');
-    const door = host.querySelector(".lastOrdersDoor");
-    expect(block).not.toBeNull();
-    expect(lede?.contains(block)).toBe(false);
-    expect(lede!.compareDocumentPosition(block!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(block!.compareDocumentPosition(door!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(host.querySelectorAll('[data-testid="tonight-from-the-pubs"]')).toHaveLength(1);
-  });
-
   it("server-renders an eligible pub quiz and excludes a non-pub before the limit", async () => {
     const answer = await loadTodayWhatsOnAnswer(NOW, { pubOnly: true, limit: 1 });
 
@@ -117,7 +101,6 @@ describe("Tonight's server listing composition", () => {
     expect(loadOutVenueMatchIndex).toHaveBeenCalledWith("london");
     const html = documentFor(answer);
     expect(html).toContain("Friday pub quiz");
-    expect(html).toContain("via The Fixture Arms");
     expect(html).not.toContain("Theatre quiz");
   });
 
@@ -209,15 +192,13 @@ describe("Tonight's server listing composition", () => {
       root = createRoot(container);
       await act(async () => { root.render(element); });
       await act(async () => { await vi.advanceTimersByTimeAsync(SURFACE_CACHE_RETRY_BACKOFF_MS); });
-      const card = container.querySelector('[data-testid="tonight-answer-on"]');
+      const card = container.querySelector("#tonight-events");
       expect(card?.textContent).toContain(independent.title);
       if (unavailable) {
-        expect(card?.textContent).toContain("Tonight's listings are unavailable right now.");
-        expect(card?.textContent).toContain("Cached listing");
+        expect(card?.textContent).toContain(TONIGHT_CACHED_LISTINGS_LINE);
         expect(requests.some((url) => url.searchParams.get("near") === "51.513,-0.13")).toBe(true);
       } else {
-        expect(card?.textContent).not.toContain("Tonight's listings are unavailable right now.");
-        expect(card?.textContent).not.toContain("Cached listing");
+        expect(card?.textContent).not.toContain(TONIGHT_CACHED_LISTINGS_LINE);
         expect(requests).toHaveLength(0);
       }
     } finally {
@@ -283,7 +264,7 @@ describe("Tonight's server listing composition", () => {
       expect(requests.map((url) => url.searchParams.get("near"))).toEqual([null, "51.513,-0.13"]);
       expect(answers[1]?.rows).toHaveLength(60);
       expect(answers[1]?.rows[0]?.id).toBe(nearby.id);
-      expect(container.querySelector('[data-testid="tonight-answer-on"]')?.textContent).toContain(nearby.title);
+      expect(container.querySelector("#tonight-events")?.textContent).toContain(nearby.title);
     } finally {
       await act(async () => root.unmount());
       container.remove();
@@ -295,6 +276,27 @@ describe("Tonight's server listing composition", () => {
 });
 
 describe("Tonight's completed server document", () => {
+  it("credits only the football-data.org fixture among the lane rows", () => {
+    const render = (id: string, label: string, url: string) => renderToStaticMarkup(createElement(TonightClient, {
+      initialListings: {
+        whatsOn: { ...whatsOn, rows: [independent, {
+          ...independent, id, kind: "sport" as const, title: `Fixture ${id}`, source: { label, url }, confidence: "derived" as const,
+        }] },
+        out, renderedAt: NOW,
+      },
+      mapSelectableVenueIds: ["venue-quiz"],
+    }));
+    const footballData = render("sport-fixture-fd-1", "football-data.org", "https://www.football-data.org/");
+    const openFootball = render("sport-fixture-of-1", "OpenFootball", "https://github.com/openfootball/football.json");
+
+    expect(footballData).toContain("Fixture sport-fixture-fd-1");
+    expect(footballData.match(/Football data provided by the Football-Data\.org API/g)).toHaveLength(1);
+    expect(openFootball).toContain("Fixture sport-fixture-of-1");
+    expect(openFootball).not.toContain("Football data provided");
+    expect(openFootball).not.toContain("OpenFootball");
+    for (const html of [footballData, openFootball]) expect(html).not.toContain("via The Fixture Arms");
+  });
+
   it("acknowledges a pub-matched gig when ticket-platform listings stay outside the primary list", () => {
     const gig = {
       ...independent,
@@ -316,9 +318,8 @@ describe("Tonight's completed server document", () => {
       mapSelectableVenueIds: ["venue-quiz"],
     }));
 
-    expect(html).toContain("1 sourced live music listing below.");
     expect(html).toContain("REALLY GOOD TIME");
-    expect(html).toContain("1 listing via Ticketmaster");
+    expect(html).not.toContain("1 listing via Ticketmaster");
     expect(html).not.toContain("No confirmed events");
     expect(html).not.toContain("No events listed");
     expect(html).not.toContain("Quiet night");
@@ -329,11 +330,10 @@ describe("Tonight's completed server document", () => {
     expect(documentFor(whatsOn)).not.toContain("Loading picks");
   });
 
-  it("contains approved listings and their real source before browser reads run", () => {
+  it("contains approved listings before browser reads run", () => {
     const html = documentFor(whatsOn);
     expect(html).toContain("Friday pub quiz");
     expect(html).toContain("The Fixture Arms");
-    expect(html).toContain("via The Fixture Arms");
     expect(html).toContain("7:00 pm");
     expect(html).toContain("data-listings-status=\"ready\"");
     expect(html).not.toContain("Loading listings");
@@ -363,10 +363,10 @@ describe("Tonight's completed server document", () => {
     try {
       await act(async () => { root = hydrateRoot(container, element); });
       await act(async () => { await vi.advanceTimersByTimeAsync(SURFACE_CACHE_RETRY_BACKOFF_MS); });
-      const card = container.querySelector('[data-testid="tonight-answer-on"]');
-      expect(card?.textContent).toContain("Tonight's listings are unavailable right now.");
+      const card = container.querySelector("#tonight-events");
+      expect(card?.textContent).toContain("reach tonight's listings just now.");
       if (cached) {
-        expect(card?.textContent).toContain("Cached listing");
+        expect(card?.textContent).toContain(TONIGHT_CACHED_LISTINGS_LINE);
         expect(card?.textContent).toContain("Friday pub quiz");
         const retry = Array.from(container.querySelectorAll("button"))
           .find((button) => button.textContent === "Retry listings");
@@ -409,10 +409,9 @@ describe("Tonight's completed server document", () => {
     try {
       await act(async () => { root = hydrateRoot(container, element); });
       await act(async () => { await vi.advanceTimersByTimeAsync(SURFACE_CACHE_RETRY_BACKOFF_MS); });
-      const card = container.querySelector('[data-testid="tonight-answer-on"]');
-      expect(card?.textContent).toContain("Tonight's listings are unavailable right now.");
+      const card = container.querySelector("#tonight-events");
       expect(card?.textContent).toContain(independent.title);
-      expect(card?.textContent).not.toContain("Cached listing");
+      expect(card?.textContent).not.toContain(TONIGHT_CACHED_LISTINGS_LINE);
       expect(card?.textContent).not.toContain("No confirmed listings for tonight yet.");
     } finally {
       await act(async () => root?.unmount());
@@ -433,29 +432,26 @@ describe("Tonight's completed server document", () => {
         { ...independent, id: "ticket", title: "Ticket platform show", kind: "event", source: { label: "Ticketmaster", url: "https://ticketmaster.co.uk/" } },
       ],
     });
-    const lede = html.split('data-testid="tonight-lede"')[1]?.split('class="tonightWeather"')[0] ?? "";
+    const lede = new DOMParser().parseFromString(html, "text/html").querySelector("#tonight-list")?.textContent ?? "";
     expect(lede).toContain("Friday pub quiz");
     expect(lede).not.toContain("Chain offer");
     expect(lede).not.toContain("Ticket platform show");
   });
-  it("keeps a held deal's age on the server clock during hydration", () => {
+  it("keeps a held deal's countdown on the server clock during hydration", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(NOW + 2 * 60 * 60_000);
     try {
       const html = documentFor({ ...whatsOn, rows: [{
         ...independent, kind: "deal", title: "Friday deal",
-        observedAt: new Date(NOW - (21 * 24 - 1) * 60 * 60_000).toISOString(),
       }] });
-      expect(html).toContain("Listed 2 weeks ago");
-      expect(html).not.toContain("Listed 3 weeks ago");
+      expect(html).toContain("Starts in 60 min");
     } finally {
       clock.mockRestore();
     }
   });
 
-  it("hydrates a held deal across an age boundary without changing its date copy", async () => {
+  it("hydrates a held deal across its start time without changing its countdown", async () => {
     const initialListings = { whatsOn: { ...whatsOn, rows: [{
       ...independent, kind: "deal" as const, title: "Friday deal",
-      observedAt: new Date(NOW - (21 * 24 - 1) * 60 * 60_000).toISOString(),
     }] }, out, renderedAt: NOW };
     const element = createElement(TonightClient, { initialListings });
     const container = document.createElement("div");
@@ -470,8 +466,7 @@ describe("Tonight's completed server document", () => {
       await act(async () => {
         root = hydrateRoot(container, element, { onRecoverableError: (error) => errors.push(String(error)) });
       });
-      expect(container.textContent).toContain("Listed 2 weeks ago");
-      expect(container.textContent).not.toContain("Listed 3 weeks ago");
+      expect(container.textContent).toContain("Starts in 60 min");
       expect(errors).toEqual([]);
     } finally {
       await act(async () => root?.unmount());

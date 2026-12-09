@@ -258,8 +258,8 @@
   outline-offset: 1px;
 }
 
-/* THE LADDER, and its numbers are lib/priceChipLadder.ts's rather than this
-   sheet's: four across, at every width. An equal-column grid, so five chips
+/* THE LADDER: four across, at every width, and the 44px column floor is the
+   shared control height. An equal-column grid, so five chips
    read as four and one with the fifth starting the second row in the FIRST
    column, instead of a flex wrap that re-cut its rows whenever a label grew
    (it stood 4 + 1 at 390 and 3 + 2 in the desktop drawer on the same build).
@@ -267,7 +267,7 @@
    phone sheet and 238px in the desktop drawer, and five 44px targets plus
    their gaps need 244px. `minmax(0, 1fr)` lets a long label shrink its own
    text rather than push the row sideways, and the chip's own min-height keeps
-   the target. Fence: __tests__/priceChipLadder.test.ts. */
+   the target. */
 .priceQuickAdds {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -805,8 +805,7 @@
    A live client-only render that mirrors the final 9:16 feedSpill treatment
    (components/feed/FeedCard.tsx + app/feed/feed.css). The scrim + text colours
    are FIXED (never theme-mixed) exactly like feedSpill, so the preview reads
-   over any photo in both themes; per-provenance colour comes from the shared
-   .feedProv-* classes so the badge is never flattened. */
+   over any photo in both themes. Like the feed card, it names no price source. */
 .spillPreviewWrap {
   display: grid;
   gap: 6px;
@@ -868,31 +867,18 @@
   max-width: calc(100% - 92px);
 }
 
-.spillPreviewProv,
 .spillPreviewVisibility {
   display: inline-flex;
   align-items: center;
   padding: 4px 9px;
   border-radius: var(--radius-pill);
   background: var(--spill-veil);
-  color: var(--color-on-inverse);
+  color: #d9cfba;
+  box-shadow: inset 0 0 0 1px rgba(217, 207, 186, 0.28);
   font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.spillPreviewVisibility {
-  color: #d9cfba;
-  box-shadow: inset 0 0 0 1px rgba(217, 207, 186, 0.28);
-}
-
-.spillPreviewProv.feedProv-anecdote {
-  color: #e7d8b4;
-}
-
-.spillPreviewProv.feedProv-demo {
-  color: #cfc6b3;
 }
 
 /* Position only: the figure is the one price look (components/PriceBadge.tsx). */

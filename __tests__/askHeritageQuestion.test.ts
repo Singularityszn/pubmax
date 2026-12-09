@@ -292,14 +292,14 @@ describe("typed heritage questions", () => {
     expect(result.sources).toEqual([]);
   });
 
-  it("does not use an apostrophe to choose between unresolved duplicate records", async () => {
+  it.each(["The Miller's Well", "The Millers Well"])("resolves %s to the canonical venue", async (name) => {
     const result = await runAsk({
-      query: "Tell me the history of The Miller's Well.", cityId: "london", skipModel: true, fetchImpl: offlineFetch,
+      query: `Tell me the history of ${name}.`, cityId: "london", skipModel: true, fetchImpl: offlineFetch,
     });
-    expect(result.cards).toEqual([]);
-    expect(result.proposals).toEqual([]);
+    expect(result.cards).toHaveLength(1);
+    expect(result.cards[0]).toMatchObject({ venueId: "venue-10paqy", note: expect.stringContaining("no fuller story on record") });
+    expect(result.proposals).toContainEqual(expect.objectContaining({ kind: "open_venue", venueId: "venue-10paqy" }));
     expect(result.sources).toEqual([]);
-    expect(result.answer).toContain("cannot tell which pub");
   });
 
   it.each(dataset.cases)("answers $venueName without guessing its identity", async (entry) => {
@@ -312,15 +312,6 @@ describe("typed heritage questions", () => {
     });
 
     expect(response.toolsUsed).toContain("venue_heritage");
-    // The source corpus identifies a record, not a unique name. The separate
-    // Miller's Well record has no canonical alias joining these two IDs.
-    if (entry.venueId === "venue-10paqy") {
-      expect(response.cards).toEqual([]);
-      expect(response.proposals).toEqual([]);
-      expect(response.sources).toEqual([]);
-      expect(response.answer).toContain("cannot tell which pub");
-      return;
-    }
     expect(response.cards).toHaveLength(1);
     expect(response.cards[0]).toMatchObject({
       venueId: entry.venueId,

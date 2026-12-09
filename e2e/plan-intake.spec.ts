@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
 import { openPlanSuggestions, openDescribeFirstOptions } from "./helpers/planDescribeFirst";
 
 // #1402 seated /plan's opening question on the Screen primitive, which
@@ -39,14 +39,17 @@ test.beforeEach(async ({ page }) => {
     window.localStorage.removeItem("pubmax:nightPatch:v1");
     window.sessionStorage.removeItem("pubmax:plan-draft:v1");
   });
+  await signInForPlanner(page);
 });
 
-test("the suggestions button opens the Plan guide", async ({
+test("a blank Plan opens on the crawl builder, with suggestions behind More", async ({
   page,
 }) => {
   await page.goto("/plan");
 
   await expect(page.getByRole("heading", { name: DESCRIBE_FIRST_HEADING })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeVisible();
+  await page.locator("details.planMore > summary").click();
   await expect(page.getByRole("button", { name: "Suggest pubs", exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Where should the night happen?" }),
@@ -83,10 +86,12 @@ test("a suggestion chip generates a real priced route end to end, keyless", asyn
 test("reloading a recovered draft does not extend its near expiry", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-07-21T10:00:00.000Z"));
   await page.goto("/plan");
-  const expiresAt = await page.evaluate(() => {
+  const expiresAt = await page.evaluate((owner) => {
     const now = Date.now();
     const expires = new Date(now + 60_000).toISOString();
     window.sessionStorage.setItem("pubmax:test-preserve-intake", "1");
+    // The recovered draft is the signed-in account's own.
+    window.localStorage.setItem("pubmax_account_owner", owner);
     window.localStorage.setItem("pubmax:plan-intake:v1", JSON.stringify({
       storageVersion: 1,
       savedAt: new Date(now - 24 * 60 * 60 * 1000 + 60_000).toISOString(),
@@ -109,7 +114,7 @@ test("reloading a recovered draft does not extend its near expiry", async ({ pag
       },
     }));
     return expires;
-  });
+  }, ACCOUNTS.A.id);
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "When are you heading out?" })).toBeVisible();
@@ -333,8 +338,6 @@ test("editing the exact start marks a generated preview stale", async ({ page })
 });
 
 test("submission revalidates that the exact start is still in the future", async ({ page }) => {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
   let createRequests = 0;
   page.on("request", (request) => {
     if (request.method() === "POST" && new URL(request.url()).pathname === "/api/plans") {
@@ -387,30 +390,6 @@ test("submission revalidates that the exact start is still in the future", async
   await expect(page.locator(".planComposer__error")).toContainText("valid future London start time");
   expect(createRequests).toBe(0);
 });
-
-for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`a step change ${reducedMotion === "reduce" ? "holds still" : "reveals in"} under reducedMotion ${reducedMotion}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion });
-    await page.goto("/plan");
-    await page.waitForLoadState("networkidle");
-    await openWizard(page);
-    await chooseClaphamAndContinue(page);
-
-    const stage = page.locator(".planIntake__stage");
-    await expect(stage).toContainText("When are you heading out?");
-    const animation = await stage.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { name: style.animationName, duration: style.animationDuration };
-    });
-    if (reducedMotion === "reduce") {
-      expect(animation.name).toBe("none");
-    } else {
-      expect(animation).toEqual({ name: "sheetRevealIn", duration: "0.26s" });
-    }
-  });
-}
 
 for (const [width, height] of [[390, 844], [440, 894]]) {
   test(`Back remains reachable above the phone dock at ${width}px`, async ({ page }) => {

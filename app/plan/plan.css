@@ -210,6 +210,7 @@
 .planCollab input,
 .planCollab select,
 .planCollab textarea { min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-raised); color: var(--ink); font: inherit; }
+.planCollab :is(input, select, textarea) { border-color: var(--color-border-input); }
 /* White on --plan-accent read 3.41:1 in light and 2.15:1 over the dark theme's
    amber. A coral or amber FILL carries dark ink here, as it does on the landing
    hero and the invite preview. */
@@ -238,7 +239,7 @@
 .matchGroupPrefs__chips,
 .matchGroupPrefs__actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .planCollab .matchGroupPrefs__chip { min-height: 36px; padding: 7px 10px; border-color: var(--line); background: var(--panel-raised); color: var(--ink-soft); font-size: var(--text-xs); }
-.planCollab .matchGroupPrefs__chip[aria-pressed="true"] { border-color: var(--state-selected-border); background: var(--state-selected-surface); color: var(--color-on-accent); }
+.planCollab .matchGroupPrefs__chip[aria-pressed="true"] { border-color: var(--state-selected-border); background: var(--state-selected-surface); color: var(--state-selected-ink); }
 .matchGroupPrefs__summary,
 .matchGroupPrefs__mustHaves { padding: 10px; border-radius: var(--radius); background: var(--panel-raised); color: var(--ink-soft); font-size: var(--text-xs); line-height: 1.45; }
 .matchGroupPrefs__mustHaves { border: 1px solid var(--line); }
@@ -258,8 +259,6 @@
 .planCollab__constraints { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .planCollab__constraints li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: var(--text-xs); }
 .planCollab__constraints small { color: var(--muted); text-align: right; }
-.planCollab__provenance { display: grid; gap: 3px; margin-top: 5px; }
-.planCollab__provenance a { color: var(--ink); font-size: var(--text-2xs); text-underline-offset: 2px; }
 .planCollab__source { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); }
 .planCollab__source > strong { font-size: var(--text-xs); }
 .planCollab__proposals { display: grid; gap: 10px; }
@@ -347,7 +346,9 @@
   letter-spacing: 0.01em;
 }
 .planRoute__body { display: grid; gap: 6px; min-width: 0; }
-.planRoute__selectedDrinkPrice { color: var(--ink-soft); font-size: var(--text-sm); line-height: 1.4; }
+.planRoute__price { color: var(--ink-soft); font-size: var(--text-sm); line-height: 1.4; }
+.planRoute__price b { color: var(--ink); font-family: var(--font-data); font-weight: 600; font-variant-numeric: tabular-nums; }
+.planRoute__total { margin: var(--space-4) 0 0; color: var(--ink); font-family: var(--font-data); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Keep the whole-walk action beside the preview, including without WebGL. */
 .planRoute__walk {
@@ -379,23 +380,15 @@
   cursor: default;
 }
 .planRoute__event svg { color: var(--color-text-muted); flex-shrink: 0; }
-.planRoute__eventSource {
-  margin-left: 2px;
-  padding-left: 6px;
-  border-left: 1px solid var(--line);
+.planRoute__body .outSourceCredit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+  margin: 0;
   color: var(--muted);
-  font-weight: 650;
   font-size: var(--text-2xs);
-  text-decoration: none;
-  text-underline-offset: 2px;
-}
-.planRoute__eventSource:focus-visible { color: var(--ink); text-decoration: underline; }
-
-@media (hover: hover) and (pointer: fine) {
-  .planRoute__eventSource:hover {
-    color: var(--ink);
-    text-decoration: underline;
-  }
+  font-weight: 650;
 }
 .planRoute__signal {
   --fit-accent: var(--muted);
@@ -478,12 +471,13 @@
 .planCrew__join label { display: block; margin-bottom: 8px; font-size: var(--text-sm); color: var(--ink-soft); }
 .planCrew__join > div { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .planCrew input,
-.planComposer input { min-width: 0; min-height: 48px; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 13px; background: var(--panel); color: var(--ink); font: inherit; }
+.planComposer input:not(.houseSearchField input) { min-width: 0; min-height: 48px; border: 1px solid var(--color-border-input); border-radius: var(--radius); padding: 10px 13px; background: var(--panel); color: var(--ink); font: inherit; }
 .planCrew input:focus-visible,
-.planComposer input:focus-visible,
+.planComposer input:not(.houseSearchField input):focus-visible,
 .planPage button:focus-visible { outline: 3px solid var(--brass-ink); outline-offset: 2px; }
 .planCrew__join button,
 .planComposer__submit { min-height: 48px; border: 0; border-radius: var(--radius); padding: 0 20px; font: inherit; font-weight: 800; cursor: pointer; }
+.planComposer__submit { border-radius: var(--radius-pill); }
 /* Join stays secondary: ink on the secondary surface. Lock it in = mobile primary. */
 .planCrew__join button { border: 1px solid var(--control-secondary-border); background: var(--control-secondary-surface); color: var(--ink); }
 .planComposer__submit { background: var(--accent-action); color: var(--color-on-accent); }
@@ -535,6 +529,15 @@
   display: grid;
   gap: 0.75rem;
   margin-top: 1.1rem;
+}
+.planChatSend,
+.planChatSend__chats {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .planInviteNext__whatsapp {
   display: inline-flex;
@@ -661,27 +664,40 @@
   max-width: var(--content-max);
 }
 
-.planOwnCrawl__entry {
-  grid-column: 1 / -1;
-  padding-block: var(--space-6) 0;
-  padding-inline: 0;
-}
-
-.planComposer[data-plan-entry]:not(:has(> .planComposer__earlyChoice:popover-open)) {
-  padding-block-end: var(--space-2);
+/* The step before the planner keeps to the same column. */
+.planAccountGate {
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-block-start: var(--space-6);
 }
 
 /* Before hydration, Suggest pubs opens this popover natively and the painted
-   form under the entry takes its place (components/plan/planEarlyChoice.ts). */
+   form under the sheet takes its place (components/plan/planEarlyChoice.ts). */
 .planComposer__earlyChoice,
 .planComposer[data-plan-entry] > .planDescribeFirst { display: none; }
 .planComposer[data-plan-entry]:has(> .planComposer__earlyChoice:popover-open) > .planOwnCrawl__entry { display: none; }
 .planComposer[data-plan-entry]:has(> .planComposer__earlyChoice:popover-open) > .planDescribeFirst { display: grid; }
 
+.planOwnCrawl__entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  min-inline-size: 0;
+}
+
 .planComposer.planOwnCrawl {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
   padding-block-start: var(--space-6);
+}
+
+.planOwnCrawl__controls {
+  display: grid;
+  gap: var(--space-6);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .planOwnCrawl__heading,
@@ -691,19 +707,37 @@
   gap: var(--space-4);
 }
 
+/* The builder bar centers its title between the close control and empty slot. */
 .planOwnCrawl__heading {
-  justify-items: start;
-}
-
-.planOwnCrawl__heading h1,
-.planOwnCrawl__details h2 {
-  margin: 0;
-  line-height: 1.2;
-  text-wrap: pretty;
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 3;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  margin-inline: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border: 1px solid var(--sheet-material-border);
+  border-radius: var(--radius-pill);
+  background: var(--sheet-material);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--sheet-material-shadow);
 }
 
 .planOwnCrawl__heading h1 {
-  font-size: clamp(2rem, 5vw, 3.5rem);
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .planOwnCrawl__heading {
+    background: var(--sheet-material-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .planOwnCrawl__details select {
@@ -736,9 +770,23 @@
   pointer-events: none;
 }
 
-.planOwnCrawl .planOwnCrawl__searchField > input {
+/* The composer's own input rule sets the padding shorthand at a higher
+   specificity, which put the placeholder under the icon. The saved plan's
+   stop editor has no composer around it and keeps the first selector. */
+.planOwnCrawl .planOwnCrawl__searchField > input,
+.planComposer.planOwnCrawl .planOwnCrawl__searchField > input:not(.houseSearchField input) {
   width: 100%;
   padding-inline-start: 48px;
+}
+
+.planSummary__editor .planOwnCrawl__searchField > input {
+  min-height: var(--control-height);
+  padding-inline-end: var(--space-4);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
 }
 
 .planOwnCrawl__searchStatus {
@@ -809,10 +857,7 @@
 }
 
 .planOwnCrawl__summary {
-  position: sticky;
-  top: env(safe-area-inset-top, 0px);
-  z-index: 2;
-  margin: 0;
+  margin: 0 0 var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
@@ -1004,7 +1049,7 @@
 .planDescribeFirst__form { display: grid; }
 .planDescribeFirst__empty { margin: 8px 0 0; color: var(--color-negative); font-size: var(--text-sm); font-weight: 700; }
 .planDescribeFirst__form input[aria-invalid="true"] { border-color: var(--color-negative); }
-.planDescribeFirst__form input { min-height: 48px; border: 1px solid var(--line); border-radius: var(--radius); padding: 0 16px; font: inherit; background: var(--panel-raised); color: var(--ink); }
+.planDescribeFirst__form input { min-height: 48px; border: 1px solid var(--color-border-input); border-radius: var(--radius); padding: 0 16px; font: inherit; background: var(--panel-raised); color: var(--ink); }
 /* Six 44px targets plus the label do not fit one 390px line, so the row wraps
    rather than shrinking a tap target or scrolling sideways. */
 .planStopCount { margin: var(--space-2) 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
@@ -1208,7 +1253,7 @@
 .planIntake__group > input { width: min(100%, 190px); }
 .planIntake__numberChoices { display: flex; flex-wrap: wrap; gap: 8px; }
 .planIntake__numberChoices button { width: 48px; padding: 0; border-radius: 50%; }
-.planIntake__moneyInput { width: min(100%, 190px); display: grid; grid-template-columns: 38px 1fr; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.planIntake__moneyInput { width: min(100%, 190px); display: grid; grid-template-columns: 38px 1fr; align-items: center; border: 1px solid var(--color-border-input); border-radius: var(--radius); background: var(--panel); }
 .planIntake__moneyInput > span { display: grid; place-items: center; color: var(--muted); }
 .planIntake__moneyInput input { width: 100%; border: 0; background: transparent; }
 .planIntake__actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line-soft); }
@@ -1343,7 +1388,7 @@
   min-width: min(100%, 10.5rem);
   min-height: 44px;
   padding: 0 10px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--control-radius);
   background: var(--panel);
 }
@@ -1396,7 +1441,6 @@
 .planComposer__coverageGroups li > div { min-width: 0; display: grid; gap: 2px; }
 .planComposer__coverageGroups li strong { color: var(--ink); font-size: var(--text-sm); }
 .planComposer__coverageGroups li small { color: var(--muted); line-height: 1.35; }
-.planComposer__coverageGroups li .planComposer__coverageMetaLine { color: var(--ink-soft); font-size: var(--text-2xs); }
 .planComposer__coverageActions { justify-items: end; align-content: start; gap: 2px !important; }
 .planComposer__coverageActions > span { color: var(--muted); font-size: var(--text-2xs); font-weight: 800; text-align: right; }
 .planComposer__coverageGroups li[data-tone="ready"] .planComposer__coverageActions > span { color: var(--color-positive); }
@@ -1847,12 +1891,28 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
     border-top: 1px solid var(--line);
     background: var(--paper);
   }
+  /* The dock's own strip fades to clear above the pill's middle, so the page
+     under a parked bar showed through that band as half a row. The bar owns
+     the paper down to the foot of the screen, under the dock. */
+  .planComposer__lock::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: var(--chrome-bottom-edge);
+    background: var(--paper);
+    pointer-events: none;
+  }
   /* Keep the focused control clear of the lock bar. Large text always
      needs this space, even before focus enters the form. */
   .planComposer:has(:focus-visible:not([tabindex="-1"])):not(:has(.planComposer__lock :focus)) .planComposer__lock,
   html[data-text-scale="large"] .planComposer__lock {
     position: static;
     border-top: 0;
+  }
+  .planComposer:has(:focus-visible:not([tabindex="-1"])):not(:has(.planComposer__lock :focus)) .planComposer__lock::after,
+  html[data-text-scale="large"] .planComposer__lock::after {
+    content: none;
   }
 }
 
@@ -2389,9 +2449,40 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
   }
 }
 
-/* The import door sits outside the form, so on a result it takes the
+/* ONE DOOR FOR THE RARE ONES. Import pub list and the price comparison sat
+   under every state of the builder as two more controls. They share this
+   disclosure, drawn as the builder's quiet pill. */
+.planMore {
+  max-width: var(--content-max);
+  margin: var(--space-6) auto 0;
+}
+.planMore > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--control-pad-x);
+  border: 1px solid var(--control-secondary-border);
+  border-radius: var(--radius-pill);
+  background: var(--control-secondary-surface);
+  color: var(--ink);
+  font-size: var(--control-font-size);
+  font-weight: var(--control-font-weight);
+  list-style: none;
+  cursor: pointer;
+}
+.planMore > summary::-webkit-details-marker { display: none; }
+.planMore[open] > summary { margin-bottom: var(--space-2); }
+.planMore > .uiButton { display: flex; inline-size: fit-content; margin-block: var(--space-3); }
+/* The action bar above owns the paper down to the foot of the screen. The
+   door after it draws over that paper, so it is never hidden at the form's end. */
+@media (max-width: 640px) {
+  .planMore { position: relative; z-index: var(--z-nav); }
+}
+.planMore :is(.pubImportDoor, .pubToolsPage) { max-width: none; margin-inline: 0; }
+
+/* The More door sits outside the form, so on a result it takes the
    composer's width to keep its left edge. */
-.planPage--composer:has(.planComposer[data-result="true"]) .pubImportDoor {
+.planPage--composer:has(.planComposer[data-result="true"]) .planMore {
   max-width: 920px;
 }
 
@@ -2427,7 +2518,7 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
   .planComposer[data-result="true"] > #plan-composer-error {
     grid-column: 1;
   }
-  .planPage--composer:has(.planComposer[data-result="true"]) .pubImportDoor {
+  .planPage--composer:has(.planComposer[data-result="true"]) .planMore {
     max-width: var(--content-max-wide);
   }
   .planComposer[data-result="true"] > .planRouteMiniMap,

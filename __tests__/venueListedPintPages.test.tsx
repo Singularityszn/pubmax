@@ -17,6 +17,7 @@ vi.mock("@/lib/planStore", () => ({
     },
   }),
 }));
+vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: null, canEdit: false }) }));
 vi.mock("@/lib/planInviteRsvpStore", () => ({
   rsvpStore: () => ({ summarize: async () => ({ counts: { going: 0, maybe: 0 }, guests: [] }) }),
   reactionStore: () => ({ summarize: async () => ({ counts: {}, mine: [] }) }),
@@ -60,16 +61,16 @@ describe("pint receipts on venue pages", () => {
     expect(omitClosedCuratedVenues([{ id: "venue-1fabngq" }])).toEqual([]);
     expect(isVerifiedClosedPub("venue-uk-w65382138")).toBe(true);
   });
-  it("uses Small Beer's published pint without attribution in both summaries", async () => {
+  it("shows Small Beer's newest listed pint without attribution in both summaries", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-11-23T12:00:00Z"));
+    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
     try {
       const root = document.createElement("div");
       root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-19mn6ss" }) }));
       for (const summary of [root.querySelector(".pubPage__price"), root.querySelector("#ledger")]) {
-        expect(summary?.querySelector(".priceBadge")?.textContent).toBe("£5.00");
-        expect(summary?.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')).toBeNull();
-        expect(summary?.textContent).not.toContain("source read 23 October 2026");
+        expect(summary?.querySelector(".priceBadge")?.textContent).toBe("£6.50");
+        expect(summary?.querySelector('a[href*="cheapestpint.uk"]')).toBeNull();
+        expect(summary?.textContent).not.toContain("source read");
       }
     } finally {
       vi.useRealTimers();
@@ -115,15 +116,21 @@ describe("pint receipts on venue pages", () => {
     const schema = JSON.parse(root.querySelector('script[type="application/ld+json"]')!.textContent!);
     expect(schema.url).toBe("https://pubmaxxing.com/pubs/venue-16pnwmm");
   });
-  it("carries Small Beer's bundled listing into the cached Ledger document", async () => {
-    const root = document.createElement("div");
-    root.innerHTML = renderToStaticMarkup(await LedgerPage({ params: Promise.resolve({ id: "venue-19mn6ss" }) }));
-    const priceRecord = root.querySelector('section[aria-labelledby="ledgerPriceHeading"]');
-    expect(priceRecord?.querySelector(".priceBadge")?.textContent).toBe("£5.00");
-    expect(priceRecord?.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')).toBeNull();
-    expect(priceRecord?.querySelector("time")).toBeNull();
-    expect(priceRecord?.textContent).not.toContain("source read 23 October 2026");
-    expect(priceRecord?.textContent).not.toContain("Public pint report");
+  it("shows Small Beer's newest listed pint without attribution in the Ledger price record", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
+    try {
+      const root = document.createElement("div");
+      root.innerHTML = renderToStaticMarkup(await LedgerPage({ params: Promise.resolve({ id: "venue-19mn6ss" }) }));
+      const priceRecord = root.querySelector('section[aria-labelledby="ledgerPriceHeading"]');
+      expect(priceRecord?.querySelector(".priceBadge")?.textContent).toBe("£6.50");
+      expect(priceRecord?.querySelector('a[href*="cheapestpint.uk"]')).toBeNull();
+      expect(priceRecord?.querySelector("time")).toBeNull();
+      expect(priceRecord?.textContent).not.toContain("source read");
+      expect(priceRecord?.textContent).not.toContain("Public pint report");
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it.each([
     { name: "pub", page: PubPage },
@@ -263,24 +270,25 @@ describe("pint receipts on venue pages", () => {
   it.each([
     { venueId: "bar-american-bar-savoy", venueName: "American Bar at The Savoy", price: null },
     { venueId: "venue-16pnwmm", venueName: "Prospect of Whitby", price: "£5.00" },
-  ])("keeps pint receipts on the invite and prices out of metadata: $venueName", async ({ venueId, venueName, price }) => {
+  ])("shows the meeting pub and any grounded pint price in invite metadata: $venueName", async ({ venueId, venueName, price }) => {
     plan.stops = [{ venueId, venueName, position: 0 }];
     const props = { params: Promise.resolve({ token: "pint-receipt" }) };
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await InvitePage(props));
     const metadata = await inviteMetadata(props);
     expect(root.textContent).toContain(venueName);
-    expect(JSON.stringify(metadata)).not.toContain("£");
-    expect(JSON.stringify(metadata)).not.toContain(venueName);
+    expect(metadata.openGraph?.title).toBe(venueName);
     expect(JSON.stringify(metadata)).not.toContain(venueId);
-    expect(metadata.description).toContain("Join the crew to see the route");
+    expect(JSON.stringify(metadata)).not.toContain("Pint Prices");
     if (price) {
-      expect(root.textContent).toContain(`${price} per pint`);
+      expect(root.textContent).toContain(`${price} a head`);
+      expect(root.textContent).toContain("One pint per person at each stop.");
+      expect(metadata.openGraph?.description).toContain(`${price} a head`);
       expect(root.textContent).not.toContain(`Listed by Pint Prices, source read ${bundledReadDay("app_price_002417").words}.`);
     } else {
       expect(root.textContent).not.toContain("£25.00");
       expect(root.textContent).not.toContain("per pint");
-      expect(metadata.description).not.toContain("per pint");
+      expect(metadata.openGraph?.description).not.toContain("£");
     }
   });
 });

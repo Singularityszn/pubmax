@@ -158,8 +158,8 @@ describe.skipIf(skipReason !== null)("0174 diary entries", () => {
     const deleted = await db().attempt(`delete from auth.users where id = '${BOB_USER}'`);
     expect(deleted.ok, deleted.said).toBe(true);
 
-    // The real path tombstones the profile and keeps its row, and the diary still goes.
-    expect(db().sql(`select tombstoned_at is not null from public.profiles where id = '${BOB_PROFILE}'`)).toBe("t");
+    // The real path deletes the profile row (0306), and the diary goes with it.
+    expect(db().sql(`select count(*) from public.profiles where id = '${BOB_PROFILE}'`)).toBe("0");
     expect(db().sql(`select count(*) from public.diary_entries where owner_user_id = '${BOB_USER}'`)).toBe("0");
     expect(db().sql("select count(*) from public.diary_entries where review = 'Bob night.'")).toBe("0");
     expect(db().sql(`select count(*) from public.diary_entries where owner_user_id = '${ALICE_USER}'`)).toBe(aliceBefore);

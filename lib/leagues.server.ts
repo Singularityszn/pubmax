@@ -49,7 +49,7 @@ export type LeagueDependencies = {
   mutes(viewer: LeagueViewer, member: ProfileRecord): Promise<boolean>;
   /** The handles moderation withdrew from public view. Throws when it cannot tell. */
   withdrawn(handles: readonly string[]): Promise<ReadonlySet<string>>;
-  standing(member: ProfileRecord): Promise<PointsStandingWithVisits>;
+  standing(member: ProfileRecord, scope: "self" | "mutual" | "other"): Promise<PointsStandingWithVisits>;
   districtPubs(): Promise<ReadonlyMap<string, readonly string[]>>;
   inviteCode(): string;
 };
@@ -77,7 +77,7 @@ const defaultDependencies = (): LeagueDependencies => ({
   relationship,
   mutes: (viewer, member) => eitherMutes(viewer, member.handle),
   withdrawn: withdrawnHandles,
-  standing: readPointsStandingWithVisits,
+  standing: (member, scope) => readPointsStandingWithVisits(member, undefined, scope),
   districtPubs: readLondonDistrictPubs,
   inviteCode: () =>
     Array.from({ length: INVITE_CODE_LENGTH }, () => INVITE_CODE_ALPHABET[randomInt(INVITE_CODE_ALPHABET.length)]).join(""),
@@ -160,12 +160,12 @@ export async function newInviteCode(
 }
 
 /** Whether the reader may see this member at all. Throws when it cannot tell. */
-async function visibleTo(viewer: LeagueViewer, member: ProfileRecord, d: LeagueDependencies): Promise<boolean> {
-  if (isProfileTombstoned(member)) return false;
+async function visibleTo(viewer: LeagueViewer, member: ProfileRecord, d: LeagueDependencies): Promise<"mutual" | "other" | null> {
+  if (isProfileTombstoned(member)) return null;
   const pair = await d.relationship(viewer, member);
-  if (pair === "blocked") return false;
-  if (accountIsPrivate(member.visibility) && pair !== "mutual") return false;
-  return !(await d.mutes(viewer, member));
+  if (pair === "blocked") return null;
+  if (accountIsPrivate(member.visibility) && pair !== "mutual") return null;
+  return await d.mutes(viewer, member) ? null : pair;
 }
 
 /** The league as the reader may see it, or null when it is gone or not theirs. */
@@ -184,16 +184,16 @@ export async function readLeague(
     .map((profile, index) => (profile ? { profile, userId: others[index]!.userId } : null))
     .filter((row): row is { profile: ProfileRecord; userId: string } => row !== null);
   const allowed = await Promise.all(profiles.map(({ profile }) => visibleTo(viewer, profile, d)));
-  const visible = profiles.filter((_, index) => allowed[index]);
+  const visible = profiles.flatMap((row, index) => allowed[index] ? [{ ...row, scope: allowed[index]! }] : []);
   const hidden = visible.length ? await d.withdrawn(visible.map(({ profile }) => profile.handle)) : new Set<string>();
 
   const self = await d.profile(viewer.profileId);
   const people = [
-    ...(self ? [{ profile: self, userId: viewer.authUserId }] : []),
+    ...(self ? [{ profile: self, userId: viewer.authUserId, scope: "self" as const }] : []),
     ...visible.filter(({ profile }) => !hidden.has(normalizeViewerHandle(profile.handle))),
   ];
   const [standings, districtPubs] = await Promise.all([
-    inTurns(people, ({ profile }) => d.standing(profile)),
+    inTurns(people, ({ profile, scope }) => d.standing(profile, scope)),
     d.districtPubs().catch(() => null),
   ]);
 

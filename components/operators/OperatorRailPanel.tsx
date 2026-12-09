@@ -21,6 +21,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { londonDayKey } from "@/lib/londonHour";
 import {
   OPERATOR_EVIDENCE_KINDS,
   type OperatorClaimDTO,
@@ -71,7 +72,7 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
   const [claimFeedback, setClaimFeedback] = useState<Feedback>(null);
 
   // Propose form.
-  const [proposalType, setProposalType] = useState<OperatorProposalType | "screening">("correction");
+  const [proposalType, setProposalType] = useState<OperatorProposalType | "screening" | "deal">("correction");
   const [fixture, setFixture] = useState("");
   const [field, setField] = useState("");
   const [title, setTitle] = useState("");
@@ -143,11 +144,13 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
   };
 
   const submitProposal = async () => {
-    const payload: Record<string, string> = {};
+    const payload: Record<string, string | boolean> = {};
+    const oneDay = proposalType === "deal";
+    if (oneDay) payload.oneDay = true;
     if (field.trim()) payload.field = field.trim();
     if (title.trim()) payload.title = title.trim();
     if (startsAt.trim()) payload.startsAt = startsAt.trim();
-    if (onDate.trim() && (proposalType === "event" || proposalType === "offer")) {
+    if (onDate.trim() && (proposalType === "event" || proposalType === "offer" || proposalType === "deal")) {
       payload.onDate = onDate.trim();
     }
     if (pbody.trim()) payload.body = pbody.trim();
@@ -157,7 +160,7 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
       const res = await authedActionFetch("/api/operator-proposals", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(proposalType === "screening" ? { venueId, screening: fixture } : { venueId, type: proposalType, payload }),
+        body: JSON.stringify(proposalType === "screening" ? { venueId, screening: fixture } : { venueId, type: oneDay ? "offer" : proposalType, payload }),
       }, { requiresIdentity: true });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
@@ -222,10 +225,13 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
                 <select
                   value={proposalType}
                   onChange={(e) => {
-                    setProposalType(e.target.value as typeof proposalType);
+                    const next = e.target.value as typeof proposalType;
+                    setProposalType(next);
                     resetProposalForm();
+                    if (next === "deal") setOnDate(londonDayKey(Date.now()));
                   }}
                 >
+                  <option value="deal">Add a deal of the day</option>
                   <option value="screening">Confirm a match screening</option>
                   {OPERATOR_PROPOSAL_TYPES.map((t) => (
                     <option key={t} value={t}>
@@ -248,7 +254,7 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
                 </label>
               ) : null}
 
-              {proposalType === "event" || proposalType === "offer" ? (
+              {proposalType === "event" || proposalType === "offer" || proposalType === "deal" ? (
                 <label className="operatorRailField">
                   <span>Title</span>
                   <input
@@ -260,9 +266,9 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
                 </label>
               ) : null}
 
-              {proposalType === "event" || proposalType === "offer" ? (
+              {proposalType === "event" || proposalType === "offer" || proposalType === "deal" ? (
                 <label className="operatorRailField">
-                  <span>Date, if it&rsquo;s one night only</span>
+                  <span>{proposalType === "deal" ? "Date (London)" : "Date, if it’s one night only"}</span>
                   <input
                     type="date"
                     value={onDate}
@@ -289,7 +295,7 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
                     ? "Corrected value"
                     : proposalType === "response"
                       ? "Your message"
-                      : "Details"}
+                      : proposalType === "deal" ? "Times and conditions" : "Details"}
                 </span>
                 <textarea
                   value={pbody}
@@ -303,7 +309,8 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
                 type="button"
                 className="operatorRailSubmit"
                 onClick={() => void submitProposal()}
-                disabled={savingProposal || (proposalType === "screening" && !fixture)}
+                disabled={savingProposal || (proposalType === "screening" && !fixture)
+                  || (proposalType === "deal" && (!onDate || !title.trim() || !pbody.trim()))}
               >
                 {savingProposal ? "Sending…" : "Send for review"}
               </button>

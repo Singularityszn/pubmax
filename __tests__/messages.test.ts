@@ -13,6 +13,7 @@ import {
   otherHandleFromThreadRead,
   conversationRowHandle,
   conversationRowMatches,
+  conversationAcceptsMessages,
   conversationRowName,
   threadCardHandle,
   threadHeaderPrimaryLine,
@@ -21,6 +22,8 @@ import {
   threadIdentityFromWire,
   unreadForViewer,
 } from "@/lib/messages";
+import { DELETED_USER_LABEL, isDeletedUserHandle } from "@/lib/deletedUser";
+import { personLabel, profileHref } from "@/lib/handleDisplay";
 
 describe("league invitations in messages", () => {
   it("opens a canonical invitation inside the app and keeps mentions", () => {
@@ -127,6 +130,52 @@ describe("unreadForViewer — per-viewer unread count", () => {
   });
   it("is zero for a blank viewer", () => {
     expect(unreadForViewer([{ senderHandle: "sam", read: false }], "")).toBe(0);
+  });
+});
+
+// Account deletion (0306) swaps a deleted person's handle in shared rows for a
+// marker: "x" and 20 hex characters. No live account can claim that shape.
+describe("a deleted person in a shared row", () => {
+  const marker = "x0123456789abcdef0123";
+
+  it("reads as a deleted user, with no @ and no profile link", () => {
+    expect(isDeletedUserHandle(marker)).toBe(true);
+    expect(personLabel(marker)).toBe(DELETED_USER_LABEL);
+    expect(profileHref(marker)).toBeNull();
+  });
+
+  it("keeps a live handle as its @handle and its profile link", () => {
+    for (const live of ["x0123456789abcdef012", "x0123456789abcdef01234", "x0123456789abcdef012g", "sam"]) {
+      expect(isDeletedUserHandle(live)).toBe(false);
+      expect(personLabel(live)).toBe(`@${live}`);
+      expect(profileHref(live)).toBe(`/u/${live}`);
+    }
+  });
+
+  it("links nowhere for an empty handle", () => {
+    expect(profileHref("")).toBeNull();
+  });
+});
+
+describe("a direct thread with a deleted person", () => {
+  const marker = "x0123456789abcdef0123";
+  const row = { id: "c1", otherHandle: marker, otherDisplayName: null, lastMessageAt: "", unread: 0 } as unknown as Parameters<typeof conversationRowName>[0];
+
+  it("is named Deleted user everywhere, with no handle line and no profile card", () => {
+    const identity = { kind: "direct" as const, members: ["karan", marker], title: null };
+    expect(conversationRowName(row, "karan")).toBe("Deleted user");
+    expect(conversationRowHandle(row)).toBeNull();
+    expect(threadHeaderPrimaryLine(identity, marker, "karan")).toBe("Deleted user");
+    expect(threadHeaderSecondaryLine(identity, marker, null)).toBeNull();
+    expect(threadCardHandle(identity, marker)).toBeNull();
+  });
+
+  it("takes no new messages, while a live direct thread and a group with the marker still do", () => {
+    expect(conversationAcceptsMessages(row)).toBe(false);
+    expect(conversationAcceptsMessages({ kind: "direct", otherHandle: marker })).toBe(false);
+    expect(conversationAcceptsMessages({ kind: "direct", otherHandle: "sam" })).toBe(true);
+    expect(conversationAcceptsMessages({ otherHandle: "sam" })).toBe(true);
+    expect(conversationAcceptsMessages({ kind: "group", otherHandle: marker })).toBe(true);
   });
 });
 

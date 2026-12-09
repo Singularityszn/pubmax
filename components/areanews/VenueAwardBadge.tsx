@@ -10,7 +10,8 @@ import { useEffect, useState } from "react";
 import { Award } from "lucide-react";
 import { useStaggeredRead } from "@/lib/useStaggeredRead";
 
-import { formatAreaNewsDate, type AreaNewsEntry } from "@/lib/areaNews";
+import type { AreaNewsEntry } from "@/lib/areaNews";
+import PublisherCredit from "./PublisherCredit";
 import "./venueAwardBadge.css";
 
 export default function VenueAwardBadge({
@@ -41,19 +42,14 @@ export default function VenueAwardBadge({
   if (!award || forId !== venueId) return null;
 
   return (
-    <a
-      className="venueAwardPlaque"
-      href={award.sourceUrl}
-      target="_blank"
-      rel="noreferrer noopener"
-    >
+    <div className="venueAwardPlaque">
       <Award className="venueAwardIcon" size={16} aria-hidden="true" />
       <span className="venueAwardText">
         <span className="venueAwardTitle">{award.title}</span>
         <span className="venueAwardSource">
-          {award.sourceName} · {formatAreaNewsDate(award.observedAt)}
+          <PublisherCredit sourceUrl={award.sourceUrl} name={award.sourceName} />
         </span>
       </span>
-    </a>
+    </div>
   );
 }

@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  filterTonightPubSurfaceRows,
   mergeTonightListingRows,
   TONIGHT_VENUE_INDEX_FAILED_LINE,
   tonightListingsStatus,
   tonightListingsNoteLine,
   tonightListingLede,
   tonightRetryLanes,
-  tonightProvenanceCredits,
   tonightAcceptedVenueId,
   tonightRowHasListedPub,
   tonightRowLinks,
@@ -16,7 +14,6 @@ import {
 } from "@/lib/tonightOutListings";
 import { groupTonightListings } from "@/lib/tonightListGrouping";
 import type { WhatsOnRow } from "@/lib/whatsOn";
-import { checkedLabel } from "@/lib/whatsOnBadges";
 
 const NOW = Date.parse("2026-09-01T00:00:00.000Z");
 const NOW_ISO = new Date(NOW).toISOString();
@@ -74,7 +71,7 @@ describe("/tonight pub surface", () => {
     expect(tonightListingLede("error", [quiz], SELECTABLE)).toBeNull();
     expect(tonightListingLede("ready", [])).toBeNull();
     expect(tonightListingLede("ready", [deal, quiz, deal], SELECTABLE)).toBe(
-      "Pub quizzes and deals from sourced listings. Open a listed venue on the map.",
+      "Pub quizzes and deals. Open a listed venue on the map.",
     );
   });
 
@@ -97,7 +94,7 @@ describe("/tonight pub surface", () => {
     expect(tonightListingLede("ready", [derivedSport], SELECTABLE)).toBeNull();
     expect(
       tonightListingLede("ready", [derivedSport, listedQuiz], SELECTABLE),
-    ).toBe("Pub quizzes from sourced listings. Open a listed venue on the map.");
+    ).toBe("Pub quizzes. Open a listed venue on the map.");
   });
 
   it("does not offer the map when no rendered listing has a usable map link", () => {
@@ -110,7 +107,7 @@ describe("/tonight pub surface", () => {
     });
 
     expect(tonightListingLede("ready", [listedQuiz], SELECTABLE)).toBe(
-      "Pub quizzes from sourced listings.",
+      "Pub quizzes.",
     );
   });
 
@@ -125,50 +122,11 @@ describe("/tonight pub surface", () => {
     expect(merged.map((item) => item.id)).toEqual(["tm-matched"]);
   });
 
-  it("keeps provenance counts aligned with the rendered pub list", () => {
-    const outEvents = [unmatchedTheatre, matchedOut];
-    const merged = mergeTonightListingRows([], outEvents, NOW, "error", SELECTABLE);
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: groupTonightListings(merged, null),
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: filterTonightPubSurfaceRows(outEvents, NOW, SELECTABLE),
-          observedAt: {},
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null,
-    });
-    expect(merged).toHaveLength(1);
-    expect(credits.out).toBe(`1 listing via Ticketmaster · ${checkedLabel(NOW_ISO)}`);
-  });
-
   it("counts rendered cards when duplicate offers expand to more venues", () => {
     const secondVenue = { ...matchedOut, id: "tm-matched-2", placeName: "Soho Theatre", venueId: "venue-soho-theatre" };
     const outEvents = [matchedOut, secondVenue];
     const merged = mergeTonightListingRows([], outEvents, NOW, "error", SELECTABLE);
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: groupTonightListings(merged, null),
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: outEvents,
-          observedAt: {},
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null,
-    });
-
     expect(groupTonightListings(merged, null)).toHaveLength(1);
-    expect(credits.out).toBe(`1 listing via Ticketmaster · ${checkedLabel(NOW_ISO)}`);
   });
 
   it("withholds map links for venue ids the eager index does not carry", () => {
@@ -197,8 +155,8 @@ describe("/tonight pub surface", () => {
       pending: false,
     };
 
-    expect(tonightListingsStatus("empty", outAnswer, NOW, [], null)).toBe("empty");
-    expect(mergeTonightListingRows([], [matchedOut], NOW, "empty", null)).toEqual([]);
+    expect(tonightListingsStatus("empty", outAnswer, NOW, [], null)).toBe("ready");
+    expect(mergeTonightListingRows([], [matchedOut], NOW, "empty", null)).toEqual([matchedOut]);
     expect(mergeTonightListingRows([], [matchedOut], NOW, "error", null)).toEqual([
       matchedOut,
     ]);
@@ -231,6 +189,31 @@ describe("/tonight pub surface", () => {
     expect(
       tonightListingsStatus("empty", outWithOnlyUnmatched, NOW, [], SELECTABLE),
     ).toBe("empty");
+  });
+
+  it("keeps a Ticketmaster event paired with a priced pub when What's-On answered empty", () => {
+    const paired = row({
+      id: "tm-lyric",
+      title: "Cinderella",
+      placeName: "Lyric Theatre Hammersmith",
+      pintBefore: {
+        venueId: "venue-the-dove",
+        name: "The Dove",
+        priceGbp: 5.9,
+        priceSource: "Pint Prices",
+        priceObservedAt: "2026-08-30",
+        walkMinutes: 6,
+      },
+    });
+    const outAnswer: TonightOutAnswer = {
+      body: { status: "ready", events: [unmatchedTheatre, paired], venueMatch: "ready" },
+      failed: false,
+      pending: false,
+    };
+    expect(
+      mergeTonightListingRows([], outAnswer.body?.events ?? [], NOW, "empty", SELECTABLE).map((item) => item.id),
+    ).toEqual(["tm-lyric"]);
+    expect(tonightListingsStatus("empty", outAnswer, NOW, [], SELECTABLE)).toBe("ready");
   });
 
   it("names an unresolved Out venue check instead of showing a quiet night", () => {

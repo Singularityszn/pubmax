@@ -21,6 +21,8 @@ vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: async (_url: string, in
   state.patchResponse = undefined;
   return response ?? Response.json({ ok: true, generation: 1 });
 } }));
+const tray = vi.hoisted(() => ({ clear: vi.fn<(signal: AbortSignal) => Promise<void>>(async () => {}) }));
+vi.mock("@/lib/nativePush", () => ({ clearDeliveredNativeMessagePush: tray.clear }));
 import { beginPlanPushDeparture, enablePlanPush, planPushEnabled, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); state.user = "fake-a"; state.session = "fake-session-a"; state.realStore = false; state.failPost = false; state.pending = undefined; state.rejectPending = undefined; state.patchResponse = undefined; state.calls = []; startPlanPushSession(null); startPlanPushSession("fake-a", "fake-session-a"); });
@@ -49,6 +51,27 @@ it("aborts an overdue detach without forgetting the enabled binding", async () =
   await outcome;
   expect(signal?.aborted).toBe(true);
   expect(planPushEnabled("fake-a")).toBe(true);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it.each(["sign-out", "account switch", "device removal"] as const)("clears the account's alerts from the tray only on %s", async exit => {
+  tray.clear.mockClear();
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "fake-device", platform: "ios", userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ generation: 1 })));
+  const endDeparture = exit === "sign-out" ? beginPlanPushDeparture() : () => {};
+  try { await releasePlanPush("fake-a", exit === "account switch" ? "fake-bearer" : undefined); }
+  finally { endDeparture(); }
+  expect(tray.clear).toHaveBeenCalledTimes(exit === "device removal" ? 0 : 1);
+});
+
+it("does not wait past the detach deadline for a stalled tray", async () => {
+  vi.useFakeTimers();
+  tray.clear.mockImplementationOnce(() => new Promise(() => {}));
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "fake-device", platform: "ios", userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ generation: 1 })));
+  const removal = releasePlanPush("fake-a", "fake-bearer");
+  await vi.advanceTimersByTimeAsync(3000);
+  await expect(removal).resolves.toBeUndefined();
   expect(vi.getTimerCount()).toBe(0);
 });
 
@@ -422,7 +445,7 @@ it.each(["disable", "failed setup"].flatMap(scenario => [false, true].map(reload
   state.failPost = scenario === "failed setup";
   expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(!state.failPost);
   await releasePlanPush("fake-a");
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
   expect(planPushEnabled("fake-a")).toBe(false);
   if (reload) {
     startPlanPushSession(null);
@@ -432,7 +455,7 @@ it.each(["disable", "failed setup"].flatMap(scenario => [false, true].map(reload
   expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(true);
   expect(planPushEnabled("fake-a")).toBe(true);
   expect(JSON.parse(sessionStorage.getItem("pubmax:plan-push-session:fake-a:fake-session-a")!)).toEqual([["fake-device", 1]]);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
 });
 
 it.each((["web", "ios", "android"] as const).flatMap(platform => ["disable", "failed setup", "cancelled setup"].map(scenario => ({ platform, scenario }))))("fences a late $platform opt-in after $scenario before installing another account", async ({ platform, scenario }) => {
@@ -455,7 +478,7 @@ it.each((["web", "ios", "android"] as const).flatMap(platform => ["disable", "fa
     await releasePlanPush("fake-a");
   }
   expect(planPushEnabled("fake-a")).toBe(false);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
   const nextSession = "22222222-2222-4222-8222-222222222222";
   let detachSequence = state.calls.at(-1)!.sequence;
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
@@ -472,10 +495,10 @@ it.each((["web", "ios", "android"] as const).flatMap(platform => ["disable", "fa
     state.session = nextSession;
     startPlanPushSession("fake-b", nextSession);
   });
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
   state.failPost = false;
   expect(await enablePlanPush("fake-device", platform, "fake-b")).toBe(true);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-b"])).toEqual([{ token: "fake-device", platform }]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-b"])).toEqual([{ token: "fake-device", platform }]);
 });
 
 it("moves native delivery eligibility from the old token to the refreshed token", async () => {
@@ -485,7 +508,7 @@ it("moves native delivery eligibility from the old token to the refreshed token"
   state.realStore = true;
   await enablePlanPush("old-token", "ios", "fake-a");
   expect(await refreshPlanPush("new-token", "ios")).toBe(true);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([{ token: "new-token", platform: "ios" }]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([{ token: "new-token", platform: "ios" }]);
   expect(planPushEnabled("fake-a")).toBe(true);
 });
 
@@ -500,9 +523,9 @@ it("allows opt-in after an in-flight registration is cancelled", async () => {
   controller.abort();
   state.pending!(Response.json({ ok: true, generation: state.calls.at(-1)?.generation ?? 0 }));
   expect(await cancelled).toBe(false);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
   expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(true);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
 });
 
 
@@ -519,7 +542,7 @@ it("recovers a stale tab generation after the same session disables alerts", asy
   expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(true);
   expect(planPushEnabled("fake-a")).toBe(true);
   expect(JSON.parse(sessionStorage.getItem("pubmax:plan-push-session:fake-a:fake-session-a")!)).toEqual([["fake-device", 1]]);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
   await releasePlanPush("fake-a");
   expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(true);
 });
@@ -562,6 +585,16 @@ it("accepts the server generation reset after the old account is deleted elsewhe
     startPlanPushSession("fake-b", nextSession);
   });
   expect(await enablePlanPush("fake-device", "ios", "fake-b")).toBe(true);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-b"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-b"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+});
+
+it("refuses a registration that finishes after the auth session changed", async () => {
+  const enabled = enablePlanPush("fake-device", "ios", "fake-a");
+  await vi.waitFor(() => expect(state.pending).toBeTypeOf("function"));
+  startPlanPushSession("fake-a", "fake-session-a2");
+  state.pending!(Response.json({ ok: true, generation: 4 }));
+  await expect(enabled).rejects.toThrow("not ready");
+  expect(planPushEnabled("fake-a")).toBe(false);
+  expect(JSON.parse(localStorage.getItem("pubmax:plan-push-binding")!)).toMatchObject({ sessionId: "fake-session-a", enabled: false });
 });

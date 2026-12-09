@@ -12,15 +12,19 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { prerequisite, requestUrl } from "./helpers/planComposerHarness";
 
 vi.mock("server-only", () => ({}));
-
 const saveAccess = vi.hoisted(() => ({ allowed: false }));
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@/components/plan/usePlanActionAccount", () => ({
   usePlanActionAccount: () => () => saveAccess.allowed,
+  usePlanActionRecovery: () => false,
 }));
-
+vi.mock("@/components/auth/authContext", () => ({
+  useAuth: () => ({ user: saveAccess.allowed ? { id: "test-host" } : null, session: null, identityResolved: true, providerAuthState: saveAccess.allowed ? "authenticated" : "signed-out" }),
+}));
+vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => saveAccess.allowed ? "test_host" : null }));
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
     createElement("a", { href: String(href), className }, children),
@@ -42,12 +46,17 @@ vi.mock("next/navigation", () => {
   };
 });
 
+vi.mock("@/lib/abortableDelay", async (original) => (await import("./helpers/planComposerHarness")).composerDelayMock(await original<typeof import("@/lib/abortableDelay")>()));
+vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planComposerHarness")).composerAuthMocks(
+  await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: false, identityResolved: true }),
+));
+
 // An anonymous viewer whose identity has settled.
 vi.mock("@/components/auth/AuthProvider", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/components/auth/AuthProvider")>();
   return {
     ...original,
-    useAuth: () => ({ ...original.useAuth(), user: null, session: null, loading: false, identityResolved: true }),
+    useAuth: () => ({ ...original.useAuth(), user: saveAccess.allowed ? { id: "test-host" } : null, session: null, loading: false, identityResolved: true }),
   };
 });
 
@@ -103,12 +112,6 @@ let originalGeolocation: PropertyDescriptor | undefined;
 let posts: CapturedPost[] = [];
 let venueIndexReads = 0;
 let unexpectedFetches: string[] = [];
-
-function requestUrl(input: RequestInfo | URL): string {
-  if (typeof input === "string") return input;
-  if (input instanceof URL) return input.href;
-  return input.url;
-}
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -201,11 +204,6 @@ function buttonByText(text: string, scope: ParentNode = document): HTMLButtonEle
   return buttons(scope).find((button) => button.textContent?.trim() === text) ?? null;
 }
 
-function prerequisite<T>(value: T | null | undefined, what: string): T {
-  if (value === null || value === undefined) throw new Error(`Prerequisite failure: ${what} is missing.`);
-  return value;
-}
-
 /** A fresh /plan with nothing to recover: no draft, no ask and no count in the address. */
 function expectFreshPlanState(): void {
   expect(window.location.pathname).toBe("/plan");
@@ -242,7 +240,6 @@ it("starts an empty crawl and finds a pub by area without location or generation
       : fetchIndex(input, init),
   ));
   await mountComposer();
-  await press(prerequisite(buttonByText("Make your own crawl"), "manual crawl action"));
   const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
   expect(document.querySelector('[aria-label="Stops, in walking order"] li')).toBeNull();
   await typeInto(search, "Camden");
@@ -262,6 +259,42 @@ it("starts an empty crawl and finds a pub by area without location or generation
   });
   expect(getCurrentPosition).not.toHaveBeenCalled();
   expect(posts).toEqual([]);
+});
+
+it("saves an unnamed manual crawl using its first pub as the title", async () => {
+  saveAccess.allowed = true;
+  const fetchPlan = vi.fn<typeof fetch>(async (input) => {
+    if (requestUrl(input) === planComposerVenueIndexPath()) {
+      return Response.json([
+        { id: "pub-a", name: "The Anchor", borough: "Camden" },
+        { id: "pub-b", name: "The Crown", borough: "Camden" },
+      ]);
+    }
+    if (requestUrl(input) === "/api/plans") {
+      return Response.json({
+        plan: { plan: { id: "21cd142b-122f-4b38-9260-b056d9e55e17" } },
+        created: true,
+        grounded: false,
+      }, { status: 201 });
+    }
+    throw new Error(`Unexpected request to ${requestUrl(input)}`);
+  });
+  vi.stubGlobal("fetch", fetchPlan);
+  await mountComposer();
+  await vi.waitFor(() => expect(document.querySelector('input[type="search"]')).not.toBeNull());
+  const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
+  for (const name of ["The Anchor", "The Crown"]) {
+    await typeInto(search, name);
+    await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
+  }
+  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
+  await press(prerequisite(buttonByText("Create & get invite link"), "save action"));
+  await vi.waitFor(() => {
+    const call = fetchPlan.mock.calls.find(([url]) => requestUrl(url) === "/api/plans");
+    expect(call).toBeDefined();
+    expect(JSON.parse(String(call![1]?.body)).title).toBe("The Anchor crawl");
+    expect(navigate).toHaveBeenCalledWith("/plan/21cd142b-122f-4b38-9260-b056d9e55e17#share");
+  });
 });
 
 it("saves the selected pubs in order through Plan creation", async () => {
@@ -285,23 +318,22 @@ it("saves the selected pubs in order through Plan creation", async () => {
   });
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
-  await press(prerequisite(buttonByText("Make your own crawl"), "manual crawl action"));
-  const search = prerequisite(document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search");
+  await vi.waitFor(() => expect(document.querySelector('input[type="search"]')).not.toBeNull());
+  const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
   for (const name of ["The Anchor", "The Crown"]) {
     await typeInto(search, name);
     await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
   }
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-title"), "crawl name"), "Camden with mates");
-  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-name"), "host name"), "Test host");
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), start);
-  await press(prerequisite(buttonByText("Save crawl"), "save action"));
+  await press(prerequisite(buttonByText("Create & get invite link"), "save action"));
 
   await vi.waitFor(() => {
     const calls = fetchPlan.mock.calls.filter(([url]) => requestUrl(url) === "/api/plans");
     expect(calls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{
       title: "Camden with mates",
-      creatorName: "Test host",
+      creatorName: "@test_host",
       startTime: `${start}:00.000Z`,
       cityId: "london",
       stops: [

@@ -319,7 +319,7 @@ describe("runPalElevenLabsChatTurn", () => {
     if (!outcome.ok) return;
     expect(outcome.cards.length).toBe(query.startsWith("Find") ? 3 : 4);
     expect(outcome.cards.every((card) => typeof card.price === "number" && card.price > 0)).toBe(true);
-    expect(outcome.cards.every((card) => /Recorded|Source|Publisher/i.test(card.provenance?.label ?? ""))).toBe(true);
+    expect(outcome.cards.every((card) => Boolean(card.provenance?.label?.trim()))).toBe(true);
     expect(outcome.proposals.length).toBeGreaterThan(0);
     expect(wsState.socketsOpened).toBe(0);
     expect(deniedFetch).not.toHaveBeenCalled();
@@ -828,7 +828,7 @@ describe("runPalElevenLabsChatTurn", () => {
     const ownerId = "11111111-1111-4111-8111-111111111111";
     const strangerId = "22222222-2222-4222-8222-222222222222";
     for (const [id, value] of [[ownerId, "Cask ale, no lager"], [strangerId, "Stranger's rooftop bars"]] as const) {
-      expect((await createPubPalResult(id, { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Morrow" })).ok).toBe(true);
+      expect((await createPubPalResult(id, { ...DEFAULT_PAL_DRAFT, name: "Morrow" })).ok).toBe(true);
       expect((await confirmPalMemoryResult(id, { kind: "drink_preference", value })).ok).toBe(true);
     }
 

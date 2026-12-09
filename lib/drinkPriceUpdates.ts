@@ -1,3 +1,4 @@
+import { measureFromServingSize } from "@/lib/drinkMeasure";
 import { isFiniteNumber } from "@/lib/finiteNumber";
 // Permissible-source DRINK price refresh layer (E2 of docs/PRD_ALL_DRINKS.md).
 //
@@ -22,6 +23,7 @@ import { isFiniteNumber } from "@/lib/finiteNumber";
 import type { Provenance } from "@/lib/curation";
 import { demoDrinksEnabled } from "@/lib/demoContent";
 import { isHttpUrl } from "@/lib/httpUrl";
+import { observationOrderOf, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import { isNonEmptyString, isValidObservedAt } from "@/lib/priceUpdateRowShape";
 import {
   alcoholTypeForDrink,
@@ -96,7 +98,7 @@ function isValidOptionalAbv(value: unknown): boolean {
 
 // Hand-rolled row guard — drop malformed rows rather than throw. `now` is
 // injectable for deterministic tests.
-export function isValidDrinkPriceUpdate(value: unknown, now: number = Date.now()): boolean {
+export function isValidDrinkPriceUpdate(value: unknown, now: number = Date.now(), allowUndated = false): boolean {
   if (typeof value !== "object" || value === null) return false;
   const row = value as Record<string, unknown>;
   if (!isNonEmptyString(row.venueKey)) return false;
@@ -133,7 +135,7 @@ export function isValidDrinkPriceUpdate(value: unknown, now: number = Date.now()
   // A licence string is mandatory — an unlicensed source is not permissible
   // (governance: every fact is {source, licence, observedAt}).
   if (!isNonEmptyString(src.licence)) return false;
-  if (!isValidObservedAt(row.observedAt, now)) return false;
+  if (!allowUndated && !isValidObservedAt(row.observedAt, now)) return false;
   if (row.lane !== undefined && row.lane !== "publisher" && row.lane !== "demo") {
     return false;
   }
@@ -144,6 +146,11 @@ export function isValidDrinkPriceUpdate(value: unknown, now: number = Date.now()
 // overwrites a stated glass, bottle or pint.
 function rowKey(venueKey: string, drinkName: string, category: string, servingSize?: string): string {
   return JSON.stringify([venueKey, drinkName.toLowerCase(), category.toLowerCase(), servingSize?.trim().toLowerCase() ?? ""]);
+}
+
+export function drinkSelectionKey(venueKey: string, drinkName: string, category: string, servingSize?: string): string {
+  const serving = measureFromServingSize(servingSize) ?? servingSize?.toLowerCase().replace(/\s+/g, "");
+  return rowKey(venueKey, drinkName, category, serving);
 }
 
 /** Separate namespace prevents reviewed servings from choosing a legacy rating ref. */
@@ -226,13 +233,16 @@ export function applyDrinkPriceUpdatesToMenu(
     (update) => keySet.has(update.venueKey),
   );
   if (scoped.length === 0) return existingDrinks;
-  const byKey = new Map(
-    scoped.map((update) => [rowKey(venueKey, update.drinkName, update.category, update.servingSize), update] as const),
-  );
+  const byKey = new Map<string, DrinkPriceUpdate>();
+  for (const update of scoped) {
+    const key = drinkSelectionKey(venueKey, update.drinkName, update.category, update.servingSize);
+    const current = byKey.get(key);
+    if (!current || priceObservationSupersedes(update, current)) byKey.set(key, update);
+  }
   const used = new Set<string>();
 
   const merged = existingDrinks.map((drink) => {
-    const key = rowKey(venueKey, drink.name, drink.category, drink.servingSize);
+    const key = drinkSelectionKey(venueKey, drink.name, drink.category, drink.servingSize);
     const update = byKey.get(key);
     if (!update) return drink;
     used.add(key);
@@ -253,10 +263,15 @@ export function applyDrinkPriceUpdatesToMenu(
     };
   });
 
+  const appended = new Map<string, DrinkPriceUpdate>();
   for (const update of scoped) {
-    const key = rowKey(venueKey, update.drinkName, update.category, update.servingSize);
-    if (!used.has(key)) merged.push(drinkFromPriceUpdate(update));
+    const key = drinkSelectionKey(venueKey, update.drinkName, update.category, update.servingSize);
+    if (used.has(key)) continue;
+    const appendKey = update.servingSize?.trim().toLowerCase() === "unknown" ? `${key}|${update.priceGbp}` : key;
+    const held = appended.get(appendKey);
+    if (!held || priceObservationSupersedes(update, held)) appended.set(appendKey, update);
   }
+  merged.push(...[...appended.values()].map(drinkFromPriceUpdate));
   return merged;
 }
 
@@ -277,17 +292,18 @@ export function parseDrinkPriceUpdates(raw: unknown, now: number = Date.now()): 
   const rejectedIds = new Set<string>();
   const identityKeysById = new Map<string, string>();
   for (const candidate of rows) {
-    if (!isValidDrinkPriceUpdate(candidate, now)) continue;
+    if (!isValidDrinkPriceUpdate(candidate, now, true)) continue;
     const rawRow = candidate as Omit<DrinkPriceUpdate, "lane"> & {
       lane?: DrinkPriceUpdateLane;
     };
     const row: DrinkPriceUpdate = {
       ...rawRow,
+      observedAt: typeof rawRow.observedAt === "string" ? rawRow.observedAt : "",
       lane:
         rawRow.lane ??
         (isDemoDrinkSource(rawRow.source.label) ? "demo" : "publisher"),
     };
-    const key = rowKey(row.venueKey, row.drinkName, row.category, row.servingSize);
+    const key = drinkSelectionKey(row.venueKey, row.drinkName, row.category, row.servingSize);
     const id = stableDrinkId(row);
     if (row.itemId !== undefined) {
       if (suppliedIds.has(row.itemId)) rejectedIds.add(row.itemId);
@@ -297,7 +313,7 @@ export function parseDrinkPriceUpdates(raw: unknown, now: number = Date.now()): 
     if (heldKey !== undefined && heldKey !== key) rejectedIds.add(id);
     identityKeysById.set(id, key);
     const existing = newestByKey.get(key);
-    if (!existing || Date.parse(row.observedAt) > Date.parse(existing.observedAt)) {
+    if (!existing || priceObservationSupersedes(row, existing, now)) {
       newestByKey.set(key, row);
     }
   }
@@ -333,13 +349,14 @@ export function mergeDrinkPriceUpdates<T extends DrinkMenuRow>(
   updates: DrinkPriceUpdate[],
   keyFor: (row: T) => string,
 ): PricedDrinkMenuRow<T>[] {
-  const byKey = new Map(
-    visibleDrinkPriceUpdates(updates).map(
-      (u) => [rowKey(u.venueKey, u.drinkName, u.category, u.servingSize), u] as const,
-    ),
-  );
+  const byKey = new Map<string, DrinkPriceUpdate>();
+  for (const update of visibleDrinkPriceUpdates(updates)) {
+    const key = drinkSelectionKey(update.venueKey, update.drinkName, update.category, update.servingSize);
+    const current = byKey.get(key);
+    if (!current || priceObservationSupersedes(update, current)) byKey.set(key, update);
+  }
   return existingDrinks.map((row) => {
-    const update = byKey.get(rowKey(keyFor(row), row.drinkName, row.category, row.servingSize));
+    const update = byKey.get(drinkSelectionKey(keyFor(row), row.drinkName, row.category, row.servingSize));
     if (!update) {
       return { ...row, sourcedPrice: null };
     }
@@ -348,7 +365,7 @@ export function mergeDrinkPriceUpdates<T extends DrinkMenuRow>(
     // community price.
     if (
       row.latestContributorAt !== null &&
-      Date.parse(row.latestContributorAt) >= Date.parse(update.observedAt)
+      observationOrderOf(row.latestContributorAt) >= observationOrderOf(update.observedAt)
     ) {
       return { ...row, sourcedPrice: null };
     }

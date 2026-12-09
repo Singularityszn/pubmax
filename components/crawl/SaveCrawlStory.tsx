@@ -50,8 +50,8 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
   const [saveError, setSaveError] = useState("");
   const saveRequest = useRef<{ body: string; ownerId: string | null; key: string } | null>(null);
   // A stop price is a price submission, so a priced crawl goes through the
-  // same door as the price form: sign in, a handle and an 18+ answer. The
-  // dialog holds the save and runs it again after the one tap.
+  // same door as the price form: sign in and a handle. The dialog holds the
+  // save and runs it again once the door is through.
   const { requestContribution, contributionGateDialog } = useContributionGate();
   // The same test the route applies (`cleanCrawlStopPrice`): a finite figure
   // of zero or more is a price, anything else is no price at all.

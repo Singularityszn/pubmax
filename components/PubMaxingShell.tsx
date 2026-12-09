@@ -3,7 +3,6 @@
 import FairPintMapLoader, { warmFairPintMap } from "@/components/map/fairpint/FairPintMapLoader";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-import CityPubsOnlyNoteMount from "@/components/map/CityPubsOnlyNote";
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
 import { shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
@@ -20,6 +19,8 @@ import type { ZonePintIndex } from "@/lib/zones";
 // and each crosses the wire once.
 import "@/lib/venues";
 import "@/lib/ukBasePubs";
+import "@/components/mobile/mobileMapShell.css";
+import "@/components/mobile/exploreMapDock.css";
 
 // next/dynamic hands its loading component no props, so the city the shell is
 // about reaches the held skeleton through context instead. The placeholder
@@ -35,11 +36,14 @@ function DynamicMapSkeleton() {
   );
 }
 
+// The canvas import stays in this module: lib/mapWarmup.ts says why.
+const loadMapCanvas = () => import("@/components/map/mapCanvasEntry");
+
 // Start the map code while React hydrates. Fair Pint keeps its drag handoff.
 if (typeof window !== "undefined") {
   const path = window.location.pathname;
   if (path === "/map" || path === "/map/") {
-    warmMapFirstPaint();
+    warmMapFirstPaint(loadMapCanvas);
     if (shouldWarmMapIntent(window.navigator)) warmFairPintMap();
   }
 }
@@ -109,7 +113,7 @@ export default function PubMaxingShell({
   // shell. Starting the dynamic import inside a state initializer updates
   // Next's development style runtime while this component is still rendering.
   useEffect(() => {
-    warmCityMapFirstPaint(cityId);
+    warmCityMapFirstPaint(cityId, loadMapCanvas);
   }, [cityId]);
   // Defer the check after clicks and key presses so PubMap can write its
   // dismissal before the shell persists it.
@@ -146,11 +150,6 @@ export default function PubMaxingShell({
           nationalBrowse={ukNationalBrowse}
           zonePintIndex={zonePintIndex}
         />
-        {/* A city with no listed prices says so (lib/cityPubsOnlyNote.ts). It
-            mounts here, outside the edit-locked PubMap, and portals into the
-            map stage so the banner staging rules reach it. A UK place arrival
-            or national browse already explains its own coverage. */}
-        {placeArrival || ukNationalBrowse ? null : <CityPubsOnlyNoteMount key={`coverage:${cityId}`} cityId={cityId} />}
       </MapPricesReadContext.Provider>
     </MapSkeletonCityContext.Provider>
   );

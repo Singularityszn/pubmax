@@ -7,6 +7,7 @@ import { useCommunityPrices } from "@/components/map/useCommunityPrices";
 import PalQuest from "@/components/pal/PalQuest";
 import { useOwnPal } from "@/components/pal/useOwnPal";
 import { trackEvent } from "@/lib/analytics";
+import { canReplaceEstimate } from "@/lib/communityPrice";
 import { readLocalPal } from "@/lib/localPal";
 import type { NearMeCard } from "@/lib/nearMeAnswer";
 import {
@@ -30,8 +31,8 @@ export default function NearPriceEvidenceMission({
   enabled: boolean;
 }) {
   const venueIds = useMemo(() => cards.map((card) => card.id), [cards]);
-  const names = useMemo(
-    () => new Map(cards.map((card) => [card.id, card.name])),
+  const byId = useMemo(
+    () => new Map(cards.map((card) => [card.id, card])),
     [cards],
   );
   const areas = useMemo(
@@ -100,7 +101,8 @@ export default function NearPriceEvidenceMission({
   const current = quest.owner === owner ? quest : { owner, today: undefined, now: null };
 
   if (!enabled || !shown) return null;
-  const venueName = names.get(shown.venueId) ?? "this pub";
+  const card = byId.get(shown.venueId);
+  const venueName = card?.name ?? "this pub";
   const questOn = pal !== null && current.today === null;
   const stampedNow = current.now;
   return (
@@ -117,6 +119,7 @@ export default function NearPriceEvidenceMission({
         venueName={venueName}
         surface="near"
         communityPrices={communityPrices}
+        replaceEstimate={card ? canReplaceEstimate(card, null) : false}
         onDismiss={dismiss}
         onFulfilled={(answer) => {
           setAnswered({ owner, mission: answer });
@@ -132,7 +135,7 @@ export default function NearPriceEvidenceMission({
           // tab stamped meanwhile ends the quest without claiming that pub.
           const added = stampPalQuest({
             venueId: answer.venueId,
-            venueName: names.get(answer.venueId) ?? venueName,
+            venueName: byId.get(answer.venueId)?.name ?? venueName,
             area: areas.get(answer.venueId),
           });
           const today = palQuestStampToday(readPalQuestStamps());

@@ -4,8 +4,7 @@ The screen table for the September 2026 relaunch (issue #1354). One row per
 route a visitor can reach from the phone chrome or a shared link. Each row
 names the kicker, the heading, the primary action and the secondary actions,
 in the order the `Screen` primitive renders them
-(`components/ui/screen.tsx`). The route audits in
-`__tests__/launchRoutes.d.test.tsx` include states that withhold a primary action.
+(`components/ui/screen.tsx`).
 
 Rules the table obeys:
 
@@ -13,34 +12,11 @@ Rules the table obeys:
 
 - Each page paints at most one primary action.
 - The [homepage Pal action](../../README.md#features) requires sign-in.
-  Other public routes show value before sign-in, except Messages. On Messages the
-  body a signed-out reader meets IS the sign-in boundary, so there is no value
-  left to paint and the door is the first kept action; the boundary under it
-  then prints its line alone rather than repeating the same link. On the
-  Social posts tab a stranger reads the London lane (captain decision 7,
-  1 November 2026), and every action on it (post, cheer, comment) needs an
-  account. The head keeps "Sign in" for signed-out visitors, including when
-  the lane is empty or paused. With the Friends launch enabled, the Posts
-  body shows a featured upcoming open crawl when available, then the latest
-  pint prices. These public sections render before hydration while the session
-  is unresolved. Without a featured crawl, the invitation keeps its `/crawls`
-  link during pending, successful and failed reads. A confirmed empty list says
-  no joinable crawls are available this week. Failed reads show an unavailable
-  notice. A preview rollback response hides both the invitation and any
-  prefetched featured table. These display rules also apply to resolved
-  accounts and while Social is frozen. A confirmed-empty feed is
-  hidden when it has no continuation cursor. Loading, errors and pagination
-  remain visible. First and returning visits use the same display.
-  The price section keeps a public browse link when rows are missing or
-  unavailable. The [identity rule](../rules/lib-identity-accounts-and-sessions.md#a-stranger-reads-the-london-lane-and-nothing-in-it-describes-the-reader)
-  owns the public data contract. Each lane card prints
-  one quiet "Sign in to cheer or comment" link where its cheer row sits, never
-  a filled control. While the lane is paused (`PUBMAX_SOCIAL_FREEZE=social`),
-  its slot shows the sign-in boundary below the public sections. The rule
-  stands unchanged wherever the body answers with something a stranger can use:
-  `/social?tab=discover` paints "Open the map", and so does the
-  invite-only rollback. Fences: `__tests__/launchRoutes.b.test.tsx` and
-  `e2e/design-taste-wave-1.spec.ts`.
+  Social, Messages and Activity use one short gate with a primary action.
+  It asks the reader to sign in or choose a handle, then restores the route
+  they opened. Explore remains available from the gate. The public crawl
+  directory, public profiles and invite previews stay open to signed-out
+  readers.
 - The primary is a verb. It is the thing a first-time visitor does inside 60
   seconds (the release metric).
 - Kickers are sentence case and name the surface or the city. The brand word

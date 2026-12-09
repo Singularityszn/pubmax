@@ -10,6 +10,12 @@ vi.mock("@/components/plan/PlanComposer", () => ({
   default: () => createElement("form"),
 }));
 
+// The account gate is its own unit (planAccountGate.test.ts). Here it passes the
+// planner through, so the count is of the page's own entry owners.
+vi.mock("@/components/plan/PlanAccountGate", () => ({
+  default: ({ children }: { children: unknown }) => children,
+}));
+
 vi.mock("@/app/plan/planStarter.server", () => ({ prerenderedPlanStarter: async () => null }));
 
 import NewPlanPage from "@/app/plan/page";

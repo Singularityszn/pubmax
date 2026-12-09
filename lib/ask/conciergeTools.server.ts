@@ -48,7 +48,6 @@ import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import { DRINK_MEASURE_LABEL, statedDrinkMeasure } from "@/lib/drinkMeasure";
-import { priceAgeFor } from "@/lib/priceTier";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
 import { DEFAULT_DRINK_LANE, orderVenueDrinkPrices } from "@/lib/drinkLanes";
 import { categoryLabel, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
@@ -159,7 +158,7 @@ export async function toolCheapestPintNear(
   args: AskToolArgs,
   ctx: AskToolContext,
 ): Promise<AskToolResult> {
-  const venues = await loadConciergeVenues(ctx.cityId, ctx.now);
+  const venues = await loadConciergeVenues(ctx.cityId);
   if (venues.length === 0) {
     return {
       ok: false,
@@ -248,7 +247,6 @@ export async function toolCheapestPintNear(
   if (anchorVenue && (anchor.kind === "venue" || anchorVenue.id.startsWith("night-area:"))) {
     const answer = rankNearMe(anchorVenue.lat, anchorVenue.lng, points, {
       maxAnswers: limit + 1,
-      now: ctx.now,
     });
     // The anchor itself is not an answer to "cheapest pint NEAR it".
     rows = answer.cards.filter((card) => card.id !== anchorVenue.id).slice(0, limit);
@@ -256,8 +254,8 @@ export async function toolCheapestPintNear(
   } else {
     rows =
       anchor.area.toLowerCase() === "london"
-        ? rankCityCheapest(points, limit, ctx.now)
-        : rankBoroughCheapest(points, anchor.area, limit, ctx.now);
+        ? rankCityCheapest(points, limit)
+        : rankBoroughCheapest(points, anchor.area, limit);
     scope = rows.length > 0 ? "walkable" : "none";
   }
 
@@ -295,7 +293,7 @@ export async function toolCheapestPintNear(
       price: row.cheapestPrice,
       provenance: {
         kind: "directory",
-        label: `${listedPriceReceipt(evidence, ctx.now)}${evidence.priceSource?.trim() ? " Link unavailable." : ""}`,
+        label: `${listedPriceReceipt(evidence)}${evidence.priceSource?.trim() ? " Link unavailable." : ""}`,
       },
     };
   });
@@ -486,7 +484,7 @@ export async function toolVenueDrinks(
     };
   }
   const drinkCategory = requestedCategory ?? null;
-  const venues = await loadConciergeVenues(ctx.cityId, ctx.now);
+  const venues = await loadConciergeVenues(ctx.cityId);
   const { venue, venueId, namedMenuVenue, isMenuRequest } = resolveVenueDrinksTarget(venues, args, ctx.query);
 
   if (!venue) {
@@ -525,21 +523,17 @@ export async function toolVenueDrinks(
     .filter((row) => !drinkCategory || row.category === drinkCategory);
   const includeListedPint = !drinkCategory || drinkCategory === "beer";
 
-  const cards: AskCard[] = rows.map((row, index) => {
-    const priceAging = priceAgeFor("drinker", row.price.submittedAt, now) === "aging";
-    return {
-      key: `${venue.id}:drink-${index}`,
-      venueId: venue.id,
-      title: `${row.label} at ${venue.name}`,
-      place: venue.area,
-      note: priceAging ? "Price may have changed." : "",
-      priceAging,
-      price: row.price.priceGbp,
-      provenance: PEOPLE_LOGGED,
-    };
-  });
+  const cards: AskCard[] = rows.map((row, index) => ({
+    key: `${venue.id}:drink-${index}`,
+    venueId: venue.id,
+    title: `${row.label} at ${venue.name}`,
+    place: venue.area,
+    note: "",
+    price: row.price.priceGbp,
+    provenance: PEOPLE_LOGGED,
+  }));
 
-  const listedProvenance: AskSource = { kind: "directory", label: listedPriceReceipt(venue, now) };
+  const listedProvenance: AskSource = { kind: "directory", label: listedPriceReceipt(venue) };
   if (includeListedPint && venue.cheapestPrice != null) {
     cards.push({
       key: `${venue.id}:listed`,
@@ -548,7 +542,6 @@ export async function toolVenueDrinks(
       place: venue.area,
       note: "",
       price: venue.cheapestPrice,
-      priceAging: priceAgeFor("published", venue.priceObservedAt, now) === "aging",
       provenance: listedProvenance,
     });
   }
@@ -574,7 +567,7 @@ export async function toolVenueDrinks(
         category: row.category,
         priceGbp: row.price.priceGbp,
         submittedAt: row.price.submittedAt,
-        corroborated: drivesMap(row.price as CommunityPrice, now),
+        corroborated: drivesMap(row.price as CommunityPrice),
       })),
       listedPint: includeListedPint ? venue.cheapestPrice : null,
       menu: menu.cards.map((card) => card.menuEvidence),
@@ -666,7 +659,7 @@ export async function toolReportOccupancy(
   args: AskToolArgs,
   ctx: AskToolContext,
 ): Promise<AskToolResult> {
-  const venues = await loadConciergeVenues(ctx.cityId, ctx.now);
+  const venues = await loadConciergeVenues(ctx.cityId);
   const venueId = str(args.venueId);
   // A crowd report names the pub the drinker is standing in. "It's rammed in
   // Camden" names a borough, so it resolves to no pub and the answer asks

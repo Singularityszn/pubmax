@@ -12,7 +12,7 @@ import type { KeyboardEvent } from "react";
  * Space activates the focused option the way it does on a segmented button, so
  * both keys work rather than one being advertised and refused.
  */
-export function isSegmentActivationKey(key: string): boolean {
+function isSegmentActivationKey(key: string): boolean {
   // "Spacebar" is the legacy name older engines still send.
   return key === " " || key === "Spacebar";
 }

@@ -57,6 +57,7 @@ const journeys = [
     name: "plan",
     path: "/plan",
     ready: async (page) => {
+      await page.locator("details.planMore > summary").click();
       await page.getByRole("button", { name: "Suggest pubs", exact: true }).click();
       await page.waitForFunction(() =>
         [...document.querySelectorAll("#plan-describe-first-query")].some((input) =>

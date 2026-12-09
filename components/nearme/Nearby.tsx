@@ -155,6 +155,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
     mapButton.current?.focus();
   }, []);
   const showingMap = mapOpen && !mapError;
+  const mapToggleLabel = showingMap ? "List" : "Map";
   const loading = needsIndex && !currentRead;
   const areaLabel = area ? "Map area" : origin && index ? "From your location" : cityId === DEFAULT_CITY_ID ? "From central London" : `From central ${city.displayName}`;
 
@@ -181,7 +182,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
             <YouAvatarLink className="nearbyAvatar" />
           </div>
         </header>
-        <SearchField value={query} onChange={(value) => setFilter("query", value)} maxLength={120} label="Search pubs or areas" placeholder="Search pubs or areas" />
+        <SearchField value={query} onChange={(value) => setFilter("query", value)} maxLength={120} label="Search pubs or areas" placeholder="Pub or area" />
         <div className="nearbyControls">
           <Chip aria-pressed={Boolean(origin && !area)} disabled={locating} onClick={() => void locate()}><MapPin size={ICON_SIZE.meta} aria-hidden="true" />Near me</Chip>
           <select className="uiChip" aria-label="Price" value={maxPrice} onChange={(event) => setFilter("price", event.target.value)}>
@@ -195,10 +196,10 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
               {locationError ? `Location unavailable. ${areaLabel}.` : locating ? "Finding your location…" : areaLabel}
             </p>
           </div>
-          <Chip ref={mapButton} aria-pressed={showingMap} onClick={() => {
+          <Chip ref={mapButton} aria-label={`View ${mapToggleLabel.toLowerCase()}`} aria-pressed={showingMap} onClick={() => {
             setMapOpen(!showingMap);
             setMapError(false);
-          }}><MapIcon size={16} aria-hidden="true" />{showingMap ? "View list" : "View map"}</Chip>
+          }}><MapIcon size={16} aria-hidden="true" />{mapToggleLabel}</Chip>
         </div>
         {mapError ? <p role="status">Map unavailable.</p> : null}
         {showingMap ? (

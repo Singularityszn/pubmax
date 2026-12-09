@@ -1,7 +1,9 @@
 import { type Page } from "@playwright/test";
 import { expect, test } from "./helpers/ownClientIp";
 
+import { expectMobileMapShellReady, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 const SCENARIOS = [
   { stopCount: 5, width: 390, height: 844 },
@@ -32,6 +34,7 @@ for (const scenario of SCENARIOS) {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: scenario.width, height: scenario.height });
     await clearPlannerDrafts(page);
+    await signInForPlanner(page);
     const errors = watchPageErrors(page);
 
     const landing = await page.goto("/plan");
@@ -63,9 +66,15 @@ for (const scenario of SCENARIOS) {
 
     const map = await page.goto(`/map?mode=build&pubs=${encodeURIComponent(venueIds.join(","))}`);
     expect(map?.status()).toBe(200);
+    await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 120_000 });
     const routePanel = page.locator(".routePanel:visible").first();
-    if (await routePanel.count() === 0) {
-      const editRoute = page.getByRole("button", { name: /^Edit(?: stops| active \d+-stop plan)?$/ }).first();
+    if (scenario.width < 768) {
+      if (await page.locator('.mobileSheetPortal[data-sheet-kind="planner"]').count() === 0) {
+        await expectMobileMapShellReady(page, 120_000);
+        await openPlanFromMobileMap(page);
+      }
+    } else if (await routePanel.count() === 0) {
+      const editRoute = page.getByRole("button", { name: /^Edit(?: stops)?$/ }).first();
       await expect(editRoute).toBeVisible({ timeout: 120_000 });
       await editRoute.click();
     }

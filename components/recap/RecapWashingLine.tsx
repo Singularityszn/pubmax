@@ -47,7 +47,7 @@ function readReducedMotion(): boolean {
 }
 
 /** Where the string hangs at `x`: a parabola from both ends, `SAG` deep at the middle. */
-export function washingLineDrop(x: number, width: number, sag = SAG): number {
+function washingLineDrop(x: number, width: number, sag = SAG): number {
   if (width <= 0) return 0;
   const t = x / width;
   return 4 * sag * t * (1 - t);
@@ -61,7 +61,7 @@ const LINE_MIN_HEIGHT = 284;
  * card and a margin. It never drops below the box it held before measuring,
  * so a short caption does not shift the page once the line has measured.
  */
-export function washingLineHeight(cardHeight: number): number {
+function washingLineHeight(cardHeight: number): number {
   return Math.max(LINE_MIN_HEIGHT, LINE_TOP + SAG + cardHeight + LINE_FOOT);
 }
 

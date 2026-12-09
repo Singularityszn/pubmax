@@ -64,21 +64,19 @@ export function filtersForDrinkPriceLens(
 
 /**
  * Trusted map price for one selected drink category per venue. The map
- * candidate, corroboration floor and max-age window are the same gates beer
- * already uses. Keeping this outside VenueSignal prevents a whisky figure from
+ * candidate and corroboration floor are the same gates beer already uses. Keeping this outside VenueSignal prevents a whisky figure from
  * ever becoming pint authority.
  */
 export function trustedDrinkLensPrices(
   rowsByVenue: ReadonlyMap<string, readonly CommunityPrice[]>,
   category: DrinkCategory,
-  now: number = Date.now(),
 ): Map<string, MapLensPrice> {
   const out = new Map<string, MapLensPrice>();
   for (const [venueId, rows] of rowsByVenue) {
     const row = rows.find((candidate) => candidate.drinkCategory === category);
     if (!row) continue;
     const candidate = mapCandidateOf(row);
-    if (!drivesMap(candidate, now)) continue;
+    if (!drivesMap(candidate)) continue;
     out.set(venueId, {
       venueId,
       category,
@@ -131,12 +129,11 @@ function noAlcoholLabel(category: NoAlcoholDrinkCategory): string {
 
 /**
  * Best trusted no-alcohol price per venue. Every category has to earn the same
- * corroboration and age gates as beer, but the result stays outside pint
+ * corroboration gate as beer, but the result stays outside pint
  * VenueSignal state.
  */
 export function trustedNoAlcoholLensPrices(
   rowsByVenue: ReadonlyMap<string, readonly CommunityPrice[]>,
-  now: number = Date.now(),
 ): Map<string, MapLensPrice> {
   const out = new Map<string, MapLensPrice>();
   for (const [venueId, rows] of rowsByVenue) {
@@ -144,7 +141,7 @@ export function trustedNoAlcoholLensPrices(
     for (const row of rows) {
       if (!noAlcoholCategory(row.drinkCategory)) continue;
       const candidate = mapCandidateOf(row);
-      if (!drivesMap(candidate, now)) continue;
+      if (!drivesMap(candidate)) continue;
       const next: MapLensPrice = {
         venueId,
         category: row.drinkCategory,
@@ -290,7 +287,7 @@ export function drinkLensCoverageNote(
   status: CategoryPriceIndexStatus,
 ): string | null {
   if (status === "idle" || status === "loading") {
-    return `Checking ${drinkNoun} prices across the map.`;
+    return "Loading…";
   }
   if (status === "degraded") {
     return `We could not read the ${drinkNoun} prices just now, so none are shown yet.`;
@@ -366,24 +363,14 @@ export function drinkLensPriceNoun(category: DrinkCategory): string {
 export function drinkLensEmptyVenueNote(
   drinkNoun: string,
   status: VenuePriceReadStatus,
-  /**
-   * True when the sheet already prints a listed, sourced or baseline price for
-   * this pub. "No beer price logged here yet" then read as denying the figure
-   * beside it, so the line names the one thing it is true of: no drinker has
-   * logged one.
-   */
-  priceShownFromAnotherLane = false,
 ): string {
   if (status === "ready") {
-    if (priceShownFromAnotherLane) {
-      return `No ${drinkNoun} price logged by a drinker here yet.`;
-    }
     return `${drinkLensUnknownSentence(drinkNoun, status)} here yet.`;
   }
   if (status === "degraded") {
     return `We could not read this pub's ${drinkNoun} prices just now.`;
   }
-  return `Checking ${drinkNoun} prices logged here.`;
+  return "Loading…";
 }
 
 export function experienceLensSummary(
@@ -416,10 +403,10 @@ export function experienceLensSummary(
     return `${noAlcoholPriceCount} ${noun} price${plural} shown. Food venues also show menu prices we have.`;
   }
   if (indexStatus === "loading" || indexStatus === "idle") {
-    return `Checking ${noun} prices. Food venues are already shown.`;
+    return "Loading… Food venues are already shown.";
   }
   if (indexStatus === "degraded") {
-    return `Could not check ${noun} prices right now. Food venues still show menu prices we have.`;
+    return `Could not load ${noun} prices right now. Food venues still show menu prices we have.`;
   }
   if (indexStatus === "partial") {
     return `We read part of the ${noun} prices and none of them are here. Food venues still show menu prices we have.`;

@@ -32,7 +32,7 @@ function rawRows(): WhatsOnRow[] {
 
 function render(rows: WhatsOnRow[], pins = 0, open?: boolean, options: Partial<ComponentProps<typeof TonightLane>> = {}) {
   act(() => root.render(createElement(TonightLane, {
-    rows, asOf: new Date(NOW).toISOString(), status: "ready", onRetry: vi.fn(), onSelectVenue: vi.fn(),
+    rows, status: "ready", onRetry: vi.fn(), onSelectVenue: vi.fn(),
     overlayCount: pins, onToggleOverlay: vi.fn(), open, ...options,
   })));
 }
@@ -89,20 +89,34 @@ describe("map Tonight pub eligibility", () => {
   });
 
   it("counts fresh pub listings once and opens only eligible cards and facets", () => {
-    const fresh = listing("fresh");
+    const fresh = listing("fresh", { source: { label: "Quiz Listings Weekly", url: "https://example.com/quiz" } });
     const rows = [...rawRows(), fresh, { ...fresh, id: "duplicate" }];
     expect(tonightPubListingCount(rows, NOW)).toBe(1);
     render(rows);
     const chip = container.querySelector<HTMLButtonElement>('[data-testid="tonight-lane-chip"]');
     expect(chip?.textContent).toContain("Pub listings tonight · 1");
-    expect(chip?.textContent).toContain("via What's-on");
+    expect(chip?.textContent).not.toMatch(/via What's-on|Checked/);
     act(() => chip!.click());
     expect(container.querySelectorAll(".tonightLaneCard")).toHaveLength(1);
     expect(container.textContent).toContain("Fresh quiz");
+    expect(container.textContent).not.toMatch(/Quiz Listings Weekly|via What's-on|Checked/);
     expect(container.textContent).not.toContain("Old quiz");
     expect(container.textContent).not.toContain("Old music");
     expect(container.textContent).not.toContain("Theatre");
     expect(container.querySelector('[data-kind="music"]')).toBeNull();
+  });
+
+  it("credits a pub-matched Ticketmaster gig outside the card's tap target", () => {
+    const gig = listing("gig", {
+      kind: "music", title: "Late gig",
+      source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/late-gig/event/1" },
+    });
+    render([gig], 0, true);
+    const card = container.querySelector(".tonightLaneCard");
+    const credit = card?.querySelector<HTMLAnchorElement>("a.outSourceCredit");
+    expect(credit?.textContent).toBe("via Ticketmaster");
+    expect(credit?.href).toBe("https://www.ticketmaster.co.uk/late-gig/event/1");
+    expect(card?.querySelector(".tonightLaneCardTap a")).toBeNull();
   });
 
   describe.each(["map", "sheet"] as const)("%s category recovery", (variant) => {
@@ -141,7 +155,7 @@ describe("map Tonight pub eligibility", () => {
     function expectEmptyCategory() {
       expect(container.querySelectorAll(".tonightLaneCard")).toHaveLength(0);
       expect(container.querySelector('[role="status"]')?.textContent)
-        .toContain("Nothing listed in this category tonight via What's-on.");
+        .toContain("Nothing listed in this category tonight.");
       expect(container.textContent).not.toContain("Nothing listed on tonight near you right now.");
     }
 
@@ -150,7 +164,7 @@ describe("map Tonight pub eligibility", () => {
       expectEmptyCategory();
       expect(container.textContent).toContain("Pins");
       expect(container.textContent).toContain("7");
-      expect(container.textContent).toContain("via What's-on");
+      expect(container.textContent).not.toMatch(/via What's-on|Checked/);
       clearCategory();
       expect(container.querySelector('[role="status"]')).toBeNull();
       expect(container.querySelectorAll(".tonightLaneCard")).toHaveLength(1);

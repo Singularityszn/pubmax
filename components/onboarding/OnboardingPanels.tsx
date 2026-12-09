@@ -172,7 +172,7 @@ export function ResultPanel({
         <PixelMascot pose="tunes" motion="nod" flush className="firstRunWaitMascot" />
         <p className="firstRunEyebrow">Your answer</p>
         <h1 className="firstRunQuestion">Working out your nearest pints.</h1>
-        <p className="firstRunLead">Checking listed prices {areaLabel}.</p>
+        <p className="firstRunLead">Loading prices {areaLabel}.</p>
       </div>
     );
   }

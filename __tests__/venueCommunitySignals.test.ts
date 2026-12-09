@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import VenueCommunitySignals from "@/components/map/VenueCommunitySignals";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
-import { COMMUNITY_PRICE_MAX_AGE_MS } from "@/lib/communityPrice";
+import { COMMUNITY_SIGNAL_MAX_AGE_MS } from "@/lib/communityVenueSignals";
 import type { CommunityVenueSignal } from "@/lib/communityVenueSignals";
 import type { Venue } from "@/lib/venues";
 
@@ -108,7 +108,7 @@ describe("VenueCommunitySignals", () => {
   });
 
   it("keeps the collapsed summary unknown when access reports have aged out", () => {
-    const stale = NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1;
+    const stale = NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1;
     const html = render([
       {
         venueId: "venue-xjf3n0",

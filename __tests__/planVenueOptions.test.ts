@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { planVenueOptions } from "@/lib/planVenueOptions";
+import { planVenueOptions, searchPlanVenueOptions } from "@/lib/planVenueOptions";
 import { VENUE_KINDS } from "@/lib/venues";
 
 describe("planVenueOptions", () => {
+  it("keeps the locality that tells same-borough branches apart", () => {
+    const whitehall = { id: "whitehall", name: "Red Lion", borough: "Westminster", locality: "Whitehall" };
+    const stJames = { id: "st-james", name: "Red Lion", borough: "Westminster", locality: "St James's" };
+    expect(planVenueOptions([whitehall, stJames])).toEqual([whitehall, stJames]);
+  });
+
   it("reads revisioned slim payloads", () => {
     expect(
       planVenueOptions({
@@ -112,4 +118,11 @@ describe("planVenueOptions", () => {
     ).toEqual([]);
     expect(planVenueOptions([{ id: "cafe", name: "Desk & Bean", kind: "cafe" }])).toEqual([]);
   });
+});
+
+it("keeps an exact pub name above closer partial matches after a stop is picked", () => {
+  const near = { id: "near", name: "The Drayton Court", lat: 51.5, lng: -0.3 };
+  const court = { id: "court", name: "The Court", lat: 51.523, lng: -0.137 };
+  const stop = { id: "stop", name: "Previous stop", lat: 51.5, lng: -0.31 };
+  expect(searchPlanVenueOptions([near, court], "Court", new Set(), stop)).toEqual([court, near]);
 });

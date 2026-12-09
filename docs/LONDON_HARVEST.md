@@ -35,7 +35,7 @@ results without writing files. The durable pass produces files for review.
 | Question | File |
 |---|---|
 | Registered sources and permission evidence | `lib/harvest/sourceRegistry.ts` |
-| Stonegate and Fuller's additional refused estate hosts | `lib/harvest/termsRefusedEstateHosts.ts` |
+| Stonegate additional refused estate hosts | `lib/harvest/termsRefusedEstateHosts.ts` |
 | Source lookup and URL permission checks | `lib/harvest/sourcePolicy.ts` |
 | Key, retries, and the per-run request budget | `lib/harvest/firecrawl.ts` |
 | What makes a chain offer a deal day | `lib/harvest/chainDeals.ts` |
@@ -92,17 +92,6 @@ FIRST PARTY: an extract call hands a whole page to a model, so it cannot honour
 the narrow `nonFirstPartyException` an allowed listings source carries.
 The [source permission rule](rules/scripts-harvest-and-source-permission.md)
 also applies to these reads.
-
-Proof (captain): with the key in `.env.local`:
-
-```bash
-set -a && source .env.local && set +a
-npx vitest run __tests__/contextDevLiveProof.test.ts --disableConsoleIntercept
-```
-
-The test skips when `CONTEXT_DEV_API_KEY` is unset. It prints a trimmed JSON
-preview to the console for PR bodies, and `--disableConsoleIntercept` is what
-hands that preview through unreformatted.
 
 ## The budget
 

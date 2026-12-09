@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
+
 test("mobile Plan a pub crawl builds one grounded route without camera flicker", async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -22,7 +24,7 @@ test("mobile Plan a pub crawl builds one grounded route without camera flicker",
 
   await page.goto("/map");
   await expect(page.locator(".mapCanvasWrap")).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("button", { name: "Plan a pub crawl" }).click();
+  await openPlanFromMobileMap(page);
   const planner = page.locator(".mapDrawer.left");
   await expect(planner).toHaveClass(/sheet-half/);
   await planner.getByRole("textbox", { name: "Where, how many, what budget" }).fill("Four of us in Barnes, under £24 each and quiet");

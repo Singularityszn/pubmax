@@ -260,8 +260,6 @@
         "addr:postcode": "L3 1LG",
         "addr:street": "Tower Gardens",
         "amenity": "pub",
-        "contact:email": "hello@mapubgroup.co.uk",
-        "contact:phone": "+44 151 236 0070",
         "food": "yes",
         "name": "Ma Boyles Alehouse & Eatery",
         "website": "https://www.maboyles.co.uk/"
@@ -879,11 +877,9 @@
         "amenity": "pub",
         "contact:facebook": "https://www.facebook.com/The-Navy-Bar-1380034665654224/",
         "contact:twitter": "https://twitter.com/The_Navy_Bar",
-        "email": "info@navybarliverpool.co.uk",
         "fhrs:id": "1787966",
         "lgbtq": "primary",
         "name": "The Navy Bar",
-        "phone": "+44 151 231 1456",
         "postal_code": "L1 6AA",
         "source:addr": "FHRS Open Data",
         "website": "http://www.navybarliverpool.co.uk/"
@@ -923,7 +919,6 @@
         "name": "The North Western",
         "opening_hours": "Mo-Sa 06:00-00:00; Su 08:00-00:00",
         "outdoor_seating": "yes",
-        "phone": "+44 1517 096825",
         "real_ale": "yes",
         "website": "https://www.jdwetherspoon.com/pubs/all-pubs/england/merseyside/the-north-western-liverpool",
         "website:menu": "https://order.jdwetherspoon.com/venue/jdw/6486/menus"
@@ -1214,7 +1209,6 @@
       "tags": {
         "amenity": "pub",
         "name": "Ruby Sky",
-        "phone": "+44 151 707 6470",
         "postal_code": "L1 4AQ",
         "source": "Survey 27 feb 12",
         "website": "http://www.ruby-sky.co.uk/"
@@ -1410,7 +1404,6 @@
         "name": "The Seahorse",
         "opening_hours": "Su-Th 09:00-23:00; Fr-Sa 09:00-12:00",
         "operator": "Hungry Horse",
-        "phone": "+44 151 638 9894",
         "source": "survey",
         "source:addr": "FHRS Open Data",
         "website": "https://www.hungryhorse.co.uk/pubs/merseyside/seahorse/"
@@ -1564,7 +1557,6 @@
         "cask_marque": "yes",
         "fhrs:id": "497328",
         "name": "The Belvedere Arms",
-        "phone": "+44 151 709 0303",
         "real_ale": "yes",
         "source:addr:postcode": "code-point_open",
         "website": "https://www.belvedereliverpool.com/"
@@ -1730,7 +1722,6 @@
         "amenity": "pub",
         "name": "The Bow-Legged Beagle",
         "opening_hours": "Mo 15:00-22:00, Tu-Th 13:00-22:00, Fr-Sa 13:00-23:00, Su 13:00-22:00",
-        "phone": "+44 7739 032624",
         "source": "survey",
         "source:addr": "interpolation",
         "website": "https://www.thebowleggedbeagle.co.uk"
@@ -1844,7 +1835,6 @@
         "brand:wikipedia": "en:Wetherspoons",
         "changing_table": "yes",
         "check_date": "2025-05-23",
-        "contact:phone": "+44 151 705 2050",
         "contact:website": "https://www.jdwetherspoon.com/pubs/all-pubs/england/merseyside/the-fall-well-liverpool",
         "diet:vegan": "yes",
         "diet:vegetarian": "yes",
@@ -2088,7 +2078,6 @@
         "brand": "Wetherspoon",
         "brand:wikidata": "Q6109362",
         "brand:wikipedia": "en:Wetherspoons",
-        "contact:phone": "+44 151 524 1255",
         "contact:website": "https://www.jdwetherspoon.com/pubs/all-pubs/england/merseyside/the-raven-liverpool",
         "diet:vegan": "yes",
         "diet:vegetarian": "yes",
@@ -2445,7 +2434,6 @@
         "building:levels": "3",
         "fhrs:id": "499059",
         "name": "Ma Egertons",
-        "phone": "+44 151 345 3525",
         "real_ale": "2 beers, may vary",
         "website": "https://www.maegertons.com/",
         "wheelchair": "limited",
@@ -3356,8 +3344,6 @@
         "amenity": "pub",
         "brewery": "various",
         "building": "yes",
-        "contact:email": "bar@shenanigansliverpool.co.uk",
-        "contact:phone": "+44 151 255 0000",
         "contact:website": "https://www.shenanigansliverpool.co.uk",
         "fhrs:id": "497318",
         "name": "Shenanigans",
@@ -3752,7 +3738,6 @@
         "building": "yes",
         "name": "Roscoe Head",
         "opening_hours": "11:30-24:00",
-        "phone": "+44 151 709 4365",
         "real_ale": "yes",
         "website": "https://www.roscoehead.co.uk/"
       }
@@ -3828,7 +3813,6 @@
         "name": "The Albert",
         "operator": "Stonegate",
         "operator:wikidata": "Q7619176",
-        "phone": "+44 151 726 9119",
         "smoking": "outside",
         "website": "https://www.crafted-social.co.uk/albert-hotel-liverpool",
         "wikidata": "Q26367801"
@@ -4137,8 +4121,7 @@
         "brewery": "various",
         "building": "yes",
         "name": "The Rocket",
-        "outdoor_seating": "yes",
-        "phone": "+44 151 259 4694"
+        "outdoor_seating": "yes"
       }
     },
     {
@@ -4494,7 +4477,6 @@
         "brand:wikipedia": "en:Wetherspoons",
         "building": "yes",
         "changing_table": "yes",
-        "contact:phone": "+44 151 738 2100",
         "contact:website": "https://www.jdwetherspoon.com/pubs/all-pubs/england/merseyside/the-childwall-fiveways-hotel-liverpool",
         "diet:vegan": "yes",
         "diet:vegetarian": "yes",
@@ -4615,11 +4597,9 @@
         "building": "yes",
         "check_date": "2021-11-16",
         "contact:facebook": "https://www.facebook.com/westernapproaches/",
-        "email": "westernapproachesl11@gmail.com",
         "fhrs:id": "1016346",
         "name": "The Western Approaches",
         "opening_hours": "12:00-24:00",
-        "phone": "+44 7368 874691",
         "source:addr": "FHRS Open Data"
       }
     },
@@ -4943,11 +4923,9 @@
         "building:levels": "2",
         "building:material": "brick",
         "craft_keg": "yes",
-        "email": "trap.and.hatch@gmail.com",
         "image": "https://archive.org/details/waterloo-2021-08-14/PXL_20210814_103905705.jpg",
         "name": "Trap & Hatch",
         "opening_hours": "Mo 17:00-23:00, We-Th 16:00-23:00, Fr 15:00-23:00, Su 14:00-23:00",
-        "phone": "+44 151 928 5837",
         "real_ale": "yes",
         "ref:GB:uprn": "41213854;41087232",
         "roof:colour": "grey",
@@ -5117,7 +5095,6 @@
         "opening_hours": "Mo-Sa 12:00-00:00; Su 12:00-23:00",
         "opening_hours:kitchen": "Mo-Su 12:00-20:00; PH 12:00-20:00",
         "outdoor_seating": "yes",
-        "phone": "+44 151 458 0471",
         "ref:GB:uprn": "40023486",
         "website": "https://www.derbyarmsknowsley.co.uk/index"
       }
@@ -5361,7 +5338,6 @@
         "level": "0",
         "name": "The Railway",
         "opening_hours": "Mo-Su 11:00-23:00",
-        "phone": "+44 151 236 9799",
         "source:postcode": "FHRS Open Data",
         "website": "https://www.therailwayliverpool.com/"
       }
@@ -5798,7 +5774,6 @@
         "fhrs:id": "496311",
         "level": "0",
         "name": "The Lime Kiln",
-        "phone": "+44 151 702 6810",
         "source:addr:postcode": "code-point_open",
         "website": "https://www.jdwetherspoon.com/pubs/all-pubs/england/merseyside/the-lime-kiln-liverpool",
         "website:menu": "https://order.jdwetherspoon.com/venue/jdw/2011/menus"
@@ -5857,7 +5832,6 @@
         "building": "yes",
         "lgbtq": "primary",
         "name": "The Poste House",
-        "phone": "+44 151 236 4130",
         "postal_code": "L1 6BU"
       }
     },

@@ -48,33 +48,37 @@ export function prepareMapSearchQuery(rawQuery: string): MapSearchQuery | null {
   };
 }
 
-export function mapSearchNameTierForQuery(labels: readonly string[], query: MapSearchQuery): NameTier {
+export function prepareMapSearchNames(labels: readonly string[]): string[] {
+  return labels.flatMap((label) => label.includes("&")
+    ? [normaliseMapSearchText(label), normaliseMapSearchText(label.replaceAll("&", " "))]
+    : [normaliseMapSearchText(label)]);
+}
+
+export function mapSearchPreparedNameTier(names: readonly string[], query: MapSearchQuery): NameTier {
   let tier: 1 | 2 | 3 | 4 | null = null;
-  for (const label of labels) {
-    const name = normaliseMapSearchText(label);
-    const aliases = label.includes("&")
-      ? [name, normaliseMapSearchText(label.replaceAll("&", " "))]
-      : [name];
-    for (const name of aliases) {
-      if (!name) continue;
-      if (name === query.text) return 0;
-      const compact = compactName(name);
-      if (compact === query.compact) return 0;
-      let candidate: 1 | 2 | 3 | 4 | null = null;
-      if (` ${name} `.includes(query.wholeWords)) {
-        candidate = 1;
-      } else if (name.startsWith(query.text) || (query.wordPrefix !== null && name.includes(query.wordPrefix))) {
-        candidate = 2;
-      } else if (query.text.length >= 2 && name.includes(query.text)) {
-        candidate = 3;
-      } else if (oneNameEdit(query.compact, compact) ||
-        name.split(" ").some((word) => oneNameEdit(query.text, word))) {
-        candidate = 4;
-      }
-      if (candidate !== null && (tier === null || candidate < tier)) tier = candidate;
+  for (const name of names) {
+    if (!name) continue;
+    if (name === query.text) return 0;
+    const compact = compactName(name);
+    if (compact === query.compact) return 0;
+    let candidate: 1 | 2 | 3 | 4 | null = null;
+    if (` ${name} `.includes(query.wholeWords)) {
+      candidate = 1;
+    } else if (name.startsWith(query.text) || (query.wordPrefix !== null && name.includes(query.wordPrefix))) {
+      candidate = 2;
+    } else if (query.text.length >= 2 && name.includes(query.text)) {
+      candidate = 3;
+    } else if (oneNameEdit(query.compact, compact) ||
+      name.split(" ").some((word) => oneNameEdit(query.text, word))) {
+      candidate = 4;
     }
+    if (candidate !== null && (tier === null || candidate < tier)) tier = candidate;
   }
   return tier;
+}
+
+export function mapSearchNameTierForQuery(labels: readonly string[], query: MapSearchQuery): NameTier {
+  return mapSearchPreparedNameTier(prepareMapSearchNames(labels), query);
 }
 
 export function mapSearchNameTier(labels: readonly string[], rawQuery: string): NameTier {

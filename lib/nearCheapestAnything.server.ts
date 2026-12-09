@@ -134,10 +134,13 @@ function fromBundleRow(row: UkPriceBundleRow, lane: MenuLane): MenuCandidate | n
 /** Select comparable candidates and retain unranked unknown sizes. */
 function cheapestPerMeasure(venueId: string, candidates: readonly MenuCandidate[]): NearDrinkRow[] {
   const best = new Map<DrinkMeasure, MenuCandidate>();
-  const unmeasured: MenuCandidate[] = [];
+  // Two reads of one drink at one price are one row, dated by the newer read.
+  const unmeasured = new Map<string, MenuCandidate>();
   for (const candidate of candidates) {
     if (!isComparableNearDrinkMeasure(candidate.measure)) {
-      unmeasured.push(candidate);
+      const twinKey = JSON.stringify([candidate.drinkLabel.toLowerCase(), candidate.measure, candidate.priceGbp]);
+      const held = unmeasured.get(twinKey);
+      if (!held || (candidate.observedOn ?? "") > (held.observedOn ?? "")) unmeasured.set(twinKey, candidate);
       continue;
     }
     const held = best.get(candidate.measure);
@@ -149,7 +152,16 @@ function cheapestPerMeasure(venueId: string, candidates: readonly MenuCandidate[
       best.set(candidate.measure, candidate);
     }
   }
-  return [...best.values(), ...unmeasured].map((candidate) => [
+  // Suppress an unsized read when a matching bottle read is available.
+  const bottled = new Set(
+    [...unmeasured.values()]
+      .filter((candidate) => candidate.measure === "bottle")
+      .map((candidate) => JSON.stringify([candidate.drinkLabel.toLowerCase(), candidate.priceGbp])),
+  );
+  const sizeNamed = [...unmeasured.values()].filter((candidate) =>
+    candidate.measure !== null
+    || !bottled.has(JSON.stringify([candidate.drinkLabel.toLowerCase(), candidate.priceGbp])));
+  return [...best.values(), ...sizeNamed].map((candidate) => [
     venueId,
     candidate.priceGbp,
     candidate.observedOn,

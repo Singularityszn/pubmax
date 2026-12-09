@@ -37,7 +37,7 @@ function daysBetween(a: string, b: string): number {
   return Math.round((tb - ta) / DAY_MS);
 }
 
-export type ContributionStreak = {
+type ContributionStreak = {
   /** Consecutive London days ending today (or yesterday) with at least one drop. */
   current: number;
   /** The longest consecutive-day run the contributor has ever posted. */
@@ -57,7 +57,7 @@ export type ContributionStreak = {
  * a lapsed contributor still keeps their record. Empty input → all zeroes (never
  * a fabricated streak). Duplicate same-day drops collapse to one day.
  */
-export function contributionStreak(
+function contributionStreak(
   dropIsoTimestamps: readonly string[],
   now: Date = new Date(),
 ): ContributionStreak {
@@ -96,7 +96,7 @@ export function contributionStreak(
   return { current, longest, activeDays: days.length, lastDay };
 }
 
-export type BoroughTally = {
+type BoroughTally = {
   borough: string;
   count: number;
 };
@@ -108,7 +108,7 @@ export type BoroughTally = {
  * transform. Blank/unknown boroughs are folded under "London" rather than
  * dropped, so the total across boroughs always equals the personal total.
  */
-export function tallyByBorough(
+function tallyByBorough(
   entries: readonly { borough?: string | null }[],
 ): BoroughTally[] {
   const counts = new Map<string, number>();

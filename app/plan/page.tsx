@@ -88,26 +88,25 @@ export const metadata: Metadata = {
 
 export default async function NewPlanPage() {
   const [starter, areaTimeFits] = await Promise.all([prerenderedPlanStarter(), loadPlanAreaTimeFits()]);
+  // The rarely used doors share the sheet's one More disclosure, so the
+  // builder shows the few controls a crawl needs (issue #3913).
   const routePlanner = (
-    <>
-      <PlanComposer
-        starter={starter ? { ask: starter.ask, route: <PlanStarterRoute starter={starter} /> } : null}
-        areaTimeFits={areaTimeFits}
-      />
-      <PubListImport />
-    </>
+    <PlanComposer
+      starter={starter ? { ask: starter.ask, route: <PlanStarterRoute starter={starter} /> } : null}
+      areaTimeFits={areaTimeFits}
+      more={<><PubListImport /><PlanPubComparison /></>}
+    />
   );
   return (
     <main id="main" className="planPage planPage--composer">
       {/* Standard site navigation: /plan is a shared-link surface and must
           never be a dead end. The route's head (kicker, h1, the one primary
-          action) is the describe-first Screen inside PlanComposer, so nothing
+          action) is the create sheet inside PlanComposer, so nothing
           is printed twice here. */}
       <SiteNav />
       <Suspense fallback={routePlanner}>
         <PlanShortlistEntry areas={getNightAreasForCity("london").map(({ slug, name }) => ({ slug, name }))}>
           {routePlanner}
-          <PlanPubComparison />
         </PlanShortlistEntry>
       </Suspense>
     </main>

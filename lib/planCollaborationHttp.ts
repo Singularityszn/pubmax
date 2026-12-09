@@ -9,10 +9,11 @@ function collaborationError(error: PlanCollaborationError): { body: PublicApiErr
   const status = error === "not_found" ? 404
     : error === "forbidden" ? 403
       : error === "expired" ? 410
-        : ["replayed", "revoked", "conflict", "account_conflict", "constraints_unresolved"].includes(error) ? 409
+        : ["replayed", "revoked", "conflict", "account_conflict", "constraints_unresolved", "start_changed"].includes(error) ? 409
           : error === "error" ? 503
             : 400;
-  const message = error === "constraints_unresolved" ? "Required crew constraints remain unresolved."
+  const message = error === "start_changed" ? "The Plan changed. Review the new start before accepting this proposal."
+    : error === "constraints_unresolved" ? "Required crew constraints remain unresolved."
     : error === "replayed" ? "That capability has already been used."
       : error === "expired" ? "That capability has expired."
         : error === "revoked" ? "That capability was revoked."

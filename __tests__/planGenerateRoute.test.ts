@@ -471,7 +471,7 @@ describe("POST /api/plans/generate", () => {
   it.each([
     { query: "3 pubs in Clapham, maximum £5 per pint" },
     { query: "3 pubs in Clapham", context: { foodNeeds: ["maximum £5 per pint"] } },
-  ])("excludes stale canonical evidence from standalone pint-cap candidates: %j", async (input) => {
+  ])("keeps old canonical evidence in standalone pint-cap candidates: %j", async (input) => {
     const now = PLAN_GENERATION_TEST_NOW + (STALE_AFTER_DAYS + 1) * DAY_MS;
     const staleUnderCap = new Set(groupVenuePrices(dataset).filter((venue) => {
       return venue.cheapestPrice !== null && venue.cheapestPrice <= 5 && venue.prices.length > 0
@@ -493,12 +493,11 @@ describe("POST /api/plans/generate", () => {
     }), now);
     if (!("prepared" in result)) throw new Error("Expected preparation before route selection");
     expect(result.prepared.context.budgetLimitPence).toBeNull();
-    expect(result.prepared.candidates.filter(({ venue }) => staleUnderCap.has(venue.id))).toEqual([]);
+    expect(result.prepared.candidates.some(({ venue }) => staleUnderCap.has(venue.id))).toBe(true);
     const evidence = await planPriceEvidenceForVenues(result.prepared.candidates.map(({ venue }) => venue), result.prepared.requestNow);
     for (const candidate of result.prepared.candidates) {
       const price = evidence.get(candidate.venue.id)!;
       expect(price.source).not.toBeNull();
-      expect(now - Date.parse(price.source!.observedAt)).toBeLessThanOrEqual(STALE_AFTER_DAYS * DAY_MS);
       expect(price.pence).toBeGreaterThan(0);
       expect(price.pence).toBeLessThanOrEqual(500);
     }
@@ -858,7 +857,7 @@ describe("POST /api/plans/generate", () => {
     ]);
     expect(body.endingRecommendations[2].options).toContainEqual(expect.objectContaining({
       priceImpactPence: expect.any(Number),
-      detail: expect.stringContaining("recorded pint"),
+      detail: expect.stringMatching(/(?:^| · )£\d+\.\d{2} for one pint(?: · |$)/),
     }));
     expect(body.contextEffects).toEqual(expect.arrayContaining(["budget", "daypart", "groupSize", "atmosphere"]));
     expect(body.contextEffects).not.toContain("drinkCategory");

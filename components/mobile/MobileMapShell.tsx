@@ -1,27 +1,23 @@
 "use client";
 
-import Link from "next/link";
-import { useId, useLayoutEffect, useRef } from "react";
-import { Ellipsis, GlassWater, LocateFixed, LocateOff, Route, Search, SlidersHorizontal, TrainFront, X } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
+import { Ellipsis, LocateOff, X } from "lucide-react";
 
-import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import CitySwitcher from "@/components/map/CitySwitcher";
-import { PalMapEdgeButton } from "@/components/nav/PalNavButton";
-import YouAvatarLink from "@/components/nav/YouAvatarLink";
 import { IconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
-import { buildFiltersChip, buildNearMeChip, buildTflCorner, type CornerUtilityModel, type PrimaryChipModel } from "@/lib/mapChromeTiers";
-import type { MapPeekModel } from "@/lib/mapPeek";
+import { buildFiltersChip, buildNearMeChip } from "@/lib/mapChromeTiers";
 import { CHOOSE_AREA_OPENING_HEADING, MAP_SHEET_TITLES, type MapOverlay, type MapSheetKind } from "@/lib/mobileShell";
-import { planActivationPill } from "@/lib/planActivationPill";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import { formatGbp } from "@/lib/formatGbp";
 
-import MapPeekSheet from "./MapPeekSheet";
-import PalHopGate from "@/components/wild/PalHopGate";
+import ExploreMapDock, { ExploreFilter, type ExplorePin } from "./ExploreMapDock";
+import { MapChip, MapChipRow } from "./MapChipRow";
+import MapTopBar from "./MapTopBar";
+import { MAP_DRINK_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips";
+import type { PlanDoor } from "@/lib/planActivationPill";
 import { MobileWildNightPreviewGate } from "@/components/wild/WildNightPreviewGate";
 import { useWildMode } from "@/lib/useWildMode";
-
-import "./mobileMapShell.css";
 
 import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
@@ -46,75 +42,6 @@ const CONTEXTUAL_SHEETS: readonly MapSheetKind[] = [
 ];
 
 /**
- * The map edge: Near me at the thumb, and TfL at the top ONLY while a tube
- * line is badly disrupted.
- *
- * Near me is a round FAB rather than a bar chip because that is what a map
- * reader already knows a locate control looks like, and because the one top
- * bar has no room left at 320px (design judgement 2026-08-01, finding 2.3).
- * Its state stays in the accessible name: "Near me", "Locating", "Nearby 12",
- * "Try near me".
- *
- * TfL is not a resting control (taste pass, 18 Oct 2026: nine controls floated
- * over the phone map). Its everyday home is the Transit tab of More map
- * controls, the same panel the TfL sheet shows. It comes back to the map edge
- * only with something urgent to say, because a closed or suspended line is
- * news a reader needs before they set out, not after they think to look.
- *
- * The Pub Pal's door rides one gap above Near me (captain, 1 Nov 2026, launch
- * plan decision 13). The Pal left the phone dock for the top bar, and this
- * map draws its own top bar, measured at five slots with no room for a sixth
- * (mobileMapShell.css), so the map's door stands where the floating create
- * button used to. A person whose Pal pill is on screen already has a door to
- * the Pal, so the CSS stands this one down beside the pill.
- */
-function MapEdgeControls({
-  tfl,
-  tflOpen,
-  onOpenTfl,
-  nearMe,
-  nearbyCount,
-  onNearMe,
-  palHop,
-}: {
-  tfl: CornerUtilityModel | null;
-  tflOpen: boolean;
-  onOpenTfl: () => void;
-  nearMe: PrimaryChipModel;
-  nearbyCount: number;
-  onNearMe: () => void;
-  /** Wild switch preview only (components/wild/PalHopGate.tsx): renders nothing while it is off. */
-  palHop?: React.ReactNode;
-}) {
-  return (
-    <div className="mobileMapUtilityCorner" aria-label="Map utilities">
-      {tfl ? (
-        <IconButton className="mobileMapTflButton" aria-label={tfl.ariaLabel} aria-expanded={tflOpen} onClick={onOpenTfl}>
-          <TrainFront size={20} />
-          {tfl.statusSuffix ? <span className="mobileMapCornerSuffix" aria-hidden="true">{tfl.statusSuffix}</span> : null}
-          {tfl.badge ? <span className="mobileMapCornerBadge">{tfl.badge}</span> : null}
-        </IconButton>
-      ) : null}
-      {palHop}
-      <PalMapEdgeButton pathname="/map" />
-      <button
-        type="button"
-        className="mobileMapLocateFab"
-        aria-label={nearMe.label}
-        aria-pressed={nearMe.pressed}
-        disabled={nearMe.disabled}
-        onClick={onNearMe}
-      >
-        <LocateFixed size={20} aria-hidden="true" />
-        {nearMe.pressed && nearbyCount ? (
-          <span className="mobileMapCornerBadge" aria-hidden="true">{nearbyCount}</span>
-        ) : null}
-      </button>
-    </div>
-  );
-}
-
-/**
  * Which sheet this shell should MOUNT, which is a narrower question than which
  * overlay is open. Above the phone breakpoint the portal is display:none, but a
  * mounted sheet still claims Escape on `window` and still captures and restores
@@ -130,22 +57,6 @@ function contextualSheetKind(
   return CONTEXTUAL_SHEETS.includes(overlay as MapSheetKind)
     ? (overlay as MapSheetKind)
     : null;
-}
-
-/**
- * The TfL control the map edge paints: London's, and only while its badge has
- * something urgent to count. A routine, clear or unavailable feed rests in
- * More map controls, Transit.
- */
-function tflEdgeForCity(
-  cityId: CityId,
-  status: "checking" | "clear" | "issues" | "unavailable",
-  count: number,
-  urgentCount: number,
-): CornerUtilityModel | null {
-  if (cityId !== "london") return null;
-  const corner = buildTflCorner(status, count, urgentCount);
-  return corner.badge ? corner : null;
 }
 
 /**
@@ -171,98 +82,6 @@ function sheetBodyFor(
   return kind in bodies ? bodies[kind] : bodies["pub-pal"];
 }
 
-/**
- * ONE docked lane under the one bar, holding the one chip the map owes a
- * reader: the drink the map is under, always named, because a map showing
- * cocktail prices must never look like the pint map and that choice may not be
- * buried two taps inside a refinement drawer.
- *
- * What's On used to take the right half of this row as a second chip. It is a
- * lens now, one row down in the Filters sheet, because the tab bar already
- * leads with Tonight and the map's resting budget is three layers (top bar,
- * this row, the bottom card).
- *
- * The row stops short of the published map-edge lane so TfL never swallows a
- * chip's taps (components/mobile/mobileMapShell.css).
- */
-function MapChipRow({
-  overlay,
-  drinkLaneLabel,
-  drinkLaneSelected,
-  onOpen,
-}: {
-  overlay: MapOverlay;
-  drinkLaneLabel: string;
-  drinkLaneSelected: boolean;
-  onOpen: (overlay: MapOverlay) => void;
-}) {
-  const drinkOpen = overlay === "drink";
-  return (
-    <div className="mobileMapChipRow">
-      <button
-        type="button"
-        className={
-          drinkOpen || drinkLaneSelected
-            ? "mobileMapDrinkChip isActive"
-            : "mobileMapDrinkChip"
-        }
-        aria-label={`Drink shown on the map: ${drinkLaneLabel}. Choose another drink`}
-        aria-expanded={drinkOpen}
-        aria-haspopup="dialog"
-        onClick={() => onOpen("drink")}
-      >
-        <GlassWater size={16} aria-hidden="true" />
-        <span className="mobileMapDrinkChipLabel">{drinkLaneLabel}</span>
-      </button>
-      <Link href="/nearby" prefetch={false} className="mobileMapDrinkChip">Nearby list</Link>
-    </div>
-  );
-}
-
-/**
- * The bottom card keeps its footprint through loading, empty and failed reads.
- * Without a peek model, the plan door stands alone. The card stays mounted
- * while something else covers the foot. The Plan door is absent, and the
- * map-edge column still reads the card's complete geometry.
- */
-function MapFoot({
-  peek,
-  onPeekOpenVenue,
-  onPeekOpenList,
-  doorVisible,
-  door,
-}: {
-  peek: MapPeekModel | null;
-  onPeekOpenVenue?: (venueId: string) => void;
-  onPeekOpenList?: () => void;
-  doorVisible: boolean;
-  door: React.ReactNode;
-}) {
-  if (peek && onPeekOpenVenue && onPeekOpenList) {
-    return (
-      <MapPeekSheet
-        model={peek}
-        onOpenVenue={onPeekOpenVenue}
-        onOpenList={onPeekOpenList}
-        covered={!doorVisible}
-      >
-        {doorVisible ? door : null}
-      </MapPeekSheet>
-    );
-  }
-  return doorVisible ? <>{door}</> : null;
-}
-
-/** The map foot yields to surfaces that occupy its lane. */
-function planDoorIsVisible(
-  overlay: MapOverlay,
-  planOpen: boolean,
-  venueListOpen: boolean,
-  bandNoticeOpen: boolean,
-): boolean {
-  return overlay === "none" && !planOpen && !venueListOpen && !bandNoticeOpen;
-}
-
 function contextualSheetPresentation(kind: MapSheetKind | null, chooseAreaOpening: boolean) {
   const openingHeading = kind === "choose-area" && chooseAreaOpening ? CHOOSE_AREA_OPENING_HEADING : null;
   return {
@@ -272,7 +91,16 @@ function contextualSheetPresentation(kind: MapSheetKind | null, chooseAreaOpenin
   };
 }
 
-export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, limitedCoverage, overlay, onOverlayChange, backLabel, onBack, onHome, activeQuery, onClearQuery, onNearMe, nearMeStatus, nearMeError, onDismissNearMeError, nearbyCount, tflCount, tflUrgentCount = 0, tflStatus, peek = null, onPeekOpenVenue, onPeekOpenList, priceLabel, drinkFiltersActive, drinkLaneLabel, drinkLaneSelected, experienceFilterLabel, priceCapActive, zoneActive, savedOnlyActive = false, openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, planOpen, planActive, planStopCount, walkRouteNote, fixedWalk, builtStopCount = 0, planInteractive, venueListOpen, bandNoticeOpen, onPlan, searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent, layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent, chooseAreaOpening = false, sheetsEnabled = true }: {
+export default function MobileMapShell({
+  cityId = DEFAULT_CITY_ID, cityLabel, limitedCoverage, overlay, onOverlayChange, backLabel,
+  onBack, onHome, activeQuery, onClearQuery, onNearMe, nearMeStatus, nearMeError,
+  onDismissNearMeError, nearbyCount, pin, onDismissPin, drinkFiltersActive,
+  drinkLaneLabel, experienceFilterLabel, priceCap, zoneActive, savedOnlyActive = false,
+  openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, mapNotice, rouletteControl,
+  searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent,
+  layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent,
+  chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, pintsActive, onDrinkChip, planDoor,
+}: {
   cityId?: CityId;
   cityLabel: string;
   /** Base-pub-only arrival: omit city-guide controls that cannot answer here. */
@@ -299,16 +127,16 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
   /** Clears that message, so the map is never left holding a stale reason. */
   onDismissNearMeError: () => void;
   nearbyCount: number;
-  tflCount: number;
-  /** Tube lines the reader should hear about first. The badge only ever shows these. */
-  tflUrgentCount?: number;
-  tflStatus: "checking" | "clear" | "issues" | "unavailable";
-  priceLabel: string;
+  pin?: ExplorePin;
+  onDismissPin: () => void;
   drinkFiltersActive: boolean;
-  /** The drink the map is under, as the lane chip prints it ("Pints"). */
   drinkLaneLabel: string;
-  /** False for the resting pint lane, so the chip only marks a real choice. */
-  drinkLaneSelected: boolean;
+  /** The drink chip the map is under, if any (lib/mapDrinkChips.ts). */
+  drinkChip?: MapDrinkChipId | null;
+  pintsActive?: boolean;
+  onDrinkChip?: (id: MapDrinkChipId) => void;
+  /** The coral door into planning at the map's foot (lib/planActivationPill.ts). */
+  planDoor?: PlanDoor;
   experienceFilterLabel?: "no-alcohol view" | "food view";
   /** #329 zone lens counts as a filters refinement (its mobile home is the filters sheet). */
   zoneActive?: boolean;
@@ -320,28 +148,12 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
   lastOrdersActive?: boolean;
   beerGardenActive?: boolean;
   outdoorSeatingActive?: boolean;
-  priceCapActive: boolean;
-  planOpen: boolean;
-  planActive: boolean;
-  planStopCount: number;
-  walkRouteNote?: string;
-  fixedWalk?: boolean;
-  /** Stops picked by hand on this map while no route is mapped yet. */
-  builtStopCount?: number;
-  planInteractive: boolean;
-  /**
-   * The bottom card's answer for the settled view. A null model leaves the
-   * plan door alone. An open pub or story hides the mounted card through CSS
-   * so the map-edge controls keep their positions.
-   */
-  peek?: MapPeekModel | null;
-  /** Opens the pub the card names. */
-  onPeekOpenVenue?: (venueId: string) => void;
-  /** Opens List view, from the card's List control or an upward pull on it. */
-  onPeekOpenList?: () => void;
-  venueListOpen: boolean;
-  bandNoticeOpen: boolean;
-  onPlan: () => void;
+  /** The pint price cap in pounds, or null with no cap. It counts as a filters refinement. */
+  priceCap: number | null;
+  onOpenControls: (tab: "prices" | "key") => void;
+  mapNotice?: React.ReactNode;
+  /** Pint Roulette control for the resting beer map. */
+  rouletteControl?: React.ReactNode;
   searchProps?: MapSearchSuggestProps | null;
   /** Legacy injection seam retained for isolated shell tests and callers. */
   searchContent?: React.ReactNode;
@@ -371,7 +183,6 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
    */
   sheetsEnabled?: boolean;
 }) {
-  const walkRouteNoteId = useId();
   const chromeRef = useRef<HTMLDivElement>(null);
   const restoredSearch = useRef(false);
   const wild = useWildMode();
@@ -400,50 +211,6 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
     };
   }, [wild, sheetsEnabled, limitedCoverage]);
 
-  // The glyph is half the claim. LocateFixed is this map's "you are here" mark
-  // (the Near me chip wears it), so it may appear only when a granted location
-  // sits inside the named area. Otherwise the chip wears the map itself.
-  if (limitedCoverage) {
-    // As `set` below: closing an open overlay steps back down the trail.
-    const setLimitedOverlay = (next: MapOverlay) =>
-      overlay === next ? onBack() : onOverlayChange(next);
-
-    return (
-      <div
-        ref={chromeRef}
-        className="mobileMapChrome"
-        aria-label="Map controls"
-      >
-        <header className="mobileMapTopbar mobileMapTopbarLimited">
-          <Link href="/?home=1" prefetch={false} className="mobileMapBrand" aria-label="Open PUBMAXX landing page">
-            <PubmaxxWordmark />
-          </Link>
-          <CitySwitcher
-            cityId={cityId}
-            triggerLabel={cityLabel}
-            className="citySwitcher--mobile"
-            onUseMyLocation={onNearMe}
-          />
-          <IconButton
-            aria-label="Search the map"
-            aria-expanded={overlay === "search"}
-            onClick={() => setLimitedOverlay("search")}
-          >
-            <Search size={20} />
-          </IconButton>
-        </header>
-        {sheetsEnabled ? <MobileWildNightPreviewGate /> : null}
-        {overlay === "search" ? (
-          <div className="mobileMapSearchRow">
-            {searchProps ? (
-              <MapSearchSuggest {...searchProps} />
-            ) : searchContent}
-          </div>
-        ) : null}
-      </div>
-    );
-  }
-
   // Tapping an open overlay's own control closes it the way Escape does: one
   // step back down the surface trail, because every deliberate exit calls
   // back() or home() (components/map/pubmap/useMapSurfaceNavigation.ts).
@@ -454,8 +221,8 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
   const filtersChip = buildFiltersChip({
     drinkFiltersActive,
     experienceLabel: experienceFilterLabel,
-    priceCapActive,
-    priceLabel,
+    priceCapActive: priceCap !== null,
+    priceLabel: priceCap === null ? "" : `≤${formatGbp(priceCap)}`,
     zoneActive,
     savedOnlyActive,
     openNowActive,
@@ -463,29 +230,7 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
     beerGardenActive,
     outdoorSeatingActive,
   });
-  const tflOnMap = tflEdgeForCity(cityId, tflStatus, tflCount, tflUrgentCount);
-  const planPill = planActivationPill({ planActive, planStopCount, builtStopCount, fixedWalk });
-  const routeNote = builtStopCount === 0 ? walkRouteNote : undefined;
   const sheetKind = contextualSheetKind(overlay, sheetsEnabled, cityId);
-  // The plan door and the bottom card it rides in stand down for everything
-  // that takes the foot of the map: a sheet, the planner, List view, a story.
-  const planDoorVisible = planDoorIsVisible(overlay, planOpen, venueListOpen, bandNoticeOpen);
-  const planDoor = (
-    <button
-      type="button"
-      className={`mobilePlanActivation${planPill.active ? " isActive" : ""}`}
-      aria-label={planPill.label}
-      aria-describedby={routeNote && planPill.small ? walkRouteNoteId : undefined}
-      disabled={!planInteractive}
-      onClick={onPlan}
-    >
-      <Route size={20} aria-hidden="true" />
-      <span>
-        <strong>{planPill.strong}</strong>
-        {planPill.small ? <small id={routeNote ? walkRouteNoteId : undefined}>{routeNote ?? planPill.small}</small> : null}
-      </span>
-    </button>
-  );
   const sheetContent = sheetBodyFor(sheetKind, {
     filters: filtersContent,
     drink: drinkContent,
@@ -495,146 +240,91 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
     moment: momentContent,
     "near-me": nearMeContent,
     area: areaContent,
-    "choose-area": chooseAreaContent,
+    "choose-area": limitedCoverage
+      ? <CitySwitcher variant="list" cityId={cityId} outsideCurated onClose={onHome} />
+      : chooseAreaContent,
     "pub-pal": palContent,
   });
   const sheetPresentation = contextualSheetPresentation(sheetKind, chooseAreaOpening);
+  const activeMoreDrinkLabel = drinkChip === "wine" || drinkChip === "pints"
+    ? null
+    : drinkChip ? MAP_DRINK_CHIPS.find((chip) => chip.id === drinkChip)?.label
+      : drinkLaneLabel !== "Pints" && drinkLaneLabel !== "Wine" ? drinkLaneLabel : null;
 
   return (
     <>
-      <div ref={chromeRef} className="mobileMapChrome"
-        aria-label="Map controls"
-        data-plan-active={planPill.active ? "true" : undefined}
-      >
-        {/* ONE top bar (design judgement 2026-08-01, finding 2.3). The old
-            chrome stacked three containers: this bar, a Near me / Tonight /
-            Filters rail, and a full-width category row. The category toggles
-            now live in the Filters sheet beside "Show me", Near me is a round
-            map-edge FAB. Tonight's placement follows buildTonightChip in
-            lib/mapChromeTiers.ts. Six slots is what 320px holds at the 44px tap
-            floor, so the bar cannot grow again in silence. */}
-        <header className="mobileMapTopbar">
-          <Link href="/?home=1" prefetch={false} className="mobileMapBrand" aria-label="Open PUBMAXX landing page"><PubmaxxWordmark /></Link>
-          <CitySwitcher
-            cityId={cityId}
-            triggerLabel={cityLabel}
-            className="citySwitcher--mobile"
-            onUseMyLocation={onNearMe}
-            onOpenArea={() => set("choose-area")}
-          />
-          <IconButton aria-label="Search the map" aria-expanded={overlay === "search"} onClick={() => set("search")}><Search size={20} /></IconButton>
-          <IconButton
-            className="mobileMapFiltersButton"
-            aria-label={filtersChip.ariaLabel}
-            aria-expanded={overlay === "filters"}
-            onClick={() => set("filters")}
-          >
-            <SlidersHorizontal size={20} />
-            {/* The badge counts refinements. The accessible name already names
-                them, so the glyph is decorative. */}
-            {filtersChip.refinements ? (
-              <span className="mobileMapTopbarBadge" aria-hidden="true">{filtersChip.refinements}</span>
-            ) : null}
-          </IconButton>
-          <IconButton aria-label="More map controls" aria-expanded={overlay === "layers"} onClick={() => set("layers")}><Ellipsis size={20} /></IconButton>
-          <YouAvatarLink signedInOnly />
-        </header>
+      <div ref={chromeRef} className="mobileMapChrome">
         {sheetsEnabled ? <MobileWildNightPreviewGate /> : null}
-
         {overlay === "search" ? (
           <div className="mobileMapSearchRow">
-            {searchProps ? (
-              <MapSearchSuggest {...searchProps} />
-            ) : searchContent}
+            <div className="exploreSearchTop">
+              <IconButton variant="ghost" aria-label="Close search" onClick={onBack}><X size={20} /></IconButton>
+            </div>
+            {searchProps ? <MapSearchSuggest {...searchProps} /> : searchContent}
           </div>
-        ) : null}
-        {/* #395 R1 — active-search chip. When a query filters the map (restored
-            session OR typed) and the search field is closed, surface it as a
-            dismissible chip so the filter is never invisible. Tapping it clears
-            the query and restores every pin. */}
-        {overlay !== "search" && activeQuery ? (
-          <div className="mobileMapQueryRow">
-            <button
-              type="button"
-              className="mobileMapQueryChip"
-              onClick={onClearQuery}
-              aria-label={`Clear pub search: ${activeQuery}`}
-            >
-              <Search size={16} aria-hidden="true" />
-              <span className="mobileMapQueryChipText">{activeQuery}</span>
-              <X size={16} aria-hidden="true" className="mobileMapQueryChipDismiss" />
-            </button>
-          </div>
-        ) : null}
-        {overlay === "search" || (fixedWalk && planOpen && !drinkLaneSelected && !experienceFilterLabel) ? null : (
-          <MapChipRow
-            overlay={overlay}
-            drinkLaneLabel={drinkLaneLabel}
-            drinkLaneSelected={drinkLaneSelected}
-            onOpen={set}
-          />
+        ) : (
+          <MapTopBar
+            searchLabel={activeQuery || "Search"}
+            searchOpen={false}
+            onSearch={() => set("search")}
+            onClear={activeQuery ? onClearQuery : undefined}
+          >
+            {limitedCoverage || !onDrinkChip ? null : (
+              <MapChipRow label="Drink">
+                <MapChip pressed={(pintsActive ?? (!drinkFiltersActive && drinkChip === null)) && !experienceFilterLabel} label="Pints" onClick={() => onDrinkChip("pints")}>Pints</MapChip>
+                {MAP_DRINK_CHIPS.filter((chip) => chip.id === "wine").map((chip) => (
+                  <MapChip key={chip.id} pressed={drinkChip === chip.id} onClick={() => onDrinkChip(chip.id)}>
+                    {chip.label}
+                  </MapChip>
+                ))}
+                <ExploreFilter label={`More drinks. Drink shown on the map: ${drinkLaneLabel}`} expanded={overlay === "drink"} pressed={Boolean(activeMoreDrinkLabel)} onClick={() => set("drink")}>
+                  {activeMoreDrinkLabel ? <><span>More drinks</span><span className="mobileMapActiveDrink">{activeMoreDrinkLabel}</span></> : "More drinks"}
+                </ExploreFilter>
+              </MapChipRow>
+            )}
+            <MapChipRow label="Map filters">
+              {limitedCoverage ? null : <>
+                <ExploreFilter label={filtersChip.ariaLabel} expanded={overlay === "filters"} onClick={() => set("filters")}>
+                  Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}
+                </ExploreFilter>
+              </>}
+              <ExploreFilter label={`Map area: ${cityLabel}. Change city`} expanded={overlay === "choose-area"} onClick={() => set("choose-area")}>
+                <span>{cityLabel}</span>
+              </ExploreFilter>
+              {limitedCoverage ? null : (
+                <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}
+                  onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>
+                  <Ellipsis size={20} aria-hidden="true" />
+                </button>
+              )}
+            </MapChipRow>
+          </MapTopBar>
         )}
       </div>
-      {/* Near me failed. The control alone says "Try near me", which names no
-          reason and offers no way on, so the reason docks under the one top
-          bar, with the area picker one tap away. role="alert" announces it,
-          the same as the desktop rail does. */}
-      {overlay !== "search" && nearMeError ? (
-        <div className="mobileMapNearMeAlert" role="alert">
-          <LocateOff size={16} aria-hidden="true" />
-          <p className="mobileMapNearMeAlertText">{nearMeError}</p>
-          <button
-            type="button"
-            className="mobileMapNearMeAlertDismiss"
-            aria-label="Dismiss the Near me message"
-            onClick={onDismissNearMeError}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="mobileMapNearMeAlertArea"
-            onClick={() => {
-              onDismissNearMeError();
-              onOverlayChange("choose-area");
-            }}
-          >
-            Pick an area
-          </button>
-        </div>
-      ) : null}
-      {/* The map edge: Near me at the thumb, and TfL at the top only while a
-          line is badly disrupted (its everyday home is More map controls,
-          Transit). Near me is a round FAB rather than a bar chip because that
-          is what a map reader already knows a locate control looks like, and
-          because the bar has no room left at 320px. Its state stays in the
-          accessible name ("Near me", "Locating", "Nearby 12", "Try near me"). */}
-      {overlay !== "search" ? (
-        <MapEdgeControls
-          tfl={tflOnMap}
-          tflOpen={overlay === "tfl"}
-          onOpenTfl={() => set("tfl")}
-          nearMe={nearMe}
-          nearbyCount={nearbyCount}
-          onNearMe={onNearMe}
-          palHop={
-            <PalHopGate
-              placement="edge"
-              cityId={cityId}
-              onShowVenue={onPeekOpenVenue}
-              peek={peek}
-              drinkLaneSelected={drinkLaneSelected}
-              experienceView={experienceFilterLabel}
-            />
-          }
-        />
-      ) : null}
-      <MapFoot
-        peek={peek}
-        onPeekOpenVenue={onPeekOpenVenue}
-        onPeekOpenList={onPeekOpenList}
-        doorVisible={planDoorVisible}
-        door={planDoor}
+      <ExploreMapDock
+        searchOpen={overlay === "search"}
+        locate={nearMe}
+        onLocate={onNearMe}
+        pin={pin}
+        onDismissPin={onDismissPin}
+        rouletteControl={rouletteControl}
+        notice={nearMeError ? (
+            <div className="mobileMapNearMeAlert" role="alert">
+              <LocateOff size={16} aria-hidden="true" />
+              <p className="mobileMapNearMeAlertText">{nearMeError}</p>
+              <button type="button" className="mobileMapNearMeAlertDismiss" aria-label="Dismiss the Near me message"
+                onClick={onDismissNearMeError}>
+                <X size={16} aria-hidden="true" />
+              </button>
+              <button type="button" className="mobileMapNearMeAlertArea" onClick={() => {
+                onDismissNearMeError();
+                set("choose-area");
+              }}>
+                Pick an area
+              </button>
+            </div>
+        ) : mapNotice}
+        plan={limitedCoverage ? undefined : planDoor}
       />
       <Sheet kind={sheetKind} {...sheetPresentation} onClose={onHome} backLabel={backLabel} onBack={onBack}>{sheetContent}</Sheet>
     </>

@@ -1,32 +1,35 @@
 import { expect, test } from "@playwright/test";
 
+import { addSessionHint, installAuthDoubles } from "./helpers/authDoubles";
 import { openHeaderThemeControl } from "./helpers/headerThemeControl";
 
 test.describe("prepared briefs after hydration", () => {
   test.use({ timezoneId: "America/New_York" });
 
-  for (const route of ["/today", "/tonight"]) {
-    test(`${route} keeps its serialized London preparation label after hydration`, async ({ page }) => {
-      const errors: string[] = [];
-      page.on("pageerror", (error) => errors.push(error.message));
-      const response = await page.goto(route);
-      const html = await response!.text();
-      const serialized = await page.evaluate((documentHtml) =>
-        new DOMParser().parseFromString(documentHtml, "text/html")
-          .querySelector('[data-testid="brief-prepared-at"] time')?.textContent,
-      html);
-      expect(serialized).toMatch(/ (?:GMT|BST)$/);
+  test("/today keeps its serialized London preparation label after hydration", async ({ page, baseURL }) => {
+    await installAuthDoubles(page);
+    await page.goto("/nearby");
+    await page.evaluate(() => localStorage.setItem("__e2e_signed_in_account", "A"));
+    await addSessionHint(page, baseURL!);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const response = await page.goto("/today");
+    const html = await response!.text();
+    const serialized = await page.evaluate((documentHtml) =>
+      new DOMParser().parseFromString(documentHtml, "text/html")
+        .querySelector('[data-testid="brief-prepared-at"] time')?.textContent,
+    html);
+    expect(serialized).toMatch(/ (?:GMT|BST)$/);
 
-      // A successful theme toggle proves the client has attached before comparing.
-      const initialTheme = await page.locator("html").getAttribute("data-theme");
-      await expect(async () => {
-        await (await openHeaderThemeControl(page)).click();
-        await expect(page.locator("html")).toHaveAttribute("data-theme", initialTheme === "dark" ? "light" : "dark", { timeout: 1_000 });
-      }).toPass({ timeout: 20_000 });
-      await expect(page.getByTestId("brief-prepared-at").locator("time")).toHaveText(serialized!);
-      expect(errors).toEqual([]);
-    });
-  }
+    // A successful theme toggle proves the client has attached before comparing.
+    const initialTheme = await page.locator("html").getAttribute("data-theme");
+    await expect(async () => {
+      await (await openHeaderThemeControl(page)).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", initialTheme === "dark" ? "light" : "dark", { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(page.getByTestId("brief-prepared-at").locator("time")).toHaveText(serialized!);
+    expect(errors).toEqual([]);
+  });
 });
 
 for (const width of [390, 1440]) {
@@ -77,18 +80,13 @@ test.describe("completed public discovery documents without JavaScript", () => {
     }
   });
 
-  test("homepage exposes prices, history and planning in completed HTML", async ({ page }) => {
+  test("homepage exposes prices and planning in completed HTML", async ({ page }) => {
     expect((await page.goto("/"))?.status()).toBe(200);
     await expect(page).toHaveTitle("London pint prices and pub crawls with friends | PUBMAXX");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Plan a crawl and share the route with your mates/);
-    await expect(page.locator(".lpPubCard .lpPubPrice")).toContainText("£4.80");
-    await page.locator(".lpPubCard").getByText("Earlier prices", { exact: true }).click();
-    await expect(page.locator(".lpPubThen")).toContainText("£3.00 in December 2012");
-    await expect(page.locator(".lpPubThen")).toContainText("We can't tell it was the same pint");
-    await expect(page.locator("#cheapest-pint-by-city")).toContainText("Current prices may differ.");
+    await expect(page.locator(".lpPubCard .lpPubPrice")).toHaveText(/£\d+\.\d{2}/);
+    await expect(page.locator(".lpPubCard").getByText("Earlier prices", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "London pub crawl routes", exact: true })).toHaveAttribute("href", "/crawls");
-    await expect(page.locator("#faq")).toContainText("public directories");
-    await expect(page.locator("#faq")).toContainText("Prices can change, so check at the bar.");
     await expect(page.locator("#faq")).toContainText("sign in if asked");
     const graph = await page.locator('script[type="application/ld+json"]').first().textContent();
     const nodes = JSON.parse(graph ?? "[]") as Array<Record<string, unknown>>;
@@ -203,16 +201,14 @@ test.describe("completed public discovery documents without JavaScript", () => {
     await expect(page.locator('a[href="/pint-index/data.csv"]')).toHaveCount(0);
   });
 
-  test("Tonight exposes recommendations and a completed listing availability answer", async ({ page }) => {
+  test("Tonight renders curated Vibes for visitors and stays out of search", async ({ page, request }) => {
     const response = await page.goto("/tonight");
     expect(response?.status()).toBe(200);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://pubmaxxing.com/tonight/opengraph-image");
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", "https://pubmaxxing.com/tonight/opengraph-image");
+    await expect(page.getByTestId("tonight-screen")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    // Recommendations can expire. The keyless listing availability answer
-    // must remain readable even when no recommendation clears its age limit.
-    await expect(page.locator('[data-testid="tonight-lede"]')).toBeVisible();
-    await expect(page.getByTestId("brief-prepared-at")).toContainText("Source dates can be older");
-    await expect(page.getByTestId("brief-prepared-at").locator("time")).toHaveAttribute("datetime", /T.*Z$/);
-    await expect(page.locator('[data-testid="tonight-lede"]')).not.toContainText("Loading listings");
-    await expect(page.locator('[data-testid="tonight-lede"]')).toContainText(/not available|No confirmed|not set up|not configured|couldn.t|unavailable|Nothing confirmed/i);
+    expect(await (await request.get("/sitemap.xml")).text()).not.toContain("<loc>https://pubmaxxing.com/tonight</loc>");
   });
 });

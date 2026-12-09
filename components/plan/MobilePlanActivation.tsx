@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import { Mic, MicOff, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useEffect, useRef, useState } from "react";
@@ -17,7 +18,6 @@ import { PLAN_FIELD_LABEL, PLAN_HEADING } from "@/lib/planCopy";
 import { getNightAreasForCity, nearestRouteReadyNightArea, type NightAreaSlug } from "@/lib/nightAreas";
 import { budgetCeiling, clearPlannerHandoff, readPlannerHandoff } from "@/lib/onboardingFlow";
 import { inferNightContext, type NightContext } from "@/lib/nightPlanning";
-import { planningConfidenceLabel } from "@/lib/planIntelligence";
 import type { PlanBudgetSummary, PlanEndingRecommendation, PlanningConfidence, PlanRouteTotals } from "@/lib/planIntelligence";
 import type { MapGeneratedRouteResponse } from "@/lib/mapRouteTransfer";
 import { shouldWarmMapIntent } from "@/lib/mapWarmup";
@@ -31,7 +31,7 @@ import {
   PLAN_STOP_COUNTS,
   type PlanStopCount,
 } from "@/lib/planStopCount";
-import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
+import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { recordKeptAction } from "@/lib/nativeReviewPrompt";
 import type { Venue } from "@/lib/venues";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
@@ -225,10 +225,10 @@ export function MobilePlanActivation({
           /* fail-soft: keep the straight-line label already shown */
         });
       if (!user) writeDeviceNightContext(generated.context, cityId, undefined, generated.context);
-      // First meaningful plan action (starting a round): arms the native push
-      // explainer in Capacitor or the daily-brief explainer in an installed
-      // PWA. Both remain no-ops in an ordinary web tab and during SSR.
-      recordPlanHighIntentAction();
+      // First meaningful plan action (starting a round): arms the daily-brief
+      // explainer in an installed PWA. It stays a no-op in an ordinary web tab,
+      // in the native shell and during SSR.
+      recordWebPushHighIntentAction();
       // A kept plan is the second kept action in the store review table
       // (lib/nativeReviewPrompt.ts). It decides whether this is the moment; the
       // route below is never held up by it.
@@ -289,12 +289,12 @@ export function MobilePlanActivation({
         <Chip aria-pressed={zeroProof} onClick={() => setZeroProof((current) => !current)}>Alcohol-free</Chip>
       </div>
       <Button type="submit" size="large" className="w-full" disabled={loading} aria-busy={loading}>{loading ? <span className="mobilePlannerIntentPending"><PubmaxxLoadingEmber size={15} />Planning…</span> : "Make a plan"}</Button>
-      {error ? <><p className="mobilePlannerIntentError" role="alert">{error}</p><a href="/map" target="_blank" rel="noopener noreferrer">Browse pubs on the map</a></> : null}
+      {error ? <><p className="mobilePlannerIntentError" role="alert">{error}</p><PlanMapRecoveryLink /></> : null}
       {result ? (
         <div className="mobilePlannerResult" role="status">
           <div className="mobilePlannerConfidence" data-level={result.confidence.level}>
             <ShieldCheck size={16} aria-hidden="true" />
-            <div><strong>{planningConfidenceLabel(result.confidence.level)}</strong><span>{result.budget.basis === "selected-drink-price-unavailable" ? "We don't have recorded prices for the drink you picked. Check each stop before relying on the budget." : result.budget.estimatedPerPersonPence === null ? "Some prices are missing. Check each stop before relying on the budget." : `Estimated £${(result.budget.estimatedPerPersonPence / 100).toFixed(2)} each for one recorded pint per stop.`}</span>{result.confidence.warnings.length ? <ul aria-label="Route warnings">{result.confidence.warnings.map((warning) => <li key={warning}><small>{warning}</small></li>)}</ul> : null}</div>
+            <div><span>{result.budget.basis === "selected-drink-price-unavailable" ? "We don't have prices for the drink you picked." : result.budget.estimatedPerPersonPence === null ? "Some prices are missing." : `£${(result.budget.estimatedPerPersonPence / 100).toFixed(2)} each for one pint per stop.`}</span>{result.confidence.warnings.length ? <ul aria-label="Route warnings">{result.confidence.warnings.map((warning) => <li key={warning}><small>{warning}</small></li>)}</ul> : null}</div>
           </div>
           <p className="mobilePlannerRouteTotal">{result.routeTotalLabel}</p>
           <p className="mobilePlannerNextStep">Route preview stays on this device. <Link<string> className="[color:inherit] underline underline-offset-2" href={MAP_ROUTE_PLAN_HREF} onClick={() => carryRouteToPlan(result.mapRoute)}>Lock it in on Plan</Link> when you want a shareable crew link.</p>

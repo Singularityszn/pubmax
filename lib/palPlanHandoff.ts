@@ -6,6 +6,7 @@
 // Pure: no storage, no fetch, no clock.
 
 import type { PlanGenerationAnchorInput } from "@/lib/planIntake";
+import type { PlanningIntentSource } from "@/lib/planningIntent";
 import { MAX_PLAN_STOP_COUNT, MIN_PLAN_STOP_COUNT, normalizePlanStopCount, type PlanStopCount } from "@/lib/planStopCount";
 
 /** A crawl drafted by an ask, as Plan reads it back from the session draft. */
@@ -29,6 +30,8 @@ export type PalDraftAttempt = {
 
 /** Pub Pal proposes crawls with at least three stops. Plan can request fewer. */
 const MIN_DRAFT_STOPS = 3;
+/** The fewest stops a generation request can keep as a fixed list (lib/planGenerationRequest.ts). */
+const MIN_KEPT_STOPS = 2;
 const VENUE_ID = /^[A-Za-z0-9:_-]{1,128}$/;
 
 function sameAsk(left: string, right: string): boolean {
@@ -106,6 +109,73 @@ export function palDraftAttempts(
     keepFirst,
     plain,
   ];
+}
+
+/** The stops a refresh must keep because the drinker added a What's on pub to them. */
+export type HandPickedStops = {
+  /** The complete stops, in the drinker's order. */
+  stopIds: readonly string[];
+  addedVenueId: string | null;
+  /** Where the added pub came from. */
+  source: PlanningIntentSource;
+  /** Stop 1's own anchor, when Stop 1 has a known source. */
+  firstAnchor: PlanGenerationAnchorInput | null;
+  /** The requested count only follows the stop cards, such as an empty card. */
+  countFollowsCards: boolean;
+};
+
+/** Stop 1's own anchor: the held pub, or the anchor the current route was built on. */
+export function stopOneAnchor(
+  held: PlanGenerationAnchorInput | null | undefined,
+  routed: { venueId: string; source: PlanningIntentSource } | null | undefined,
+  firstStopId: string | undefined,
+): PlanGenerationAnchorInput | null {
+  if (!firstStopId) return null;
+  if (held?.venueId === firstStopId) return held;
+  return routed?.venueId === firstStopId
+    ? { venueId: routed.venueId, source: routed.source, acceptedArea: null, startsAt: null }
+    : null;
+}
+
+/**
+ * The one attempt a refresh makes while the stops hold a pub the drinker added
+ * by hand, or null to plan as before. The generator only orders and checks the
+ * stops they have, and a refusal leaves them. Another requested number of
+ * stops cannot keep exactly these pubs. Stop 1 stays first when it has a source
+ * of its own; otherwise only the added pub has one, and it starts the route.
+ */
+export function handPickedAttempt(handPicked: HandPickedStops, requestedStopCount: number | null): PalDraftAttempt | null {
+  const { stopIds: kept, addedVenueId: added, firstAnchor } = handPicked;
+  const asked = handPicked.countFollowsCards ? null : requestedStopCount;
+  if (!added || !kept.includes(added) || kept.length < MIN_KEPT_STOPS || kept.length > MAX_PLAN_STOP_COUNT
+    || (asked !== null && asked !== kept.length)) return null;
+  // A pub added from the pub list keeps the drinker's own order, so Stop 1 anchors it.
+  const listed = handPicked.source === "map-search"
+    ? { venueId: kept[0]!, source: handPicked.source, acceptedArea: null, startsAt: null }
+    : null;
+  const first = kept[0] === added ? null : firstAnchor?.venueId === kept[0] ? firstAnchor : listed;
+  const anchor = first ?? { venueId: added, source: handPicked.source, acceptedArea: null, startsAt: null };
+  return {
+    keeps: "held",
+    anchor: { ...anchor, venueIds: first ? [...kept] : [added, ...kept.filter((id) => id !== added)] },
+    context: { stopCount: normalizePlanStopCount(kept.length) },
+  };
+}
+
+/** What a new route did with the pub the drinker added by hand, or null when it changed nothing. */
+export function handPickedRouteNote(
+  addedVenueId: string | null,
+  stops: readonly { venueId: string; venueName: string }[],
+  routeVenueIds: readonly string[],
+): string | null {
+  const added = addedVenueId ? stops.find((stop) => stop.venueId === addedVenueId) : undefined;
+  if (!added) return null;
+  if (!routeVenueIds.includes(added.venueId)) {
+    return `You changed the number of stops, so this route doesn't keep ${added.venueName}.`;
+  }
+  return routeVenueIds[0] === added.venueId && stops[0]?.venueId !== added.venueId
+    ? `${added.venueName} now starts the route.`
+    : null;
 }
 
 /**

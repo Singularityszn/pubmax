@@ -24,13 +24,17 @@ import {
   readDeviceNightProfileProvenance,
 } from "@/lib/nightProfileDeviceProvenance";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
+import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
+import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
+import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
-import { PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
+import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
 
 /** Which account the device-cached identity artifacts below belong to. */
 export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
+const TAB_ACCOUNT_OWNER_KEY = "pubmax:tab-account-owner:v1";
 
 /** Same-tab notice that the device identity set changed under a reader. */
 export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
@@ -71,11 +75,14 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   "pubmax:optimistic-spill-posts:v1",
   // The pub this account last marked "I'm here" at (usePresence): live location.
   "pubmax:presence-mark:v1",
+  // The group chat each plan was sent to (lib/planChatSent.ts).
+  "pubmax:plan-chat-sent:v1",
 ] as const;
 
 /** The sessionStorage half of the same set. */
 export const DEVICE_IDENTITY_SESSION_KEYS = [
   PLAN_SIGN_IN_KEY,
+  PLAN_ACTION_RETURN_KEY,
   PUB_IMPORT_REVIEW_KEY,
   "pubmaxx:plan-draft:v1",
   "pubmax:plan-draft:v2",
@@ -116,6 +123,18 @@ function readKey(storage: WritableStorage | null, key: string): string | null {
   }
 }
 
+function removePrefixed(storage: SweepableStorage | null, prefixes: readonly string[]): void {
+  const prefixed: string[] = [];
+  try {
+    const length = storage?.length ?? 0;
+    for (let index = 0; index < length; index += 1) {
+      const key = storage?.key?.(index);
+      if (key && prefixes.some((prefix) => key.startsWith(prefix))) prefixed.push(key);
+    }
+  } catch {}
+  for (const key of prefixed) removeKey(storage, key);
+}
+
 function removeKey(storage: WritableStorage | null, key: string): void {
   if (!storage) return;
   try {
@@ -144,10 +163,11 @@ function writeKey(
  * replaces it, and doing that inside this function would hide which happened.
  */
 export function clearDeviceAccountArtifacts(
-  local: WritableStorage | null,
+  local: SweepableStorage | null,
   session: SweepableStorage | null = null,
 ): void {
   for (const key of DEVICE_IDENTITY_LOCAL_KEYS) removeKey(local, key);
+  removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX]);
   forgetOutingSteps();
   clearDeviceAccountSessionArtifacts(session);
   // A Night Profile mirrored off an account is that account's answer wearing a
@@ -158,22 +178,21 @@ export function clearDeviceAccountArtifacts(
 }
 
 /** Clear this tab's private artifacts without changing another tab's shared owner. */
-export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | null): void {
+export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | null, preservePlan = false): void {
   showLegRouteOnMap(null);
-  for (const key of DEVICE_IDENTITY_SESSION_KEYS) removeKey(session, key);
-  const prefixed: string[] = [];
-  try {
-    const length = session?.length ?? 0;
-    for (let index = 0; index < length; index += 1) {
-      const key = session?.key?.(index);
-      if (key && DEVICE_IDENTITY_SESSION_PREFIXES.some((prefix) => key.startsWith(prefix))) {
-        prefixed.push(key);
-      }
-    }
-  } catch {}
-  for (const key of prefixed) removeKey(session, key);
+  if (!preservePlan) removeKey(session, TAB_ACCOUNT_OWNER_KEY);
+  for (const key of DEVICE_IDENTITY_SESSION_KEYS) {
+    if (preservePlan && [PUB_IMPORT_REVIEW_KEY, "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PLAN_ONBOARDING_ALTERNATIVE_KEY, "pubmax:ask-plan-draft:v1"].includes(key)) continue;
+    removeKey(session, key);
+  }
+  removePrefixed(session, DEVICE_IDENTITY_SESSION_PREFIXES);
   sessionRevision += 1;
   for (const listener of [...sessionListeners]) listener();
+}
+
+export function clearDepartedTabSession(session: SweepableStorage | null, preservePlan = false): void {
+  removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
+  clearDeviceAccountSessionArtifacts(session, preservePlan);
 }
 
 /**
@@ -200,24 +219,43 @@ export function liveAccountDeparted(
  */
 export function bindDeviceAccountOwner(
   userId: string,
-  local: WritableStorage | null,
+  local: SweepableStorage | null,
   session: SweepableStorage | null = null,
 ): boolean {
   if (!userId) return false;
-  if (readKey(local, DEVICE_ACCOUNT_OWNER_KEY) === userId) return false;
-  const guestPlan = readKey(local, DEVICE_ACCOUNT_OWNER_KEY) === null ? takeGuestPlanForSignIn(local, session) : null;
+  const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
+  const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
+  if (previousOwner === userId) {
+    const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
+    if (tabOwnerChanged) clearDepartedTabSession(session);
+    writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
+    restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(local, session, userId), local, session, userId);
+    return tabOwnerChanged;
+  }
+  const guestPlan = previousOwner === null ? takeGuestPlanForSignIn(local, session) : null;
+  if (previousOwner !== null) {
+    removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX]);
+    removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
+  }
   clearDeviceAccountArtifacts(local, session);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
-  restoreGuestPlanAfterSignIn(guestPlan, local, session);
+  restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);
+  writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
   return true;
 }
 
-/** Sign-out: the set goes, and so does the claim that anyone owns it. */
+/**
+ * Sign-out: the set goes, and so does the claim that anyone owns it. A tapped
+ * invite reply waiting for sign-in survives the first sign-in, but not this:
+ * the next person on the device never answers it.
+ */
 export function releaseDeviceAccountOwner(
-  local: WritableStorage | null,
+  local: SweepableStorage | null,
   session: SweepableStorage | null = null,
 ): void {
   removeKey(local, PINT_DROP_SIGN_IN_HANDOFF_KEY);
+  removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX]);
+  removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   clearDeviceAccountArtifacts(local, session);
   removeKey(local, DEVICE_ACCOUNT_OWNER_KEY);
 }

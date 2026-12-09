@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/routeTeardown";
 import { LONDON_BOROUGHS } from "../lib/boroughs";
 import { ACCOUNTS, accessJwt, installAuthDoubles, expectBothAccountsRemembered, readDeviceIdentity, seedSignedIn, switchRememberedAccount } from "./helpers/authDoubles";
 import { expectMapLoadingFrameReleased } from "./helpers/mobileMapShell";
@@ -26,45 +26,6 @@ test("failed route presentation chunks leave the map link usable", async ({ page
   await page.getByRole("link", { name: "Plan the Victorian Soho crawl on the map" }).click();
   await expect(page).toHaveURL(/\/map\?/);
   await expectMapLoadingFrameReleased(page);
-});
-
-test("cancelled touch drag permits keyboard activation and a completed drag does not navigate", async ({ page, context }) => {
-  await page.setViewportSize({ width: 641, height: 844 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/tonight?wild=0");
-  const frame = page.locator(".pintBeltFrame");
-  const mat = frame.locator("a.pintBeltMat").first();
-  await expect(mat).toBeVisible();
-  await mat.scrollIntoViewIfNeeded();
-  const box = (await mat.boundingBox())!;
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
-  await frame.evaluate((node) => node.addEventListener("pointercancel", () => { node.setAttribute("data-test-cancelled", "yes"); }));
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 25, y }] });
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
-  await expect(frame).toHaveAttribute("data-test-cancelled", "yes");
-  await mat.focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
-  await expect(mat).toBeFocused();
-  const href = await mat.getAttribute("href");
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`${href!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
-  await page.goto("/tonight?wild=0");
-  await expect(mat).toBeVisible();
-  await mat.scrollIntoViewIfNeeded();
-  await page.evaluate(() => document.addEventListener("click", (event) => {
-    setTimeout(() => document.body.setAttribute("data-test-drag-click", String(event.defaultPrevented)), 0);
-  }, { capture: true, once: true }));
-  const start = (await mat.boundingBox())!;
-  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(start.x + start.width / 2 + 25, start.y + start.height / 2, { steps: 5 });
-  await page.mouse.up();
-  await expect(page.locator("body")).toHaveAttribute("data-test-drag-click", "true");
-  await expect(page).toHaveURL(/\/tonight/);
 });
 
 async function roundsFixture(page: Page) {

@@ -237,7 +237,7 @@ export class FocusTrapOwner {
  */
 export const FOCUS_TRAP_EXEMPT_ATTRIBUTE = "data-focus-trap-exempt";
 
-export function trapExemptSurfaces(
+function trapExemptSurfaces(
   container: HTMLElement,
   outsidePolicy: FocusTrapOutsidePolicy,
 ): HTMLElement[] {
@@ -254,7 +254,7 @@ export function trapExemptSurfaces(
  * ancestors stay interactive and nothing else on that path does. Inert is
  * inherited, so an exempt node inside an inert ancestor could never be live.
  */
-export function inertTargets(
+function inertTargets(
   siblings: Iterable<HTMLElement>,
   exempt: readonly HTMLElement[],
 ): Set<HTMLElement> {
@@ -279,7 +279,7 @@ export function inertTargets(
  * reaches the chip and Tab from the chip's last control returns to the drawer.
  * Null means the move stays inside one region and the browser makes it.
  */
-export function nextTrapFocus(input: {
+function nextTrapFocus(input: {
   container: readonly HTMLElement[];
   exempt: readonly HTMLElement[];
   active: Element | null;
@@ -319,7 +319,7 @@ function visibleFocusables(root: HTMLElement): HTMLElement[] {
  * `checkVisibility` says what Tab sees; where it is missing, nothing changes.
  */
 function shownByBrowser(node: HTMLElement): boolean {
-  return typeof node.checkVisibility !== "function" || node.checkVisibility();
+  return typeof node.checkVisibility !== "function" || node.checkVisibility({ visibilityProperty: true });
 }
 
 function outsideSiblings(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   freshestCommunityPrice,
@@ -26,6 +26,7 @@ import {
   readContributionGateStatus,
   type ContributionGateStatus,
 } from "@/lib/contributionGateStatus";
+import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
 import {
   parseConfirmationOutcome,
@@ -54,25 +55,10 @@ import {
   MAX_PROVISIONAL_BASE_VENUE_IDS,
 } from "@/lib/ukBasePubs";
 
-// Client-side owner of /api/price-submit: the freshest community price per
-// (venue, drink category), the optimistic restamp, and the submit call.
-//
-// The restamp is the whole point of the loop - the map change YOU caused,
-// visible immediately. So a submission lands in local state BEFORE the network
-// round-trip, and PubMap folds this map into the venueSignals it already hands
-// to the pins, the venue list, and the sheet. One merge, every surface
-// restamps; the map canvas needs no change at all.
-//
-// Honest optimism: an optimistic entry is stamped with the device clock and
-// replaced by the server's authoritative record when the POST lands. A REJECTED
-// submission is rolled back to whatever was showing before, so a bounced price
-// never lingers on the map as if it were real.
-//
-// The restamp is the SHEET's, not necessarily the map's. Since the trust wave a
-// price only recolours pins once a second independent submitter agrees, and
-// only the server can count that, so an optimistic entry claims the cautious
-// `corroborations: 1` and the POST response supplies the real number. Claiming
-// more locally would flash a pin colour the server is about to take back.
+// The client owns the price read, optimistic sheet update and submit call.
+// Rejected submissions roll back, and accepted entries use the server clock.
+// An optimistic entry cannot establish account ownership or corroboration.
+// The server response supplies both before the map can use either.
 
 export type CommunitySubmissionFailure = {
   ok: false;
@@ -125,8 +111,7 @@ export function rejectedCommunitySubmission(
   gateStatus?: string,
 ): CommunitySubmissionFailure {
   // The server's own word wins. A bare 401 or 409 from somewhere that named no
-  // status keeps the older reading, and 409 stays the handle answer there
-  // because only the gate itself can tell the age question apart from it.
+  // status keeps the older reading, and 409 stays the handle answer there.
   const contributionStatus =
     readContributionGateStatus(gateStatus) ??
     (status === 401
@@ -310,6 +295,7 @@ function readPrices(value: unknown): CommunityPrice[] | null {
       priceGbp: price.priceGbp,
       submittedAt: price.submittedAt,
       source: "community",
+      ...(price.accountVerified === true ? { accountVerified: true as const } : {}),
       // The trust count is the server's to state. A missing or nonsensical
       // value reads as the cautious 1, never as "corroborated" - a payload we
       // can't trust must not be able to talk its way onto the map.
@@ -594,7 +580,7 @@ export function rollbackOptimisticVenueSignal(
   return loadedIsKnown ? [] : undefined;
 }
 
-export function useCommunityPrices(): CommunityPricesState {
+export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): CommunityPricesState {
   const [byVenueId, setByVenueId] = useState<Map<string, CommunityPrice[]>>(() => new Map());
   const [signalsByVenueId, setSignalsByVenueId] = useState<
     Map<string, CommunityVenueSignal[]>
@@ -633,7 +619,7 @@ export function useCommunityPrices(): CommunityPricesState {
     Map<DrinkCategory, CategoryPriceIndexStatus>
   >(() => new Map());
   const noAlcoholIndexLoaded = useRef(false);
-  const drinkCategoryIndexesLoaded = useRef<Set<DrinkCategory>>(new Set());
+  const drinkCategoryIndexesLoaded = useRef<Set<string>>(new Set());
   const markDrinkCategoryIndex = useCallback(
     (category: DrinkCategory, status: CategoryPriceIndexStatus) => {
       setDrinkCategoryIndexStatus((current) => {
@@ -789,14 +775,20 @@ export function useCommunityPrices(): CommunityPricesState {
   }, []);
 
   const loadDrinkCategoryIndex = useCallback(
-    (category: DrinkCategory) => {
-      if (drinkCategoryIndexesLoaded.current.has(category)) return;
-      drinkCategoryIndexesLoaded.current.add(category);
-      markDrinkCategoryIndex(category, "loading");
+    (category: DrinkCategory, cityId?: CityId) => {
+      const key = cityId ? `${category}:${cityId}` : category;
+      if (drinkCategoryIndexesLoaded.current.has(key)) return;
+      drinkCategoryIndexesLoaded.current.add(key);
+      const mark = (status: CategoryPriceIndexStatus) => {
+        if (!cityId) markDrinkCategoryIndex(category, status);
+      };
+      mark("loading");
       void (async () => {
         try {
           const response = await fetch(
-            `/api/price-submit?drinkCategory=${encodeURIComponent(category)}`,
+            `/api/price-submit?drinkCategory=${encodeURIComponent(category)}${
+              cityId ? `&city=${encodeURIComponent(cityId)}` : ""
+            }`,
           );
           if (!response.ok) {
             discardBody(response);
@@ -804,8 +796,8 @@ export function useCommunityPrices(): CommunityPricesState {
           }
           const result = readCategoryPriceIndexLoad(await response.json());
           if (result.status === "invalid") {
-            drinkCategoryIndexesLoaded.current.delete(category);
-            markDrinkCategoryIndex(category, "degraded");
+            drinkCategoryIndexesLoaded.current.delete(key);
+            mark("degraded");
             return;
           }
           for (const row of result.prices) {
@@ -814,7 +806,7 @@ export function useCommunityPrices(): CommunityPricesState {
               upsertPrice(loadedRows.current.get(row.venueId) ?? [], row),
             );
           }
-          setByVenueId((current) => {
+          startTransition(() => setByVenueId((current) => {
             if (result.prices.length === 0) return current;
             const next = new Map(current);
             for (const row of result.prices) {
@@ -824,12 +816,11 @@ export function useCommunityPrices(): CommunityPricesState {
               );
             }
             return next;
-          });
+          }));
           if (result.status === "degraded") {
-            drinkCategoryIndexesLoaded.current.delete(category);
+            drinkCategoryIndexesLoaded.current.delete(key);
           }
-          markDrinkCategoryIndex(
-            category,
+          mark(
             result.status === "degraded"
               ? "degraded"
               : result.truncated
@@ -837,13 +828,21 @@ export function useCommunityPrices(): CommunityPricesState {
                 : "ready",
           );
         } catch {
-          drinkCategoryIndexesLoaded.current.delete(category);
-          markDrinkCategoryIndex(category, "degraded");
+          drinkCategoryIndexesLoaded.current.delete(key);
+          mark("degraded");
         }
       })();
     },
     [markDrinkCategoryIndex],
   );
+
+  useEffect(() => {
+    if (!beerCityAfterPaint) return;
+    const load = () => loadDrinkCategoryIndex("beer", beerCityAfterPaint);
+    if (performance.getEntriesByName("pubmax:pins-visible").length) load();
+    else window.addEventListener("pubmax:pins-visible", load, { once: true });
+    return () => window.removeEventListener("pubmax:pins-visible", load);
+  }, [beerCityAfterPaint, loadDrinkCategoryIndex]);
 
   const loadProvisionalBaseVenues = useCallback(
     function loadProvisionalBaseVenues(venueIds: readonly string[]) {
@@ -1021,6 +1020,7 @@ export function useCommunityPrices(): CommunityPricesState {
         submittedAt,
         source: "community",
         corroborations: 1,
+        pending: true,
       };
       if (writesCommunityPrice) {
         setByVenueId((current) => {
@@ -1034,6 +1034,7 @@ export function useCommunityPrices(): CommunityPricesState {
             upsertPrice(previous ?? [], {
               ...optimistic,
               mapCandidate: category?.mapCandidate,
+              confirmed: category?.pending ? category.confirmed : category,
             }),
           );
           return next;

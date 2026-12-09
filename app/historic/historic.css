@@ -458,8 +458,7 @@
 
 /* The credits link sits inside a sentence. It stays inline so the lede keeps
    one line height (a 44px inline-flex box opened a 34px gap under "Never"),
-   and its padding gives the thumb the 44px the phone tap-target pin measures
-   (e2e/phone-tap-targets.spec.ts) without growing the line. */
+   and its padding gives the thumb 44px without growing the line. */
 .historicCreditsLink {
   display: inline-block;
   padding-block: var(--space-3);

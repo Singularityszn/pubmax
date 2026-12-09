@@ -13,30 +13,43 @@ import { trackEvent } from "@/lib/analytics";
 import type { LandingCtaTarget } from "@/lib/analyticsEvents";
 import {
   answerKicker,
-  archiveMovementLine,
   HERO_RAIL_SIZE,
-  LANDING_INTRO,
   LANDING_PRIMARY_HREF,
   LANDING_PRIMARY_LABEL,
   LANDING_QUIET_DOORS,
   type LandingAnswerScope,
-  type LandingArchiveIndex,
-  type LandingArchiveThen,
   type LandingRailRow,
 } from "@/lib/landingHero";
 
 import type { LandingCardStation, LandingPubCardData } from "@/lib/landingPubCard";
+import type { PourLane } from "@/lib/landingPourData";
 import { landingPhotoFor } from "@/lib/landingImagery";
 import { readRecentLondonPints, subscribeRecentLondonPints, type RecentLondonPints } from "@/lib/recentLondonPints";
-
-import { PRICE_NOT_COMPARED_LINE } from "@/lib/priceMovementLine";
 
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { formatPrice } from "@/lib/venues";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
+import DesktopPourHero from "./DesktopPourHero";
 import LandingPhoto, { LandingPhotoCredit } from "./LandingPhoto";
 import LandingZoneChip from "./LandingZoneChip";
+
+const desktopQuery = "(min-width: 768px)";
+function subscribeDesktop(callback: () => void) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const media = window.matchMedia(desktopQuery);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+function isDesktop() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia(desktopQuery).matches;
+}
+function serverDesktop() { return false; }
 
 /** What the card really paints at: the answer column, capped at the card. */
 const ANSWER_PHOTO_SIZES = "(max-width: 959px) calc(100vw - 2rem), 480px";
@@ -68,15 +81,10 @@ type Answer = {
    * never does.
    */
   saving?: { line: string; name: string } | null;
-  then: LandingArchiveThen | null;
   rail: LandingRailRow[];
 };
 
-function anchorAnswer(
-  card: LandingPubCardData,
-  rail: LandingRailRow[],
-  archive: LandingArchiveIndex,
-): Answer {
+function anchorAnswer(card: LandingPubCardData, rail: LandingRailRow[]): Answer {
   return {
     id: card.id,
     name: card.name,
@@ -87,13 +95,11 @@ function anchorAnswer(
     drinkHref: card.drinkHref,
     scope: "anchor",
     station: card.station,
-    // The index holds the anchor's own then row with its printed labels.
-    then: archive[card.id] ?? null,
     rail,
   };
 }
 
-function nearAnswer({ ranked, savingLine }: RecentLondonPints, archive: LandingArchiveIndex): Answer | null {
+function nearAnswer({ ranked, savingLine }: RecentLondonPints): Answer | null {
   const [first, ...rest] = ranked.cards;
   if (!first || ranked.scope === "none") return null;
   return {
@@ -108,7 +114,6 @@ function nearAnswer({ ranked, savingLine }: RecentLondonPints, archive: LandingA
     station: null,
     walkMinutes: first.walkMinutes,
     saving: savingLine && ranked.nearest ? { name: ranked.nearest.name, line: savingLine } : null,
-    then: archive[first.id] ?? null,
     rail: rest.slice(0, HERO_RAIL_SIZE).map((card) => {
       const priceGbp = card.cheapestPrice;
       return {
@@ -119,7 +124,6 @@ function nearAnswer({ ranked, savingLine }: RecentLondonPints, archive: LandingA
         priceGbp,
         evidence: landingPriceEvidence(priceGbp, undefined, card),
         walkMinutes: card.walkMinutes,
-        hasThen: card.id in archive,
       };
     }),
   };
@@ -127,16 +131,20 @@ function nearAnswer({ ranked, savingLine }: RecentLondonPints, archive: LandingA
 
 export default function LandingHero({
   card,
-  archive,
   rail,
+  pourLanes,
+  socialFriendsLaunchEnabled,
 }: {
   /** The one real pub, or null when the data cannot back one. */
   card: LandingPubCardData | null;
-  archive: LandingArchiveIndex;
   rail: LandingRailRow[];
+  pourLanes?: readonly PourLane[];
+  socialFriendsLaunchEnabled: boolean;
 }) {
+  const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, serverDesktop);
   const recent = useSyncExternalStore(subscribeRecentLondonPints, readRecentLondonPints, () => null);
-  const nearby = recent && nearAnswer(recent, archive);
+  const nearby = recent && nearAnswer(recent);
+
   const primary = (
     <Link<string>
       prefetch={false}
@@ -147,36 +155,42 @@ export default function LandingHero({
     </Link>
   );
 
+
   return (
-    <Screen
-      className="lpHero"
-      title="Plan the night. See the pint prices."
-      titleId="hero-title"
-      lede={LANDING_INTRO}
-      primary={primary}
-      secondary={
-        <>
-          <Link prefetch={false} href="/map" onClick={() => trackLandingCta("map")}>
-            Open the map
-          </Link>
-          {LANDING_QUIET_DOORS.map((door) => (
-            <Link<string>
-              key={door.href}
-              prefetch={false}
-              href={door.href}
-              className={door.className}
-              onClick={() => trackLandingCta(door.cta)}
-            >
-              {door.label}
-            </Link>
-          ))}
-        </>
-      }
-    >
-      {card && (recent && nearby ? (
-        <AnswerCard key={recent.locatedAt} answer={nearby} />
-      ) : <AnswerCard answer={anchorAnswer(card, rail, archive)} />)}
-    </Screen>
+    <>
+      {desktop ? <DesktopPourHero lanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} /> : null}
+
+      <div className="lpMobileHeroFallback">
+        <Screen
+          className="lpHero"
+          title="Find your next pub"
+          titleId="hero-title"
+          primary={primary}
+          secondary={
+            <>
+              <Link prefetch={false} href="/map" onClick={() => trackLandingCta("map")}>
+                Open the map
+              </Link>
+              {LANDING_QUIET_DOORS.map((door) => (
+                <Link<string>
+                  key={door.href}
+                  prefetch={false}
+                  href={door.href}
+                  className={door.className}
+                  onClick={() => trackLandingCta(door.cta)}
+                >
+                  {door.label}
+                </Link>
+              ))}
+            </>
+          }
+        >
+          {card && (recent && nearby ? (
+            <AnswerCard key={recent.locatedAt} answer={nearby} />
+          ) : <AnswerCard answer={anchorAnswer(card, rail)} />)}
+        </Screen>
+      </div>
+    </>
   );
 }
 
@@ -235,16 +249,6 @@ function AnswerCard({ answer }: { answer: Answer }) {
         </>
       ) : null}
 
-      {answer.then ? (
-        <details className="lpEarlierPrices">
-          <summary>Earlier prices</summary>
-          <p className="lpPubThen">
-            <strong>{formatPrice(answer.then.priceGbp)}</strong> in {answer.then.observedMonth}.{" "}
-            {archiveMovementLine(answer.then, answer.priceGbp) ?? PRICE_NOT_COMPARED_LINE}
-          </p>
-
-        </details>
-      ) : null}
       {photo ? <LandingPhotoCredit resolved={photo} className="lpPhotoCredit" /> : null}
     </article>
   );

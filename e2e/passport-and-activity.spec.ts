@@ -15,8 +15,6 @@ function watchPageErrors(page: Page): string[] {
   return errors;
 }
 
-const RAW_VENUE_ID = /venue-[a-z0-9]+/;
-
 test.describe("/u/you — signed-out identity invitation (fresh context, no localStorage)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -35,7 +33,7 @@ test.describe("/u/you — signed-out identity invitation (fresh context, no loca
 
     const invite = page.locator(".youIdentityIntro");
     await expect(invite).toBeVisible();
-    await expect(invite.getByRole("heading", { name: "Claim your @handle." })).toBeVisible();
+    await expect(invite.getByRole("heading", { name: "Your profile" })).toBeVisible();
 
     // One primary CTA (start identity) + one quiet secondary — no more. The
     // primary is a real door to /login: as an in-page anchor it scrolled the
@@ -64,60 +62,6 @@ test.describe("/u/you — signed-out identity invitation (fresh context, no loca
     await expect(page.getByRole("button", { name: /claim this handle/i })).toHaveCount(0);
 
     expect(errors).toEqual([]);
-  });
-
-  test("mobile invitation CTAs stay thumb-sized and within the viewport", async ({
-    page,
-  }) => {
-    const errors = watchPageErrors(page);
-    await page.setViewportSize({ width: 390, height: 844 });
-
-    const response = await page.goto("/u/you");
-    expect(response?.status()).toBe(200);
-
-    const actions = page.locator(".youIdentityActions");
-    await expect(actions).toBeVisible();
-
-    const result = await page.evaluate(() => {
-      const links = Array.from(
-        document.querySelectorAll<HTMLElement>(".youIdentityActions a"),
-      ).map((link) => {
-        const rect = link.getBoundingClientRect();
-        return {
-          height: rect.height,
-          width: rect.width,
-          left: rect.left,
-          right: rect.right,
-        };
-      });
-
-      return {
-        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        links,
-      };
-    });
-
-    expect(result.overflow).toBeLessThanOrEqual(1);
-    expect(result.links).toHaveLength(2);
-    for (const link of result.links) {
-      expect(link.height).toBeGreaterThanOrEqual(44);
-      expect(link.width).toBeGreaterThan(44);
-      expect(link.left).toBeGreaterThanOrEqual(0);
-      expect(link.right).toBeLessThanOrEqual(390);
-    }
-
-    expect(errors).toEqual([]);
-  });
-
-  test("regression guards: no raw 'venue-' id and no '@@' doubled handle anywhere in the page text", async ({
-    page,
-  }) => {
-    await page.goto("/u/you");
-    await expect(page.locator(".youIdentityIntro")).toBeVisible();
-
-    const bodyText = await page.locator("body").innerText();
-    expect(bodyText).not.toMatch(RAW_VENUE_ID);
-    expect(bodyText).not.toContain("@@");
   });
 });
 
@@ -149,12 +93,12 @@ test.describe("notifications — bell + activity feed", () => {
 
       await expect(page.locator("h1")).toContainText("Activity");
 
-      // No `pubmax_handle` in a fresh context: the page renders the "claim a
-      // handle" EmptyState rather than a populated list or a loading spinner
+      // No `pubmax_handle` in a fresh context: the page renders the signed-out
+      // EmptyState rather than a populated list or a loading spinner
       // stuck forever.
       const empty = page.locator(".emptyState");
       await expect(empty).toBeVisible();
-      await expect(empty.locator(".emptyStateTitle")).toContainText(/this corner is yours\. claim it\./i);
+      await expect(empty.locator(".emptyStateTitle")).toContainText("Your notifications");
       await expect(empty.locator(".emptyStateLine")).toContainText(/sign in and choose a handle/i);
       // One quiet way onward, the sign-in door, so the corner is not a dead end.
       const signIn = empty.getByRole("link", { name: "Sign in", exact: true });

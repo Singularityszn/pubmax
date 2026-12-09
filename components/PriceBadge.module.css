@@ -26,6 +26,14 @@
   white-space: nowrap;
 }
 
+.badge.compact {
+  min-block-size: 1.375rem;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border: 0;
+}
+
 .badge.display {
   min-block-size: 3.25rem;
   padding-inline: var(--space-3);

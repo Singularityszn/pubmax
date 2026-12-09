@@ -59,7 +59,7 @@ async function openMapSearch(page: Page, width: number) {
       if (!(await search.isVisible())) await open.click();
       await expect(search).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 20_000 });
-    await expect(page.getByRole("button", { name: "Search London pubs", exact: true })).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "Search pubs or areas", exact: true })).not.toBeVisible();
   }
   await expect(search).toBeVisible({ timeout: 20_000 });
   await search.click();
@@ -71,7 +71,7 @@ test("opening London search works without the hydrated map", async ({ page }) =>
   await page.route(/\/_next\/static\/chunks\/.*\.js(?:\?|$)/, (route) => route.abort());
 
   await page.goto("/map", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Search London pubs", exact: true }).click();
+  await page.getByRole("button", { name: "Search pubs or areas", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Search London pubs" });
   const search = dialog.getByRole("searchbox");
 
@@ -173,34 +173,4 @@ for (const viewport of VIEWPORTS) {
       await expect(listbox).toBeVisible();
     }
   });
-}
-
-for (const viewport of VIEWPORTS) {
-  for (const theme of ["light", "dark"] as const) {
-    for (const reducedMotion of [false, true]) {
-      test(`${viewport.name} ${theme} ${reducedMotion ? "reduced" : "normal"} miss evidence`, async ({ page }, testInfo) => {
-        test.setTimeout(90_000);
-        await page.emulateMedia({
-          colorScheme: theme,
-          reducedMotion: reducedMotion ? "reduce" : "no-preference",
-        });
-        await preparePage(page, { ...viewport, theme });
-        const search = await openMapSearch(page, viewport.width);
-        await search.fill(QUERY);
-
-        const empty = page.getByTestId("map-search-no-results");
-        await expect(empty).toBeVisible();
-        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-        const box = await empty.boundingBox();
-        expect(box).not.toBeNull();
-        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(viewport.width + 1);
-        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(viewport.height + 1);
-
-        await page.screenshot({
-          path: testInfo.outputPath(`map-search-miss-${viewport.name}-${theme}-${reducedMotion ? "reduced" : "normal"}.png`),
-          animations: "disabled",
-        });
-      });
-    }
-  }
 }

@@ -1,15 +1,4 @@
-import type { BrowserContext, Page, TestInfo } from "@playwright/test";
-
-type GateViewport = {
-  width: 390 | 1440;
-  height: 844 | 900;
-};
-
-export type GatePresentation = {
-  viewport: GateViewport;
-  theme: "light" | "dark";
-  motion: "normal" | "reduced";
-};
+import type { BrowserContext, Page } from "@playwright/test";
 
 type BrowserPerformanceSample = {
   lcp: number;
@@ -19,49 +8,19 @@ type BrowserPerformanceSample = {
   usefulState: number | null;
 };
 
-export const GATE_PRESENTATIONS: readonly GatePresentation[] = [
-  { viewport: { width: 390, height: 844 }, theme: "light", motion: "normal" },
-  { viewport: { width: 390, height: 844 }, theme: "light", motion: "reduced" },
-  { viewport: { width: 390, height: 844 }, theme: "dark", motion: "normal" },
-  { viewport: { width: 390, height: 844 }, theme: "dark", motion: "reduced" },
-  { viewport: { width: 1440, height: 900 }, theme: "light", motion: "normal" },
-  { viewport: { width: 1440, height: 900 }, theme: "light", motion: "reduced" },
-  { viewport: { width: 1440, height: 900 }, theme: "dark", motion: "normal" },
-  { viewport: { width: 1440, height: 900 }, theme: "dark", motion: "reduced" },
-] as const;
-
-export async function applyGatePresentation(
-  page: Page,
-  presentation: GatePresentation,
-) {
-  await page.setViewportSize(presentation.viewport);
-  await page.emulateMedia({
-    colorScheme: presentation.theme,
-    reducedMotion: presentation.motion === "reduced" ? "reduce" : "no-preference",
-  });
-}
-
-export async function captureGateScreenshot(
-  page: Page,
-  testInfo: TestInfo,
-  label: string,
-) {
-  const path = testInfo.outputPath(`${label}.png`);
-  await page.screenshot({ path, fullPage: true, animations: "disabled" });
-  await testInfo.attach(label, { path, contentType: "image/png" });
-  return path;
-}
-
 export async function samplePagePerformance({
   context,
   url,
   samples,
   usefulSelector,
+  preparePage,
 }: {
   context: BrowserContext;
   url: string;
   samples: number;
   usefulSelector?: string;
+  /** Runs on each fresh page before it navigates. */
+  preparePage?: (page: Page) => Promise<unknown>;
 }) {
   if (!Number.isInteger(samples) || samples < 1) {
     throw new Error("samples must be a positive integer");
@@ -114,6 +73,7 @@ export async function samplePagePerformance({
         } as PerformanceObserverInit);
       });
 
+      await preparePage?.(page);
       // Start before navigation. Useful-state timing ends when target selector
       // becomes visible, independent of later network-idle or load completion.
       const navigationStarted = Date.now();

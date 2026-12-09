@@ -1,7 +1,6 @@
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { haversineKm } from "@/lib/haversine";
 import { rankCityCheapest, rankNearMe, walkMinutesFromKm, WIDENED_RADIUS_KM } from "@/lib/nearMeAnswer";
-import { listedPriceExpired } from "@/lib/priceTier";
 import { normalizeSearchText } from "@/lib/textSlug";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
@@ -12,7 +11,7 @@ export type NearbyPint = NearbyOrigin & {
   drink: string | null;
   price: number;
   source: string;
-  observedOn: string;
+  observedOn: string | null;
   walkMinutes: number;
 };
 
@@ -21,28 +20,27 @@ const MAX_RESULTS = 6;
 export function nearbyPints(
   venues: readonly SlimVenue[],
   origin: NearbyOrigin,
-  { query = "", maxPrice = Infinity, now }: {
+  { query = "", maxPrice = Infinity }: {
     query?: string;
     maxPrice?: number;
-    now?: number;
   } = {},
 ): NearbyPint[] {
   const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean);
   const candidates = venues.filter((venue) => {
-    const price = comparablePint(venue, now);
-    if (venue.retired || price === null || price > maxPrice || listedPriceExpired(venue.priceObservedAt, now)) return false;
+    const price = comparablePint(venue);
+    if (venue.retired || price === null || price > maxPrice) return false;
     if (terms.length === 0) return true;
     const text = normalizeSearchText([venue.name, venue.sourceName, venue.borough, venue.locality, venue.filterHints?.searchText].join(" "));
     return terms.every((term) => text.includes(term));
   });
   const byId = new Map(candidates.map((venue) => [venue.id, venue]));
   const cards = terms.length
-    ? rankCityCheapest(candidates, MAX_RESULTS, now)
-    : rankNearMe(origin.lat, origin.lng, candidates, { minAnswers: 1, maxAnswers: candidates.length, now }).cards.slice(0, MAX_RESULTS);
+    ? rankCityCheapest(candidates, MAX_RESULTS)
+    : rankNearMe(origin.lat, origin.lng, candidates, { minAnswers: 1, maxAnswers: candidates.length }).cards.slice(0, MAX_RESULTS);
 
   return cards.flatMap((card) => {
     const venue = byId.get(card.id);
-    if (!venue || !card.priceSource || !card.priceObservedAt) return [];
+    if (!venue || !card.priceSource) return [];
     const distance = card.distanceKm ?? haversineKm([origin.lng, origin.lat], [venue.lng, venue.lat]);
     if (!terms.length && distance > WIDENED_RADIUS_KM) return [];
     return [{
@@ -53,7 +51,7 @@ export function nearbyPints(
       drink: venue.cheapestPint || null,
       price: card.cheapestPrice,
       source: card.priceSource,
-      observedOn: card.priceObservedAt.slice(0, 10),
+      observedOn: card.priceObservedAt ? card.priceObservedAt.slice(0, 10) : null,
       walkMinutes: card.walkMinutes ?? walkMinutesFromKm(distance),
     }];
   });

@@ -98,7 +98,7 @@ describe("no-alcohol lens price policy", () => {
       ]],
     ]);
 
-    expect(trustedNoAlcoholLensPrices(rows, 3_000).get("pub-1")).toMatchObject({
+    expect(trustedNoAlcoholLensPrices(rows).get("pub-1")).toMatchObject({
       venueId: "pub-1",
       category: "soft-drink",
       priceGbp: 3.2,
@@ -129,7 +129,7 @@ describe("no-alcohol lens price policy", () => {
       ]],
     ]);
 
-    const result = trustedNoAlcoholLensPrices(rows, 3_000);
+    const result = trustedNoAlcoholLensPrices(rows);
     expect(result.get("pub-1")?.category).toBe("soft-drink");
     expect(result.get("pub-2")?.category).toBe("alcohol-free");
   });
@@ -174,7 +174,7 @@ describe("selected drink lens price policy", () => {
       ["wine-only", [price("wine", 7, { venueId: "wine-only" })]],
     ]);
 
-    const result = trustedDrinkLensPrices(rows, "whisky", 3_000);
+    const result = trustedDrinkLensPrices(rows, "whisky");
 
     expect(result.get("trusted")).toMatchObject({
       venueId: "trusted",
@@ -258,7 +258,7 @@ describe("experience lens venue membership and presentation", () => {
       "No alcohol-free or soft drink prices logged here yet. Food venues still show menu prices we have.",
     );
     expect(experienceLensSummary("no-alcohol", 0, 1, "degraded")).toBe(
-      "Could not check alcohol-free or soft drink prices right now. Food venues still show menu prices we have.",
+      "Could not load alcohol-free or soft drink prices right now. Food venues still show menu prices we have.",
     );
     expect(experienceLensSummary("food", 0, 0, "ready")).toBe(
       "Food venues shown. Open Menu for dish prices we have.",
@@ -379,8 +379,8 @@ describe("drinkLensCoverageNote — three findings, never merged", () => {
   });
 
   it("marks an unstarted or in-flight read as unfinished", () => {
-    expect(drinkLensCoverageNote("whisky", "idle")).toContain("Checking");
-    expect(drinkLensCoverageNote("whisky", "loading")).toContain("Checking");
+    expect(drinkLensCoverageNote("whisky", "idle")).toBe("Loading…");
+    expect(drinkLensCoverageNote("whisky", "loading")).toBe("Loading…");
   });
 });
 
@@ -455,7 +455,7 @@ describe("drink lens sentence nouns", () => {
       "this pub's coffee prices",
     );
     expect(drinkLensEmptyVenueNote("coffee", "loading")).toContain(
-      "Checking coffee prices",
+      "Loading…",
     );
   });
 
@@ -474,7 +474,8 @@ describe("drink lens sentence nouns", () => {
       const note = drinkLensCoverageNote(noun, status);
       if (note !== null) {
         expect(note).not.toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
-        expect(note).toContain("coffee");
+        if (status === "idle" || status === "loading") expect(note).toBe("Loading…");
+        else expect(note).toContain("coffee");
       }
     }
   });
@@ -529,13 +530,18 @@ describe("one lens, one name", () => {
           1,
           status,
         );
-        expect(summary).toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
+        if (count === 0 && (status === "idle" || status === "loading")) {
+          expect(summary).toBe("Loading… Food venues are already shown.");
+        } else {
+          expect(summary).toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
+        }
       }
       expect(
         drinkLensUnknownRowLabel(NO_ALCOHOL_LENS_PRICE_NOUN, status),
       ).toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
       const note = drinkLensCoverageNote(NO_ALCOHOL_LENS_PRICE_NOUN, status);
-      if (note !== null) expect(note).toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
+      if (status === "idle" || status === "loading") expect(note).toBe("Loading…");
+      else if (note !== null) expect(note).toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
     }
   });
 

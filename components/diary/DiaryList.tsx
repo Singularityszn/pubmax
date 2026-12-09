@@ -5,6 +5,8 @@
 // never paints the previous account's log.
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import type { Route } from "next";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -31,6 +33,10 @@ import {
 import { diaryVisitedOnLabel, type DiaryEntryDTO } from "@/lib/diary";
 import type { RatingValue } from "@/lib/ratings";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import { venueIdMatchesCity, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { writePlanDraftEnvelope } from "@/lib/planDraft";
+import { planInProgress } from "@/lib/planInProgress";
+import { safeSessionStorage } from "@/lib/safeStorage";
 
 import { deleteDiaryEntry, updateDiaryEntry } from "./diaryClient";
 import MonthlyWrapped from "./MonthlyWrapped";
@@ -40,9 +46,9 @@ import "./diary.css";
 
 type DiaryRead = {
   userId: string;
-  // "gated" is not a failure: an account that has not tapped "I'm 18 or over"
-  // has no diary to open yet, so the read answers the gate as data and the
-  // panel shows its door.
+  // "gated" is not a failure: an account with no claimed handle has no diary
+  // to open yet, so the read answers the gate as data and the panel shows
+  // its door.
   status: "ready" | "degraded" | "error" | "gated";
   door?: ContributionDoorStatus;
   entries: DiaryEntryDTO[];
@@ -57,12 +63,11 @@ function mapUrlFor(venueId: string): string {
 }
 
 export default function DiaryList(): React.JSX.Element | null {
+  const router = useRouter();
   const { user } = useAuth();
   const viewerSession = useViewerSession();
   const userId = viewerSession.signedIn ? user?.id ?? null : null;
   const [read, setRead] = useState<DiaryRead | null>(null);
-  // Bumped when the one tap is recorded, so the diary is read again.
-  const [reads, setReads] = useState(0);
 
   useEffect(() => {
     if (!userId) return;
@@ -99,7 +104,7 @@ export default function DiaryList(): React.JSX.Element | null {
       }
     })();
     return () => controller.abort();
-  }, [userId, reads]);
+  }, [userId]);
 
   if (!userId) return null;
   const current = read && read.userId === userId ? read : null;
@@ -124,7 +129,6 @@ export default function DiaryList(): React.JSX.Element | null {
         <ContributionGateDoor
           status={current.door}
           subject="keep a diary"
-          onAsserted={() => setReads((count) => count + 1)}
         />
       ) : current.status !== "ready" ? (
         <p className="diaryPanel__empty" role="status">
@@ -140,6 +144,7 @@ export default function DiaryList(): React.JSX.Element | null {
             <DiaryEntryRow
               key={entry.id}
               entry={entry}
+              navigate={(href) => router.push<string>(href)}
               onChanged={(changed, tagsFresh) =>
                 setRead((previous) =>
                   previous
@@ -189,10 +194,12 @@ export function DiaryEntryRow({
   entry,
   onChanged,
   onRemoved,
+  navigate,
 }: {
   entry: DiaryEntryDTO;
   onChanged: (entry: DiaryEntryDTO, tagsFresh?: boolean) => void;
   onRemoved: (id: string) => void;
+  navigate?: (href: Route) => void;
 }): React.JSX.Element {
   const latest = latestDiaryVisitedOn();
   const [editing, setEditing] = useState(false);
@@ -253,6 +260,24 @@ export function DiaryEntryRow({
 
   function toggleTag(id: string) {
     setTakenOff((current) => (current.includes(id) ? current.filter((held) => held !== id) : [...current, id]));
+  }
+
+  function planAnotherVisit() {
+    if (!navigate) return;
+    if (planInProgress()) {
+      navigate("/plan");
+      return;
+    }
+    // The manual planner holds London's pubs. A curated city pub plans from its own map door.
+    if (!venueIdMatchesCity(entry.venueId, "london")) {
+      navigate(venueMapUrl(entry.venueId));
+      return;
+    }
+    const draft = writePlanDraftEnvelope({
+      title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
+      stops: [{ key: 1, venueId: entry.venueId, venueName: entry.venueName }],
+    }, "manual", safeSessionStorage());
+    navigate(draft.v2 ? "/plan" : venueMapUrl(entry.venueId));
   }
 
   async function remove() {
@@ -370,7 +395,7 @@ export function DiaryEntryRow({
                 placeholder="@handle"
                 autoComplete="off"
               />
-              <small>Each person is asked first. Their handle shows once they say yes.</small>
+              <small>Tags appear when you save your changes.</small>
             </label>
           </fieldset>
           <div className="diaryRow__actions">
@@ -412,9 +437,16 @@ export function DiaryEntryRow({
               With {entry.withNames}
             </p>
           ) : null}
-          {/* Handles only after consent; a proposal is a count. */}
           <PintDropWithLine summary={parseWithSummary(entry.withTags)} className="diaryRow__usual" />
           <div className="diaryRow__actions">
+            {navigate && !isNationalBaseVenueId(entry.venueId) ? <button
+              type="button"
+              className="diaryRow__action"
+              onClick={planAnotherVisit}
+              aria-label={`Plan another visit to ${entry.venueName}`}
+            >
+              Plan another visit
+            </button> : null}
             <button
               type="button"
               className="diaryRow__action"

@@ -4,10 +4,8 @@ import { ArrowDownRight, ArrowUpRight, Minus, TrendingUp } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
 import { formatPrice, type Venue } from "@/lib/venues";
-import { priceAgeFor } from "@/lib/priceTier";
 import type { Provenance } from "@/lib/curation";
 import { PROVENANCE_LABEL } from "@/lib/provenanceLabels";
-import { PRICES_CHANGE_LINE } from "@/lib/venuePriceLane";
 
 import {
   computeVenuePriceStory,
@@ -25,11 +23,6 @@ import "./venuePriceStory.css";
 function ProvChip({ provenance }: { provenance: Provenance }) {
   if (provenance === "sourced") return null;
   return <span className={`provChip ${provenance}`}>{PROVENANCE_LABEL[provenance]}</span>;
-}
-
-function stampAging(stamp: VenuePriceStamp): boolean {
-  return stamp.provenance !== "demo" && (stamp.isFresh === false || stamp.evidence.priceDateKnown === false
-    || priceAgeFor(stamp.evidence.dateKind === "logged" ? "drinker" : "published", stamp.evidence.recordedAt) === "aging");
 }
 
 function direction(deltaGbp: number): "up" | "down" | "flat" {
@@ -140,7 +133,7 @@ export default function VenuePriceStory({ venue, drops, emptyMessage, onPriceCha
           {baseline ? (
             <div className="vpsPriceGroup">
               {deltaGbp !== null ? <span className="vpsPriceLabel">Earlier</span> : null}
-              <PriceBadge variant="baseline" aging={stampAging(baseline)} className="vpsPriceValue vpsPriceThen">
+              <PriceBadge variant="baseline" className="vpsPriceValue vpsPriceThen">
                 {formatPrice(baseline.gbp)}
               </PriceBadge>
 
@@ -156,7 +149,6 @@ export default function VenuePriceStory({ venue, drops, emptyMessage, onPriceCha
               {deltaGbp !== null ? <span className="vpsPriceLabel">Latest</span> : null}
               <PriceBadge
                 variant={dir === "up" ? "increase" : "current"}
-                aging={stampAging(now)}
                 className="vpsPriceValue vpsPriceNow"
               >
                 {formatPrice(now.gbp)}
@@ -216,7 +208,6 @@ export default function VenuePriceStory({ venue, drops, emptyMessage, onPriceCha
         </div>
       ) : null}
 
-      <p className="vpsFootnote">{PRICES_CHANGE_LINE}</p>
     </section>
   );
 }

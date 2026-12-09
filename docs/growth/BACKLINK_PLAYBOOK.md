@@ -13,7 +13,6 @@ That record is dated, so this file is the live one.
 | Surface | Tactics | What it does |
 | --- | --- | --- |
 | `/press` (`app/press/page.tsx`) | 13 to 19, 24 to 26, 50 to 55, 60 | Findings as whole sentences, the sample, the method, stable links, a credit line, embed code for the edition's summary card and the contact for journalists. |
-| `lib/citableFindings.ts` | 15, 17 | Writes each finding from a Pint Index snapshot. It writes nothing below the admission floor. |
 | `/pub-crawl-cost` (`app/pub-crawl-cost/`) | 38 to 43 | A free calculator on a permanent page. See its [calculation guide](https://pubmaxxing.com/pub-crawl-cost#how). |
 | `lib/crawlCostCalculator.ts` | 39, 41 | The sums, in whole pence. `__tests__/crawlCostCalculator.test.ts` tests normal and unusual inputs. |
 | `/pint-index/YYYY-MM` | 18 | Dated editions do not change after they go up. `/press` cites the newest edition that clears the floor. |
@@ -21,11 +20,6 @@ That record is dated, so this file is the live one.
 | `docs/growth/backlinks/listing.json` | 65 to 69 | The one record every directory listing copies. |
 | `next.config.mjs` `redirects()` | 36, 37 | An old URL with live links gets a permanent redirect to its replacement. |
 | `public/llms.txt` | 8 | Tells answer engines which pages they can cite. |
-
-`__tests__/citableFindings.test.ts` and `__tests__/backlinkLedger.test.ts` are
-the fences. The ledger fence checks the columns, the closed kinds and statuses,
-the dates, and that one journalist request is pitched once. The listing fence
-checks that the listing addresses are the same as `lib/siteContact.mjs`.
 
 ## The rules
 

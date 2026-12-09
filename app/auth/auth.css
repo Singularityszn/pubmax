@@ -103,27 +103,6 @@
   opacity: 0.65;
 }
 
-/* Both classes must outrank .authSignIn below, whose background and border
-   shorthand would otherwise replace the primary styles. */
-.authSignIn.authMagicLinkButton[data-primary-action] {
-  flex: 0 0 auto;
-  min-height: 52px;
-  border-radius: var(--control-radius);
-  font-size: var(--text-base);
-  border-color: transparent;
-  background: var(--accent-action);
-  color: var(--color-on-accent);
-  font-weight: 700;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .authSignIn.authMagicLinkButton[data-primary-action]:hover:not(:disabled) {
-    border-color: transparent;
-    background: var(--accent-action-strong);
-    color: var(--color-on-accent-strong);
-  }
-}
-
 .authMagicLinkCancel {
   min-height: 44px;
   display: inline-flex;
@@ -979,6 +958,10 @@
   line-height: 1;
 }
 
+.authAvatarFallback[data-initials]::before {
+  content: attr(data-initials);
+}
+
 .authName {
   font-size: var(--text-sm);
   font-weight: 600;
@@ -1287,8 +1270,8 @@
 
 /* NOTE ON PRESS FEEDBACK: these pills need none of their own. app/globals.css
    already presses every <button> on :active via --press-scale, behind a
-   prefers-reduced-motion: no-preference gate, and __tests__/designCraftCss.test.ts
-   holds that to ONE scale owner per control. A local transform: scale() here
+   prefers-reduced-motion: no-preference gate, and each control has ONE scale
+   owner. A local transform: scale() here
    would be a second owner and would lose the reduced-motion gate with it. */
 
 /* The lead action. Coral is already the app's one accent, so emphasis here is

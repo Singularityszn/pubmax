@@ -96,7 +96,7 @@ const DAYPART_LABELS: Record<NightProfileInput["context"]["daypart"], string> = 
   get_home: "Get home",
 };
 
-export function DeviceNightProfileReadout({
+function DeviceNightProfileReadout({
   profile,
 }: {
   profile: NightProfileInput;
@@ -124,7 +124,7 @@ export function DeviceNightProfileReadout({
   );
 }
 
-export function NightProfileControls({
+function NightProfileControls({
   profile,
   disabled = false,
   saveLabel,
@@ -174,7 +174,7 @@ export function NightProfileControls({
   );
 }
 
-export function ReferralInviteCard({
+function ReferralInviteCard({
   status,
   busy,
   link,
@@ -328,7 +328,6 @@ function AccountHandleEditor({
         <h3>Claim your @handle</h3>
         <p>
           Finish the setup dialog to claim your public handle.
-          Your name and date of birth are optional.
         </p>
         {message ? <small role="status">{message}</small> : null}
       </div>
@@ -762,7 +761,7 @@ export default function PubmaxxAccountHub() {
     navigator
       .share({
         title: "PUBMAXX",
-        text: "Listed pub prices name and link their publisher when recorded and say when none is recorded.",
+        text: "Find pub prices and plan a night with your mates on PUBMAXX.",
         url: referralLink,
       })
       .then(() => setReferralNotice("Invite link shared."))

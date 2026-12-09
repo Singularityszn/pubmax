@@ -191,6 +191,7 @@ describe("cleanNewRoundSpend - money trust boundary", () => {
 
   it("rejects missing identities, venue details, or idempotency reference", () => {
     expect(cleanNewRoundSpend({ ...base, payerHandle: "", totalGbp: 20 })).toBeNull();
+    expect(cleanNewRoundSpend({ ...base, payerHandle: "x0123456789abcdef0123", totalGbp: 20 })).toBeNull();
     expect(cleanNewRoundSpend({ ...base, recordedByHandle: "", totalGbp: 20 })).toBeNull();
     expect(cleanNewRoundSpend({ ...base, venueId: "", totalGbp: 20 })).toBeNull();
     expect(cleanNewRoundSpend({ ...base, venueName: "", totalGbp: 20 })).toBeNull();
@@ -301,6 +302,27 @@ describe("roundTurn - buying rotation", () => {
       lastPayerHandle: null,
     });
   });
+
+  it("skips a deleted member and keeps their past round as the latest", () => {
+    const deleted = "x0123456789abcdef0123";
+    const crew: RoundMemberDTO[] = [
+      members[0]!,
+      { handle: deleted, joinedAt: "2026-07-27T18:02:00.000Z" },
+      members[1]!,
+    ];
+    expect(roundTurn(crew, [spend("ken", "2026-07-27T18:15:00.000Z")])).toEqual({
+      currentHandle: "ale",
+      lastPayerHandle: "ken",
+    });
+    expect(roundTurn(crew, [spend(deleted, "2026-07-27T18:15:00.000Z")])).toEqual({
+      currentHandle: "ale",
+      lastPayerHandle: deleted,
+    });
+    expect(roundTurn([{ handle: deleted, joinedAt: members[0]!.joinedAt }, members[0]!], [])).toEqual({
+      currentHandle: "ken",
+      lastPayerHandle: null,
+    });
+  });
 });
 
 describe("the group tab", () => {
@@ -335,6 +357,23 @@ describe("the group tab", () => {
     ]);
   });
 
+  it("keeps a deleted member's share of rounds before they left and gives them none after", () => {
+    const gone = "x0123456789abcdef0123";
+    const group = [
+      { handle: "ken", joinedAt: first },
+      { handle: gone, joinedAt: first, departedAt: "2026-01-01T18:30:00Z" },
+      { handle: "ale", joinedAt: first },
+    ];
+    const before = { id: "test-1", payerHandle: gone, totalPence: 1200, recordedAt: first };
+    const after = { id: "test-2", payerHandle: "ken", totalPence: 3000, recordedAt: later };
+    expect(splitRoundTab(group, [before])?.people.map(({ sharePence }) => sharePence)).toEqual([400, 400, 400]);
+    expect(splitRoundTab(group, [before, after])?.people).toEqual([
+      { handle: "ale", paidPence: 0, sharePence: 1900, roundsBought: 0 },
+      { handle: "ken", paidPence: 3000, sharePence: 1900, roundsBought: 1 },
+      { handle: gone, paidPence: 1200, sharePence: 400, roundsBought: 1 },
+    ]);
+  });
+
   it("withholds a split when the recorded buyer cannot be matched to the group at the time", () => {
     expect(splitRoundTab(members, [{ ...firstRound, payerHandle: "fake_missing" }])).toBeNull();
     expect(splitRoundTab(members, [{ ...firstRound, payerHandle: "fake_wren" }])).toBeNull();
@@ -350,12 +389,28 @@ describe("settling a closed group tab", () => {
       { handle: "fake_yak", paidPence: 0, sharePence: 1000 },
       { handle: "fake_cat", paidPence: 1000, sharePence: 1000 },
     ];
-    expect(roundTransfers(people)).toEqual([
-      { from: "fake_owl", to: "fake_fox", amountPence: 499 },
-      { from: "fake_owl", to: "fake_wren", amountPence: 1 },
-      { from: "fake_yak", to: "fake_wren", amountPence: 1000 },
-    ]);
-    expect(roundTransfers(people.map(p => ({ ...p, paidPence: p.sharePence })))).toEqual([]);
+    expect(roundTransfers(people)).toEqual({
+      transfers: [
+        { from: "fake_owl", to: "fake_fox", amountPence: 499 },
+        { from: "fake_owl", to: "fake_wren", amountPence: 1 },
+        { from: "fake_yak", to: "fake_wren", amountPence: 1000 },
+      ],
+      leftOut: false,
+    });
+    expect(roundTransfers(people.map(p => ({ ...p, paidPence: p.sharePence })))).toEqual({ transfers: [], leftOut: false });
+  });
+
+  it("settles only between live members and says when a deleted account's balance is left out", () => {
+    const gone = "x0123456789abcdef0123";
+    expect(roundTransfers([
+      { handle: "ale", paidPence: 0, sharePence: 1900 },
+      { handle: "ken", paidPence: 3000, sharePence: 1900 },
+      { handle: gone, paidPence: 1200, sharePence: 400 },
+    ])).toEqual({ transfers: [{ from: "ale", to: "ken", amountPence: 1100 }], leftOut: true });
+    expect(roundTransfers([
+      { handle: gone, paidPence: 0, sharePence: 800 },
+      { handle: "ken", paidPence: 800, sharePence: 0 },
+    ])).toEqual({ transfers: [], leftOut: true });
   });
 
   it("accepts personal payment profiles and refuses preset amounts or other destinations", () => {

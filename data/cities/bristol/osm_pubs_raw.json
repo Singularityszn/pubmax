@@ -78,7 +78,6 @@
         "addr:street": "Clouds Hill Road",
         "addr:suburb": "Saint George",
         "amenity": "pub",
-        "contact:phone": "+44 117 955 6915",
         "fhrs:id": "312566",
         "name": "Mechanics Arm"
       }
@@ -216,8 +215,6 @@
         "addr:street": "Canons Road",
         "addr:suburb": "City Centre",
         "amenity": "pub",
-        "contact:email": "bristol@mackenzies.co.uk",
-        "contact:phone": "+44 117 922 5496",
         "contact:website": "http://www.mackenzies.co.uk/",
         "fhrs:id": "311656",
         "level:ref": "0",
@@ -261,9 +258,7 @@
         "amenity": "pub",
         "check_date": "2025-10-22",
         "check_date:opening_hours": "2025-10-22",
-        "contact:email": "thsbristol@gmail.com",
         "contact:facebook": "https://www.facebook.com/no1harbourside",
-        "contact:phone": "+44 117 9291100",
         "contact:website": "http://www.no1harbourside.co.uk/",
         "cuisine": "oysters;tapas",
         "fhrs:id": "310474",
@@ -322,7 +317,6 @@
         "name": "The Knights Templar",
         "opening_hours": "Mo-Sa 07:00-24:00; Su 08:00-24:00",
         "outdoor_seating": "yes",
-        "phone": "+44 117 930 8710",
         "ref:vatin": "GB396331433",
         "smoking": "outside",
         "source:addr": "FHRS Open Data",
@@ -432,7 +426,6 @@
         "name": "Hop Union Taproom",
         "opening_hours": "Th-Fr 16:00-21:00; Sa 13:00-21:00",
         "outdoor_seating": "yes",
-        "phone": "+44 117 957 2842",
         "website": "https://hopunionbrewery.co.uk/pages/taproom"
       }
     },
@@ -588,10 +581,8 @@
         "architect": "Richard Shackleton Pope",
         "building": "retail",
         "building:levels": "3",
-        "contact:email": "info@thefleece.co.uk",
         "contact:facebook": "http://www.facebook.com/fleecebristol",
         "contact:myspace": "thefleecebristol",
-        "contact:phone": "+44 117 9450996",
         "contact:twitter": "@FleeceBristol",
         "contact:website": "http://www.thefleece.co.uk/",
         "fhrs:id": "386218",
@@ -622,14 +613,12 @@
         "addr:suburb": "Saint Werburghs",
         "amenity": "pub",
         "building": "yes",
-        "email": "farm@eventbars.com",
         "fhrs:id": "1043753",
         "food": "yes",
         "name": "The Farm",
         "opening_hours": "Mo-Th 12:00-23:00; Fr-Sa 12:00-24:00; Su 12:00-22:30",
         "operator": "Event Bars Ltd",
         "outdoor_seating": "yes",
-        "phone": "+44 117 944 2384",
         "ref:GB:uprn": "350827;55985",
         "source:addr": "FHRS Open Data"
       }
@@ -719,7 +708,6 @@
         "name": "The Bell",
         "opening_hours": "Mo-Tu 16:00-24:00; We-Th 14:00-24:00; Fr-Sa 14:00-01:00; Su 16:00-23:00",
         "operator": "Butcombe Brewery",
-        "phone": "+44 117 909 6612",
         "ref:GB:uprn": "350975;85680"
       }
     },
@@ -810,7 +798,6 @@
         "building": "ship",
         "diet:vegan": "yes",
         "diet:vegetarian": "yes",
-        "email": "gb@bristolbeerfactory.co.uk",
         "facebook": "http://www.facebook.com/grainbarge",
         "fhrs:id": "312005",
         "food": "yes",
@@ -821,7 +808,6 @@
         "operator": "Bristol Beer Factory",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 117 9299347",
         "twitter": "GrainBarge",
         "website": "https://grainbarge.com/",
         "wheelchair": "no"
@@ -895,7 +881,6 @@
         "fhrs:id": "385879",
         "food": "yes",
         "name": "The Pipe & Slippers",
-        "phone": "+44 117 9427711",
         "website": "https://www.thepipeandslippers.com/",
         "wheelchair": "no"
       }
@@ -945,7 +930,6 @@
         "amenity": "pub",
         "building": "yes",
         "contact:facebook": "https://www.facebook.com/51stokescroft/",
-        "contact:phone": "+44 117 914 8048",
         "contact:twitter": "@51stokescroft",
         "contact:website": "http://51stokescroft.com/",
         "cuisine": "pizza",
@@ -980,7 +964,6 @@
         "name": "The Old England",
         "opening_hours": "Mo-Th 17:00-24:00, Fr,Sa 12:00-01:00, Su 12:00-24:00",
         "operator": "Event Bars Ltd",
-        "phone": "+44 117 924 1560",
         "website": "http://www.eventbars.com/#/the-old-england/4536697086",
         "wikidata": "Q26497655"
       }
@@ -1001,13 +984,10 @@
         "addr:suburb": "City Centre",
         "amenity": "pub",
         "building": "yes",
-        "email": "info@fullmoonbristol.co.uk",
-        "fax": "+44 117 9245 017",
         "fhrs:id": "385075",
         "food": "yes",
         "listed_status": "Grade II",
         "name": "Full Moon",
-        "phone": "+44 117 9245 007",
         "ref:GB:nhle": "1282188",
         "source:addr": "FHRS Open Data",
         "toilets:wheelchair": "no",
@@ -1033,7 +1013,6 @@
         "amenity": "pub",
         "building": "yes",
         "contact:facebook": "https://www.facebook.com/thegreenmanbristol/",
-        "contact:phone": "+44 117 925 8062",
         "contact:twitter": "@greenmanbristol",
         "contact:website": "http://www.dawkinsales.com/page31.html",
         "fhrs:id": "748698",
@@ -1058,7 +1037,6 @@
         "amenity": "pub",
         "building": "yes",
         "contact:facebook": "https://www.facebook.com/TheKingsdownWineVaults/",
-        "contact:phone": "+44 117 329 2521",
         "contact:website": "http://www.thekingsdownwinevaults.co.uk/",
         "fhrs:id": "312623",
         "internet_access": "wlan",
@@ -1111,7 +1089,6 @@
         "amenity": "pub",
         "building": "yes",
         "contact:facebook": "https://www.facebook.com/Phoenix-Pub-197972150225641/",
-        "email": "info@phoenixbristol.com",
         "fhrs:id": "310554",
         "lgbtq": "primary",
         "listed_status": "Grade II",
@@ -1139,9 +1116,7 @@
         "amenity": "pub",
         "building": "yes",
         "check_date": "2024-05-13",
-        "contact:email": "info@TheOldDuke.com",
         "contact:facebook": "https://www.facebook.com/The-Old-Duke-155036421182920/",
-        "contact:phone": "+44 117 927 7137",
         "contact:twitter": "@olddukebristol",
         "contact:website": "http://www.theoldduke.co.uk/",
         "fhrs:id": "690996",
@@ -1560,9 +1535,7 @@
         "building": "retail",
         "building:levels": "2",
         "contact:facebook": "https://www.facebook.com/thunderbolt.bristol",
-        "contact:phone": "+44 117 373 8947",
         "contact:website": "http://www.thethunderbolt.net/",
-        "email": "info@thethunderbolt.net",
         "name": "The Thunderbolt",
         "ref:GB:uprn": "348295;120165",
         "roof:levels": "0",
@@ -1696,8 +1669,6 @@
         "addr:suburb": "Bedminster",
         "amenity": "pub",
         "check_date": "2026-05-10",
-        "contact:email": "info@thespottedcowbristol.com",
-        "contact:phone": "+44 117 963 4433",
         "fhrs:id": "312577",
         "name": "The Spotted Cow",
         "opening_hours": "Mo-We 12:00-00:00; Th-Fr 12:00-01:00; Sa 11:00-01:00; Su 11:00-00:00",
@@ -1863,7 +1834,6 @@
         "image": "http://www.flickr.com/photos/crabchick/2607439601/",
         "name": "The Prince of Wales",
         "opening_hours": "Su-Th 12:00-23:00; Fr,Sa 12:00-24:00",
-        "phone": "+44 117 924 5994",
         "ref:GB:uprn": "337447;64084",
         "website": "https://princeofwalesbristol.co.uk"
       }
@@ -1887,7 +1857,6 @@
         "image": "http://www.flickr.com/photos/cennydd/3072210130/",
         "name": "Cat and Wheel",
         "operator": "Moles Brewery",
-        "phone": "+44 117 942 7862",
         "ref:GB:uprn": "350889;67603",
         "source:addr": "FHRS Open Data",
         "website": "http://www.molesbrewery.com/site/?page_id=26"
@@ -1972,7 +1941,6 @@
         "amenity": "pub",
         "building": "yes",
         "contact:facebook": "https://www.facebook.com/thechristmassteps",
-        "contact:phone": "+44 117 925 3077",
         "contact:website": "http://www.thechristmassteps.com/",
         "fhrs:id": "668239",
         "name": "The Christmas Steps",
@@ -1994,13 +1962,11 @@
         "addr:suburb": "City Centre",
         "amenity": "pub",
         "building": "retail",
-        "email": "bristol@zerodegrees.co.uk",
         "fhrs:id": "1918262",
         "microbrewery": "yes",
         "name": "Zero Degrees",
         "opening_hours": "Mo-Sa 12:00-24:00; Su 12:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 117 925 2706",
         "real_ale": "yes",
         "website": "https://www.zerodegrees.co.uk/restaurants/bristol/",
         "wheelchair": "yes"
@@ -2068,13 +2034,11 @@
         "contact:instagram": "theappleciderboat",
         "contact:twitter": "appleciderco",
         "craft_cider": "yes",
-        "email": "info@applecider.co.uk",
         "fhrs:id": "385970",
         "historic": "ship",
         "name": "The Apple",
         "opening_hours": "Mo-Sa 12:00-24:00; Su,PH 12:00-22:30",
         "outdoor_seating": "yes",
-        "phone": "+44 11 7925 3500",
         "real_cider": "yes",
         "ref:GB:uprn": "325566",
         "source:addr": "FHRS Open Data",
@@ -2297,13 +2261,11 @@
         "addr:suburb": "Clifton",
         "amenity": "pub",
         "building": "yes",
-        "email": "enquiries@theeldonhouse.com",
         "food": "yes",
         "music": "yes",
         "name": "The Eldon House",
         "opening_hours": "Mo-We 16:00-23:30; Th 12:00-23:30; Fr,Sa 12:00-12:30; Su 12:00-23:00",
         "operator": "Bath Ales",
-        "phone": "+44 117 922 1271",
         "ref:GB:uprn": "103151",
         "twitter": "theeldonhouse",
         "website": "https://www.theeldonhouse.com/",
@@ -2328,7 +2290,6 @@
         "check_date": "2025-05-03",
         "fhrs:id": "938444",
         "name": "Port of Call",
-        "phone": "+44 117 973 3600",
         "source:addr": "FHRS Open Data"
       }
     },
@@ -2638,7 +2599,6 @@
         "fhrs:id": "1149311",
         "name": "The Coronation",
         "opening_hours": "Mo-Th 16:00-23:00; Fr 16:00-00:00; Sa 13:00-00:00; Su 12:00-23:00",
-        "phone": "+44 117 940 9044",
         "ref:GB:uprn": "116039;351265",
         "source:addr": "FHRS Open Data",
         "website": "https://www.thecoronation-bristol.foodndrink.uk/"
@@ -2684,7 +2644,6 @@
         "brand:wikidata": "Q6109362",
         "brand:wikipedia": "en:Wetherspoons",
         "building": "yes",
-        "contact:phone": "+44 117 946 9780",
         "contact:website": "https://www.jdwetherspoon.com/pubs/all-pubs/england/bristol/the-w-g-grace-bristol",
         "diet:vegan": "yes",
         "diet:vegetarian": "yes",
@@ -2764,11 +2723,9 @@
         "addr:suburb": "Sea Mills",
         "amenity": "pub",
         "building": "pub",
-        "email": "themillhouse92@gmail.com",
         "fhrs:id": "312079",
         "name": "The Mill House",
         "outdoor_seating": "yes",
-        "phone": "+441179682913",
         "ref:GB:uprn": "210483;351649",
         "source:addr": "FHRS Open Data",
         "website": "https://www.themillhousebristol.co.uk"
@@ -2833,7 +2790,6 @@
         "alt_name": "POT at WOT",
         "amenity": "pub",
         "building": "yes",
-        "contact:phone": "+44 117 9401233",
         "contact:website": "http://www.post-office-tavern.co.uk/",
         "fhrs:id": "312100",
         "name": "Post Office Tavern",
@@ -2971,7 +2927,6 @@
         "opening_hours": "Mo-Th 12:00-23:30; Fr,Sa 12:00-00:30; Su 12:00-23:00",
         "operator": "Stonegate",
         "operator:wikidata": "Q7619176",
-        "phone": "+44 117 924 1769",
         "ref:GB:uprn": "45016;350752",
         "website": "https://www.crafted-social.co.uk/anchor-bristol",
         "wheelchair": "limited"
@@ -2995,8 +2950,7 @@
         "fhrs:id": "748716",
         "name": "The Grace",
         "old_name": "Robin Hood's Retreat",
-        "opening_hours": "Mo-Su 12:00-24:00",
-        "phone": "+44 117 924 4334"
+        "opening_hours": "Mo-Su 12:00-24:00"
       }
     },
     {
@@ -3015,8 +2969,6 @@
         "amenity": "pub",
         "building": "yes",
         "check_date": "2025-05-17",
-        "contact:email": "info@thegallimaufry.co.uk",
-        "contact:phone": "+44 117 942 7316",
         "contact:twitter": "@thegallibristol",
         "contact:website": "http://thegallimaufry.co.uk/",
         "fhrs:id": "632770",
@@ -3024,7 +2976,6 @@
         "name": "The Gallimaufry",
         "opening_hours": "Su-Th 11:00-24:00; Fr,Sa 11:00-01:00",
         "outdoor_seating": "yes",
-        "phone": "+44 117 942 7319",
         "toilets:wheelchair": "no",
         "website": "https://thegallimaufry.co.uk",
         "wheelchair": "limited"
@@ -3117,7 +3068,6 @@
         "fhrs:id": "312082",
         "name": "Bristol Flyer",
         "opening_hours": "Su-Th 12:00-23:00; Fr 12:00-24:00; Sa 11:00-24:00",
-        "phone": "+44 117 944 1658",
         "ref:GB:uprn": "350823;55426",
         "website": "https://www.theflyerbristol.co.uk",
         "wikidata": "Q132171082"
@@ -3143,7 +3093,6 @@
         "opening_hours": "Su-Th 10:00-24:00; Fr,Sa 10:00-01:00",
         "operator": "Stonegate",
         "operator:wikidata": "Q7619176",
-        "phone": "+44 117 989 2471",
         "toilets:wheelchair": "yes",
         "website": "https://www.crafted-social.co.uk/cider-press-bristol",
         "wheelchair": "yes"
@@ -3168,7 +3117,6 @@
         "building": "retail",
         "name": "The Eastfield",
         "old_name": "The Eastfield Inn",
-        "phone": "+44 117 239 1466",
         "ref:GB:uprn": "353375;28015",
         "website": "https://www.theeastfieldpub.co.uk"
       }
@@ -3193,7 +3141,6 @@
         "live_music": "yes",
         "name": "Golden Lion",
         "opening_hours": "Mo-Fr 14:00-24:00; Sa,Su 12:00-23:00",
-        "phone": "+44 117 924 6449",
         "ref:GB:uprn": "46510;350760"
       }
     },
@@ -3282,10 +3229,8 @@
         "amenity": "pub",
         "building": "yes",
         "check_date": "2024-12-15",
-        "email": "info@cliftonsausage.co.uk",
         "fhrs:id": "748720",
         "name": "The Quadrant",
-        "phone": "+44 117 9741025",
         "ref:GB:uprn": "102686",
         "source:addr": "FHRS Open Data",
         "website": "http://www.quadrantbar.co.uk/"
@@ -3326,14 +3271,12 @@
         "addr:suburb": "Horfield",
         "amenity": "pub",
         "building": "retail",
-        "email": "theroyaloakbristol@gmail.com",
         "fhrs:id": "1563524",
         "name": "The Royal Oak",
         "opening_hours": "Su-Th 12:00-23:00; Fr,Sa 12:00-00:30",
         "operator": "Stonegate",
         "operator:wikidata": "Q7619176",
         "outdoor_seating": "yes",
-        "phone": "+44 117 989 2522",
         "ref:GB:uprn": "39627",
         "source:addr": "FHRS Open Data",
         "website": "https://www.greatukpubs.co.uk/royal-oak-horfield",
@@ -3462,7 +3405,6 @@
         "check_date": "2025-05-04",
         "fhrs:id": "1265770",
         "name": "Vittoria",
-        "phone": "+44 117 974 1842",
         "source:addr": "FHRS Open Data"
       }
     },
@@ -3508,12 +3450,10 @@
         "amenity": "pub",
         "building": "yes",
         "contact:twitter": "BFringecafebar",
-        "email": "thebristol_fringe@yahoo.co.uk",
         "fhrs:id": "1278267",
         "music": "live",
         "name": "The Bristol Fringe",
         "opening_hours": "Mo-Fr 16:00-00:00; Sa-Su 15:00-00:00",
-        "phone": "+44 117 330 0900",
         "source:addr": "FHRS Open Data",
         "twitter": "BFringecafebar",
         "website": "https://www.thebristolfringe.co.uk/"
@@ -3601,11 +3541,9 @@
         "addr:suburb": "Clifton",
         "amenity": "pub",
         "building": "yes",
-        "email": "info@the-brunel.co.uk",
         "fhrs:id": "312208",
         "name": "The Brunel",
         "old_name": "Brunel Wine Bar",
-        "phone": "+44 117 973 4443",
         "website": "http://www.the-brunel.co.uk/"
       }
     },
@@ -3646,11 +3584,9 @@
         "addr:suburb": "Clifton",
         "amenity": "pub",
         "building": "yes",
-        "email": "merchants@bathales.co.uk",
         "fhrs:id": "312150",
         "name": "Merchants Arms",
         "operator": "Bath Ales",
-        "phone": "+44 117 904 0037",
         "ref:GB:uprn": "346330;171863",
         "website": "https://bathales.com/pubs/merchants-arms.html"
       }
@@ -3763,7 +3699,6 @@
         "fhrs:id": "310247",
         "name": "The Drawbridge",
         "old_name": "Horn & Trumpet",
-        "phone": "+44 1179298391",
         "source:addr": "FHRS Open Data",
         "website": "https://www.greeneking.co.uk/pubs/avon/drawbridge",
         "wheelchair": "yes",
@@ -3871,7 +3806,6 @@
         "fhrs:id": "312672",
         "name": "The White Lion",
         "operator": "Wickwar Brewing Co.",
-        "phone": "+44 1179277744",
         "ref:GB:uprn": "351142;353347;200076",
         "website": "http://www.wickwarbrewing.co.uk/index.php?option=com_content&view=article&id=6&Itemid=9"
       }
@@ -4063,7 +3997,6 @@
         "building": "yes",
         "check_date": "2024-12-15",
         "contact:facebook": "https://www.facebook.com/TheAlbionClifton/",
-        "contact:phone": "+44 117 973 3522",
         "contact:twitter": "@AlbionClifton",
         "contact:website": "http://www.thealbionclifton.co.uk/",
         "fhrs:id": "312669",
@@ -4113,7 +4046,6 @@
         "building": "yes",
         "name": "Snuffy Jack's Ale House",
         "opening_hours": "Mo-Fr 17:00-22:00; Sa 12:00-23:00; Su 12:00-16:30",
-        "phone": "+44 117 965 5158",
         "source:addr": "FHRS Open Data"
       }
     },
@@ -4412,9 +4344,7 @@
         "alt_name": "The Cori Tap",
         "amenity": "pub",
         "building": "yes",
-        "contact:email": "cider@thecoronationtap.com",
         "contact:facebook": "https://www.facebook.com/TheCoronationTapOfficial/",
-        "contact:phone": "+44 117 973 9617",
         "contact:twitter": "@CoriTapClifton",
         "contact:website": "http://www.thecoronationtap.com/",
         "fhrs:id": "310302",
@@ -4446,7 +4376,6 @@
         "brand:wikidata": "Q6109362",
         "brand:wikipedia": "en:Wetherspoons",
         "building": "yes",
-        "contact:phone": "+44 117 952 9950",
         "contact:website": "https://www.jdwetherspoon.com/pubs/all-pubs/england/bristol/vshed-bristol",
         "diet:vegan": "yes",
         "diet:vegetarian": "yes",
@@ -4510,7 +4439,6 @@
         "fhrs:id": "312597",
         "name": "Lebeqs Tavern",
         "outdoor_seating": "yes",
-        "phone": "+44 117 951 0556",
         "source:addr": "FHRS Open Data"
       }
     },
@@ -4649,7 +4577,6 @@
         "name": "The Gloucester Old Spot",
         "old_name": "Kellaway Arms",
         "opening_hours": "09:00+",
-        "phone": "+44 117 924 7693",
         "ref:GB:uprn": "40003;350715",
         "smoking": "outside",
         "website": "https://theoldspotbristol.co.uk/"
@@ -4840,7 +4767,6 @@
         "fhrs:id": "1796296",
         "food": "yes",
         "name": "The Lion",
-        "phone": "+44 117 926 8492",
         "ref:GB:uprn": "110178;351638",
         "website": "http://www.thelionclifton.com/"
       }
@@ -4883,9 +4809,7 @@
         "addr:suburb": "Kingsdown",
         "amenity": "pub",
         "building": "yes",
-        "contact:email": "info@robinhoodbristol.co.uk",
         "contact:facebook": "https://www.facebook.com/robinhoodbristol/",
-        "contact:phone": "+44 117 929 9719",
         "contact:website": "http://www.robinhoodbristol.co.uk/",
         "fhrs:id": "811055",
         "food": "yes",
@@ -4908,7 +4832,6 @@
         "addr:suburb": "Bishopston",
         "amenity": "pub",
         "building": "yes",
-        "contact:phone": "+44 117 9427525",
         "contact:website": "http://the-sportsman.co.uk/",
         "fhrs:id": "1108892",
         "internet_access": "wlan",
@@ -5358,9 +5281,7 @@
         "amenity": "pub",
         "building": "yes",
         "check_date": "2024-11-17",
-        "contact:email": "hello@thevictoriapark.co.uk",
         "contact:facebook": "https://www.facebook.com/The-Victoria-Park-153079931391657/",
-        "contact:phone": "+44 117 330 6043",
         "contact:twitter": "@TheVictoriaPark",
         "contact:website": "http://www.thevictoriapark.co.uk/",
         "name": "The Victoria Park",
@@ -5626,7 +5547,6 @@
         "contact:facebook": "https://www.facebook.com/seamus.odonnells/",
         "fhrs:id": "312578",
         "name": "Seamus O'Donnell's",
-        "phone": "+44 1179 251283",
         "ref:GB:uprn": "351131;105182",
         "theme": "Gay",
         "website": "http://www.seamusodonnellsbristol.co.uk/"
@@ -5646,7 +5566,6 @@
         "addr:suburb": "Bishopston",
         "amenity": "pub",
         "building": "yes",
-        "contact:phone": "+44 117 9493931",
         "contact:website": "http://the-annexe.co.uk/",
         "fhrs:id": "1108892",
         "name": "The Annexe Inn",
@@ -5764,7 +5683,6 @@
         "name": "The Cadbury",
         "operator": "Event Bars Ltd",
         "outdoor_seating": "yes",
-        "phone": "+44 117 924 7874",
         "ref:GB:uprn": "70796;350908",
         "website": "http://home.btconnect.com/theCadbury/"
       }
@@ -5885,11 +5803,9 @@
         "addr:suburb": "Redland",
         "amenity": "pub",
         "building": "pub",
-        "email": "info@thekensingtonarms.co.uk",
         "fhrs:id": "1014438",
         "name": "The Kensington Arms",
         "opening_hours": "Mo-Fr 12:00-23:00; Sa 10:00-00:00; Su 12:00-22:30",
-        "phone": "+44 117 944 6444",
         "ref:GB:uprn": "70030",
         "source:addr": "FHRS Open Data",
         "website": "https://www.thekensingtonarms.co.uk/"
@@ -5995,7 +5911,6 @@
         "food": "yes",
         "name": "The Hare on the Hill",
         "operator": "Bath Ales",
-        "phone": "+44 117 908 1982",
         "ref:GB:uprn": "81821",
         "website": "https://bathales.com/pubs/hare-on-the-hill.html"
       }
@@ -6066,7 +5981,6 @@
         "building": "yes",
         "check_date": "2024-10-26",
         "contact:facebook": "https://www.facebook.com/Lodekka-Hungry-Horse-Brislington-124107887793102/",
-        "contact:phone": "+44 1179712975",
         "contact:website": "http://www.hungryhorse.co.uk/locations/lodekka",
         "cuisine": "regional",
         "name": "Lodekka",

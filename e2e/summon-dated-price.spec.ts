@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Locator, type Page, type TestInfo } from "./helpers/routeTeardown";
 
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
@@ -206,12 +206,12 @@ test("a signed-out reader closes the sign-in gate by keyboard back onto Sign in,
   await expect.poll(() => focusedName(page)).toBe("Summon mates to The Lamb");
 });
 
-test("a table age check closes back to the unchanged request", async ({ page }) => {
+test("a table handle check closes back to the unchanged request", async ({ page }) => {
   const auth = await installAuthDoubles(page);
   await seedSignedIn(page, "A");
   auth.setServerHandle("karan");
   await page.route("**/api/summon?*", (route) => route.fulfill({ json: { mates: [] } }));
-  await page.route("**/api/table-requests", (route) => route.fulfill({ status: 403, json: { status: "adult_check_required" } }));
+  await page.route("**/api/table-requests", (route) => route.fulfill({ status: 409, json: { status: "onboarding_required" } }));
   await page.setViewportSize({ width: 390, height: 844 });
   await storeThemeChoice(page, "dark");
   await fixtureLambDetail(page, null);
@@ -227,7 +227,7 @@ test("a table age check closes back to the unchanged request", async ({ page }) 
   await table.getByLabel("Your email", { exact: true }).fill("fixture@example.test");
   await table.getByRole("button", { name: "Send request", exact: true }).focus();
   await page.keyboard.press("Enter");
-  const gate = page.getByRole("dialog", { name: "Confirm your age", exact: true });
+  const gate = page.getByRole("dialog", { name: "Choose your handle", exact: true });
   await expect(gate).toBeVisible();
   await expect(table).not.toHaveAttribute("aria-modal", /.*/);
   await page.keyboard.press("Escape");

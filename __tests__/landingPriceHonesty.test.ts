@@ -37,18 +37,12 @@ const card: LandingPubCardData = {
   publisher: { label: "Pub menu", url: "https://example.com/menu" },
   observedOn: "2026-10-02",
   standing: "listed",
-  then: {
-    priceGbp: 3.5,
-    observedOn: "2013-07-14",
-    source: { label: "Earlier menu", url: "https://example.com/earlier" },
-  },
-  movementLine: null,
   mapHref: "/map?sel=venue-test",
 };
 
 function renderCard(overrides: Partial<LandingPubCardData> = {}) {
   return new JSDOM(renderToStaticMarkup(createElement(LandingHero, {
-    card: { ...card, ...overrides }, archive: {}, rail: [],
+    card: { ...card, ...overrides }, rail: [], socialFriendsLaunchEnabled: true,
   }))).window.document;
 }
 

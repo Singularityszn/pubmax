@@ -7,15 +7,10 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import LandingHero from "@/components/landing/LandingHero";
-import type { LandingArchiveIndex, LandingArchiveThen } from "@/lib/landingHero";
 import type { LandingPubCardData } from "@/lib/landingPubCard";
 
-// The one real pub above the fold prints facts with their sources beside
-// them and nothing that reads as a claim it cannot back: no price band, no
-// "live" wording, a grey pill that names the gap, and a "then" line a reader
-// can check by following the link. The then line is read off the archive
-// index the document ships, so the anchor and a near-you answer print it the
-// same way.
+// The one real pub above the fold prints its price and nothing that reads as
+// a claim it cannot back: no source, no read date and no earlier price.
 
 const card: LandingPubCardData = {
   id: "venue-test",
@@ -29,31 +24,12 @@ const card: LandingPubCardData = {
   publisher: { label: "pint-prices.com", url: "https://www.pint-prices.com/pub/x" },
   observedOn: "2026-07-03",
   standing: "listed",
-  then: {
-    priceGbp: 3.6,
-    observedOn: "2013-07-14",
-    source: { label: "beerintheevening.com", url: "https://www.beerintheevening.com/pubs/x" },
-  },
-  movementLine: "Up £2.90 in 13 years.",
   mapHref: "/map?sel=venue-test",
 };
 
-const then: LandingArchiveThen = {
-  priceGbp: 3.6,
-  observedOn: "2013-07-14",
-  observedMonth: "July 2013",
-  observedDay: "14 July 2013",
-  years: 13,
-  source: { label: "beerintheevening.com", url: "https://www.beerintheevening.com/pubs/x" },
-  // The archive row states no item, so the build decided no movement.
-  movement: null,
-};
-
-const archive: LandingArchiveIndex = { "venue-test": then };
-
-function render(overrides: Partial<LandingPubCardData> = {}, index: LandingArchiveIndex = archive): string {
+function render(overrides: Partial<LandingPubCardData> = {}): string {
   return renderToStaticMarkup(
-    createElement(LandingHero, { card: { ...card, ...overrides }, archive: index, rail: [] }),
+    createElement(LandingHero, { card: { ...card, ...overrides }, rail: [], socialFriendsLaunchEnabled: true }),
   );
 }
 
@@ -80,31 +56,6 @@ describe("landing answer card copy", () => {
     expect(html).toMatch(/class="priceBadge priceBadge--current priceBand-expensive[^"]*"[^>]*>£6\.50</);
     const cheap = render({ priceGbp: 4.2 });
     expect(cheap).toMatch(/priceBand-cheap[^"]*"[^>]*>£4\.20</);
-  });
-
-  it("prints the archive month without attribution or invented movement", () => {
-    expect(html).toContain('<details class="lpEarlierPrices"><summary>Earlier prices</summary>');
-    expect(html).not.toMatch(/<details[^>]*\bopen[=>\s]/);
-    expect(html).toMatch(
-      /<strong>£3\.60<\/strong> in July 2013\. We can&#x27;t tell it was the same pint, so we don&#x27;t call it a change\./,
-    );
-    expect(html).not.toMatch(/\b(?:Up|Down) £\d|\bSame price\b/);
-    expect(html).not.toMatch(/<a href="https:\/\/www\.beerintheevening\.com\/pubs\/x"[^>]*>beerintheevening\.com<\/a>, 14 July 2013/);
-  });
-
-  it("prints a decided movement only beside the figure it was decided for", () => {
-    const decided: LandingArchiveIndex = {
-      "venue-test": { ...then, movement: { nowGbp: 6.5, line: "Up £2.90 in 13 years." } },
-    };
-    expect(render({}, decided)).toMatch(/<strong>£3\.60<\/strong> in July 2013\. Up £2\.90 in 13 years\./);
-    const other = render({ priceGbp: 4.2 }, decided);
-    expect(other).not.toContain("Up £2.90");
-    expect(other).toContain("<strong>£3.60</strong> in July 2013.");
-  });
-
-  it("prints no then line when the archive index holds none for the pub", () => {
-    const bare = render({}, {});
-    expect(bare).not.toContain("lpPubThen");
   });
 
   it("claims nothing it cannot back", () => {

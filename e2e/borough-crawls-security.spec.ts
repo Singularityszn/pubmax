@@ -1,81 +1,13 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
-// Borough pages, the curated-crawls index, and the CSP security header. Borough
-// read-surfaces and the crawl permalink/unknown-slug paths already have solid
-// coverage in e2e/social-loop.spec.ts (§14/§25/§8) — this file covers what that
-// suite doesn't: a real borough page rendering its ranked table end-to-end, the
-// crawls page's CURATED cards grid (a static, always-populated list, distinct
-// from the per-crawl poster the social-loop suite already exercises), and the
-// CSP response header (security: CSP + governance work this session).
-//
-// Style matches the other new specs: watchPageErrors, web-first assertions, no
-// waitForTimeout, .count()-guarded branches for populated-vs-empty states.
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
-
-test.describe("borough page", () => {
-  test("a real borough page (westminster) renders its ranked pub table", async ({ page }) => {
-    const errors = watchPageErrors(page);
-
-    // "westminster" is the same stable, populated slug e2e/social-loop.spec.ts
-    // uses — it resolves to dozens of pubs in the bundled dataset.
-    const response = await page.goto("/borough/westminster");
-    expect(response?.status()).toBe(200);
-
-    await expect(page.locator("h1.screenTitle")).toContainText("Pubs in");
-
-    const pubs = page.getByRole("list", { name: "Pubs in Westminster, cheapest pint first", exact: true });
-    await expect(pubs).toBeVisible();
-    const destinations = await pubs.locator(".rowListTitleLink").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-    expect(destinations.length).toBeGreaterThan(0);
-    for (const href of destinations) expect(href).toMatch(/^\/map\?sel=venue-/);
-
-    expect(errors).toEqual([]);
-  });
-});
-
-test.describe("crawls page — curated crawls", () => {
-  test("the crawls index renders one featured card plus compact grouped rows (static, always-populated)", async ({
-    page,
-  }) => {
-    const errors = watchPageErrors(page);
-
-    const response = await page.goto("/crawls");
-    expect(response?.status()).toBe(200);
-
-    // The curated set is a static, bundled list (lib/curatedCrawls.ts) — unlike
-    // the per-crawl poster (?s=), it never depends on the DB, so it should
-    // always render a featured card up top (E: list-discipline pass replaced
-    // the old repeated full-card grid with ONE featured card + compact rows).
-    const featured = page.locator(".curatedFeaturedCard");
-    await expect(featured).toBeVisible();
-    await expect(featured.locator(".curatedName")).toBeVisible();
-    await expect(featured.locator(".curatedBlurb")).toBeVisible();
-    await expect(featured.locator('a[href*="/map"]').first()).toHaveAttribute("href", /\/map/);
-
-    // Every remaining curated crawl is a compact, one-line row grouped by
-    // theme — still reachable, just not a repeated full card.
-    const rows = page.locator(".crawlCompactRow");
-    const rowCount = await rows.count();
-    expect(rowCount).toBeGreaterThan(0);
-    const firstRow = rows.first();
-    await expect(firstRow.locator(".crawlCompactName")).toBeVisible();
-    await expect(firstRow.locator(".crawlCompactLink")).toHaveAttribute("href", /\/map/);
-
-    expect(errors).toEqual([]);
-  });
-});
+// Response security headers and closed reads, from a real server.
 
 // The prerendered documents (proxy.ts, CDN_CACHED_DOCUMENT_PATHS): `/` and
-// `/map` by captain decision 2026-08-09, `/tonight`, `/today` and `/near` by
-// the 2026-09-05 widening. A CDN copy cannot carry a per-request nonce, so the
+// `/map` by captain decision 2026-08-09, `/near` by the 2026-09-05
+// widening. A CDN copy cannot carry a per-request nonce, so the
 // inline slot is 'unsafe-inline' on each — and a nonce would be worse than
 // none, because the same one would go to everybody.
-const CDN_CACHED_DOCUMENTS = ["/", "/map", "/tonight", "/today", "/near"];
+const CDN_CACHED_DOCUMENTS = ["/", "/map", "/near"];
 
 test.describe("security headers", () => {
   for (const path of CDN_CACHED_DOCUMENTS) {

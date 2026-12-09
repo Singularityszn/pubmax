@@ -19,6 +19,8 @@ vi.mock("next/font/google", () => {
     style: { fontFamily: "'Mock', 'Mock Fallback'" },
   });
   return {
+    Bricolage_Grotesque: face,
+    Plus_Jakarta_Sans: face,
     Space_Grotesk: face,
     Inter: face,
   };

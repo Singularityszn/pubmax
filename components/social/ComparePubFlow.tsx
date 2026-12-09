@@ -323,7 +323,7 @@ export default function ComparePubFlow({
             </p>
             <div className="comparePub__pair">
               <button type="button" onClick={() => answer("new")}>
-                <span className="comparePub__label">New</span>
+                <span className="comparePub__label">New pub</span>
                 <strong>{view.venue.name}</strong>
               </button>
               <span className="comparePub__or" aria-hidden="true">or</span>

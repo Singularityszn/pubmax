@@ -1,0 +1,125 @@
+@media (min-width: 1024px) {
+  .appShell:has(> .mapSplitList) > .mapSplitList {
+    top: var(--site-nav-floating-height, 64px);
+    padding-top: 0;
+  }
+
+  .mapToolbarRow {
+    flex-wrap: nowrap;
+  }
+
+  .mapToolbarSearch {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+
+  .mapToolbarSearch .mapSearchSuggest--toolbar {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .desktopMapDiscoveryControls {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .desktopMapDiscoveryControls .twentyBuysChip {
+    display: flex;
+    align-items: center;
+  }
+
+  .desktopMapDiscoveryControls .twentyBuysChipNote {
+    display: none;
+  }
+
+  .desktopMapDiscoveryControls .pintRouletteDice {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    background: var(--glass-fill);
+    color: var(--ink);
+    box-shadow: var(--glass-shadow);
+  }
+
+  .desktopMapDiscoveryControls .pintRouletteDice:focus-visible {
+    outline: 2px solid var(--brass-ink);
+    outline-offset: 2px;
+  }
+
+  .mapSplitListFeatures {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .desktopTonightLaneSlot .tonightLane {
+    position: relative;
+    inset: auto;
+    left: auto;
+    right: auto;
+    width: 100%;
+    max-width: 100%;
+    transform: none;
+  }
+
+  .appShell:has(> .mapSplitList) .desktopTonightLaneSlot .tonightLane:not(.tonightLane--sheet) {
+    left: auto;
+  }
+
+  .desktopTonightLaneSlot .tonightLane--open:not(.tonightLane--sheet) {
+    position: relative;
+    width: 100%;
+    max-height: min(34vh, 300px);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .appShell:has(> .mapSplitList) .mapToolbar .mapVenueKindFilterWord {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .appShell:is(.planning-open, .story-open) .desktopMapDiscoveryControls {
+    display: none;
+  }
+}
+
+.pintRouletteDialogBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-nav, 50) + 40);
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--scrim-surface, rgb(10 10 11 / 46%));
+}
+
+.pintRouletteDialog {
+  width: min(440px, 100%);
+  padding: var(--space-4) var(--space-5) var(--space-2);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow);
+}
+
+.pintRouletteDialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.pintRouletteDialogHead h2 {
+  margin: 0;
+  font: 700 var(--text-lg) / var(--leading-tight) var(--font-display);
+}

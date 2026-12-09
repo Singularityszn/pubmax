@@ -16,7 +16,7 @@ describe("the drop lane is read once", () => {
 
   it.each([
     'import { provisionalPriceDrop } from "@/lib/venues";',
-    'import { mergeVenueDrops, agedPriceDrop as aged } from "@/lib/venues";',
+    'import { mergeVenueDrops, provisionalPriceDrop as lone } from "@/lib/venues";',
     'import * as venues from "@/lib/venues";',
     'import { confirmedPriceInputFor } from "@/lib/pintDropConfirmation";',
     'export { authoritativePriceDrop } from "@/lib/venues";',
@@ -29,7 +29,7 @@ describe("the drop lane is read once", () => {
   });
 
   it("lets the one reading take every lane", async () => {
-    expect(await imports('import { agedPriceDrop } from "@/lib/venues";', "lib/pintTrust.ts")).toEqual([]);
+    expect(await imports('import { provisionalPriceDrop } from "@/lib/venues";', "lib/pintTrust.ts")).toEqual([]);
   });
 });
 

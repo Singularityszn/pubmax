@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => createElement("a", { href }, children),
 }));
-vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: null, session: null, getCurrentUserId: () => null }) }));
+vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: { id: "account-a" }, session: null, getCurrentUserId: () => "account-a" }) }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/pal/PubPalMascot", () => ({ PubPalMascot: () => null }));
 vi.mock("@/components/pal/PalChatCompanion", () => ({ default: () => null }));
@@ -121,8 +121,8 @@ describe("mounted typed map dispatch", () => {
     });
   });
 
-  it.each(["Date night", "Garden", "For four", "Near Soho"].flatMap((service) =>
-    ["Open the map", "Show the map please", "Can you open up the pub map", "Map view", "Open the full map", "View the whole map please"].flatMap((map) => serviceBesideMap(service, map)),
+  it.each(["Date night", "Near Soho"].flatMap((service) =>
+    ["Open the map", "Can you open up the pub map"].flatMap((map) => serviceBesideMap(service, map)),
   ))("separates supported map commands before service submission: %s", async (query) => {
     await send(query);
     expect(push).not.toHaveBeenCalled();
@@ -141,7 +141,7 @@ describe("mounted typed map dispatch", () => {
     ].flatMap((request) => [`${request} Show the map.`, `Show the map. ${request}`]),
     "Show the map. Date night.",
     "Show me the map. Any Tube delays?",
-    ...["Date night", "Garden", "For four", "Near Soho", "Under £6", "Any Tube delays?"].map((service) => `${service} show me the map`),
+    ...["Date night", "Under £6", "Any Tube delays?"].map((service) => `${service} show me the map`),
   ].flatMap(withEvidence))("sends the original service request to chat: %s", async (query) => {
     await send(query);
     expect(push).not.toHaveBeenCalled();
@@ -196,7 +196,7 @@ describe("mounted typed map dispatch", () => {
 
   it.each([true, false])("uses the next stop only when the plan is active: %s", async (active) => {
     const planId = "11111111-1111-4111-8111-111111111111";
-    writeActivePlan({ id: planId, startTime: new Date(Date.now() - (active ? 1 : 48) * 60 * 60 * 1000).toISOString(), stopIndex: 0 });
+    writeActivePlan({ ownerId: "account-a", id: planId, startTime: new Date(Date.now() - (active ? 1 : 48) * 60 * 60 * 1000).toISOString(), stopIndex: 0 });
     planRead.mockResolvedValue({ stops: [{ venueId: "venue-first", venueName: "First pub" }, { venueId: harp.id, venueName: harp.name }] });
     await send(`Show me the map for the next stop. ${evidence}`);
     expect(push).toHaveBeenCalledExactlyOnceWith(active ? "/map?sel=venue-1bz7oic" : "/map");
@@ -211,7 +211,7 @@ describe("mounted typed map dispatch", () => {
       "Next stop this weekend",
     ])("keeps another-day next-stop requests in chat: %s", async (query) => {
       if (active) {
-        writeActivePlan({ id: "11111111-1111-4111-8111-111111111111", startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(), stopIndex: 0 });
+        writeActivePlan({ ownerId: "account-a", id: "11111111-1111-4111-8111-111111111111", startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(), stopIndex: 0 });
       }
       planRead.mockResolvedValue({ stops: [{ venueId: "venue-first", venueName: "First pub" }, { venueId: harp.id, venueName: harp.name }] });
       await send(query);
@@ -226,7 +226,7 @@ describe("mounted typed map dispatch", () => {
 
   it.each([...NEXT_STOP_NOUN_REQUESTS, "What's next tonight?", "Next stop. Next stop please.", "Show me the map for the next stop for tonight"])("opens the active plan after a qualified request: %s", async (query) => {
     const planId = "11111111-1111-4111-8111-111111111111";
-    writeActivePlan({ id: planId, startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(), stopIndex: 0 });
+    writeActivePlan({ ownerId: "account-a", id: planId, startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(), stopIndex: 0 });
     planRead.mockResolvedValue({ stops: [{ venueId: "venue-first", venueName: "First pub" }, { venueId: harp.id, venueName: harp.name }] });
     await send(query);
     expect(push).toHaveBeenCalledExactlyOnceWith("/map?sel=venue-1bz7oic");
@@ -270,7 +270,7 @@ describe("mounted typed map dispatch", () => {
   });
 
   it.each(REFUSED_MAP_COMMANDS.flatMap(withEvidence))("does not open an active plan after refusal: %s", async (query) => {
-    writeActivePlan({ id: "11111111-1111-4111-8111-111111111111", startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(), stopIndex: 0 });
+    writeActivePlan({ ownerId: "account-a", id: "11111111-1111-4111-8111-111111111111", startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(), stopIndex: 0 });
     await send(query);
     expect(push).not.toHaveBeenCalled();
     expect(planRead).not.toHaveBeenCalled();

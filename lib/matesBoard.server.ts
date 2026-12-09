@@ -34,7 +34,7 @@ export type MatesBoardDependencies = {
   /** The handles moderation withdrew from public view. Throws when it cannot tell. */
   withdrawn(handles: readonly string[]): Promise<ReadonlySet<string>>;
   profile(handle: string): Promise<ProfileRecord | null>;
-  standing(owner: ProfileRecord): Promise<PointsStanding>;
+  standing(owner: ProfileRecord, scope: "self" | "mutual"): Promise<PointsStanding>;
 };
 
 const defaultDependencies = (): MatesBoardDependencies => ({
@@ -42,7 +42,7 @@ const defaultDependencies = (): MatesBoardDependencies => ({
   isMate: (viewer, handle) => isUnmutedMate(viewer, handle),
   withdrawn: withdrawnHandles,
   profile: (handle) => profileStore().getByHandle(handle),
-  standing: readPointsStanding,
+  standing: (owner, scope) => readPointsStanding(owner, undefined, scope),
 });
 
 /** `read` over every item, a few at a time, in order. */
@@ -100,7 +100,7 @@ async function readBoard(
 
   const people = (await Promise.all([self, ...mates].map((handle) => deps.profile(handle))))
     .filter((profile): profile is ProfileRecord => profile !== null);
-  const standings = await inTurns(people, (profile) => deps.standing(profile));
+  const standings = await inTurns(people, (profile) => deps.standing(profile, profile.id === viewer.profileId ? "self" : "mutual"));
 
   const rows: MatesBoardRow[] = people.map((profile, index) => {
     const standing = standings[index]!;

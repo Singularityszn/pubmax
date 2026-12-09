@@ -157,11 +157,6 @@
 
 .profilePage .youIdentityIntro h1 { margin: .25rem 0 .45rem; font: 700 clamp(1.8rem, 4vw, 3rem)/1 var(--font-display); }
 .profilePage .youIdentityIntro p { margin: 0; color: var(--ink-soft); line-height: 1.5; }
-/* What a handle gets you: the same soft ink as the line above it, a hairline
-   tick per point instead of browser bullets, and room for the claim below. */
-.profilePage .youIdentityPerks { display: grid; gap: .35rem; margin: .6rem 0 0; padding: 0; list-style: none; color: var(--ink-soft); line-height: 1.45; }
-.profilePage .youIdentityPerks li { position: relative; padding-left: 1.1rem; }
-.profilePage .youIdentityPerks li::before { content: ""; position: absolute; left: 0; top: .62em; width: .5rem; height: 1px; background: var(--ink-soft); }
 .profilePage .youMemoriesInvite { margin-top: .65rem; color: var(--ink); }
 .profilePage .youIdentityActions { display: grid; gap: 8px; }
 .profilePage .youIdentityActions a,
@@ -188,17 +183,18 @@
   }
 }
 
-/* The invite stays beside the profile editor as a quiet link. */
+/* The invite is an ink fill beside the coral Edit profile: the one way to
+   bring your mates in. Ink is not coral, so the page keeps one primary. */
 .profilePage .profileInviteLink {
   min-height: var(--control-height);
   padding: 10px var(--control-pad-x);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--control-radius);
-  background: transparent;
-  color: var(--ink);
+  background: var(--color-text);
+  color: var(--color-surface);
   font-size: var(--text-sm);
   font-weight: 700;
   text-decoration: none;
@@ -235,7 +231,7 @@
   .profilePage .youProfileTabs a:hover { background: var(--panel); color: var(--ink); }
 }
 .profilePage .youProfileTabs a:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
-.profilePage :is(#timeline, #posts, #passport, #wanted, #saved-pubs, #account-settings) {
+.profilePage :is(#timeline, #posts, #crawl-stories, #passport, #wanted, #saved-pubs, #account-settings) {
   scroll-margin-block-start: 24px;
 }
 .profilePage .profileMomentsEmpty {
@@ -1064,6 +1060,12 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--panel);
+}
+
+.profilePage .profileCrawlRow a {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .profilePage .profileCrawlStops {

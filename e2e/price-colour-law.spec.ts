@@ -106,7 +106,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const sample of COLOUR_CASES) {
-  test(`landing: ${sample.label} wears ${sample.band} on the answer, with neutral trust`, async ({ page, context }) => {
+  test(`landing: ${sample.label} wears ${sample.band} on the answer`, async ({ page, context }) => {
     await installColourPriceFixtures(page, Array(5).fill(sample.price));
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 51.5136, longitude: -0.134 });
@@ -117,20 +117,11 @@ for (const sample of COLOUR_CASES) {
     const answer = page.locator(".lpAnswerCard .lpPubPrice .priceBadge");
     await expect(answer).toHaveText(sample.label);
     await expectBand(page, answer, sample.band);
-
-    const standing = page.locator(".lpAnswerCard .lpStanding");
-    await expect(standing).toHaveText("Listed");
-    await expect(standing).toHaveClass(/^lpStanding$/);
-    for (const band of ["cheap", "average", "expensive"] as const) {
-      await expect(standing).not.toHaveCSS("color", await bandInk(page, band));
-    }
-
-
   });
 }
 
 test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
-  test("the est. £6.50 pill is red, and the word says Estimated", async ({ page }) => {
+  test("the £6.50 estimate pill is red and prints the figure alone", async ({ page }) => {
     test.setTimeout(120_000);
     await page.route("**/api/pint-drops**", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ drops: [] }) }),
@@ -140,10 +131,10 @@ test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
 
     const sheet = page.locator(".venueInspector").first();
     await expect(sheet).toBeVisible({ timeout: 60_000 });
+    await sheet.locator("summary", { hasText: "Price details" }).click();
     const pill = sheet.locator('.trustPill[data-standing="estimate"]');
     await expect(pill).toBeVisible({ timeout: 30_000 });
-    await expect(pill).toContainText("est. £6.50");
-    await expect(pill).toContainText("Estimated");
+    await expect(pill).toHaveText("£6.50");
     await expectBand(page, pill, "expensive");
   });
 
@@ -174,11 +165,12 @@ test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
     const response = await page.goto(`/map?sel=${VENUE_ID}`);
     expect(response?.status()).toBe(200);
 
+    await page.locator(".venueInspector summary", { hasText: "Price details" }).first().click();
     const chip = page.locator(`.venueInspector [data-pint-trust="logged-once"][data-venue-id="${VENUE_ID}"]`);
     await expect(chip).toBeVisible({ timeout: 60_000 });
     await expectBand(page, chip.locator(".priceBadge"), "cheap");
 
-    const peek = page.locator('.mobileVenuePeekSummary [data-pint-trust="logged-once"] .priceBadge');
+    const peek = page.locator('[data-venue-hero-price] [data-pint-trust="logged-once"] .priceBadge');
     await expect(peek).toBeVisible({ timeout: 15_000 });
     await expect(peek).toHaveText("£4.50");
     await expectBand(page, peek, "cheap");

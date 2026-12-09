@@ -1,5 +1,5 @@
-// Handle-free RSVP on a plan's public invite page. POST is open to anyone
-// holding the invite link.
+// RSVP on a plan's public invite page. POST needs the invite link and a
+// signed-in account with a handle (lib/planInviteRsvpAccount.server.ts).
 // Host removal of a guest row lives under /api/plans/[id]/invite-rsvp so the
 // path-scoped HttpOnly member cookie can authorize after a hard invite open.
 
@@ -8,15 +8,22 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
-import { GUEST_DISPLAY_NAME_MAX, isRsvpStatus } from "@/lib/planInvite";
+import { isRsvpStatus } from "@/lib/planInvite";
+import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { resolveClassicInvitePlan } from "@/lib/planInviteResolve";
-import { PlanCrewFullError, RsvpCapExceededError, UnknownPlanError, rsvpStore } from "@/lib/planInviteRsvpStore";
+import {
+  PlanCrewFullError,
+  PlanHostCannotRsvpError,
+  PlanInviteMembershipMismatchError,
+  RsvpCapExceededError,
+  UnknownPlanError,
+  rsvpStore,
+} from "@/lib/planInviteRsvpStore";
 import { attachPlanMemberSession } from "@/lib/planMemberCapability";
 import { planCrewCommittedReceipt, type PlanCrewCommittedReceipt } from "@/lib/planCrewCommitted.server";
 import { planStateResult } from "@/lib/planStore";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
 import { deferPlanRsvpNotice } from "@/lib/hostRsvpNotice.server";
-import { cleanText, readString } from "@/lib/textClean";
 
 const RSVP_LIMIT = 8;
 const RSVP_WINDOW_MS = 60_000;
@@ -30,10 +37,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
 
-  const { token } = await params;
-  const resolved = await resolveClassicInvitePlan(token);
-  if ("response" in resolved) return resolved.response;
-
   let body: Record<string, unknown>;
   try {
     body = requireJsonObject(await boundedJson(request));
@@ -42,16 +45,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
 
-  const displayName = cleanText(readString(body.displayName), GUEST_DISPLAY_NAME_MAX);
-  const status = body.status;
-  if (!displayName) return publicApiError("Add a name to RSVP.", "INVALID_REQUEST", 400);
+  const status = body?.status;
   if (!isRsvpStatus(status)) return publicApiError("Choose Going, Maybe or Can't go.", "INVALID_REQUEST", 400);
 
-  const submitterId = readString(body.submitterId);
-  if (!submitterId) return publicApiError("Couldn't save that RSVP.", "INVALID_REQUEST", 400);
-  const submitterHash = hashActor(submitterId);
+  const caller = await inviteRsvpAccount(request);
+  if ("response" in caller) return caller.response;
+  const { submitterHash, displayName } = caller.account;
+
+  const { token } = await params;
+  const resolved = await resolveClassicInvitePlan(token);
+  if ("response" in resolved) return resolved.response;
+
   const tokenHash = hashActor(token);
-  // Per-device and per-invite budgets: rotating submitterId alone must not flood one guest list.
+  // Per-account and per-invite budgets.
   if (
     (await isLimited(`invite-rsvp:${submitterHash}`, `invite-rsvp:${submitterHash}`, RSVP_LIMIT, RSVP_WINDOW_MS)) ||
     (await isLimited(`invite-rsvp-token:${tokenHash}`, `invite-rsvp-token:${tokenHash}`, RSVP_LIMIT * 4, RSVP_WINDOW_MS))
@@ -65,6 +71,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       submitterHash,
       displayName,
       status,
+      undefined,
+      caller.account.userId,
     );
     if (statusChanged) deferPlanRsvpNotice(resolved.planId, status);
     // A Going RSVP seats the guest in the crew, so the seat that crosses the
@@ -96,6 +104,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     }
     if (err instanceof PlanCrewFullError) {
       return publicApiError("This Plan's crew is full.", "PLAN_CREW_FULL", 409);
+    }
+    if (err instanceof PlanInviteMembershipMismatchError) {
+      return publicApiError("That RSVP belongs to another Plan member.", "PLAN_INVITE_RSVP_FORBIDDEN", 403);
+    }
+    if (err instanceof PlanHostCannotRsvpError) {
+      return publicApiError("Host is already in this Plan.", "PLAN_HOST_CANNOT_RSVP", 409);
     }
     console.error("[invite-rsvp] POST failed:", err instanceof Error ? err.stack || err.message : err);
     return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });

@@ -86,9 +86,9 @@ function cultureOutingFields(
 /**
  * The dry round's half of the response (lib/dryRound.ts): each pub's listed
  * alcohol-free price and, beside it, its pint from the same canonical evidence
- * a pint night carries, printed only where that pint names its publisher and
- * its day. It covers the stops and every swap offered, since a swap may only
- * bring in another pub that lists one. Nothing at all for any other night.
+ * a pint night carries, printed only where that pint names its publisher. It
+ * covers the stops and every swap offered, since a swap may only bring in
+ * another pub that lists one. Nothing at all for any other night.
  */
 async function dryRoundResponse(
 	listed: ReadonlyMap<string, DryRoundAlcoholFree> | null,
@@ -213,7 +213,7 @@ export async function POST(request: Request): Promise<Response> {
 		routeReady,
 		missingEvidence,
 		warnings: [
-			...missingEvidence.filter((gap) => gap !== "selected_drink_price_index").map(planEvidenceWarning),
+			...missingEvidence.filter((gap) => !["selected_drink_price_index", "price_coverage", "price_evidence"].includes(gap)).map(planEvidenceWarning),
 			...(drinkPriceCoverageNote ? [drinkPriceCoverageNote] : []),
 			...planDietaryMenuWarning(dietaryMenu, chosen.map(({ venue }) => venue.id)),
 		],

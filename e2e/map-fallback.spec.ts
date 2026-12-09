@@ -1,3 +1,4 @@
+import { openMobileMapLayers } from "./helpers/mobileMapShell";
 import AxeBuilder from "@axe-core/playwright";
 
 import { test, expect } from "@playwright/test";
@@ -73,15 +74,13 @@ test("/map surfaces an honest fallback with a detail line when WebGL is disabled
   // The map-edge column (Near me and the Pal's door above it) stays on the
   // right edge over the fallback card. Check the settled price text itself,
   // since the row centre can remain tappable under an overlap.
-  await expect(page.locator(".mobileMapChrome")).toBeVisible();
-  await expect(page.locator(".mapPeek")).toBeVisible();
-  await expect(page.locator(".mobileMapPalDoor")).toBeVisible();
+  await expect(page.locator(".exploreMapDock")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   for (const row of await page.locator(".mapFallbackVenue").all()) {
     await row.scrollIntoViewIfNeeded();
     // The fixed answer card must not hide any part of a scrolled venue row.
     const rowBox = (await row.boundingBox())!;
-    const peekBox = (await page.locator(".mapPeek").boundingBox())!;
+    const peekBox = (await page.locator(".exploreMapDock").boundingBox())!;
     expect(rowBox.y + rowBox.height, await row.innerText()).toBeLessThanOrEqual(peekBox.y);
     const coveredPrices = await row.evaluate((button) => {
       const meta = button.querySelector(".mapFallbackVenueMeta");
@@ -132,11 +131,10 @@ test("no-WebGL List offers the pub directory instead of endless loading", async 
   await page.goto("/map");
   await expect(page.locator(".mapFallback")).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(".mapFallbackVenue").first()).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator(".mapPeek")).toContainText("Map unavailable");
-  await expect(page.locator(".mapPeek")).not.toContainText("Counting them up…");
-  await expect(page.locator(".mapPeek")).not.toContainText("Cheapest in this view");
+  await expect(page.locator(".exploreMapDock")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("fallback-settled.png") });
-  await page.locator(".mapPeekList").click();
+  const layers = await openMobileMapLayers(page);
+  await layers.getByRole("button", { name: "List view of venues on the map" }).click();
   const list = page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]');
   await expect(list).toBeVisible();
   await expect(list).not.toContainText("Counting them up…");
@@ -149,70 +147,4 @@ test("no-WebGL List offers the pub directory instead of endless loading", async 
   await page.screenshot({ path: testInfo.outputPath("fallback-list-directory.png") });
   await Promise.all([page.waitForURL(/\/pubs$/), browse.click()]);
   await expect(page.locator(".pubsCard").first()).toBeVisible();
-});
-
-// The desktop half of the same card. The search toolbar and the city chip float
-// over the map at every desktop width, and a centred card read its heading and
-// first lines from behind them. Wait for the chip, because it arrives after
-// the card and the card has to clear it once it does.
-for (const viewport of [
-  { width: 1024, height: 768 },
-  { width: 1280, height: 720 },
-  { width: 1440, height: 900 },
-]) {
-  test(`/map fallback heading and message clear the toolbar and city chip at ${viewport.width}x${viewport.height}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await page.addInitScript(() => {
-      window.localStorage.setItem("pubmax-tour-v1-done", "1");
-      window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
-      window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-    });
-    await page.goto("/map");
-
-    await expect(page.locator(".mapFallback")).toContainText("Map unavailable", {
-      timeout: 20_000,
-    });
-    await expect(page.locator(".mapToolbar")).toBeVisible();
-    await expect(page.locator(".citySuggestBanner")).toBeVisible({ timeout: 15_000 });
-    await expectFallbackTextClearOfChrome(page);
-  });
-}
-
-// Once the reader dismisses the chip, the London status strip takes the slot
-// under the toolbar, and the card has to clear the strip's pill as well.
-test("/map fallback heading and message clear the London status strip at 1440x900", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript(() => {
-    window.localStorage.setItem("pubmax-tour-v1-done", "1");
-    window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
-    window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-  });
-  await page.route("**/api/citymcp/status**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        asOf: "2026-08-03T08:00:00.000Z",
-        weather: null,
-        tubeLines: [{ line: "Central", status: "Severe delays" }],
-        signals: [],
-      }),
-    }),
-  );
-  await page.goto("/map");
-
-  await expect(page.locator(".mapFallback")).toContainText("Map unavailable", {
-    timeout: 20_000,
-  });
-  await page
-    .getByRole("button", { name: "Dismiss city suggestion" })
-    .first()
-    .click({ timeout: 15_000 });
-  await expect(page.locator(".citySuggestBanner")).toHaveCount(0);
-  await expect(page.locator(".cityStatusStack")).toBeVisible({ timeout: 20_000 });
-  await expectFallbackTextClearOfChrome(page);
 });

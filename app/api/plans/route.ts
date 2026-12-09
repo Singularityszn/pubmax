@@ -1,4 +1,5 @@
 import { jsonNoStore } from "@/lib/apiResponses";
+import { planSaveAccount, type InviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
 import { callerUserId } from "@/lib/authServer";
@@ -10,7 +11,7 @@ import { planStopResolver } from "@/lib/planRoute";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { claimPlanMembership } from "@/lib/planCrewIdentity";
-import { planMemberIdentity, planRequestDigest, planStore, replayPlanCreation } from "@/lib/planStore";
+import { planMemberIdentityResult, planRequestDigest, planStore, replayPlanCreation } from "@/lib/planStore";
 import {
   readPlanGroundingClaimsV2,
   verifyAnchoredPlanGroundingProofV2,
@@ -24,11 +25,25 @@ import { PLAN_IDEMPOTENCY_ERROR, planMutationIdempotencyKey } from "@/lib/planMu
 import { cleanShortlistTitle, DEFAULT_PLAN_SHORTLIST_TITLE, PLAN_SHORTLIST_MAX } from "@/lib/planShortlist";
 import { shortlistCandidates, shortlistFilters } from "@/lib/planShortlistCandidates.server";
 import { shortlistWriteGate } from "@/lib/planShortlistHttp.server";
+import { listOwnSavedPlans } from "@/lib/savedPlans.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { planAcceptedEventTokens, planDraftSavedEventToken, planLoopEventTokens } from "@/lib/verifiedAnalytics.server";
 
 assertServerEnv();
+
+export async function GET(request: Request): Promise<Response> {
+  const userId = await callerUserId(request);
+  if (!userId) return publicApiError("Sign in to see your saved plans.", "UNAUTHENTICATED", 401);
+
+  const offset = Number(new URL(request.url).searchParams.get("offset"));
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000) {
+    return publicApiError("That page is unavailable.", "INVALID_REQUEST", 400);
+  }
+  const page = await listOwnSavedPlans(userId, offset);
+  if (!page) return publicApiError("Saved plans are unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  return jsonNoStore(page, { headers: { "cache-control": "private, no-store" } });
+}
 
 function createEventTokens(input: {
   anchor: ReturnType<typeof cleanPlanAnchor>;
@@ -46,6 +61,9 @@ function createEventTokens(input: {
       stops: input.stopCount,
       grounded: input.grounded,
     });
+  }
+  if (!input.grounded) {
+    return { planDraftSaved: "", planAccepted: "", meaningfulCoreAction: "" };
   }
   if (input.anchor.outcome === "anchor-only") {
     return {
@@ -69,24 +87,32 @@ function createEventTokens(input: {
   };
 }
 
-async function claimSignedInPlanCreator(
+/**
+ * A saved Plan's host seat belongs to the verified account. A failed claim is a
+ * retryable refusal with no capability: the same request key replays the Plan
+ * and claims the seat again, so no Plan is handed out without its host.
+ */
+async function hostSession(
   request: Request,
+  host: InviteRsvpAccount,
   planId: string,
   memberToken: string,
-): Promise<void> {
-  try {
-    const hostUserId = await callerUserId(request);
-    if (!hostUserId) return;
-    const hostIdentity = await planMemberIdentity(planId, memberToken);
-    if (!hostIdentity?.memberId) return;
-    await claimPlanMembership(planId, hostIdentity.memberId, hostUserId);
-  } catch {
-    // Plan creation still succeeds. Account claim retries from ActivePlanMarker.
+  created: Response,
+): Promise<Response> {
+  const identity = await planMemberIdentityResult(planId, memberToken);
+  const claim = identity.ok && identity.identity
+    ? await claimPlanMembership(planId, identity.identity.memberId, host.userId)
+    : "error";
+  if (claim === "claimed" || claim === "already_claimed") return attachPlanMemberSession(created, request, planId, memberToken);
+  if (claim === "conflict") {
+    return publicApiError("That request key was already used for a different Plan.", "PLAN_IDEMPOTENCY_CONFLICT", 409);
   }
+  return publicApiError("Could not create the Plan.", "PLAN_CREATE_UNAVAILABLE", 503, { retryable: true });
 }
 
 async function createShortlist(
   request: Request,
+  host: InviteRsvpAccount,
   input: unknown,
   startTime: unknown,
   rawTitle: unknown,
@@ -132,7 +158,7 @@ async function createShortlist(
     const fixture = options[0]?.screening?.fixture;
     const context = { ...inferNightContext("evening").context, nightArea: filters.area.slug, budgetLimitPence: budget ?? null };
     created = await planStore().create(
-      { title: title === DEFAULT_PLAN_SHORTLIST_TITLE ? fixture?.title ?? title : title, creatorName: "Organiser", startTime: fixture?.kickoff ?? startTime, stops: options, context },
+      { title: title === DEFAULT_PLAN_SHORTLIST_TITLE ? fixture?.title ?? title : title, creatorName: host.displayName, startTime: fixture?.kickoff ?? startTime, stops: options, context },
       { idempotencyKey, shortlist: { options, requestHash } },
     );
   }
@@ -142,11 +168,7 @@ async function createShortlist(
     return publicApiError("Could not create the shortlist. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   const planId = created.plan.plan.id;
-  await claimSignedInPlanCreator(request, planId, created.memberToken);
-  return attachPlanMemberSession(
-    jsonNoStore({ planId, created: created.created }, { status: 201 }),
-    request, planId, created.memberToken,
-  );
+  return hostSession(request, host, planId, created.memberToken, jsonNoStore({ planId, created: created.created }, { status: 201 }));
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -154,6 +176,8 @@ export async function POST(request: Request): Promise<Response> {
   if (await isLimited(limiterKey, limiterKey, undefined, undefined, { failClosed: true })) {
     return publicApiError("Too many Plans, slow down.", "PLAN_CREATE_RATE_LIMITED", 429, { retryable: true });
   }
+  const host = await planSaveAccount(request);
+  if ("response" in host) return host.response;
   let body: Record<string, unknown>;
   try {
     body = await boundedJson(request) as Record<string, unknown>;
@@ -168,11 +192,16 @@ export async function POST(request: Request): Promise<Response> {
   if (!idempotencyKey) return publicApiError(PLAN_IDEMPOTENCY_ERROR.error, PLAN_IDEMPOTENCY_ERROR.code, 400);
   const signingUnavailable = planSigningPreflightResponse();
   if (signingUnavailable) return signingUnavailable;
-  if ("shortlist" in body) return createShortlist(request, body.shortlist, body.startTime, body.title, idempotencyKey);
-  return createClassicPlan(request, body, idempotencyKey);
+  if ("shortlist" in body) return createShortlist(request, host.account, body.shortlist, body.startTime, body.title, idempotencyKey);
+  return createClassicPlan(request, host.account, body, idempotencyKey);
 }
 
-async function createClassicPlan(request: Request, body: Record<string, unknown>, idempotencyKey: string): Promise<Response> {
+async function createClassicPlan(
+  request: Request,
+  host: InviteRsvpAccount,
+  body: Record<string, unknown>,
+  idempotencyKey: string,
+): Promise<Response> {
   const rawCity = typeof body.cityId === "string" ? body.cityId : undefined;
   const cityId = rawCity ? parseCityId(rawCity) : DEFAULT_CITY_ID;
   if (!cityId) return publicApiError("Choose a listed city.", "CITY_INVALID", 400);
@@ -198,10 +227,6 @@ async function createClassicPlan(request: Request, body: Record<string, unknown>
   const groundingProofDigest = typeof body.groundingProof === "string" && body.groundingProof
     ? planRequestDigest(body.groundingProof)
     : undefined;
-  // Anchored lock (§3.3): an accepted anchor must carry a valid V2 grounding
-  // proof whose exact ordered Stops match this Plan. Every proof failure is an
-  // explicit 422; a same-key replay with a changed anchor or proof is resolved
-  // to a 409 by the store's idempotency hash below.
   const anchorSupplied = Object.prototype.hasOwnProperty.call(body, "anchor");
   const anchor = cleanPlanAnchor(body.anchor);
   if (anchorSupplied && !anchor) {
@@ -211,26 +236,34 @@ async function createClassicPlan(request: Request, body: Record<string, unknown>
     return publicApiError("Include the accepted pub for this route.", "PLAN_ANCHOR_REQUIRED", 422);
   }
   let anchorAnchored = false;
+  let anchorGrounded = false;
   if (anchor) {
-    const verdict = verifyAnchoredPlanGroundingProofV2(body.groundingProof, acceptedVenueIds, idempotencyKey);
-    if (!verdict.ok) {
-      const mapped = planGroundingRejectionError(verdict.reason);
-      return publicApiError(mapped.message, mapped.code, 422);
-    }
-    if (verdict.outcome !== anchor.outcome) {
-      return publicApiError("That saved route does not match this plan.", "PLAN_ANCHOR_OUTCOME_MISMATCH", 422);
-    }
-    if (verdict.anchorVenueId !== anchor.venueId) {
+    if (acceptedVenueIds[0] !== anchor.venueId) {
       return publicApiError("That saved pub does not match this plan.", "PLAN_ANCHOR_VENUE_MISMATCH", 422);
     }
-    if (verdict.anchorSource !== anchor.source) {
-      return publicApiError("That pub came from somewhere else than this plan says.", "PLAN_ANCHOR_SOURCE_MISMATCH", 422);
+    const verdict = verifyAnchoredPlanGroundingProofV2(body.groundingProof, acceptedVenueIds, idempotencyKey);
+    if (!verdict.ok) {
+      if (verdict.reason !== "missing" && verdict.reason !== "route-mismatch") {
+        const mapped = planGroundingRejectionError(verdict.reason);
+        return publicApiError(mapped.message, mapped.code, 422);
+      }
+    } else {
+      if (verdict.outcome !== anchor.outcome) {
+        return publicApiError("That saved route does not match this plan.", "PLAN_ANCHOR_OUTCOME_MISMATCH", 422);
+      }
+      if (verdict.anchorVenueId !== anchor.venueId) {
+        return publicApiError("That saved pub does not match this plan.", "PLAN_ANCHOR_VENUE_MISMATCH", 422);
+      }
+      if (verdict.anchorSource !== anchor.source) {
+        return publicApiError("That pub came from somewhere else than this plan says.", "PLAN_ANCHOR_SOURCE_MISMATCH", 422);
+      }
+      anchorAnchored = verdict.anchored;
+      anchorGrounded = true;
     }
-    anchorAnchored = verdict.anchored;
   }
   const result = await planStore().create(
-    { ...body, stops },
-    { idempotencyKey, idempotencyStops, ...(groundingProofDigest ? { groundingProofDigest } : {}), ...(anchor ? { anchor } : {}) },
+    { ...body, stops, creatorName: host.displayName },
+    { idempotencyKey, idempotencyStops, idempotencyCreator: host.userId, ...(groundingProofDigest ? { groundingProofDigest } : {}), ...(anchor ? { anchor } : {}) },
   );
   if (!result.ok) {
     return publicApiError(
@@ -242,10 +275,8 @@ async function createClassicPlan(request: Request, body: Record<string, unknown>
       { retryable: result.error === "error" },
     );
   }
-  // An anchored Plan is grounded by its verified V2 proof; legacy creation keeps
-  // the V1 candidate-set derivation.
   const grounded = anchor
-    ? true
+    ? anchorGrounded
     : result.created
       ? verifyPlanGroundingProof(body.groundingProof, acceptedVenueIds, idempotencyKey)
       : wasPlanGroundedAtCreation(
@@ -270,11 +301,11 @@ async function createClassicPlan(request: Request, body: Record<string, unknown>
     if (unavailable) return unavailable;
     throw error;
   }
-  // Bind a signed-in creator to the host membership and Plan in one write.
-  // A public handle is not required to keep Plan ownership after signup.
-  await claimSignedInPlanCreator(request, result.plan.plan.id, result.memberToken);
-
-  return attachPlanMemberSession(
+  return hostSession(
+    request,
+    host,
+    result.plan.plan.id,
+    result.memberToken,
     jsonNoStore({
       plan: result.plan,
       memberToken: result.memberToken,
@@ -285,8 +316,5 @@ async function createClassicPlan(request: Request, body: Record<string, unknown>
       grounded,
       eventTokens,
     }, { status: 201 }),
-    request,
-    result.plan.plan.id,
-    result.memberToken,
   );
 }

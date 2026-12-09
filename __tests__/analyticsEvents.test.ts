@@ -789,7 +789,7 @@ describe("invite loop events", () => {
     // /out folded into /tonight (16 Oct 2026): its page view went with it.
     expect(ANALYTICS_EVENTS).not.toHaveProperty("out_screen_view");
     // The floating create button left with the five-tab dock (1 Nov 2026), and
-    // its event went with its emitter (__tests__/analyticsEmitterFence.test.ts).
+    // its event went with its emitter.
     expect(ANALYTICS_EVENTS).not.toHaveProperty("create_fab_action");
     expect(ANALYTICS_EVENTS.out_filter_select).toEqual(["kind"]);
     expect(sanitizeEvent("out_filter_select", { kind: "tonight" })?.props).toEqual({
@@ -868,14 +868,14 @@ describe("invite loop events", () => {
     expect(ANALYTICS_EVENTS.creator_list_followed).toEqual([]);
     expect(
       sanitizeEvent("out_card_opened", {
-        source: "skiddle",
+        source: "common",
         venueId: "venue-1",
         eventId: "tm-9",
         latitude: 51.5,
       }),
     ).toEqual({
       name: "out_card_opened",
-      props: { source: "skiddle" },
+      props: { source: "common" },
     });
     expect(sanitizeEvent("out_card_opened", { source: "free-text-pub" })).toEqual({
       name: "out_card_opened",

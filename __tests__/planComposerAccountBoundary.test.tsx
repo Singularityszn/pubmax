@@ -1,51 +1,42 @@
 // @vitest-environment jsdom
-
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
-
-// Issue #2539: the account boundary clears the stored Plan drafts, but a /plan
-// that stays mounted across the switch still held account A's request in React
-// state, showed it to B, and wrote it back to storage on B's next edit.
-
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
+import { addLinkAwareDestination } from "@/lib/addLink";
+import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { finishPlanActionShare } from "@/lib/planSignIn";
 vi.mock("server-only", () => ({}));
-
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
     createElement("a", { href, className }, children),
 }));
-
 vi.mock("next/navigation", () => ({
   usePathname: () => "/plan",
-  useRouter: () => ({
-    back: () => undefined,
-    forward: () => undefined,
-    refresh: () => undefined,
-    push: navigation.push,
-    replace: () => undefined,
-    prefetch: () => Promise.resolve(),
-  }),
+  useSearchParams: () => new URLSearchParams(location.search),
+  useRouter: () => ({ back: () => undefined, forward: () => undefined, refresh: () => undefined,
+    push: navigation.push, replace: () => undefined, prefetch: () => Promise.resolve() }),
 }));
-
 const navigation = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@/lib/planSignIn", async (original) => ({ ...await original<typeof import("@/lib/planSignIn")>(), openPlanSignIn: navigation.push }));
-
 const authFixture = vi.hoisted(() => ({
   user: null as { id: string; user_metadata?: Record<string, unknown> } | null,
   handle: null as string | null,
   identityResolved: true,
+  providerAuthState: "signed-out" as "signed-out" | "unavailable",
 }));
+vi.mock("@/lib/authClient", async (original) => (await import("./helpers/planComposerHarness")).composerAuthClientMock(await original<typeof import("@/lib/authClient")>(), () => !!authFixture.user));
+vi.mock("@/lib/abortableDelay", async (original) => (await import("./helpers/planComposerHarness")).composerDelayMock(await original<typeof import("@/lib/abortableDelay")>()));
+vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planComposerHarness")).composerAuthMocks(
+  await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: !!authFixture.user, identityResolved: authFixture.identityResolved }),
+));
 vi.mock("@/components/auth/AuthProvider", () => ({
-  useAuth: () => ({ ...authFixture, session: null, loading: false, providerAuthState: "signed-out" }),
+  useAuth: () => ({ ...authFixture, session: null, loading: false }),
 }));
 vi.mock("@/components/auth/authContext", () => ({
-  useAuth: () => ({ ...authFixture, session: null, loading: false, providerAuthState: "signed-out" }),
+  useAuth: () => ({ ...authFixture, session: null, loading: false }),
 }));
-
-// Each test is a fresh page, so each gets a fresh provider store.
 const provider = vi.hoisted(() => ({
   store: null as import("@/lib/authProviderRevision").ProviderIdentityRevisionStore | null,
 }));
@@ -65,16 +56,15 @@ vi.mock("@/lib/authProviderRevision", async (original) => {
     subscribeProviderIdentityRevision: (...args: Parameters<typeof actual.subscribeProviderIdentityRevision>) => store().subscribe(...args),
   };
 });
-
 vi.mock("@/components/plan/PlanCultureOpener", () => ({ default: () => null }));
 vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
-
 import PlanComposer from "@/components/plan/PlanComposer";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import {
   bindDeviceAccountOwner,
+  clearDepartedTabSession,
   clearDeviceAccountSessionArtifacts,
   releaseDeviceAccountOwner,
 } from "@/lib/deviceAccountIdentity";
@@ -85,7 +75,6 @@ import { inferNightContext } from "@/lib/nightPlanning";
 import { createProviderIdentityRevisionStore, setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { readOnboardingAlternative, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 import { PLAN_DRAFT_KEY } from "@/lib/planDraftStorage";
-
 const ACCOUNT_A = { id: "11111111-1111-4111-8111-111111111111" };
 const ACCOUNT_B = { id: "22222222-2222-4222-8222-222222222222" };
 const A_REQUEST = "A private outing in Soho";
@@ -101,17 +90,16 @@ const GENERATED = {
   ],
   inferredContext: inferNightContext("Three pubs in Soho").context,
 };
-
 let root: Root | null = null;
 let host: HTMLElement | null = null;
-
 beforeEach(() => {
   provider.store = createProviderIdentityRevisionStore();
   setProviderAuthState("supabase", "signed-out");
   navigation.push.mockClear();
   authFixture.user = null;
-  authFixture.handle = null;
+  authFixture.handle = "captain";
   authFixture.identityResolved = true;
+  authFixture.providerAuthState = "signed-out";
   vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => new Response("[]", {
     status: 200,
     headers: { "content-type": "application/json" },
@@ -120,7 +108,6 @@ beforeEach(() => {
   localStorage.clear();
   window.history.replaceState({}, "", "/plan");
 });
-
 afterEach(async () => {
   if (root) {
     const current = root;
@@ -133,7 +120,6 @@ afterEach(async () => {
   sessionStorage.clear();
   localStorage.clear();
 });
-
 async function mountComposer(): Promise<void> {
   host = document.createElement("div");
   document.body.append(host);
@@ -147,14 +133,11 @@ async function mountComposer(): Promise<void> {
     await vi.waitFor(() => expect(document.querySelector(".planStops__placeholder")).toBeNull());
   }
 }
-
-/** The auth context changed: every consumer re-renders with the new account. */
 async function rerender(): Promise<void> {
   await act(async () => { root!.render(createElement(PlanComposer)); });
   await settle();
   await openPlanSuggestions();
 }
-
 async function editInput(selector: string, value: string): Promise<void> {
   await act(async () => {
     const field = document.querySelector<HTMLInputElement>(selector)!;
@@ -164,17 +147,13 @@ async function editInput(selector: string, value: string): Promise<void> {
   });
   await settle();
 }
-
 function queryValue(): string | undefined {
   return document.querySelector<HTMLInputElement>(`${QUERY}, #plan-concierge-query`)?.value;
 }
-
 function storedRequest(): string | null {
   const raw = sessionStorage.getItem(PLAN_DRAFT_V2_KEY);
   return raw ? (JSON.parse(raw) as { draft: { conciergeQuery: string } }).draft.conciergeQuery : null;
 }
-
-/** A types a private request into the mounted form, and it is saved. */
 async function accountADrafts(): Promise<void> {
   authFixture.user = ACCOUNT_A;
   bindDeviceAccountOwner(ACCOUNT_A.id, localStorage, sessionStorage);
@@ -230,7 +209,6 @@ describe("mounted Plan wizard area ownership", () => {
     ));
     vi.stubGlobal("fetch", fetchMock);
     await mountComposer();
-
     for (const area of ["camden", "piccadilly-soho"]) {
       await act(async () => {
         const select = document.querySelector<HTMLSelectElement>("#plan-context-area")!;
@@ -261,7 +239,6 @@ describe("mounted Plan wizard area ownership", () => {
 describe("a newer area choice wins over a waiting Plan response", () => {
   const generateCalls = (fetchMock: ReturnType<typeof vi.fn<typeof fetch>>) =>
     fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
-
   async function chooseWholeAreaInTune() {
     for (const area of ["camden", "piccadilly-soho"]) {
       await act(async () => {
@@ -271,7 +248,6 @@ describe("a newer area choice wins over a waiting Plan response", () => {
       });
     }
   }
-
   async function chooseSohoInWizard() {
     await act(async () => { document.querySelector<HTMLButtonElement>(".planIntake__tune")!.click(); });
     await act(async () => {
@@ -280,7 +256,6 @@ describe("a newer area choice wins over a waiting Plan response", () => {
     });
     await act(async () => { document.querySelector<HTMLButtonElement>(".planIntake__continue")!.click(); });
   }
-
   async function planAgain() {
     await act(async () => { document.querySelector<HTMLButtonElement>(".planResult__tune")!.click(); });
     await vi.waitFor(() => expect(document.querySelector(".planComposer__resort")).not.toBeNull());
@@ -306,14 +281,11 @@ describe("a newer area choice wins over a waiting Plan response", () => {
     await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__conciergeInput button")!.click(); });
     await vi.waitFor(() => expect(generateCalls(fetchMock)).toHaveLength(1));
     expect(JSON.parse(String(generateCalls(fetchMock)[0]![1]?.body)).context).toMatchObject({ areaFocus: answeredFocus });
-
-    // The reader picks again while the request waits.
     if (newer === "a wizard Soho pick") await chooseSohoInWizard();
     else await chooseWholeAreaInTune();
     await act(async () => { release(); await waiting; });
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
     await vi.waitFor(() => expect(document.body.textContent).toContain("This route needs a refresh"));
-
     await planAgain();
     await vi.waitFor(() => expect(generateCalls(fetchMock)).toHaveLength(2));
     expect(JSON.parse(String(generateCalls(fetchMock)[1]![1]?.body)).context).toMatchObject({
@@ -358,12 +330,10 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
       await act(async () => { [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Plan it")!.click(); });
       if (action === "Lock it in") {
         await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
-        await editInput("#plan-name", "Original host");
         await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__submit")!.click(); });
       }
       await vi.waitFor(() => expect(requestSignal).toBeInstanceOf(AbortSignal));
       expect(requestSignal?.aborted).toBe(false);
-
       await act(async () => {
         if (boundary === "account") setProviderIdentity("supabase", ACCOUNT_B.id);
         else {
@@ -374,7 +344,6 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
       expect(requestSignal?.aborted).toBe(true);
       await act(async () => { finish(Response.json(action === "Plan it" ? GENERATED : created)); });
       await settle();
-
       expect(navigation.push).not.toHaveBeenCalled();
       expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBeNull();
       expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
@@ -403,7 +372,6 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await editInput(QUERY, "Three pubs in Soho");
     await act(async () => { [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Plan it")!.click(); });
     await vi.waitFor(() => expect(requestSignal).toBeInstanceOf(AbortSignal));
-
     setProviderAuthState("supabase", "authenticated");
     for (const account of accounts) setProviderIdentity("supabase", account);
     const settled = accounts[accounts.length - 1]!;
@@ -414,7 +382,6 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(requestSignal?.aborted).toBe(stops === 0);
     await act(async () => { finish(Response.json(GENERATED)); });
     await settle();
-
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(stops));
   });
 
@@ -435,7 +402,6 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await act(async () => { [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Plan it")!.click(); });
     await vi.waitFor(() => expect(generationCount).toBe(1));
     expect(document.querySelector(".planComposer__concierge")?.getAttribute("aria-busy")).toBe("true");
-
     setProviderIdentity("supabase", ACCOUNT_B.id);
     bindDeviceAccountOwner(ACCOUNT_B.id, localStorage, sessionStorage);
     authFixture.user = ACCOUNT_B;
@@ -443,7 +409,6 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(document.querySelector("form.planComposer")).toBe(form);
     await act(async () => { finish(Response.json(GENERATED)); });
     await settle();
-
     expect(document.querySelectorAll(".planStop")).toHaveLength(0);
     expect(document.querySelector(".planComposer__concierge")?.getAttribute("aria-busy")).toBe("false");
     const generate = document.querySelector<HTMLButtonElement>(".planComposer__concierge button")!;
@@ -488,12 +453,10 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await editInput(QUERY, "Three pubs in Soho");
     await act(async () => { [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Plan it")!.click(); });
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
-    await editInput("#plan-name", "Signed-out host");
     const form = document.querySelector("form.planComposer")!;
     await act(async () => { form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     await vi.waitFor(() => expect(stage === "hashing" ? digest.mock.calls.length : stage === "creation" ? createCount : metadataCount).toBe(1));
     expect(document.querySelector<HTMLButtonElement>(".planComposer__submit")?.disabled).toBe(true);
-
     setProviderIdentity("supabase", null);
     setProviderIdentity("supabase", ACCOUNT_A.id);
     await rerender();
@@ -503,7 +466,6 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
       else finish(stage === "creation" ? Response.json(created) : Response.json({}));
     });
     await settle();
-
     expect(navigation.push).not.toHaveBeenCalled();
     expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBeNull();
     if (stage === "hashing") {
@@ -515,10 +477,10 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(lock.textContent).toBe("Lock it in");
     await act(async () => { lock.click(); });
     await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/plan/signed-out-plan#share"));
-    expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBe("Signed-out host");
+    expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBeNull();
   });
 
-  it("does not recover retained route and accessibility inputs after provider sign-out then B sign-in", async () => {
+  it("does not expose retained route and accessibility inputs after B signs in", async () => {
     authFixture.user = ACCOUNT_A;
     bindDeviceAccountOwner(ACCOUNT_A.id, localStorage, sessionStorage);
     const intake = skipRemainingPlanIntake(createPlanIntakeDraft());
@@ -532,13 +494,10 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await mountComposer();
     expect(document.querySelectorAll(".planStop")).toHaveLength(3);
     expect(readPlanIntakeDraft()?.answers.accessibilityNeeds).toEqual(["step-free"]);
-
     clearDeviceAccountSessionArtifacts(sessionStorage);
     authFixture.user = null;
     await rerender();
-    expect(document.querySelectorAll(".planStop")).toHaveLength(0);
-    expect(queryValue()).toBe("");
-
+    expect(document.querySelectorAll(".planStop")).toHaveLength(3);
     bindDeviceAccountOwner(ACCOUNT_B.id, localStorage, sessionStorage);
     authFixture.user = ACCOUNT_B;
     await rerender();
@@ -559,12 +518,10 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     const generations = () => fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate")).length;
     const beforeSwitch = generations();
     if (parameter === "query") expect(beforeSwitch).toBe(1);
-
     clearDeviceAccountSessionArtifacts(sessionStorage);
     bindDeviceAccountOwner(ACCOUNT_B.id, localStorage, sessionStorage);
     authFixture.user = ACCOUNT_B;
     await rerender();
-
     expect(queryValue()).toBe("");
     expect(generations()).toBe(beforeSwitch);
     expect(storedRequest()).toBeNull();
@@ -611,21 +568,18 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await act(async () => { [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Plan it")!.click(); });
     await settle();
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
-    await editInput("#plan-name", "Account A host");
     await act(async () => { document.querySelector("form.planComposer")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     await vi.waitFor(() => expect(fetchMock.mock.calls.some(([input, init]) =>
       stage === "creation" ? String(input) === "/api/plans" && init?.method === "POST" : init?.method === "PATCH",
     )).toBe(true));
-
     if (stage === "active account") {
       await settle();
       expect(navigation.push).toHaveBeenCalledWith("/plan/account-a-plan#share");
-      expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBe("Account A host");
+      expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBeNull();
       expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBeNull();
       expect(localStorage.getItem("pubmax:plan-intake:v1")).toBeNull();
       return;
     }
-
     if (!replaceForm) setProviderIdentity("supabase", ACCOUNT_B.id);
     clearDeviceAccountSessionArtifacts(sessionStorage);
     bindDeviceAccountOwner(ACCOUNT_B.id, localStorage, sessionStorage);
@@ -642,7 +596,6 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     const bIntake = localStorage.getItem("pubmax:plan-intake:v1");
     await act(async () => { finish(stage === "creation" ? Response.json(created) : Response.json({})); });
     await settle();
-
     expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBe(bDraft);
     expect(localStorage.getItem("pubmax:plan-intake:v1")).toBe(bIntake);
     expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBeNull();
@@ -683,18 +636,12 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
 
   it("drops account A's request when account B takes over the open /plan", async () => {
     await accountADrafts();
-
-    // AuthProvider's boundary: clear this tab's set, bind the device to B,
-    // then publish B's session to every consumer.
     clearDeviceAccountSessionArtifacts(sessionStorage);
     bindDeviceAccountOwner(ACCOUNT_B.id, localStorage, sessionStorage);
     authFixture.user = ACCOUNT_B;
     await rerender();
-
     expect(queryValue()).toBe("");
     expect(storedRequest()).toBeNull();
-
-    // B's own edit saves B's words and nothing of A's.
     await editInput(QUERY, "Two pubs near Borough");
     await vi.waitFor(() => expect(storedRequest()).toBe("Two pubs near Borough"));
     expect(JSON.stringify({ ...sessionStorage })).not.toContain(A_REQUEST);
@@ -707,12 +654,10 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({ title: "A", creatorName: "", startTime: "", conciergeQuery: A_REQUEST, stops: [] }));
     expect(switchOnboardingPlan(sessionStorage, localStorage, ACCOUNT_A.id, "Soho")).toBe(true);
     await mountComposer();
-
     clearDeviceAccountSessionArtifacts(sessionStorage);
     bindDeviceAccountOwner(ACCOUNT_B.id, localStorage, sessionStorage);
     authFixture.user = ACCOUNT_B;
     await rerender();
-
     expect(readOnboardingAlternative(sessionStorage, ACCOUNT_A.id)).toBeNull();
     expect(document.body.textContent).not.toContain(A_REQUEST);
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({ title: "B", creatorName: "", startTime: "", conciergeQuery: "B's request", stops: [] }));
@@ -722,18 +667,65 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
 
   it("drops account A's request when A signs out with /plan open", async () => {
     await accountADrafts();
-
     releaseDeviceAccountOwner(localStorage, sessionStorage);
     authFixture.user = null;
     await rerender();
-
     expect(queryValue()).toBe("");
     expect(storedRequest()).toBeNull();
   });
 
+  it.each(["same", "different", "sign-out"])("holds an open draft through expiry and handles %s", async (next) => {
+    await accountADrafts();
+    clearDepartedTabSession(sessionStorage, true);
+    setProviderIdentity("supabase", null);
+    authFixture.user = null;
+    await rerender();
+    expect(queryValue()).toBe(A_REQUEST);
+    expect(storedRequest()).toBe(A_REQUEST);
+
+    if (next === "sign-out") {
+      releaseDeviceAccountOwner(localStorage, sessionStorage);
+    } else {
+      const account = next === "same" ? ACCOUNT_A : ACCOUNT_B;
+      bindDeviceAccountOwner(account.id, localStorage, sessionStorage);
+      authFixture.user = account;
+      setProviderIdentity("supabase", account.id);
+    }
+    await rerender();
+    expect(queryValue()).toBe(next === "same" ? A_REQUEST : "");
+    expect(storedRequest()).toBe(next === "same" ? A_REQUEST : null);
+  });
+
+  it.each(["unavailable", "signed-out"] as const)("opens sign-in from an expired owner's retained Plan when %s", async (state) => {
+    authFixture.user = ACCOUNT_A;
+    authFixture.handle = "account_a";
+    bindDeviceAccountOwner(ACCOUNT_A.id, localStorage, sessionStorage);
+    setProviderIdentity("supabase", ACCOUNT_A.id);
+    const fetchMock = vi.fn<typeof fetch>(async (input) => Response.json(
+      String(input).includes("/api/plans/generate") ? GENERATED : [],
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    await mountComposer();
+    await editInput(QUERY, "Three pubs in Soho");
+    await act(async () => { [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Plan it")!.click(); });
+    await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
+
+    clearDepartedTabSession(sessionStorage, true);
+    setProviderAuthState("supabase", state);
+    setProviderIdentity("supabase", null);
+    authFixture.user = null;
+    authFixture.providerAuthState = state;
+    await rerender();
+    expect(document.querySelector<HTMLButtonElement>(".planComposer__submit")?.getAttribute("aria-disabled")).toBeNull();
+    await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__submit")!.click(); });
+
+    expect(navigation.push).toHaveBeenCalledWith(expect.stringMatching(/^\/login\?from=/));
+    expect(document.body.textContent).not.toContain("Add your name");
+    expect(fetchMock.mock.calls.some(([input, init]) => String(input) === "/api/plans" && init?.method === "POST")).toBe(false);
+    expect(storedRequest()).toBe("Three pubs in Soho");
+  });
   it("keeps the request through a re-render that stays on account A", async () => {
     await accountADrafts();
-
     authFixture.handle = "account_a";
     await rerender();
 
@@ -752,25 +744,40 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(queryValue()).toBe(A_REQUEST);
   });
 
-  it("builds signed out and keeps the unsaved Plan when Lock it in asks for sign-in", async () => {
-    const fetchMock = vi.fn<typeof fetch>(async (input) => String(input).includes("/api/plans/generate") ? Response.json(GENERATED) : Response.json([]));
+  it.each(["signin", "signup", "claim"].flatMap((door) =>
+    ["occasion=quiet", "query=Three+pubs+in+Soho", "describe=Quiet+in+Clapham+for+4%2C+not+pricey"]
+      .map((input) => ({ door, input }))))("locks the guest's Plan once when $door returns after $input", async ({ door, input }) => {
+    window.history.replaceState({}, "", "/plan#request");
+    const created = { created: true, grounded: true, plan: { plan: { id: "guest-plan", status: "draft" } } };
+    const fetchMock = vi.fn<typeof fetch>(async (input) =>
+      Response.json(String(input).includes("/api/plans/generate") ? GENERATED : created));
     vi.stubGlobal("fetch", fetchMock);
     await mountComposer();
     await editInput(QUERY, "Three pubs in Soho");
     await act(async () => { [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Plan it")!.click(); });
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
-    await editInput("#plan-name", "Guest host");
+    window.history.replaceState({}, "", `/plan?${input}&src=lane`);
     await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__submit")!.click(); });
-    expect(navigation.push).toHaveBeenCalledWith("/login?from=%2Fplan");
+    const from = new URL(navigation.push.mock.lastCall?.[0] ?? "/", location.origin).searchParams.get("from")!;
+    const returnTo = door === "claim"
+      ? accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(from)}`)!
+      : addLinkAwareDestination(door as "signin" | "signup", from, "/u/you");
     expect(fetchMock.mock.calls.some(([input]) => String(input) === "/api/plans")).toBe(false);
     bindDeviceAccountOwner(ACCOUNT_A.id, localStorage, sessionStorage);
     await act(async () => root!.unmount());
     root = null;
     host?.remove();
     authFixture.user = ACCOUNT_A;
+    setProviderIdentity("supabase", ACCOUNT_A.id);
+    window.history.replaceState({}, "", returnTo);
     await mountComposer();
-    expect(document.querySelectorAll(".planStop")).toHaveLength(3);
-    expect(document.querySelector<HTMLInputElement>("#plan-name")?.value).toBe("Guest host");
+    await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/plan/guest-plan#share"));
+    await rerender();
+    const writes = fetchMock.mock.calls.filter(([input, init]) => String(input) === "/api/plans" && init?.method === "POST");
+    expect(writes).toHaveLength(1);
+    expect(JSON.parse(String(writes[0]?.[1]?.body))).toMatchObject({ creatorName: "@captain", stops: GENERATED.stops });
+    expect(fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"))).toHaveLength(1);
+    expect(finishPlanActionShare(sessionStorage, ACCOUNT_A.id, "guest-plan")).toBe(true);
   });
 
   it("preserves a newer intake after sign-in clears the anonymous request", async () => {

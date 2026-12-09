@@ -3,15 +3,20 @@ import { createHash, randomBytes } from "node:crypto";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { isAbsolute, join } from "node:path";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
+import { outputTail } from "./command-output.mjs";
+import { performanceBrowserArgs } from "./performance-browser-command.mjs";
 import { removeSupabaseProjectLeftovers } from "./supabase-project-cleanup.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const shortlistOnly = process.argv[2] === "--shortlist";
-if (process.argv.length !== (shortlistOnly ? 3 : 2)) {
-  throw new Error("Usage: node scripts/e2e/run-disposable-plan-auth.mjs [--shortlist]");
+const mode = process.argv[2] ?? "plan";
+const modes = new Set(["plan", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-ab", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open", "--reliability"]);
+if (process.argv.length > 3 || !modes.has(mode)) {
+  throw new Error("Unknown disposable browser run mode.");
 }
+const shortlistOnly = mode === "--shortlist";
 const dockerHost = process.env.DOCKER_HOST;
 if (!dockerHost?.startsWith("unix://") || !isAbsolute(dockerHost.slice(7)) || !existsSync(dockerHost.slice(7))
   || ["DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"].some((key) => process.env[key]?.trim())) {
@@ -36,17 +41,19 @@ async function command(program, args, { capture = false, env = process.env, clea
     const child = spawn(program, args, { cwd: ROOT, env, detached: true, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit" });
     if (child.pid) processGroups.add(child.pid);
     let output = "";
+    const tail = outputTail();
     if (capture) {
       child.stdout.on("data", (chunk) => {
         output += chunk.subarray(0, Math.max(0, 1024 * 1024 - Buffer.byteLength(output))).toString("utf8");
+        tail.append(chunk);
       });
-      child.stderr.resume();
+      child.stderr.on("data", (chunk) => tail.append(chunk));
     }
     child.once("error", reject);
     child.once("close", (code, signal) => {
       if (interrupted && !cleanup) reject(new Error("Disposable Plan auth interrupted."));
       else if (code === 0) resolve(output);
-      else reject(new Error(`${program} ${args[0]} failed (${signal ?? code}).`));
+      else reject(new Error(`${program} ${args[0]} failed (${signal ?? code}).${capture ? `\n${tail}` : ""}`));
     });
   });
 }
@@ -90,7 +97,7 @@ const interrupt = () => {
 
 function isolatedPlaywrightEnv() {
   const env = {};
-  for (const key of ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "USER", "LOGNAME", "LANG", "LC_ALL", "SHELL", "PLAYWRIGHT_BROWSERS_PATH", "PW_SHORTLIST_EVIDENCE"]) {
+  for (const key of ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "USER", "LOGNAME", "LANG", "LC_ALL", "SHELL", "PLAYWRIGHT_BROWSERS_PATH", "UI_UX_BROWSER_CHANNEL", "PW_SHORTLIST_EVIDENCE", "PW_RELIABILITY_EVIDENCE", "CI", "PUBMAX_CI_SKIP_BUILD_TYPECHECK", "BUDGET_BASE_BRANCH", "PUBMAX_PERF_AB_JOB_STARTED_MS", "PUBMAX_PERF_AB_JOB_WALL_MS", "PUBMAX_CWV_RUNS", "PUBMAX_CWV_DEVICES"]) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
   for (const name of [".env", ".env.local", ".env.production", ".env.production.local"]) {
@@ -101,17 +108,55 @@ function isolatedPlaywrightEnv() {
       if (match) env[match[1]] = "";
     }
   }
+  if (process.env.PUBMAX_CWV_LEGACY_MAP_INIT !== undefined) {
+    env.PUBMAX_CWV_LEGACY_MAP_INIT = process.env.PUBMAX_CWV_LEGACY_MAP_INIT;
+  }
   return env;
+}
+
+function writeSupabaseConfig(configPath, workdir, projectId, settings) {
+  if (existsSync(configPath)) {
+    let config = readFileSync(configPath, "utf8").replace(/^project_id = .*$/m, `project_id = "${projectId}"`);
+    for (const [section, key, value] of settings) config = configure(config, section, key, value);
+    writeFileSync(configPath, config);
+  } else {
+    const config = { project_id: projectId };
+    for (const [section, key, value] of settings) {
+      let block = config;
+      for (const name of section.split(".")) block = (block[name] ??= {});
+      block[key] = typeof value === "string" ? JSON.parse(value) : value;
+    }
+    writeFileSync(join(workdir, "supabase/config.jsonc"), JSON.stringify(config, null, 2));
+  }
+}
+
+async function copyCommittedMigrations(workdir) {
+  const admittedMigrations = new Set();
+  const migrationTree = await command("git", ["ls-tree", "-rz", "HEAD", "--", "supabase/migrations"], { capture: true });
+  for (const entry of migrationTree.split("\0").filter(Boolean)) {
+    const match = /^100644 blob ([a-f0-9]{40})\tsupabase\/migrations\/([0-9]{14}_[a-z0-9_]+\.sql)$/.exec(entry);
+    if (!match) continue;
+    const bytes = readFileSync(join(ROOT, "supabase/migrations", match[2]));
+    const blob = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+    if (blob !== match[1]) throw new Error("Disposable migration inventory differs from its committed source.");
+    admittedMigrations.add(match[2]);
+  }
+  if (!admittedMigrations.size) throw new Error("Disposable committed migration inventory is empty.");
+  const localNames = readdirSync(join(ROOT, "supabase/migrations")).filter((name) => name.endsWith(".sql"));
+  if (localNames.length !== admittedMigrations.size || localNames.some((name) => !admittedMigrations.has(name))) {
+    throw new Error("Disposable migration inventory differs from its committed source.");
+  }
+  cpSync(join(ROOT, "supabase/migrations"), join(workdir, "supabase/migrations"), { recursive: true });
 }
 
 async function runDisposableProject(shortlistProject) {
   const projectId = `pubmax-auth-${randomBytes(6).toString("hex")}`;
-  const workdir = mkdtempSync(join(ROOT, ".plan-auth-"));
+  const outsideRepo = /^--(?:perf-|cwv-|reliability$)/.test(mode);
+  const workdir = mkdtempSync(join(outsideRepo ? tmpdir() : ROOT, ".plan-auth-"));
   const dist = `.next-${projectId}`;
   // A production build starts email sign-in on pubmaxxing.com and its CSP keeps
   // the browser off a local GoTrue, so the emailed-link journey runs on next dev.
   const devDist = `.next-${projectId}-dev`;
-  const admittedMigrations = new Set();
   let started = false;
   try {
     await command("docker", ["info"], { capture: true });
@@ -137,34 +182,8 @@ async function runDisposableProject(shortlistProject) {
       ["edge_runtime", "enabled", false],
       ["analytics", "enabled", false],
     ];
-    if (existsSync(configPath)) {
-      let config = readFileSync(configPath, "utf8").replace(/^project_id = .*$/m, `project_id = "${projectId}"`);
-      for (const [section, key, value] of settings) config = configure(config, section, key, value);
-      writeFileSync(configPath, config);
-    } else {
-      const config = { project_id: projectId };
-      for (const [section, key, value] of settings) {
-        let block = config;
-        for (const name of section.split(".")) block = (block[name] ??= {});
-        block[key] = typeof value === "string" ? JSON.parse(value) : value;
-      }
-      writeFileSync(join(workdir, "supabase/config.jsonc"), JSON.stringify(config, null, 2));
-    }
-    const migrationTree = await command("git", ["ls-tree", "-rz", "HEAD", "--", "supabase/migrations"], { capture: true });
-    for (const entry of migrationTree.split("\0").filter(Boolean)) {
-      const match = /^100644 blob ([a-f0-9]{40})\tsupabase\/migrations\/([0-9]{14}_[a-z0-9_]+\.sql)$/.exec(entry);
-      if (!match) continue;
-      const bytes = readFileSync(join(ROOT, "supabase/migrations", match[2]));
-      const blob = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-      if (blob !== match[1]) throw new Error("Disposable migration inventory differs from its committed source.");
-      admittedMigrations.add(match[2]);
-    }
-    if (!admittedMigrations.size) throw new Error("Disposable committed migration inventory is empty.");
-    const localNames = readdirSync(join(ROOT, "supabase/migrations")).filter((name) => name.endsWith(".sql"));
-    if (localNames.length !== admittedMigrations.size || localNames.some((name) => !admittedMigrations.has(name))) {
-      throw new Error("Disposable migration inventory differs from its committed source.");
-    }
-    cpSync(join(ROOT, "supabase/migrations"), join(workdir, "supabase/migrations"), { recursive: true });
+    writeSupabaseConfig(configPath, workdir, projectId, settings);
+    await copyCommittedMigrations(workdir);
     started = true;
     await command("supabase", ["start", "--output-format", "stream-json", "--workdir", workdir, "--exclude", "realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor"], { capture: true });
     await command("supabase", ["migration", "up", "--local", "--workdir", workdir], { capture: true });
@@ -175,7 +194,7 @@ async function runDisposableProject(shortlistProject) {
     url.hostname = "127.0.0.1";
     const env = isolatedPlaywrightEnv();
     Object.assign(env, {
-      NODE_OPTIONS: "--max-old-space-size=4096",
+      NODE_OPTIONS: mode === "plan" || shortlistOnly ? "--max-old-space-size=4096" : (process.env.NODE_OPTIONS ?? "--max-old-space-size=6144"),
       ANTHROPIC_API_KEY: "", ELEVENLABS_API_KEY: "", AI_GATEWAY_API_KEY: "", VERCEL_OIDC_TOKEN: "",
       PW_DISPOSABLE_PLAN_DB: "1", PW_DISPOSABLE_PLAN_AUTH: "1",
       PW_DISPOSABLE_PLAN_SIGNING_SECRET: randomBytes(32).toString("base64url"),
@@ -193,13 +212,37 @@ async function runDisposableProject(shortlistProject) {
       "test", ...specs, "--grep", grep,
       "--project=chromium", "--workers=1", "--trace=off",
     ], { env: { ...env, ...overrides } });
-    if (shortlistProject !== null) {
+    if (mode === "--reliability") {
+      await command(process.execPath, [
+        join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "--config=playwright.reliability.config.ts",
+      ], { env });
+    } else if (shortlistProject !== null) {
       await command(process.execPath, [
         join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/plan-shortlist.spec.ts", "e2e/plan-shortlist-disposable.spec.ts",
         `--project=${shortlistProject}`, `--output=test-results/${shortlistProject}`, "--workers=1", "--trace=off",
       ], { env: { ...env, PW_DISPOSABLE_PLAN_SHORTLIST: "1" } });
+    } else if (mode === "--perf-budget" || mode === "--perf-ux" || mode === "--perf-gate-z") {
+      await command(process.execPath, [join(ROOT, "node_modules/@playwright/test/cli.js"), ...performanceBrowserArgs(mode)], {
+        env: { ...env, PUBMAX_PERF_BUDGET: "1", PUBMAX_GATE_Z_PERF: mode === "--perf-gate-z" ? "1" : "" },
+      });
+    } else if (mode === "--social-open") {
+      await playwright(["e2e/social-open.spec.ts"], "social open dress rehearsal", {
+        PW_SOCIAL_OPEN: "1", PUBMAX_SOCIAL_FRIENDS_LAUNCH: "1",
+        PW_PORT: String(devPort), PW_NEXT_DIST_DIR: devDist, PW_DEV_SERVER: "1",
+      });
+    } else if (mode === "--perf-setup-check") {
+      const health = await fetch(new URL("/auth/v1/health", url.origin), { headers: { apikey: status.ANON_KEY } });
+      if (!health.ok) throw new Error(`Disposable Auth health check failed (${health.status}).`);
+      console.log("Disposable performance Auth and migrations are ready.");
+    } else if (mode === "--perf-ab") {
+      await command(process.execPath, [join(ROOT, "scripts/perf-ab.mjs")], { env });
+    } else if (mode === "--cwv-record" || mode === "--cwv-sweep") {
+      await command(process.execPath, [join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/cwv-baseline.spec.ts", "--project=chromium-cwv", "--workers=1", "--trace=off"], {
+        env: { ...env, ...(mode === "--cwv-record" ? { PUBMAX_CWV_RECORD: "1" } : { PUBMAX_CWV_SWEEP: "1" }) },
+      });
     } else {
       await playwright(["e2e/plan-capability-recovery.spec.ts"], "Plan capability recovery", {});
+      await playwright(["e2e/plan-invite-disposable.spec.ts"], "invite loop", {});
       await playwright(["e2e/log-intent-composer.spec.ts"], "new phone account", {
         PW_PORT: String(devPort), PW_NEXT_DIST_DIR: devDist, PW_DEV_SERVER: "1",
         PW_DISPOSABLE_MAIL_URL: `http://127.0.0.1:${mailPort}`,

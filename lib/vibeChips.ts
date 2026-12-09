@@ -104,30 +104,8 @@ export const VIBE_CHIPS: readonly VibeChip[] = [
   },
 ] as const;
 
-/** Killed register (spec kill-list). Pinned absent from every chip surface. */
-export const VIBE_KILLED_TERMS = [
-  "turnt",
-  "no cap",
-  "bussin",
-  "real ones",
-] as const;
-
 /** The seven owner-locked chip ids — the ONLY valid vibe votes (spec, binding). */
 export const VIBE_CHIP_IDS: readonly VibeChipId[] = VIBE_CHIPS.map((chip) => chip.id);
-
-/**
- * Keep Tonight's filter chips honest: a kind-backed chip is useful only when
- * its kind exists in the current What's-On inventory. Ask-backed chips remain
- * available because their destination can answer independently.
- */
-export function visibleTonightVibeChips(
-  availableKinds: readonly WhatsOnKind[],
-): VibeChip[] {
-  const available = new Set(availableKinds);
-  return VIBE_CHIPS.filter(
-    (chip) => chip.tonight.type === "ask" || available.has(chip.tonight.kind),
-  );
-}
 
 /** Runtime guard: is `value` one of the seven owner-locked chip ids. */
 export function isVibeChipId(value: unknown): value is VibeChipId {
@@ -136,11 +114,6 @@ export function isVibeChipId(value: unknown): value is VibeChipId {
 
 export function vibeChipById(id: string): VibeChip | undefined {
   return VIBE_CHIPS.find((chip) => chip.id === id);
-}
-
-/** Deep link that opens the Pub Pal with this chip's ask pre-fired. */
-export function palChatHref(chip: VibeChip): Route {
-  return `/pal/chat?ask=${encodeURIComponent(chip.ask)}`;
 }
 
 /**

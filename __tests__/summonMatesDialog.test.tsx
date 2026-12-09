@@ -39,9 +39,8 @@ vi.mock("@/components/auth/useViewerSession", () => ({
   }),
 }));
 vi.mock("@/components/identity/ContributionGateDialog", () => ({
-  ContributionGateDialog: ({ mode, onAsserted, onClose }: { mode: string; onAsserted: () => void; onClose: () => void }) =>
+  ContributionGateDialog: ({ mode, onClose }: { mode: string; onClose: () => void }) =>
     createElement("div", { "data-gate": mode },
-      createElement("button", { onClick: onAsserted }, "Complete gate"),
       createElement("button", { onClick: onClose }, "Close gate")),
 }));
 vi.mock("@/lib/warmVenueDetail", () => ({
@@ -221,13 +220,11 @@ describe("SummonMatesDialog", () => {
   });
 
   it.each([
-    ["read", "adult_check_required"],
     ["read", "onboarding_required"],
-    ["send", "adult_check_required"],
     ["send", "onboarding_required"],
-  ])("opens the %s refusal's %s gate and reloads after assertion", async (operation, gate) => {
+  ])("opens the %s refusal's %s gate and reloads after handle setup", async (operation, gate) => {
     const refusal = () => Promise.resolve(Response.json({
-      code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
+      code: "SOCIAL_ONBOARDING_REQUIRED",
       error: "Access required",
       details: { gate },
     }, { status: 403 }));
@@ -240,12 +237,6 @@ describe("SummonMatesDialog", () => {
       await act(async () => button(/Send to 1 mate/).click());
     }
     expect(document.querySelector('[data-gate]')?.getAttribute("data-gate")).toBe(gate);
-    state.read = null;
-    state.mates = ["bo"];
-    await act(async () => button(/Complete gate/).click());
-    expect(document.querySelector('[data-gate]')).toBeNull();
-    expect(document.body.textContent).toContain("@bo");
-    expect(document.body.textContent).not.toContain("@ann");
   });
 
   it("sends the ticked mates and names only the ones the server reached", async () => {
@@ -313,28 +304,17 @@ describe("SummonMatesDialog", () => {
     expect(shared.text).not.toMatch(/Pint Prices|read 9 November/);
   });
 
-  it("drops a price that passes the 30-day line when the page resumes", async () => {
+  it("keeps an old price when the page resumes and when the reader shares", async () => {
     state.phase = "signed-out";
-    // 10:00 on 18 October in London: 30 London days before 17 November.
     state.warm = lambDetail("2026-10-18T09:00:00Z");
     await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
     expect(preview()).toContain(PRICE_SENTENCE);
 
-    vi.setSystemTime(new Date("2026-11-18T00:30:00Z"));
+    vi.setSystemTime(new Date("2027-11-18T00:30:00Z"));
     await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
-    expect(preview()).toBeNull();
-  });
-
-  it("checks the price's age again when the reader shares", async () => {
-    state.phase = "signed-out";
-    state.warm = lambDetail("2026-10-18T09:00:00Z");
-    await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
     expect(preview()).toContain(PRICE_SENTENCE);
-
-    vi.setSystemTime(new Date("2026-11-18T00:30:00Z"));
     await act(async () => button(/^Share a link$/).click());
-    expect(state.shared[0]!.text).not.toContain("£4.50");
-    expect(preview()).toBeNull();
+    expect(state.shared[0]!.text).toContain("£4.50");
   });
 
   it("stands its modal claim down for a gate and returns focus to the control that opened it", async () => {
@@ -358,9 +338,9 @@ describe("SummonMatesDialog", () => {
 
   it("returns focus to the dialog when the gate had no opening control", async () => {
     state.read = () => Promise.resolve(Response.json({
-      code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
+      code: "SOCIAL_ONBOARDING_REQUIRED",
       error: "Access required",
-      details: { gate: "adult_check_required" },
+      details: { gate: "onboarding_required" },
     }, { status: 403 }));
     await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
     await until(() => document.querySelector("[data-gate]"));

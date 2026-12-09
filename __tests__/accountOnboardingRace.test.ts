@@ -8,9 +8,10 @@ const authState = vi.hoisted(() => ({
   current: {} as Record<string, unknown>,
 }));
 
-const navigationState = vi.hoisted(() => ({ pathname: "/login" }));
+const navigationState = vi.hoisted(() => ({ pathname: "/login", search: "" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigationState.pathname,
+  useSearchParams: () => new URLSearchParams(navigationState.search),
 }));
 
 const deviceState = vi.hoisted(() => ({
@@ -75,6 +76,7 @@ function settleOnboarding(): Promise<void> {
 
 beforeEach(() => {
   navigationState.pathname = "/login";
+  navigationState.search = "";
   authState.current = {
     user: { id: "user-a" },
     session: { user: { id: "user-a" }, access_token: "token-a" },
@@ -107,6 +109,34 @@ afterEach(async () => {
 });
 
 describe("AccountOnboarding cold-open identity race", () => {
+  it("keeps public discovery open and asks for a handle on Social", async () => {
+    requestState.responses = [Response.json({ complete: false })];
+    authState.current.identityResolved = true;
+    navigationState.pathname = "/social";
+    navigationState.search = "tab=discover";
+
+    await commit(() => root?.render(createElement(AccountOnboarding)));
+    await settleOnboarding();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+
+    for (const pathname of ["/", "/map", "/map/london", "/discover", "/drinks", "/places", "/pub/example", "/borough/camden"]) {
+      navigationState.pathname = pathname;
+      await commit(() => root?.render(createElement(AccountOnboarding)));
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+    }
+
+    navigationState.pathname = "/social";
+    navigationState.search = "";
+    await commit(() => root?.render(createElement(AccountOnboarding)));
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+
+    for (const pathname of ["/today", "/tonight", "/messages", "/activity", "/u/you"]) {
+      navigationState.pathname = pathname;
+      await commit(() => root?.render(createElement(AccountOnboarding)));
+      expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    }
+  });
+
   it("claims with the keyboard submit action and returns the search question", async () => {
     vi.useFakeTimers();
     const question = "quiet pub with a fire near soho";
@@ -144,6 +174,13 @@ describe("AccountOnboarding cold-open identity race", () => {
     await commit(() => form!.requestSubmit());
 
     expect(localStorage.getItem("pubmax_handle")).toBe("night_owl");
+    // The new account meets its steps first; each can be skipped.
+    expect(location.assign).not.toHaveBeenCalled();
+    for (const step of ["name", "birthday", "done"]) {
+      const dialog = document.querySelector(`[data-new-account-step="${step}"]`)!;
+      const skip = [...dialog.querySelectorAll("button")].find((button) => button.textContent === "Skip")!;
+      await commit(() => skip.click());
+    }
     expect(location.assign).toHaveBeenCalledWith(door);
     const returned = new URL(location.assign.mock.calls[0]![0], "https://pubmaxxing.com");
     expect(returned.pathname).toBe("/pal/chat");
@@ -173,6 +210,22 @@ describe("AccountOnboarding cold-open identity race", () => {
     expect(document.querySelector<HTMLInputElement>('[role="dialog"] input')?.value).toBe("unfinished_handle");
     expect(readStrictModalFocusTrap()).toBe(true);
     expect(requestState.calls).toEqual(["/api/identity/onboarding"]);
+  });
+
+  it("keeps a public crew preview usable until the visitor goes to claim a handle", async () => {
+    requestState.responses = [Response.json({ complete: false })];
+    authState.current.identityResolved = true;
+    const render = () => root?.render(createElement(AccountOnboarding));
+    navigationState.pathname = "/social/crews/50000000-0000-4000-8000-000000000001";
+    await commit(render);
+    await settleOnboarding();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(readStrictModalFocusTrap()).toBe(false);
+
+    navigationState.pathname = "/u/you";
+    await commit(render);
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(readStrictModalFocusTrap()).toBe(true);
   });
 
   it("lets an unclaimed account sign out inside the mandatory modal without claiming", async () => {

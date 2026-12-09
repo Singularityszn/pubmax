@@ -1,14 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 
 import InviteMapLink from "@/components/plan/InviteMapLink";
+import PlanEditModal from "@/components/plan/PlanEditModal";
+import { useInviteAccount, useInviteReplay, usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
 import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
-import { getAnonId } from "@/lib/anonId";
+import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
+import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
+import { displayHandle } from "@/lib/handleDisplay";
+import { haptic } from "@/lib/nativeHaptics";
+import { planHandleClaimHref, planSignInHref, type PlanAccountGateState } from "@/lib/planAccountGate";
 import {
-  GUEST_DISPLAY_NAME_MAX,
+  inviteRsvpDeviceKey,
   isPlanInviteRsvpSummary,
   isRsvpStatus,
   markDeviceRsvpCommitted,
@@ -17,25 +23,34 @@ import {
   type RsvpStatus,
 } from "@/lib/planInvite";
 import {
+  markPlanInviteRsvpDoorTaken,
+  planInviteRsvpReturnPath,
+  takePendingPlanInviteRsvp,
+  withoutPlanInviteRsvp,
+} from "@/lib/planInviteRsvpReturn";
+import {
   clearPlanCapability,
-  parsePlanCapabilitySnapshot,
-  planCapabilityEvent,
-  readPlanCapabilitySnapshot,
   restorePlanCapability,
   writePlanCapability,
 } from "@/lib/planSessionCapability";
 import { REACTION_KEYS, REACTION_META, type ReactionKey, type ReactionSummary } from "@/lib/reactions";
+import { safeLocalStorage } from "@/lib/safeStorage";
 
-// Handle-free RSVP + reaction island on a Plan's public invite page. No
-// account: name + Going/Maybe. Failed fetches stay inline and never take the
-// static invite card down. Identity is the device anon id (hashed server-side).
-
-// Deliberately its own key, not `pubmax_handle` — RSVP is handle-free by
-// design (ruling 2), so a guest's typed name here is a per-invite convenience,
-// not the site-wide handle identity.
-const GUEST_NAME_STORAGE_KEY = "pubmax:inviteGuestName:v1";
+// RSVP + reaction island on a Plan's public invite page. Anyone with the link
+// sees the crawl and who's in. A reply is sent as a signed-in account with a
+// handle, so a signed-out or handle-less tap goes through the account door and
+// comes back to finish (lib/planInviteRsvpReturn.ts). Failed fetches stay
+// inline and never take the static invite card down.
 
 const RSVP_SAVED_LINE = "RSVP saved.";
+
+function isAccountDoor(account: PlanAccountGateState): boolean {
+  return account === "sign-in" || account === "claim";
+}
+
+function inviteSubmitDisabled(account: PlanAccountGateState, status: RsvpStatus | null, submitting: boolean): boolean {
+  return submitting || account === "pending" || (!isAccountDoor(account) && !status);
+}
 
 type InviteRsvpCapabilityResponse = {
   memberToken?: unknown;
@@ -69,47 +84,100 @@ export async function resolveInviteRsvpSubmitCapability(
 type InviteRsvpPostInput = {
   planId: string;
   inviteToken: string;
-  displayName: string;
   status: RsvpStatus;
-  submitterId: string;
   capability: InviteRsvpSubmitCapability | null;
 };
 
 type InviteRsvpRequest = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
-/** Send through the member-bound route, falling back only after confirmed revocation. */
-export async function postInviteRsvp(
+/** The account's bearer goes with every reply: the server keys the reply to it. */
+const accountRequest: InviteRsvpRequest = (input, init) =>
+  authedActionFetch(input, init ?? {}, { requiresIdentity: true });
+
+function inviteRsvpRequestInit(
   input: InviteRsvpPostInput,
-  request: InviteRsvpRequest = fetch,
-): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null }> {
-  const send = (capability: InviteRsvpSubmitCapability | null) => request(
-    capability
+  capability: InviteRsvpSubmitCapability | null,
+): { url: string; init: RequestInit } {
+  return {
+    url: capability
       ? `/api/plans/${input.planId}/invite-rsvp`
       : `/api/invite/${encodeURIComponent(input.inviteToken)}/rsvp`,
-    {
+    init: {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        displayName: input.displayName,
         status: input.status,
-        submitterId: input.submitterId,
         ...(capability ? { inviteToken: input.inviteToken, memberToken: capability.token } : {}),
       }),
     },
-  );
+  };
+}
 
-  const response = await send(input.capability);
-  if (input.capability?.role !== "guest" || response.status !== 403) {
+/** Send one reply and drop it when the captured account changes before the response is usable. */
+async function deliverInviteRsvp(
+  guard: InviteAccountGuard,
+  request: InviteRsvpRequest,
+  input: InviteRsvpPostInput,
+  capability: InviteRsvpSubmitCapability | null,
+): Promise<Response | null> {
+  if (!guard.same()) return null;
+  const { url, init } = inviteRsvpRequestInit(input, capability);
+  let response: Response;
+  try {
+    response = await request(url, init);
+  } catch (error) {
+    if (!guard.same()) return null;
+    throw error;
+  }
+  if (!guard.same()) {
+    discardBody(response);
+    return null;
+  }
+  return response;
+}
+
+/** Send through the member-bound route, falling back only after confirmed revocation. */
+export async function postInviteRsvp(
+  input: InviteRsvpPostInput,
+  request: InviteRsvpRequest = accountRequest,
+  readAccount?: () => string | null,
+): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null } | null> {
+  const action = captureInviteAccount(readAccount);
+  if (!action.same()) return null;
+  const first = inviteRsvpRequestInit(input, input.capability);
+  let response: Response;
+  try {
+    response = await request(first.url, first.init);
+  } catch (error) {
+    if (!action.same()) return null;
+    throw error;
+  }
+  if (!action.same()) {
+    discardBody(response);
+    return null;
+  }
+  if (!input.capability || response.status !== 403) {
     return { response, capability: input.capability };
   }
   const error = await response.clone().json().catch(() => null) as { code?: unknown } | null;
+  if (!action.same()) {
+    discardBody(response);
+    return null;
+  }
   if (error?.code !== "PLAN_MEMBER_SESSION_REVOKED") {
     return { response, capability: input.capability };
   }
 
+  // The fallback starts after the refusal is known, and it still belongs to that account.
+  const fallback = captureInviteAccount(readAccount);
+  if (!action.same() || !fallback.same()) {
+    discardBody(response);
+    return null;
+  }
   discardBody(response);
   clearPlanCapability(input.planId);
-  return { response: await send(null), capability: null };
+  const retry = await deliverInviteRsvp(fallback, request, input, null);
+  return retry ? { response: retry, capability: null } : null;
 }
 
 type InviteRsvpMembershipBoundaryInput = Omit<InviteRsvpPostInput, "capability"> & {
@@ -120,16 +188,24 @@ type InviteRsvpMembershipBoundaryInput = Omit<InviteRsvpPostInput, "capability">
 export async function submitInviteRsvpAtMembershipBoundary(
   input: InviteRsvpMembershipBoundaryInput,
   restore: InviteRsvpRestore = restorePlanCapability,
-  request: InviteRsvpRequest = fetch,
-): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null }> {
+  request: InviteRsvpRequest = accountRequest,
+  readAccount?: () => string | null,
+): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null } | null> {
   const { currentToken, currentRole, ...postInput } = input;
+  const action = captureInviteAccount(readAccount);
   const capability = await resolveInviteRsvpSubmitCapability(
     input.planId,
     currentToken,
     currentRole,
     restore,
   );
-  return postInviteRsvp({ ...postInput, capability }, request);
+  if (!action.same()) return null;
+  const posted = await postInviteRsvp({ ...postInput, capability }, request, readAccount);
+  if (!posted || !action.same()) {
+    if (posted) discardBody(posted.response);
+    return null;
+  }
+  return posted;
 }
 
 /** Keep the live Plan authority aligned with the RSVP membership transition. */
@@ -176,17 +252,19 @@ export function inviteCrewCommittedReceipt(
   return { deliveryToken, participants, routeReady };
 }
 
-// The remembered name is read once React owns the page. This tab writes it
-// only on submit, after the guest has typed, so nothing needs to re-read it.
-const subscribeNever = () => () => {};
+function hapticForReply(chosen: RsvpStatus): void {
+  if (chosen === "going") haptic("selection-kept");
+}
 
-function readStoredGuestName(): string {
-  if (typeof window === "undefined") return "";
-  try {
-    return window.localStorage.getItem(GUEST_NAME_STORAGE_KEY) || "";
-  } catch {
-    return "";
-  }
+function stampForReply(
+  chosen: RsvpStatus,
+  summary: PlanInviteRsvpSummary,
+  handle: string | null,
+  previous: { id: string; revision: number } | null,
+): { id: string; revision: number } | null {
+  if (chosen !== "going") return null;
+  const guest = summary.guests.find((entry) => handle && entry.displayName === displayHandle(handle));
+  return guest ? { id: guest.id, revision: (previous?.revision ?? 0) + 1 } : null;
 }
 
 function deviceStorage(): Storage | null {
@@ -203,12 +281,10 @@ function subscribeDeviceRsvp(onStoreChange: () => void): () => void {
   return () => window.removeEventListener("storage", onStoreChange);
 }
 
-function writeStoredGuestName(name: string): void {
-  try {
-    window.localStorage.setItem(GUEST_NAME_STORAGE_KEY, name);
-  } catch {
-    // Storage full / denied — the typed name still drives this session.
-  }
+/** Drop the finished reply from the address so a reload or a share never carries it. */
+function dropPendingReplyFromAddress(): void {
+  const { pathname, search, hash } = window.location;
+  window.history.replaceState(window.history.state, "", `${pathname}${withoutPlanInviteRsvp(search)}${hash}`);
 }
 
 export function InviteMapPrompt({
@@ -254,47 +330,37 @@ export default function PlanInviteRsvp({
   initialRsvp,
   initialReactions,
   venueIds,
+  anchorVenueId,
 }: {
   token: string;
   planId: string;
   initialRsvp: PlanInviteRsvpSummary;
   initialReactions: ReactionSummary;
   venueIds: string[];
+  anchorVenueId?: string | null;
 }) {
   const [rsvp, setRsvp] = useState(initialRsvp);
-  const [reactions, setReactions] = useState(initialReactions);
-  // The server renders this page with no device storage, so the remembered
-  // name arrives through a store whose server snapshot is "" (the same shape
-  // as `rsvpRemembered` below). Reading localStorage in a state initialiser
-  // put the name into the hydration render and the input's `value` disagreed
-  // with the server HTML. The name the guest types overrides it.
-  const storedName = useSyncExternalStore(subscribeNever, readStoredGuestName, () => "");
-  const [typedName, setName] = useState<string | null>(null);
-  const name = typedName ?? storedName;
+  const [reactions, setReactions] = useState<ReactionSummary>({ ...initialReactions, mine: [] });
+  const { user, handle, account, accountReady } = useInviteAccount();
   const [selectedStatus, setStatus] = useState<RsvpStatus | null>(null);
   const [submittingRsvp, setSubmittingRsvp] = useState(false);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
+  const [unsavedReply, setUnsavedReply] = useState<RsvpStatus | null>(null);
   const [rsvpPlanRecovery, setRsvpPlanRecovery] = useState(false);
+  const [stamp, setStamp] = useState<{ id: string; revision: number } | null>(null);
   const [committedStatus, setCommittedStatus] = useState<RsvpStatus | null>(null);
   const [pendingReaction, setPendingReaction] = useState<ReactionKey | null>(null);
   const [reactionError, setReactionError] = useState<string | null>(null);
+  const viewerId = useRef<string | null>(user?.id ?? null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const signedInAccountId = user?.id ?? null;
+  const [seenAccountId, setSeenAccountId] = useState(signedInAccountId);
 
   // Host row control only after this browser restores a live host capability
   // for the Plan. Removal hits /api/plans/[id]/invite-rsvp so the path-scoped
   // HttpOnly member cookie authorizes after a hard /invite/[token] open.
-  const tokenEvent = planCapabilityEvent(planId);
-  const capabilitySnapshot = useSyncExternalStore(
-    (onChange) => {
-      window.addEventListener(tokenEvent, onChange);
-      return () => window.removeEventListener(tokenEvent, onChange);
-    },
-    () => readPlanCapabilitySnapshot(planId),
-    () => "|0|",
-  );
-  const { token: memberToken, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
-  const isHost = Boolean(memberToken && role === "host");
+  const { memberToken, role, isHost } = usePlanCapability(planId);
 
   // A guest's own device is the only record we hold of their answer, so a
   // return visit restores the saved emphasis from it. The server snapshot is
@@ -306,19 +372,21 @@ export default function PlanInviteRsvp({
     () => null,
   );
   const status = selectedStatus ?? (rsvpRemembered === "declined" ? "declined" : null);
+  const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady);
 
   useEffect(() => {
     if (memberToken) return;
     void restorePlanCapability(planId).catch(() => undefined);
   }, [memberToken, planId]);
 
-  // SSR ships empty `mine` (no device id). Hydrate once with this device's anon id.
   useEffect(() => {
+    viewerId.current = user?.id ?? null;
     let cancelled = false;
+    if (!accountReady) return;
     void (async () => {
       try {
-        const res = await fetch(
-          `/api/invite/${encodeURIComponent(token)}/reactions?submitterId=${encodeURIComponent(getAnonId())}`,
+        const res = await accountRequest(
+          `/api/invite/${encodeURIComponent(token)}/reactions`,
           { cache: "no-store" },
         );
         if (!res.ok || cancelled) {
@@ -334,7 +402,7 @@ export default function PlanInviteRsvp({
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [accountReady, planId, token, user?.id]);
 
   const removeGuest = useCallback(
     async (rsvpId: string) => {
@@ -342,7 +410,7 @@ export default function PlanInviteRsvp({
       setRemovingId(rsvpId);
       setRemoveError(null);
       try {
-        const res = await fetch(`/api/plans/${planId}/invite-rsvp`, {
+        const res = await accountRequest(`/api/plans/${planId}/invite-rsvp`, {
           method: "DELETE",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ rsvpId, memberToken }),
@@ -369,41 +437,48 @@ export default function PlanInviteRsvp({
     [memberToken, planId, removingId],
   );
 
+  const readAccount = useCallback(() => viewerId.current, []);
   const submitRsvp = useCallback(
-    async (chosen: RsvpStatus) => {
-      const trimmedName = name.trim();
-      if (!trimmedName || submittingRsvp) return;
+    async (chosen: RsvpStatus, started?: InviteAccountGuard) => {
+      if (submittingRsvp) return;
+      const action = started ?? captureInviteAccount(readAccount);
+      if (!action.same()) return;
 
       setStatus(chosen);
       setSubmittingRsvp(true);
       setRsvpError(null);
       setRsvpPlanRecovery(false);
-      writeStoredGuestName(trimmedName);
 
       try {
         const submitted = await submitInviteRsvpAtMembershipBoundary({
           planId,
           inviteToken: token,
-          displayName: trimmedName,
           status: chosen,
-          submitterId: getAnonId(),
           currentToken: memberToken,
           currentRole: role,
-        });
+        }, restorePlanCapability, accountRequest, readAccount);
+        if (!submitted || !action.same()) {
+          if (submitted) discardBody(submitted.response);
+          return;
+        }
         const res = submitted.response;
         if (!res.ok) {
-          const failure = res.status === 403 ? await res.clone().json().catch(() => null) as { code?: unknown } | null : null;
+          const failure = res.status === 403 || res.status === 409 ? await res.clone().json().catch(() => null) as { code?: unknown } | null : null;
           const recoverOnPlan = submitted.capability?.role === "guest" && failure?.code === "PLAN_INVITE_RSVP_FORBIDDEN";
           setRsvpPlanRecovery(recoverOnPlan);
           discardBody(res);
           setRsvpError(
             recoverOnPlan
               ? "Change your crew status on the plan."
+              : res.status === 401
+              ? "Sign in to RSVP."
+              : failure?.code === "HANDLE_REQUIRED"
+              ? "Choose a handle to RSVP."
               : res.status === 429
               ? "That's a lot of RSVPs. Give it a moment."
               : res.status === 404
                 ? "This invite link isn't valid."
-                : res.status === 409 && submitted.capability?.role === "host"
+                : res.status === 409 && (submitted.capability?.role === "host" || failure?.code === "PLAN_HOST_CANNOT_RSVP")
                   ? "Host is already in this Plan."
                   : res.status === 409
                   ? "This guest list is full."
@@ -419,14 +494,20 @@ export default function PlanInviteRsvp({
           collaborationAuthorized?: unknown;
           crewCommitted?: unknown;
         };
+        if (!action.same()) return;
         if (isPlanInviteRsvpSummary(data.summary)) {
           if (!applyInviteRsvpCapability(planId, chosen, submitted.capability?.role ?? null, data)) {
             setRsvpError("Couldn't save that RSVP.");
             return;
           }
+          hapticForReply(chosen);
+          const summary = data.summary;
+          setStamp((previous) => stampForReply(chosen, summary, handle, previous));
           setRsvp(data.summary);
           setCommittedStatus(chosen);
           markDeviceRsvpCommitted(planId, deviceStorage(), chosen);
+          takePendingPlanInviteRsvp(window.location.search, token, safeLocalStorage(), Date.now());
+          dropPendingReplyFromAddress();
           if (chosen !== "declined") trackEvent("invite_rsvp_submitted", { status: chosen, isUpdate: data.isUpdate === true });
           // The night, not the RSVP, is the unit: the server hands back a
           // receipt only for the seat that first takes the roster to the
@@ -442,67 +523,137 @@ export default function PlanInviteRsvp({
         } else {
           setRsvpError("Couldn't save that RSVP.");
         }
-      } catch {
-        setRsvpError("Couldn't save that RSVP.");
+      } catch (error) {
+        if (!action.same()) return;
+        setRsvpError(error instanceof AuthActionSessionError ? error.message : "Couldn't save that RSVP.");
       } finally {
         setSubmittingRsvp(false);
       }
     },
-    [memberToken, name, planId, role, submittingRsvp, token],
+    [handle, memberToken, planId, readAccount, role, submittingRsvp, token],
   );
+
+  // Back from sign-in or the handle claim: finish the reply this device tapped,
+  // once. A shared link that carries ?rsvp= without that tap sends nothing.
+  const pendingReplyHandled = useRef(false);
+  const submitRsvpRef = useRef(submitRsvp);
+  useEffect(() => {
+    submitRsvpRef.current = submitRsvp;
+  }, [submitRsvp]);
+  useEffect(() => {
+    if (replayMissing) dropPendingReplyFromAddress();
+  }, [replayMissing]);
+  useEffect(() => {
+    if (!accountReady || pendingReplyHandled.current || !replayTapped) return;
+    const replay = captureInviteAccount(() => viewerId.current);
+    if (!replay.same()) return;
+    pendingReplyHandled.current = true;
+    void submitRsvpRef.current(replayTapped, replay);
+  }, [accountReady, replayTapped]);
 
   const onSubmit = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (isRsvpStatus(status)) void submitRsvp(status);
+      setMissingReplayNotice(false);
+      if (isAccountDoor(account)) {
+        let back = `/invite/${encodeURIComponent(token)}`;
+        if (isRsvpStatus(status)) {
+          back = planInviteRsvpReturnPath(token, status) ?? window.location.pathname;
+          const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now());
+          if (!saved && unsavedReply !== status) {
+            setUnsavedReply(status);
+            setRsvpError("Your reply cannot be saved yet. After signing in, pick your reply again. Continue to sign in or choose a handle.");
+            return;
+          }
+        }
+        window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
+        return;
+      }
+      if (account !== "pending" && isRsvpStatus(status)) void submitRsvp(status);
     },
-    [status, submitRsvp],
+    [account, setMissingReplayNotice, status, submitRsvp, token, unsavedReply],
   );
+
+  const submitLabel = submittingRsvp
+    ? "Saving…"
+    : account === "sign-in"
+      ? "Sign in to RSVP"
+      : account === "claim"
+        ? "Choose a handle to RSVP"
+        : "RSVP";
 
   const toggleReaction = useCallback(
     async (reaction: ReactionKey) => {
       if (pendingReaction) return;
+      if (isAccountDoor(account)) {
+        const back = `/invite/${encodeURIComponent(token)}`;
+        window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
+        return;
+      }
+      if (!accountReady) return;
+      const action = captureInviteAccount(() => viewerId.current);
       setPendingReaction(reaction);
       setReactionError(null);
 
       try {
-        const res = await fetch(`/api/invite/${encodeURIComponent(token)}/reactions`, {
+        const res = await accountRequest(`/api/invite/${encodeURIComponent(token)}/reactions`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ reaction, submitterId: getAnonId() }),
+          body: JSON.stringify({ reaction }),
         });
+        if (!action.same()) {
+          discardBody(res);
+          return;
+        }
         if (!res.ok) {
           discardBody(res);
           setReactionError(res.status === 429 ? "Slow down a moment." : "Couldn't save that reaction.");
           return;
         }
         const data = (await res.json()) as { summary?: ReactionSummary };
+        if (!action.same()) return;
         if (data.summary) {
           setReactions(data.summary);
           trackEvent("invite_reaction_toggled", { reaction, active: data.summary.mine.includes(reaction) });
         }
       } catch {
+        if (!action.same()) return;
         setReactionError("Couldn't save that reaction.");
       } finally {
         setPendingReaction(null);
       }
     },
-    [pendingReaction, token],
+    [account, accountReady, pendingReaction, token],
   );
+
+  const reactionKey = `${signedInAccountId ?? ""}:${token}:${accountReady ? "1" : "0"}`;
+  const [seenReactionKey, setSeenReactionKey] = useState(reactionKey);
+  if (seenAccountId !== signedInAccountId) {
+    if (seenAccountId) {
+      try {
+        deviceStorage()?.removeItem(inviteRsvpDeviceKey(planId));
+      } catch {
+        // Storage denied. The mounted reply is still cleared below.
+      }
+    }
+    setSeenAccountId(signedInAccountId);
+    setStatus(null);
+    setCommittedStatus(null);
+    setStamp(null);
+    setRsvpError(null);
+    setUnsavedReply(null);
+  }
+  if (seenReactionKey !== reactionKey) {
+    setSeenReactionKey(reactionKey);
+    setReactions((current) => ({ ...current, mine: [] }));
+  }
 
   return (
     <div className="inviteRsvp">
       <form className="inviteRsvp__form" onSubmit={onSubmit}>
-        <input
-          className="inviteRsvp__nameInput"
-          type="text"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Your name"
-          aria-label="Your name"
-          maxLength={GUEST_DISPLAY_NAME_MAX}
-          autoComplete="name"
-        />
+        {accountReady && handle ? (
+          <p className="inviteRsvp__as">Replying as {displayHandle(handle)}</p>
+        ) : null}
         <div className="inviteRsvp__statusRow">
           <button
             type="button"
@@ -532,15 +683,17 @@ export default function PlanInviteRsvp({
         <button
           type="submit"
           className="inviteRsvp__submit"
-          disabled={submittingRsvp || !name.trim() || !status}
+          disabled={inviteSubmitDisabled(account, status, submittingRsvp)}
         >
-          {submittingRsvp ? "Saving…" : "RSVP"}
+          {submitLabel}
         </button>
       </form>
 
-      {rsvpError ? (
+      {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} /> : null}
+
+      {rsvpError || missingReplayNotice ? (
         <p className="inviteRsvp__error" role="status">
-          {rsvpError}
+          {rsvpError ?? "Pick your reply again and send it."}
           {rsvpPlanRecovery ? <> <Link prefetch={false} href={`/plan/${planId}`}>Open the plan</Link></> : null}
         </p>
       ) : null}
@@ -561,7 +714,7 @@ export default function PlanInviteRsvp({
           {rsvp.guests.map((guest) => (
             <li className="inviteRsvp__guest" key={guest.id}>
               <span className="inviteRsvp__guestName">{guest.displayName}</span>
-              <span className={`inviteRsvp__guestStatus inviteRsvp__guestStatus--${guest.status}`}>
+              <span key={stamp?.id === guest.id ? stamp.revision : "rest"} data-stamp={stamp?.id === guest.id ? "true" : undefined} className={`inviteRsvp__guestStatus inviteRsvp__guestStatus--${guest.status}`}>
                 {guest.status === "going" ? "Going" : "Maybe"}
               </span>
               {isHost ? (

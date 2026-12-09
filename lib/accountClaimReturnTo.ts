@@ -1,12 +1,18 @@
 import type { Route } from "next";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropSignInKeys";
 import { parseCityId } from "@/lib/cities";
+import { HANDLE_MAX } from "@/lib/handleNormalize";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { isPlanId } from "@/lib/planId";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
+import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 import { safeTableRequestReturnTo } from "@/lib/tableRequestIntent";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
+import { parseSocialShellSearch, socialShellHref } from "@/lib/socialShell";
+import { parseOutDayWindow } from "@/lib/outListings";
+import { parsePlanOccasionIdFromSearch } from "@/lib/planOccasionIds";
+import { PLAN_ACTION_RETURN_PARAM, safePlanActionReturnTo } from "@/lib/planSignIn";
 
 const RETURN_ORIGIN = "https://pubmax.invalid";
 
@@ -22,6 +28,8 @@ export function safePalChatReturnTo(raw: string | null | undefined): Route | nul
 }
 
 export function safePlanReturnTo(raw: string | null | undefined): Route | null {
+  const actionReturn = safePlanActionReturnTo(raw);
+  if (actionReturn) return actionReturn as Route;
   if (typeof raw !== "string") return null;
   const candidate = raw.trim();
   if (
@@ -40,6 +48,29 @@ export function safePlanReturnTo(raw: string | null | undefined): Route | null {
     return url.pathname.startsWith("/plan/") && isPlanId(planId)
       ? (url.pathname as Route)
       : null;
+  } catch {
+    return null;
+  }
+}
+
+const PLAN_COMPOSER_RETURN_MAX = 1000;
+
+/** The planner itself, with the handoff it was opened with (?query=, ?occasion= and the rest). */
+export function safePlanComposerReturnTo(raw: string | null | undefined): Route | null {
+  if (typeof raw !== "string") return null;
+  const candidate = raw.trim();
+  if (
+    candidate.length > PLAN_COMPOSER_RETURN_MAX ||
+    !candidate.startsWith("/plan") ||
+    candidate.includes("\\") ||
+    candidate.includes("#")
+  ) {
+    return null;
+  }
+  try {
+    const url = new URL(candidate, RETURN_ORIGIN);
+    if (url.origin !== RETURN_ORIGIN || url.pathname !== "/plan" || url.hash || url.searchParams.has(PLAN_ACTION_RETURN_PARAM)) return null;
+    return `/plan${url.search}` as Route;
   } catch {
     return null;
   }
@@ -73,23 +104,70 @@ export function safePintDropDoorReturnTo(raw: string | null | undefined): Route 
 /** A page the claim surface may hand a new account back to, or null. */
 function accountClaimReturnTo(raw: string | null | undefined): Route | null {
   return safeInviteReturnTo(raw)
-    ?? safeLeagueInviteReturnTo(raw)
     ?? safePlanReturnTo(raw)
+    ?? safePlanComposerReturnTo(raw)
+    ?? safePlanInviteRsvpReturnTo(raw)
     ?? safeTableRequestReturnTo(raw)
     ?? safePintDropDoorReturnTo(raw)
-    ?? safeStillTrueReturnTo(raw)
-    ?? safeSocialPostPermalink(raw ?? "")
+    ?? safeSocialReturnTo(raw)
     ?? safePalChatReturnTo(raw);
 }
 
 const STILL_TRUE_CREW_PATH = /^\/social\/crews\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+export function isCrewPagePath(pathname: string | null): boolean {
+  return STILL_TRUE_CREW_PATH.test(pathname ?? "");
+}
+
+const SOCIAL_ACCOUNT_PATH = new RegExp(
+  String.raw`^/(?:activity|today|tonight|messages(?:/[\w-]{1,100})?|social/leagues(?:/[\w-]{1,100})?|u/[a-z0-9_]{1,${HANDLE_MAX}}/people/(?:followers|following))$`,
+);
+
+export function safeSocialReturnTo(raw: string | null | undefined): Route | null {
+  const existing = safeLeagueInviteReturnTo(raw)
+    ?? safeStillTrueReturnTo(raw)
+    ?? safeSocialPostPermalink(raw ?? "");
+  if (existing) return existing;
+  const address = /^(\/[\w/-]+)(?:\?([^#\\]*))?$/.exec(raw ?? "");
+  if (!address) return null;
+  const [, path = "", query] = address;
+  if (path === "/social") {
+    const state = parseSocialShellSearch(query ?? "");
+    return state.valid ? socialShellHref(state) : null;
+  }
+  if (path === "/tonight" && query) {
+    const params = new URLSearchParams(query);
+    const keys = [...params.keys()];
+    if (new Set(keys).size !== keys.length) return null;
+    for (const [key, value] of params) {
+      if (key === "day" && parseOutDayWindow(value) === value) continue;
+      if (key === "occasion" && parsePlanOccasionIdFromSearch(params.toString()) === value) continue;
+      if (key === "mode" && value === "last-orders") continue;
+      return null;
+    }
+    return `/tonight?${params.toString()}` as Route;
+  }
+  if (!query && (SOCIAL_ACCOUNT_PATH.test(path) || path === "/social/leaderboard" || STILL_TRUE_CREW_PATH.test(path))) {
+    return path as Route;
+  }
+  const crew = /^crew=([\w-]+)$/.exec(query ?? "")?.[1];
+  if (path === "/social/leaderboard" && crew && STILL_TRUE_CREW_PATH.test(`/social/crews/${crew}`)) {
+    return `/social/leaderboard?crew=${crew}`;
+  }
+  const share = /^share=([\w-]+)$/.exec(query ?? "")?.[1];
+  return STILL_TRUE_CREW_PATH.test(path) && share && CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(share)
+    ? `${path}?share=${share}` as Route : null;
+}
+
+export function socialHandleClaimHref(returnTo: string): Route {
+  return `/u/you?returnTo=${encodeURIComponent(safeSocialReturnTo(returnTo) ?? "/social")}` as Route;
+}
+
 /**
  * The one-pub night's return. Same shape as the Pint Drop door (#2802): the
  * page the person was on, plus the one flag that they already tapped.
- * Callers: accountClaimReturnTo, addLinkAwareDestination, handleClaimRouteAfterSignIn.
  */
-export function safeStillTrueReturnTo(raw: string | null | undefined): Route | null {
+function safeStillTrueReturnTo(raw: string | null | undefined): Route | null {
   if (typeof raw !== "string") return null;
   const candidate = raw.trim();
   if (
@@ -109,8 +187,11 @@ export function safeStillTrueReturnTo(raw: string | null | undefined): Route | n
     const share = url.searchParams.get("share");
     const invitation = url.searchParams.get("invitation");
     if (new Set(keys).size !== keys.length) return null;
-    if (invitation && keys.length === 1 && STILL_TRUE_CREW_PATH.test(`/social/crews/${invitation}`)) {
-      return `${url.pathname}?invitation=${invitation}` as Route;
+    if (invitation && STILL_TRUE_CREW_PATH.test(`/social/crews/${invitation}`)) {
+      if (keys.length === 1) return `${url.pathname}?invitation=${invitation}` as Route;
+      if (keys.length === 2 && share && CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(share)) {
+        return `${url.pathname}?invitation=${invitation}&share=${share}` as Route;
+      }
     }
     if (!stillTrueJoinPending(url.search)) return null;
     return `${url.pathname}?there=1${share ? `&share=${share}` : ""}` as Route;

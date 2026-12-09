@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { liveLocationRequest, liveShareCrewStopSeat, liveShareSnapshot, reconcileLiveLocationShare, startLiveLocationShare, stopLiveLocationBeforeAccountDeparture, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
+import { liveLocationRequest, liveShareCrewStopSeat, liveShareSnapshot, liveSharesLeftLive, reconcileLiveLocationShare, startLiveLocationShare, stopLiveLocationBeforeAccountDeparture, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { getAccessToken } from "@/lib/authClient";
@@ -131,7 +131,7 @@ describe("sharing a live location from the phone", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(liveShareSnapshot(SEAT.planId)).toMatchObject({ status: "failed", stopUnconfirmed: true });
     setProviderIdentity("supabase", null);
-    expect(liveShareSnapshot(SEAT.planId)).toMatchObject({ status: "off", stopUnconfirmed: false });
+    expect([liveShareSnapshot(SEAT.planId).status, liveSharesLeftLive()]).toEqual(["left-live", [{ planId: SEAT.planId, endsAt: null }]]);
   });
 
   it.each(["initial", "moved", "queued", "heartbeat"])("drops a %s fix when hidden during authentication", async (kind) => {

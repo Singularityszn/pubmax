@@ -114,8 +114,7 @@ describe.each([false, true])("native callback, previously routed=%s", (routed) =
     window.history.replaceState(null, "", "/");
     root = createRoot(container);
     await act(() => root!.render(createElement(AppEntryRoute)));
-    if (routed) expect(replace).not.toHaveBeenCalled();
-    else expect(replace).toHaveBeenCalledWith("/onboarding");
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("keeps ordinary React entry routing without counting the rewrite as a consent answer", async () => {
@@ -128,12 +127,12 @@ describe.each([false, true])("native callback, previously routed=%s", (routed) =
     document.body.append(container);
     root = createRoot(container);
     await act(() => root!.render(createElement(AppEntryRoute)));
-    const arrival = routed ? "/map/glasgow" : "/onboarding";
-    expect(replace).toHaveBeenCalledWith(routed ? arrival + "#explore" : arrival);
+    const arrival = routed ? "/map/glasgow" : "/map";
+    expect(replace).toHaveBeenCalledWith(arrival + "#explore");
     noteConsentRouteVisited(arrival);
     expect(sessionStorage.getItem(CONSENT_FIRST_ROUTE_KEY)).toBe(arrival);
     expect(sessionStorage.getItem(CONSENT_ANSWER_MOMENT_KEY)).toBeNull();
-    noteConsentRouteVisited("/map");
+    noteConsentRouteVisited("/plan");
     expect(sessionStorage.getItem(CONSENT_ANSWER_MOMENT_KEY)).toBe("second-route");
   });
 

@@ -12,7 +12,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readProviderAccountRevision, setProviderIdentity } from "@/lib/authProviderRevision";
+import { setProviderIdentity } from "@/lib/authProviderRevision";
 
 const assertion = vi.hoisted(() => vi.fn());
 const reveal = vi.fn();
@@ -68,9 +68,11 @@ type StateOverrides = {
   authConfigured?: boolean;
   signedIn?: boolean;
   identityReady?: boolean;
-  dropForm?: Partial<{ price: string; drink: string; note: string; era: string; withWho: string }>;
+  dropForm?: Partial<{ price: string; drink: string; note: string; era: string; withWho: string; measure: string }>;
   vibeTags?: string[];
   dropMsg?: PintDropsState["dropMsg"];
+  submitDrop?: PintDropsState["submitDrop"];
+  venueSignals?: PintDropsState["venueSignals"];
 };
 
 function makeState(overrides: StateOverrides = {}): PintDropsState {
@@ -104,9 +106,8 @@ function makeState(overrides: StateOverrides = {}): PintDropsState {
     resetComposer: () => {},
     submitting: false,
     dropMsg: overrides.dropMsg ?? null,
-    ageAsserted: vi.fn(),
-    submitDrop: async () => {},
-    venueSignals: new Map(),
+    submitDrop: overrides.submitDrop ?? (async () => {}),
+    venueSignals: overrides.venueSignals ?? new Map(),
     venueDropStatus: new Map(),
   } as unknown as PintDropsState;
 }
@@ -137,7 +138,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-async function render(state: PintDropsState): Promise<void> {
+async function render(state: PintDropsState, recordedPintGbp: number | null = null): Promise<void> {
   await act(async () => {
     root = createRoot(container);
     root.render(
@@ -145,6 +146,7 @@ async function render(state: PintDropsState): Promise<void> {
         venueId: VENUE_ID,
         state,
         venueName: "The Test Arms",
+        recordedPintGbp,
       }),
     );
   });
@@ -223,47 +225,6 @@ describe("price-first Pint Drop door", () => {
       status === "idle" ? PRICE_PENDING_LINE : DROP_READ_UNAVAILABLE_LINE,
     );
     expect(container.textContent).not.toMatch(/no prices on record/i);
-  });
-  it("records the age assertion after the composer closes with Social disabled", async () => {
-    const state = makeState({
-      dropMsg: {
-        ok: false, text: "Confirm you are 18 or over before contributing.",
-        ageRecovery: { accountRevision: readProviderAccountRevision() },
-      },
-    });
-    await act(async () => {
-      root = createRoot(container);
-      root.render(createElement(VenuePintsTab, {
-        venue: { id: VENUE_ID, name: "The Test Arms" } as never,
-        tab: "pints", pintDrops: state, drops: [], lastTrainDecision: null,
-      }));
-    });
-    const button = [...container.querySelectorAll("button")].find((item) => item.textContent === "I'm 18 or over");
-    expect(button).toBeDefined();
-    expect(reveal).toHaveBeenCalledWith({ block: "nearest", behavior: "instant" });
-    expect(reveal.mock.contexts).toContain(button);
-    await act(async () => button!.click());
-    expect(assertion).toHaveBeenCalledWith("/api/identity/adult-assertion", expect.objectContaining({ method: "POST" }), { requiresIdentity: true });
-    expect(state.ageAsserted).toHaveBeenCalledOnce();
-  });
-  it("records the age assertion in the open composer with Social disabled", async () => {
-    const state = makeState({
-      dropMsg: {
-        ok: false,
-        text: "Confirm you are 18 or over before contributing.",
-        ageRecovery: { accountRevision: readProviderAccountRevision() },
-      },
-    });
-    await render(state);
-    const alert = container.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain("Confirm you are 18 or over");
-    const button = alert?.querySelector("button");
-    expect(button?.textContent).toBe("I'm 18 or over");
-    expect(reveal).toHaveBeenCalledWith({ block: "nearest", behavior: "instant" });
-    expect(reveal.mock.contexts).toContain(button);
-    await act(async () => button!.click());
-    expect(assertion).toHaveBeenCalledOnce();
-    expect(state.ageAsserted).toHaveBeenCalledOnce();
   });
   it("opens on the price step, with the photo and story behind the disclosure", async () => {
     await render(makeState());
@@ -392,5 +353,31 @@ describe("price-first Pint Drop door", () => {
 
     expect(extrasToggle().getAttribute("aria-expanded")).toBe("true");
     expect(container.querySelector("textarea")).toBeTruthy();
+  });
+
+  it.each([
+    ["the pub's recorded pint", 5, new Map()],
+    ["one drinker's report", null, new Map([[VENUE_ID, { provisionalContributorPrice: 5 }]])],
+  ])("asks before a pint far from %s posts, and posts once after Yes", async (_label, recordedPintGbp, venueSignals) => {
+    const submitDrop = vi.fn((event: Event) => event.preventDefault());
+    await render(makeState({
+      authConfigured: true,
+      signedIn: true,
+      accountHandle: "karan",
+      dropForm: { price: "8.00", measure: "pint" },
+      submitDrop: submitDrop as unknown as PintDropsState["submitDrop"],
+      venueSignals: venueSignals as unknown as PintDropsState["venueSignals"],
+    }), recordedPintGbp);
+    const press = async (name: string) => act(async () => {
+      Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === name)!.click();
+    });
+
+    await press(SPILL_LOG_ACTION_LABEL);
+    expect(submitDrop).not.toHaveBeenCalled();
+    expect(container.querySelector("[role=alert]")?.textContent).toBe("Last price here was £5.00. Is £8.00 right?Yes, log itFix it");
+    expect(document.activeElement?.textContent).toBe("Fix it");
+
+    await press("Yes, log it");
+    expect(submitDrop).toHaveBeenCalledOnce();
   });
 });

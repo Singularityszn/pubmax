@@ -12,7 +12,6 @@ import {
   WIDENED_RADIUS_KM,
   type NearMeScope,
 } from "@/lib/nearMeAnswer";
-import { provenanceLabel } from "@/lib/tonight";
 import { venueKindLabel } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
 
@@ -90,7 +89,6 @@ export type DeskCard = {
   amenityLines: string[];
   hoursCaption: string;
   hoursRaw: string | null;
-  checkedCaption: string;
   source: "osm";
 };
 
@@ -375,10 +373,6 @@ export function deskPatchReasonLine(
     : `No location on this device, so here's ${label}.`;
 }
 
-export function deskCheckedCaption(observedAt: string | null | undefined): string {
-  return provenanceLabel(observedAt);
-}
-
 /**
  * The heading over an answer that HAS a hero. An empty locality is the other
  * lane and prints `deskEmptyLine()`, so `"none"` is not a scope this sentence
@@ -422,11 +416,7 @@ type RankedDesk = {
   chainKey: string;
 };
 
-function toCard(
-  entry: RankedDesk,
-  clock: LocalClock,
-  observedAt: string | null | undefined,
-): DeskCard {
+function toCard(entry: RankedDesk, clock: LocalClock): DeskCard {
   const { point, km } = entry;
   return {
     id: point.id,
@@ -442,7 +432,6 @@ function toCard(
     amenityLines: deskAmenityLines(point.wifi, point.laptop),
     hoursCaption: hoursCaptionFromClock(point.openingHours, clock, entry.openNow),
     hoursRaw: point.hoursRaw ?? null,
-    checkedCaption: deskCheckedCaption(observedAt),
     source: "osm",
   };
 }
@@ -540,7 +529,7 @@ export function rankDeskNearMe(
     }))
     .sort(byDeskRank);
   const { picked, collapsedChains } = pickDiverseDesks(ranked, max);
-  const cards = picked.map((entry) => toCard(entry, clock, options.observedAt));
+  const cards = picked.map((entry) => toCard(entry, clock));
 
   return {
     hero: cards[0] ?? null,

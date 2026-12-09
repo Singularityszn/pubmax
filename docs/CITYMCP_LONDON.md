@@ -70,8 +70,9 @@ leak into the client.
   both copies' places; rows naming different areas or times stay apart), then
   are capped to the top 8 by severity
   (major > notable > info). Always fail-soft: any upstream failure returns 200
-  with `{ error, signals: [] }`. The source line under each signal is
-  `lib/cityStatusSignalSource.ts`, shared by the banner and the phone panel.
+  with `{ error, signals: [] }`. The banner sheet and the phone panel credit
+  each signal's publisher host as a link to its `sourceUrl`, with no date,
+  through `components/areanews/PublisherCredit.tsx`, shared with area news.
 - **`GET /api/citymcp/places?q=...&limit=5`** — thin place rows for
   `search_places`. Validates `q` (non-empty, ≤ 200 chars) and returns 400
   otherwise; upstream failures fail-soft to 200 with `{ places: [], error }`.
@@ -116,15 +117,11 @@ leak into the client.
     [design system](DESIGN_SYSTEM.md#stacking-z-index) owns the stacking rules.
 
   Area matching has rendered coverage in `__tests__/cityStatusViewedArea.test.tsx`.
-  `e2e/area-news-toast.spec.ts` covers the area picker, Near me, route stops, and modal controls.
-  `e2e/area-news-context.spec.ts` covers normal-motion picker flights, Richmond aliases,
-  and camera movement outside London.
 - **`useMobileTflStatus(cityId)`** in `components/mobile/useMobileTflStatus.ts`
   reads `/api/citymcp/status` through `loadSurfaceJson` only for London. A failed
   London read retries on reconnect. Other cities make no request from this hook,
   register no failed-read recovery and receive an empty status.
-  `e2e/mobile-city-transport.spec.ts` checks London recovery and Manchester
-  request suppression. User-facing availability is in [README](../README.md#features).
+  User-facing availability is in [README](../README.md#features).
 - **`components/map/CityPlaceStrip.tsx`** — a compact "Around now" dossier
   strip in the venue-sheet Overview (rating, open-now, hygiene-if-present,
   transit snippet). London-only. Matches the venue via `search_places` by

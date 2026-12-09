@@ -477,10 +477,8 @@ export default function ActivityClient(): React.JSX.Element {
         as="main"
         id="main"
         className="activity"
-        kicker="Your people"
         title="Activity"
         titleId="activity-title"
-        lede="Who followed you, cheered a pint, left a comment, or saved your crawl."
         primary={visibleHandle.trim() ? <Link href="/map">Open the map</Link> : undefined}
         secondary={<Link href="/social">Find your lot</Link>}
       >
@@ -515,10 +513,10 @@ export default function ActivityClient(): React.JSX.Element {
             </div>
           </SampleSkeleton>
         ) : !visibleHandle.trim() ? (
-          <EmptyState title="This corner is yours. Claim it." action={viewerSession.signedIn
+          <EmptyState title="Your notifications" action={viewerSession.signedIn
             ? undefined
             : <Link href="/login?mode=signin&from=%2Factivity">Sign in</Link>}>
-            {viewerSession.signedIn ? "Claim your handle in the setup dialog" : "Sign in and choose a handle"} to see follows, cheers, comments and crawl saves here.
+            {viewerSession.signedIn ? "Choose a handle in the setup dialog." : "Sign in and choose a handle."}
           </EmptyState>
         ) : failed ? (
           <div role="alert">
@@ -536,11 +534,7 @@ export default function ActivityClient(): React.JSX.Element {
         ) : accountItems.length === 0 ? (
           // No way onward of its own: the head's quiet "Find your lot" already
           // goes to /social, and a second door to the same place is noise.
-          <EmptyState title="Nothing's landed yet." mascot="empty">
-            When someone follows you, cheers a Pint Drop, leaves a comment or
-            saves one of your crawls, it turns up here. Go give them a reason
-            to.
-          </EmptyState>
+          <EmptyState title="No notifications yet." mascot="empty" />
         ) : (
           <div className="activityGrid">
             <ActivityGridBody

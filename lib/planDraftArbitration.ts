@@ -868,7 +868,7 @@ export function arbitratePlanDrafts(input: PlanDraftArbitrationInput): PlanDraft
   const startsAt = startsAtField(
     plan,
     input.intakeDraft,
-    intent,
+    intent?.source === "tonight" && preserved.setAside.venueId ? null : intent,
     input.defaults?.startsAt,
     conflicts,
   );

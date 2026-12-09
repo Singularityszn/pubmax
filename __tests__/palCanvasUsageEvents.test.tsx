@@ -29,7 +29,6 @@ vi.mock("@/lib/authedFetch", async (original) => ({
   authedActionFetch: async () => new Response(null, { status: 503 }),
 }));
 // The map chip's age read is its own suite's (pubPalSummonOwnership); here the owner may have voice.
-vi.mock("@/components/pubpal/usePalVoiceEligibility", () => ({ usePalVoiceEligibility: () => "eligible" }));
 vi.mock("@/components/map/useCommunityPrices", () => ({ useCommunityPrices: () => ({}) }));
 vi.mock("@/components/nearme/usePriceEvidenceMission", () => ({
   usePriceEvidenceMission: () => ({ mission: { venueId: "venue-a", reason: "missing" }, dismiss() {}, complete() {} }),
@@ -95,7 +94,12 @@ vi.mock("maplibre-gl", () => ({
     getLayer() { return undefined; }
     getSource(id: string) {
       if (id !== "pubs" || !boundary.pubsWrites) return undefined;
-      return { setData: (data: GeoJSON.FeatureCollection) => boundary.pubsWrites!.push(data) };
+      return {
+        setData: (data: GeoJSON.FeatureCollection) => {
+          boundary.pubsWrites!.push(data);
+          return Promise.resolve();
+        },
+      };
     }
     getBounds() { return { getWest: () => -0.2, getEast: () => 0, getSouth: () => 51.4, getNorth: () => 51.6 }; }
     project() { return { x: 200, y: 300 }; }
@@ -138,7 +142,7 @@ import PalCheer from "@/components/pal/PalCheer";
 import PalPostcard from "@/components/pal/PalPostcard";
 import PalChatCompanion from "@/components/pal/PalChatCompanion";
 import PubPalSummon from "@/components/pubpal/PubPalSummon";
-import { PalMapEdgeButton } from "@/components/nav/PalNavButton";
+import { PalTopBarButton } from "@/components/nav/PalNavButton";
 import NearPriceEvidenceMission from "@/components/nearme/NearPriceEvidenceMission";
 import PubMapCanvas from "@/components/PubMapCanvas";
 import {
@@ -249,7 +253,7 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
     const now = "2026-01-01T12:00:00.000Z";
     window.localStorage.setItem(LOCAL_PAL_KEY, JSON.stringify({
       ...DEFAULT_PAL_DRAFT, id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001", ownerId: "owner-a", name: "Ripley",
-      adultAttestedAt: now, muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0,
+      muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0,
       createdAt: now, updatedAt: now,
     }));
     markActivePlan("11111111-1111-4111-8111-111111111111", new Date().toISOString(), Date.now(), "owner-a");
@@ -295,9 +299,9 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
       expect(map.cancelPendingTileRequestsWhileZooming).toBe(true);
     });
 
-    it("carries a current-style tile into the flight reveal only with motion", async () => {
+    it("carries a current-style tile into the national flight reveal only with motion", async () => {
       boundary.reducedMotion = reducedMotion;
-      await render();
+      await render({ nationalBrowse: true });
       const map = boundary.maps.at(-1)!;
       await act(async () => {
         map.emit("style.load");
@@ -321,9 +325,9 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
       expect(reveals).toHaveLength(1);
     });
 
-    it("requires fresh basemap paint after a style replacement", async () => {
+    it("a national overview requires fresh basemap paint after a style replacement", async () => {
       boundary.reducedMotion = reducedMotion;
-      await render();
+      await render({ nationalBrowse: true });
       await ready();
       const map = boundary.maps.at(-1)!;
       expect(reveals).toEqual([]);
@@ -633,7 +637,7 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
         createElement(VenuePintNeedle, { venueId: "venue-xjf3n0", priceGbp: 5 }),
         createElement(PalCheer, { moment: "crawl-finished", stops: 2 }),
         createElement(PalPostcard, { stops: ["The Lamb", "The Crown"], title: "The night", completedAt: null }),
-        createElement(PalMapEdgeButton, { pathname: "/map" }),
+        createElement(PalTopBarButton, { pathname: "/map" }),
         createElement(PubPalSummon),
         createElement(PalChatCompanion, { owner: auth.userId, state: "idle" }),
         createElement(NearPriceEvidenceMission, { cards: route as unknown as ComponentProps<typeof NearPriceEvidenceMission>["cards"], enabled: true }),
@@ -642,7 +646,7 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
       const assertPersonal = (name: string | null) => {
         expect(Boolean(host.querySelector(".venuePintNeedlePal"))).toBe(name !== null);
         expect(host.querySelector(".palCheer")?.textContent ?? "").toBe(name ? `${name} walked all 2 stops with you.` : "");
-        expect(host.querySelector(".mobileMapPalDoor")?.getAttribute("aria-label")).toBe(name ? `Pub Pal, ${name}` : "Pub Pal");
+        expect(host.querySelector(".palTopBarDoor")?.getAttribute("aria-label")).toBe(name ? `Pub Pal, ${name}` : "Pub Pal");
         expect(host.querySelector(".palSummon")?.getAttribute("aria-label") ?? null).toBe(name ? `Summon ${name}, your Pub Pal` : null);
         expect(host.querySelector(".palPostcardHeading")?.textContent ?? null).toBe(name ? `A postcard from ${name}` : null);
         expect(Boolean(host.querySelector(".palChatCompanion [data-genome]"))).toBe(name !== null);

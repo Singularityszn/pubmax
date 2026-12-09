@@ -99,7 +99,7 @@ export function getTourSeenSnapshot(): boolean {
  * A2HS/identity/push eligible only ever sees one prompt. See
  * docs/PROMPT_ORCHESTRATION.md.
  */
-export const TOUR_PROMPT_SURFACE: PromptSurface = "first-run-tour";
+const TOUR_PROMPT_SURFACE: PromptSurface = "first-run-tour";
 
 export type FirstRunCompanion = (typeof PAL_ONBOARDING_SPECIES)[number];
 
@@ -119,7 +119,7 @@ export const FIRST_RUN_COMPANIONS: readonly {
 ];
 
 /** Runtime guard for persisted or URL-derived companion values. */
-export function isFirstRunCompanion(value: unknown): value is FirstRunCompanion {
+function isFirstRunCompanion(value: unknown): value is FirstRunCompanion {
   return typeof value === "string" && PAL_ONBOARDING_SPECIES.includes(value as FirstRunCompanion);
 }
 
@@ -147,17 +147,6 @@ export function writeFirstRunCompanion(
     store.setItem(COMPANION_KEY, companion);
   } catch {
     // Storage full / disabled / private mode. Planning remains available.
-  }
-}
-
-/** Clear the companion choice for local testing. */
-export function resetFirstRunCompanion(storage?: Storage | null): void {
-  const store = storage ?? safeLocalStorage();
-  if (!store) return;
-  try {
-    store.removeItem(COMPANION_KEY);
-  } catch {
-    // ignore
   }
 }
 
@@ -203,7 +192,7 @@ export function getTourSeenServerSnapshot(): boolean {
  * the tour is allowed to render. Other routes must render without the map's
  * tour so it cannot cover their own onboarding or an intentional arrival.
  */
-export function isTourEligiblePathname(pathname: string): boolean {
+function isTourEligiblePathname(pathname: string): boolean {
   return pathname === "/map" || pathname.startsWith("/map/");
 }
 
@@ -212,7 +201,7 @@ export function isTourEligiblePathname(pathname: string): boolean {
  * tour over either surface obscures consent, identity controls, and the
  * mobile tab bar.
  */
-export function hasDedicatedOnboarding(pathname: string): boolean {
+function hasDedicatedOnboarding(pathname: string): boolean {
   return pathname === "/pal" || pathname.startsWith("/u/");
 }
 
@@ -221,6 +210,7 @@ export function shouldShowFirstRunTour(params: {
   mounted: boolean;
   seen: boolean;
   pathname: string;
+  isNativeShell?: boolean;
   /**
    * Trusted-handoff §4.7: an explicit/restored Map arrival suppresses the tour
    * for THIS arrival so it never stacks over a deep-linked Venue or planner.
@@ -229,10 +219,11 @@ export function shouldShowFirstRunTour(params: {
    */
   explicitIntent?: boolean;
 }): boolean {
-  const { mounted, seen, pathname, explicitIntent = false } = params;
+  const { mounted, seen, pathname, isNativeShell = false, explicitIntent = false } = params;
   return (
     mounted &&
     !seen &&
+    !isNativeShell &&
     !explicitIntent &&
     isTourEligiblePathname(pathname) &&
     !hasDedicatedOnboarding(pathname)

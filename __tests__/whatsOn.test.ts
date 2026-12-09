@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
 import {
-  coveringObservedAt,
   isValidWhatsOnRow,
   isWhatsOnKind,
   parseKindObservedAt,
@@ -713,20 +712,5 @@ describe("per-kind confirmation times", () => {
     });
     expect(parseKindObservedAt(null)).toEqual({});
     expect(parseKindObservedAt("nope")).toEqual({});
-  });
-
-  it("dates a covering line by its OLDEST kind, and refuses one it cannot date", () => {
-    const observed = {
-      deal: "2026-08-10T08:43:37.191Z",
-      quiz: "2026-07-18T21:20:05.134Z",
-    };
-    // A row of chips reading "quiz and deal tonight" under one check is only as
-    // good as the quiz behind it.
-    expect(coveringObservedAt(observed, ["deal", "quiz"])).toBe("2026-07-18T21:20:05.134Z");
-    expect(coveringObservedAt(observed, ["deal"])).toBe("2026-08-10T08:43:37.191Z");
-    // Dropping the undatable kind would date the rest of the row as if it spoke
-    // for all of them, so the whole line goes undated instead.
-    expect(coveringObservedAt(observed, ["deal", "music"])).toBeNull();
-    expect(coveringObservedAt(observed, [])).toBeNull();
   });
 });

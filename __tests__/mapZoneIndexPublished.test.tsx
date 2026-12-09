@@ -21,7 +21,9 @@ vi.mock("@/components/map/fairpint/FairPintMap", () => ({
   },
 }));
 vi.mock("@/components/pintindex/PintIndexMapArrival", () => ({ default: () => null }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
+import CityMapPage from "@/app/map/[city]/page";
 import MapArrivalPage from "@/app/map/arrival/page";
 import MapPage from "@/app/map/page";
 import PubMaxingShell from "@/components/PubMaxingShell";
@@ -67,6 +69,12 @@ describe("the map's fare-zone medians are the published ones", () => {
   it("the per-request arrival twin hands the shell the same roll-up", async () => {
     const published = await loadZonePintIndex();
     const page = await MapArrivalPage({ searchParams: Promise.resolve({ band: "cheap" }) });
+    expect(shellProps(page as ReactElement).zonePintIndex).toEqual(published);
+  });
+
+  it("/map/london hands the shell the same roll-up as /map", async () => {
+    const published = await loadZonePintIndex();
+    const page = await CityMapPage({ params: Promise.resolve({ city: "london" }) });
     expect(shellProps(page as ReactElement).zonePintIndex).toEqual(published);
   });
 

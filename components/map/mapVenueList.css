@@ -46,7 +46,7 @@
   }
 
   /* List panel owns this lane until it closes; the story notice then returns. */
-  .mapStage:has(.mapVenueList--open) .bandOnboardingChip {
+  body:has(.mobileSheetPortal[data-sheet-kind="venue-list"]) .bandOnboardingChip {
     display: none;
   }
 }
@@ -281,8 +281,7 @@
    to two and the NAME is the side that loses characters. Stack the row on a
    phone so the name owns a full line and the caption wraps under it - neither is
    ever ellipsed. Must stay AFTER the base row rules above (source order
-   decides). e2e/price-caption-integrity.spec.ts checks only that the price
-   provenance caption is not clipped. */
+   decides). */
 @media (max-width: 640px) {
   .mapVenueListItem {
     flex-direction: column;

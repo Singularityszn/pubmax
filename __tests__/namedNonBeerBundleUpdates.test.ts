@@ -1,23 +1,46 @@
 import { expect, it } from "vitest";
-import { namedNonBeerBundleUpdates } from "@/lib/venuePriceUpdates";
+import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { venueMenuForInspector } from "@/lib/venueMenu";
 const coffee: UkPriceBundleRow = { venueId: "pub-1", name: "Pub", category: "coffee", priceGbp: 2.5, lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu", publisher: "example.com", observedAt: "2026-10-25T10:00:00Z", basis: null, sampleSize: null, drinkLabel: "Single Espresso" };
-it("carries a named coffee observation and its source date to the published menu lane", () => {
-  expect(namedNonBeerBundleUpdates([coffee], Date.parse("2026-10-25T12:00:00Z"))).toEqual([{ venueKey: "pub-1", drinkName: "Single Espresso", category: "coffee", priceGbp: 2.5, source: { label: "example.com", url: "https://example.com/menu", licence: "Published menu price facts" }, observedAt: coffee.observedAt, lane: "publisher" }]);
+it("keeps named prices with future, invalid, and missing dates", () => {
+  const dates = ["2099-01-01", "invalid", ""];
+  const rows = dates.map((observedAt) => ({ ...coffee, category: "wine", drinkLabel: "House Malbec", servingSize: "175ml", priceGbp: 8, observedAt }));
+  expect(namedBundleMenuUpdates(rows, Date.parse("2026-10-25T12:00:00Z"))).toEqual(dates.map((observedAt) => expect.objectContaining({ drinkName: "House Malbec", priceGbp: 8, observedAt })));
 });
-it("keeps liqueurs, neighbouring spirits, unlabelled and expired rows out of the menu adapter", () => {
-  expect(namedNonBeerBundleUpdates([{ ...coffee, drinkLabel: "Cazcabel Coffee" }, { ...coffee, drinkLabel: "Patrón Silver" }, { ...coffee, drinkLabel: undefined }, { ...coffee, observedAt: "2024-01-01" }, { ...coffee, category: "alcohol-free", drinkLabel: "Espolon Reposado 40%" }], Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
+it("shows harvested beer, wine and soft drinks in the venue sheet menu with their stated servings", () => {
+  const observations = [
+    { ...coffee, category: "beer", drinkLabel: "Neck Oil", priceGbp: 3.5, servingSize: "Half pint" },
+    { ...coffee, category: "wine", drinkLabel: "House Malbec", priceGbp: 6.5, servingSize: "175ml" },
+    { ...coffee, category: "soft-drink", drinkLabel: "Ginger Beer", priceGbp: 3.8, servingSize: "330ml" },
+  ];
+  const menu = venueMenuForInspector({ id: coffee.venueId, prices: [] },
+    namedBundleMenuUpdates(observations, Date.parse("2026-10-25T12:00:00Z")));
+  expect(menu).toEqual(expect.arrayContaining(observations.map((row) => expect.objectContaining({
+    category: row.category, name: row.drinkLabel, priceGbp: row.priceGbp, servingSize: row.servingSize,
+  }))));
+});
+it("carries a named coffee observation and its source date to the published menu lane", () => {
+  expect(namedBundleMenuUpdates([coffee], Date.parse("2026-10-25T12:00:00Z"))).toEqual([{ venueKey: "pub-1", drinkName: "Single Espresso", category: "coffee", priceGbp: 2.5, source: { label: "example.com", url: "https://example.com/menu", licence: "Published menu price facts" }, observedAt: coffee.observedAt, lane: "publisher" }]);
+});
+it("keeps liqueurs, neighbouring spirits and unlabelled rows out of the menu adapter, and keeps old rows", () => {
+  expect(namedBundleMenuUpdates([{ ...coffee, drinkLabel: "Cazcabel Coffee" }, { ...coffee, drinkLabel: "Patrón Silver" }, { ...coffee, drinkLabel: undefined }, { ...coffee, category: "alcohol-free", drinkLabel: "Espolon Reposado 40%" }], Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
+  expect(namedBundleMenuUpdates([{ ...coffee, observedAt: "2024-01-01" }], Date.parse("2026-10-25T12:00:00Z"))).toHaveLength(1);
 });
 it("preserves the listed alcohol-free glass price and never creates a community observation", () => {
-  const rows = namedNonBeerBundleUpdates([{ ...coffee, category: "alcohol-free", priceGbp: 8.6, drinkLabel: "Nooh La Coste Rosé, Provence 22kcal per 125ml serve Glass" }], Date.parse("2026-10-25T12:00:00Z"));
+  const rows = namedBundleMenuUpdates([{ ...coffee, category: "alcohol-free", priceGbp: 8.6, drinkLabel: "Nooh La Coste Rosé, Provence 22kcal per 125ml serve Glass" }], Date.parse("2026-10-25T12:00:00Z"));
   expect(rows[0]).toMatchObject({ category: "alcohol-free", priceGbp: 8.6, lane: "publisher", observedAt: coffee.observedAt });
 });
 it("rejects observed section headings, fragments and an alcoholic sherry in the AF category", () => {
   const labels = ["Non-Alcoholic Bottles", "Non-Alcoholic", "onade 49 kcal Non-Alcoholic Sparkling Wines Steinbock Riesling, Germany S 125ml", "£ 166.95 Price range:", "SONDER MOCKTAILS 0.0% abv", "Australia", "Tanqueray Alcohol Free 70cl", "Harveys Sherry 50ml", "Beer and Cider Beavertown Lazer Crush (0.3%) 330ml"];
-  expect(namedNonBeerBundleUpdates(labels.map((drinkLabel) => ({ ...coffee, category: "alcohol-free", drinkLabel })), Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
+  expect(namedBundleMenuUpdates(labels.map((drinkLabel) => ({ ...coffee, category: "alcohol-free", drinkLabel })), Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
 });
 it("uses the product's 0.5 percent low-no ceiling without matching the fractional digit as alcoholic ABV", () => {
   const low = ["Erdinger Alkoholfrei 0.5% / 500ml", "Beavertown Lazer Crush (0.3%) 330ml", "Alcohol-free example 0.0%"];
-  expect(namedNonBeerBundleUpdates(low.map((drinkLabel) => ({ ...coffee, category: "alcohol-free", drinkLabel })), Date.parse("2026-10-25T12:00:00Z"))).toHaveLength(3);
-  expect(namedNonBeerBundleUpdates([{ ...coffee, category: "alcohol-free", drinkLabel: "Alcohol-free example 0.6%" }], Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
+  expect(namedBundleMenuUpdates(low.map((drinkLabel) => ({ ...coffee, category: "alcohol-free", drinkLabel })), Date.parse("2026-10-25T12:00:00Z"))).toHaveLength(3);
+  expect(namedBundleMenuUpdates([{ ...coffee, category: "alcohol-free", drinkLabel: "Alcohol-free example 0.6%" }], Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
+});
+it("keeps unmeasured price columns out of the menu instead of merging them into one drink", () => {
+  const column = { ...coffee, venueId: "venue-1137z1c", category: "whisky", drinkLabel: "Evan Williams Black Label", servingSize: "unknown", priceColumn: 1, priceGbp: 5.4 };
+  expect(namedBundleMenuUpdates([column, { ...column, priceColumn: 2, priceGbp: 9.4 }], Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
 });

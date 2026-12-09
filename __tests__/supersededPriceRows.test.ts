@@ -169,8 +169,11 @@ describe("no reader treats a superseded row as a price", () => {
         name: venue.name,
         primaryBorough: venue.primaryBorough,
         cheapestPrice: venue.cheapestPrice,
+        observedAt: "2026-12-06",
         chain: tonightCheapPintChain(venue, new Set()),
       })),
+      undefined,
+      "2026-12-06",
     );
     expect(list.map((entry) => entry.name)).toEqual(["The Free House"]);
   });
@@ -216,6 +219,7 @@ describe("the two retired pubs, read through every live surface", () => {
         name: venue.name,
         primaryBorough: venue.primaryBorough,
         cheapestPrice: venue.cheapestPrice,
+        observedAt: venue.priceObservedAt,
         chain: tonightCheapPintChain(venue, wetherspoonIds),
       })),
       venues.length,
@@ -230,7 +234,10 @@ describe("the two retired pubs, read through every live surface", () => {
         const venue = venues.find((candidate) => candidate.id === pub.venueId);
         expect(venue?.name).toBe(pub.name);
         expect(venue?.cheapestPrice).toBeNull();
-        expect(venue?.prices).toEqual([]);
+        expect(venue?.prices.every((price) => price.price_gbp === null)).toBe(true);
+        expect(venue?.prices.map((price) => price.app_price_id)).not.toEqual(
+          expect.arrayContaining([...pub.appPriceIds]),
+        );
       }
     }
   });
@@ -260,9 +267,8 @@ describe("the two retired pubs, read through every live surface", () => {
   });
 
   it("excludes the closed Kentish Drovers from fresh and cached Pal and Plan candidates", async () => {
-    const now = Date.parse("2026-11-25T12:00:00.000Z");
-    for (const time of [now, now + 1_000]) {
-      const venues = await loadConciergeVenues("london", time);
+    for (let read = 0; read < 2; read += 1) {
+      const venues = await loadConciergeVenues("london");
       expect(venues.some((venue) => venue.id === KENTISH_DROVERS.venueId)).toBe(false);
       expect(venues.some((venue) => venue.id === "venue-eltcmh")).toBe(true);
     }

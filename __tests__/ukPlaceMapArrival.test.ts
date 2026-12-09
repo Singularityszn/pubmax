@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -69,7 +67,7 @@ describe("UK place map arrival", () => {
       resolveUkPlaceMapArrival(
         "?place=Sheffield&lat=53.3800941&lng=-1.4789213",
       ),
-    ).toEqual({ name: "Sheffield", lat: 53.3800941, lng: -1.4789213 });
+    ).toEqual({ name: "Sheffield", lat: 53.38009, lng: -1.47892 });
     expect(
       resolveUkPlaceMapArrival(
         "?place=Free+pints+all+night&lat=53.38&lng=-1.47",
@@ -94,7 +92,7 @@ describe("UK place map arrival", () => {
     expect(view.bearing).toBe(CITIES.london.mapView.bearing);
   });
 
-  it("states uncovered price status and invites the first report", () => {
+  it("names the place without claiming its price coverage", () => {
     const html = renderToStaticMarkup(
       createElement(UkPlaceArrivalBanner, {
         arrival: { name: "Sheffield", lat: 53.3800941, lng: -1.4789213 },
@@ -102,24 +100,8 @@ describe("UK place map arrival", () => {
     );
 
     expect(html).toContain("Sheffield pubs are on the map");
-    expect(html).toContain("No prices logged here yet");
-    expect(html).toContain("you could be first");
-    expect(html).not.toContain("0 pubs");
+    expect(html).not.toContain("No prices");
     expect(html).toContain('aria-label="Dismiss Sheffield map note"');
-  });
-
-  it("keeps the map note contained with a thumb-sized dismissal", () => {
-    const css = readFileSync(
-      join(process.cwd(), "components/map/ukPlaceArrivalBanner.css"),
-      "utf8",
-    );
-    expect(css).toMatch(/\.ukPlaceArrival\s*{[^}]*min-width:\s*0/);
-    expect(css).toMatch(
-      /\.ukPlaceArrivalDismiss\s*{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/,
-    );
-    expect(css).toMatch(
-      /@media \(max-width: 640px\)[\s\S]*?\.ukPlaceArrival\s*{[^}]*right:\s*var\(--mobile-map-corner-lane/,
-    );
   });
 
   it("keeps place coordinates through map URL synchronisation", () => {
@@ -131,36 +113,6 @@ describe("UK place map arrival", () => {
     ).toBe(
       "mode=build&place=Sheffield&lat=53.3800941&lng=-1.4789213",
     );
-  });
-
-  it("does not label uncovered-place controls as London price or transport tools", () => {
-    const pubMap = readFileSync(
-      join(process.cwd(), "components/PubMap.tsx"),
-      "utf8",
-    );
-    const mobileShell = readFileSync(
-      join(process.cwd(), "components/mobile/MobileMapShell.tsx"),
-      "utf8",
-    );
-
-    expect(pubMap).toContain("limitedCoverage={Boolean(ukPlaceArrival)}");
-    // Limited-coverage arrivals keep map search so UK places can fill the gap
-    // when venues/localities are emptied.
-    expect(pubMap).toContain("includeLocalResults: !limitedCoverageSearch");
-    expect(pubMap).toContain("onSelectPlace: selectPlaceFromSearch");
-    // The arrival's own place name still wins the bar. What follows it is now
-    // the claim the VIEW earned (lib/areaButton.areaClaimedByViewport), which
-    // answers null for a view over no single area, so the city name is the
-    // fallback rather than the nearest area to the centre.
-    expect(pubMap).toContain("const mapChipLabel =");
-    expect(pubMap).toContain(
-      ": ukPlaceArrival?.name ?? claimedArea?.name ?? mapContextName",
-    );
-    expect(pubMap).toContain("cityLabel={mapChipLabel}");
-    expect(mobileShell).toContain("limitedCoverage: boolean;");
-    expect(mobileShell).toContain("if (limitedCoverage)");
-    expect(mobileShell).toContain("mobileMapTopbar mobileMapTopbarLimited");
-    expect(mobileShell).toContain('aria-label="Search the map"');
   });
 
   it("keeps route-level loading copy neutral before place query is available", () => {

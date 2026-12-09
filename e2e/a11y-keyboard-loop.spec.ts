@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { PHONE_NAV_ITEMS } from "../components/nav/navigationModel";
+import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
+import { describeFirstQuery } from "./helpers/planDescribeFirst";
 
 /**
  * Captain's audit J37, section 5.5: the core loop must work KEYBOARD-ONLY, and
@@ -139,7 +141,7 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
 
     await page.keyboard.press("Enter");
     await expect(
-      page.locator(".venueInspector, [role='dialog']").first(),
+      page.locator(".venueInspector, [role='dialog']").filter({ visible: true }).first(),
     ).toBeVisible();
     // And focus follows the pub, rather than staying behind on the list.
     expect(await readFocus(page), "focus moved into the pub detail").not.toBeNull();
@@ -153,15 +155,10 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
     await page.waitForTimeout(3_000);
 
     // The phone sheet holds focus: a reader must not fall out onto a map the
-    // sheet is covering. Its one way out is the primary navigation. A half or
-    // full shared sheet is not a strict modal, so it drops aria-modal, and
-    // the tab bar carries the focus-trap exemption. Tab from the sheet's last
-    // control reaches the five doors and comes back to the sheet
-    // (docs/rules/components-sheets-chrome-and-navigation.md, "A MAP CONTROL
-    // BESIDE THE VENUE DRAWER IS AN EXEMPT SURFACE"). Anything else is a hole.
-    // 40 presses leave room for at least one full cycle, plus the tab bar.
+    // sheet is covering. The sheet covers the tab bar, so the hidden tabs are
+    // not stops in the ring. Anything outside the sheet is a hole.
+    // 40 presses leave room for at least one full cycle.
     const names: string[] = [];
-    const navNames: string[] = [];
     for (let step = 0; step < 40; step += 1) {
       await page.keyboard.press("Tab");
       const focus = await readFocus(page);
@@ -169,28 +166,25 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
       names.push(focus.name);
       const owner = await page.evaluate(() => {
         const el = document.activeElement;
-        const sheet = document.querySelector(".mobileSharedSheet, [role='dialog']");
-        if (el && sheet && sheet.contains(el)) return "sheet";
-        const nav = el?.closest("nav[aria-label='Primary'][data-focus-trap-exempt]");
-        if (nav && sheet && !sheet.hasAttribute("aria-modal")) return "primary-nav";
-        return null;
+        const sheet = document.querySelector(".mobileSharedSheet");
+        return el && sheet && sheet.contains(el) ? "sheet" : null;
       });
       expect(owner, `focus escaped the sheet at "${focus.name}"`).not.toBeNull();
-      if (owner === "primary-nav") navNames.push(focus.name);
     }
-    // The exemption is a way out, so the loop must actually take it: a trap
-    // that cycles only inside the sheet would pass every check above.
-    expect(navNames, "Tab reaches the three tabs of the exempt primary navigation").toEqual(
-      expect.arrayContaining(["Explore", "Vibes", "Social"]),
-    );
     // A ring that never repeats is not a ring: the cycle proves it wraps.
     expect(new Set(names).size, "the sheet's focus ring cycles").toBeLessThan(
       names.length,
     );
 
-    // The one price door for this pub's trust state (lib/pintTrust.ts). One
-    // door, whatever the state, so a keyboard reader has one thing to find.
-    const door = page.locator(".priceDoor").first();
+    // On a phone the one price door sits in the sheet footer's More actions,
+    // and the Tab ring above must reach it.
+    expect(names, "Tab reaches the sheet's More actions").toEqual(
+      expect.arrayContaining([expect.stringMatching(/^More actions for /)]),
+    );
+    const more = page.getByRole("button", { name: /^More actions for / });
+    await more.focus();
+    await page.keyboard.press("Enter");
+    const door = page.locator("[data-log-door]");
     await expect(door).toBeVisible();
     await door.focus();
     await page.keyboard.press("Enter");
@@ -217,10 +211,17 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
     page,
   }) => {
     await page.setViewportSize(DESKTOP);
+    await signInForPlanner(page);
     await page.goto("/plan");
     await page.waitForTimeout(2_000);
 
-    const field = page.locator("textarea, input[type='text']").first();
+    // The planner opens on the crawl builder. More holds Suggest pubs, which
+    // reveals the field.
+    await tabTo(page, /^More$/);
+    await page.keyboard.press("Enter");
+    await tabTo(page, /^Suggest pubs$/);
+    await page.keyboard.press("Enter");
+    const field = describeFirstQuery(page);
     await expect(field).toBeVisible();
     await field.focus();
     await page.keyboard.type("A quiet pint near London Bridge");
@@ -278,8 +279,11 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
 test.describe("keyboard: the chrome every journey rides", () => {
   test.describe.configure({ timeout: 120_000 });
 
+  // Both tests ride /tonight, which only a claimed account opens.
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
   });
 
   test("the phone dock is a run of reachable destinations", async ({ page }) => {
@@ -335,7 +339,12 @@ test.describe("reduced motion: no meaning is carried by movement alone", () => {
     test(`${route} says everything it means while still`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await seedReturningVisitor(page);
+      if (route === "/plan") await signInForPlanner(page);
       await page.setViewportSize(PHONE);
+      if (route === "/tonight") {
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      }
       await page.goto(route);
       await page.waitForTimeout(2_000);
 

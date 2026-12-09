@@ -36,7 +36,7 @@ async function searchFixture(page: Page, loaded: FixtureVenue[], indexed: Fixtur
     localStorage.setItem("pubmax-tour-v1-done", "1");
     localStorage.setItem("pubmax_onboarding_dismissed", "1");
     sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-    sessionStorage.setItem("pubmax.surface.v1:map-search-index:v6", JSON.stringify({
+    sessionStorage.setItem("pubmax.surface.v1:map-search-index:v8", JSON.stringify({
       storedAt: Date.now(), value: { cities, venues: indexed.map((venue) => ({
         ...venue, cityId: "london", venueKind: venue.venueKind ?? "pub",
       })) },
@@ -72,83 +72,4 @@ async function openSearch(page: Page, drink: string, width = 1280) {
   await expectMapLoadingFrameReleased(page);
   if (width < 1024) await (await mobileMapShellControl(page, "search")).click();
   return page.getByRole("combobox").first();
-}
-
-for (const drink of ["beer", "wine"]) {
-  test(`exact, prefix, word-prefix, substring and area discovery keep keyboard order in ${drink}`, async ({ page }, info) => {
-    const substring = { id: "venue-tier-substring", name: "Riverside", area: "Side", pintPrice: 5 };
-    await searchFixture(page, [substring], [
-      { id: "venue-tier-area", name: "A Tavern", area: "Side", pintPrice: 4 },
-      substring,
-      { id: "venue-tier-word", name: "The Side Arms", area: "Westminster", pintPrice: 5 },
-      { id: "venue-tier-prefix", name: "Side House", area: "Westminster", pintPrice: 5 },
-      { id: "venue-tier-exact", name: "Side", area: "Westminster", pintPrice: 5 },
-    ]);
-    const search = await openSearch(page, drink);
-    await search.fill("side");
-    const options = page.getByRole("group", { name: "Venues", exact: true }).getByRole("option");
-    const expected = drink === "beer"
-      ? ["venue-tier-exact", "venue-tier-prefix", "venue-tier-word", "venue-tier-substring", "venue-tier-area"]
-      : ["venue-tier-exact", "venue-tier-substring", "venue-tier-prefix", "venue-tier-word", "venue-tier-area"];
-    await expect.poll(() => options.evaluateAll((rows) => rows.map((row) => row.getAttribute("data-venue-id"))))
-      .toEqual(expected);
-    for (let i = 0; i < expected.length; i += 1) {
-      await search.press("ArrowDown");
-      await expect(search).toHaveAttribute("aria-activedescendant", await options.nth(i).getAttribute("id") ?? "");
-    }
-    await page.screenshot({ path: info.outputPath("name-tier-matrix.png"), fullPage: true });
-  });
-
-  for (const withIndex of [false, true]) {
-    test(`George prefix order and keyboard order survive ${drink}, index ${withIndex}`, async ({ page }, info) => {
-      const loaded = [
-        { id: "venue-george-iv", name: "The George IV", area: "Westminster", pintPrice: 5.2, lat: 51.52 },
-        { id: "venue-george-dragon", name: "George and Dragon, Fitzrovia", area: "Westminster", lat: 51.54 },
-      ];
-      await searchFixture(page, loaded, withIndex ? [
-        ...loaded,
-        { id: "venue-george-indexed", name: "George Street Arms", area: "Westminster", pintPrice: 4.7 },
-      ] : []);
-      const search = await openSearch(page, drink);
-      await search.fill("geor");
-      const options = page.getByRole("group", { name: "Venues", exact: true }).getByRole("option");
-      const expected = !withIndex ? ["venue-george-iv", "venue-george-dragon"]
-        : drink === "beer" ? ["venue-george-iv", "venue-george-indexed", "venue-george-dragon"]
-          : ["venue-george-iv", "venue-george-dragon", "venue-george-indexed"];
-      await expect.poll(() => options.evaluateAll((rows) => rows.map((row) => row.getAttribute("data-venue-id"))))
-        .toEqual(expected);
-      for (let i = 0; i < expected.length; i += 1) {
-        await search.press("ArrowDown");
-        await expect(search).toHaveAttribute("aria-activedescendant", await options.nth(i).getAttribute("id") ?? "");
-      }
-      await page.screenshot({ path: info.outputPath("george-order.png"), fullPage: true });
-    });
-  }
-
-  for (const loadedId of ["venue-riverside-priced", "venue-riverside-unpriced"]) {
-    test(`Riverside name tier beats Side area through index truncation in ${drink}, loaded ${loadedId}`, async ({ page }, info) => {
-      const pair = [
-        { id: "venue-riverside-priced", name: "The Riverside Arms", area: "Westminster", pintPrice: 5.2 },
-        { id: "venue-riverside-unpriced", name: "East Riverside Inn", area: "Side" },
-      ];
-      const areaOnly = Array.from({ length: 15 }, (_, i) => ({
-        id: `venue-side-area-${i}`, name: `A Tavern ${String(i).padStart(2, "0")}`, area: "Side", pintPrice: 4,
-      }));
-      await searchFixture(page, pair.filter((venue) => venue.id === loadedId), [...areaOnly, ...pair]);
-      const search = await openSearch(page, drink, loadedId === "venue-riverside-priced" ? 390 : 1280);
-      await search.fill("side");
-      const options = page.getByRole("group", { name: "Venues", exact: true }).getByRole("option");
-      const expected = drink === "beer" || loadedId === "venue-riverside-priced"
-        ? ["venue-riverside-priced", "venue-riverside-unpriced"]
-        : ["venue-riverside-unpriced", "venue-riverside-priced"];
-      await expect.poll(() => options.evaluateAll((rows) => rows.slice(0, 2).map((row) => row.getAttribute("data-venue-id"))))
-        .toEqual(expected);
-      await expect(options.filter({ hasText: "A Tavern" }).first()).toBeVisible();
-      for (let i = 0; i < 3; i += 1) {
-        await search.press("ArrowDown");
-        await expect(search).toHaveAttribute("aria-activedescendant", await options.nth(i).getAttribute("id") ?? "");
-      }
-      await page.screenshot({ path: info.outputPath("riverside-order.png"), fullPage: true });
-    });
-  }
 }

@@ -21,12 +21,10 @@
 // DRINKER ROWS RIDE BESIDE, NEVER INSIDE. A night a drinker added (with a
 // photo of the board, `lib/regularNightReports.ts`) comes from
 // `/api/regular-nights` and is parsed here into its own list under its own
-// label: "per a drinker, seen <date>", with the reporter's handle until a
-// person confirms it. It is never merged into the sourced nights, never into a
+// heading. It is never merged into the sourced nights, never into a
 // confirmed listing, and never called tonight's listing. A hidden row and an
 // expired row are dropped here too, whatever the route sent.
 
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { haversineKm } from "@/lib/haversine";
 import {
   isLiveRegularNightReport,
@@ -35,12 +33,6 @@ import {
   REGULAR_NIGHT_REPORT_KIND_LABEL,
   type RegularNightReportKind,
 } from "@/lib/regularNightReports";
-
-export const REGULAR_NIGHT_SOURCE_PATHS = {
-  quiz: "/data/whats_on/quiz_london.json",
-  music: "/data/whats_on/music_london.json",
-  sport: "/data/whats_on/sport_attributes.json",
-} as const;
 
 type RegularNightKind = "quiz" | "music" | "sport";
 
@@ -411,33 +403,6 @@ export function regularNightsForWeekday(
   };
 }
 
-/** "per a drinker, seen 30 October 2026", the label every drinker row carries. */
-export function drinkerRegularNightSourceLine(row: Pick<DrinkerRegularNight, "seenAt">): string {
-  return `per a drinker, seen ${formatObservedDate(new Date(row.seenAt))}`;
-}
-
-/** Who stands behind it: the reporter's handle, or that a person has checked it. */
-export function drinkerRegularNightByline(row: Pick<DrinkerRegularNight, "handle" | "confirmed">): string {
-  return row.confirmed || !row.handle ? "checked by a person" : `@${row.handle}`;
-}
-
-/** The line over the drinker list: whose word it is, and that it is not tonight’s listing. */
-export const DRINKER_REGULAR_NIGHTS_LEAD =
-  "Added by drinkers, each with a photo of the board. Not tonight’s listing, so check before you go.";
-
-/** The heading of the drinker list, inside the regular nights block. */
-export const DRINKER_REGULAR_NIGHTS_HEADING = "From drinkers";
-
-/** "read 18 July 2026", the read date a regular night always carries. */
-function regularNightReadLabel(readAt: string): string {
-  return `read ${formatObservedDate(new Date(readAt))}`;
-}
-
-/** "per Question One, read 18 July 2026". */
-export function regularNightSourceLine(row: Pick<RegularNight, "source" | "readAt">): string {
-  return `per ${row.source.label}, ${regularNightReadLabel(row.readAt)}`;
-}
-
 /** "7:30pm", the way a pub board says it. */
 export function regularNightTimeLabel(time: string | null): string | null {
   const match = time ? /^(\d{2}):(\d{2})$/.exec(time) : null;
@@ -449,10 +414,6 @@ export function regularNightTimeLabel(time: string | null): string | null {
   return minute === "00" ? `${twelve}${suffix}` : `${twelve}:${minute}${suffix}`;
 }
 
-/** The heading of the block, which says what it is before anything else. */
-export const REGULAR_NIGHTS_HEADING = "Regular nights";
-
-/** The line under it: not tonight's listing, and where the words come from. */
 export function regularNightsLead(answer: Pick<RegularNightsAnswer, "weekdayLabel">): string {
-  return `What runs on ${answer.weekdayLabel}s, per the pub’s site or its quiz host. Not tonight’s listing, so check before you go.`;
+  return `What runs on ${answer.weekdayLabel}s. Not tonight’s listing, so check before you go.`;
 }

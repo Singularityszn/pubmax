@@ -109,23 +109,6 @@
   overflow-wrap: break-word;
 }
 
-/* Wraps, never truncates: an age cut mid-word is a freshness claim the reader
-   cannot finish reading, which is the one thing this caption exists to give. */
-.dealsTonightListingAge {
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--ink-soft);
-  overflow-wrap: break-word;
-}
-
-.dealsTonightSource {
-  margin-top: 0.2rem;
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  color: var(--color-text-muted);
-}
-
 .dealsTonightMap {
   display: inline-flex;
   align-items: center;

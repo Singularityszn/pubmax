@@ -4,9 +4,11 @@ import "server-only";
 // the committed public/data/whats_on files remain the fallback. Expired rows
 // are dropped here, matching filterNotPast on the serving spine.
 
-import { isServableWhatsOnRow, preferDurableWhatsOn } from "@/lib/whatsOnListings";
+import { preferDurableWhatsOn } from "@/lib/whatsOnListings";
 import {
+  rowInLanes,
   whatsOnListingStore,
+  type WhatsOnListingLane,
   type WhatsOnListingStore,
 } from "@/lib/whatsOnListingStore";
 import {
@@ -23,7 +25,11 @@ export type LoadServedWhatsOnListingsOpts = {
   bundled: WhatsOnRow[];
   now: number;
   kind?: WhatsOnKind;
+  /** Serves only these lanes, from the store and from the bundled rows. */
+  lanes?: readonly WhatsOnListingLane[];
   window?: "tonight";
+  /** The city served. Absent means London. */
+  city?: string;
 };
 
 export type ServedWhatsOnListings = {
@@ -47,6 +53,8 @@ export async function loadServedWhatsOnListingsWithFreshness(
   const store = opts.store ?? whatsOnListingStore();
   const snap = await store.readAll({
     kind: opts.kind,
+    lanes: opts.lanes,
+    city: opts.city,
     sportStartsFrom: opts.now - POINT_ROW_GRACE_MS.sport,
     sportStartsBefore:
       opts.window === "tonight" ? tonightServiceWindow(opts.now).endMs : undefined,
@@ -57,11 +65,12 @@ export async function loadServedWhatsOnListingsWithFreshness(
   const durable = snap.failed
     ? []
     : opts.kind
-      ? snap.rows.filter((row) => row.kind === opts.kind && isServableWhatsOnRow(row))
-      : snap.rows.filter(isServableWhatsOnRow);
-  const bundled = opts.kind
-    ? opts.bundled.filter((row) => row.kind === opts.kind)
-    : opts.bundled;
+      ? snap.rows.filter((row) => row.kind === opts.kind)
+      : snap.rows;
+  const lanes = opts.lanes;
+  const bundled = opts.bundled.filter(
+    (row) => (!opts.kind || row.kind === opts.kind) && (!lanes || rowInLanes(row, lanes)),
+  );
   const activeDurable = filterNotPast(durable, opts.now);
   const observedDurable =
     opts.window === "tonight" ? filterTonight(activeDurable, opts.now) : activeDurable;

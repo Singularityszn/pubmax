@@ -239,6 +239,12 @@ vi.mock("@/lib/planStore", () => ({
       ? { memberId: "m1", role: routeState.role, collaborationAuthorized: true }
       : null,
   })),
+  planMemberSeatResult: vi.fn(async (_id: string, token: string) => ({
+    ok: true,
+    seat: token === "host-seat" && routeState.role
+      ? { identity: { memberId: "m1", role: routeState.role, collaborationAuthorized: true }, userId: null }
+      : null,
+  })),
 }));
 vi.mock("@/lib/venueIndex", () => ({
   lookupCanonicalVenue: vi.fn(async (id: string) => ({

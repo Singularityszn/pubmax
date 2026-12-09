@@ -109,16 +109,16 @@
    it would paint near-black text on a near-black fill. Dark wears the house
    primary instead: coral with on-accent ink, as components/ui/button.css does. */
 html[data-theme="dark"] .permalink__primary {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-action-primary);
+  border-color: var(--color-action-primary);
+  color: var(--color-on-primary);
 }
 
 @media (hover: hover) and (pointer: fine) {
   html[data-theme="dark"] .permalink__primary:hover {
-    background: var(--color-accent-strong);
-    border-color: var(--color-accent-strong);
-    color: var(--color-on-accent-strong);
+    background: var(--color-action-primary-hover);
+    border-color: var(--color-action-primary-hover);
+    color: var(--color-on-primary);
   }
 }
 

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "sourceUrl": "https://thecockhemingford.co.uk/menus",
+  "observedAt": "2026-12-03T03:24:36.278Z",
+  "evidence": "Sauternes Château Delmond, Bordeaux, France, golden sauternes packed with apricot, peach & honeyed flavours £75ml £8 | 375ml Bt. £43\nRecioto della Valpolicella `Tesauro`, Cantina Valpantena Torre del Falasco, Veneto, Italy, ruby red sweet wine, with blackberry jam & gentle spice £75ml £9.50 | 500ml Bt. £54\nNV 10-Year-Old Tawny Port Sandeman, Douro, Portugal, lighter port, soft red fruits, raisins, roasted nuts, caramel & vanilla £75ml £8 | 750ml Bt. £77",
+  "evidenceReadAt": "2026-12-03T03:24:36.278Z",
+  "reader": "Firecrawl read the pub's own published drinks list. A model transcribed each drink name, printed serving and printed price, and a mechanical check confirmed that every price and drink name appears in the quoted page text below. Food, offers, happy hour, flights, carafes, pitchers and add-ons were left out. Each serving is printed beside its price or as the column heading above it, and that heading is kept with the quote. A price whose serving the page does not print was left out. The page is on the pub's own website, its robots.txt allows the read, and the site terms do not restrict automated collection.",
+  "rows": [
+    {"host":"thecockhemingford.co.uk","venueId":"venue-uk-w615640212","osmId":"way/615640212","name":"The Cock","postcode":"PE28 9BJ","lat":52.318942,"lng":-0.1048728,"category":"wine","priceGbp":43,"drinkLabel":"Sauternes","servingSize":"375ml","sourceUrl":"https://thecockhemingford.co.uk/menus","observedAt":"2026-12-03T03:24:36.278Z","pubsOnHost":1,"linesOnPage":3},
+    {"host":"thecockhemingford.co.uk","venueId":"venue-uk-w615640212","osmId":"way/615640212","name":"The Cock","postcode":"PE28 9BJ","lat":52.318942,"lng":-0.1048728,"category":"wine","priceGbp":54,"drinkLabel":"Recioto della Valpolicella","servingSize":"500ml bottle","sourceUrl":"https://thecockhemingford.co.uk/menus","observedAt":"2026-12-03T03:24:36.278Z","pubsOnHost":1,"linesOnPage":3},
+    {"host":"thecockhemingford.co.uk","venueId":"venue-uk-w615640212","osmId":"way/615640212","name":"The Cock","postcode":"PE28 9BJ","lat":52.318942,"lng":-0.1048728,"category":"wine","priceGbp":77,"drinkLabel":"10-Year-Old Tawny Port","servingSize":"750ml bottle","sourceUrl":"https://thecockhemingford.co.uk/menus","observedAt":"2026-12-03T03:24:36.278Z","pubsOnHost":1,"linesOnPage":3}
+  ]
+}

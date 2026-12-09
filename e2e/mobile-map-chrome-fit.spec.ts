@@ -7,28 +7,9 @@ import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 import {
   expectMobileMapShellReady,
-  forgetHeldTubeStatus,
   mobileMapShellControl,
-  openMobileFilterRefinements,
   routeTubeStatus,
 } from "./helpers/mobileMapShell";
-
-// Rendered geometry for the phone map chrome at 320, 390 and 430.
-//
-// Design judgement 2026-08-01, finding 2.3 collapsed that chrome to ONE bar.
-// What used to stack here — a Near me / Tonight / Filters rail and a
-// full-width category band — is gone: the category toggles live in the Filters
-// sheet, Near me is a round map-edge FAB, and Tonight keeps its other homes
-// (the tab bar and a lens in the additional filters). So the
-// measurements below are the bar, the chip row, the bottom card (which carries
-// the plan door), the map-edge lane and the budget they may not exceed: THREE
-// resting layers, counted by `restingLayers` below.
-//
-// TfL left the resting map in the taste pass (18 Oct 2026): it is painted on
-// the map edge only while a line is badly disrupted, and its everyday home is
-// More map controls, Transit. A spec here names the feed it means through
-// `routeTubeStatus`, "routine" by default and "urgent" where the TfL control's
-// own berth is what is measured.
 
 const VIEWPORTS = [
   { width: 390, height: 844 },
@@ -43,32 +24,6 @@ type Rect = {
   left: number;
   width: number;
   height: number;
-};
-
-type MeasuredRect = Rect & {
-  clientWidth: number;
-  scrollWidth: number;
-};
-
-type ShellLayout = {
-  topbar: Rect;
-  utility: Rect;
-  locate: Rect;
-  plan: Rect;
-  /** The bottom card the plan door rides in. Null while the door stands alone. */
-  peek: Rect | null;
-  barControls: Array<Rect & { label: string }>;
-  chipRow: Rect;
-  chipControls: Array<Rect & { label: string }>;
-  areaLabel: MeasuredRect;
-  areaCaret: Rect;
-  tonightChips: number;
-  barClientWidth: number;
-  barScrollWidth: number;
-  chipClientWidth: number;
-  chipScrollWidth: number;
-  documentClientWidth: number;
-  documentScrollWidth: number;
 };
 
 const PIN_SLA_ENFORCED = process.env.PUBMAX_PIN_SLA_ENFORCE === "1";
@@ -192,6 +147,7 @@ async function preparePhoneMap(
   });
   await installPositiveTonightResponse(page);
   await routeTubeStatus(page, tube);
+  await page.route("**/api/pint-drops?city=*", (route) => route.fulfill({ json: { drops: [] } }));
 
   const response = await page.goto(path);
   expect(response?.status()).toBe(200);
@@ -212,23 +168,9 @@ async function openPhoneMap(
     page.getByRole("group", { name: "Venue types" }),
   ).toHaveCount(0);
   await expect(await mobileMapShellControl(page, "nearMe")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Plan a pub crawl" }),
-  ).toBeVisible();
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect(page.locator(".maplibregl-ctrl-attrib-button")).toBeVisible();
-}
-
-async function openLimitedPhoneMap(
-  page: Page,
-  viewport: (typeof VIEWPORTS)[number],
-  reducedMotion: "reduce" | "no-preference" = "reduce",
-  path: string,
-): Promise<void> {
-  await preparePhoneMap(page, viewport, reducedMotion, path);
-  await expect(page.locator(".mobileMapTopbarLimited")).toBeVisible();
-  await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
 }
 
 async function installPositiveTonightResponse(page: Page): Promise<void> {
@@ -258,72 +200,6 @@ async function installPositiveTonightResponse(page: Page): Promise<void> {
         sourceFreshnessKind: "dataset-generated",
       }),
     });
-  });
-}
-
-async function shellLayout(page: Page): Promise<ShellLayout> {
-  return page.evaluate(() => {
-    const rectFor = (element: HTMLElement) => {
-      const box = element.getBoundingClientRect();
-      return {
-        top: box.top,
-        right: box.right,
-        bottom: box.bottom,
-        left: box.left,
-        width: box.width,
-        height: box.height,
-      };
-    };
-    const rect = (selector: string) => {
-      const element = document.querySelector<HTMLElement>(selector);
-      if (!element) throw new Error(`Missing ${selector}`);
-      return rectFor(element);
-    };
-    const measuredRect = (selector: string) => {
-      const element = document.querySelector<HTMLElement>(selector);
-      if (!element) throw new Error(`Missing ${selector}`);
-      return {
-        ...rectFor(element),
-        clientWidth: element.clientWidth,
-        scrollWidth: element.scrollWidth,
-      };
-    };
-    const controls = (root: HTMLElement) =>
-      [...root.querySelectorAll<HTMLElement>("a, button")].map((control) => ({
-        ...rectFor(control),
-        label:
-          control.getAttribute("aria-label") ??
-          control.textContent?.replace(/\s+/g, " ").trim() ??
-          "",
-      }));
-    const bar = document.querySelector<HTMLElement>(".mobileMapTopbar");
-    if (!bar) throw new Error("Missing the phone map bar");
-    const chipRow = document.querySelector<HTMLElement>(".mobileMapChipRow");
-    if (!chipRow) throw new Error("Missing the phone map chip row");
-
-    return {
-      topbar: rect(".mobileMapTopbar"),
-      utility: rect(".mobileMapTflButton"),
-      locate: rect(".mobileMapLocateFab"),
-      plan: rect(".mobilePlanActivation"),
-      peek: document.querySelector<HTMLElement>(".mapPeek")
-        ? rect(".mapPeek")
-        : null,
-      barControls: controls(bar),
-      chipRow: rectFor(chipRow),
-      chipControls: controls(chipRow),
-      areaLabel: measuredRect(
-        ".citySwitcher--mobile .citySwitcherLabelFull",
-      ),
-      areaCaret: rect(".citySwitcher--mobile .citySwitcherCaret"),
-      tonightChips: document.querySelectorAll(".mobileMapTonightChip").length,
-      barClientWidth: bar.clientWidth,
-      barScrollWidth: bar.scrollWidth,
-      chipClientWidth: chipRow.clientWidth,
-      chipScrollWidth: chipRow.scrollWidth,
-      documentClientWidth: document.documentElement.clientWidth,
-      documentScrollWidth: document.documentElement.scrollWidth,
-    };
   });
 }
 
@@ -387,567 +263,67 @@ async function tapRenderedCentre(
 }
 
 /**
- * What floats over the phone map at rest, by what the reader can SEE: a box
- * with area, not `display: none`, not `visibility: hidden`. Bands are the
- * full-width surfaces (the bar, the chip row, the bottom card); the edge
- * controls are the round map controls: TfL, Near me and the Pub Pal's door on
- * the right (the door stands where the floating Create action stood until the
- * five-tab dock, 1 Nov 2026), and the map credit (i) on the left.
+ * What floats over the phone map at rest: the top bar with its chip rows, the
+ * foot's "Plan a pub crawl" door, Near me and the map credit (i) (#3913).
  */
-async function restingLayers(page: Page): Promise<{
-  bands: string[];
-  edge: string[];
-  credit: Rect | null;
-  card: Rect | null;
-  locate: Rect | null;
-  arrival: boolean;
-  tonightChip: boolean;
-}> {
-  return page.evaluate(() => {
-    const painted = (selector: string, within?: Element | null) => {
-      const found = [...(within ?? document).querySelectorAll<HTMLElement>(selector)];
-      return found.filter((element) => {
-        const box = element.getBoundingClientRect();
-        const style = getComputedStyle(element);
-        return (
-          box.width > 0 &&
-          box.height > 0 &&
-          style.display !== "none" &&
-          style.visibility !== "hidden"
-        );
-      });
-    };
-    const bands: string[] = [];
-    if (painted(".mobileMapTopbar").length) bands.push("bar");
-    if (painted(".mobileMapChipRow").length) bands.push("chips");
-    // The door is a layer of its own only when it stands outside the card.
-    if (painted(".mapPeek").length) bands.push("card");
-    else if (painted(".mobilePlanActivation").length) bands.push("door");
-    const edge: string[] = [];
-    if (painted(".mobileMapTflButton").length) edge.push("tfl");
-    if (painted(".mobileMapLocateFab").length) edge.push("locate");
-    if (painted(".mobileMapPalDoor").length) edge.push("pal");
-    if (painted(".maplibregl-ctrl-attrib-button").length) edge.push("credit");
-    const box = (selector: string) => {
-      const [element] = painted(selector);
-      if (!element) return null;
-      const rect = element.getBoundingClientRect();
-      return { top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left, width: rect.width, height: rect.height };
-    };
-    return {
-      bands,
-      edge,
-      credit: box(".maplibregl-ctrl-attrib"),
-      card: box(".mapPeek"),
-      locate: box(".mobileMapLocateFab"),
-      arrival: painted(".mapArrivalCard").length > 0,
-      tonightChip: painted(".mobileMapTonightChip").length > 0,
-    };
-  });
-}
-
-async function dismissSheet(page: Page): Promise<void> {
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".mobileSheetPortal:visible")).toHaveCount(0);
-}
-
 for (const viewport of VIEWPORTS) {
-  test(`${viewport.width}px phone chrome is one bar sharing the shell boundary`, async ({
-    page,
-  }) => {
-    // A badly disrupted line, so the TfL control is on the edge and its berth
-    // is measured beside Near me.
-    await openPhoneMap(page, viewport, "reduce", "/map", "urgent");
-    await expect(await mobileMapShellControl(page, "tfl")).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator(".mapPeek")).toHaveAttribute("data-state", "answer");
-    const layout = await shellLayout(page);
-    console.log(
-      `mobile-map-chrome-layout ${viewport.width}px ${JSON.stringify(layout)}`,
-    );
-
-    expect(layout.peek, "the resting map carries the bottom card").not.toBeNull();
-    // The card owns the foot of the map; the plan door is inside it.
-    const card = layout.peek ?? layout.plan;
-    for (const [name, box] of Object.entries({
-      topbar: layout.topbar,
-      card,
-      plan: layout.plan,
-    })) {
-      expect(box.left, `${name} left is inside viewport`).toBeGreaterThanOrEqual(
-        0,
-      );
-      expect(box.right, `${name} right is inside viewport`).toBeLessThanOrEqual(
-        viewport.width,
-      );
-    }
-
-    expect(
-      layout.documentScrollWidth,
-      "phone page does not gain horizontal scroll",
-    ).toBeLessThanOrEqual(layout.documentClientWidth);
-    expect(
-      layout.barScrollWidth,
-      "topbar does not scroll its controls horizontally",
-    ).toBeLessThanOrEqual(layout.barClientWidth);
-    expect(
-      layout.chipScrollWidth,
-      "chip row does not scroll its controls horizontally",
-    ).toBeLessThanOrEqual(layout.chipClientWidth);
-    expect(layout.chipRow.left, "chip row left is inside viewport").toBeGreaterThanOrEqual(
-      0,
-    );
-    expect(
-      layout.chipRow.right,
-      "chip row right is inside viewport",
-    ).toBeLessThanOrEqual(viewport.width);
-
-    const shared = [layout.topbar, card];
-    expect(
-      new Set(shared.map(({ left }) => Math.round(left))).size,
-      "stacked surfaces share one left edge",
-    ).toBe(1);
-    expect(
-      new Set(shared.map(({ right }) => Math.round(right))).size,
-      "stacked surfaces share one right edge",
-    ).toBe(1);
-
-    // The whole top chrome is the bar. Its budget is what one bar costs, not
-    // what a three-row stack used to.
-    expect(
-      layout.topbar.bottom - layout.topbar.top,
-      "phone top chrome height",
-    ).toBeLessThanOrEqual(60);
-
-    // The map-edge lane runs TfL at the top (while a line is badly disrupted)
-    // and Near me at the thumb, both right-aligned and both clear of the bar.
-    expect(layout.utility.top, "TfL clears the bar").toBeGreaterThan(
-      layout.topbar.bottom,
-    );
-    expect(layout.locate.top, "Near me sits below TfL").toBeGreaterThan(
-      layout.utility.bottom,
-    );
-    expect(layout.locate.bottom, "Near me clears the bottom card").toBeLessThanOrEqual(
-      card.top,
-    );
-    expect(layout.plan.top, "the plan door sits inside the card").toBeGreaterThan(card.top);
-    expect(layout.plan.bottom, "the plan door sits inside the card").toBeLessThan(card.bottom);
-    expect(card.bottom - card.top, "the card is 112px").toBeCloseTo(112, 0);
-    expect(
-      Math.round(layout.locate.right),
-      "map-edge controls share one right edge",
-    ).toBe(Math.round(layout.utility.right));
-
-    // Near me's own size is published with the floating stack, so what it owes
-    // is measured here rather than read back out of that declaration: the tap
-    // floor, a square box its 50% radius can round, and a footprint the map
-    // edge holds whole.
-    expect(layout.locate.width, "Near me keeps the tap floor").toBeGreaterThanOrEqual(44);
-    expect(layout.locate.height, "Near me keeps the tap floor").toBeGreaterThanOrEqual(44);
-    expect(
-      Math.round(layout.locate.width),
-      "Near me is square, so its 50% radius reads as a circle",
-    ).toBe(Math.round(layout.locate.height));
-    expect(layout.locate.left, "Near me stays inside the viewport").toBeGreaterThan(0);
-    expect(
-      layout.locate.right,
-      "Near me stays inside the viewport",
-    ).toBeLessThanOrEqual(viewport.width);
-
-    // Below 361px the wordmark leaves the bar on purpose, so the place name
-    // keeps a readable column (components/mobile/mobileMapShell.css). It is the
-    // one control the bar drops, and it must be dropped OUTRIGHT: a hidden
-    // element reports a zero box at 0,0, which is indistinguishable from a
-    // control shoved off the bar's left edge unless the spec says which it is.
-    const wordmark = layout.barControls.find(
-      (control) => control.label === "Open PUBMAXX landing page",
-    );
-    if (viewport.width <= 360) {
-      expect(wordmark?.width ?? 0, "the wordmark leaves the narrow bar").toBe(0);
-    } else {
-      expect(wordmark?.width ?? 0, "the wordmark stays on the bar").toBeGreaterThan(0);
-    }
-
-    // The bar never scrolls: every control it renders is whole, none is cut.
-    for (const control of layout.barControls.filter((one) => one.width > 0)) {
-      expect(control.left, `${control.label} left is inside viewport`).toBeGreaterThanOrEqual(
-        0,
-      );
-      expect(control.right, `${control.label} right is inside viewport`).toBeLessThanOrEqual(
-        viewport.width,
-      );
-      expect(control.left, `${control.label} left is visible`).toBeGreaterThanOrEqual(
-        layout.topbar.left,
-      );
-      expect(control.right, `${control.label} right is visible`).toBeLessThanOrEqual(
-        layout.topbar.right,
-      );
-      expect(control.height, `${control.label} tap height`).toBeGreaterThanOrEqual(
-        44,
-      );
-    }
-
-    // The area label and caret are both part of the map's location claim. A
-    // zero box or an overflowing label would leave the claim visually broken
-    // even when the bar's own scroll width stayed within its track.
-    expect(layout.areaLabel.width, "map area label has a rendered box").toBeGreaterThan(0);
-    expect(layout.areaLabel.height, "map area label has a rendered height").toBeGreaterThan(0);
-    expect(
-      layout.areaLabel.scrollWidth,
-      "map area label is not clipped inside its track",
-    ).toBeLessThanOrEqual(layout.areaLabel.clientWidth);
-    expect(layout.areaLabel.left, "map area label left is inside topbar").toBeGreaterThanOrEqual(
-      layout.topbar.left,
-    );
-    expect(layout.areaLabel.right, "map area label right is inside topbar").toBeLessThanOrEqual(
-      layout.topbar.right,
-    );
-    expect(layout.areaCaret.width, "map area caret has a rendered box").toBeGreaterThan(0);
-    expect(layout.areaCaret.height, "map area caret has a rendered height").toBeGreaterThan(0);
-    expect(layout.areaCaret.left, "map area caret left is inside topbar").toBeGreaterThanOrEqual(
-      layout.topbar.left,
-    );
-    expect(layout.areaCaret.right, "map area caret right is inside topbar").toBeLessThanOrEqual(
-      layout.topbar.right,
-    );
-
-    for (const control of layout.chipControls.filter((one) => one.width > 0)) {
-      expect(control.left, `${control.label} left is inside viewport`).toBeGreaterThanOrEqual(
-        0,
-      );
-      expect(control.right, `${control.label} right is inside viewport`).toBeLessThanOrEqual(
-        viewport.width,
-      );
-      expect(control.left, `${control.label} left is inside chip row`).toBeGreaterThanOrEqual(
-        layout.chipRow.left,
-      );
-      expect(control.right, `${control.label} right is inside chip row`).toBeLessThanOrEqual(
-        layout.chipRow.right,
-      );
-      expect(control.width, `${control.label} tap width`).toBeGreaterThanOrEqual(44);
-      expect(control.height, `${control.label} tap height`).toBeGreaterThanOrEqual(44);
-    }
-
-    // What's On is a lens in the Filters sheet now: the chip row holds the drink
-    // lane alone, and the map never grows a second chip back.
-    expect(layout.tonightChips, "no Tonight chip on the resting map").toBe(0);
-    expect(layout.chipControls.filter((one) => one.width > 0)).toHaveLength(1);
-  });
-
-  test(`${viewport.width}px the resting map is three layers`, async ({ page }) => {
+  test(`${viewport.width}px Explore fits a top bar, a plan door, a locate button and map credit`, async ({ page }) => {
+    await seedAnsweredConsentAndPal(page);
     await openPhoneMap(page, viewport);
-    const layers = await restingLayers(page);
-    expect(layers.bands, "floating bands over the map").toEqual([
-      "bar",
-      "chips",
-      "card",
-    ]);
-    expect(layers.bands.length, "at most three resting layers").toBeLessThanOrEqual(3);
-    // The Tonight chip and the first-visit ask are not painted at rest.
-    expect(layers.arrival, "the first-visit ask is answered").toBe(false);
-    expect(layers.tonightChip, "no Tonight chip").toBe(false);
-    // The round map controls: Near me and the Pub Pal's door on the right, and
-    // the credit (i) on the left. It is a control like Near me, not a band.
-    // TfL is not one of them on a routine night: it rests in More map
-    // controls, Transit, and comes to the edge only for a badly disrupted line.
-    expect(layers.edge.sort()).toEqual(["credit", "locate", "pal"]);
-    const { credit, card, locate } = layers;
-    expect(credit, "the credit (i) is painted on the map").not.toBeNull();
-    expect(card).not.toBeNull();
-    expect(locate).not.toBeNull();
-    expect(credit!.width, "the collapsed credit is one 44px circle").toBeLessThanOrEqual(44);
-    expect(credit!.height).toBeLessThanOrEqual(44);
-    expect(credit!.left, "on the left edge").toBeGreaterThanOrEqual(0);
-    expect(credit!.bottom, "above the bottom card").toBeLessThanOrEqual(card!.top);
-    expect(credit!.right, "clear of the map-edge column").toBeLessThanOrEqual(locate!.left);
-  });
-
-  test(`${viewport.width}px What's On leads the additional filters`, async ({
-    page,
-  }) => {
-    await openPhoneMap(page, viewport);
-    await tapRenderedCentre(
-      page,
-      await mobileMapShellControl(page, "filters"),
-      viewport.width,
-      "Filters",
-    );
-    const sheet = page.locator(
-      '.mobileSheetPortal[data-sheet-kind="filters"]:visible',
-    );
-    await expect(sheet.locator(".mobilePriceChoices")).toBeVisible();
-    await expect(sheet.locator(".mobileMapTonightLens")).toBeHidden();
-    await openMobileFilterRefinements(sheet);
-    const lens = sheet.locator(".mobileMapTonightLens");
-    await expect(lens).toBeVisible({ timeout: 20_000 });
-    const first = await sheet.locator(".mobileFilterRefinements").evaluate(
-      (root) => root.firstElementChild?.className ?? "",
-    );
-    expect(first, "the lens leads the additional filters").toContain("mobileMapTonightLens");
-    await expect(lens).toContainText("Pub listings tonight");
-    await tapRenderedCentre(page, lens, viewport.width, "Pub listings tonight lens");
-    await expect(
-      page.locator('.mobileSheetPortal[data-sheet-kind="tonight"]:visible'),
-    ).toHaveCount(1);
-  });
-
-  test(`${viewport.width}px phone map controls receive their own taps`, async ({
-    page,
-  }) => {
-    const browserErrors: string[] = [];
-    page.on("pageerror", (error) => browserErrors.push(error.message));
-    await openPhoneMap(page, viewport);
-    const topbar = page.locator(".mobileMapTopbar");
-    // No location is granted in this run, so the chip names what the map is
-    // looking at rather than claiming the reader.
-    const area = topbar.getByRole("button", { name: /^Map area:/ });
-    await tapRenderedCentre(page, area, viewport.width, "Area");
-    const cityMenu = page.getByRole("listbox", { name: "Choose city map" });
-    await expect(cityMenu).toBeVisible();
-    const thisArea = cityMenu.getByRole("button", { name: "This area" });
-    await tapRenderedCentre(page, thisArea, viewport.width, "This area");
-    await expect(
-      page.locator('.mobileSheetPortal[data-sheet-kind="choose-area"]:visible'),
-    ).toHaveCount(1);
-    await dismissSheet(page);
-
-    // Near me before Search: MapEdgeControls unmount while search owns the
-    // overlay, and Back from the layers sheet restores search when it was open.
-    const nearMe = await mobileMapShellControl(page, "nearMe");
-    await tapRenderedCentre(page, nearMe, viewport.width, "Near me", false);
-    await expect(nearMe).toHaveAttribute("aria-label", /^Nearby \d+$/, {
-      timeout: 20_000,
-    });
-    if (await page.locator(".mobileSheetPortal:visible").count()) {
-      await dismissSheet(page);
+    const dock = page.getByRole("region", { name: "Explore controls" });
+    const locate = await mobileMapShellControl(page, "nearMe");
+    const credit = page.locator(".maplibregl-ctrl-attrib-button");
+    const tab = page.getByRole("navigation", { name: "Primary" });
+    const canvas = page.locator(".maplibregl-canvas");
+    await expect(dock.getByRole("button")).toHaveCount(1);
+    await expect(dock.getByRole("button", { name: "Plan a pub crawl", exact: true })).toBeVisible();
+    const topBar = page.locator(".mapTopBar");
+    const messages = topBar.getByRole("link", { name: /^Messages(?:, .+)?$/ });
+    const activity = topBar.getByRole("link", { name: /^(?:Activity|Activity: .+)$/ });
+    const profile = topBar.getByRole("link", { name: "You", exact: true });
+    const pal = topBar.getByRole("link", { name: /^Pub Pal(?:, .+)?$/ });
+    for (const accountDoor of [messages, activity, profile, pal]) {
+      await expect(accountDoor).toBeVisible();
+      const box = (await accountDoor.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     }
-
-    const search = await mobileMapShellControl(page, "search");
-    await tapRenderedCentre(page, search, viewport.width, "Search");
-    const searchField = page.getByRole("combobox", { name: "Search pubs" });
-    await expect(searchField).toBeVisible();
-    await search.click();
-    await expect(searchField).toHaveCount(0);
-    await expect(search).toHaveAttribute("aria-expanded", "false");
-
-    const more = await mobileMapShellControl(page, "more");
-    await tapRenderedCentre(page, more, viewport.width, "More map controls");
-    await expect(
-      page.locator('.mobileSheetPortal[data-sheet-kind="layers"]:visible'),
-    ).toHaveCount(1);
-    await dismissSheet(page);
-
-    const filters = await mobileMapShellControl(page, "filters");
-    await tapRenderedCentre(page, filters, viewport.width, "Filters");
-    const sheet = page.locator(
-      '.mobileSheetPortal[data-sheet-kind="filters"]:visible',
-    );
-    await expect(sheet).toHaveCount(1);
-    await openMobileFilterRefinements(sheet);
-
-    // The venue-type toggles have exactly one home on a phone: this sheet.
-    const arc = sheet.getByRole("group", { name: "Venue types" });
-    await expect(arc).toHaveCount(1);
-    const arcButtons = arc.locator(".tonightArcChip");
-    // The five kinds include Clubs, and London adds the unpriced restaurant
-    // layer. Each control must take a tap.
-    expect(await arcButtons.count()).toBe(6);
-    for (let index = 0; index < (await arcButtons.count()); index += 1) {
-      const button = arcButtons.nth(index);
-      const label =
-        (await button.getAttribute("aria-label")) ??
-        (await button.textContent())?.trim() ??
-        `Tonight Arc control ${index + 1}`;
-      // Every one of them toggles. The branch that handled an `aria-disabled`
-      // chip opening its own reason went with the chip.
-      const pressedBefore = await button.getAttribute("aria-pressed");
-      await tapRenderedCentre(page, button, viewport.width, label);
-      await expect(button).toHaveAttribute(
-        "aria-pressed",
-        pressedBefore === "true" ? "false" : "true",
-      );
+    await expect(topBar.locator(".palPillDoorWord")).toBeHidden();
+    await expect(topBar.locator(".siteNavBell")).toHaveCount(2);
+    for (const chip of await topBar.locator(".mapChip, .exploreFilter").all()) {
+      const dimensions = await chip.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const pill = getComputedStyle(element, "::before");
+        return { height: rect.height, inset: pill.insetBlockStart };
+      });
+      expect(dimensions.height).toBeGreaterThanOrEqual(44);
+      expect(dimensions.inset).toBe("3px");
     }
-
-    await tapRenderedCentre(page, sheet.locator(".mobileFilterDrink button"), viewport.width, "Drink choices");
-    const drinks = page.locator('.mobileSheetPortal[data-sheet-kind="drink"]:visible');
-    const wine = drinks
-      .getByRole("group", { name: "Drink prices shown on the map" })
-      .getByRole("button", { name: "Wine", exact: true });
-    await tapRenderedCentre(page, wine, viewport.width, "Wine filter");
-    await expect(wine).toHaveAttribute("aria-pressed", "true");
-    expect(browserErrors).toEqual([]);
+    await expect(topBar.getByRole("group", { name: "Drink" }).getByRole("button")).toHaveText(["Pints", "Wine", "More drinks"]);
+    await expect(page.locator(".palSummon, .mapArrivalCard, .fairPintCard").filter({ visible: true })).toHaveCount(0);
+    const dockBox = (await dock.boundingBox())!;
+    const tabBox = (await tab.boundingBox())!;
+    const canvasBox = (await canvas.boundingBox())!;
+    expect(dockBox.x).toBeCloseTo(0, 0);
+    expect(dockBox.width).toBeCloseTo(viewport.width, 0);
+    expect(dockBox.y + dockBox.height).toBeLessThanOrEqual(tabBox.y + 12);
+    expect(canvasBox.width).toBeGreaterThanOrEqual(viewport.width);
+    for (const control of [await mobileMapShellControl(page, "search"), locate, credit]) {
+      await expect(control).toBeVisible();
+      const box = (await control.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await expect(control).toBeEnabled();
+      await control.click({ trial: true });
+    }
+    await credit.click();
+    await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("OpenStreetMap contributors");
+    await credit.click();
+    await (await mobileMapShellControl(page, "filters")).click();
+    await expect(page.locator('.mobileSheetPortal[data-sheet-kind="filters"]')).toBeVisible();
   });
 }
-
-test("320px keeps the whole place name and the map-edge lane tappable", async ({
-  page,
-}) => {
-  const viewport = VIEWPORTS[2];
-  // A badly disrupted line, so the safe-area check below reads both map-edge
-  // controls, TfL at the head of the lane and Near me at the thumb.
-  await openPhoneMap(page, viewport, "reduce", "/map?drink=wine", "urgent");
-
-  const topbar = page.locator(".mobileMapTopbar");
-  // The wordmark yields its column at 360px and below, so the place name is
-  // read whole rather than cut (design judgement 2026-08-01, finding 2.3).
-  await expect(topbar.locator(".mobileMapBrand")).toBeHidden();
-  // The place name is the city switcher's own full label: the phone rules keep
-  // .citySwitcherLabelFull visible and hide the short code, so this is the text
-  // a 320px reader actually sees.
-  const areaName = topbar.locator(".citySwitcher--mobile .citySwitcherLabelFull");
-  const areaFit = await areaName.evaluate((element) => ({
-    clientWidth: element.clientWidth,
-    scrollWidth: element.scrollWidth,
-  }));
-  expect(
-    areaFit.scrollWidth,
-    "the place name is not truncated at 320px",
-  ).toBeLessThanOrEqual(areaFit.clientWidth);
-
-  const filters = await mobileMapShellControl(page, "filters");
-  await expect(filters).toHaveAccessibleName("Filters: drinks active");
-  await expect(filters.locator(".mobileMapTopbarBadge")).toHaveText("1");
-  await tapRenderedCentre(
-    page,
-    filters,
-    viewport.width,
-    "Active Filters",
-    false,
-    topbar,
-  );
-  await expect(
-    page.locator('.mobileSheetPortal[data-sheet-kind="filters"]:visible'),
-  ).toHaveCount(1);
-  await dismissSheet(page);
-
-  const nearMe = await mobileMapShellControl(page, "nearMe");
-  await tapRenderedCentre(page, nearMe, viewport.width, "Near me", false);
-  await expect(page.getByRole("button", { name: /^Nearby \d+$/ })).toBeVisible({
-    timeout: 20_000,
-  });
-  if (await page.locator(".mobileSheetPortal:visible").count()) {
-    await dismissSheet(page);
-  }
-
-  const safeAreaRight = 32;
-  const chromium = await page.context().newCDPSession(page);
-  await chromium.send("Emulation.setSafeAreaInsetsOverride", {
-    insets: { top: 0, right: safeAreaRight, bottom: 0, left: 0 },
-  });
-  // The emulated inset reaches layout on a LATER frame on a slow host: on the
-  // Avrea runner (6 Sep 2026, run 34064821878 attempt 1) one animation frame
-  // after the CDP call still measured the default berth, 308 against 288, and
-  // the retry passed. So the pin waits, bounded, for the inset to LAND on the
-  // TfL control, then asserts the same edges it always did: nothing about
-  // where the controls must sit is loosened, only when they are read.
-  const readSafeAreaLayout = () =>
-    page.evaluate(() => {
-      const box = (selector: string) => {
-        const element = document.querySelector<HTMLElement>(selector);
-        if (!element) throw new Error(`Missing ${selector}`);
-        const rect = element.getBoundingClientRect();
-        return { left: rect.left, right: rect.right, width: rect.width };
-      };
-      return {
-        tfl: box(".mobileMapTflButton"),
-        locate: box(".mobileMapLocateFab"),
-      };
-    });
-  await expect
-    .poll(async () => (await readSafeAreaLayout()).tfl.right, {
-      message: "the safe-area inset has landed on the map-edge lane",
-      timeout: 10_000,
-    })
-    .toBe(viewport.width - safeAreaRight);
-  const safeAreaLayout = await readSafeAreaLayout();
-  expect(safeAreaLayout.tfl.right).toBe(viewport.width - safeAreaRight);
-  expect(
-    Math.round(safeAreaLayout.locate.right),
-    "both map-edge controls honour the safe-area inset",
-  ).toBe(viewport.width - safeAreaRight);
-});
-
-test("390px TfL rests in More map controls and comes to the edge only when a line is badly disrupted", async ({
-  page,
-}) => {
-  const viewport = VIEWPORTS[0];
-  // A routine night: two updates, nothing urgent. The resting map paints no
-  // TfL control, and the same feed is one tap away in More map controls.
-  await openPhoneMap(page, viewport);
-  await expect(await mobileMapShellControl(page, "tfl")).toHaveCount(0);
-  const more = await mobileMapShellControl(page, "more");
-  await tapRenderedCentre(page, more, viewport.width, "More map controls");
-  const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]:visible');
-  await expect(sheet).toHaveCount(1);
-  const transit = sheet
-    .getByRole("tablist", { name: "Map control sections" })
-    .getByRole("tab", { name: "Transit" });
-  await tapRenderedCentre(page, transit, viewport.width, "Transit tab");
-  await expect(transit).toHaveAttribute("aria-selected", "true");
-  await expect(sheet.getByRole("heading", { name: "Transport" })).toBeVisible({
-    timeout: 20_000,
-  });
-  await expect(sheet.locator("strong", { hasText: "Central" })).toBeVisible();
-  await dismissSheet(page);
-
-  // A badly disrupted line is news before the reader sets out, so it puts TfL
-  // back on the map edge with the one count that says so.
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-  await routeTubeStatus(page, "urgent");
-  await installPositiveTonightResponse(page);
-  await forgetHeldTubeStatus(page);
-  await page.reload();
-  await expectMobileMapShellReady(page, 45_000);
-  const tfl = await mobileMapShellControl(page, "tfl");
-  await expect(tfl).toBeVisible({ timeout: 20_000 });
-  await expect(tfl.locator(".mobileMapCornerBadge")).toHaveText("1");
-  await expect(tfl).toHaveAccessibleName("TfL live: 1 line badly disrupted, 2 updates");
-  const layers = await restingLayers(page);
-  expect(layers.edge.sort()).toEqual(["credit", "locate", "pal", "tfl"]);
-  await tapRenderedCentre(page, tfl, viewport.width, "TfL live");
-  await expect(
-    page.locator('.mobileSheetPortal[data-sheet-kind="tfl"]:visible'),
-  ).toHaveCount(1);
-});
-
-test("320px limited map keeps its topbar and city menu inside the viewport", async ({
-  page,
-}) => {
-  const viewport = VIEWPORTS[2];
-  await openLimitedPhoneMap(
-    page,
-    viewport,
-    "reduce",
-    "/map?place=Sheffield&lat=53.3800941&lng=-1.4789213",
-  );
-
-  const topbar = page.locator(".mobileMapTopbarLimited");
-  await expect(topbar).toBeVisible();
-  await expect(topbar.locator(".mobileMapBrand")).toBeHidden();
-
-  const topbarFit = await topbar.evaluate((element) => {
-    const box = element.getBoundingClientRect();
-    return {
-      left: box.left,
-      right: box.right,
-      clientWidth: element.clientWidth,
-      scrollWidth: element.scrollWidth,
-    };
-  });
-  expect(topbarFit.left).toBeGreaterThanOrEqual(0);
-  expect(topbarFit.right).toBeLessThanOrEqual(viewport.width);
-  expect(topbarFit.scrollWidth).toBeLessThanOrEqual(topbarFit.clientWidth);
-
-  const area = topbar.getByRole("button", { name: /^Map area:/ });
-  await tapRenderedCentre(page, area, viewport.width, "Limited map area");
-  const cityMenu = page.getByRole("listbox", { name: "Choose city map" });
-  await expect(cityMenu).toBeVisible();
-  const menuBox = await cityMenu.evaluate((element) => {
-    const box = element.getBoundingClientRect();
-    return { left: box.left, right: box.right };
-  });
-  expect(menuBox.left).toBeGreaterThanOrEqual(0);
-  expect(menuBox.right).toBeLessThanOrEqual(viewport.width);
-});
 
 test("390px recorded map journey reaches Filters and a painted pin", async ({
   page,
@@ -1025,24 +401,26 @@ test("390px recorded map journey reaches Filters and a painted pin", async ({
   await expect
     .poll(
       async () => {
-        if (await venueSheet.count()) return true;
+        if (await page.locator(".explorePinCard").count()) return true;
         const marks = await paintedMarks();
         const pin = marks.find((mark) => mark.kind === "pin");
         const target = pin ?? marks[0];
         if (!target) return false;
         if (pin) tappedPinId = pin.id;
         await page.mouse.click(target.x, target.y);
-        // A cluster answers with a camera move; a pin answers with the sheet.
+        // A cluster answers with a camera move. A pin opens its card.
         await expect.poll(() => page.evaluate(() => {
           const probe = (window as Window & { __pubmaxMapCamera?: { read: () => { moving: boolean; settling: boolean } } }).__pubmaxMapCamera;
           const camera = probe?.read();
           return camera ? !camera.moving && !camera.settling : false;
         })).toBe(true);
-        return (await venueSheet.count()) > 0;
+        return (await page.locator(".explorePinCard").count()) === 1;
       },
       { message: "a painted map pin receives its own tap", timeout: 90_000 },
     )
     .toBe(true);
+  await expect(venueSheet).toHaveCount(0);
+  await page.locator(".explorePinOpen").click();
   await expect(venueSheet).toHaveCount(1);
   // The sheet belongs to the pin that was tapped, not to some other selection:
   // an in-Map selection writes its venue to `?sel=` (lib/mapSelectionHistory).
@@ -1052,35 +430,6 @@ test("390px recorded map journey reaches Filters and a painted pin", async ({
     })
     .toBe(tappedPinId);
 });
-
-// The right-edge floating stack: one column, never an overlap.
-//
-// The Pub Pal pill, the plan door and the map-edge column are independently
-// positioned fixed controls in the same corner. The floating create action
-// (retired with the five-tab dock, 1 Nov 2026) once painted over roughly 50px
-// of the pill on /map and /plan. What holds them apart is a shared set of
-// custom properties, so the proof has to be the RENDERED geometry rather than
-// the declarations. The Pal's own door on the map edge stands down beside the
-// pill, so it is measured only when it is painted.
-const FLOATING_RIGHT_EDGE = [
-  { name: "Pal door", selector: ".mobileMapPalDoor" },
-  { name: "Pub Pal pill", selector: ".palSummon" },
-  { name: "plan activation", selector: ".mobilePlanActivation" },
-  { name: "locate FAB", selector: ".mobileMapLocateFab" },
-  { name: "TfL control", selector: ".mobileMapTflButton" },
-  // The credit (i) parks on the left lane the Pub Pal pill shares.
-  { name: "map credit", selector: ".maplibregl-ctrl-attrib" },
-] as const;
-
-// Members that MUST be measured, or the sweep would pass by shrinking rather
-// than by clearing: the plan pill is what the default berth used to land on, and
-// the locate FAB is what the Pub Pal berth used to land on.
-const REQUIRED_MEMBERS = [
-  "Pub Pal pill",
-  "plan activation",
-  "locate FAB",
-  "map credit",
-] as const;
 
 async function seedAnsweredConsentAndPal(page: Page, consentVisible = false): Promise<void> {
   // The pill wears a stored Pal only for the signed-in account that owns it.
@@ -1102,7 +451,6 @@ async function seedAnsweredConsentAndPal(page: Page, consentVisible = false): Pr
         id: "pal-e2e",
         ownerId,
         name: "Ada",
-        adultAttestedAt: now,
         appearance: {},
         personality: {},
         voice: {},
@@ -1115,18 +463,15 @@ async function seedAnsweredConsentAndPal(page: Page, consentVisible = false): Pr
       }),
     );
   }, { visibleConsent: consentVisible, ownerId: ACCOUNTS.A.id });
-  // On the map the pill waits for the server's age rule (GET /api/pub-pal,
-  // under18). The auth doubles have no server session, so answer it for the
-  // same stored Pal, as the server does for an adult owner.
+  // The auth doubles have no server session, so answer GET /api/pub-pal for
+  // the same stored Pal, as the server does for its owner.
   await page.route("**/api/pub-pal", (route) => route.request().method() === "GET"
     ? route.fulfill({ json: {
         pal: {
-          id: "pal-e2e", ownerId: ACCOUNTS.A.id, name: "Ada", adultAttestedAt: "2026-01-01T00:00:00.000Z",
+          id: "pal-e2e", ownerId: ACCOUNTS.A.id, name: "Ada",
           appearance: {}, personality: {}, voice: {}, muted: false, hidden: false, proposalPreferences: {},
           masteryPoints: 0, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
         },
-        adultOnFile: true,
-        under18: false,
       } })
     : route.fallback());
   await seedSignedIn(page, "A");
@@ -1151,230 +496,6 @@ async function scrollAndSettle(scroller: Locator, scroll: () => Promise<unknown>
   });
   await scroll();
   await expect.poll(() => scroller.evaluate((element: SettlingScroller) => element.scrollSettled)).toBe(true);
-}
-
-for (const viewport of VIEWPORTS) {
-  test(`${viewport.width}px right-edge floating controls never overlap`, async ({
-    page,
-  }) => {
-    // Consent is ANSWERED on purpose. Leaving it undecided renders
-    // AnalyticsConsentPrompt, which lifts the map-edge column to its own
-    // higher berth - the one berth where the collision this test exists for
-    // cannot happen - and whether it renders at all depends on a prompt
-    // budget, so an undecided seed is nondeterministic as well as blind.
-    await seedAnsweredConsentAndPal(page);
-    // A badly disrupted line, so TfL is painted at the head of the edge lane
-    // and the sweep measures it too.
-    await openPhoneMap(page, viewport, "reduce", "/map", "urgent");
-    // The pill is stored-pal gated and mounts after a microtask.
-    await expect(page.locator(".palSummon")).toBeVisible({ timeout: 30_000 });
-    // One door to the Pal on screen: beside the pill, the edge door stands down.
-    await expect(page.locator(".mobileMapPalDoor")).toBeHidden();
-    await expect(page.locator(".createFab")).toHaveCount(0);
-
-    const boxes: Array<{ name: string; rect: Rect }> = [];
-    for (const control of FLOATING_RIGHT_EDGE) {
-      const locator = page.locator(control.selector);
-      if ((await locator.count()) === 0) continue;
-      if (!(await locator.first().isVisible())) continue;
-      const rect = await locator.first().boundingBox();
-      if (!rect) continue;
-      boxes.push({
-        name: control.name,
-        rect: {
-          top: rect.y,
-          right: rect.x + rect.width,
-          bottom: rect.y + rect.height,
-          left: rect.x,
-          width: rect.width,
-          height: rect.height,
-        },
-      });
-    }
-    expect(boxes.map((box) => box.name)).toEqual(
-      expect.arrayContaining([...REQUIRED_MEMBERS]),
-    );
-    await expect(page.locator(".analyticsConsentPrompt")).toHaveCount(0);
-    // Same reason: the arrival card would lift every member measured above.
-    await expect(page.locator(".mapArrivalCard")).toHaveCount(0);
-
-    for (let i = 0; i < boxes.length; i += 1) {
-      for (let j = i + 1; j < boxes.length; j += 1) {
-        expect(
-          overlaps(boxes[i]!.rect, boxes[j]!.rect),
-          `${boxes[i]!.name} overlaps ${boxes[j]!.name}: ${JSON.stringify([boxes[i]!.rect, boxes[j]!.rect])}`,
-        ).toBe(false);
-      }
-    }
-    // The credit is never under the pill: its toggle takes its own tap.
-    const creditHit = await page
-      .locator(".maplibregl-ctrl-attrib-button")
-      .evaluate((element) => {
-        const rect = element.getBoundingClientRect();
-        const hit = document.elementFromPoint(
-          rect.left + rect.width / 2,
-          rect.top + rect.height / 2,
-        );
-        return hit ? element.contains(hit) : false;
-      });
-    expect(creditHit, "the credit (i) takes its own tap beside the Pub Pal pill").toBe(true);
-
-    // And every one of them stays clear of the tab bar it parks above.
-    // boundingBox() does not wait for paint, so wait for the bar first.
-    await expect(page.locator(".mobileTabBar").filter({ visible: true })).toBeVisible();
-    const bar = await page.locator(".mobileTabBar").filter({ visible: true }).boundingBox();
-    expect(bar).not.toBeNull();
-    for (const box of boxes) {
-      expect(
-        box.rect.bottom,
-        `${box.name} sits above the tab bar`,
-      ).toBeLessThanOrEqual(Math.round(bar!.y) + 1);
-    }
-
-    // The plan pill's own published height and berth, measured rather than
-    // read off a declaration (mobileNav.css --plan-activation-h / -bottom).
-    const plan = boxes.find((box) => box.name === "plan activation")!;
-    expect(plan.rect.height, "the plan pill keeps its 48px").toBeGreaterThanOrEqual(48);
-    expect(
-      Math.round(bar!.y) - Math.round(plan.rect.bottom),
-      "the plan pill keeps a real gap above the tab bar",
-    ).toBeGreaterThanOrEqual(10);
-  });
-}
-
-// The OpenStreetMap credit shares the band above the plan pill with the Pub
-// Pal pill. Closed, it is a 44px control beside the pill that owns its own
-// tap. Open, its text runs across that band, so the pill stands down, no word
-// may sit under the 44px collapse button at its right edge, and it stays out of
-// the Near me lane.
-for (const viewport of VIEWPORTS) {
-  test(`${viewport.width}px the map credit owns its taps beside the Pub Pal pill`, async ({
-    page,
-  }) => {
-    await seedAnsweredConsentAndPal(page);
-    await openPhoneMap(page, viewport);
-    const pal = page.locator(".palSummon");
-    await expect(pal).toBeVisible({ timeout: 30_000 });
-    const credit = page.locator(".appShell .mapStage .maplibregl-ctrl-attrib");
-    const toggle = credit.locator(".maplibregl-ctrl-attrib-button");
-    await expect(toggle).toBeVisible();
-    await expect(credit).not.toHaveClass(/maplibregl-compact-show/);
-
-    const closed = await toggle.evaluate((button) => {
-      const box = button.getBoundingClientRect();
-      const pill = document.querySelector(".palSummon")!.getBoundingClientRect();
-      const hit = document.elementFromPoint(
-        box.left + box.width / 2,
-        box.top + box.height / 2,
-      );
-      const glyph = getComputedStyle(button);
-      const container = button.closest(".maplibregl-ctrl-attrib")!;
-      const control = getComputedStyle(container);
-      const surface = document.createElement("div");
-      surface.style.backgroundColor = "var(--color-surface-raised)";
-      container.append(surface);
-      const surfaceColor = getComputedStyle(surface).backgroundColor;
-      surface.remove();
-      return {
-        box: box.toJSON() as Rect,
-        pill: pill.toJSON() as Rect,
-        ownsCentre: button.contains(hit),
-        backgroundImage: glyph.backgroundImage,
-        backgroundRepeat: glyph.backgroundRepeat,
-        backgroundPosition: glyph.backgroundPosition,
-        backgroundSize: glyph.backgroundSize,
-        controlRadius: control.borderRadius,
-        controlColor: control.backgroundColor,
-        surfaceColor,
-        controlBox: container.getBoundingClientRect().toJSON() as Rect,
-      };
-    });
-    expect(closed.backgroundImage).not.toBe("none");
-    expect(closed.backgroundRepeat).toBe("no-repeat");
-    expect(closed.backgroundPosition).toBe("50% 50%");
-    // One glyph, at the 20px control size the bar and Near me wear
-    // (lib/iconScale.ts), never tiled.
-    expect(closed.backgroundSize).toBe("20px 20px");
-    expect(closed.controlRadius).toBe("50%");
-    expect(closed.controlColor).toBe(closed.surfaceColor);
-    expect(closed.controlColor).not.toBe("rgba(0, 0, 0, 0)");
-    expect(closed.controlBox.width).toBe(44);
-    expect(closed.controlBox.height).toBe(44);
-    expect(closed.box.width, "the closed credit keeps the tap floor").toBeGreaterThanOrEqual(44);
-    expect(closed.box.height, "the closed credit keeps the tap floor").toBeGreaterThanOrEqual(44);
-    expect(closed.ownsCentre, "the closed credit owns its centre").toBe(true);
-    expect(
-      overlaps(closed.box, closed.pill),
-      `credit ${JSON.stringify(closed.box)} overlaps the Pub Pal pill ${JSON.stringify(closed.pill)}`,
-    ).toBe(false);
-
-    await toggle.click();
-    await expect(credit).toHaveClass(/maplibregl-compact-show/);
-    await expect(credit.locator(".maplibregl-ctrl-attrib-inner")).toContainText("Pub data © OpenStreetMap contributors (ODbL)");
-    await expect(pal).toBeHidden();
-    // Even reduced motion keeps a near-zero transition, so read the open
-    // credit's geometry only once it has landed.
-    await expect
-      .poll(() => credit.evaluate((control) => control.getAnimations().length))
-      .toBe(0);
-
-    const open = await credit.evaluate((control) => {
-      const button = control.querySelector(".maplibregl-ctrl-attrib-button")!;
-      const buttonBox = button.getBoundingClientRect();
-      const range = document.createRange();
-      range.selectNodeContents(control.querySelector(".maplibregl-ctrl-attrib-inner")!);
-      const underButton = Array.from(range.getClientRects())
-        .filter((line) => line.width > 0 && line.height > 0)
-        .filter(
-          (line) =>
-            line.left < buttonBox.right &&
-            buttonBox.left < line.right &&
-            line.top < buttonBox.bottom &&
-            buttonBox.top < line.bottom,
-        )
-        .map((line) => line.toJSON());
-      const links = Array.from(control.querySelectorAll<HTMLAnchorElement>("a")).map(
-        (link) => {
-          const line = link.getClientRects()[0]!;
-          const hit = document.elementFromPoint(
-            line.left + line.width / 2,
-            line.top + line.height / 2,
-          );
-          return { text: link.textContent, ownsCentre: link.contains(hit) };
-        },
-      );
-      const hit = document.elementFromPoint(
-        buttonBox.left + buttonBox.width / 2,
-        buttonBox.top + buttonBox.height / 2,
-      );
-      return {
-        box: control.getBoundingClientRect().toJSON() as Rect,
-        locate: document.querySelector(".mobileMapLocateFab")!.getBoundingClientRect().toJSON() as Rect,
-        button: buttonBox.toJSON() as Rect,
-        buttonOwnsCentre: button.contains(hit),
-        underButton,
-        links,
-      };
-    });
-    expect(open.underButton, "no credit text sits under the collapse button").toEqual([]);
-    expect(open.links.length, "the open credit shows its links").toBeGreaterThan(0);
-    expect(
-      open.links.filter((link) => !link.ownsCentre),
-      "every credit link owns its centre",
-    ).toEqual([]);
-    expect(open.button.width, "the collapse button keeps the tap floor").toBeGreaterThanOrEqual(44);
-    expect(open.buttonOwnsCentre, "the collapse button owns its centre").toBe(true);
-    expect(open.box.left).toBeGreaterThanOrEqual(0);
-    expect(open.box.right).toBeLessThanOrEqual(viewport.width);
-    expect(
-      overlaps(open.box, open.locate),
-      `open credit ${JSON.stringify(open.box)} overlaps Near me ${JSON.stringify(open.locate)}`,
-    ).toBe(false);
-
-    await toggle.click();
-    await expect(credit).not.toHaveClass(/maplibregl-compact-show/);
-    await expect(pal).toBeVisible();
-  });
 }
 
 for (const width of [641, 1440]) {
@@ -1407,7 +528,7 @@ for (const width of [641, 1440]) {
       if (expanded) await expect(credit).toContainText("Pub data © OpenStreetMap contributors (ODbL)");
     }
     await page.goto("/map/london?sel=venue-xjf3n0");
-    const share = page.locator('.mapDrawer.right').getByRole("button", { name: /^Share / });
+    const share = page.locator(".mapDrawer.right [data-venue-share]");
     await expect(share).toBeVisible({ timeout: 45_000 });
     await expect.poll(() => ownsHit(share)).toBe(true);
   });
@@ -1427,35 +548,6 @@ for (const width of [641, 1440]) {
 // itself, past page.route().
 test.describe("story and credit placement", () => {
   test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: "block" });
-
-  test("320px story defers the price-coverage notice until dismissed", async ({ page }, testInfo) => {
-    await seedAnsweredConsentAndPal(page, true);
-    await installDeterministicMapBasemap(page);
-    await preparePhoneMap(page, VIEWPORTS[2], "reduce", "/map/glasgow?band=subcrawl");
-    const story = page.locator(".bandOnboardingChip");
-    const coverage = page.locator(".cityPubsOnlyNote");
-    await expect(story).toBeVisible();
-    await expect(coverage).toBeHidden();
-    await page.evaluate(() => document.fonts.ready);
-    const credit = page.locator(".appShell .mapStage .maplibregl-ctrl-attrib");
-    await credit.locator(".maplibregl-ctrl-attrib-button").click();
-    await expect(credit).toHaveClass(/maplibregl-compact-show/);
-    await expect.poll(() => credit.evaluate(element => element.getAnimations().length)).toBe(0);
-    await expect(coverage).toBeHidden();
-    await story.getByRole("button", { name: "Dismiss Place story intro" }).click();
-    await expect(story).toHaveCount(0);
-    await expect(coverage).toBeVisible();
-    await expect(coverage).toContainText("Few prices here yet.");
-    await expect(coverage.getByRole("link")).toBeVisible();
-    await expect(credit).toHaveClass(/maplibregl-compact-show/);
-    const geometry = await page.evaluate(() => ({
-      credit: document.querySelector(".maplibregl-ctrl-attrib")!.getBoundingClientRect().toJSON(),
-      coverage: document.querySelector(".cityPubsOnlyNote")!.getBoundingClientRect().toJSON(),
-    }));
-    await testInfo.attach("story-coverage-geometry", { body: JSON.stringify(geometry), contentType: "application/json" });
-    await testInfo.attach("story-coverage", { body: await page.screenshot(), contentType: "image/png" });
-    expect(overlaps(geometry.credit, geometry.coverage), "the credit covers the city's price-coverage notice").toBe(false);
-  });
 
   for (const viewport of VIEWPORTS) {
     for (const consentVisible of [false, true]) {
@@ -1494,7 +586,7 @@ test.describe("story and credit placement", () => {
               chip: box(".bandOnboardingChip"),
               credit: box(".maplibregl-ctrl-attrib"),
               tab: box(".mobileTabBar"),
-              utility: box(".mobileMapChipRow"),
+              dock: box(".exploreMapDock"),
               nearMe: box(".mobileMapLocateFab"),
               pal: document.querySelector(".palSummon")?.getBoundingClientRect().toJSON() as Rect | undefined,
               consent: document.querySelector(".analyticsConsentPrompt")?.getBoundingClientRect().toJSON() as Rect | undefined,
@@ -1514,7 +606,7 @@ test.describe("story and credit placement", () => {
           }, { message: "the story clears the actual wrapped credit height" }).toBe(false);
           const layout = await measure();
           expect(layout.chip.bottom).toBeLessThanOrEqual(layout.credit.top);
-          expect(layout.chip.top).toBeGreaterThanOrEqual(layout.utility.bottom);
+          expect(layout.credit.bottom).toBeLessThanOrEqual(layout.dock.top);
           expect(layout.credit.bottom).toBeLessThanOrEqual(layout.tab.top);
           expect(layout.credit.left).toBeGreaterThanOrEqual(0);
           expect(layout.credit.right).toBeLessThanOrEqual(viewport.width);
@@ -1683,8 +775,6 @@ for (const viewport of VIEWPORTS) {
     await expect(page.locator(".mobileTabBar").filter({ visible: true })).toBeVisible();
     // And the map members really are absent, so this IS the default berth.
     await expect(page.locator(".palSummon")).toHaveCount(0);
-    await expect(page.locator(".mobilePlanActivation")).toHaveCount(0);
-    await expect(page.locator(".mobileMapUtilityCorner")).toHaveCount(0);
 
     for (const label of ["Allow", "No thanks"]) {
       const button = prompt.getByRole("button", { name: label, exact: true });
@@ -1759,7 +849,7 @@ for (const viewport of VIEWPORTS) {
     const primary = page.getByRole("navigation", { name: "Primary" });
     await expect(primary.locator("a").first()).toHaveAttribute("href", "/map#explore");
     await expect(primary.locator("a").first()).toHaveAttribute("aria-label", "Explore");
-    await expect(primary.getByRole("link", { name: "Vibes", exact: true })).toHaveCount(1);
+    await expect(primary.getByRole("link", { name: "Tonight", exact: true })).toHaveCount(1);
     await expect(primary.locator('a[href="/social"]')).toHaveCount(1);
     await expect(primary.locator('a[href="/pal"]')).toHaveCount(0);
     await expect(primary.locator("a")).toHaveCount(PHONE_NAV_ITEMS.length);

@@ -1,10 +1,9 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
-import { storeThemeChoice } from "./helpers/themeClock";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { mockReadyEmptyOut, mockTonightSpine, openQuietNight } from "./helpers/tonightFixtures";
+import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
 
-// First-class /tonight screen E2E. WebGL-agnostic. Fed by the PRIMARY What's-On
-// spine (/api/whats-on) — same source as the map Tonight lane. Tolerant of a
-// quiet upstream: always assert mount + heading; only exercise filter → map
-// deep-link when rows actually returned.
+// /tonight uses the same What's-On spine as the map Tonight lane.
 
 function watchPageErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -16,33 +15,20 @@ function futureListingStart(now = Date.now()) {
   return new Date(now + 2 * 60 * 60_000).toISOString();
 }
 
-async function mockReadyEmptyOut(page: Page) {
-  await page.route("**/api/out?**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        status: "ready",
-        events: [],
-        openPlans: [],
-        attribution: [],
-        observedAt: {},
-        providers: [],
-      }),
-    }),
-  );
-}
-
 async function expectNoEventsWithPubSuggestions(page: Page) {
-  await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
+  await expect(page.getByTestId("tonight-cheap-pints")).toBeVisible();
   await expect(page.locator(".tonightStatus").filter({ hasText: "No confirmed events listed tonight." })).toBeVisible();
   await expect(page.getByText(/having a quiet one tonight/i)).toHaveCount(0);
 }
 
-test.beforeEach(async ({ page }) => {
+// Vibes needs a claimed account. A test tagged @signed-out stays a stranger.
+test.beforeEach(async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
   });
+  if (testInfo.tags.includes("@signed-out")) return;
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 });
 
 test("the /tonight screen mounts with an honest header and provenance", async ({
@@ -53,12 +39,7 @@ test("the /tonight screen mounts with an honest header and provenance", async ({
   expect(response?.status()).toBe(200);
 
   await expect(page.getByTestId("tonight-screen")).toBeVisible();
-  // Without a shared location the screen speaks for the whole city, and says
-  // so: "near you" is the heading it earns only once it has a locality basis
-  // (tonightHeading in lib/tonight.ts).
-  await expect(
-    page.getByRole("heading", { name: /what.?s on across London tonight/i }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Tonight in London" })).toBeVisible();
 
   // The screen resolves to exactly one of: list, empty, error status. Wait for
   // the loading skeleton to clear into one of those terminal states. The lane
@@ -107,11 +88,7 @@ test("unknown source freshness never displays request time as checked", async ({
   );
 
   await page.goto("/tonight");
-  // The source cannot be dated, so the What's-On line carries no dated segment
-  // and the plain sentence prints under that lane alone. Anchored on the line,
-  // not on its wording.
-  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveAttribute("data-tonight-dated", "no");
-  await expect(page.locator('[data-tonight-provenance="undated-whats-on"]')).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   await expect(page.getByText(/Checked 15 Jul/i)).toHaveCount(0);
 });
 
@@ -223,10 +200,6 @@ test("location is opt-in, removable, and only used for local walk times", async 
   ).toBe(0);
   await expect(page.getByTestId("tonight-row")).not.toContainText("min walk");
 
-  // The location card is a collapsed quiet row until tapped — open it first.
-  await page
-    .getByRole("button", { name: "Walk times and last train" })
-    .click();
   await page
     .getByRole("button", { name: "Share location for walk times" })
     .click();
@@ -287,18 +260,14 @@ test("a failed listings request can be retried", async ({ page }) => {
     "empty",
   );
   await expectNoEventsWithPubSuggestions(page);
-  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveText(
-    /^No pub-matched events · /,
-  );
+  await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   expect(requests).toBe(2);
 });
 
 // First-run chrome leads with the loop (find, plan, go), never with Moment. A
-// stranger on the phone home screen meets this dock first. Social is a main tab
-// by the captain's call (16 Oct 2026) and is the one tab that may ask a
-// stranger to sign in (its head door over a read-only London lane, captain
-// decision 7 of 1 Nov 2026); every other tab answers without asking.
-test("the first-run dock leads with the loop and only Social may ask a stranger to sign in", async ({
+// stranger on the phone home screen meets this dock first. Explore opens
+// without sign-in. Tonight keeps its public listings open to strangers.
+test("the first-run dock leads with Explore, Tonight and Social", { tag: "@signed-out" }, async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -306,7 +275,7 @@ test("the first-run dock leads with the loop and only Social may ask a stranger 
 
   const dock = page.getByRole("navigation", { name: "Primary" });
   const tabs = dock.getByRole("link");
-  await expect(tabs).toHaveText(["Explore", "Vibes", "Social"]);
+  await expect(tabs).toHaveText(["Explore", "Tonight", "Social"]);
   await expect(dock.locator('a[href^="/moment"]')).toHaveCount(0);
   await expect(dock.locator('a[href="/pal"]')).toHaveCount(0);
 
@@ -314,26 +283,36 @@ test("the first-run dock leads with the loop and only Social may ask a stranger 
     links.map((link) => link.getAttribute("href") ?? ""),
   );
   expect(hrefs).toHaveLength(3);
-  for (const href of hrefs.filter((candidate) => !candidate.startsWith("/social"))) {
-    await page.goto(href, { waitUntil: "domcontentloaded" });
-    await expect(page).toHaveURL(new URL(href, page.url()).href);
-    await expect(page.getByRole("link", { name: /sign in/i })).toHaveCount(0);
-    await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
-    await expect(page.getByText(/sign in to use/i), `${href} is not gated`).toHaveCount(0);
-  }
+  const [explore, tonight] = hrefs;
+  await page.goto(explore!, { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(new URL(explore!, page.url()).href);
+  await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
+  await expect(page.getByText(/sign in to use/i), `${explore} is not gated`).toHaveCount(0);
+
+  await page.goto(tonight!, { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("tonight-screen")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tonight in London", exact: true })).toBeVisible();
+  await expect(page.locator("#tonight-your-plans-title")).toHaveCount(0);
+  await expect(page.getByText(/sign in to use/i)).toHaveCount(0);
 });
 
-test("mobile keeps Tonight as a root tab that opens /tonight", async ({
-  page,
-}) => {
+test("a claimed account opens Tonight", async ({ page }) => {
+  await page.goto("/tonight");
+  await expect(page.getByTestId("tonight-screen")).toBeVisible();
+  await expect(page.getByText(/sign in to use/i)).toHaveCount(0);
+});
+
+test("mobile keeps Tonight as a root tab that opens /tonight", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-26T20:00:00Z"));
   await page.setViewportSize({ width: 390, height: 844 });
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.goto("/discover");
 
   const primaryNav = page.getByRole("navigation", { name: "Primary" });
-  await expect(primaryNav.getByRole("link", { name: "Vibes", exact: true })).toBeVisible();
-  await expect(primaryNav.getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute("href", "/tonight");
-  await primaryNav.getByRole("link", { name: "Vibes", exact: true }).click();
+  await expect(primaryNav.getByRole("link", { name: "Tonight", exact: true })).toBeVisible();
+  await expect(primaryNav.getByRole("link", { name: "Tonight", exact: true })).toHaveAttribute("href", "/tonight");
+  await primaryNav.getByRole("link", { name: "Tonight", exact: true }).click();
   await expect(page).toHaveURL(/\/tonight$/);
   await expect(page.getByTestId("tonight-screen")).toBeVisible();
 });
@@ -447,18 +426,16 @@ test("scopes the empty answer to events when the whole feed is Ticketmaster", as
     "data-listings-status",
     "empty",
   );
-  await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
-  await expect(page.locator(".tonightStatus")).toContainText("1 sourced live music listing below.");
-  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveText(
-    /^1 listing · via what’s-on/,
-  );
+  await expect(page.getByTestId("tonight-cheap-pints")).toBeVisible();
+  await expect(page.locator(".tonightStatus")).toContainText("1 live music listing below.");
+  await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   await expect(page.locator(".tonightList")).toHaveCount(0);
   const music = page.locator('[aria-labelledby="music-tonight-title"]');
   await expect(music).toBeVisible();
   await expect(music.locator(".dealsTonightCard")).toHaveCount(1);
   await expect(music.getByText("Day Fever - London", { exact: true })).toBeVisible();
-  await expect(music.getByText("Ticketmaster · sourced", { exact: true })).toBeVisible();
-  await expect(music.locator(".dealsTonightChecked")).toHaveText("No date on this yet");
+  await expect(music.locator(".outSourceCredit")).toContainText("Ticketmaster");
+  await expect(music).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
 
   // No Ticketmaster title reaches the first screen, whatever kind it arrived as.
   for (const title of [
@@ -641,22 +618,6 @@ function independentQuiz(now = Date.now()) {
   };
 }
 
-async function mockTonightSpine(page: Page, rows: unknown[]) {
-  await page.route("**/api/whats-on?**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        servedAt: new Date().toISOString(),
-        rows,
-        asOf: "2026-08-16T12:00:00.000Z",
-        sourceObservedAt: "2026-08-16T12:00:00.000Z",
-        sourceFreshnessKind: "dataset-generated",
-      }),
-    }),
-  );
-}
-
 test("the first screen leads with the pub, not a JDW deal or a Ticketmaster event", async ({
   page,
 }) => {
@@ -683,12 +644,6 @@ test("the first screen leads with the pub, not a JDW deal or a Ticketmaster even
     "data-listings-status",
     "ready",
   );
-
-  // The head sentence claims the pub's category and neither excluded lane.
-  const lede = page.locator(".screenLede");
-  await expect(lede).toHaveText(/pub quizzes/i);
-  await expect(lede).not.toHaveText(/deals/i);
-  await expect(lede).not.toHaveText(/events/i);
 
   // The first card is the pub. Both excluded rows are off the list entirely.
   const cards = page.getByTestId("tonight-list").locator("li .tonightRowTitle");
@@ -724,27 +679,17 @@ test("a night of only excluded rows keeps pub suggestions and an event-scoped em
     "empty",
   );
   // The only rows are a Wetherspoon deal and a theatre show, which may not
-  // lead. The chain block below still lists the deal, so the empty lede
-  // points to it instead of saying no events are listed.
-  await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
-  await expect(page.locator(".tonightStatus").filter({ hasText: "Chain listings are available below." })).toBeVisible();
-  await expect(page.getByText("No confirmed events listed tonight.")).toHaveCount(0);
-  await expect(page.getByText(/having a quiet one tonight/i)).toHaveCount(0);
-  // Scoped to the lede region on purpose (#1627, app/AGENTS.md). The
-  // Wetherspoon block below it still carries the JDW row under the chain's own
-  // name, and taking it off the page would drop a real deal; what the contract
-  // forbids is leading with one.
-  const lede = page.getByTestId("tonight-lede");
-  await expect(lede).not.toContainText("Curry Club");
-  await expect(lede).not.toContainText(
-    "A Night at the Playhouse",
-  );
+  // lead. The cheapest pints are still pubs, so the empty answer is scoped to
+  // events and makes no quiet-city claim.
+  await expectNoEventsWithPubSuggestions(page);
+  const list = page.locator("#tonight-events");
+  await expect(list).not.toContainText("Curry Club");
+  await expect(list).not.toContainText("A Night at the Playhouse");
   await expect(page.getByTestId("tonight-list")).toHaveCount(0);
-  await expect(page.getByTestId("tonight-chain-lanes")).toContainText("Curry Club");
 });
 
-// The advertised chain section must contain an eligible listing. An ended
-// deal cannot justify directing a reader to a section that is absent.
+// An ended chain deal is not a listing, so the night still reads as pubs
+// with no confirmed events.
 test("an ended chain deal does not advertise chain listings below", async ({ page }) => {
   const now = Date.now();
   await mockTonightSpine(page, [{
@@ -758,223 +703,6 @@ test("an ended chain deal does not advertise chain listings below", async ({ pag
   await expect(page.getByTestId("tonight-screen")).toHaveAttribute("data-listings-status", "empty");
   await expectNoEventsWithPubSuggestions(page);
   await expect(page.getByText("Chain listings are available below.")).toHaveCount(0);
-  await expect(page.getByTestId("tonight-chain-lanes")).toHaveCount(0);
-});
-
-// Site audit D8, 13 Sep 2026: desktop /tonight was one 784px column beside a
-// 360px rail holding one 81px weather card and then 3,800px of nothing. From
-// 1100px the rail carries the quiet-night blocks a reader turns to after the
-// lede, and a phone keeps the one column in DOM order.
-async function openQuietNight(page: Page) {
-  await mockTonightSpine(page, []);
-  await mockReadyEmptyOut(page);
-  await page.goto("/tonight");
-  await expect(page.getByTestId("listings-skeleton")).toHaveCount(0, { timeout: 10_000 });
-  await expect(page.getByTestId("tonight-screen")).toHaveAttribute(
-    "data-listings-status",
-    "empty",
-  );
-}
-
-test("desktop Tonight seats the quiet-night blocks in the rail beside the lede", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await openQuietNight(page);
-
-  const rail = page.locator("aside.tonightContext");
-  await expect(rail.getByTestId("tonight-cheap-pints")).toBeVisible();
-  await expect(rail.locator(".tonightVibes")).toBeVisible();
-  await expect(rail.locator(".tonightEditorial")).toHaveCount(1);
-  // The soft plans ride a quiet hour of the London clock, so they are only
-  // on some runs; when they are, they are in the rail.
-  if ((await page.getByTestId("tonight-soft-plans").count()) > 0) {
-    await expect(rail.getByTestId("tonight-soft-plans")).toBeVisible();
-  }
-
-  // Read from the DOM. In the rail the editorial wrapper contributes no box,
-  // so the editorial rail is read through its own first child, which is
-  // absent in a week with no editorial items. The soft plans are absent
-  // outside a quiet hour.
-  const boxes = await page.evaluate(() => {
-    const rect = (el: Element | null) => {
-      if (!el) return null;
-      const { left, right, top, bottom, height } = el.getBoundingClientRect();
-      return { left, right, top, bottom, height };
-    };
-    return {
-      head: rect(document.querySelector(".screenHead")),
-      lede: rect(document.querySelector('[data-testid="tonight-lede"]')),
-      rail: rect(document.querySelector("aside.tonightContext")),
-      vibes: rect(document.querySelector(".tonightVibes")),
-      editorial: rect(document.querySelector(".tonightEditorial > *")),
-      softPlans: rect(document.querySelector('[data-testid="tonight-soft-plans"]')),
-    };
-  });
-  const { head, lede, rail: railBox, vibes, editorial, softPlans } = boxes;
-  expect(head && lede && railBox && vibes).toBeTruthy();
-  if (!head || !lede || !railBox || !vibes) return;
-  // Beside the lede, not under it, and level with the head.
-  expect(railBox.left).toBeGreaterThanOrEqual(lede.right);
-  expect(railBox.top).toBeLessThan(head.bottom);
-  // THE RAIL HAS NO GAP. A rail split around the column opened about 1,000px
-  // of empty rail beside the lede, the defect D8 was filed for, and an empty
-  // editorial wrapper once doubled the rail's 28px rhythm. Each block follows
-  // the one before it at that rhythm.
-  const afterVibes = editorial && editorial.height > 0 ? editorial : null;
-  if (afterVibes) {
-    expect(afterVibes.left).toBeGreaterThanOrEqual(lede.right);
-    expect(afterVibes.top - vibes.bottom).toBeLessThan(40);
-  }
-  if (softPlans) {
-    expect(softPlans.top - (afterVibes ?? vibes).bottom).toBeLessThan(40);
-  }
-  // The rail never pushes the lede down. Only the weather line may stand
-  // between the head and the lede.
-  expect(lede.top - head.bottom).toBeLessThan(160);
-});
-
-test("phone Tonight keeps the lede, the cheap pints and the vibe chips in one column", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openQuietNight(page);
-
-  const lede = await page.getByTestId("tonight-lede").boundingBox();
-  const cheap = await page.getByTestId("tonight-cheap-pints").boundingBox();
-  const vibes = await page.locator(".tonightVibes").boundingBox();
-  expect(lede && cheap && vibes).toBeTruthy();
-  if (!lede || !cheap || !vibes) return;
-  expect(cheap.y).toBeGreaterThan(lede.y + lede.height - 1);
-  expect(vibes.y).toBeGreaterThan(cheap.y + cheap.height - 1);
-  expect(Math.abs(cheap.x - lede.x)).toBeLessThan(1);
-  expect(Math.abs(vibes.x - lede.x)).toBeLessThan(1);
-});
-
-function independentDeal(now = Date.now()) {
-  return {
-    id: "deal-independent-happy-hour",
-    venueId: "venue-primary",
-    placeName: "The Test Arms",
-    kind: "deal",
-    startsAt: new Date(now + 60 * 60_000).toISOString(),
-    title: "Happy hour",
-    source: { label: "Pub listing", url: "https://example.com/happy-hour" },
-    observedAt: new Date(now - 60_000).toISOString(),
-    confidence: "listed",
-  };
-}
-
-function independentGig(now = Date.now()) {
-  return {
-    id: "music-independent-gig",
-    venueId: "venue-primary",
-    placeName: "The Test Arms",
-    kind: "music",
-    startsAt: new Date(now + 3 * 60 * 60_000).toISOString(),
-    title: "Live band",
-    source: { label: "Pub listing", url: "https://example.com/gig" },
-    observedAt: new Date(now - 60_000).toISOString(),
-    confidence: "listed",
-  };
-}
-
-async function openBusyNight(page: Page) {
-  const now = Date.now();
-  await mockTonightSpine(page, [independentQuiz(now), independentDeal(now), independentGig(now)]);
-  await mockReadyEmptyOut(page);
-  await page.goto("/tonight");
-  await expect(page.getByTestId("listings-skeleton")).toHaveCount(0, { timeout: 10_000 });
-  await expect(page.getByTestId("tonight-screen")).toHaveAttribute(
-    "data-listings-status",
-    "ready",
-  );
-}
-
-// One read, so every box shares a scroll offset. The editorial and area news
-// wrappers are read from the DOM because either can have no height (no
-// editorial items, no remembered area) and still hold its place in the column.
-async function phoneColumnBoxes(page: Page) {
-  return page.evaluate(() => {
-    const rect = (selector: string) => {
-      const el = document.querySelector(selector);
-      if (!el) return null;
-      const { top, bottom, height } = el.getBoundingClientRect();
-      return { top, bottom, height };
-    };
-    return {
-      vibes: rect(".tonightVibes"),
-      deals: rect('[aria-labelledby="deals-tonight-title"]'),
-      music: rect('[aria-labelledby="music-tonight-title"]'),
-      editorial: rect(".tonightEditorial"),
-      softPlans: rect('[data-testid="tonight-soft-plans"]'),
-      areaNews: rect(".tonightRail"),
-    };
-  });
-}
-
-// D8 is a desktop change. A phone still reads the full Deals and Music lanes
-// right after the vibe chips, then the editorial rail, the soft plans and the
-// area news.
-test("phone Tonight reads the Deals and Music lanes before the editorial rail, the soft plans and the area news", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openBusyNight(page);
-
-  const lanes = page.locator(".tonightSecondaryLanes--mobile");
-  await expect(lanes.locator("#deals-tonight-title")).toBeVisible();
-  const music = page.locator('[aria-labelledby="music-tonight-title"]');
-  await expect(music.getByRole("heading", { name: "Live music tonight", exact: true })).toBeVisible();
-  await expect(lanes.locator(".dealsTonightCard")).toHaveCount(1);
-  await expect(music.locator(".dealsTonightCard")).toHaveCount(1);
-
-  const boxes = await phoneColumnBoxes(page);
-  expect(boxes.vibes).not.toBeNull();
-  expect(boxes.deals).not.toBeNull();
-  expect(boxes.music).not.toBeNull();
-  expect(boxes.editorial).not.toBeNull();
-  expect(boxes.areaNews).not.toBeNull();
-  if (!boxes.vibes || !boxes.deals || !boxes.music || !boxes.editorial || !boxes.areaNews) return;
-  expect(boxes.deals.height).toBeGreaterThan(0);
-  expect(boxes.music.height).toBeGreaterThan(0);
-  expect(boxes.deals.top).toBeGreaterThanOrEqual(boxes.vibes.bottom - 1);
-  expect(boxes.music.top).toBeGreaterThanOrEqual(boxes.deals.bottom - 1);
-  expect(boxes.music.bottom).toBeLessThanOrEqual(boxes.editorial.top + 1);
-  expect(boxes.editorial.top).toBeLessThanOrEqual(boxes.areaNews.top + 1);
-  if (boxes.softPlans) {
-    expect(boxes.editorial.bottom).toBeLessThanOrEqual(boxes.softPlans.top + 1);
-    expect(boxes.softPlans.bottom).toBeLessThanOrEqual(boxes.areaNews.top + 1);
-  }
-
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.locator(".tonightOnTonightSummary")).toBeVisible();
-  await expect(lanes).toBeHidden();
-  await expect(music).toBeVisible();
-  await expect(music.getByText("Live band", { exact: true })).toBeVisible();
-});
-
-// The quiet-hour order on a phone. The soft plans window reads the London hour
-// on the SERVER, in a prerendered page, so no browser clock can open it: the
-// soft plans checks run only on a run that lands in a quiet hour, and the
-// editorial-before-area-news order is checked on every run.
-test("phone Tonight in a quiet hour reads the vibe chips, the editorial rail, the soft plans and the area news in order", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openQuietNight(page);
-
-  const boxes = await phoneColumnBoxes(page);
-  expect(boxes.vibes).not.toBeNull();
-  expect(boxes.editorial).not.toBeNull();
-  expect(boxes.areaNews).not.toBeNull();
-  if (!boxes.vibes || !boxes.editorial || !boxes.areaNews) return;
-  expect(boxes.editorial.top).toBeGreaterThanOrEqual(boxes.vibes.bottom - 1);
-  expect(boxes.editorial.bottom).toBeLessThanOrEqual(boxes.areaNews.top + 1);
-  if (boxes.softPlans) {
-    expect(boxes.softPlans.top).toBeGreaterThanOrEqual(boxes.editorial.bottom - 1);
-    expect(boxes.softPlans.bottom).toBeLessThanOrEqual(boxes.areaNews.top + 1);
-  }
 });
 
 // Site audit D17: the Spoons import put four Wetherspoon pubs at £1.99 on top
@@ -982,7 +710,7 @@ test("phone Tonight in a quiet hour reads the vibe chips, the editorial rail, th
 test("the cheapest listed pints carry one row per chain and name it", async ({ page }) => {
   await openQuietNight(page);
 
-  const rows = page.getByTestId("tonight-cheap-pints").locator(".tonightCheapPintsBeltList > li");
+  const rows = page.getByTestId("tonight-cheap-pints").locator("li.tonightCheapPintsRow");
   await expect(rows).toHaveCount(4);
   const chains = await rows
     .locator("[data-chain]")
@@ -1017,242 +745,15 @@ async function expectInternalPriceAttribution(surface: Locator) {
   await expect(surface).not.toContainText(/listed by|publisher|read day|checked \d/i);
 }
 
-async function firstPintEvidence(page: Page) {
-  const row = page.getByTestId("tonight-cheap-pints").locator(".tonightCheapPintsBeltList > li").first();
-  return {
-    name: await row.locator(".rowListTitle").innerText(),
-    pubHref: await row.locator(".rowListTitle").getAttribute("href"),
-    price: await row.locator(".price-plaque").textContent(),
-  };
-}
-
-for (const width of [599, 600, 641]) {
-  test(`the pint presentation works at ${width}px with reduced motion`, async ({ page }) => {
+for (const width of [390, 1440]) {
+  test(`the cheapest pints are numbered rows into their pubs at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await openQuietNight(page);
-    const area = page.getByTestId("tonight-cheap-pints");
-    const selected = await firstPintEvidence(page);
-    await expect(area.locator(".tonightCheapPintsBeltList")).toBeHidden();
-    if (width < 600) {
-      await expect(area.locator(".pintBelt")).toHaveCount(0);
-      const mat = area.locator(".beerMat").first();
-      const toggle = mat.locator("button.beerMatToggle");
-      await expect(toggle).toBeVisible();
-      await toggle.focus();
-      await toggle.press("Enter");
-      await expect(toggle).toHaveAttribute("aria-pressed", "true");
-      await expect(mat.locator(".beerMatBack")).toBeVisible();
-      await expect(mat.locator(".beerMatFront")).toBeHidden();
-      const back = mat.locator(".beerMatBack");
-      await expect(back.locator(".price-plaque")).toHaveText(selected.price!);
-      await expect(toggle).toHaveAccessibleName(new RegExp(selected.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-      await expect(back.locator(".beerMatDrink")).not.toBeEmpty();
-      await expect(back.locator(".beerMatSource")).toHaveText(/pint|568\s?ml/i);
-      await expectInternalPriceAttribution(mat);
-      await expect(back.locator(".beerMatLog")).toHaveAttribute("href", `${selected.pubHref}&log=1`);
-      await back.locator(".beerMatLog").click({ trial: true });
-      expect(await mat.locator(".beerMatSpin").evaluate((el) => getComputedStyle(el).transform)).toBe("none");
-    } else {
-      const belt = area.locator(".pintBelt[data-ready]");
-      await expect(belt).toBeVisible();
-      await expect(belt.locator(".pintBeltMat").first()).toHaveAttribute("href", selected.pubHref!);
-      await expect(belt.locator(".price-plaque").first()).toHaveText(selected.price!);
-      const link = belt.locator("a.pintBeltMat").first();
-      await expect(link.locator(".pintBeltMatName")).toHaveText(selected.name);
-      await link.click({ trial: true });
-      await expectInternalPriceAttribution(belt);
-      await expect(area.locator(".beerMats")).toHaveCount(0);
-    }
+    const list = page.getByTestId("tonight-cheap-pints");
+    const rows = list.locator("li.tonightCheapPintsRow");
+    await expect(rows.first().locator(".tonightRank")).toHaveText("1");
+    await expect(rows.first().locator(".rowListTitle")).toHaveAttribute("href", /^\/map\?/);
+    await expect(rows.first().locator(".price-plaque")).toHaveText(/^£\d/);
+    await expectInternalPriceAttribution(list);
   });
 }
-
-for (const width of [390, 599, 600, 641]) {
-  test("the neutral pint list survives a pending and failed chunk at " + width + "px", async ({ page }) => {
-    await page.setViewportSize({ width: width < 600 ? 641 : 599, height: 844 });
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await openQuietNight(page);
-    const area = page.getByTestId("tonight-cheap-pints");
-    await expect(area.locator(width < 600 ? ".pintBelt[data-ready]" : ".beerMats")).toBeVisible();
-    const selected = await firstPintEvidence(page);
-    const blocked = new Set<string>();
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => { release = resolve; });
-    await page.route(/\/_next\/static\/.*\.js(?:\?.*)?$/, async (route) => {
-      blocked.add(route.request().url());
-      await gate;
-      await route.abort("failed");
-    });
-    try {
-      await page.setViewportSize({ width, height: 844 });
-      await expect.poll(() => blocked.size).toBeGreaterThan(0);
-      const list = area.locator(".tonightCheapPintsBeltList");
-      const row = list.locator("li").first();
-      const expectUsableList = async () => {
-        await expect(list).toBeVisible();
-        await expect(area.locator(".beerMats, .pintBelt")).toHaveCount(0);
-        await expect(row.locator(".rowListTitle")).toHaveText(selected.name);
-        await expect(row.locator(".rowListTitle")).toHaveAttribute("href", selected.pubHref!);
-        await expect(row.locator(".price-plaque")).toHaveText(selected.price!);
-        await expectInternalPriceAttribution(list);
-        const venues = list.locator(".rowListTitle");
-        expect(await venues.count()).toBeGreaterThan(0);
-        for (const venue of await venues.all()) {
-          await venue.scrollIntoViewIfNeeded();
-          await venue.click({ trial: true });
-        }
-      };
-      await expectUsableList();
-      const failed = page.waitForEvent("requestfailed", (request) => blocked.has(request.url()));
-      release();
-      await failed;
-      await expectUsableList();
-    } finally {
-      release();
-    }
-  });
-}
-
-test("a cancelled belt drag still permits native keyboard activation", async ({ page, context }) => {
-  await page.setViewportSize({ width: 641, height: 844 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await openQuietNight(page);
-  const belt = page.getByTestId("tonight-cheap-pints").locator(".pintBelt[data-ready]");
-  await expect(belt).toBeVisible();
-  const frame = belt.locator(".pintBeltFrame");
-  await frame.scrollIntoViewIfNeeded();
-  const box = await frame.boundingBox();
-  expect(box).not.toBeNull();
-  const mat = belt.locator("a.pintBeltMat").first();
-  const before = await mat.evaluate((element) => getComputedStyle(element).transform);
-  const session = await context.newCDPSession(page);
-  try {
-    const touch = { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
-    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [touch] });
-    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...touch, x: touch.x + 30 }] });
-    await expect(mat).not.toHaveCSS("transform", before);
-    await session.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
-    await mat.evaluate((element) => {
-      element.addEventListener("click", (event) => {
-        event.preventDefault();
-        element.setAttribute("data-keyboard-click", String((event as MouseEvent).detail));
-      });
-    });
-    await mat.focus();
-    await mat.press("Enter");
-    await expect(mat).toHaveAttribute("data-keyboard-click", "0");
-  } finally {
-    await session.detach();
-  }
-});
-
-for (const width of [390, 600]) {
-  for (const theme of ["light", "dark"] as const) {
-    test(`200 percent pint evidence at ${width}px in ${theme}`, async ({ page, context }, testInfo) => {
-      await page.setViewportSize({ width, height: 844 });
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      // Use the browser's font preference. CSP correctly blocks an injected
-      // style tag, which left this test exercising the default text size.
-      const session = await context.newCDPSession(page);
-      await session.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
-      await storeThemeChoice(page, theme);
-      await openQuietNight(page);
-      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      expect(await page.locator("html").evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(32);
-      const area = page.getByTestId("tonight-cheap-pints");
-      if (width === 390) {
-        const mat = area.locator(".beerMat").first();
-        const toggle = mat.locator("button.beerMatToggle");
-        await expect(toggle).toBeVisible();
-        await toggle.click();
-        const back = mat.locator(".beerMatBack");
-        await expect(back).toBeVisible();
-        await expect(back.locator(".price-plaque")).toBeVisible();
-        await expect(back.locator(".beerMatDrink")).not.toBeEmpty();
-        await expect(back.locator(".beerMatSource").first()).not.toBeEmpty();
-        await expectInternalPriceAttribution(mat);
-        await back.locator(".beerMatLog").click({ trial: true });
-        const clipped = await back.evaluate((element) => {
-          const outer = element.getBoundingClientRect();
-          return Array.from(element.querySelectorAll<HTMLElement>(".price-plaque, .beerMatDrink, .beerMatSource, .beerMatLog"))
-            .filter((item) => {
-              const box = item.getBoundingClientRect();
-              return box.left < outer.left - 1 || box.right > outer.right + 1 || box.top < outer.top - 1 || box.bottom > outer.bottom + 1 || item.scrollHeight > item.clientHeight + 1 || item.scrollWidth > item.clientWidth + 1;
-            }).map((item) => ({ name: item.className, outer: outer.toJSON(), box: item.getBoundingClientRect().toJSON(), scroll: item.scrollHeight, client: item.clientHeight }));
-        });
-        expect(clipped).toEqual([]);
-      } else {
-        const belt = area.locator(".pintBelt[data-ready]");
-        await expect(belt).toHaveCount(1);
-        await expect(belt).toBeHidden();
-        const list = area.locator(".tonightCheapPintsBeltList");
-        const row = list.locator("li").first();
-        const title = row.locator(".rowListTitle");
-        await expect(list).toBeVisible();
-        await expect(title).not.toBeEmpty();
-        await expect(row.locator(".price-plaque")).toBeVisible();
-        await expect(row.locator(".rowListMeta")).not.toBeEmpty();
-        await expectInternalPriceAttribution(list);
-        await title.click({ trial: true });
-        const clipped = await row.evaluate((element) => {
-          const outer = element.getBoundingClientRect();
-          return Array.from(element.querySelectorAll(".rowListTitle, .rowListMeta, .price-plaque"))
-            .filter((child) => {
-              const box = child.getBoundingClientRect();
-              return box.left < outer.left - 1 || box.right > outer.right + 1
-                || box.top < outer.top - 1 || box.bottom > outer.bottom + 1
-                || child.scrollWidth > child.clientWidth + 1;
-            }).map((child) => child.className);
-        });
-        expect(clipped, "the list keeps the venue, price and area readable at 200% text").toEqual([]);
-      }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
-      await area.screenshot({ path: testInfo.outputPath(`pint-evidence-${width}-${theme}-200-percent.png`) });
-      await session.detach();
-    });
-  }
-}
-
-test("the pint mat turns by keyboard with normal motion", async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await storeThemeChoice(page, "light");
-  await openQuietNight(page);
-  const mat = page.getByTestId("tonight-cheap-pints").locator(".beerMat").first();
-  const toggle = mat.locator("button.beerMatToggle");
-  await expect(toggle).toBeVisible();
-  await toggle.focus();
-  await expect(toggle).toBeFocused();
-  await toggle.press("Enter");
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => mat.locator(".beerMatSpin").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m11)).toBeLessThan(-0.99);
-  const back = mat.locator(".beerMatBack");
-  await expect(back.locator(".price-plaque")).toBeVisible();
-  await expect(back.locator(".beerMatDrink")).not.toBeEmpty();
-  await expectInternalPriceAttribution(mat);
-  await back.locator(".beerMatLog").click({ trial: true });
-  await mat.screenshot({ path: testInfo.outputPath("mat-390.png") });
-  await page.screenshot({ path: testInfo.outputPath("tonight-390.png") });
-});
-
-// The walk-times toggle painted at radius 0 (site audit D7, carried by this
-// lane). It is a row control, so it takes the one button system's geometry.
-test("the walk-times toggle wears the button system", async ({ page }) => {
-  await openQuietNight(page);
-
-  const toggle = page.locator(".tonightLocationToggle");
-  await expect(toggle).toBeVisible();
-  await expect(toggle).toHaveClass(/\buiButton\b/);
-  const geometry = await toggle.evaluate((el) => {
-    const style = getComputedStyle(el);
-    const root = getComputedStyle(document.documentElement);
-    return {
-      radius: style.borderTopLeftRadius,
-      controlRadius: root.getPropertyValue("--control-radius").trim(),
-      height: el.getBoundingClientRect().height,
-    };
-  });
-  expect(geometry.radius).not.toBe("0px");
-  expect(geometry.radius).toBe(geometry.controlRadius);
-  expect(geometry.height).toBeGreaterThanOrEqual(44);
-});

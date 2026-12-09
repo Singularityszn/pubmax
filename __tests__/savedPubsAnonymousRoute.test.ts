@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const configured = vi.hoisted(() => ({ value: false }));
 const caller = vi.hoisted(() => ({ id: null as string | null }));
@@ -36,10 +36,10 @@ vi.mock("@/lib/identityHandleStore", async (importOriginal) => {
   return { ...actual, identityHandleStore: () => actual.memoryIdentityHandleStore };
 });
 
-import { POST as postSaved } from "@/app/api/saved-pubs/route";
+import { GET as getSaved, POST as postSaved } from "@/app/api/saved-pubs/route";
 import { POST as postFollow } from "@/app/api/saved-pubs/list-follows/route";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
-import { __resetMemorySavedPubs } from "@/lib/savedPubsStore";
+import { __resetMemorySavedPubs, supabaseSavedPubsStore } from "@/lib/savedPubsStore";
 import { getVenueIndex } from "@/lib/venueIndex";
 
 let venueId = "";
@@ -94,10 +94,32 @@ describe("keyless saved-pub demo", () => {
   });
 });
 
+describe("saved-pub reads for a withdrawn handle", () => {
+  it("answers unavailable, never an empty list, when the owner's bearer cannot be checked", async () => {
+    for (const url of [
+      "http://localhost/api/saved-pubs?handle=pubmaxx_smoke&lists=1",
+      "http://localhost/api/saved-pubs?handle=pubmaxx_smoke",
+    ]) {
+      const res = await getSaved(new Request(url, { headers: { authorization: "Bearer owner-token" } }));
+      expect(res.status).toBe(503);
+      expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
+    }
+  });
+});
+
 describe("durable anonymous saved-pub writes", () => {
+  // These cases prove the profile gate. The durable store has no database here.
+  function durableSaveSucceeds() {
+    vi.spyOn(supabaseSavedPubsStore, "toggleSaved").mockResolvedValueOnce({ status: "ready", rows: [] });
+  }
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("does not refuse an anonymous save when the profile row already exists", async () => {
     configured.value = true;
     await memoryProfileStore.ensure("legacymint");
+    durableSaveSucceeds();
     const res = await save("legacymint");
     expect(res.status).toBe(200);
     expect((await memoryProfileStore.getByHandle("legacymint"))?.userId).toBeUndefined();
@@ -150,6 +172,7 @@ describe("durable anonymous saved-pub writes", () => {
   it("does not refuse a signed-in save whose gate already owns the handle", async () => {
     configured.value = true;
     caller.id = "user-mint";
+    durableSaveSucceeds();
     const res = await save("signedmint");
     expect(res.status).toBe(200);
     expect(await memoryProfileStore.getByHandle("signedmint")).toMatchObject({

@@ -22,10 +22,9 @@ Absolute copy is kept only when a named code or data invariant enforces it. Othe
 | “Logging tonight’s price needs a signed-in account, a claimed handle and completed private profile” | Privacy, terms, contribution surfaces | `app/api/price-submit/route.ts` calls the shared contribution identity resolver before writing a current community price. |
 | “one account can replace its own earlier entry”; “can’t confirm itself by changing devices or handles” | Privacy | `lib/communityPriceStore.ts` keys current contributor ownership to the stable profile actor, supersedes the actor’s earlier same-key row, and derives corroboration from independent actors. |
 | “One report so far. It needs a second to move the map”; second independent drinker copy | Price submission, venue sheet, map legend | `lib/communityPrice.ts` defines the corroboration threshold and `components/map/communityPriceSignals.ts` admits only corroborated prices to price paint. |
-| “It marks this pub’s pin straight away”; UK base pub “keeps only the dot” | Price submission, map legend | `provisionalCommunityPriceVenueIds` supplies the separate provisional mark seam; UK base GeoJSON only receives the provisional flag and never a price signal. |
+| “It marks this pub’s pin straight away”; UK base pub “keeps only the dot” | Price submission, map legend | `provisionalCommunityPriceVenueIds` supplies the separate provisional mark seam; UK base GeoJSON receives the provisional flag, not a community price signal. |
 | “Over 30 days old. This records that night, not tonight’s price” | Community price status | `MAX_COMMUNITY_PRICE_AGE_DAYS` and the freshness predicates in `lib/communityPrice.ts` exclude older reports from current map authority while retaining the dated record. |
 | “It doesn’t set a food pin’s colour”; non-pub and selected-drink variants | Map legend | `mergeCommunityPriceSignals` and the map lens guards keep pint reports out of food, non-pub, and mismatched drink-category price bands. |
-| “Other pub · no listed price”; split listed and other pub groups | Map list | Curated venues and UK base pubs remain separate datasets; base pub records have no price field. `components/map/MapVenueList.tsx` renders those groups separately. |
 | “Not necessarily tonight's price.”; “Not a live feed.” | Discovery leaderboard | The [feature guide](../README.md#features) owns the displayed price evidence and recency limits. |
 | “Community prices logged in the last 24 hours, cheapest first” | Discover | The recent community lane filters contributor timestamps to its 24-hour window and sorts the retained prices ascending. |
 | “Latest community-reported pint against the earlier price on record” | Discover then-and-now | `lib/thenVsNow.ts` selects the newest priced community drop and compares it with the venue baseline price. |
@@ -72,12 +71,7 @@ Absolute copy is kept only when a named code or data invariant enforces it. Othe
 | Borough assignment and unclassified points | Pint Index | The index uses versioned Greater London polygons and leaves a point outside all shapes without a borough. |
 | Zone median uses listed cheapest pints | Pint Index | Zone aggregation reads each venue’s listed cheapest pint and computes the median for the nearest-station fare-zone approximation. |
 | Frozen monthly edition and empty-edition copy | Archived Pint Index | `lib/pintIndexArchive.ts` serves immutable published observations for the month; an empty `observations` array selects the no-eligible-price message. |
-| “Source links appear beside prices and events when available” | Weekly digest | `DigestPriceObservation.source` is optional and price renderers add its link only when present; event sources are rendered from their required source. |
-| “New prices logged” and weekly count | Weekly digest | `dropsLogged` is computed from the digest’s logged-price observations for its scope and week. |
-| “Didn’t ask for this? Ignore this email. You won’t be added.” | Confirmation email | Subscription remains pending until the confirmation token route succeeds. Ignoring the email performs no activation. |
-| “updates for tonight” push title | Push notification | `lib/pushSender.ts` derives the plural title from `highlights.length`; the body contains the corresponding published highlight items. |
 | Moment photos remain private before save; saved Moments attach to account | Moment and feed prompts | Media stays in local draft state until submission; signed-in save writes the Moment under the current account. |
-| Pal adult confirmation saves time, never date of birth | Pal setup | Pal setup persists the 18+ confirmation timestamp and has no date-of-birth field in that record. |
 | Pal memories can be inspected, corrected, and deleted; fixed controls cannot be disabled | Pal setup | Memory management exposes those operations for approved memories; safety and factuality controls are fixed configuration rather than user toggles. |
 | Weather fallback says no fresh read | Today | The fallback branch runs only when the weather request returns no fresh reading. |
 | “No change from the earlier price” | Then-and-now cards and venue price story | Discover uses the equality branch. The venue story follows the [venue price story rules](../README.md#features). |
@@ -87,7 +81,7 @@ Absolute copy is kept only when a named code or data invariant enforces it. Othe
 
 This branch is a partial voice pass. It does not establish that every user-facing string has been audited. The totals and paths below record the source tree when this audit ran, using the shown commands. They are not a current file inventory. “Inspected” records files read during this pass. “Not inspected” identifies candidates from that snapshot, without a claim that they contain rendered copy or received a review.
 
-The following 25 changed candidates were inspected during this pass but were previously misclassified as not inspected. They are now counted as inspected in each inventory where they qualify:
+The following 24 changed candidates were inspected during this pass but were previously misclassified as not inspected. They are now counted as inspected in each inventory where they qualify:
 
 - `app/activity/ActivityClient.tsx`
 - `app/borough/[slug]/page.tsx`
@@ -113,7 +107,6 @@ The following 25 changed candidates were inspected during this pass but were pre
 - `lib/planComposerHandoff.ts`
 - `lib/pushSender.ts`
 - `lib/pushTokenStore.ts`
-- `lib/weeklyDigest.ts`
 
 Their claim-shaped changes are tied to the guarantees above. Their other changed copy is in scope even when it makes no claim requiring a guarantee row.
 
@@ -121,7 +114,7 @@ The earlier metadata inventory overstated its coverage. It listed 19 files, but 
 
 ### API route modules that may own verbatim errors
 
-Total: 131. Inspected: 48. Not inspected: 83.
+Total: 127. Inspected: 48. Not inspected: 79.
 
 Command:
 
@@ -143,7 +136,6 @@ This deliberately treats every API route as a candidate because client code can 
 - `app/api/crawls/[slug]/route.ts`
 - `app/api/cron/enrich-city-pubs/route.ts`
 - `app/api/cron/freshness-audit/route.ts`
-- `app/api/cron/refresh-night-signals/route.ts`
 - `app/api/cron/refresh-weather/route.ts`
 - `app/api/cron/refresh-whats-on/route.ts`
 - `app/api/email-subscribers/route.ts`
@@ -163,12 +155,10 @@ This deliberately treats every API route as a candidate because client code can 
 - `app/api/me/night-profile/route.ts`
 - `app/api/messages/[id]/route.ts`
 - `app/api/messages/route.ts`
-- `app/api/night-areas/[slug]/route.ts`
 - `app/api/night-calm/route.ts`
 - `app/api/night-memories/[id]/moments/route.ts`
 - `app/api/night-memories/route.ts`
 - `app/api/night-moments/[id]/alt-text/route.ts`
-- `app/api/night-signals/route.ts`
 - `app/api/night-stories/[id]/consents/route.ts`
 - `app/api/night-stories/[id]/contributors/route.ts`
 - `app/api/night-stories/[id]/moments/route.ts`
@@ -216,7 +206,7 @@ This deliberately treats every API route as a candidate because client code can 
 
 ### Shared helper candidates
 
-Total: 519. Inspected: 45. Not inspected: 474.
+Total: 514. Inspected: 45. Not inspected: 469.
 
 Command:
 
@@ -358,7 +348,6 @@ This deliberately treats every TypeScript helper as a candidate because rendered
 - `lib/factClaims.ts`
 - `lib/favoritePint.ts`
 - `lib/feed.ts`
-- `lib/feedFreshnessStore.ts`
 - `lib/feedSightings.ts`
 - `lib/filterMapVenues.ts`
 - `lib/firstDropNudge.ts`
@@ -448,7 +437,6 @@ This deliberately treats every TypeScript helper as a candidate because rendered
 - `lib/nativeFirstRun.ts`
 - `lib/nativePlatform.ts`
 - `lib/nativePush.ts`
-- `lib/nativePushPrompt.ts`
 - `lib/nativeSystemBars.ts`
 - `lib/nearMeAnswer.ts`
 - `lib/nearby.ts`
@@ -469,7 +457,6 @@ This deliberately treats every TypeScript helper as a candidate because rendered
 - `lib/nightProfileClient.ts`
 - `lib/nightProfileStore.ts`
 - `lib/nightSignalClaims.ts`
-- `lib/nightSignalIngest.server.ts`
 - `lib/nonAlcoholicDrinks.ts`
 - `lib/notifications.ts`
 - `lib/notificationsStore.ts`
@@ -841,7 +828,7 @@ The explicit navigation owner covers menu blurbs that do not use a tooltip-named
 
 ### Notification and email candidates
 
-Total: 27. Inspected: 9. Not inspected: 18.
+Total: 24. Inspected: 9. Not inspected: 15.
 
 Command:
 
@@ -859,10 +846,8 @@ section above.
 
 Not inspected:
 
-- `app/api/cron/refresh-night-signals/route.ts`
 - `app/api/email-subscribers/route.ts`
 - `app/api/notifications/route.ts`
-- `components/native/NativePushPrompt.tsx`
 - `components/nav/NotificationBell.tsx`
 - `components/pwa/WebPushPrompt.tsx`
 - `lib/dailyBriefPush.ts`
@@ -870,7 +855,6 @@ Not inspected:
 - `lib/emailSubscribers.ts`
 - `lib/emailSubscribersStore.ts`
 - `lib/nativePush.ts`
-- `lib/nativePushPrompt.ts`
 - `lib/notifications.ts`
 - `lib/notificationsStore.ts`
 - `lib/pushProvider.ts`

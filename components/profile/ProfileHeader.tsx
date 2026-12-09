@@ -1,7 +1,8 @@
 "use client";
 
+import { PROFILE_CRAWLS_SECTION } from "@/lib/authorCrawlList";
 import type { Route } from "next";
-import { MapPin } from "lucide-react";
+import { Camera, MapPin } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode } from "react";
 
@@ -26,6 +27,7 @@ import {
 import type { PublicSocialLink } from "@/lib/socialConnections";
 import VerifiedContributorMark from "./VerifiedContributorMark";
 import VerifiedContributorShare from "./VerifiedContributorShare";
+import "./profileHeaderOwn.css";
 
 type ProfileHeaderProps = {
   profile: Profile;
@@ -40,6 +42,10 @@ type ProfileHeaderProps = {
   followers?: number;
   following?: number;
   posts?: number;
+  /** The owner's points total, only on their own profile once the read answers. */
+  points?: number;
+  /** The owner's way to a new photo: the camera on the face. */
+  onChangePhoto?: () => void;
   drops?: readonly ProfileDrop[];
   actions?: ReactNode;
   sectionLinks?: { timeline: boolean; crawls: boolean; memories: boolean };
@@ -140,6 +146,8 @@ function ProfileHeaderCard({
   followers,
   following,
   posts,
+  points,
+  onChangePhoto,
   drops,
   actions,
   sectionLinks,
@@ -188,7 +196,28 @@ function ProfileHeaderCard({
           hint="See who this handle follows"
         />
       ) : null}
+      {typeof points === "number" ? (
+        <ProfileStatTile
+          label="Points"
+          value={points.toLocaleString("en-GB")}
+          href={profileHref("#points-level")}
+          hint="Open your points"
+        />
+      ) : null}
     </>
+  );
+  // Posts, Followers, Following and the owner's Points read as one row.
+  const socialRow = typeof posts === "number" || typeof points === "number";
+  const avatar = (
+    <HandleAvatar
+      key={handle}
+      handle={handle}
+      displayName={displayName}
+      avatarUrl={avatarUrl}
+      className="profileAvatar profileAvatarFallback"
+      imageClassName="profileAvatar"
+      size={176}
+    />
   );
 
   return (
@@ -216,15 +245,14 @@ function ProfileHeaderCard({
           bio as the opening line directly under both. */}
       <div className="profileHeroBody">
         <div className="profileIdentity">
-          <HandleAvatar
-            key={handle}
-            handle={handle}
-            displayName={displayName}
-            avatarUrl={avatarUrl}
-            className="profileAvatar profileAvatarFallback"
-            imageClassName="profileAvatar"
-            size={176}
-          />
+          {onChangePhoto ? (
+            <span className="profileAvatarFrame">
+              {avatar}
+              <button type="button" className="profileAvatarCamera" aria-label="Change profile photo" onClick={onChangePhoto}>
+                <Camera size={16} aria-hidden="true" />
+              </button>
+            </span>
+          ) : avatar}
 
           <div className="profileNames">
             <h1 className="profileDisplayName">{displayName}</h1>
@@ -283,9 +311,11 @@ function ProfileHeaderCard({
         ) : null}
       </div>
 
-      {typeof posts === "number" ? (
+      {socialRow ? (
         <div className="profileStats profileSocialStats" role="list" aria-label="Social statistics">
-          <ProfileStatTile label="Posts" value={posts} href={profileHref("#posts")} hint="Open Social posts" />
+          {typeof posts === "number" ? (
+            <ProfileStatTile label="Posts" value={posts} href={profileHref("#posts")} hint="Open Social posts" />
+          ) : null}
           {followStats}
         </div>
       ) : null}
@@ -305,12 +335,12 @@ function ProfileHeaderCard({
           href={sectionLinks?.timeline ? profileHref("#timeline") : undefined}
           hint="Open the pint timeline"
         />
-        {typeof posts !== "number" ? followStats : null}
+        {socialRow ? null : followStats}
         <ProfileStatTile
           label="Crawls"
           value={formatStatCount(crawlsPosted)}
-          href={sectionLinks?.crawls ? profileHref("#crawl-stories") : undefined}
-          hint="Open the published crawls"
+          href={sectionLinks?.crawls ? profileHref(`#${PROFILE_CRAWLS_SECTION}`) : undefined}
+          hint="Open the crawls"
         />
         <ProfileStatTile
           label="Memories"

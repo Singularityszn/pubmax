@@ -30,7 +30,6 @@ const READ = "2026-10-09T12:00:00.000Z";
 const price: SummonPriceEvidence = {
   venueId: "v", rowId: "r", drink: "Lager", measure: "pint", amountGbp: 5.2,
   priceText: "£5.20", statement: null, sourceLabel: "Evidence publisher", sourceUrl: SOURCE,
-  observedAt: READ, readDay: "2026-10-09",
 };
 
 const crawl: WildCrawl = {
@@ -42,10 +41,9 @@ const crawl: WildCrawl = {
 
 const surfaces = {
   pintLine: <PintLine crawl={crawl} />,
-  coldMap: <MapOpeningEarly venues={[{ id: "v", name: "The Dog", figure: "£5.20", drink: "Lager", x: 0, y: 0, source: "Evidence publisher", date: "2026-10-09", aging: false, ageNote: "" }]} />,
-  agingColdMap: <MapOpeningEarly venues={[{ id: "v", name: "The Dog", figure: "£5.20", drink: "Lager", x: 0, y: 0, source: "Evidence publisher", date: "2026-10-09", aging: true, ageNote: "Read over 180 days ago, so this price may have changed." }]} />,
+  coldMap: <MapOpeningEarly venues={[{ id: "v", name: "The Dog", figure: "£5.20", drink: "Lager", x: 0, y: 0, source: "Evidence publisher", date: "2026-10-09" }]} />,
   coffee: <CoffeePilotSheet cafe={{ id: "c", name: "The Cafe", address: "London", lat: 51.5, lng: -0.12, prices: [{ drink: "flat white", priceGbp: 5.2, sourceUrl: SOURCE, observedAt: "2026-10-09" }] }} />,
-  todayCoffee: <TodayCoffee module={{ areaLabel: "Shoreditch", rows: [{ venueId: "c", name: "The Cafe", drinkLabel: "Flat white", priceGbp: 5.2, sourceUrl: SOURCE, sourceLine: "Evidence publisher, 9 October 2026" }] }} />,
+  todayCoffee: <TodayCoffee module={{ areaLabel: "Shoreditch", rows: [{ venueId: "c", name: "The Cafe", drinkLabel: "Flat white", priceGbp: 5.2, sourceUrl: SOURCE }] }} />,
   social: <OpenTableCard table={{ crewId: "c", hostHandle: "host", meetingPubName: "The Dog", startsAt: "2026-12-03T20:00:00Z", placesLine: null, price: { sentence: summonPriceSentence(price), sourceUrl: SOURCE } }} />,
   listed: <ListedPriceLine listed={{ priceGbp: 5.2, sourceUrl: SOURCE, observedAt: READ, publisher: "Evidence publisher", drinkLabel: "Lager", servingSize: "Pint" }} />,
   hunt: <LandingHuntCard pint={{ venueId: "v", pubName: "The Dog", cityId: "london", placeName: "London", priceGbp: 5.2, publisher: { label: "Evidence publisher", url: SOURCE }, observedOn: "2026-10-09", standing: "listed", lane: "uk-bundle", mapHref: "/map" }} />,
@@ -62,11 +60,10 @@ describe("price views omit evidence while preserving their answer", () => {
     expect(host.innerHTML).not.toMatch(/2026-10-09|9 October 2026/);
     expect(host.textContent).toContain(name === "listed" ? "Lager" : "£5.20");
     if (name === "hunt") expect(host.querySelector('a[href="/map"]')).not.toBeNull();
-    if (name === "coldMap" || name === "agingColdMap") {
+    if (name === "coldMap") {
       expect(host.textContent).not.toContain("Read over");
-      expect(host.querySelector(".mapEarlyButton")?.getAttribute("aria-label")?.includes("may have changed")).toBe(name === "agingColdMap");
-      expect(host.querySelector(".mapEarlyDetail .priceBadge")?.classList.contains("priceBadge--aging")).toBe(name === "agingColdMap");
-      expect(host.querySelector(".mapEarlyDetail")?.textContent?.includes("may have changed")).toBe(name === "agingColdMap");
+      expect(host.querySelector(".mapEarlyButton")?.getAttribute("aria-label")?.includes("may have changed")).toBe(false);
+      expect(host.querySelector(".mapEarlyDetail")?.textContent?.includes("may have changed")).toBe(false);
       expect(host.querySelector('button[popovertarget="early-venue-0"]')).not.toBeNull();
       expect(host.querySelector('a[href="/map?sel=v"]')).not.toBeNull();
     }

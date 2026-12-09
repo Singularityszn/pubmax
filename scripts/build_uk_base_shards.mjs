@@ -58,6 +58,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { tsImport } from "tsx/esm/api";
 
 import {
   SHARD_DIR_NAME,
@@ -77,9 +78,13 @@ import {
 } from "./lib/ukBaseVenueIdAliases.mjs";
 import { mergeOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
 import { cityVenueIdForPub } from "../lib/cityVenueId.mjs";
+import { priceRowReadDay } from "../lib/priceReadDay.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
 import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
+
+const { bundleRowsByVenue, parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
+const { currentBaseListedPint, ukBasePriceRows, curatedReviewedPriceKeys } = await tsImport("../lib/ukBasePublishedPrices.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -346,6 +351,7 @@ async function main() {
   const bundle = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8"));
   const { generatedAt: computedAt } = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/manifest.json"), "utf8"));
   const estimates = indexUkBeerEstimates(bundle);
+  const listedRows = bundleRowsByVenue(parseUkPriceBundleRows(bundle));
   const pack = JSON.parse(await readFile(PACK_PATH, "utf8"));
   const pubs = Array.isArray(pack?.pubs) ? pack.pubs : [];
   if (pubs.length === 0) {
@@ -472,8 +478,17 @@ async function main() {
       const cell = pending.pop();
       const key = cellKey(cell.latIndex, cell.lonIndex, cell.grid);
       cell.rows.sort((a, b) => a[3] - b[3] || a[4] - b[4] || String(a[0]).localeCompare(String(b[0])));
+      const listedPints = Object.fromEntries(cell.rows.flatMap(([ref, sourceName, address, lat, lng, curatedVenueId]) => {
+        const prices = ukBasePriceRows(
+          { id: `venue-uk-${ref}`, sourceName, address, lat, lng, curatedVenueId },
+          (venueId) => listedRows.get(venueId) ?? [],
+        );
+        const pint = currentBaseListedPint(prices);
+        return pint ? [[ref, [Math.round(pint.priceGbp * 100), priceRowReadDay({ scraped_at_values: pint.observedAt })]]] : [];
+      }));
       const estimateBases = [];
       const cellEstimates = cell.rows.map((row) => {
+        if (listedPints[row[0]]) return null;
         const estimate = estimates.get(row[5]) ?? estimates.get(`venue-uk-${row[0]}`);
         if (!estimate) return null;
         if (!estimateBases.includes(estimate.basis)) estimateBases.push(estimate.basis);
@@ -484,8 +499,8 @@ async function main() {
       const body = JSON.stringify({
         version: UK_BASE_SHARD_VERSION,
         cell: key,
-        estimateComputedAt: computedAt,
         ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates } : {}),
+        ...(Object.keys(listedPints).length ? { listedPints } : {}),
         pubs: cell.rows,
       });
       const bytes = Buffer.byteLength(body);
@@ -512,16 +527,21 @@ async function main() {
       await writeFile(path.join(stagedDir, `${key}.json`), body);
       shards.push({
         id: key,
-        core: false,
         count: cell.rows.length,
         bbox: cellBbox(cell.latIndex, cell.lonIndex, cell.grid),
       });
     }
 
+    const reviewedKeys = curatedReviewedPriceKeys(nextRows.map(([ref, sourceName, address, lat, lng, curatedVenueId]) => ({
+      id: `venue-uk-${ref}`, sourceName, address, lat, lng, curatedVenueId,
+    })), (id) => listedRows.get(id) ?? []);
+    await writeFile(path.join(stagedDir, "curated-reviewed-keys.json"), JSON.stringify(reviewedKeys));
+
     const manifestBody = JSON.stringify({
       version: UK_BASE_SHARD_VERSION,
       urlPrefix: `/data/${SHARD_DIR_NAME}/`,
       grid: UK_BASE_GRID,
+      estimateComputedAt: computedAt,
       generatedFrom: {
         fetchedAt: pack.fetchedAt ?? null,
         barsFetchedAt: drinkPack.fetchedAt ?? null,
@@ -541,7 +561,7 @@ async function main() {
         publishStagedDirectory({
           stagedDir,
           targetDir: OUT_DIR,
-          requiredFiles: ["manifest.json"],
+          requiredFiles: ["manifest.json", "curated-reviewed-keys.json"],
           manifestBudgetBytes: MANIFEST_BUDGET_BYTES,
           totalBudgetBytes: TOTAL_BUDGET_BYTES,
         }),

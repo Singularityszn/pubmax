@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { openOverviewFold } from "./helpers/overviewFolds";
 
 // Landmark/heritage STORY surface + the mobile drag bottom-sheet's accessible
@@ -65,26 +64,6 @@ const ARNOS_ARMS_ID = stableVenueIdFromKey(
   ].join("|"),
 );
 
-test("skip link targets the page main landmark", async ({ page }) => {
-  const errors = watchPageErrors(page);
-
-  const response = await page.goto("/map");
-  expect(response?.status()).toBe(200);
-  // The loading skeleton is its own `#main`; focus given to it drops to the
-  // body when the map shell replaces it, so skip into the shell's landmark.
-  await expect(page.locator("main.appShell")).toBeVisible({ timeout: 30_000 });
-
-  const skipLink = page.getByRole("link", { name: "Skip to main content" });
-  await skipLink.focus();
-  await expect(skipLink).toBeFocused();
-  await skipLink.click();
-  const main = page.locator("#main");
-  await expect(main).toBeVisible();
-  await expect(main).toBeFocused();
-
-  expect(errors).toEqual([]);
-});
-
 // ---------------------------------------------------------------------------
 // "Story" tab. This is the same landmark→heritage story data the canvas landmark
 // card renders (photo/credit/source), surfaced on a venue: a description plus
@@ -144,7 +123,7 @@ test("venue Story tab renders the heritage story: copy, and credited source when
 // The venue sheet exposes a "Last train" affordance AND, in build
 // mode, an add-to-crawl control — the "start a crawl here" journey entry the
 // landmark card promotes. We assert the crawl entry is reachable from the sheet
-// (build mode via ?mode=build) without the canvas: the Overview "Add to crawl"
+// (build mode via ?mode=build) without the canvas: the Overview "Add to plan"
 // button is the non-canvas equivalent of the landmark card's "Start a crawl
 // here" affordance.
 test("venue sheet offers a start-a-crawl affordance in build mode (non-canvas journey entry)", async ({
@@ -166,12 +145,12 @@ test("venue sheet offers a start-a-crawl affordance in build mode (non-canvas jo
   await expect(overviewPanel).toBeVisible();
 
   // Since the action card the crawl entry is the card's ONE plan door
-  // (lib/venuePlanDoor.ts), above the Overview at every width: `Add to crawl` /
-  // `In crawl` with a crawl in progress, `Add to crawl` without one. Target it
+  // (lib/venuePlanDoor.ts), above the Overview at every width: `Add to plan` /
+  // `In plan` with a crawl in progress, `Add to plan` without one. Target it
   // by its accessible name, the way a user finds it.
   const addToCrawl = page
     .locator(".venueActionCard")
-    .getByRole("button", { name: /^Add to crawl(?:[:].+)?$|^In crawl$/ });
+    .getByRole("button", { name: /^Add to plan(?:[:].+)?$|^In plan$/ });
   // The add-to-crawl button is build-mode-only (its aria-pressed toggle is the
   // "start a crawl here" journey entry). ?mode=build should seed build mode, but
   // if the seed didn't take (e.g. a shared-crawl restore overrode it), the
@@ -191,192 +170,6 @@ test("venue sheet offers a start-a-crawl affordance in build mode (non-canvas jo
 
   expect(errors).toEqual([]);
 });
-
-// ---------------------------------------------------------------------------
-// Mobile drag bottom-sheet (PubMap.tsx, venueSheet.css, GH #17). At 390px the
-// selected-pub detail is a drag sheet with peek/half/full snaps. A fresh pick
-// opens at the READABLE mid-height "half" snap (PubMap.tsx: peek would hide the
-// primary CTA, full feels heavy — see the SHEET_SNAP comment). The snaps are
-// pointer drag and keyboard detent both share the same snap state.
-test("mobile drag-sheet traps focus at half and contains it at full (#17)", async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  const errors = watchPageErrors(page);
-
-  // A phone viewport is what turns the detail drawer into the drag sheet.
-  await page.setViewportSize({ width: 390, height: 844 });
-
-  const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
-  expect(response?.status()).toBe(200);
-
-  // The right drawer opens as the drag sheet for the selected pub. (detailOpen
-  // gates on the map's `loaded` flag, so wait web-first for the open class.)
-  const sheet = page.locator(".mapDrawer.right.open");
-  await expect(sheet).toBeVisible({ timeout: 30_000 });
-  expect(
-    await sheet.evaluate((node) => getComputedStyle(node).transitionProperty),
-  ).not.toContain("max-height");
-
-  // A fresh pick rests at the "half" snap on open (the class drives the CSS
-  // transform). We assert the mounted-snap class the sheet actually opens with.
-  await expect(sheet).toHaveClass(/sheet-half/);
-  await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-
-  // The detent is a full touch target and a keyboard-operable counterpart to
-  // dragging the grabber.
-  const detent = sheet.getByRole("button", { name: "Expand sheet" });
-  await expect(detent).toBeVisible();
-
-  // At half the scrim blocks the map, so the sheet is modal and traps focus.
-  await expect(sheet).not.toHaveAttribute("aria-modal");
-  await expect(sheet).toHaveAttribute("role", "dialog");
-  await expect(page.locator("body > [inert]")).not.toHaveCount(0);
-
-  const homeAtHalf = sheet.getByRole("button", { name: "Close pub detail" });
-  await homeAtHalf.focus();
-  await page.keyboard.press("Shift+Tab");
-  expect(await sheet.evaluate((node) => node.contains(document.activeElement))).toBe(
-    true,
-  );
-
-  // The sheet's close control is reachable (the user can always dismiss it) —
-  // a keyboard/AT-reachable escape hatch that doesn't need the drag gesture.
-  await expect(homeAtHalf).toBeVisible();
-
-  // The venue tabs render inside the sheet at this snap (content is mounted, not
-  // gated behind an expand) — proof the sheet is usable before any drag.
-  await expect(
-    sheet.getByRole("tablist", { name: "Venue detail sections" }),
-  ).toBeVisible();
-
-  await detent.click();
-  await expect(sheet).toHaveClass(/sheet-full/);
-  await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-  await expect(sheet).toHaveAttribute("role", "dialog");
-  await expect(sheet).not.toHaveAttribute("aria-modal");
-  await expect(page.locator("body > [inert]")).not.toHaveCount(0);
-
-  const collapse = sheet.getByRole("button", { name: "Collapse sheet" });
-  await collapse.focus();
-  await page.keyboard.press("Shift+Tab");
-  await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Social", exact: true }),
-  ).toBeFocused();
-
-  await collapse.click();
-  await expect(sheet).toHaveClass(/sheet-half/);
-  await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-  await expect(sheet).not.toHaveAttribute("aria-modal");
-  await expect(page.locator("body > [inert]")).not.toHaveCount(0);
-
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await sheet.getByRole("button", { name: "Expand sheet" }).click();
-  await expect(sheet).toHaveClass(/sheet-full/);
-  await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-  await expect(async () => {
-    const geometry = await sheet.evaluate((node) => {
-      const dock = document.querySelector(".mobileTabBar");
-      if (!dock) throw new Error("Primary dock is missing");
-      const box = node.getBoundingClientRect();
-      const dockBox = dock.getBoundingClientRect();
-      const dockHeight = Number.parseFloat(getComputedStyle(dock, "::before").height);
-      return {
-        top: box.top,
-        bottom: box.bottom,
-        height: box.height,
-        cap: Number.parseFloat((node as HTMLElement).style.maxHeight),
-        dockTop: dockBox.bottom - dockHeight,
-        dockHeight,
-        viewportHeight: window.innerHeight,
-      };
-    });
-    expect(geometry.dockHeight).toBeGreaterThan(0);
-    const fullCap = geometry.viewportHeight * 0.92 - geometry.dockHeight;
-    expect(geometry.cap).toBeCloseTo(fullCap, 0);
-    expect(geometry.height).toBeGreaterThan(0);
-    expect(geometry.height).toBeLessThanOrEqual(fullCap + 1);
-    expect(geometry.top).toBeGreaterThanOrEqual(0);
-    expect(Math.abs(geometry.bottom - geometry.dockTop)).toBeLessThan(2);
-  }).toPass({ timeout: 10_000 });
-
-  expect(errors).toEqual([]);
-});
-
-for (const width of [700, 900]) {
-  for (const side of ["left", "right"] as const) {
-    test(`${side} drawer retains content while exiting at ${width}px`, async ({ page }, testInfo) => {
-      test.setTimeout(60_000);
-      const errors = watchPageErrors(page);
-      // Keep unrelated basemap rendering out of the drawer's stepped clock.
-      await installDeterministicMapBasemap(page);
-      await page.clock.install();
-      await page.emulateMedia({ reducedMotion: "no-preference" });
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto(side === "right" ? `/map?sel=${ARNOS_ARMS_ID}` : "/map");
-      const drawer = page.locator(`.mapDrawer.${side}.springDrawer`);
-      if (side === "left") {
-        await expect(async () => {
-          if (await drawer.getAttribute("aria-hidden") !== "false") {
-            await page.locator(".mapToolbar").getByRole("button", { name: "Plan a pub crawl" }).click();
-          }
-          await expect(drawer).toHaveAttribute("aria-hidden", "false", { timeout: 1_000 });
-        }).toPass({ timeout: 20_000 });
-      }
-      await expect(drawer).toBeVisible({ timeout: 30_000 });
-      await expect(drawer).not.toHaveAttribute("inert");
-      await expect(drawer).toHaveCSS("will-change", "auto");
-      const home = drawer.locator(".surfaceNavHome");
-      await expect(home).toBeInViewport();
-      await home.focus();
-      await expect(home).toBeFocused();
-      await page.screenshot({ path: testInfo.outputPath("drawer-before-close.png") });
-
-      // Step animation time separately from browser work: a busy real frame can
-      // settle the spring before an intermediate position is ever painted.
-      await page.clock.pauseAt(new Date(Date.now() + 60_000));
-      const start = await drawer.boundingBox();
-      expect(start).not.toBeNull();
-      await home.press("Enter");
-      await expect(drawer).toHaveAttribute("inert");
-      const positions: { x: number; y: number; transform: string }[] = [];
-      for (let frame = 0; frame < 180; frame += 1) {
-        await page.clock.runFor(16);
-        const position = await drawer.evaluate((element, origin) => {
-          if (!element.querySelector(".mapDrawerHead")) return null;
-          const rect = element.getBoundingClientRect();
-          return {
-            x: rect.x - origin.x,
-            y: rect.y - origin.y,
-            transform: getComputedStyle(element).transform,
-          };
-        }, start!);
-        if (!position) break;
-        positions.push(position);
-      }
-      const exit = {
-        positions,
-        inert: await drawer.evaluate((element) => (element as HTMLElement).inert),
-      };
-      await testInfo.attach("drawer-exit-geometry", {
-        body: JSON.stringify(exit),
-        contentType: "application/json",
-      });
-      expect(exit.inert).toBe(true);
-      expect(exit.positions.length).toBeGreaterThan(0);
-      if (width <= 768) {
-        expect(Math.max(...exit.positions.map(({ y }) => y))).toBeGreaterThan(10);
-        expect(Math.max(...exit.positions.map(({ x }) => Math.abs(x)))).toBeLessThan(1);
-      } else {
-        const direction = side === "left" ? -1 : 1;
-        expect(Math.max(...exit.positions.map(({ x }) => x * direction))).toBeGreaterThan(10);
-        expect(Math.max(...exit.positions.map(({ y }) => Math.abs(y)))).toBeLessThan(1);
-      }
-      await expect(drawer.locator(".mapDrawerHead")).toHaveCount(0);
-      expect(errors).toEqual([]);
-    });
-  }
-}
 
 // ---------------------------------------------------------------------------
 // RESIDUAL GAP (documented, not covered by a flaky test):

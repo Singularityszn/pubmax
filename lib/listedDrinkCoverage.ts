@@ -20,7 +20,6 @@ export function listedDrinkCoverage(
   venues: readonly Venue[],
   updates: readonly DrinkPriceUpdate[],
   bundleByVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]> = new Map(),
-  now: number = Date.now(),
 ): ListedDrinkCoverage {
   const pubs = new Map(venues.filter(isPubVenue).map((venue) => [venue.id, venue]));
   const counts = Object.fromEntries(DRINK_CATEGORIES.map((category) => [category, 0])) as Record<DrinkCategory, number>;
@@ -42,12 +41,12 @@ export function listedDrinkCoverage(
       )) categories.add(drink.category);
       if (drink.alcoholType === "low-no") categories.add("alcohol-free");
     }
-    // The bundle reader owns source quarantine, measure rules and price age.
+    // The bundle reader owns source quarantine and measure rules.
     const bundleRows = authoritativeBundleRows(bundleByVenue.get(venue.id) ?? []);
     for (const category of DRINK_CATEGORIES) {
       const decision = strongestBundleRow(bundleRows.filter((row) =>
         row.category === category && (category !== "beer" || isLivePintBundleRow(row))
-      ), now);
+      ));
       if (decision.standing === "listed") categories.add(category);
     }
     if (venue.prices.some((row) => isLivePriceRow(row) &&

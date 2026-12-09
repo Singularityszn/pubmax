@@ -15,7 +15,6 @@ Source of truth: **issue #252** ("Spec: The Local — companion-led activation, 
 | `POST /api/plans/generate` | Editable route generation | IMPLEMENTED LOCALLY |
 | `PATCH /api/plans/:id` | Status, context, and route replacement | IMPLEMENTED LOCALLY |
 | `POST /api/plans/:id/actions` | Arrived / skipped / swapped | IMPLEMENTED LOCALLY |
-| `GET /api/night-areas/:slug` | Detail plus `GET /api/night-areas?city=` catalogue | IMPLEMENTED LOCALLY |
 
 Adjacent endpoints Codex also built and this contract now governs: `POST /api/plans/:id/complete`, `GET /api/late-food`.
 The [night feature contracts](#55-night-feature-contracts) cover the additional Plan APIs.
@@ -51,9 +50,10 @@ These are the places where Codex's implementation diverges from #252 or `docs/pl
 
 ### 1.1 Auth model — keyless-first + member-token
 
-THE LOCAL follows the existing plans pattern: **value before sign-in.** There is no API key and no required account for the core loop.
+Public discovery and Plan previews are available without sign-in. The [Plan guide](../README.md#plan-sign-in) describes account access to planning.
 
 - **Plan reads** (`GET /api/plans/:id` and Plan pages): a Plan id alone returns a redacted preview. Full state requires a valid host or guest capability. The projection owner is [`lib/planPrivacy.ts`](../lib/planPrivacy.ts), selected by [`resolvePlanProjection`](../lib/planPrivacyBoundary.server.ts). Night Area and late-food reads remain public.
+- **Own saved Plans** (`GET /api/plans?offset=<n>`): a verified Supabase Auth bearer session lists the caller's non-terminal Plans that they host or have joined with a live seat, newest first, as `{ plans: [{ id, title, startTime }], total }`. Pages hold [`SAVED_PLAN_PAGE_SIZE`](../lib/authorCrawlList.ts) rows. A signed-out caller gets `401`, and responses are `private, no-store`. The profile shows that list under Crawls as My crawls.
 - **Create** (`POST /api/plans`, `POST /api/plans/generate`): keyless. Classic persistence mints an opaque **member token**, returned as `memberToken` and stored as a salted SHA‑256 hash. Generation returns a draft without a member credential. [Shortlist creation](#group-night-shortlists) returns organiser authority through an HttpOnly cookie instead of a body token.
 - **Member-scoped writes** (`PATCH /api/plans/:id`, `POST /api/plans/:id/actions`, `POST /api/plans/:id/complete`, `POST /api/plans/:id/presence`): require the caller to present their member token, proving they belong to the crew.
   - Transport precedence follows the [shared capability reader](../lib/planMemberCapability.ts). Browser sessions use a path-scoped HttpOnly cookie. Clients can also supply an opaque Bearer token or a body field `memberToken`.
@@ -96,7 +96,7 @@ The affected paths apply these checks.
   Both reject the request rather than save a shortened route.
   Listed `place:<poi id>` meeting points retain their separate resolver path.
 
-Regression coverage: `__tests__/planNonPublicVenueFence.test.ts`, `__tests__/palProposePlanNonPublicVenue.test.ts`, `__tests__/planVenueOptions.test.ts`, and `__tests__/planStopPublicEligibility.test.ts`.
+Regression coverage: `__tests__/planNonPublicVenueFence.test.ts`, `__tests__/planVenueOptions.test.ts`, and `__tests__/planStopPublicEligibility.test.ts`.
 
 ---
 
@@ -449,7 +449,7 @@ Rules:
   Each ID must resolve under the [public venue eligibility rules](#14-public-venue-eligibility), which return canonical names.
   Replacing the route increments `routeRevision`.
 - Route replacement uses the first-pub and completed-prefix checks described in [§5.5](#55-night-feature-contracts).
-- The grounded upgrade is permanent and unflagged: a `stops` replacement carrying a `groundingProof` plus an `operationKey` is verified against the exact new order, and only that path raises a one-Stop anchor draft to a grounded route and emits `plan_accepted` once. A legacy V1 creation proof is not an upgrade claim and takes the ordinary update path. Every V2 proof failure is a `422`.
+- A host can save an anchored route without a grounding proof when Stop 1 remains the saved anchor. This can turn an anchor-only draft into a route, but does not issue a grounded acceptance token. A replacement carrying a V2 `groundingProof` and `operationKey` is verified against the exact new order. A verified upgrade can emit `plan_accepted` once. A legacy V1 creation proof is not an upgrade claim. Every V2 proof failure is a `422`.
 - `context` must pass strict `cleanNightContext` or `400`.
 - At least one of `status` / `context` / `stops` must be present.
 - `status` change is rejected if `canTransitionPlannedNight(current, next)` is false (`403`/`400` via store).
@@ -593,8 +593,8 @@ The [permission matrix](security/PERMISSION_MATRIX.md#cells) owns organiser and 
 | `POST /api/plans` with `shortlist` | `{ startTime, shortlist: { filters, venueIds, budgetLimitPence } }` | `201 { planId, created }` and the Plan member cookie |
 | `GET /api/plans/:id/shortlist` | Plan member cookie or member bearer token | `{ shortlist, token, budgetLimitPence, expired }` |
 | `POST /api/plans/:id/shortlist` | `{ venueId, startTime }` and Plan member authority | `{ shortlist, changed }` |
-| `GET /api/invite/:token/vote` | Optional `x-invite-voter` browser identity | `{ shortlist }` |
-| `POST /api/invite/:token/vote` | `{ venueId }` and required `x-invite-voter` | `{ shortlist, changed }` |
+| `GET /api/invite/:token/vote` | Verified account bearer with a claimed handle | `{ shortlist }` |
+| `POST /api/invite/:token/vote` | `{ venueId }` and verified account bearer with a claimed handle | `{ shortlist, changed }` |
 
 `filters` is the candidate query string. Creation accepts one to three distinct candidate ids and an optional integer outing budget in pence.
 Creation requires the existing `Idempotency-Key` header or body `idempotencyKey`.
@@ -604,7 +604,7 @@ The creation timestamp is provisional. Only confirmation sets the meeting time, 
 
 The [shortlist model](../lib/planShortlist.ts) owns view and mutation types.
 Guest views return vote totals and the caller's choice, without voter hashes or organiser fields.
-The server hashes `x-invite-voter`, which must contain 16 to 100 letters, digits or hyphens.
+The server hashes the verified account identity to identify its vote. Missing authentication returns `401`, a missing handle returns `403`, and an unavailable identity check returns retryable `503`.
 An unchanged vote or confirmation returns `changed: false`.
 Expired links return `410`. Missing or revoked links return `404`. Votes after confirmation return `409`.
 Malformed input returns `400`, refused organiser authority returns `403`, and backend failures return retryable `503`.
@@ -637,10 +637,11 @@ The server stores proof metadata but omits the proof itself from public proposal
 
 Proposal creation and acceptance preserve the accepted first pub and every stop through the latest arrived or skipped position.
 Acceptance rechecks the current route revision, proof expiry and proposal-specific evidence for required needs.
+For proposals with a captured baseline, acceptance also compares the current start time and first stop with the proposal-time values. A mismatch returns `409` with code `PLAN_COLLAB_START_CHANGED` and leaves the proposal pending. Proposals created before the baseline migration have no baseline and bypass this comparison.
 Only an explicit host decision saves the proposal and increments the route revision.
 Creation, voting and decisions recheck live tokens and revocation inside their database transactions.
 Presence values do not grant or remove proposal permission.
-The [grounding checker](../lib/proposalGrounding.server.ts) and migration `0215` own the signature and transaction checks.
+The [grounding checker](../lib/proposalGrounding.server.ts) and the proposal migrations own the signature and transaction checks.
 
 #### Table signs
 
@@ -684,48 +685,9 @@ The captain controls migration application. The [proof record](https://github.co
 
 ---
 
-## 6. `GET /api/night-areas` and `GET /api/night-areas/:slug`
+## 6. Night Area reads
 
-**Status: IMPLEMENTED LOCALLY.** Keyless read of the [NightArea catalogue](#24-nightarea-catalogue).
-
-### `GET /api/night-areas?city=<cityId>` (#252 shape)
-
-```ts
-// 200
-type NightAreasListResponse = {
-  cityId: CityId;
-  areas: NightArea[];
-};
-```
-- `400` if `city` missing/invalid; `404` if no areas for that city.
-
-### `GET /api/night-areas/:slug` (`docs/plans/sol.md` shape)
-
-```ts
-// 200
-type NightAreaDetailResponse = NightArea;
-```
-- `404` if `slug` is not a known `NightAreaSlug` (`isNightAreaSlug`).
-
-Neither response serialises `routeReady`. Call `isNightAreaRouteReady(area, new Date())` at read time rather than storing its result. The [catalogue contract](#24-nightarea-catalogue) owns the review policy.
-
-### Rate limit
-
-**DEFERRED** on both pending an owner-approved public-read budget.
-
-### Error envelope
-
-Flat `PublicApiError`; routes retain the human-readable `error` string while adding stable `code` and `retryable` fields.
-
-### Analytics
-
-Codex: `district_catalogue_viewed`, `district_viewed { district, coverageStatus, demandWave }`, `district_route_blocked`, `district_route_ready_selected`, `route_ready_gate_failed`. #252 equivalent: `area_selected`. Prop values for these events are hard-allowlisted to catalogue identifiers/gate codes in `sanitizeEvent`.
-
-### Keyless-mode behaviour
-
-Fully public. Availability counts / coverage are visible without auth so first-time visitors can choose an area before sign-in (#252 "value before sign-in").
-
----
+There is no public Night Area API. Pages read the [NightArea catalogue](#24-nightarea-catalogue) from `lib/nightAreas.ts` on the server.
 
 ## 7. Shared flat public error envelope
 
@@ -873,12 +835,9 @@ FSA hygiene and routed walking time are not asserted until a scheduled, permissi
 | Route | Method | Rate limit | Error envelope | Auth |
 | --- | --- | --- | --- | --- |
 | `/api/plans/generate` | POST | See [generation rate limit](#rate-limit) | flat `PublicApiError` | keyless |
-| `/api/plans/anchor` | GET | ✅ `plan-anchor` (60/60s; hashed per client) | flat `PublicApiError` | keyless |
 | `/api/plans/:id` | PATCH | ❌ deferred | flat `PublicApiError` | member token |
 | `/api/plans/:id/actions` | POST | See §5 | flat `PublicApiError` | Plan member capability |
 | `/api/plans/:id/complete` | POST/GET | ❌ deferred | flat `PublicApiError` | member token (POST) / public (GET) |
-| `/api/night-areas` | GET | ❌ deferred | flat `PublicApiError` | keyless |
-| `/api/night-areas/:slug` | GET | ❌ deferred | flat `PublicApiError` | keyless |
 | `/api/late-food` | GET | ❌ deferred | flat `PublicApiError`; compatibility terminals top-level and in `details` | keyless |
 | `/api/me/night-profile` | GET/PUT | ✅ 60/30 per minute | flat `PublicApiError` | Supabase Auth |
 
@@ -899,7 +858,7 @@ This section is the record. §0 repeats these decisions where the questions were
 
 **Still open:**
 
-5. **Rate-limit budgets:** confirm budgets for read routes (night-areas, late-food) and member writes (PATCH, actions, complete). Plan generation follows the [generation rate-limit contract](#rate-limit).
+5. **Rate-limit budgets:** confirm budgets for read routes (late-food) and member writes (PATCH, actions, complete). Plan generation follows the [generation rate-limit contract](#rate-limit).
 6. **Late-food evidence expansion:** continue scheduled official/open-data acquisition; empty results are intentional until evidence passes validation.
 
 ---

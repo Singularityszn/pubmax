@@ -121,7 +121,7 @@ describe("GET /api/ledger/[id]", () => {
     expect(await response.json()).toMatchObject({
       pintPrice: {
         dropId: "hatton-price", drink: "Lager", measure: "pint", priceGbp: 4.7,
-        createdAt: "2026-09-06T01:22:18.585Z", handle: "ledger_alice", state: "aged-out",
+        createdAt: "2026-09-06T01:22:18.585Z", handle: "ledger_alice", state: "logged-once",
       },
     });
   });

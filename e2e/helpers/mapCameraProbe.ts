@@ -11,6 +11,8 @@ export type CameraReading = {
 
 export type PaintedPoint = {
   kind: "pin" | "cluster";
+  priceGbp?: number;
+  freshPrice?: boolean;
   id: string;
   x: number;
   y: number;

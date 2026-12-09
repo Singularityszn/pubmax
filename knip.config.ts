@@ -2,8 +2,7 @@
 //
 // `npm run deadcode` runs scripts/deadcode-gate.mjs: same knip, then on a
 // branch subtracts findings origin/main already has. `npm run deadcode:all`
-// is the unfiltered run. `verify` runs deadcode after `typecheck` and
-// `__tests__/qualityGateWiring.test.ts` holds both scripts.
+// is the unfiltered run. `verify` runs deadcode after `typecheck`.
 //
 // This is `.ts` rather than `.json` so the agent-tooling ignore list is READ
 // from lib/agentToolingPaths.mjs rather than being a second hand-written copy
@@ -49,6 +48,8 @@ const config: KnipConfig = {
   // exports it reads through the sidecar. See declaredMjsPairs above.
   entry: [
     ...declaredMjsPairs(["lib", "scripts"]),
+    // The UK base builder loads this module through tsImport.
+    "lib/ukBasePublishedPrices.ts",
     // Loaded by the opening map document before React hydrates.
     "public/map-opening-search.js",
     // Refreshes __tests__/fixtures/typesafe/pint-price-judgment-probabilities.json
@@ -61,6 +62,10 @@ const config: KnipConfig = {
     "scripts/record_concierge_intent_probabilities.ts",
     // Standalone disposable Plan browser proof; traces its database helper too.
     "scripts/e2e/run-disposable-plan-browser.mjs",
+    // run-disposable-plan-auth.mjs --perf-ab spawns this script by path.
+    "scripts/perf-ab.mjs",
+    // Selected by run-disposable-plan-auth.mjs --reliability.
+    "playwright.reliability.config.ts",
     // Forked by e2e/web-first-run-journey.spec.ts for real fixture-clock HTTP.
     "scripts/e2e/canonical-price-server.ts",
     // Run by the nightly "Build the browser servers" job in e2e.yml.
@@ -106,6 +111,7 @@ const config: KnipConfig = {
     // <script> tag. Loaded by the browser, never imported.
     "public/sw.js",
     "public/sw-plan-cache.js",
+    "public/sw-shelf.js",
     "public/theme-init.js",
 
     // `npx cap sync android` copies this generated WebView bundle. Capacitor
@@ -138,9 +144,6 @@ const config: KnipConfig = {
 
     // The perf baseline harness, run by hand and cited by perf/ evidence.
     "scripts/perf-baseline.mjs",
-    // The /map canvas-chunk preload A/B, run by hand and cited by
-    // docs/proof/map-chunk-preload/.
-    "scripts/perf-map-chunk-preload-ab.mjs",
 
     // Run with execFileSync by scripts/perf-ab.mjs.
     "scripts/print-e2e-server-env.ts",
@@ -185,10 +188,6 @@ const config: KnipConfig = {
 
     // Signed-in QA helper documented in docs/QA_SIGNED_IN_JOURNEYS.md.
     "scripts/qa/mint-signin-link.mjs",
-
-    // MCP server entry named by .cursor/mcp.json, started by the agent
-    // harness rather than imported.
-    "scripts/run-browser-mcp.mjs",
   ],
   rules: {
     files: "error",
@@ -206,22 +205,24 @@ const config: KnipConfig = {
     binaries: "error",
   },
   // Root tests and proof CLIs use postcss and playwright from the installed
-  // toolchain (__tests__/iosFormZoomFloor.test.ts and
+  // toolchain (__tests__/qaHighFindings.test.ts and
   // scripts/gen-store-screenshots.mjs). Neither is a direct root dependency.
   // The nested MCP package declares postcss itself; its proof CLIs use the
   // root Playwright installation, as scripts/chatgpt-map/README.md describes.
   // openai is imported only by @arizeai/openinference-instrumentation-openai when
   // Arize tracing registers; this app never imports it directly.
   ignoreDependencies: ["postcss", "playwright", "openai"],
+  // The bytes of lib/venues.ts feed the published price digest
+  // (scripts/build_slim_index.mjs), so any edit there restamps every data pack.
+  ignoreIssues: { "lib/venues.ts": ["exports"] },
   // System SysV IPC and process tools the postgres harness shells out to
   // (scripts/rls/postgresShm.mjs), the Google Cloud CLI, and pg_dump and
   // pg_restore, which the off-platform backup shells out to
-  // (scripts/backup-offplatform.mjs). The pub-website amenity harvest mints its
+  // (scripts/backup-offplatform.mjs), and age, which the weekly backup encrypts
+  // with (scripts/backup-to-recovery-repo.mjs). The pub-website amenity harvest mints its
   // Vertex token with gcloud, and the Places verify jobs read an access token
-  // from it (scripts/lib/googlePlacesQuota.mjs). The Pal stage renderer reads a
-  // voice line's loudness and lays it under the video with ffmpeg
-  // (scripts/pubpal/render-pal-stage.mjs). None of them is an npm binary.
-  ignoreBinaries: ["ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "ffmpeg"],
+  // from it (scripts/lib/googlePlacesQuota.mjs). None of them is an npm binary.
+  ignoreBinaries: ["ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "psql", "age", "osv-scanner"],
 };
 
 // This optional local MCP CLI has its own pinned package manifest and named

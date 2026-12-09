@@ -1,0 +1,114 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
+
+import { useAuth } from "@/components/auth/authContext";
+import { useViewerSession } from "@/components/auth/useViewerSession";
+import EmptyState from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
+import "./planAccountGate.css";
+import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
+import { readDeviceHandle } from "@/lib/identityClaimClient";
+import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
+import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+
+const NO_DEVICE_IDENTITY = "";
+
+function readDeviceIdentity(): string {
+  return JSON.stringify([deviceAccountOwner(safeLocalStorage()), readDeviceHandle()]);
+}
+
+function noDeviceIdentity(): string {
+  return NO_DEVICE_IDENTITY;
+}
+
+function subscribeNever(): () => void {
+  return () => {};
+}
+
+function readPlannerPath(): string {
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+function serverPlannerPath(): string {
+  return "/plan";
+}
+
+/** The planner opens for an account with a handle. Everyone else gets the one step before it. */
+export default function PlanAccountGate({ children, quiet = false, closed = null }: {
+  children: ReactNode;
+  /** Shown under the step before the planner, for a door that needs no account. */
+  closed?: ReactNode;
+  /** A second gated part of the same page: it shows nothing until the planner opens. */
+  quiet?: boolean;
+}) {
+  const { user, handle, identityResolved, identityUnavailable, retryIdentity } = useAuth();
+  const session = useViewerSession();
+  const deviceIdentity = useSyncExternalStore(subscribeDeviceIdentity, readDeviceIdentity, noDeviceIdentity);
+  const plannerPath = useSyncExternalStore(subscribeNever, readPlannerPath, serverPlannerPath);
+  const [deviceOwner, deviceHandle] = deviceIdentity
+    ? (JSON.parse(deviceIdentity) as [string | null, string])
+    : [null, ""];
+  const state = planAccountGate({
+    signedIn: session.signedIn,
+    signedOut: session.signedOut,
+    identityResolved,
+    identityUnavailable,
+    handle,
+    userId: user?.id ?? null,
+    deviceOwner,
+    deviceHandle,
+  });
+
+  // An account switch passes through pending. The open planner stays mounted
+  // through it, so it sees the account change and drops the old account's work.
+  const [opened, setOpened] = useState(false);
+  const [openedOwner, setOpenedOwner] = useState<string | null>(null);
+  if (state === "planner" && !opened) setOpened(true);
+  if (state === "planner" && user?.id && openedOwner !== user.id) setOpenedOwner(user.id);
+  if (state === "planner" || (state === "pending" && opened) || ((state === "sign-in" || state === "unavailable") && opened && !!openedOwner && openedOwner === deviceOwner && (!user || user.id === openedOwner))) return <>{children}</>;
+  if (quiet) return null;
+  if (state === "pending") return <div className="planAccountGate" aria-busy="true" />;
+  return (
+    <>
+    <div className="planAccountGate" role="status">
+      {state === "sign-in" ? (
+        <>
+          <EmptyState pageHeading title="Sign in to plan a crawl">
+            Your crew gets the plan from your handle.
+          </EmptyState>
+          <Button asChild variant="primary" shape="pill">
+            <Link<string>
+              href={planSignInHref(plannerPath)}
+              onClick={() => keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage())}
+            >
+              Sign in
+            </Link>
+          </Button>
+        </>
+      ) : state === "claim" ? (
+        <EmptyState
+          pageHeading
+          title="Choose a handle to plan a crawl"
+          action={
+            <Link<string> href={planHandleClaimHref(plannerPath)}>Choose a handle</Link>
+          }
+        />
+      ) : (
+        <EmptyState
+          pageHeading
+          title="We couldn't check your account."
+          action={
+            <button type="button" onClick={retryIdentity}>
+              Try again
+            </button>
+          }
+        />
+      )}
+    </div>
+    {state !== "sign-in" ? closed : null}
+    </>
+  );
+}

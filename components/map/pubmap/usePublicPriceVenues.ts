@@ -23,8 +23,12 @@ export function usePublicPriceVenues(
   communityPrices: ReadonlyMap<string, readonly CommunityPrice[]>,
 ): Venue[] {
   const venues = useMemo(() => mergePriceUpdates(mergeVenueDrops(baseVenues, drops), cityId === "london" ? priceUpdates : [], venueUpdateKey), [baseVenues, drops, priceUpdates, cityId]);
-  return useMemo(() => venues.map((venue) => communityPrices.get(venue.id)?.length || drops.get(venue.id)?.some(isPublicPricedDrop)
+  return useMemo(() => venues.map((venue) => communityPrices.get(venue.id)?.some(isConfirmedRow) || drops.get(venue.id)?.some(isPublicPricedDrop)
     ? { ...venue, publicPricePresence: "present" as const } : venue), [venues, drops, communityPrices]);
+}
+
+function isConfirmedRow(row: CommunityPrice): boolean {
+  return !row.pending || !!row.confirmed;
 }
 
 // The lanes the server counts in `isPubliclyReadableDrop` (lib/pintDrops.ts, server-only).

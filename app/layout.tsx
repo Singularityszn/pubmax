@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense, type CSSProperties } from "react";
 import { headers } from "next/headers";
-import { Space_Grotesk, Inter } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import localFont from "next/font/local";
 import ConsentAwareVercelAnalytics from "@/components/ConsentAwareVercelAnalytics";
 import ConsentAwareVercelSpeedInsights from "@/components/ConsentAwareVercelSpeedInsights";
@@ -35,6 +35,7 @@ import PosterLandingAnalytics from "@/components/PosterLandingAnalytics";
 import SkipLink from "@/components/a11y/SkipLink";
 import SplashAperture from "@/components/splash/SplashAperture";
 import DeploymentSkewRecovery from "@/components/DeploymentSkewRecovery";
+import FaceHoldRelease from "@/components/FaceHoldRelease";
 import NightFallGate from "@/components/wild/NightFallGate";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
 import { SocialFriendsLaunchProvider } from "@/lib/useSocialFriendsLaunch";
@@ -62,7 +63,7 @@ const SPECULATION_RULES = {
     {
       source: "list",
       /* Social owns the chronological and public discovery surfaces. */
-      urls: ["/crawls", "/social", "/social?tab=discover"],
+      urls: ["/crawls", "/social?tab=discover"],
       eagerness: "moderate",
     },
     {
@@ -97,13 +98,7 @@ const displayFace = Space_Grotesk({
   variable: "--font-display",
   display: "optional",
   preload: false,
-  // Variable weight axis (300–700). Weight is set per-rule in CSS (headings
-  // 500–700 per the display-weight discipline); the variable face carries the
-  // full range, so no reflow between weights.
   weight: "variable",
-  // adjustFontFallback defaults ON: next/font emits a metric-matched
-  // "Space Grotesk Fallback" @font-face (size-adjust + ascent/descent/line-gap
-  // overrides) to keep text metrics consistent. Kept explicit.
   adjustFontFallback: true,
 });
 
@@ -112,6 +107,7 @@ const bodySans = Inter({
   variable: "--font-body",
   display: "optional",
   preload: false,
+  weight: "variable",
 });
 
 // Vendored, not fetched. next/font/google rewrites each face's file URL into a
@@ -157,8 +153,7 @@ const dataMono = localFont({
   // stamped rule in the tree - the 550 shorthands on the landing, the legal
   // pages and the drop strip, and the 600/640/650 ones in Pub Pal chat - lands
   // on 700 already. Only an exact 500, or a target in (400, 500], could have
-  // used it, and no shipped rule asks for either. __tests__/fontWeights.test.ts
-  // is what keeps that true.
+  // used it, and no shipped rule asks for either.
 });
 
 // These two fixed Google calls expose the primary family first, followed by
@@ -172,10 +167,12 @@ const dataMono = localFont({
 // from about 300 ms, at about 2.3 s on a 4x-throttled phone. Without the pin
 // it is scored at first paint, and an interleaved A/B moved neither hydration
 // nor the requests a page starts before load.
-for (const face of [displayFace, bodySans]) {
-  if (!face.style.fontFamily.split(",").slice(1).join(",").trim()) {
+function matchedFallback(face: typeof displayFace): string {
+  const fallback = face.style.fontFamily.split(",").slice(1).join(",").trim();
+  if (!fallback) {
     throw new Error("The display and body fonts require their generated matched fallbacks.");
   }
+  return fallback;
 }
 
 // The complete generated chains, primary face then its matched fallback, set
@@ -187,6 +184,9 @@ for (const face of [displayFace, bodySans]) {
 const rootFontFamilies = {
   "--font-display": displayFace.style.fontFamily,
   "--font-body": bodySans.style.fontFamily,
+  // What a cold map visit paints instead (app/face-hold.css).
+  "--font-display-held": matchedFallback(displayFace),
+  "--font-body-held": matchedFallback(bodySans),
 };
 
 // No party accent (Bungee) webfont is loaded on any route: the vibe chips were
@@ -194,7 +194,6 @@ const rootFontFamilies = {
 // is gone from the app and no route pays for a display font nothing draws.
 // Share cards still stamp Bungee, from the vendored TTF satori reads
 // (lib/ogBrand.tsx), which no browser downloads.
-// __tests__/fontPartyContainment.test.ts keeps the token out of shipped code.
 
 export const metadata: Metadata = {
   // Single-owner production origin (lib/siteUrlConfig.mjs). Relative
@@ -306,8 +305,11 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({
   children,
+  modal,
 }: Readonly<{
   children: React.ReactNode;
+  /** An intercepted route's sheet over the current page (app/@modal). */
+  modal?: React.ReactNode;
 }>) {
   // Per-request CSP nonce (set by proxy.ts). Stamped onto our inline
   // speculation-rules block below — inline speculation rules are gated by
@@ -418,6 +420,7 @@ export default async function RootLayout({
               <CommandPaletteProvider>
                 <PlanMapNavigationProvider>
                   {children}
+                  {modal}
                   {/* App-wide bottom tab bar — mounted on every route and visible only
                       on ≤640px (see mobileNav.css). display:none on desktop leaves the
                       existing navs untouched.
@@ -453,6 +456,7 @@ export default async function RootLayout({
             <CommandPaletteProvider>
               <PlanMapNavigationProvider>
                 {children}
+                {modal}
                 <Suspense fallback={<MobileTabBarClearanceFallback />}>
                   <MobileTabBar />
                 </Suspense>
@@ -481,6 +485,7 @@ export default async function RootLayout({
         </Suspense>
         <AnalyticsConsentPrompt />
         <DeploymentSkewRecovery />
+        <FaceHoldRelease />
         {/* Wild switch preview (lib/wildMode.ts): Night falls. Renders nothing
             and loads nothing more while the switch is off. */}
         <NightFallGate />

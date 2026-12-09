@@ -1,6 +1,4 @@
-// Native first launches open onboarding. Interrupted journeys resume until
-// the reader taps Skip or Plan my night. Returning launches open Explore.
-// An existing city choice bypasses onboarding unless a journey is unfinished.
+// Native launches resume an unfinished journey until the reader skips or starts a Plan.
 //
 // Storage mirrors the lib/firstRunTour.ts idiom: localStorage-backed,
 // SSR-safe, no-op when storage is unavailable. Never routes on the web — the
@@ -38,7 +36,7 @@ export const NATIVE_FIRST_RUN_PATCH_KEY = "pubmax:nativeFirstRun:patch:v1";
 export const NATIVE_FIRST_RUN_HANDOFF_KEY = "pubmax:nativeFirstRun:handoff:v1";
 const HANDOFF_KEY = NATIVE_FIRST_RUN_HANDOFF_KEY;
 /** Long enough for a slow client transition, short enough to never become a bookmark. */
-export const NATIVE_FIRST_RUN_HANDOFF_MAX_AGE_MS = 5 * 60 * 1000;
+const NATIVE_FIRST_RUN_HANDOFF_MAX_AGE_MS = 5 * 60 * 1000;
 
 function hasStorage(): boolean {
   return safeLocalStorage() !== null;
@@ -60,22 +58,13 @@ export type NativeFirstRunState = {
   isNative: boolean;
   /** Onboarding was explicitly finished or skipped on this device. */
   alreadyRouted: boolean;
-  /** Viewer already has a preferred-city choice persisted — has state. */
-  hasCityPreference: boolean;
   /** A native journey started but has not been explicitly finished or skipped. */
   inProgress?: boolean;
 };
 
-/**
- * Pure gate function — exported for unit testing. No storage/DOM access.
- * Routes a new native viewer or an unfinished native journey to onboarding.
- */
+/** Only resume onboarding that an earlier launch started. */
 export function shouldRouteNativeFirstRun(state: NativeFirstRunState): boolean {
-  if (!state.isNative) return false;
-  if (state.alreadyRouted) return false;
-  if (state.inProgress) return true;
-  if (state.hasCityPreference) return false;
-  return true;
+  return state.isNative && !state.alreadyRouted && state.inProgress === true;
 }
 
 /** Whether onboarding was explicitly finished or skipped on this device. */
@@ -154,11 +143,6 @@ export function rememberNativeFirstRunPatch(id: string | null): void {
   }
 }
 
-/** Start a journey without overwriting the step an interrupted launch left behind. */
-export function beginNativeFirstRun(): void {
-  if (readNativeFirstRunStep() === null) rememberNativeFirstRunStep("london");
-}
-
 /**
  * Issue the one-time eligibility handoff immediately before the root entry
  * decision replaces `/` with `/onboarding`. Session scope prevents a URL from
@@ -216,11 +200,10 @@ export function consumeNativeFirstRunHandoff(
 }
 
 /** Convenience: read live isNativeApp() alongside the persisted state. */
-export function getNativeFirstRunSnapshot(hasCityPreference: boolean): NativeFirstRunState {
+export function getNativeFirstRunSnapshot(): NativeFirstRunState {
   return {
     isNative: isNativeApp(),
     alreadyRouted: hasRoutedNativeFirstRun(),
-    hasCityPreference,
     inProgress: readNativeFirstRunStep() !== null,
   };
 }

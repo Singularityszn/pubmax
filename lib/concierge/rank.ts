@@ -2,6 +2,7 @@ import { formatGbp } from "@/lib/formatGbp";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { haversineKm } from "@/lib/haversine";
 import { positiveFeatureObservation, type VenueFeatureObservation } from "@/lib/venueFeatureEvidence";
+import type { FairPintEvidence } from "@/lib/fairPint";
 import type { WhatsOnKind } from "@/lib/whatsOn";
 import { WHATS_ON_KIND_META } from "@/lib/whatsOnBadges";
 
@@ -45,6 +46,9 @@ export type ConciergeVenue = {
   lat: number;
   lng: number;
   cheapestPrice: number | null;
+  /** Whether the price bundle records a pint when `cheapestPrice` is null. */
+  hasRecordedPrice?: boolean;
+  fairPint?: FairPintEvidence;
   /** Nearest-station fare zone, for a zone estimate when no pint is recorded. */
   zone?: number;
   priceSource?: string;
@@ -215,7 +219,7 @@ function scoreOne(
   const areaReason = area.reason;
   const nearAreaNote = area.nearAreaNote;
 
-  const pintPrice = comparablePint(venue, now);
+  const pintPrice = comparablePint(venue);
   if (intent.maxPintPrice !== undefined) {
     if (pintPrice === null) {
       score -= 2;

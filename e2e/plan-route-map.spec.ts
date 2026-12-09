@@ -1,8 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/routeTeardown";
 
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
+import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 import { UI_UX_CHROMIUM_ARGS } from "../scripts/lib/uiUxBattleTestBrowser.mjs";
 
 test.use({ serviceWorkers: "block", launchOptions: { args: [...UI_UX_CHROMIUM_ARGS] } });
@@ -189,7 +190,7 @@ test.describe("locked plan route map", () => {
     const mobileNearby = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Explore", exact: true });
     await expect(mobileNearby).toHaveAttribute("href", "/map#explore");
     await mobileNearby.click();
-    await page.getByRole("link", { name: "Nearby list" }).click();
+    await openNearbyListFromMobileMap(page);
     await expect(page).toHaveURL(/\/nearby$/);
     await expect(page.getByRole("heading", { name: "Cheapest nearby", exact: true })).toBeVisible();
 

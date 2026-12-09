@@ -5,7 +5,7 @@
 export type PalPostcardPoint = { x: number; y: number };
 
 /** The postcard holds at most this many stops; a longer night keeps its ends. */
-export const PAL_POSTCARD_MAX_STOPS = 8;
+const PAL_POSTCARD_MAX_STOPS = 8;
 
 /**
  * The stops of the night, in walking order, on a gentle wave across a box of

@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
 vi.mock("@/lib/authServer", async (original) => ({
   ...await original<typeof import("@/lib/authServer")>(),
   callerAuthIdentity: async () => ({ id: "fake-match-operator" }),
+  verifyCallerAuth: async (request: Request) => (await import("./helpers/inviteRsvpAccount")).testAccountVerification(request),
 }));
 
-const source = vi.hoisted(() => ({ available: true }));
+const source = vi.hoisted(() => ({ available: true, undated: false }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/supabase", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/supabase")>(),
@@ -19,7 +22,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => ({
 vi.mock("@/lib/concierge/venues.server", () => ({
   loadConciergeVenues: async () => source.available ? [{
     id: "venue-a", name: "Pub A", area: "Soho", lat: 51.511, lng: -0.134,
-    cheapestPrice: 5, cheapestPint: "Lager", priceSource: "Pub menu", priceObservedAt: "2026-01-01",
+    cheapestPrice: 5, cheapestPint: "Lager", priceSource: "Pub menu", ...(source.undated ? {} : { priceObservedAt: "2026-01-01" }),
     amenities: { beerGarden: false, cocktails: false, food: false, liveSports: false, liveMusic: false },
     nearWater: false, hasStory: false, canonical: true,
   }] : [],
@@ -27,12 +30,14 @@ vi.mock("@/lib/concierge/venues.server", () => ({
 vi.mock("@/lib/venueDetailIndex", () => ({
   lookupVenueDetail: async () => ({ status: "found", venue: {
     cheapestPrice: 5, cheapestPint: "Lager", prices: [{
-      price_gbp: 5, pint_name: "Lager", pub_url: "https://example.com/menu", scraped_at_values: "2026-01-01",
+      price_gbp: 5, pint_name: "Lager", pub_url: "https://example.com/menu", ...(source.undated ? {} : { scraped_at_values: "2026-01-01" }),
     }],
   } }),
 }));
 
 import { GET as findShortlist } from "@/app/api/plans/shortlist/route";
+import { accountWithHandle, signedInAs } from "./helpers/inviteRsvpAccount";
+import { POST as voteShortlist } from "@/app/api/invite/[token]/vote/route";
 import { GET as guestShortlist } from "@/app/api/invite/[token]/vote/route";
 import { POST as propose } from "@/app/api/operator-proposals/route";
 import { __resetVenueOperators, memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
@@ -45,7 +50,7 @@ import { GET as readHostShortlist } from "@/app/api/plans/[id]/shortlist/route";
 import { planMemberCookieCapability } from "@/lib/planMemberCapability";
 import { shortlistCandidates, shortlistFilters } from "@/lib/planShortlistCandidates.server";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
-import { __resetMemoryPlans, planMemberIdentity, readMemoryPlanShortlist } from "@/lib/planStore";
+import { __resetMemoryPlans, memoryPlanHostUserId, planMemberIdentity, readMemoryPlanShortlist } from "@/lib/planStore";
 
 const input = {
   startTime: "2026-06-29T12:00:00.000Z",
@@ -58,12 +63,14 @@ function create(key: string, body: typeof input & { title?: unknown } = input) {
   }));
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await accountWithHandle("shortlistguest");
   __resetMemoryPlans();
   __resetOperatorProposals();
   __resetVenueOperators();
   __resetWhatsOnListingStore();
   source.available = true;
+  source.undated = false;
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-29T12:00:00Z"));
 });
@@ -129,7 +136,7 @@ it.each(["2026-06-30T16:00:00.000Z", "2026-06-30T20:00:00.000Z"])(
     expect(readMemoryPlanShortlist(planId)?.shortlist.options[0]?.screening?.scheduleChange).toMatchObject({ kickoff: newKickoff });
     vi.setSystemTime(new Date("2026-06-30T18:15:00Z"));
     await memoryWhatsOnListingStore.replaceKind("sport", [], new Date().toISOString());
-    const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`), { params: Promise.resolve({ token }) });
+    const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`, { headers: signedInAs("user-shortlistguest") }), { params: Promise.resolve({ token }) });
     expect(await guest.json()).toMatchObject({ shortlist: {
       screeningChanged: true, screeningScheduleChange: { kickoff: newKickoff },
     } });
@@ -137,7 +144,7 @@ it.each(["2026-06-30T16:00:00.000Z", "2026-06-30T20:00:00.000Z"])(
     expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
       screeningChanged: true, screeningScheduleChange: { kickoff },
     } });
-    const restoredGuest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`), { params: Promise.resolve({ token }) });
+    const restoredGuest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`, { headers: signedInAs("user-shortlistguest") }), { params: Promise.resolve({ token }) });
     expect(await restoredGuest.json()).toMatchObject({ shortlist: {
       screeningChanged: true, screeningScheduleChange: { kickoff },
     } });
@@ -208,7 +215,7 @@ it.each(["2026-06-30T16:00:00.000Z", "2026-06-30T20:00:00.000Z"])(
     expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
       screeningChanged: false, screeningScheduleChange: { kickoff: newKickoff }, confirmed: { startTime: kickoff },
     } });
-    const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`), { params: Promise.resolve({ token }) });
+    const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`, { headers: signedInAs("user-shortlistguest") }), { params: Promise.resolve({ token }) });
     expect(await guest.json()).toMatchObject({ shortlist: {
       screeningChanged: false, screeningScheduleChange: { kickoff: newKickoff },
     } });
@@ -238,7 +245,7 @@ afterEach(() => {
 });
 
 describe("shortlist creation recovers a lost response from submitted intent", () => {
-  it.each(["expired price", "unavailable pub"])("returns the saved Plan and organiser capability after an %s", async (change) => {
+  it.each(["old price", "unavailable pub"])("returns the saved Plan and organiser capability after an %s", async (change) => {
     const first = await create("shortlist-lost-response");
     expect(first.status).toBe(201);
     const saved = await first.json() as { planId: string };
@@ -250,8 +257,8 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
     const filters = shortlistFilters(new URLSearchParams(input.shortlist.filters));
     if (!filters) throw new Error("Invalid fixture filters");
     const current = await shortlistCandidates(filters);
-    expect(current[0]?.listedPint ?? null).toBeNull();
-    if (!source.available) expect(current).toEqual([]);
+    if (source.available) expect(current[0]?.listedPint?.priceGbp).toBe(5);
+    else expect(current).toEqual([]);
 
     const replay = await create("shortlist-lost-response");
     expect(replay.status).toBe(201);
@@ -264,14 +271,23 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
     expect(identity?.role).toBe("host");
 
     const visible = await readPlanShortlist(saved.planId);
-    expect(visible.status === "found" && visible.view.options[0]?.listedPint).toBeNull();
+    expect(visible.status === "found" && visible.view.options[0]?.listedPint?.priceGbp).toBe(5);
     const fresh = await create("new-shortlist-request");
     expect(fresh.status).toBe(source.available ? 201 : 409);
     if (source.available) {
       const freshBody = await fresh.json() as { planId: string };
       const freshView = await readPlanShortlist(freshBody.planId);
-      expect(freshView.status === "found" && freshView.view.options[0]?.listedPint).toBeNull();
+      expect(freshView.status === "found" && freshView.view.options[0]?.listedPint?.priceGbp).toBe(5);
     }
+  });
+
+  it("offers a listed pint when neither the pin nor the detail row records a read day", async () => {
+    source.undated = true;
+    const filters = shortlistFilters(new URLSearchParams(input.shortlist.filters));
+    if (!filters) throw new Error("Invalid fixture filters");
+    const [option] = await shortlistCandidates(filters);
+    expect(option?.listedPint).toMatchObject({ priceGbp: 5, pintName: "Lager", observedOn: null });
+    expect(option?.reasons).toContain("Listed pint meets the per-pint limit");
   });
 
   it("saves the host's title and protects it behind organiser access", async () => {
@@ -293,6 +309,15 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
     expect(await replay.json()).toEqual({ planId, created: false });
     const changed = await create("named-shortlist", { ...input, title: "A different night" });
     expect(changed.status).toBe(409);
+  });
+
+  it("names the organiser from the signed-in account and gives that account the host seat", async () => {
+    const response = await create("account-named-shortlist");
+    expect(response.status).toBe(201);
+    const { planId } = await response.json() as { planId: string };
+    const state = await planStateResult(planId);
+    expect(state.ok && state.plan?.crew[0]?.name).toBe("@test_host");
+    expect(memoryPlanHostUserId(planId)).toBe("test-host");
   });
 
   it("keeps the old request key valid when the default title is submitted explicitly", async () => {
@@ -376,9 +401,31 @@ it("only plans the exact fixture confirmed by the verified pub", async () => {
   expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
   vi.setSystemTime(new Date("2026-06-30T18:15:00Z"));
   const token = result.inviteToken;
-  const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`), {
+  const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`, { headers: signedInAs("user-shortlistguest") }), {
     params: Promise.resolve({ token }),
   });
   expect(guest.status).toBe(200);
   expect(await guest.json()).toMatchObject({ shortlist: { screeningChanged: true } });
+});
+
+
+it("requires a claimed account for shortlist votes and personal reads", async () => {
+  const created = await create("vote-account");
+  const { planId } = await created.json();
+  const shortlist = await readPlanShortlist(planId);
+  if (shortlist.status !== "found") throw new Error("Missing test shortlist");
+  const token = shortlist.inviteToken;
+  const context = { params: Promise.resolve({ token }) };
+  const request = (headers: Record<string, string>, method = "GET") => new Request(`http://localhost/api/invite/${token}/vote`, {
+    method, headers, ...(method === "POST" ? { body: JSON.stringify({ venueId: "venue-a" }) } : {}),
+  });
+  expect((await guestShortlist(request({}), context)).status).toBe(401);
+  expect((await voteShortlist(request({ "x-invite-voter": "anonymous-device-id" }, "POST"), context)).status).toBe(401);
+  expect((await guestShortlist(request(signedInAs("unclaimed")), context)).status).toBe(403);
+  expect((await voteShortlist(request(signedInAs("unclaimed"), "POST"), context)).status).toBe(403);
+  const account = signedInAs("user-shortlistguest");
+  expect((await voteShortlist(request(account, "POST"), context)).status).toBe(200);
+  expect(await (await guestShortlist(request(account), context)).json()).toMatchObject({ shortlist: { myVote: "venue-a" } });
+  const other = await accountWithHandle("anotherguest");
+  expect(await (await guestShortlist(request(other), context)).json()).toMatchObject({ shortlist: { myVote: null } });
 });

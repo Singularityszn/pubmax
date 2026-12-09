@@ -11,8 +11,22 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 
 const bundleRows = vi.hoisted(() => ({ rows: [] as unknown[], unavailable: false }));
 vi.mock("@/lib/ukPriceBundle.server", () => ({
-  ukPriceBundleRowsFor: async () => ({ status: bundleRows.unavailable ? "unavailable" : bundleRows.rows.length ? "ready" : "empty", rows: bundleRows.rows }),
+  ukPriceBundleReader: async () => ({
+    status: bundleRows.unavailable ? "unavailable" : bundleRows.rows.length ? "ready" : "empty",
+    rowsFor: (venueId: string) => bundleRows.unavailable
+      ? []
+      : bundleRows.rows.filter((row) => (row as { venueId?: unknown }).venueId === venueId),
+  }),
 }));
+
+const baseIndex = vi.hoisted(() => ({ unavailable: false }));
+vi.mock("@/lib/ukBaseIndex", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/ukBaseIndex")>();
+  return {
+    ...actual,
+    lookupUkBasePub: (id: string) => baseIndex.unavailable ? Promise.resolve({ status: "unavailable" }) : actual.lookupUkBasePub(id),
+  };
+});
 
 import { GET } from "@/app/api/harvest-overlay/route";
 import { parseOverlayRow } from "@/lib/harvestFold";
@@ -26,6 +40,7 @@ function get(query: string): Promise<Response> {
 beforeEach(() => {
   bundleRows.rows = [];
   bundleRows.unavailable = false;
+  baseIndex.unavailable = false;
   vi.restoreAllMocks();
   __resetHarvestOverlayStore();
   __resetPintDrops();
@@ -202,7 +217,7 @@ describe("GET /api/harvest-overlay listed pint", () => {
   });
 
   it("preserves a read price when the overlay store fails", async () => {
-    bundleRows.rows = [row("listing-site", "listed")];
+    bundleRows.rows = [row("listing-site", "listed", { servingSize: "Pint", observedAt: new Date().toISOString() })];
     vi.spyOn(harvestOverlayStore(), "getByVenueId").mockResolvedValue({ status: "degraded", overlay: null });
     const response = await get("venueId=venue-uk-n1720298837");
     expect(response.headers.get("cache-control")).toContain("no-store");
@@ -214,12 +229,13 @@ describe("GET /api/harvest-overlay listed pint", () => {
   });
 
   it("carries a base pub's listed pint with its page, day and drink", async () => {
-    bundleRows.rows = [row("listing-site", "listed", { drinkLabel: "Guinness", servingSize: "Pint" })];
+    const observedAt = new Date().toISOString();
+    bundleRows.rows = [row("listing-site", "listed", { drinkLabel: "Guinness", servingSize: "Pint", observedAt })];
     const body = await (await get("venueId=venue-uk-n1720298837")).json();
     expect(body.listedPrice).toEqual({
       priceGbp: 6.75,
       sourceUrl: "https://guinndex.co.uk/pub/the-eagle-ale-house-london",
-      observedAt: "2026-04-23T10:00:00.000Z",
+      observedAt,
       publisher: "Guinndex",
       drinkLabel: "Guinness",
       servingSize: "Pint",
@@ -231,5 +247,48 @@ describe("GET /api/harvest-overlay listed pint", () => {
     bundleRows.rows = [row("estimate", "estimate")];
     const body = await (await get("venueId=venue-uk-n1720298837")).json();
     expect(body.listedPrice).toBeUndefined();
+  });
+
+  it("does not present an unsized base pub beer as a pint", async () => {
+    bundleRows.rows = [row("listing-site", "listed", { observedAt: new Date().toISOString() })];
+    const body = await (await get("venueId=venue-uk-n1720298837")).json();
+    expect(body.listedPrice).toBeUndefined();
+  });
+
+  it("lists a curated owner's pint on its base pub only when the row states a pint", async () => {
+    const observedAt = new Date(Date.now() - 86_400_000).toISOString();
+    const owner = (servingSize?: string) => row("listing-site", "listed", { venueId: "venue-7l4pei", observedAt, drinkLabel: "Guinness", servingSize });
+    bundleRows.rows = [owner()];
+    expect((await (await get("venueId=venue-uk-n251829660")).json()).listedPrice).toBeUndefined();
+    bundleRows.rows = [owner("Pint")];
+    expect((await (await get("venueId=venue-uk-n251829660")).json()).listedPrice).toMatchObject({ priceGbp: 6.75, servingSize: "Pint" });
+  });
+
+  it("does not claim an empty sheet when the base index behind an owner's pint cannot be read", async () => {
+    const observedAt = new Date(Date.now() - 86_400_000).toISOString();
+    bundleRows.rows = [row("listing-site", "listed", { venueId: "venue-7l4pei", observedAt, drinkLabel: "Guinness", servingSize: "Pint" })];
+    baseIndex.unavailable = true;
+    const response = await get("venueId=venue-uk-n251829660");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    const body = await response.json();
+    expect(body).toMatchObject({ status: "degraded", listedPriceStatus: "unavailable" });
+    expect(body.listedPrice).toBeUndefined();
+  });
+
+  it("returns every menu drink for a base pub, however old, even when its overlay store is degraded", async () => {
+    const stamp = new Date(Date.now() - 86_400_000).toISOString();
+    bundleRows.rows = [
+      row("site-harvest", "listed", { observedAt: stamp, drinkLabel: "Guinness", servingSize: "Half pint" }),
+      row("site-harvest", "listed", { observedAt: stamp, category: "wine", drinkLabel: "House Malbec", servingSize: "175ml" }),
+      row("site-harvest", "listed", { category: "wine", drinkLabel: "Old Shiraz", observedAt: "2024-01-01" }),
+    ];
+    vi.spyOn(harvestOverlayStore(), "getByVenueId").mockResolvedValue({ status: "degraded", overlay: null });
+    const body = await (await get("venueId=venue-uk-n1720298837")).json();
+    expect(body.listedPrice).toBeUndefined();
+    expect(body.drinkMenu).toEqual([
+      expect.objectContaining({ name: "Guinness", servingSize: "Half pint" }),
+      expect.objectContaining({ name: "House Malbec", servingSize: "175ml" }),
+      expect.objectContaining({ name: "Old Shiraz" }),
+    ]);
   });
 });

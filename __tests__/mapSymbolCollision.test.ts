@@ -145,9 +145,9 @@ function buildScenePiecesWithTokens(tokenOverrides: Partial<Record<keyof Tokens,
   return buildScenePieces("venue-abc", tokenOverrides).layers;
 }
 
-function evaluateLabel(expression: unknown, properties: Record<string, unknown>, zoom: number) {
+function evaluateLabel(expression: unknown, properties: Record<string, unknown>, zoom: number, type = "string") {
   const compiled = createExpression(expression as never, {
-    type: "string",
+    type,
     "property-type": "data-constant",
     expression: { interpolated: false, parameters: ["zoom", "feature"] },
   } as never);
@@ -279,20 +279,28 @@ describe("UK base layer (unpriced, visually subordinate, never clustered)", () =
     expect(UK_BASE_ICON_OPACITY).toBeLessThan(1);
   });
 
-  it("carries no price-driven paint at all", () => {
+  it("paints a pint sprite only for a listed pint or a Spoons band, never for an estimate", () => {
     const paint = (layers.get("uk-base-point")?.paint ?? {}) as Record<string, unknown>;
     expect(JSON.stringify(paint)).not.toContain("bucket");
-    // The glyph is the layer's own unpriced silhouette unless the Spoons value
-    // lens has stamped a band on this pub. That band is a UNITS-per-tenner
-    // reading (lib/spoonsValue.ts), never a price bucket: the expression reads
-    // `spoonsBucket` and no price field at all, and its fallback is the plain
-    // base glyph, which is every pub on this layer while the lens is off.
-    const icon = layout("uk-base-point")["icon-image"] as unknown[];
-    expect(icon[0]).toBe("case");
-    expect(icon[1]).toEqual(["has", "spoonsBucket"]);
-    expect(icon[3]).toBe("base:pub");
-    expect(JSON.stringify(icon)).not.toContain('"bucket"');
-    expect(JSON.stringify(icon)).not.toContain("price");
+    // lib/ukBasePubs.ts stamps `listedPriceBucket` only for a current sourced
+    // pint, and `spoonsBucket` only while the Spoons value lens is on. A
+    // modelled estimate and a curated pin's `bucket` never pick the sprite.
+    const icon = layout("uk-base-point")["icon-image"];
+    expect(evaluateLabel(icon, {}, 15)).toBe("base:pub");
+    expect(evaluateLabel(icon, { estimatePrice: 4.5, estimateLabel: "£4.50" }, 15)).toBe("base:pub");
+    expect(evaluateLabel(icon, { bucket: 0 }, 15)).toBe("base:pub");
+    expect(evaluateLabel(icon, { listedPriceBucket: 2 }, 15)).toBe("drink:pint-2");
+    expect(evaluateLabel(icon, { spoonsBucket: 1 }, 15)).toBe("drink:pint-1");
+  });
+
+  it("places a sourced price before an estimate, and an estimate before an unpriced pub", () => {
+    // MapLibre places lower symbol-sort-key values first, so they win collision.
+    const rank = (properties: Record<string, unknown>) =>
+      evaluateLabel(layout("uk-base-point")["symbol-sort-key"], properties, 15, "number") as number;
+    const estimate = rank({ estimatePrice: 5.7, estimateLabel: "est. £5.70" });
+    expect(rank({ listedPriceBucket: 2, listedPriceLabel: "£5.00" })).toBeLessThan(estimate);
+    expect(rank({ spoonsBucket: 1, spoonsLabel: "1.2u/£" })).toBeLessThan(estimate);
+    expect(estimate).toBeLessThan(rank({}));
   });
 });
 
@@ -328,7 +336,7 @@ describe("unnamed base pubs (street zoom only)", () => {
   it("labels an unnamed pub with its estimate or generic name", () => {
     const field = layout("uk-base-unnamed-point")["text-field"];
     expect(evaluateLabel(field, { name: "Pub" }, 16)).toBe("Pub");
-    expect(evaluateLabel(field, { name: "Pub", estimateLabel: "est. £6.50" }, 16)).toBe("est. £6.50");
+    expect(evaluateLabel(field, { name: "Pub", estimateLabel: "£6.50" }, 16)).toBe("£6.50");
     expect(layout("uk-base-unnamed-point")["icon-image"]).toBe("base:pub");
     expect(layout("uk-base-unnamed-point")["icon-allow-overlap"]).toBe(false);
     expect(layout("uk-base-unnamed-point")["text-optional"]).toBe(true);
@@ -912,10 +920,10 @@ describe("priced-pin price tag (collides, and yields before the pin does)", () =
 
   it("shows an estimate only when its label is available and the zoom permits it", () => {
     const field = layout("uk-base-point")["text-field"];
-    const estimate = { estimateLabel: "est. £6.50" };
+    const estimate = { estimateLabel: "£6.50" };
     expect(evaluateLabel(field, {}, PIN_PRICE_LABEL_MIN_ZOOM)).toBe("");
     expect(evaluateLabel(field, estimate, PIN_PRICE_LABEL_MIN_ZOOM - 1)).toBe("");
-    expect(evaluateLabel(field, estimate, PIN_PRICE_LABEL_MIN_ZOOM)).toBe("est. £6.50");
+    expect(evaluateLabel(field, estimate, PIN_PRICE_LABEL_MIN_ZOOM)).toBe("£6.50");
     expect(evaluateLabel(field, { ...estimate, spoonsLabel: "4 pints" }, PIN_PRICE_LABEL_MIN_ZOOM)).toBe("4 pints");
   });
 
@@ -938,19 +946,11 @@ describe("pinSortKeyExpr (placement priority when pins compete)", () => {
   });
 
   it("ranks story pins ahead of priced pins ahead of the rest", () => {
-    const compiled = createExpression(pinSortKeyExpr("") as never, {
-      type: "number",
-      "property-type": "data-driven",
-      expression: { interpolated: false, parameters: ["zoom", "feature"] },
-    } as never);
-    if (compiled.result !== "success") throw new Error("Sort key did not compile");
     const order = (properties: Record<string, unknown>) =>
-      compiled.value.evaluate({ zoom: 15 } as never, { type: 1, properties } as never) as number;
-    const story = order({ story: true, bucket: 3 });
+      evaluateLabel(pinSortKeyExpr(""), properties, 15, "number") as number;
     const priced = order({ story: false, bucket: 1 });
-    const rest = order({ story: false, bucket: 3 });
-    expect(story).toBeLessThan(priced);
-    expect(priced).toBeLessThan(rest);
+    expect(order({ story: true, bucket: 3 })).toBeLessThan(priced);
+    expect(priced).toBeLessThan(order({ story: false, bucket: 3 }));
   });
 });
 
@@ -1261,7 +1261,6 @@ describe("selected price pill (the selected pub stays a pill, inverted)", () => 
     const cases: Array<[Record<string, unknown>, "pill" | "glass"]> = [
       [plain, "pill"],
       [{ id: SELECTED }, "glass"],
-      [{ ...plain, aging: true }, "glass"],
       [{ ...plain, drops: true }, "glass"],
       [{ ...plain, provisional: true }, "glass"],
       [{ ...plain, standing: "confirmed" }, "glass"],

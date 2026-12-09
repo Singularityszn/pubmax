@@ -1,14 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { chooseDescribeFirstStopCount } from "./helpers/planDescribeFirst";
-
-// QA journeys, 6 Oct 2026, F09. "Plan it" on an empty box did nothing visible,
-// and "Lock it in" sat disabled with its required "Your name" field a screen
-// above and no reason given. Both now say what they need.
+import { signInForPlanner } from "./helpers/authDoubles";
 
 const HOST_ACTION_BUDGET_MS = 20_000;
 
 async function openHydratedPlan(page: Page): Promise<void> {
+  await signInForPlanner(page);
   await page.goto("/plan");
   await chooseDescribeFirstStopCount(page, 4, HOST_ACTION_BUDGET_MS);
 }
@@ -25,7 +23,7 @@ for (const viewport of [
     // The page leads with a priced route, so Plan it on an empty field has
     // words to plan and asks for none (#3035). __tests__/planOneTap.test.tsx
     // holds the hint a page with no route still gives.
-    await expect(page.locator(".planStarter")).toContainText("each for pints");
+    await expect(page.locator(".planStarter")).toContainText("a head");
     const query = page.getByRole("textbox", { name: "Where, how many, what budget" });
     await query.fill("Quiet in Clapham for 4, not pricey");
     await page.getByRole("button", { name: "Plan it", exact: true }).click();
@@ -33,19 +31,10 @@ for (const viewport of [
       timeout: HOST_ACTION_BUDGET_MS,
     });
 
-    // The button stays tappable while the form still needs a name, and the line
-    // under it names the field.
+    await expect(page.getByText("Shown on the invite as @karan")).toBeVisible();
+    await expect(page.getByLabel("Your name")).toHaveCount(0);
     const lock = page.getByRole("button", { name: "Lock it in" });
-    await expect(lock).toHaveAttribute("aria-disabled", "true");
-    await expect(lock).toHaveAccessibleDescription("Add your name.");
-    await expect(page.locator("#plan-lock-hint")).toHaveText("Add your name.");
-
-    await lock.dispatchEvent("click");
-    await expect(page.getByLabel("Your name")).toBeFocused();
-    await expect(page.locator(".planComposer__error")).toHaveText("Add your name.");
-
-    await page.getByLabel("Your name").fill("Karan");
     await expect(lock).toBeEnabled();
-    await expect(page.locator("#plan-lock-hint")).toHaveCount(0);
+    await expect(lock).not.toHaveAttribute("aria-disabled", "true");
   });
 }

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
@@ -88,13 +90,6 @@ describe("POST /api/plans — anchored lock", () => {
   it("maps each proof failure to an explicit 422", async () => {
     const [encoded, signature] = anchorOnlyProof().split(".");
 
-    const missing = await create({ stops: [{ venueId: "venue-a", venueName: "A" }], anchor: ANCHOR });
-    expect(missing.status).toBe(422);
-    expect(await missing.json()).toMatchObject({
-      code: "PLAN_ANCHOR_PROOF_MISSING",
-      error: "We couldn't check this route. Draft it again and save.",
-    });
-
     const tampered = await create({
       stops: [{ venueId: "venue-a", venueName: "A" }],
       groundingProof: `${encoded}.${signature}x`,
@@ -112,14 +107,53 @@ describe("POST /api/plans — anchored lock", () => {
     expect(wrongOp.status).toBe(422);
     expect((await wrongOp.json()).code).toBe("PLAN_ANCHOR_PROOF_OPERATION_MISMATCH");
 
-    // Route-order mismatch: proof covers only venue-a, Plan submits a different set.
-    const mismatch = await create({
-      stops: [{ venueId: "venue-b", venueName: "B" }],
-      groundingProof: anchorOnlyProof(),
-      anchor: { venueId: "venue-b", source: "near", outcome: "anchor-only" },
+
+  });
+
+  it("persists an edited anchor and enforces it on later route updates", async () => {
+    const anchor = { venueId: "venue-a", source: "near", outcome: "route" };
+    const response = await create({
+      stops: [{ venueId: "venue-a" }, { venueId: "venue-b" }],
+      anchor,
     });
-    expect(mismatch.status).toBe(422);
-    expect((await mismatch.json()).code).toBe("PLAN_ANCHOR_PROOF_ROUTE_MISMATCH");
+    expect(response.status).toBe(201);
+    const created = await response.json();
+    expect(created.grounded).toBe(false);
+    expect(created.plan.plan.anchorVenueId).toBe("venue-a");
+    expect(created.plan.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["venue-a", "venue-b"]);
+    expect(created.eventTokens).toMatchObject({ planDraftSaved: "", planAccepted: "", meaningfulCoreAction: "" });
+    const planId = created.plan.plan.id;
+    const update = (stops: { venueId: string }[], revision: number) => PATCH(new Request(`${URL}/${planId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ memberToken: created.memberToken, stops, expectedRouteRevision: revision }),
+    }), { params: Promise.resolve({ id: planId }) });
+    const accepted = await update([{ venueId: "venue-a" }, { venueId: "venue-c" }], 1);
+    expect(accepted.status).toBe(200);
+    const saved = await accepted.json();
+    expect(saved.plan.anchorVenueId).toBe("venue-a");
+    expect(saved.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["venue-a", "venue-c"]);
+    expect((await update([{ venueId: "venue-b" }, { venueId: "venue-c" }], 2)).status).toBe(403);
+    expect((await create({ stops: [{ venueId: "venue-b" }], anchor }, "op-wrong-anchor")).status).toBe(422);
+  });
+
+  it("does not issue grounded draft telemetry without a proof", async () => {
+    const response = await create({ stops: [{ venueId: "venue-a" }], anchor: ANCHOR });
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.grounded).toBe(false);
+    expect(body.plan.plan.anchorVenueId).toBe("venue-a");
+    expect(body.eventTokens).toMatchObject({ planDraftSaved: "", planAccepted: "", meaningfulCoreAction: "" });
+  });
+
+  it("accepts an edited route with an earlier proof without claiming grounding", async () => {
+    const response = await create({
+      stops: [{ venueId: "venue-a" }, { venueId: "venue-b" }],
+      groundingProof: anchorOnlyProof(),
+      anchor: { venueId: "venue-a", source: "near", outcome: "route" },
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ grounded: false, plan: { plan: { anchorVenueId: "venue-a" } } });
   });
 
   it("rejects malformed submitted anchor metadata instead of creating a generic Plan", async () => {
@@ -260,13 +294,24 @@ describe("POST /api/plans — anchored lock", () => {
     expect(body.eventTokens.meaningfulCoreAction.length).toBeGreaterThan(0);
   });
 
-  it("refuses an upgrade without a valid proof and maps proof failures to 422", async () => {
+  it("saves a manual route with its anchor and rejects changes to the anchor", async () => {
     const { planId, memberToken } = await createDraft();
     const stops = [{ venueId: "venue-a", venueName: "A" }, { venueId: "venue-b", venueName: "B" }, { venueId: "venue-c", venueName: "C" }];
 
-    // No proof: the anchored draft cannot upgrade and never becomes route-ready.
+    const wrongAnchor = await patchUpgrade(planId, { memberToken, stops: stops.slice(1), expectedRouteRevision: 1 });
+    expect(wrongAnchor.status).toBe(403);
     const noProof = await patchUpgrade(planId, { memberToken, stops, expectedRouteRevision: 1 });
-    expect(noProof.status).toBe(403);
+    expect(noProof.status).toBe(200);
+    const saved = await noProof.json();
+    expect(saved.plan).toMatchObject({ anchorVenueId: "venue-a", outcome: "route", routeRevision: 2 });
+    expect(saved.plan.routeReadyAt).toEqual(expect.any(String));
+    expect(saved.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["venue-a", "venue-b", "venue-c"]);
+    expect((await patchUpgrade(planId, { memberToken, stops: stops.slice(1), expectedRouteRevision: 2 })).status).toBe(403);
+  });
+
+  it("maps invalid upgrade proofs to 422", async () => {
+    const { planId, memberToken } = await createDraft();
+    const stops = [{ venueId: "venue-a", venueName: "A" }, { venueId: "venue-b", venueName: "B" }, { venueId: "venue-c", venueName: "C" }];
 
     // A proof for a different operation is a 422.
     const wrongOp = await patchUpgrade(planId, {
@@ -302,11 +347,8 @@ describe("POST /api/plans — anchored lock", () => {
       operationKey: "op-legacy-v1-create",
     });
 
-    // The same answer a caller sending no proof at all gets: the V1 proof is
-    // not read as a broken anchored claim, so the store decides the request on
-    // its own terms rather than the route refusing it with a proof 422.
-    expect(legacy.status).toBe(403);
-    expect((await legacy.json()).code).toBe("PLAN_UPDATE_FORBIDDEN");
+    expect(legacy.status).toBe(200);
+    expect((await legacy.json()).plan.outcome).toBe("route");
   });
 
   it("classifies an expired signed V1 proof as a legacy creation proof", async () => {
@@ -329,8 +371,8 @@ describe("POST /api/plans — anchored lock", () => {
       operationKey,
     });
 
-    expect(response.status).toBe(403);
-    expect((await response.json()).code).toBe("PLAN_UPDATE_FORBIDDEN");
+    expect(response.status).toBe(200);
+    expect((await response.json()).plan.outcome).toBe("route");
   });
 
   it("still refuses a forged proof that is neither a real V1 nor a real V2", async () => {

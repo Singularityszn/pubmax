@@ -31,7 +31,6 @@ import {
   PICKS_REFRESHING_LINE,
   PICKS_RETRY_LABEL,
   PICKS_UNAVAILABLE_LINE,
-  picksCheckedLabel,
   picksStateOffersAlternative,
   picksStateOffersRetry,
   type PicksContext,
@@ -65,7 +64,6 @@ export default function TonightListingsNotice({
   // A first load holds nothing to date, so it gets the skeleton and says
   // nothing. A re-read over real rows leaves them where they are.
   const firstLoad = refreshing && heldRowCount === 0;
-  const checked = refreshing ? picksCheckedLabel(state.checkedAt) : null;
 
   return (
     <>
@@ -78,7 +76,6 @@ export default function TonightListingsNotice({
           data-tonight-listings-note="refreshing"
         >
           {PICKS_REFRESHING_LINE}
-          {checked ? ` ${checked}.` : ""}
         </p>
       ) : null}
 

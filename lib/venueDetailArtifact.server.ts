@@ -12,14 +12,16 @@ import { createHash } from "node:crypto";
 import path from "path";
 
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
+import { firstHttp } from "@/lib/httpUrl";
 import type { FoodCategory } from "@/lib/food";
 import { slimVenueToPin } from "@/lib/slimPins";
-import { lookupCanonicalVenueId } from "@/lib/venueAliases";
+import { loadVenueAliasResolver, lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
+import { canonicalFamousRows } from "../scripts/lib/currentFamousVenue.mjs";
 
 type VenueDetailManifestEntry = {
   offset: number;
@@ -129,7 +131,7 @@ export function venueFromDetailArtifact(
         cocktails:
           seed.kind === "bar" && seed.anchor.kind === "house_cocktail",
       },
-      website: seed.sourceUrl,
+      website: firstHttp(seed.sourceUrl),
       description: seed.story.text,
       sourceDatasets: ["famous_venues"],
       anchorLabel: seed.anchor.label,
@@ -236,6 +238,7 @@ async function getFallbackIndex(): Promise<Map<string, Venue>> {
   } catch {
     // Keep development and tests friendly if generated artifacts are absent.
   }
+  const anchored: Array<FamousVenueSeed> = [];
   for (const file of ["bars.json", "late_food.json", "restaurants.json"]) {
     try {
       const seeds = JSON.parse(
@@ -247,25 +250,29 @@ async function getFallbackIndex(): Promise<Map<string, Venue>> {
       ) as Array<Omit<FamousVenueSeed, "anchor"> & { anchor?: FamousVenueSeed["anchor"] }>;
       for (const seed of seeds) {
         const { anchor } = seed;
-        if (!anchor) continue;
-        const slim: SlimVenue = {
-          id: seed.id,
-          name: seed.name,
-          lat: seed.lat,
-          lng: seed.lng,
-          cheapestPrice: anchor.price,
-          borough: seed.borough,
-          kind: seed.kind,
-        };
-        const venue = venueFromDetailArtifact(
-          { id: seed.id, famous: { seed: { ...seed, anchor }, slim } },
-          seed.id,
-        );
-        if (venue) index.set(seed.id, venue);
+        if (anchor) anchored.push({ ...seed, anchor });
       }
     } catch {
       // One missing seed pack must not disable legacy development fallback.
     }
+  }
+  // A retired famous id is served under its canonical id, as the slim build does.
+  const aliases = await loadVenueAliasResolver();
+  const canonicalIds = Object.fromEntries(
+    anchored.flatMap((seed) => (aliases.canonical(seed.id) === seed.id ? [] : [[seed.id, aliases.canonical(seed.id)]])),
+  );
+  for (const seed of canonicalFamousRows(anchored, canonicalIds)) {
+    const slim: SlimVenue = {
+      id: seed.id,
+      name: seed.name,
+      lat: seed.lat,
+      lng: seed.lng,
+      cheapestPrice: seed.anchor.price,
+      borough: seed.borough,
+      kind: seed.kind,
+    };
+    const venue = venueFromDetailArtifact({ id: seed.id, famous: { seed, slim } }, seed.id);
+    if (venue) index.set(seed.id, venue);
   }
   fallbackIndex = index;
   return fallbackIndex;

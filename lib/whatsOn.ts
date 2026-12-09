@@ -64,7 +64,7 @@ export type WhatsOnRow = {
   title: string;
   detail?: string;
   priceGbp?: number;
-  /** Ticketmaster / Skiddle listing image. Never a pub photo. */
+  /** Ticketmaster listing image. Never a pub photo. */
   imageUrl?: string;
   /** Provider event id. Dedupes a refresh that sees the same listing twice. */
   sourceId?: string;
@@ -73,6 +73,19 @@ export type WhatsOnRow = {
   source: WhatsOnSource;
   observedAt: string; // ISO-8601, never in the future
   confidence: WhatsOnConfidence;
+  /** The nearest priced pub to a listing that is not at a pub. Set by /api/out only. */
+  pintBefore?: WhatsOnPintBefore;
+};
+
+/** A dated, sourced pint a short walk from an event. Never a guess at the venue itself. */
+export type WhatsOnPintBefore = {
+  venueId: string;
+  name: string;
+  priceGbp: number;
+  priceSource: string;
+  /** London calendar day (YYYY-MM-DD) the price was read at its source. */
+  priceObservedAt: string;
+  walkMinutes: number;
 };
 
 export { isHttpUrl };
@@ -148,30 +161,6 @@ export function parseKindObservedAt(value: unknown): WhatsOnKindObservedAt {
     out[kind] = at;
   }
   return out;
-}
-
-/**
- * The date ONE line may claim when it covers several kinds at once (a venue's
- * chip row is "quiz and sport tonight" under a single check).
- *
- * A covering claim is only as good as its weakest member, so this is the
- * OLDEST of the kinds it covers - the opposite of the page-level stamp, and
- * for the opposite reason. A kind we cannot date makes the whole line
- * undatable, because a line that quietly dropped it would date the rest of the
- * row as if it spoke for all of them.
- */
-export function coveringObservedAt(
-  observedAt: WhatsOnKindObservedAt,
-  kinds: readonly WhatsOnKind[],
-): string | null {
-  if (kinds.length === 0) return null;
-  let oldest: string | null = null;
-  for (const kind of kinds) {
-    const at = observedAt[kind];
-    if (!at) return null;
-    if (oldest === null || Date.parse(at) < Date.parse(oldest)) oldest = at;
-  }
-  return oldest;
 }
 
 function isNonEmptyString(value: unknown): value is string {

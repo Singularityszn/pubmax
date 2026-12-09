@@ -13,8 +13,7 @@
 // secondary city-events surface (Discover lane / /tonight screen).
 //
 // Pure sheet DOM — no map-canvas involvement (respects the F1 freeze). Fail-
-// soft: any fetch failure or no-match renders nothing; provenance ("checked
-// <date>") rides the row so freshness is never implied beyond the upstream.
+// soft: any fetch failure or no-match renders nothing.
 //
 // React 19 safe: state writes are deferred out of the effect body and an
 // AbortController cancels the in-flight fetch on unmount / venue change.
@@ -31,19 +30,15 @@ import {
 
 import { trackEvent } from "@/lib/analytics";
 import {
-  coveringObservedAt,
   isValidWhatsOnRow,
-  parseKindObservedAt,
   type WhatsOnKind,
   type WhatsOnRow,
 } from "@/lib/whatsOn";
-import { checkedLabel, WHATS_ON_KIND_META } from "@/lib/whatsOnBadges";
+import { WHATS_ON_KIND_META } from "@/lib/whatsOnBadges";
 import type { VenueRef } from "@/lib/tonight";
 import { loadSurfaceJson, SURFACE_JUST_READ_MS } from "@/lib/surfaceDataCache";
 
-// `asOf` is deliberately NOT read here. It is the freshest thing the whole
-// answer can show, and this line covers only the kinds at this one venue.
-type ApiResponse = { kindObservedAt?: unknown; rows?: unknown };
+type ApiResponse = { rows?: unknown };
 
 const KIND_ICON: Record<WhatsOnKind, LucideIcon> = {
   quiz: CalendarClock,
@@ -66,20 +61,16 @@ function kindsForVenue(rows: WhatsOnRow[], venueId: string | undefined): WhatsOn
 }
 
 export default function VenueTonightChips(
-  props: VenueRef & { revealChecked?: boolean; revealCheckedLate?: boolean },
+  props: VenueRef & { revealRecord?: boolean; revealRecordLate?: boolean },
 ): React.JSX.Element | null {
-  const { id, revealChecked = false, revealCheckedLate = false } = props;
+  const { id, revealRecord = false, revealRecordLate = false } = props;
   const [kinds, setKinds] = useState<WhatsOnKind[]>([]);
-  const [asOf, setAsOf] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     // Reset when the inspected venue changes so a stale match never lingers.
     void Promise.resolve().then(() => {
-      if (!controller.signal.aborted) {
-        setKinds([]);
-        setAsOf(null);
-      }
+      if (!controller.signal.aborted) setKinds([]);
     });
     void loadSurfaceJson<ApiResponse>(
       "/api/whats-on?window=tonight&limit=60",
@@ -98,12 +89,6 @@ export default function VenueTonightChips(
         void Promise.resolve().then(() => {
           if (controller.signal.aborted) return;
           setKinds(derived);
-          // This ONE line covers every kind on tonight at this venue, so it may
-          // only claim the OLDEST of their dates - the opposite of the page
-          // stamp, and for the opposite reason: a covering claim is as good as
-          // its weakest member. A kind we cannot date makes the line undatable
-          // rather than letting the rest of the row speak for it.
-          setAsOf(coveringObservedAt(parseKindObservedAt(body.kindObservedAt), derived));
           // One signal per kind shown at this venue.
           for (const kind of derived) trackEvent("event_chip_view", { kind });
         });
@@ -113,8 +98,6 @@ export default function VenueTonightChips(
   }, [id]);
 
   if (kinds.length === 0) return null;
-  const revealDatedCheck = revealChecked && asOf !== null;
-  const revealDatedCheckLate = revealDatedCheck && revealCheckedLate;
 
   return (
     <div className="venueTonightChips" aria-label="On tonight at this venue">
@@ -123,21 +106,15 @@ export default function VenueTonightChips(
         return (
           <span
             key={kind}
-            className={revealDatedCheck ? "venueTonightChip venueRevealRecord" : "venueTonightChip"}
+            className={revealRecord ? "venueTonightChip venueRevealRecord" : "venueTonightChip"}
             data-kind={kind}
-            data-reveal-delay={revealDatedCheck && !revealDatedCheckLate ? "2" : undefined}
+            data-reveal-delay={revealRecord && !revealRecordLate ? "2" : undefined}
           >
             <Icon size={14} aria-hidden="true" />
             {WHATS_ON_KIND_META[kind].badgeLabel}
           </span>
         );
       })}
-      <span
-        className={revealDatedCheck ? "venueTonightChecked venueRevealRecord" : "venueTonightChecked"}
-        data-reveal-delay={revealDatedCheck && !revealDatedCheckLate ? "2" : undefined}
-      >
-        {checkedLabel(asOf).toLowerCase()}
-      </span>
     </div>
   );
 }

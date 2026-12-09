@@ -3,13 +3,23 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/venueIndex", () => ({
   lookupCanonicalVenue: async (id: string) => ({
     status: "found",
-    canonicalId: id,
-    venue: { id, name: "The Venue", kind: "pub" },
+    canonicalId: id === "venue-old" ? "venue-a" : id,
+    venue: { name: id === "venue-b" ? "Other Pub" : "The Venue", kind: "pub" },
+    slimVenue: { id: id === "venue-old" ? "venue-a" : id },
   }),
 }));
 
-import { projectSocialVenueName } from "@/lib/socialPostVenue.server";
+vi.mock("@/lib/venuePintDisplay.server", () => ({
+  readVenuePintDisplays: vi.fn(async (venues: readonly { id: string }[]) =>
+    new Map(venues.flatMap(({ id }) =>
+      id === "venue-a" ? [[id, { priceGbp: 5.6, estimated: true }] as const] : [],
+    )),
+  ),
+}));
+
+import { projectSocialVenueName, projectSocialVenueNames } from "@/lib/socialPostVenue.server";
 import type { SocialPostDTO } from "@/lib/socialPosts";
+import { readVenuePintDisplays } from "@/lib/venuePintDisplay.server";
 
 const base = {
   id: "post-a",
@@ -43,5 +53,21 @@ describe("Social Venue name projection", () => {
     await expect(projectSocialVenueName({
       ...base, venueId: null, venueProjected: false,
     })).resolves.toMatchObject({ venueId: null, venueName: null, venueProjected: false });
+  });
+
+  it("keeps a pint estimate with the canonical pub and only on posts that may name it", async () => {
+    vi.mocked(readVenuePintDisplays).mockClear();
+    const [current, former, withoutPrice, withheld] = await projectSocialVenueNames([
+      base,
+      { ...base, id: "post-b", venueId: "venue-old" },
+      { ...base, id: "post-c", venueId: "venue-b" },
+      { ...base, id: "post-d", venueProjected: false },
+    ]);
+    expect(readVenuePintDisplays).toHaveBeenCalledExactlyOnceWith([{ id: "venue-a" }, { id: "venue-b" }]);
+    const estimate = { priceGbp: 5.6, estimated: true };
+    expect(current).toHaveProperty("pintPrice", estimate);
+    expect(former).toHaveProperty("pintPrice", estimate);
+    expect(withoutPrice).not.toHaveProperty("pintPrice");
+    expect(withheld).not.toHaveProperty("pintPrice");
   });
 });

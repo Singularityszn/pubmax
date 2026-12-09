@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { COMMUNITY_PRICE_MAX_AGE_MS } from "@/lib/communityPrice";
 import {
   __resetCommunityPrices,
   countCorroboratedCommunityCategories,
@@ -17,16 +16,9 @@ import {
 import { defined } from "@/__tests__/helpers/defined";
 import { revalidateSavedDrinkEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
 
-// With no Supabase env configured (the default under vitest), the store selects
-// its process-memory backend. These pin the contract the durable backend must
-// also satisfy: freshest-per-category reads, replace-your-own-observation,
-// the penny envelope, and fail-soft empties on bad input.
-//
-// Vercel's CI presets real SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY, which would
-// otherwise flip communityPriceStore() over to the durable Supabase backend
-// mid-suite - hitting a live, cross-run-persistent table these "memory backend"
-// assertions never intend to exercise. Neutralize them exactly as
-// priceConfirm.test.ts does.
+const DAY = 86_400_000;
+
+// Keep this suite on the memory backend, including when CI supplies Supabase keys.
 const ORIGINAL_SUPABASE_URL = process.env.SUPABASE_URL;
 const ORIGINAL_SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -54,6 +46,21 @@ describe("communityPriceStore (memory backend)", () => {
     } else {
       process.env.SUPABASE_SERVICE_ROLE_KEY = ORIGINAL_SUPABASE_SERVICE_ROLE_KEY;
     }
+  });
+
+  it("marks an account-owned report without exposing its private actor", async () => {
+    const now = Date.now();
+    await submitCommunityPrice({ venueId: "v1", drinkCategory: "beer", priceGbp: 4.2, actor: "profile:account-a" }, now);
+    const [row] = await readCommunityPrices("v1", now);
+    expect(row).toMatchObject({ accountVerified: true, priceGbp: 4.2 });
+    expect(row).not.toHaveProperty("actor");
+  });
+
+  it("does not mark a legacy anonymous report as account-owned", async () => {
+    const now = Date.now();
+    await submitCommunityPrice({ venueId: "v1", drinkCategory: "beer", priceGbp: 4.2 }, now);
+    const [row] = await readCommunityPrices("v1", now);
+    expect(row).not.toHaveProperty("accountVerified", true);
   });
 
   it("hides only the observation checked by a bill, including corrections at the same clock tick", async () => {
@@ -233,6 +240,16 @@ describe("communityPriceStore (memory backend)", () => {
     });
   });
 
+  it("keeps valid account prices when a newer report is in the future", async () => {
+    const now = Date.now();
+    await submitCommunityPrice({ venueId: "future-test", drinkCategory: "beer", priceGbp: 4.2, actor: "profile:valid" }, now - 1000);
+    await submitCommunityPrice({ venueId: "future-test", drinkCategory: "beer", priceGbp: 6, actor: "other" }, now + DAY);
+
+    expect(await readCommunityPrices("future-test", now)).toMatchObject([{ priceGbp: 4.2 }]);
+    expect((await readCommunityPriceCategoryIndex(["beer"], now)).prices).toMatchObject([{ venueId: "future-test", priceGbp: 4.2 }]);
+    expect(await readProvisionalCommunityPriceVenueIds(["future-test"], now)).toEqual({ venueIds: ["future-test"], degraded: false });
+  });
+
   it("indexes only requested categories across venues with trust metadata intact", async () => {
     await submitCommunityPrice(
       { venueId: "v1", drinkCategory: "soft-drink", priceGbp: 3.2, actor: "a" },
@@ -281,10 +298,7 @@ describe("communityPriceStore (memory backend)", () => {
     expect(result.prices).toEqual([]);
   });
 
-  // The index is the one read here that is neither per-venue nor per-actor, and
-  // it costs a paged scan. An unauthenticated GET must not be able to bill that
-  // scan once per visitor, so the answer is held briefly and a burst collapses
-  // onto one read. A WRITE is the only thing that can change it, and drops it.
+  // Memoise the shared paged scan and invalidate it after writes.
   it("answers a repeated index read from one scan, and a write drops it", async () => {
     await submitCommunityPrice(
       { venueId: "v1", drinkCategory: "soft-drink", priceGbp: 3.2, actor: "a" },
@@ -577,12 +591,7 @@ describe("community venue signals in the shared observation store", () => {
   });
 });
 
-// Corroboration counting: the number that decides whether a figure moves a pin.
-// It is derived on the READ path from the per-(venue, category, actor) rows the
-// store already keeps - no new column, no second write - so these cases are the
-// contract the durable backend must match too (it counts the same rows through
-// the same freshestPerCategory). Enforcement lives in
-// components/map/communityPriceSignals.ts; this only pins the count.
+// Both backends count independent actors on the read path.
 describe("communityPriceStore corroboration counting (memory backend)", () => {
   beforeEach(() => {
     delete process.env.SUPABASE_URL;
@@ -620,17 +629,16 @@ describe("communityPriceStore corroboration counting (memory backend)", () => {
     expect(defined(row).corroborations).toBe(2);
   });
 
-  it("does not let a stale report corroborate a fresh store row", async () => {
-    const stale = 10_000 - COMMUNITY_PRICE_MAX_AGE_MS - 1;
-    await beerAt("v1", 4.2, stale, "stale-actor");
-    await beerAt("v1", 4.2, 9_000, "fresh-actor");
+  it("lets an old agreeing report corroborate a new store row", async () => {
+    await beerAt("v1", 4.2, 1_000, "old-actor");
+    await beerAt("v1", 4.2, 400 * DAY, "new-actor");
 
-    const [row] = await readCommunityPrices("v1", 10_000);
-    expect(defined(row).corroborations).toBe(1);
+    const [row] = await readCommunityPrices("v1", 400 * DAY + 1_000);
+    expect(defined(row).corroborations).toBe(2);
     expect(defined(row).mapCandidate).toEqual({
       priceGbp: 4.2,
-      submittedAt: 9_000,
-      corroborations: 1,
+      submittedAt: 400 * DAY,
+      corroborations: 2,
     });
   });
 
@@ -700,7 +708,6 @@ describe("communityPriceStore corroboration counting (memory backend)", () => {
 // contradiction itself reaches the threshold (mergeCommunityPriceSignals
 // enforces; the store only states the facts).
 describe("communityPriceStore map candidate (memory backend)", () => {
-  const DAY = 86_400_000;
 
   beforeEach(() => {
     delete process.env.SUPABASE_URL;
@@ -756,29 +763,17 @@ describe("communityPriceStore map candidate (memory backend)", () => {
     });
   });
 
-  it("attaches no candidate when every report has aged out of the window", async () => {
+  it("keeps an old corroborated cluster as the candidate over a newer lone report", async () => {
     await beerAt("v1", 4.2, 1_000, "a");
     await beerAt("v1", 4.2, 2_000, "b");
+    await beerAt("v1", 9, 400 * DAY, "c");
 
-    const [row] = await readCommunityPrices("v1", 2_000 + 31 * DAY);
-    // The sheet keeps the dated row; the map has nothing current to stand on.
-    expect(defined(row).priceGbp).toBe(4.2);
-    expect(defined(row).mapCandidate).toBeUndefined();
-  });
-
-  it("skips aged-out clusters when picking the candidate", async () => {
-    // The corroborated £4.20 has aged out; only C's lone report is current.
-    await beerAt("v1", 4.2, 1_000, "a");
-    await beerAt("v1", 4.2, 2_000, "b");
-    await beerAt("v1", 9, 35 * DAY, "c");
-
-    const [row] = await readCommunityPrices("v1", 35 * DAY + 1_000);
-    // The candidate is stated honestly at one voice - the merge's threshold
-    // gate is what keeps it off the map, not a hidden count.
+    const [row] = await readCommunityPrices("v1", 400 * DAY + 1_000);
+    expect(defined(row).priceGbp).toBe(9);
     expect(defined(row).mapCandidate).toEqual({
-      priceGbp: 9,
-      submittedAt: 35 * DAY,
-      corroborations: 1,
+      priceGbp: 4.2,
+      submittedAt: 2_000,
+      corroborations: 2,
     });
   });
 
@@ -822,7 +817,6 @@ describe("countCorroboratedCommunityCategories (memory backend)", () => {
     }
   });
 
-  const DAY = 24 * 60 * 60 * 1000;
 
   async function beerAt(venueId: string, priceGbp: number, at: number, actor?: string) {
     await submitCommunityPrice({ venueId, drinkCategory: "beer", priceGbp, actor }, at);
@@ -862,13 +856,11 @@ describe("countCorroboratedCommunityCategories (memory backend)", () => {
     expect((await countCorroboratedCommunityCategories(10_000)).count).toBe(3);
   });
 
-  it("drops a pair once its corroboration ages past the window", async () => {
+  it("keeps counting a corroborated pair however old it is", async () => {
     await beerAt("v1", 4.2, DAY, "a");
     await beerAt("v1", 4.2, DAY, "b");
     expect((await countCorroboratedCommunityCategories(2 * DAY)).count).toBe(1);
-    // Same rows, read 40 days on: outside the age window, so the map paints
-    // nothing and neither does the count.
-    expect((await countCorroboratedCommunityCategories(41 * DAY)).count).toBe(0);
+    expect((await countCorroboratedCommunityCategories(400 * DAY)).count).toBe(1);
   });
 
   it("does not count two reports that contradict each other", async () => {

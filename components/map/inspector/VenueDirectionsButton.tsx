@@ -2,18 +2,21 @@
 
 import { Navigation } from "lucide-react";
 import { nativePlatform } from "@/lib/nativePlatform";
+import { venueAddressLine } from "@/lib/routeStops";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import type { Venue } from "@/lib/venues";
 
+/** The pub's street, which opens a walking route. The sheet's one way to directions. */
 export default function VenueDirectionsButton({ venue }: { venue: Venue }) {
   const destination = { lat: venue.latitude, lng: venue.longitude };
+  const street = venueAddressLine(venue.address ?? "");
   return (
     <a
-      className="venueSheetStickyGhost"
+      className="venueHeroWhere"
       href={venueDirectionsUrl(destination, null, { mode: "walking" })}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Walking directions to ${venue.name}`}
+      aria-label={`Walking directions to ${venue.name}${street ? `, ${street}` : ""}`}
       onClick={(event) => {
         const platform = nativePlatform();
         if (!platform || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -21,8 +24,11 @@ export default function VenueDirectionsButton({ venue }: { venue: Venue }) {
         window.location.assign(venueDirectionsUrl(destination, null, { mode: "walking", platform }));
       }}
     >
-      <Navigation size={16} aria-hidden="true" />
-      Directions
+      <Navigation size={18} aria-hidden="true" />
+      <span>
+        {street ?? "Directions"}
+        <small>Walking route in Maps</small>
+      </span>
     </a>
   );
 }

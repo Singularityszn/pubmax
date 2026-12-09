@@ -3,8 +3,8 @@ import { comparableVenuePint } from "@/lib/comparableVenuePint";
 // in what order, how a hop moves, where it lands and what it says.
 //
 // Nothing here touches the map, the DOM or the network, so the order of the
-// hops, the landing spot and the bubble's words are tested on their own
-// (__tests__/wildPalHop.test.ts). PalHop.tsx feeds it the map's own answers:
+// hops, the landing spot and the bubble's words can be tested on their own.
+// PalHop.tsx feeds it the map's own answers:
 // the painted-pin probe (components/map/canvas/paintedPinProbe.ts) for where
 // each pin is drawn, and the city's slim pack for what each one costs.
 
@@ -33,13 +33,6 @@ export type PalHopStop = {
   priceGbp: number;
   priceSource: string | null;
   priceObservedAt: string | null;
-  /**
-   * True when the map's own card shows a figure people logged since the
-   * listing (a community price): the figure is theirs, so no publisher is
-   * claimed for it. `priceSource` and `priceObservedAt` still describe the
-   * LISTED figure it replaced, so neither is shown beside it.
-   */
-  peopleLogged?: boolean;
 };
 
 /**
@@ -60,7 +53,7 @@ export type PalHopRoute = {
 };
 
 /** At most this many hops, the last one onto the cheapest. */
-export const PAL_HOP_MAX_HOPS = 4;
+const PAL_HOP_MAX_HOPS = 4;
 /** Two landings closer than this read as one, so the second is skipped. */
 const MIN_HOP_GAP_PX = 40;
 /** A pub drawn this close to a cluster's centre is taken to be inside it. */
@@ -86,8 +79,7 @@ export type ScreenRegion = { left: number; top: number; right: number; bottom: n
 /**
  * The priced pubs the reader can see: every slim row with a pint price whose
  * drawn position (`project`, the camera probe's own projection) falls inside
- * the map's region. A pub gathered into a cluster still counts, as it does
- * for the map's own "Cheapest in this view" card (lib/mapPeek.ts).
+ * the map's region. A pub gathered into a cluster still counts.
  */
 export function stopsInView(
   rows: Iterable<SlimVenue>,
@@ -123,7 +115,7 @@ export function stopsInView(
  * The mark a stop is painted as: its own pin when the map paints one (same
  * id), else the nearest cluster disc it is gathered into, else its own spot.
  */
-export function palHopAnchor(stop: PalHopStop, marks: readonly PalHopPoint[]): PalHopAnchor {
+function palHopAnchor(stop: PalHopStop, marks: readonly PalHopPoint[]): PalHopAnchor {
   const own = marks.find((mark) => mark.kind === "pin" && mark.id === stop.id);
   if (own) return { lng: own.lng, lat: own.lat, x: own.x, y: own.y, reach: PILL_REACH_PX };
   let best: PalHopPoint | null = null;
@@ -146,8 +138,7 @@ function cheaperFirst(a: PalHopStop, b: PalHopStop): number {
 
 /**
  * The route. The winner is the cheapest priced pub in view (a tie goes to the
- * name, then the id), or `winnerId` when the map's own bottom card has
- * already named it, so the robin and the card never disagree. Before it the
+ * name, then the id). Before it the
  * robin visits up to three DEARER pints, preferring pubs the map paints as
  * their own pins, spread across the price range and visited dearest first, so
  * every hop lands on a dearer pint than the winner and the walk reads as
@@ -157,13 +148,12 @@ function cheaperFirst(a: PalHopStop, b: PalHopStop): number {
 export function palHopRoute(
   stops: readonly PalHopStop[],
   marks: readonly PalHopPoint[],
-  options: { winnerId?: string | null; maxHops?: number } = {},
+  options: { maxHops?: number } = {},
 ): PalHopRoute | null {
   if (stops.length === 0) return null;
   const maxHops = options.maxHops ?? PAL_HOP_MAX_HOPS;
   const sorted = [...stops].sort(cheaperFirst);
-  const named = options.winnerId ? sorted.find((stop) => stop.id === options.winnerId) : undefined;
-  const winnerStop = named ?? sorted[0]!;
+  const winnerStop = sorted[0]!;
   const winner = { stop: winnerStop, anchor: palHopAnchor(winnerStop, marks) };
   const dearer = sorted
     .filter((stop) => stop.priceGbp > winnerStop.priceGbp)
@@ -260,11 +250,6 @@ export function palHopPose(elapsedMs: number, flightMs: number): PalHopPose {
   return { along: 1, lift: 0, scaleX: 1, scaleY: 1, done: true };
 }
 
-/** The whole hop, crouch to settle. */
-export function palHopTotalMs(flightMs: number): number {
-  return PAL_HOP_CROUCH_MS + flightMs + PAL_HOP_LAND_MS;
-}
-
 // --- where it stands --------------------------------------------------------
 
 export type ScreenPoint = { x: number; y: number };
@@ -358,7 +343,7 @@ export type PalHopAnswer = {
 };
 
 /** The drink line. The beer is named only when its record names it. */
-export function palHopDrinkLine(beer: string | null | undefined): string {
+function palHopDrinkLine(beer: string | null | undefined): string {
   const name = beer?.trim();
   return name ? `A pint of ${name}` : "A pint";
 }

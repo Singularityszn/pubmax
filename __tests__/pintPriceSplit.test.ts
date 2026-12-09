@@ -27,7 +27,6 @@ import {
   drinkAgreementKey,
   joinPriceFigures,
   pintDropsAgree,
-  pintPriceSplitLine,
   pintPriceSplitOf,
   pintPriceSplitRange,
 } from "@/lib/pintDropAgreement";
@@ -42,7 +41,6 @@ import {
 } from "@/lib/pintTrust";
 import { peekPriceChip } from "@/lib/pubMap";
 import {
-  PROVISIONAL_PRICE_LINE,
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
@@ -164,7 +162,6 @@ function renderOverview(drops: SummaryDrop[]): string {
         signal.provisionalContributorPrice,
         signal.provisionalContributorAt,
       ),
-      agedPrice: dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt),
       disputedPrice: splitLaneInput(signal.disputedPrices, signal.disputedAt),
       communityPrices: communityPrices(),
       experienceLens: "all",
@@ -198,7 +195,6 @@ function peekChip(drops: SummaryDrop[]) {
       venueSourcedPrice(defined(merged)),
       bundle,
       dropLaneInput(signal.provisionalContributorPrice, signal.provisionalContributorAt),
-      dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt),
       splitLaneInput(signal.disputedPrices, signal.disputedAt),
     ),
     bundle,
@@ -248,16 +244,24 @@ describe("the agreement bar is exact, and about one drink", () => {
   });
 
   it("stops two disagreeing drinkers from corroborating a figure neither paid", () => {
-    expect(corroboratedPriceDrop(hattonDrops(), NOW)).toBeNull();
+    expect(corroboratedPriceDrop(hattonDrops())).toBeNull();
     const agreeing = [
       drop({ priceGbp: 4.5, handle: "first", authorityKey: "key-a" }),
       drop({ priceGbp: 4.5, handle: "second", authorityKey: "key-b", createdAt: daysAgo(2) }),
     ];
-    expect(corroboratedPriceDrop(agreeing, NOW)?.priceGbp).toBe(4.5);
+    expect(corroboratedPriceDrop(agreeing)?.priceGbp).toBe(4.5);
   });
 });
 
 describe("the split reading", () => {
+  it("does not create a dispute from a future observation", () => {
+    const reports = [
+      drop({ priceGbp: 4.7, handle: "first", authorityKey: "key-a" }),
+      drop({ priceGbp: 5.5, handle: "second", authorityKey: "key-b", createdAt: new Date(NOW + DAY_MS).toISOString() }),
+    ];
+    expect(disputedPintPrices(reports, NOW)).toBeNull();
+  });
+
   it("finds the two figures, cheapest first, and counts the drinkers behind them", () => {
     expect(pintPriceSplitOf(hattonDrops())).toEqual({ prices: [4.5, 4.7], reporters: 2 });
     expect(disputedPintPrices(hattonDrops(), NOW)?.split).toEqual({
@@ -291,7 +295,7 @@ describe("the split reading", () => {
     ];
     const split = disputedPintPrices(three, NOW)!.split;
     expect(split).toEqual({ prices: [4.5, 4.7], reporters: 3 });
-    expect(pintPriceSplitLine(split)).toBe("Three drinkers, two prices: £4.50 and £4.70");
+    expect(joinPriceFigures(split.prices)).toBe("£4.50 and £4.70");
   });
 
   it("counts one account twice as ONE drinker", () => {
@@ -303,7 +307,7 @@ describe("the split reading", () => {
     ];
     const split = disputedPintPrices(repeated, NOW)!.split;
     expect(split).toEqual({ prices: [4.5, 4.7], reporters: 2 });
-    expect(pintPriceSplitLine(split)).toBe("Two drinkers, two prices: £4.50 and £4.70");
+    expect(joinPriceFigures(split.prices)).toBe("£4.50 and £4.70");
   });
 
   it("reads a lane label as no drink, so the two price doors can still agree", () => {
@@ -325,14 +329,14 @@ describe("the split reading", () => {
       ...hattonDrops(),
       drop({ priceGbp: 4.5, handle: "third", authorityKey: "key-c", createdAt: daysAgo(3) }),
     ];
-    expect(corroboratedPriceDrop(backed, NOW)?.priceGbp).toBe(4.5);
+    expect(corroboratedPriceDrop(backed)?.priceGbp).toBe(4.5);
     expect(disputedPintPrices(backed, NOW)).toBeNull();
     expect(pintTrustFor(backed, NOW).state).toBe("corroborated");
   });
 
   it("words the split the same way everywhere", () => {
-    expect(pintPriceSplitLine({ prices: [4.5, 4.7], reporters: 2 })).toBe(
-      "Two drinkers, two prices: £4.50 and £4.70",
+    expect(joinPriceFigures([4.5, 4.7])).toBe(
+      "£4.50 and £4.70",
     );
     expect(joinPriceFigures([4.5, 4.7, 5])).toBe("£4.50, £4.70 and £5.00");
     expect(pintPriceSplitRange({ prices: [4.5, 4.7], reporters: 2 })).toBe("£4.50-£4.70");
@@ -353,10 +357,11 @@ describe("one projection, read the same way on every surface", () => {
     expect(signal.disputedPrices).toEqual({ prices: [4.5, 4.7], reporters: 2 });
   });
 
-  it("the Overview says both prices and never 'Logged once'", () => {
+  it("the Overview says both prices", () => {
     const html = renderOverview(hattonDrops());
-    expect(html).toContain("Two drinkers, two prices: £4.50 and £4.70");
-    expect(html).not.toContain(PROVISIONAL_PRICE_LINE);
+    expect(html).toContain("£4.50");
+    expect(html).toContain("£4.70");
+    expect(html).not.toContain("Two drinkers");
     expect(html).toContain('data-pint-trust="disputed"');
     expect(html).not.toContain("No price yet");
   });
@@ -369,10 +374,9 @@ describe("one projection, read the same way on every surface", () => {
     expect(html).not.toContain("Still £4.70?");
   });
 
-  it("the peek chip prints the range and the same line, with no band", () => {
+  it("the peek chip prints the range with no band", () => {
     const chip = peekChip(hattonDrops())!;
     expect(chip.figure).toBe("£4.50-£4.70");
-    expect(chip.caption).toBe("Two drinkers, two prices: £4.50 and £4.70");
     expect(chip.trust).toBe("disputed");
     // Two prices have no one band, so the chip carries no figure to colour by.
     expect(chip.priceGbp).toBeNull();
@@ -392,7 +396,6 @@ describe("one projection, read the same way on every surface", () => {
       null,
       null,
       {},
-      null,
       null,
       splitLaneInput({ prices: [4.5, 4.7], reporters: 2 }, NOW),
     )!;

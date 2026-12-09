@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 import type * as maplibregl from "maplibre-gl";
 
@@ -42,7 +43,6 @@ import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBan
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { FOCUS_TRAP_EXEMPT_ATTRIBUTE } from "@/lib/useFocusTrap";
-import { PEEK_AGING_SUFFIX } from "@/lib/venuePriceLane";
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
@@ -156,7 +156,7 @@ function RowPrice({ row }: { row: MapSplitListRow }) {
   if (!price?.figure || price.anchor) return null;
   const band = priceBand(price.bandGbp, priceBandAreaForVenue(row.id));
   return price.observed ? (
-    <PriceBadge band={band} className={price.aging ? "priceBadge--aging" : undefined}>
+    <PriceBadge band={band}>
       {price.figure}
     </PriceBadge>
   ) : (
@@ -166,8 +166,7 @@ function RowPrice({ row }: { row: MapSplitListRow }) {
 
 function rowTrustLine(row: MapSplitListRow): string {
   if (!row.price) return row.unpricedLabel ?? "";
-  const { caption, day, aging } = row.price;
-  return `${caption}${day ? ` · ${day}` : ""}${aging ? PEEK_AGING_SUFFIX : ""}`;
+  return row.price.caption;
 }
 
 /**
@@ -233,7 +232,7 @@ function listStatusLine(
 
 const GROUP_TITLES = {
   venue: "Listed pubs and venues",
-  base: "Other pubs and bars · prices not checked",
+  base: "Other pubs and bars",
   restaurant: "Restaurants · no listed price",
 } as const;
 
@@ -277,6 +276,7 @@ export default function MapSplitList({
   onSelectVenue,
   onSelectUkBasePub,
   onPrefetchVenue,
+  sidebarFeatures,
 }: {
   cityName: string;
   /** The curated venues the map projects inside the view, through every map filter. */
@@ -311,8 +311,9 @@ export default function MapSplitList({
   onSelectVenue: (id: string) => void;
   onSelectUkBasePub: (pub: UkBasePub) => void;
   onPrefetchVenue: (id: string) => void;
+  sidebarFeatures?: ReactNode;
 }) {
-  const [sort, setSort] = useState<MapSplitListSort>("cheapest");
+  const [sort, setSort] = useState<MapSplitListSort>("nearest");
   const [followMap, setFollowMap] = useState(true);
   const [held, setHeld] = useState<HeldView | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -649,6 +650,8 @@ export default function MapSplitList({
           <p className="mapSplitListNote" role="status">{coverageNote}</p>
         ) : null}
       </header>
+
+      {sidebarFeatures ? <div className="mapSplitListFeatures">{sidebarFeatures}</div> : null}
 
       <div className="mapSplitListScroll" ref={scrollRef} onKeyDown={onRowsKeyDown}>
         {total === 0 ? (

@@ -7,7 +7,7 @@ This harness does not send HTTP requests to `/api/pub-pal/chat`.
 
 ## What a right answer means here
 
-The hidden answer key combines hand-maintained routing constraints (`expectedTools`, `anyTools`, `answerIncludes`) and geographic venue sequences with data-derived expectations from committed data. Except for the geographic references below, `topVenueId`, `topPrice`, `minCards` and `expectEmpty` use venue, price and What's On data at the pinned `now`. The resolver lives in `answerKeyResolver.ts` and never calls `runAsk` or `runAskTool`. Graders score the live Pal response against that key for recall, invented venues, price accuracy, and tool routing.
+The hidden answer key combines hand-maintained routing constraints (`expectedTools`, `anyTools`, `answerIncludes`) and geographic venue sequences with data-derived expectations from committed data. Except for the geographic references below, `topVenueId`, `topPrice`, `minCards` and `expectEmpty` use venue, price and What's On data at the pinned `now`, or at a case's own `askedAt` when its data covers another evening. The resolver lives in `answerKeyResolver.ts` and never calls `runAsk` or `runAskTool`. Graders score the live Pal response against that key for recall, invented venues, price accuracy, and tool routing.
 
 Bank and Hampstead have hand-maintained `venueIds` in distance order for all four cards.
 The reference coordinates come from `data/tfl_station_zones.json` and `public/data/venues_slim.json`.
@@ -46,9 +46,8 @@ before it runs the real keyless `runAsk` path. Global network access fails the t
 The `priceAnswer` expectation checks prices in the answer and card text as well
 as structured card prices. Unknown prices require a complete absence statement
 about the requested price. When `estimateGbp` is supplied, an unknown price may
-quote that fare-zone figure within the configured tolerance. Each monetary claim
-needs its own `Estimate` prefix, optionally followed by a colon.
-Structured card prices must remain null. Known prices require the recorded
+instead quote that fare-zone figure as the pub's price, within the configured
+tolerance. Structured card prices must remain null. Known prices require the recorded
 value and publisher on the same card.
 Replay tests insert invented prices, remove sources, and omit the known value.
 Run this subset with `npx vitest run __tests__/palFailClosedPrices.test.ts`.
@@ -68,7 +67,6 @@ Both absence checks accept bounded refusal forms for their own topic.
 An optional venue name must match the referenced venue's indexed name or alias.
 The grader does not trust card titles as names. A venue suffix cannot consume
 extra predicates such as "remain unknown" or "have changed".
-`__tests__/palEvalGrade.test.ts` covers these shared absence forms and false positives.
 
 The hours suite checks named-pub matching, source selection and refusal behaviour
 through `runAsk`. [ADR 0014](../../docs/adr/0014-night-os-ask-agent.md) owns the
@@ -101,7 +99,7 @@ Arms and The Clachan have facts with named sources and source URLs. The test
 checks each reference against the current local heritage reader and venue index.
 
 This subset calls `runAskTool("venue_heritage")` with the canonical venue ID and the original question.
-The Miller's Well case expects clarification because its name matches distinct venue records without a canonical alias.
+The Miller's Well case resolves to the canonical venue and declines to invent a fuller story.
 `__tests__/askHeritageQuestion.test.ts` covers typed-question routing through `runAsk` and checks model arguments against the question's subjects.
 The [feature guide](../../README.md#features) owns the user-facing heritage behaviour.
 

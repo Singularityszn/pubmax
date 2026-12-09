@@ -3,7 +3,7 @@
 // Plan state and venue details, but cannot guarantee entry.
 //
 // This read must not send notifications. Plan targeting restrictions belong
-// to docs/WEB_PUSH.md#night-signal-broadcasts.
+// to docs/WEB_PUSH.md#plan-alerts.
 
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";

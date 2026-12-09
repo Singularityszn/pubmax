@@ -56,6 +56,13 @@ const SERVER_IO_EXEMPTIONS = {
     reason: "Reads source files while Next configuration builds tracing includes.",
     removeWhen: "Tracing metadata no longer reads project files.",
   },
+  "lib/envCoverageLint.mjs": {
+    capabilities: ["node-runtime"],
+    kind: "config",
+    consumers: ["eslint.config.mjs", "__tests__/envExampleCoverage.test.ts"],
+    reason: "ESLint reads the example environment while checking coverage.",
+    removeWhen: "The environment coverage fence no longer reads project files.",
+  },
   "lib/routerCacheFence.mjs": {
     capabilities: ["node-runtime"],
     kind: "config",
@@ -67,6 +74,8 @@ const SERVER_IO_EXEMPTIONS = {
     capabilities: ["node-runtime"],
     kind: "config",
     consumers: [
+      "lib/harvest/cheapestPint.ts",
+      "lib/harvest/pubwatch.ts",
       "scripts/build_uk_price_bundle.mjs",
       "scripts/harvest_soft_drinks_menus.mjs",
     ],

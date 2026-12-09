@@ -53,7 +53,6 @@ async function onboard(userId: string, handle: string): Promise<string> {
   const result = await memoryPrivateIdentityStore.completeOnboarding({
     userId,
     handle,
-    dateOfBirth: "1990-01-01",
   });
   expect(result).toMatchObject({ ok: true });
   if (!result.ok) throw new Error("onboarding failed");
@@ -122,10 +121,10 @@ describe("syncTrustAfterPriceWrite", () => {
     await drainPendingPriceTrustReconciliations(20, NOW);
 
     expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
-    expect(await readPriceTrustImpact(USER_A, NOW)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       lifetimeTrustUnlocks: 1,
     });
-    expect(await readPriceTrustImpact(USER_B, NOW)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({
       lifetimeTrustUnlocks: 1,
     });
   });
@@ -145,7 +144,7 @@ describe("syncTrustAfterPriceWrite", () => {
       status: "unavailable",
     });
     expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
-    expect(await readPriceTrustImpact(USER_A, NOW - 2_000)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       lifetimeTrustUnlocks: 0,
     });
     ensureCredits.mockRestore();
@@ -154,10 +153,10 @@ describe("syncTrustAfterPriceWrite", () => {
     await drainPendingPriceTrustReconciliations(20, NOW);
 
     expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
-    expect(await readPriceTrustImpact(USER_A, NOW)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       lifetimeTrustUnlocks: 1,
     });
-    expect(await readPriceTrustImpact(USER_B, NOW)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({
       lifetimeTrustUnlocks: 1,
     });
   });
@@ -169,7 +168,7 @@ describe("syncTrustAfterPriceWrite", () => {
 
     await logPrice("alice_pint", profileA, 4.2, NOW - 3_000);
     await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 3_000);
-    expect(await readPriceTrustImpact(USER_A, NOW - 3_000)).toEqual({
+    expect(await readPriceTrustImpact(USER_A)).toEqual({
       status: "ready",
       observationsLogged: 1,
       pricesTrustedNow: 0,
@@ -179,8 +178,8 @@ describe("syncTrustAfterPriceWrite", () => {
     await logPrice("bob_pint", profileB, 4.2, NOW - 2_000);
     await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 2_000);
 
-    const a = await readPriceTrustImpact(USER_A, NOW - 2_000);
-    const b = await readPriceTrustImpact(USER_B, NOW - 2_000);
+    const a = await readPriceTrustImpact(USER_A);
+    const b = await readPriceTrustImpact(USER_B);
     expect(a).toEqual({
       status: "ready",
       observationsLogged: 1,
@@ -196,13 +195,13 @@ describe("syncTrustAfterPriceWrite", () => {
 
     await logPrice("cara_pint", profileC, 4.3, NOW - 100);
     await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 100);
-    expect(await readPriceTrustImpact(USER_C, NOW - 100)).toEqual({
+    expect(await readPriceTrustImpact(USER_C)).toEqual({
       status: "ready",
       observationsLogged: 1,
       pricesTrustedNow: 0,
       lifetimeTrustUnlocks: 0,
     });
-    expect(await readPriceTrustImpact(USER_A, NOW - 100)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       lifetimeTrustUnlocks: 1,
     });
     expect((await priceTrustEventStore().liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
@@ -215,7 +214,7 @@ describe("syncTrustAfterPriceWrite", () => {
     await logPrice("bob_pint", profileB, 4.2, NOW - 2_000);
     await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 2_000);
     await syncTrustAfterPriceWrite(VENUE, "beer", NOW - 1_000);
-    expect(await readPriceTrustImpact(USER_A, NOW - 1_000)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       lifetimeTrustUnlocks: 1,
     });
     expect((await priceTrustEventStore().liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
@@ -253,10 +252,10 @@ describe("syncTrustAfterPriceWrite", () => {
       `restored:${original.evidenceFingerprint}:${reversal.event?.id}`,
     );
     expect((await store.listPendingReconciliations(20)).tasks).toEqual([]);
-    expect(await readPriceTrustImpact(USER_A, NOW)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       lifetimeTrustUnlocks: 1,
     });
-    expect(await readPriceTrustImpact(USER_B, NOW)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({
       lifetimeTrustUnlocks: 1,
     });
   });
@@ -417,7 +416,7 @@ describe("syncTrustAfterPriceHidden", () => {
     expect(await syncTrustAfterPriceHidden(hiddenId, NOW)).toEqual({
       status: "synced",
     });
-    expect(await readPriceTrustImpact(USER_A, NOW)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       pricesTrustedNow: 0,
       lifetimeTrustUnlocks: 0,
     });
@@ -425,11 +424,11 @@ describe("syncTrustAfterPriceHidden", () => {
     expect(await moderateCommunityPrice(hiddenId, false)).toBe(true);
     await syncTrustAfterPriceRestored(hiddenId, NOW + 1);
 
-    expect(await readPriceTrustImpact(USER_A, NOW + 1)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       pricesTrustedNow: 1,
       lifetimeTrustUnlocks: 1,
     });
-    expect(await readPriceTrustImpact(USER_B, NOW + 1)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({
       pricesTrustedNow: 1,
       lifetimeTrustUnlocks: 1,
     });
@@ -437,7 +436,7 @@ describe("syncTrustAfterPriceHidden", () => {
       syncTrustAfterPriceRestored(hiddenId, NOW + 1),
       syncTrustAfterPriceRestored(hiddenId, NOW + 1),
     ]);
-    expect(await readPriceTrustImpact(USER_A, NOW + 1)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       pricesTrustedNow: 1,
       lifetimeTrustUnlocks: 1,
     });
@@ -446,11 +445,11 @@ describe("syncTrustAfterPriceHidden", () => {
     await syncTrustAfterPriceHidden(hiddenId, NOW + 2);
     expect(await moderateCommunityPrice(hiddenId, false)).toBe(true);
     await syncTrustAfterPriceRestored(hiddenId, NOW + 3);
-    expect(await readPriceTrustImpact(USER_A, NOW + 3)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       pricesTrustedNow: 1,
       lifetimeTrustUnlocks: 1,
     });
-    expect(await readPriceTrustImpact(USER_B, NOW + 3)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({
       pricesTrustedNow: 1,
       lifetimeTrustUnlocks: 1,
     });
@@ -469,7 +468,7 @@ describe("syncTrustAfterPriceHidden", () => {
     await lateHide;
     await syncTrustAfterPriceRestored(hiddenId, NOW + 1);
 
-    expect(await readPriceTrustImpact(USER_A, NOW + 1)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       pricesTrustedNow: 1,
       lifetimeTrustUnlocks: 1,
     });
@@ -500,7 +499,7 @@ describe("syncTrustAfterPriceHidden", () => {
 
     expect((await findCommunityPriceObservation(hiddenId)).observation?.hidden).toBe(true);
     expect((await priceTrustEventStore().liveEventsFor(VENUE, "beer")).events).toEqual([]);
-    expect(await readPriceTrustImpact(USER_A, NOW + 1)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       pricesTrustedNow: 0,
       lifetimeTrustUnlocks: 0,
     });
@@ -523,19 +522,19 @@ describe("syncTrustAfterPriceHidden", () => {
     expect(await moderateCommunityPrice(hiddenId, true, "menu mismatch")).toBe(true);
     await syncTrustAfterPriceHidden(hiddenId, NOW);
 
-    expect(await readPriceTrustImpact(USER_A, NOW)).toEqual({
+    expect(await readPriceTrustImpact(USER_A)).toEqual({
       status: "ready",
       observationsLogged: 0,
       pricesTrustedNow: 0,
       lifetimeTrustUnlocks: 0,
     });
-    expect(await readPriceTrustImpact(USER_B, NOW)).toEqual({
+    expect(await readPriceTrustImpact(USER_B)).toEqual({
       status: "ready",
       observationsLogged: 1,
       pricesTrustedNow: 1,
       lifetimeTrustUnlocks: 1,
     });
-    expect(await readPriceTrustImpact(USER_C, NOW)).toEqual({
+    expect(await readPriceTrustImpact(USER_C)).toEqual({
       status: "ready",
       observationsLogged: 1,
       pricesTrustedNow: 1,
@@ -600,20 +599,20 @@ describe("syncTrustAfterPriceHidden", () => {
       status: "unavailable",
     });
     expect((await store.liveEventsFor(VENUE, "beer")).events).toEqual([]);
-    expect(await readPriceTrustImpact(USER_B, NOW)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({
       lifetimeTrustUnlocks: 0,
     });
 
     expect(await syncTrustAfterPriceHidden(hiddenId, NOW + 1)).toEqual({
       status: "synced",
     });
-    expect(await readPriceTrustImpact(USER_A, NOW + 1)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       lifetimeTrustUnlocks: 0,
     });
-    expect(await readPriceTrustImpact(USER_B, NOW + 1)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({
       lifetimeTrustUnlocks: 1,
     });
-    expect(await readPriceTrustImpact(USER_C, NOW + 1)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_C)).toMatchObject({
       lifetimeTrustUnlocks: 1,
     });
   });
@@ -643,8 +642,8 @@ describe("reconcilePriceTrustForObservation", () => {
 
     expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
     expect((await store.listPendingReconciliations(20)).tasks).toEqual([]);
-    expect(await readPriceTrustImpact(USER_A, NOW)).toMatchObject({ lifetimeTrustUnlocks: 1 });
-    expect(await readPriceTrustImpact(USER_B, NOW)).toMatchObject({ lifetimeTrustUnlocks: 1 });
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({ lifetimeTrustUnlocks: 1 });
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({ lifetimeTrustUnlocks: 1 });
   });
 
   it("repairs missing credits on an existing visible event and acknowledges its pair task", async () => {
@@ -662,7 +661,7 @@ describe("reconcilePriceTrustForObservation", () => {
     });
     expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
     expect((await store.listPendingReconciliations(20)).tasks).toHaveLength(1);
-    expect(await readPriceTrustImpact(USER_A, NOW - 2_000)).toMatchObject({ lifetimeTrustUnlocks: 0 });
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({ lifetimeTrustUnlocks: 0 });
     ensureCredits.mockRestore();
 
     expect(await reconcilePriceTrustForObservation(observationId, NOW)).toEqual({
@@ -671,8 +670,8 @@ describe("reconcilePriceTrustForObservation", () => {
 
     expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
     expect((await store.listPendingReconciliations(20)).tasks).toEqual([]);
-    expect(await readPriceTrustImpact(USER_A, NOW)).toMatchObject({ lifetimeTrustUnlocks: 1 });
-    expect(await readPriceTrustImpact(USER_B, NOW)).toMatchObject({ lifetimeTrustUnlocks: 1 });
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({ lifetimeTrustUnlocks: 1 });
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({ lifetimeTrustUnlocks: 1 });
   });
 
   it("converges to hidden when moderation lands during visible reconciliation", async () => {
@@ -698,8 +697,8 @@ describe("reconcilePriceTrustForObservation", () => {
 
     expect((await findCommunityPriceObservation(observationId)).observation?.hidden).toBe(true);
     expect((await store.liveEventsFor(VENUE, "beer")).events).toEqual([]);
-    expect(await readPriceTrustImpact(USER_A, NOW)).toMatchObject({ lifetimeTrustUnlocks: 0 });
-    expect(await readPriceTrustImpact(USER_B, NOW)).toMatchObject({ lifetimeTrustUnlocks: 0 });
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({ lifetimeTrustUnlocks: 0 });
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({ lifetimeTrustUnlocks: 0 });
   });
 
   it("converges to visible when restoration lands during hidden reconciliation", async () => {
@@ -727,8 +726,8 @@ describe("reconcilePriceTrustForObservation", () => {
 
     expect((await findCommunityPriceObservation(observationId)).observation?.hidden).toBe(false);
     expect((await store.liveEventsFor(VENUE, "beer")).events).toHaveLength(1);
-    expect(await readPriceTrustImpact(USER_A, NOW)).toMatchObject({ lifetimeTrustUnlocks: 1 });
-    expect(await readPriceTrustImpact(USER_B, NOW)).toMatchObject({ lifetimeTrustUnlocks: 1 });
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({ lifetimeTrustUnlocks: 1 });
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({ lifetimeTrustUnlocks: 1 });
   });
 
   it("acknowledges a pending pair task after hidden reconciliation reverses its trust", async () => {
@@ -754,8 +753,8 @@ describe("reconcilePriceTrustForObservation", () => {
 
     expect((await store.liveEventsFor(VENUE, "beer")).events).toEqual([]);
     expect((await store.listPendingReconciliations(20)).tasks).toEqual([]);
-    expect(await readPriceTrustImpact(USER_A, NOW)).toMatchObject({ lifetimeTrustUnlocks: 0 });
-    expect(await readPriceTrustImpact(USER_B, NOW)).toMatchObject({ lifetimeTrustUnlocks: 0 });
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({ lifetimeTrustUnlocks: 0 });
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({ lifetimeTrustUnlocks: 0 });
   });
 
   it("detects a hidden-visible-hidden ABA revision before reporting synced", async () => {
@@ -795,11 +794,11 @@ describe("reconcilePriceTrustForObservation", () => {
     const final = (await findCommunityPriceObservation(observationId)).observation;
     expect(final?.hidden).toBe(true);
     expect((await store.liveEventsCovering(observationId)).events).toEqual([]);
-    expect(await readPriceTrustImpact(USER_A, NOW)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_A)).toMatchObject({
       pricesTrustedNow: 0,
       lifetimeTrustUnlocks: 0,
     });
-    expect(await readPriceTrustImpact(USER_B, NOW)).toMatchObject({
+    expect(await readPriceTrustImpact(USER_B)).toMatchObject({
       pricesTrustedNow: 0,
       lifetimeTrustUnlocks: 0,
     });
@@ -918,6 +917,6 @@ describe("readPriceTrustImpact", () => {
       events: [],
       degraded: true,
     });
-    expect(await readPriceTrustImpact(USER_A, NOW)).toEqual({ status: "degraded" });
+    expect(await readPriceTrustImpact(USER_A)).toEqual({ status: "degraded" });
   });
 });

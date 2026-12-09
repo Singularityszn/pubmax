@@ -16,7 +16,6 @@ import type { Route } from "next";
 
 import {
   coffeePilotDrinkLabel,
-  coffeePilotSourceLine,
   type CoffeePilotDrink,
   type CoffeePilotRow,
 } from "@/lib/coffeePilot";
@@ -52,8 +51,6 @@ type TodayWorkSpot = {
 
 export type TodayWorkSpotsModule = PatchModule<TodayWorkSpot> & {
   hoursObservedAt: string;
-  /** "Checked 4 October 2026", the day the OpenStreetMap pack was cut. */
-  checkedCaption: string;
 };
 
 type TodayLunchPub = {
@@ -75,8 +72,6 @@ type TodayCoffeeRow = {
   drinkLabel: string;
   priceGbp: number;
   sourceUrl: string;
-  /** "Listed on crosstown.co.uk, 3 October 2026". */
-  sourceLine: string;
 };
 
 export type TodayCoffeeModule = {
@@ -112,7 +107,6 @@ export function buildTodayWorkSpotsIndex(
       patchId: patch.id,
       areaLabel: patch.label,
       hoursObservedAt: observedAt,
-      checkedCaption: answer.cards[0]?.checkedCaption ?? "",
       rows: answer.cards.map((card) => ({
         id: card.id,
         name: card.name,
@@ -216,7 +210,6 @@ export function buildTodayCoffee(
       drinkLabel: coffeePilotDrinkLabel(drink),
       priceGbp: row.priceGbp,
       sourceUrl: row.sourceUrl,
-      sourceLine: coffeePilotSourceLine(row),
     });
   }
   const sorted = [...byCafe.values()]

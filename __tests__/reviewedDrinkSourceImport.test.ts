@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { drinkFromPriceUpdate, parseDrinkPriceUpdates } from "@/lib/drinkPriceUpdates";
@@ -13,7 +13,16 @@ import { defined } from "@/__tests__/helpers/defined";
 const sha = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const NOW = Date.parse("2026-10-13T12:00:00.000Z");
 
-type UpdateRow = { venueKey: string; drinkName: string; itemId?: unknown; observedAt?: string; source?: { url?: string; licence?: string } };
+type UpdateRow = { venueKey: string; drinkName: string; category?: string; itemId?: unknown; observedAt?: string; source?: { url?: string; licence?: string } };
+
+/** A price a reviewer corrected or withdrew, as recorded in a committed corrected.json. */
+const corrections: UpdateRow[] = readdirSync("data/enrichment/tavily").flatMap((city) => {
+  const file = `data/enrichment/tavily/${city}/corrected.json`;
+  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).rows : [];
+});
+const sameDrink = (a: UpdateRow, b: UpdateRow) =>
+  a.venueKey === b.venueKey && a.drinkName === b.drinkName && a.category === b.category;
+const reviewerCorrected = (row: UpdateRow) => corrections.some((correction) => sameDrink(correction, row));
 
 /** A row a later nightly London pass appended, read after this snapshot. */
 const laterNight = (row: UpdateRow) => Date.parse(row.observedAt ?? "") > NOW;
@@ -43,9 +52,11 @@ describe("reviewed Eagle source snapshot", () => {
         });
       }
     }
-    expect({ ...latest, generatedAt: edition.generatedAt, updates: snapshot }).toEqual({
+    const withdrawn = ownEdition.filter((row) =>
+      reviewerCorrected(row) && !latest.updates.some((kept: UpdateRow) => sameDrink(kept, row)));
+    expect({ ...latest, generatedAt: edition.generatedAt, updates: snapshot.filter((row: UpdateRow) => !reviewerCorrected(row)) }).toEqual({
       ...edition,
-      updates: ownEdition.filter((row) => !refreshed.has(row)),
+      updates: ownEdition.filter((row) => !refreshed.has(row) && !reviewerCorrected(row)),
     });
     expect(latest.updates.slice(0, snapshot.length)).toEqual(snapshot);
     const nightly = later.filter((row: UpdateRow) => !greeneKing.pages.some((page) =>
@@ -53,7 +64,7 @@ describe("reviewed Eagle source snapshot", () => {
     expect(nightly.every((row: UpdateRow) => row.source?.licence === OFFICIAL_SITE_SOURCE_LICENCE)).toBe(true);
     expect(edition.updates).toHaveLength(1585);
     expect(ownEdition).toHaveLength(1170);
-    expect(parseDrinkPriceUpdates(latest, NOW)).toHaveLength(ownEdition.length - refreshed.size);
+    expect(parseDrinkPriceUpdates(snapshot, NOW)).toHaveLength(ownEdition.length - refreshed.size - withdrawn.length);
     expect(legacy).toHaveLength(1563);
     expect(sha(legacy)).toBe(baseline.sourceRowsSha256);
     expect(sha(parseDrinkPriceUpdates(legacy, NOW).map((row) => drinkFromPriceUpdate(row).id))).toBe(baseline.ratingIdsSha256);

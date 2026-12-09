@@ -163,7 +163,7 @@ describe.skipIf(skipReason !== null)("0239 leagues", () => {
     expect(lastLine(db().sql(`select count(*) from public.league_members where user_id = '${user(39)}'`))).toBe("0");
   });
 
-  it("leaves with the account: a member's rows go, and an owner's league goes with its members", async () => {
+  it("leaves with the account: a member's rows go, and an owner's league passes to the next member", async () => {
     expect(join_(33, "DDDDDDDD")).toMatch(/"code": "joined"/);
     const member = await db().attempt(`delete from auth.users where id = '${user(2)}'`);
     expect(member.ok, member.said).toBe(true);
@@ -172,8 +172,8 @@ describe.skipIf(skipReason !== null)("0239 leagues", () => {
 
     const owner = await db().attempt(`delete from auth.users where id = '${user(31)}'`);
     expect(owner.ok, owner.said).toBe(true);
-    expect(lastLine(db().sql("select count(*) from public.leagues where invite_code = 'DDDDDDDD'"))).toBe("0");
-    expect(lastLine(db().sql(`select count(*) from public.league_members where user_id = '${user(33)}'`))).toBe("0");
+    expect(lastLine(db().sql("select owner_user_id from public.leagues where invite_code = 'DDDDDDDD'"))).toBe(user(30));
+    expect(lastLine(db().sql(`select count(*) from public.league_members where user_id = '${user(31)}'`))).toBe("0");
     expect(members("ABCDEFGH")).toBe("19");
   });
 

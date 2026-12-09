@@ -36,6 +36,7 @@ export default function Screen({
   lede,
   answer,
   primary,
+  primaryShape,
   secondary,
   actionsAfterContent = false,
   children,
@@ -63,6 +64,8 @@ export default function Screen({
    * form's submit under it, two doors for one action).
    */
   primary?: ReactElement;
+  /** "pill" draws the primary as the prototype's full pill. */
+  primaryShape?: "pill";
   /**
    * The quiet row under the primary: at most TWO ways onward, and a second one
    * only where the screen would otherwise hide a real destination.
@@ -101,7 +104,7 @@ export default function Screen({
       }
     >
       {primary ? (
-        <div className="screenPrimary" data-primary-action="">
+        <div className={primaryShape === "pill" ? "screenPrimary screenPrimary--pill" : "screenPrimary"} data-primary-action="">
           {primary}
         </div>
       ) : null}

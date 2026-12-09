@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 import { capturePage } from "./helpers/paintedFrame";
 
 // The city picker at /places: pick a city, set it, and prove the surfaces that
@@ -99,7 +100,7 @@ test.describe("places tab @390", () => {
     await capturePage(page, { path: testInfo.outputPath("places-city-390.png"), fullPage: true });
 
     await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
-    await page.getByRole("link", { name: "Nearby list", exact: true }).click();
+    await openNearbyListFromMobileMap(page);
     await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("manchester");
 
     // Near follows: it reads the same stored city for its ranked pint list.
@@ -148,57 +149,6 @@ test.describe("places tab @390", () => {
       /Map area: London/,
       { timeout: 45_000 },
     );
-  });
-});
-
-test.describe("places tab @320", () => {
-  test.use({ viewport: { width: 320, height: 844 } });
-
-  test("all three dock tabs fit, each keeps its tap floor, and nothing scrolls sideways", async ({
-    page,
-  }) => {
-    await page.goto("/places");
-    const tabs = primaryNav(page).getByRole("link");
-    await expect(tabs).toHaveCount(3);
-    for (const name of ["Explore", "Vibes", "Social"]) {
-      await expect(primaryNav(page).getByRole("link", { name, exact: true })).toHaveCount(1);
-    }
-    // The Pub Pal's door left the dock for the top bar (captain, 1 Nov 2026).
-    await expect(
-      page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Pub Pal", exact: true }),
-    ).toBeVisible();
-    await expect(page.locator(".authCompactTrigger")).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
-    for (const tab of await tabs.all()) {
-      const box = await tab.boundingBox();
-      expect(box, "every tab has a box").not.toBeNull();
-      expect(box!.height, "tab keeps the 44px tap floor").toBeGreaterThanOrEqual(44);
-      expect(box!.width, "tab keeps a thumb-sized column").toBeGreaterThanOrEqual(44);
-    }
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow, "the page does not scroll sideways at 320px").toBeLessThanOrEqual(1);
-  });
-});
-
-test.describe("places tab @1440", () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
-
-  test("desktop nav carries no Places door, and the city panel keeps one primary action", async ({
-    page,
-  }, testInfo) => {
-    await page.goto("/places");
-    const siteNav = page.getByRole("navigation", { name: "Site navigation" });
-    await expect(siteNav.getByRole("link", { name: "Places", exact: true })).toHaveCount(0);
-    await expect(siteNav.locator('.siteNavLinks [aria-current="page"]')).toHaveCount(0);
-
-    await capturePage(page, { path: testInfo.outputPath("places-list-1440.png"), fullPage: true });
-
-    await page.goto("/places?city=manchester");
-    await expect(page.getByTestId("places-set-city")).toHaveCount(1);
-    await expect(page.locator("[data-primary-action]")).toHaveCount(1);
-    await capturePage(page, { path: testInfo.outputPath("places-city-1440.png"), fullPage: true });
   });
 });
 

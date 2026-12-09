@@ -1,5 +1,7 @@
 "use client";
 
+import SocialAccountGate from "@/components/social/SocialAccountGate";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -18,9 +20,11 @@ import {
   stillTrueDoorKey,
   stillTrueJoinPending,
   crawlJoinSignInHref,
+  socialHandleClaimHref,
 } from "@/lib/accountClaimReturnTo";
-import { consumeDoorTaken, markDoorTaken } from "@/lib/doorMarker";
+import { consumeDoorTaken, markDoorTaken, peekDoorTaken } from "@/lib/doorMarker";
 import { safeLocalStorage } from "@/lib/safeStorage";
+import { isPlanId } from "@/lib/planId";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { trackHostLoopStep } from "@/lib/hostLoopAnalytics";
@@ -44,7 +48,7 @@ async function protectedCrewResponse(response: Response): Promise<SocialCrewRead
   }
   if (response.status === 403) {
     const refusal = await response.json().catch(() => null) as { code?: unknown } | null;
-    if (refusal?.code === "SOCIAL_ADULT_VERIFICATION_REQUIRED") return "setup_required";
+    if (refusal?.code === "SOCIAL_ONBOARDING_REQUIRED") return "setup_required";
     throw new Error("Protected crew unavailable");
   }
   if (!response.ok) {
@@ -54,6 +58,31 @@ async function protectedCrewResponse(response: Response): Promise<SocialCrewRead
   const read = parseCrewRead(await response.json());
   if (!read) throw new Error("Protected crew malformed");
   return read;
+}
+
+function crawlSeatPlanId(crewId: string, linked: string | null): string | null {
+  const storage = safeLocalStorage();
+  const key = `pubmax:crawl-seat:v1:${crewId.toLowerCase()}`;
+  try {
+    if (linked) storage?.setItem(key, linked);
+    const planId = linked ?? storage?.getItem(key) ?? null;
+    return isPlanId(planId) ? planId : null;
+  } catch {
+    return linked;
+  }
+}
+
+async function claimCrawlSeat(planId: string): Promise<boolean> {
+  try {
+    const response = await authedActionFetch(`/api/plans/${planId}/session`, {
+      method: "PUT",
+      credentials: "same-origin",
+    }, { requiresIdentity: true });
+    const body = await response.json().catch(() => null) as { claimed?: unknown } | null;
+    return response.ok && body?.claimed === true;
+  } catch {
+    return false;
+  }
 }
 
 function crewAccessQueries(invitationId: string | null, share: string | null) {
@@ -69,6 +98,15 @@ function privateCrewReadPending(
   state: LoadState,
 ): boolean {
   return unresolved || (signedIn && (!scopeMatches || state === "idle" || state === "loading"));
+}
+
+function accountAnswerPending(
+  unresolved: boolean,
+  signedIn: boolean,
+  identityResolved: boolean,
+  identityUnavailable: boolean,
+): boolean {
+  return unresolved || (signedIn && !identityResolved && !identityUnavailable);
 }
 
 function crewAuthScope(
@@ -103,41 +141,45 @@ function RollbackPreview() {
   );
 }
 
-function MissingCrewNotice({ crewId, invitationId, signedOut }: {
-  crewId: string;
-  invitationId: string | null;
-  signedOut: boolean;
-}) {
-  const invitationSignIn = signedOut && invitationId
-    ? crawlJoinSignInHref(crewId, `invitation=${invitationId}`) : null;
+function MissingCrewNotice() {
   return (
     <Shell>
       <section className="crews__notice" role="status">
-        <h1>{invitationSignIn ? "Sign in to see your invitation" : "This crew isn't open to you."}</h1>
-        <Link<string> className="crews__button" href={invitationSignIn ?? "/social"}>
-          {invitationSignIn ? "Sign in" : "Back to Social"}
-        </Link>
+        <h1>{"This crew isn't open to you."}</h1>
+        <Link className="crews__button" href="/social">Back to Social</Link>
       </section>
     </Shell>
   );
+}
+
+function crewJoinReturnQuery(invitationId: string | null, accessQuery: string, share: string | null): string {
+  return invitationId ? accessQuery.slice(1) : `there=1${share ? `&share=${share}` : ""}`;
+}
+
+function crewAccountKey(accountRevision: number, handle: string | null | undefined): string {
+  return `${accountRevision}:${handle ?? ""}`;
 }
 
 export default function PublicCrewRouteClient({
   crewId,
   invitationId,
   share = null,
+  planId = null,
 }: {
   crewId: string;
   invitationId: string | null;
   share?: string | null;
+  planId?: string | null;
 }) {
   const router = useRouter();
-  const { accountRevision, identityResolved } = useAuth();
+  const { accountRevision, identityResolved, identityUnavailable, handle } = useAuth();
   const { signedIn, signedOut, unresolved } = useViewerSession();
+  const canReadPrivate = signedIn && identityResolved && Boolean(handle);
   const friendsLaunchEnabled = useSocialFriendsLaunch();
-  const scope = crewAuthScope(crewId, String(accountRevision), identityResolved);
+  const scope = crewAuthScope(crewId, crewAccountKey(accountRevision, handle), identityResolved);
   const apiPath = `/api/social/crews/${encodeURIComponent(crewId)}`;
   const { shareQuery, accessQuery } = crewAccessQueries(invitationId, share);
+  const joinReturnQuery = crewJoinReturnQuery(invitationId, accessQuery, share);
   const [publicRevision, setPublicRevision] = useState(0);
   const [privateRevision, setPrivateRevision] = useState(0);
   const [publicState, setPublicState] = useState<LoadState>("idle");
@@ -158,6 +200,7 @@ export default function PublicCrewRouteClient({
   const scopeGeneration = useRef(0);
   const scopeRef = useRef(scope);
   const joinKey = useRef<{ scope: string; action: "request" | "cancel"; key: string } | null>(null);
+  const seatClaim = useRef<{ scope: string; claimed: Promise<boolean> } | null>(null);
 
   // A public preview may remain visible through an auth transition, but every
   // private read and join response belongs to one exact crew/account answer.
@@ -243,7 +286,7 @@ export default function PublicCrewRouteClient({
   useEffect(() => {
     if (!friendsLaunchEnabled) return;
     const generation = scopeGeneration.current;
-    if (!signedIn) {
+    if (!canReadPrivate) {
       void Promise.resolve().then(() => {
         if (scopeGeneration.current !== generation || scopeRef.current !== scope) return;
         setPrivateRead(null);
@@ -309,7 +352,7 @@ export default function PublicCrewRouteClient({
       active = false;
       controller.abort();
     };
-  }, [accessQuery, accountRevision, apiPath, friendsLaunchEnabled, identityResolved, privateRevision, signedIn, scope]);
+  }, [accessQuery, accountRevision, apiPath, canReadPrivate, friendsLaunchEnabled, privateRevision, scope]);
 
   useEffect(() => {
     if (joinScope !== scope || joinState !== "pending") return;
@@ -333,7 +376,7 @@ export default function PublicCrewRouteClient({
       return;
     }
     if (signedOut && action === "request") {
-      const href = crawlJoinSignInHref(crewId, share ? `there=1&share=${share}` : "there=1");
+      const href = crawlJoinSignInHref(crewId, joinReturnQuery);
       if (!href) return;
       markDoorTaken(safeLocalStorage(), stillTrueDoorKey(crewId), Date.now());
       router.push<string>(href);
@@ -397,29 +440,59 @@ export default function PublicCrewRouteClient({
     }
   }
 
+  function askToJoin(): void {
+    if (signedIn && identityResolved && !handle) {
+      markDoorTaken(safeLocalStorage(), stillTrueDoorKey(crewId), Date.now());
+      router.push<string>(socialHandleClaimHref(`/social/crews/${crewId}?${joinReturnQuery}`));
+      return;
+    }
+    void changeJoinRequest("request");
+  }
+
   useEffect(() => {
     askToJoinRef.current = () => changeJoinRequest("request");
   });
 
   useEffect(() => {
+    const seatPlanId = crawlSeatPlanId(crewId, planId);
+    if (!signedIn || !friendsLaunchEnabled || seatClaim.current?.scope === scope) return;
+    if (!privateRead || privateReadScope !== scope || privateRead.kind !== "preview") return;
+    const claimed = seatPlanId ? claimCrawlSeat(seatPlanId) : Promise.resolve(false);
+    seatClaim.current = { scope, claimed };
+    void claimed.then((taken) => {
+      if (taken && scopeRef.current === scope) setPrivateRevision((revision) => revision + 1);
+    });
+  }, [crewId, friendsLaunchEnabled, planId, privateRead, privateReadScope, scope, signedIn]);
+
+  useEffect(() => {
     if (!signedIn || !friendsLaunchEnabled || invitationId) return;
     const current = publicPreview?.crewId === crewId ? publicPreview : null;
     if (!current || current.acceptsRequests === false || autoJoinScope.current === scope) return;
+    if (typeof window === "undefined" || !stillTrueJoinPending(window.location.search)) return;
+    if (identityResolved && !handle && peekDoorTaken(safeLocalStorage(), stillTrueDoorKey(crewId), Date.now(), STILL_TRUE_DOOR_TTL_MS)) {
+      autoJoinScope.current = scope;
+      router.push<string>(socialHandleClaimHref(`${window.location.pathname}${window.location.search}`));
+      return;
+    }
     if (privateStateScope !== scope || privateState !== "ready") return;
     if (!privateRead || privateReadScope !== scope || privateRead.kind !== "preview") return;
     if (privateRead.joinRequestState !== "none" || privateRead.acceptsRequests === false) return;
     if ((joinScope === scope ? joinState : "none") !== "none") return;
-    if (typeof window === "undefined" || !stillTrueJoinPending(window.location.search)) return;
     if (!consumeDoorTaken(safeLocalStorage(), stillTrueDoorKey(crewId), Date.now(), STILL_TRUE_DOOR_TTL_MS)) return;
     autoJoinScope.current = scope;
     const url = new URL(window.location.href);
     url.searchParams.delete("there");
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    void askToJoinRef.current();
+    const seat = seatClaim.current?.scope === scope ? seatClaim.current.claimed : Promise.resolve(false);
+    void seat.then((taken) => {
+      if (!taken) void askToJoinRef.current();
+    });
   }, [
     crewId,
     friendsLaunchEnabled,
     invitationId,
+    identityResolved,
+    handle,
     joinScope,
     joinState,
     privateRead,
@@ -428,18 +501,19 @@ export default function PublicCrewRouteClient({
     privateStateScope,
     signedIn,
     publicPreview,
+    router,
     scope,
   ]);
 
   const currentPreview = publicPreview?.crewId === crewId ? publicPreview : null;
-  const currentPrivateRead = privateReadScope === scope ? privateRead : null;
-  const currentPrivateState = privateStateScope === scope ? privateState : "idle";
+  const currentPrivateRead = canReadPrivate && privateReadScope === scope ? privateRead : null;
+  const currentPrivateState = canReadPrivate && privateStateScope === scope ? privateState : "idle";
   const currentJoinState = joinScope === scope ? joinState : "none";
   const currentBusy = busyScope === scope && busy;
   const currentProblem = problemScope === scope ? problem : "";
   if (!friendsLaunchEnabled) return <RollbackPreview />;
   const privateReadPending = privateCrewReadPending(
-    unresolved, signedIn, privateStateScope === scope, currentPrivateState,
+    accountAnswerPending(unresolved, signedIn, identityResolved, identityUnavailable), canReadPrivate, privateStateScope === scope, currentPrivateState,
   );
 
   // Preserve existing authenticated invitation behaviour even when the same
@@ -457,7 +531,7 @@ export default function PublicCrewRouteClient({
     return (
       <Shell>
         <section className="crews__notice" role="status">
-          <h1>{socialBoundaryCopy("age_verification_required")}</h1>
+          <h1>{socialBoundaryCopy("onboarding_required")}</h1>
           <Link className="crews__button" href="/social">Set up Social</Link>
         </section>
       </Shell>
@@ -466,7 +540,7 @@ export default function PublicCrewRouteClient({
 
   if (
     !privateReadPending && currentPreview &&
-    (signedOut || currentPrivateRead?.kind === "preview")
+    (!canReadPrivate || currentPrivateRead?.kind === "preview")
   ) {
     return (
       <Shell>
@@ -478,7 +552,7 @@ export default function PublicCrewRouteClient({
           busy={currentBusy}
           refreshing={publicState === "loading"}
           problem={currentProblem}
-          onAskToJoin={() => void changeJoinRequest("request")}
+          onAskToJoin={askToJoin}
           onCancel={() => void changeJoinRequest("cancel")}
         />
       </Shell>
@@ -504,25 +578,26 @@ export default function PublicCrewRouteClient({
     return <CrewDetailClient crewId={crewId} invitationId={invitationId} />;
   }
 
-  if (
-    (signedOut && publicState === "missing") ||
-    (signedIn && currentPrivateState === "missing")
-  ) {
-    return <MissingCrewNotice crewId={crewId} invitationId={invitationId} signedOut={signedOut} />;
+  if (canReadPrivate ? currentPrivateState !== "missing" : publicState !== "missing") {
+    return (
+      <Shell>
+        <section className="crews__notice" role="alert">
+          <h1>Could not load this crew.</h1>
+          <button
+            type="button"
+            className="crews__button"
+            onClick={() => window.location.reload()}
+          >
+            Try again
+          </button>
+        </section>
+      </Shell>
+    );
   }
 
   return (
-    <Shell>
-      <section className="crews__notice" role="alert">
-        <h1>Could not load this crew.</h1>
-        <button
-          type="button"
-          className="crews__button"
-          onClick={() => window.location.reload()}
-        >
-          Try again
-        </button>
-      </section>
-    </Shell>
+    <SocialAccountGate returnTo={`/social/crews/${crewId}${accessQuery}`}>
+      <MissingCrewNotice />
+    </SocialAccountGate>
   );
 }

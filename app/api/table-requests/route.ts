@@ -6,9 +6,8 @@
 //   GET  ?venueId=<id>
 //        -> 200 { status, requests }      the pub's verified operator alone
 //
-// WHO MAY ASK: a signed-in account with a claimed handle that has answered the
-// age question as an adult, through the shared contribution gate
-// (resolveContributionIdentity), exactly as every other social write asks. The
+// WHO MAY ASK: a signed-in account with a claimed handle, through the shared
+// contribution gate (resolveContributionIdentity), exactly as every other social write asks. The
 // requester comes from the SESSION, never the body. A request is a message to
 // a real inbox, so every write is durably rate limited per account and address,
 // the account's hourly budget fails CLOSED, and one pub has a budget of its
@@ -73,9 +72,7 @@ function gateRefusal(refusal: Refusal): Response {
       ? "UNAUTHENTICATED"
       : body.status === "onboarding_required"
         ? "HANDLE_REQUIRED"
-        : body.status === "adult_check_required" || body.status === "adult_check_failed"
-          ? "ADULT_REQUIRED"
-          : undefined);
+        : undefined);
   const options = {
     retryable: httpStatus >= 500,
     ...(body.status ? { compatibilityFields: { status: body.status } } : {}),

@@ -1,8 +1,54 @@
 import { describe, expect, it } from "vitest";
 
-import { parsePlanDraft, parsePlanDraftEnvelope, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { appendMapPubToManualDraft, parsePlanDraft, parsePlanDraftEnvelope, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { resolvePlanManualArrival } from "@/lib/planManualArrival";
 
 describe("parsePlanDraft", () => {
+  it("appends a new same-city map pub to a manual draft and deduplicates it", () => {
+    const draft = {
+      title: "Friday crawl", creatorName: "Captain", startTime: "", conciergeQuery: "",
+      cityId: "london" as const, entryMode: "manual" as const,
+      stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }],
+    };
+    const appended = appendMapPubToManualDraft(draft, { venueId: "venue-b", venueName: "Pub B", cityId: "london" });
+    expect(appended.stops).toEqual([
+      { key: 1, venueId: "venue-a", venueName: "Pub A" },
+      { key: 2, venueId: "venue-b", venueName: "Pub B" },
+    ]);
+    expect(appendMapPubToManualDraft(appended, { venueId: "venue-b", venueName: "Pub B", cityId: "london" })).toBe(appended);
+  });
+
+  it("ignores a cross-city map arrival so an existing draft keeps its own city", () => {
+    const draft = {
+      title: "Manchester crawl", creatorName: "Captain", startTime: "", conciergeQuery: "",
+      cityId: "manchester" as const, entryMode: "manual" as const,
+      stops: [{ key: 1, venueId: "mcr-1", venueName: "The Briton's Protection" }],
+    };
+    const arrival = resolvePlanManualArrival({
+      requested: true,
+      planningIntent: {
+        version: 1, source: "map-search", cityId: "london", acceptedVenueId: "ldn-1",
+        acceptedArea: null, startsAt: null,
+        displayEvidence: { kind: "directory", observedAt: null },
+        acceptedAt: "2026-07-24T18:00:00.000Z", expiresAt: "2026-07-24T20:00:00.000Z",
+      },
+      recoveredDraft: draft,
+      handoff: null,
+    });
+    expect(arrival).toEqual({ active: false, acceptedVenueId: null, cityId: null, draft, intent: null });
+  });
+
+  it("keeps guided fields and stops while placing the map pub first", () => {
+    const draft = { title: "Guided night", creatorName: "", startTime: "", conciergeQuery: "Jazz", cityId: "london" as const,
+      entryMode: "wizard" as const, stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }] };
+    expect(appendMapPubToManualDraft(draft, { venueId: "venue-b", venueName: "Pub B", cityId: "london" })).toMatchObject({
+      conciergeQuery: "Jazz", entryMode: "wizard", stops: [
+        { key: 1, venueId: "venue-b", venueName: "Pub B" },
+        { key: 2, venueId: "venue-a", venueName: "Pub A" },
+      ],
+    });
+  });
+
   it("recovers bounded editable plan fields", () => {
     const draft = parsePlanDraft(JSON.stringify({
       title: "Friday side quest",
@@ -29,6 +75,21 @@ describe("parsePlanDraft", () => {
     expect(readPlanDraftEnvelope(storage)?.draft.requestedStopCount).toBe(requestedStopCount);
   });
 
+  it.each([
+    ["kept while the pub is a stop", "v2", "v2"],
+    ["dropped once the pub is not a stop", "v9", undefined],
+    ["absent from an older draft", undefined, undefined],
+  ])("reads the hand-picked What's on pub: %s", (_case, handPickedVenueId, expected) => {
+    const stops = [{ key: 1, venueId: "v1", venueName: "Pub" }, { key: 2, venueId: "v2", venueName: "Event Pub" }];
+    const draft = { title: "Night", creatorName: "", startTime: "", conciergeQuery: "", stops, ...(handPickedVenueId ? { handPickedVenueId } : {}) };
+    const values = new Map<string, string>();
+    const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+    writePlanDraftEnvelope(draft, "manual", storage);
+    expect(parsePlanDraft(JSON.stringify(draft))?.handPickedVenueId).toBe(expected);
+    expect(readPlanDraftEnvelope(storage)?.draft).toMatchObject({ stops: [{ venueId: "v1" }, { venueId: "v2" }] });
+    expect(readPlanDraftEnvelope(storage)?.draft.handPickedVenueId).toBe(expected);
+  });
+
   it.each([0, 7, 1.5, "1", null])("keeps a valid route when an optional count is invalid: %s", (requestedStopCount) => {
     const raw = JSON.stringify({ title: "Night", creatorName: "", startTime: "", conciergeQuery: "", stops: [{ key: 1, venueId: "v1", venueName: "Pub" }], requestedStopCount });
     expect(parsePlanDraft(raw)).toMatchObject({ stops: [{ venueId: "v1" }] });
@@ -48,6 +109,15 @@ describe("parsePlanDraft", () => {
     expect(restored?.storageVersion).toBe(2);
     expect(restored?.draft.stops[0]?.venueId).toBe("v1");
     expect(restored?.draft).not.toHaveProperty("requestedStopCount");
+  });
+
+  it("keeps the manual draft city after the held first pub is removed or moved", () => {
+    const cityDraft = { title: "Night", creatorName: "", startTime: "", conciergeQuery: "", cityId: "london" as const,
+      stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }, { key: 2, venueId: "venue-b", venueName: "Pub B" }] };
+    const removed = parsePlanDraft(JSON.stringify({ ...cityDraft, stops: [cityDraft.stops[1]] }));
+    const reordered = parsePlanDraft(JSON.stringify({ ...cityDraft, stops: [...cityDraft.stops].reverse().map((stop, key) => ({ ...stop, key: key + 1 })) }));
+    expect(removed?.cityId).toBe("london");
+    expect(reordered?.cityId).toBe("london");
   });
 
   it("retains the request count when an accepted anchor expires", () => {

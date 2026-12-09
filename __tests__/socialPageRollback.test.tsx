@@ -1,14 +1,51 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+// @vitest-environment jsdom
+import { act, createElement, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const reads = vi.hoisted(() => ({
-  rivalry: vi.fn(async () => [{ city: "London" }]),
-  heritage: vi.fn(async () => [{ id: "crawl-1" }]),
+  rivalry: vi.fn(async () => []),
+  heritage: vi.fn(async () => []),
+}));
+
+const viewer = vi.hoisted(() => ({
+  signedIn: false,
+  signedOut: true,
+  handle: null as string | null,
+  server: "signed_out",
 }));
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
+  useRouter: () => ({ prefetch: () => Promise.resolve() }),
+}));
+
+vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
+  default: ({ href, children }: { href: string; children?: ReactNode }) => createElement("a", { href }, children),
+}));
+
+vi.mock("@/components/auth/useViewerSession", () => ({
+  useViewerSession: () => ({
+    signedIn: viewer.signedIn,
+    signedOut: viewer.signedOut,
+    unresolved: false,
+  }),
+}));
+
+vi.mock("@/components/auth/AuthProvider", () => ({
+  useAuth: () => ({
+    handle: viewer.handle,
+    identityResolved: true,
+    identityUnavailable: false,
+    retryIdentity: () => undefined,
+  }),
+}));
+
+vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
+
+vi.mock("@/lib/socialAccountState.server", () => ({
+  readSocialAccountState: async () => viewer.server,
 }));
 
 vi.mock("@/lib/cityRivalry", () => ({
@@ -19,9 +56,8 @@ vi.mock("@/lib/heritageCrawls", () => ({
   loadHeritageCrawls: reads.heritage,
 }));
 
-vi.mock("@/app/social/SocialPageClient", () => ({
-  default: ({ rivalry, heritageCrawls, londonLaneOpen }: { rivalry: unknown[]; heritageCrawls: unknown[]; londonLaneOpen?: boolean }) =>
-    createElement("output", null, JSON.stringify({ rivalry, heritageCrawls, londonLaneOpen })),
+vi.mock("@/lib/socialAlternatives.server", () => ({
+  loadSocialAlternatives: async () => undefined,
 }));
 
 import SocialPage from "@/app/social/page";
@@ -29,29 +65,43 @@ import SocialPage from "@/app/social/page";
 beforeEach(() => {
   vi.unstubAllEnvs();
   vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
+  Object.assign(viewer, { signedIn: false, signedOut: true, handle: null, server: "signed_out" });
+  reads.rivalry.mockClear();
+  reads.heritage.mockClear();
 });
 
-async function renderPage(search: Record<string, string> = {}): Promise<string> {
-  const element = await SocialPage({ searchParams: Promise.resolve(search) });
-  return renderToStaticMarkup(element);
+async function renderPage(): Promise<string> {
+  const element = await SocialPage({ searchParams: Promise.resolve({ tab: "discover" }) });
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(element);
+    await import("@/app/discover/DiscoverPageClient");
+  });
+  const html = container.innerHTML;
+  await act(async () => root.unmount());
+  container.remove();
+  return html;
 }
 
-describe("Social server rollback boundary", () => {
-  it("does not load discover data when rollback is active", async () => {
-    const html = await renderPage({ tab: "discover" });
-
-    expect(reads.rivalry).not.toHaveBeenCalled();
-    expect(reads.heritage).not.toHaveBeenCalled();
-    expect(html).toContain("{&quot;rivalry&quot;:[],&quot;heritageCrawls&quot;:[],&quot;londonLaneOpen&quot;:false}");
-  });
-
-  it("opens the signed-out London lane only while Social is live and not frozen", async () => {
-    expect(await renderPage(), "rollback closes the lane").toContain("&quot;londonLaneOpen&quot;:false");
-
-    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "1");
-    expect(await renderPage(), "live Social opens it").toContain("&quot;londonLaneOpen&quot;:true");
-
-    vi.stubEnv("PUBMAX_SOCIAL_FREEZE", "social");
-    expect(await renderPage(), "the freeze pauses it").toContain("&quot;londonLaneOpen&quot;:false");
+describe("public discovery access", () => {
+  it.each(["0", "1"])("renders discovery for every account state with launch flag %s", async (flag) => {
+    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", flag);
+    for (const account of [
+      { signedIn: false, signedOut: true, handle: null, server: "signed_out" },
+      { signedIn: true, signedOut: false, handle: null, server: "needs_handle" },
+      { signedIn: true, signedOut: false, handle: "pintfan", server: "ready" },
+    ]) {
+      Object.assign(viewer, account);
+      const html = await renderPage();
+      expect(html).toContain("Pubs and pints");
+      expect(html).toContain("Browse");
+      expect(html).toContain("socialDiscoverBody");
+      expect(html).not.toContain("Your mates, their pints");
+      expect(html).not.toContain("Create your handle");
+    }
+    expect(reads.rivalry).toHaveBeenCalledTimes(3);
+    expect(reads.heritage).toHaveBeenCalledTimes(3);
   });
 });

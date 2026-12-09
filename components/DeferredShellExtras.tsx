@@ -39,9 +39,6 @@ const FirstRunTour = nextDynamic(() => import("@/components/onboarding/FirstRunT
 const A2HSInstallPrompt = nextDynamic(() => import("@/components/pwa/A2HSInstallPrompt"), {
   ssr: false,
 });
-const NativePushPrompt = nextDynamic(() => import("@/components/native/NativePushPrompt"), {
-  ssr: false,
-});
 const WebPushPrompt = nextDynamic(() => import("@/components/pwa/WebPushPrompt"), {
   ssr: false,
 });
@@ -60,6 +57,9 @@ const NativeSystemBars = nextDynamic(() => import("@/components/native/NativeSys
   ssr: false,
 });
 const NativeDeepLinks = nextDynamic(() => import("@/components/native/NativeDeepLinks"), {
+  ssr: false,
+});
+const LiveLocationLeftNotice = nextDynamic(() => import("@/components/plan/LiveLocationLeftNotice"), {
   ssr: false,
 });
 const PlanMutationOutboxHost = nextDynamic(
@@ -113,10 +113,10 @@ export default function DeferredShellExtras() {
       <PubPalSummon />
       <FirstRunTour />
       <A2HSInstallPrompt />
-      <NativePushPrompt />
       <WebPushPrompt />
       <CheapPintPingPrompt />
       <CreatePasswordPrompt />
+      <LiveLocationLeftNotice />
       <NativeShellChrome />
       <NativeSystemBars />
       <NativeDeepLinks />

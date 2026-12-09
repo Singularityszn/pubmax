@@ -113,9 +113,6 @@ export type WhatsOnLaneCard = {
   priceGbp?: number;
   /** Straight-line "~N min walk" when the viewer shared a location. */
   walkLabel?: string;
-  sourceLabel: string;
-  sourceUrl: string;
-  observedAt: string;
   confidence: WhatsOnRow["confidence"];
 };
 
@@ -217,9 +214,6 @@ export function laneCardsFromRows(
       title: row.title,
       placeName: row.placeName,
       timeLabel: laneTimeLabel(row),
-      sourceLabel: row.source.label,
-      sourceUrl: row.source.url,
-      observedAt: row.observedAt,
       confidence: row.confidence,
     };
     if (typeof row.venueId === "string" && row.venueId.length > 0) card.venueId = row.venueId;
@@ -238,12 +232,6 @@ export function laneCardsFromRows(
   return cards;
 }
 
-/**
- * Honest "Checked 12 Jul" freshness line from an ISO observedAt / asOf.
- * London wall-clock date parts — the same zone formatWhatsOnTime renders in —
- * so a 23:xx UTC check during BST reads as the London calendar day it actually
- * happened on, not the UTC day before midnight.
- */
 // Minutes before start when a listing reads "soon" rather than a wall clock.
 const LISTING_URGENCY_SOON_MINUTES = 60;
 
@@ -282,20 +270,4 @@ export function listingUrgency(row: WhatsOnRow, now: Date = new Date()): Listing
   const clock = formatWhatsOnTime(row.startsAt);
   if (!clock) return null;
   return { tier: "later", label: clock };
-}
-
-export function checkedLabel(iso?: string | null): string {
-  if (!iso) return "No date on this yet";
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return "No date on this yet";
-  try {
-    const formatted = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/London",
-      day: "numeric",
-      month: "short",
-    }).format(new Date(ms));
-    return `Checked ${formatted.replace(/,/g, "")}`;
-  } catch {
-    return "No date on this yet";
-  }
 }

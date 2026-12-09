@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import SiteNav from "@/components/nav/SiteNav";
 import MessagePhotoRecoveryNotice from "@/components/messages/MessagePhotoRecoveryNotice";
 import MessageAuthWarmup from "@/components/messages/MessageAuthWarmup";
+import { gatedSocialPage } from "@/components/social/gatedSocialPage";
 
 import MessagesInboxClient, { MessagesThreadEmptyCopy } from "./MessagesInboxClient";
 
@@ -18,8 +19,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function MessagesInboxPage(): React.JSX.Element {
-  return (
+export default function MessagesInboxPage(): Promise<React.JSX.Element> {
+  return gatedSocialPage(
+    "/messages",
     <div className="lp messagesPage">
       <MessageAuthWarmup />
       <SiteNav />
@@ -36,6 +38,6 @@ export default function MessagesInboxPage(): React.JSX.Element {
           </section>
         </div>
       </main>
-    </div>
+    </div>,
   );
 }

@@ -32,11 +32,6 @@
   color: var(--color-text-muted);
 }
 
-.venueBuzzSource {
-  font-size: var(--text-2xs);
-  color: var(--ink-soft);
-}
-
 .venueBuzzSummary {
   margin: 0 0 8px;
   font-size: var(--text-sm);

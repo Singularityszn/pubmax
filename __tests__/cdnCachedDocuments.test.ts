@@ -6,17 +6,18 @@ import { securityProxy } from "@/proxy";
 vi.mock("server-only", () => ({}));
 
 type RouteModule = { dynamic?: string; revalidate?: number | false };
-type DocumentCase = { pathname: string; load: () => Promise<unknown>; maxAge: number };
+// A constant document reads nothing at request time, so it stays static until
+// the next deploy instead of revalidating.
+type DocumentCase = { pathname: string; load: () => Promise<unknown>; maxAge: number; constant?: true };
 
 const PUBLIC_DOCUMENTS: DocumentCase[] = [
   { pathname: "/", load: () => import("@/app/page"), maxAge: 3600 },
   { pathname: "/map", load: () => import("@/app/map/page"), maxAge: 3600 },
-  { pathname: "/tonight", load: () => import("@/app/tonight/page"), maxAge: 300 },
-  { pathname: "/today", load: () => import("@/app/today/page"), maxAge: 300 },
   { pathname: "/near", load: () => import("@/app/near/page"), maxAge: 3600 },
   { pathname: "/nearby", load: () => import("@/app/nearby/page"), maxAge: 3600 },
   { pathname: "/plan", load: () => import("@/app/plan/page"), maxAge: 3600 },
   { pathname: "/pal", load: () => import("@/app/pal/page"), maxAge: 3600 },
+  { pathname: "/app-entry", load: () => import("@/app/app-entry/route"), maxAge: 3600, constant: true },
   { pathname: "/historic/the-gun", load: () => import("@/app/historic/[slug]/page"), maxAge: 3600 },
   { pathname: "/borough/haringey", load: () => import("@/app/borough/[slug]/page"), maxAge: 3600 },
   { pathname: "/landmark/big-ben", load: () => import("@/app/landmark/[id]/page"), maxAge: 3600 },
@@ -33,6 +34,8 @@ const PRIVATE_DOCUMENTS: Array<Omit<DocumentCase, "maxAge">> = [
   { pathname: "/admin", load: () => import("@/app/admin/page") },
   { pathname: "/onboarding", load: () => import("@/app/onboarding/page") },
   { pathname: "/social", load: () => import("@/app/social/page") },
+  { pathname: "/tonight", load: () => import("@/app/tonight/page") },
+  { pathname: "/today", load: () => import("@/app/today/page") },
   { pathname: "/p/drop-1", load: () => import("@/app/p/[id]/page") },
 ];
 
@@ -51,12 +54,16 @@ function scriptSources(response: ReturnType<typeof documentResponse>) {
 }
 
 describe("CDN document configuration", () => {
-  it.each(PUBLIC_DOCUMENTS)("$pathname supplies static rendering and bounded revalidation to Next", async ({ pathname, load, maxAge }) => {
+  it.each(PUBLIC_DOCUMENTS)("$pathname supplies static rendering and bounded revalidation to Next", async ({ pathname, load, maxAge, constant }) => {
     const config = await load() as RouteModule;
     expect(config.dynamic).toBe("force-static");
-    expect(config.revalidate).toBeTypeOf("number");
-    expect(config.revalidate).toBeGreaterThan(0);
-    expect(config.revalidate).toBeLessThanOrEqual(maxAge);
+    if (constant) {
+      expect(config.revalidate).toBeUndefined();
+    } else {
+      expect(config.revalidate).toBeTypeOf("number");
+      expect(config.revalidate).toBeGreaterThan(0);
+      expect(config.revalidate).toBeLessThanOrEqual(maxAge);
+    }
     const response = documentResponse(pathname);
     expect(scriptSources(response)).toContain("'unsafe-inline'");
     expect(response.headers.get("x-middleware-request-x-nonce")).toBeNull();

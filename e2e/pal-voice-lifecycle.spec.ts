@@ -108,17 +108,17 @@ async function setup(page: Page, native = false, deferMicrophone = false, clock 
     localStorage.setItem("pubmaxx.pub-pal-route-activation.v1", JSON.stringify({ version: 1, activatedAt: new Date().toISOString() }));
   }, { native, deferMicrophone });
   const auth = await installAuthDoubles(page);
-  await page.goto(new URL("/today", String(test.info().project.use.baseURL)).href);
+  await page.goto(new URL("/about", String(test.info().project.use.baseURL)).href);
   await expect(page.locator('[data-auth-resolved="true"]').first()).toBeVisible();
   await auth.signedInAs("A");
   const stamp = "2026-11-09T12:00:00.000Z";
   const pal = {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id, name: "Ripley",
-    adultAttestedAt: stamp, appearance: DEFAULT_PAL_DRAFT.appearance,
+    appearance: DEFAULT_PAL_DRAFT.appearance,
     personality: DEFAULT_PAL_DRAFT.personality, voice: DEFAULT_PAL_DRAFT.voice,
     muted: false, hidden: false, masteryPoints: 0, createdAt: stamp, updatedAt: stamp,
   };
-  await page.route("**/api/pub-pal", route => route.fulfill({ json: { pal, adultOnFile: true } }));
+  await page.route("**/api/pub-pal", route => route.fulfill({ json: { pal } }));
   await page.route("**/api/pub-pal/memories", route => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pub-pal/tool-turn", route => route.fulfill({ status: 204 }));
   const events: unknown[] = [];

@@ -18,43 +18,6 @@ import { pintDropServingSearch, type PintDropServing } from "@/lib/pintDropServi
 export const HERO_RAIL_SIZE = 3;
 export const LANDING_HERO_ZONE = 1;
 
-/** One dated archive price, as the document ships it beside the answer. */
-export type LandingArchiveThen = {
-  priceGbp: number;
-  /** `YYYY-MM-DD` as the archive states it. */
-  observedOn: string;
-  /** "July 2013", the granularity the card prints the claim at. */
-  observedMonth: string;
-  /** "14 July 2013", for the source line. */
-  observedDay: string;
-  /** Whole years from the then row to the build, the same count the card prints. */
-  years: number;
-  source: { label: string; url: string };
-  /**
-   * The movement lib/priceHistory.ts allowed against ONE listed figure, decided
-   * at build, or null when the two figures cannot be shown to be the same pint.
-   */
-  movement: { nowGbp: number; line: string } | null;
-};
-
-/**
- * The archive, keyed by venue id, for every priced pub that carries a dated
- * row. Built at prerender and shipped inline so the browser can print a then
- * line under a near-you answer without importing the history lane, which
- * `__tests__/priceHistory.test.ts` fences to three modules.
- */
-export type LandingArchiveIndex = Record<string, LandingArchiveThen>;
-
-/**
- * The movement a then line may print beside `priceGbp`, or null. A near-you
- * answer can print a figure from another read, and a movement decided against
- * one figure says nothing about a different one.
- */
-export function archiveMovementLine(then: LandingArchiveThen, priceGbp: number): string | null {
-  const movement = then.movement;
-  return movement && Math.abs(movement.nowGbp - priceGbp) < 0.005 ? movement.line : null;
-}
-
 /** A ranked candidate retained with the answer's evidence. */
 export type LandingRailRow = {
   id: string;
@@ -65,8 +28,6 @@ export type LandingRailRow = {
   evidence?: LandingPriceEvidence;
   /** Walking minutes from the reader, present only under a location fix. */
   walkMinutes?: number;
-  /** Whether the archive holds a dated row for this pub. */
-  hasThen: boolean;
 };
 
 /** Where the answer came from. */
@@ -114,8 +75,8 @@ export function pintDropDoorHref(venueId: string, priceGbp?: number, serving?: P
 
 /**
  * The answer's scope label. It may say cheapest only when the card holds
- * the cheapest listed pint of the rail's own scope. The anchor is picked for
- * its price history, so it says that instead (#3362).
+ * the cheapest listed pint of the rail's own scope. The anchor prefers a
+ * listed lager, so it names only its place (#3362).
  */
 export function answerKicker(scope: LandingAnswerScope): string {
   switch (scope) {
@@ -124,7 +85,7 @@ export function answerKicker(scope: LandingAnswerScope): string {
     case "widened":
       return "Cheapest of the nearest listed";
     case "anchor":
-      return "A pint with a history";
+      return "A pint in central London";
   }
 }
 
@@ -196,7 +157,6 @@ export type AnswerPublisher = { label: string; url: string };
  */
 export function answerEvidenceFor(
   input: { priceGbp: number; prices: readonly LegacyPintPrice[] },
-  now: number = Date.now(),
 ): { publisher: AnswerPublisher | null; standing: PriceStanding; observedOn: string | null } {
   let evidence: { row: LegacyPintPrice; publisher: AnswerPublisher } | null = null;
   for (const row of input.prices) {
@@ -218,10 +178,6 @@ export function answerEvidenceFor(
           ? { priceGbp: input.priceGbp, sourceUrl: publisher.url, observedAt }
           : null,
     },
-    now,
   );
   return { publisher, standing, observedOn };
 }
-
-/** The visible introduction stays independent of metadata and link-preview copy. */
-export const LANDING_INTRO = "Tell your Pub Pal what you fancy. Pick a London pub and make a Plan your friends can join.";

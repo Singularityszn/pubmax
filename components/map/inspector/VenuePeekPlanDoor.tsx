@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import type { VenuePlanDoor } from "@/lib/venuePlanDoor";
 
 export default function VenuePeekPlanDoor({
@@ -18,7 +19,9 @@ export default function VenuePeekPlanDoor({
   if (!door) return null;
   if (door.kind === "stop-1") {
     return (
-      <button
+      <Button
+        size="large"
+        shape="pill"
         type="button"
         className="mobileVenuePeekPlanDoor"
         data-plan-door="stop-1"
@@ -26,11 +29,13 @@ export default function VenuePeekPlanDoor({
         onClick={onAcceptStop1}
       >
         {door.label}
-      </button>
+      </Button>
     );
   }
   return (
-    <button
+    <Button
+      size="large"
+      shape="pill"
       type="button"
       className="mobileVenuePeekPlanDoor"
       data-plan-door="crawl"
@@ -38,6 +43,6 @@ export default function VenuePeekPlanDoor({
       onClick={() => onToggleStop(venueId)}
     >
       {door.label}
-    </button>
+    </Button>
   );
 }

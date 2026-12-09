@@ -17,6 +17,56 @@ import { defined } from "@/__tests__/helpers/defined";
 describe("site harvest ledger", () => {
   const owners = loadCuratedUkBaseOwners();
 
+  it("classifies recorded cider servings as other without changing their evidence", () => {
+    const cider = {
+      venueId: "venue-uk-n1", category: "beer", drinkLabel: "Blush Cider",
+      servingSize: "pint", priceGbp: 6.5, sourceUrl: "https://example.com/menu",
+      observedAt: "2026-12-03T01:54:49.751Z",
+    };
+    const bottle = { ...cider, drinkLabel: undefined, drinkName: "Aspall Cyder", servingSize: "bottle" };
+    expect(dedupeSiteHarvestLedgerRows([cider, bottle], owners)).toEqual([
+      { ...bottle, category: "other" }, { ...cider, category: "other" },
+    ]);
+    expect(normalizeSiteHarvestLedgerRow({ ...cider, drinkLabel: "Beer and Cider Lager" }).category).toBe("beer");
+    expect(cider.category).toBe("beer");
+  });
+
+  it("classifies evidenced cider labels across servings and preserves other categories", () => {
+    const labels = [
+      "Strongbow", "Old Mout", "Old Mount Berries & Cherries", "Old Mout Berries & Cherries",
+      "Old Mout Strawberry Apple", "Old Mout Kiwi & Lime", "Old Mout Mango & Passion Fruit",
+      "Bulmers", "Bulmers Original", "Magners 568ml", "Stowford Press",
+    ];
+    for (const label of labels) {
+      for (const servingSize of ["pint", "half pint", "500ml"]) {
+        const row = { category: "beer", drinkLabel: label, servingSize, priceGbp: 5, observedAt: "2026-12-03" };
+        expect(normalizeSiteHarvestLedgerRow(row)).toEqual({ ...row, category: "other" });
+        expect(normalizeSiteHarvestLedgerRow({ ...row, category: "alcohol-free" }).category).toBe("alcohol-free");
+        expect(normalizeSiteHarvestLedgerRow({ ...row, drinkLabel: undefined, drinkName: label }).category).toBe("other");
+      }
+    }
+    expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: "Strongbow cocktail" }).category).toBe("beer");
+  });
+
+  it("classifies known cider brands and the printed Inches spelling", () => {
+    for (const label of ["Inches", "Inch's", "Thatchers Gold", "Rekorderlig Strawberry Lime", "Henry Westons Vintage",
+      "KOPPARBERG CRISP APPLE"]) {
+      expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: label }).category).toBe("other");
+    }
+    expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: "Strongbow cocktail" }).category).toBe("beer");
+  });
+
+  it("classifies the drink rather than a mixed beer and cider heading", () => {
+    for (const heading of ["Draught Beer and Cider", "Draught Beer & Cider", "Cider and Beer", "Cider & Beer"]) {
+      for (const field of ["drinkLabel", "drinkName"] as const) {
+        for (const [name, category] of [["Madri Pint:", "beer"], ["Strongbow Pint", "other"]] as const) {
+          const row = { category: "beer", [field]: `Menu ${heading} ${name}` };
+          expect(normalizeSiteHarvestLedgerRow(row).category).toBe(category);
+        }
+      }
+    }
+  });
+
   it("keeps unmeasured price columns separate when a later reading replaces one column", () => {
     const first = {
       venueId: "venue-test", category: "whisky", drinkLabel: "Evan Williams Black Label",

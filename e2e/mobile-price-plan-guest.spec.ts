@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-import { installAuthDoubles } from "./helpers/authDoubles";
+import { installAuthDoubles, signInForPlanner } from "./helpers/authDoubles";
 import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
 
-test("a phone guest checks a price, corrects an incomplete plan, signs in to lock it, and invites a mate", async ({ page, browser }, testInfo) => {
+test("a phone guest checks a price, signs in to plan, corrects an incomplete plan, locks it, and invites a mate", async ({ page, browser }, testInfo) => {
   testInfo.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -19,8 +19,19 @@ test("a phone guest checks a price, corrects an incomplete plan, signs in to loc
   const pub = page.getByRole("dialog", { name: venueName, exact: true });
   await expect(pub).toContainText(price!);
   await expect(pub.getByRole("tabpanel", { name: "Overview" }).getByRole("link", { name: "Pint Prices", exact: true })).toBeVisible();
-  await pub.getByRole("button", { name: `Add to crawl: ${venueName}` }).click();
+  await pub.getByRole("button", { name: `Add to plan: ${venueName}` }).click();
   await expect(page).toHaveURL(/\/plan$/);
+
+  // The planner opens for an account with a handle. The sign-in door returns to it.
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in to plan a crawl" })).toBeVisible();
+  await page.locator(".planAccountGate").getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/login\?/);
+  const from = new URL(page.url()).searchParams.get("from");
+  expect(from).toBe("/plan");
+  await page.screenshot({ path: testInfo.outputPath("plan-asks-for-sign-in.png") });
+  await auth.signedInAs("A");
+  await page.goto(from!);
+  await expect(page.getByRole("button", { name: /Account options/ }).first()).toBeVisible();
 
   const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
   // The kept pub has no confirmed step-free access, so the request must say so.
@@ -49,24 +60,6 @@ test("a phone guest checks a price, corrects an incomplete plan, signs in to loc
 
   await page.getByLabel("Your name", { exact: true }).fill("Flow host");
   await setFirstPintIn(page, 3 * 60);
-  await page.getByRole("button", { name: "Regenerate route", exact: true }).click();
-  await expect(page.locator("#plan-route-status")).toContainText("Route refreshed.");
-  const venueNames = await page.locator(".planStop__name").allTextContents();
-  // A guest plans without an account. Locking asks for one and keeps the draft.
-  await page.getByRole("button", { name: "Lock it in", exact: true }).click();
-  await expect(page).toHaveURL(/\/login\?/);
-  const from = new URL(page.url()).searchParams.get("from");
-  expect(from).toBe("/plan");
-  await page.screenshot({ path: testInfo.outputPath("lock-asks-for-sign-in.png") });
-
-  // The first sign-in returns to the Plan with the guest draft restored.
-  await auth.signedInAs("A");
-  await page.goto(from!);
-  await expect(page.getByRole("button", { name: /Account options/ }).first()).toBeVisible();
-  await expect(page.locator(".planStop__name")).toHaveText(venueNames);
-  await expect(page.getByLabel("Your name", { exact: true })).toHaveValue("Flow host");
-  await page.screenshot({ path: testInfo.outputPath("draft-restored-after-sign-in.png") });
-  // A restored route is checked again before it can be locked.
   await page.getByRole("button", { name: "Regenerate route", exact: true }).click();
   await expect(page.locator("#plan-route-status")).toContainText("Route refreshed.");
   await expect(page.locator(".planStop__name").first()).toHaveText(venueName);
@@ -117,11 +110,12 @@ test("a phone guest checks a price, corrects an incomplete plan, signs in to loc
 
 test("a five-stop incomplete plan keeps its count after clearing, then accepts a new count", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await signInForPlanner(page);
   await pinLondonEvening(page);
   await page.goto("/near?patch=clapham");
   await page.getByRole("button", { name: /The Coach & Horses.*View pub/ }).click();
   await page.getByRole("dialog", { name: "The Coach & Horses", exact: true })
-    .getByRole("button", { name: "Add to crawl: The Coach & Horses" }).click();
+    .getByRole("button", { name: "Add to plan: The Coach & Horses" }).click();
   const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
   await description.fill("Five pubs in Clapham, all step-free, with listed pint prices.");
   await page.getByRole("button", { name: "Make a plan", exact: true }).click();

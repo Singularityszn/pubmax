@@ -1,12 +1,9 @@
-import { formatPrice } from "@/lib/venues";
 import Link from "next/link";
 
 import {
   HUNT_CITIES_TITLE,
   HUNT_CITY_EMPTY_ACTION,
   HUNT_CITY_EMPTY_LINE,
-  HUNT_CITY_OLD_ACTION,
-  HUNT_CITY_OLD_LINE,
   HUNT_CITY_UNNAMED_ACTION,
   HUNT_CITY_UNNAMED_LINE,
   type CheapestHunt,
@@ -41,28 +38,11 @@ export default function LandingHuntCities({ hunt }: { hunt: CheapestHunt | null 
       <h2 className="lpHuntCitiesTitle" id="lp-hunt-cities-title">
         {HUNT_CITIES_TITLE}
       </h2>
-      <p className="lpHuntDek">
-        Prices from our records for each city on the map. Current prices may differ.
-      </p>
       <ul className="lpHuntCityList">
         {hunt.cities.map((row) => (
           <li key={row.cityId} className="lpHuntCityRow" data-city={row.cityId}>
             {row.pint ? (
               <PricedCity name={row.cityName} pint={row.pint} />
-            ) : row.oldPrice ? (
-              <>
-                <span className="lpHuntCityName">{row.cityName}</span>
-                <span className="lpHuntCityEmpty" data-price-age="old">
-                  {HUNT_CITY_OLD_LINE}{" "}
-                  <Link<string> prefetch={false} href={row.oldPrice.mapHref}>
-                    {row.oldPrice.pubName}
-                  </Link>
-                  : Old price {formatPrice(row.oldPrice.priceGbp)}. {" "}
-                  <Link<string> prefetch={false} href={row.logHref}>
-                    {HUNT_CITY_OLD_ACTION}
-                  </Link>
-                </span>
-              </>
             ) : (
               <>
                 <span className="lpHuntCityName">{row.cityName}</span>

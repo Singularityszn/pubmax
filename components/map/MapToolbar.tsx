@@ -201,6 +201,7 @@ type MapToolbarProps = {
   searchProps?: MapSearchSuggestProps | null;
   /** Legacy injection seam retained for isolated toolbar tests and callers. */
   searchContent?: ReactNode;
+  desktopDiscovery?: ReactNode;
   favoritePint: string | null;
   onFavoritePintChange: (beerId: string | null) => void;
   drinkFiltersActive: boolean;
@@ -280,6 +281,7 @@ export default function MapToolbar({
   onQueryChange,
   searchProps,
   searchContent,
+  desktopDiscovery,
   favoritePint,
   onFavoritePintChange,
   drinkFiltersActive,
@@ -561,6 +563,7 @@ export default function MapToolbar({
           onOpenArea={onOpenChooseArea}
           locationBusy={locationBusy}
         />
+        {desktopDiscovery}
       </div>
 
       {/* Everything about the drink, behind the one control that names the
@@ -639,7 +642,7 @@ export default function MapToolbar({
 
       {/* Wild switch preview (components/wild/PalHopGate.tsx): renders nothing
           while the switch is off. The control itself is portalled to the map edge. */}
-      <PalHopGate placement="desktop" cityId={cityId} drinkLaneSelected={activeLane !== DEFAULT_DRINK_LANE} experienceView={experienceLens} />
+      <PalHopGate cityId={cityId} drinkLaneSelected={activeLane !== DEFAULT_DRINK_LANE} experienceView={experienceLens} />
     </div>
   );
 }

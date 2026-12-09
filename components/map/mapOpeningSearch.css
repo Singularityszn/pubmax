@@ -4,13 +4,18 @@
 
 @media (max-width: 640px) {
   @supports selector(:popover-open) {
-    body:not(:has(.mobileMapTopbar)) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
+    body:not(:has(.exploreMapDock)) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
     .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger:active {
+      /* Where the top bar's search pill lands (MapTopBar.tsx, #3913), left
+         of the Pal's door and Sign in, so the pill does not jump on mount. */
       position: fixed;
       z-index: 25;
-      inset-block-start: calc(env(safe-area-inset-top, 0px) + 10px);
-      inset-inline-end: 12px;
+      inset-block-start: var(--mobile-map-top);
+      inset-inline: 12px 176px;
+      min-height: var(--mobile-map-bar-h);
+      border-radius: var(--radius-pill);
       display: inline-flex;
+      justify-content: start;
     }
   }
 }

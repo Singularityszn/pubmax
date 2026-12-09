@@ -7,6 +7,9 @@ import {
 } from "@/lib/firstDropNudge";
 import type { Venue } from "@/lib/venues";
 import type { PricedVenue } from "@/lib/priceUpdates";
+import type { CommunityPrice } from "@/lib/communityPrice";
+import { mapPaintedPint } from "@/lib/overviewDisplayablePint";
+import { venuePriceLane } from "@/lib/venuePriceLane";
 
 // Minimal Venue factory (same shape used across the map tests). Defaults are the
 // fully-unpriced case so each test overrides only the price field it exercises.
@@ -81,6 +84,56 @@ describe("isVenueUnpriced — first-drop gate", () => {
   it("mirrors the overview precedence: contributor beats the empty gate", () => {
     // Even with cheapestPrice null, a contributor price means we are priced.
     expect(isVenueUnpriced(makeVenue({ cheapestPrice: null }), 4.9)).toBe(false);
+  });
+});
+
+describe("a pub whose pin paints a community pint is never unpriced", () => {
+  const NOW = Date.UTC(2026, 11, 3, 20, 0, 0);
+  const estimate = { priceGbp: 5.1, basis: "zone median", sampleSize: 12, computedAt: "2026-11-01" };
+  const beer = (over: Partial<CommunityPrice>): CommunityPrice => ({
+    venueId: "venue-1",
+    drinkCategory: "beer",
+    priceGbp: 4.4,
+    submittedAt: NOW - 60_000,
+    source: "community",
+    corroborations: 1,
+    ...over,
+  });
+  // The pin's own rule (mergeCommunityPriceSignals): a lone account pint paints
+  // an estimate-only pub, and so does a corroborated pint. Either way the price
+  // area must print that figure, not an estimate or a first-drop invitation.
+  const painting = [
+    ["a lone account pint", [beer({ accountVerified: true })]],
+    ["a corroborated pint", [beer({ corroborations: 2 })]],
+  ] as const;
+
+  it.each(painting)("prints %s as the drinker lane", (_label, communityRows) => {
+    const painted = mapPaintedPint({
+      latestContributorPrice: null,
+      communityRows,
+      replacesEstimate: true,
+      now: NOW,
+    });
+    // Dated by the report, so a price logged a minute ago never reads as aging.
+    expect(painted).toEqual({ priceGbp: 4.4, observedAt: NOW - 60_000 });
+    const pint = painted?.priceGbp;
+    expect(venuePriceLane(makeVenue(), pint, null, { estimate }, null, null)).toEqual({
+      lane: "contributor",
+      contributorPrice: 4.4,
+    });
+    expect(isVenueUnpriced(makeVenue(), pint)).toBe(false);
+  });
+
+  it("leaves a lone report that does not paint the pin out of the lane", () => {
+    // A lone report from no account never paints, so the pub keeps its estimate.
+    const pint = mapPaintedPint({
+      latestContributorPrice: null,
+      communityRows: [beer({})],
+      replacesEstimate: true,
+      now: NOW,
+    });
+    expect(pint).toBeNull();
+    expect(venuePriceLane(makeVenue(), null, null, { estimate }, null, null)?.lane).toBe("estimate");
   });
 });
 

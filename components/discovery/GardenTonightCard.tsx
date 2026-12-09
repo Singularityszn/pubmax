@@ -255,7 +255,7 @@ export default function GardenTonightCard() {
         </ul>
         <p className="gardenTonightDek gardenTonightNote">
           {pubs.some((pub) => pub.sunsetAt) ? "Sunset is calculated for each place's map point on the date shown. " : ""}
-          The rain chance is a forecast. A garden, its direction, shade, opening hours and free seats are not verified. Weather and places via CityMCP London.
+          The rain chance is a forecast. A garden, its direction, shade, opening hours and free seats are not verified.
         </p>
       </div>
     </section>

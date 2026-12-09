@@ -42,7 +42,11 @@ import { discardBody } from "@/lib/responseBody";
 import { offlineCache } from "@/lib/offlineCache";
 import { isVerifiedClosedPub, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
 import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
+import { priceBandAreaForVenue, priceBandBucket } from "@/lib/priceBand";
+import { formatPence } from "@/lib/formatGbp";
+import { isUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
+import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 
 export const UK_BASE_MANIFEST_PATH = "/data/uk_base/manifest.json";
 export const UK_BASE_SHARD_VERSION = 1;
@@ -96,6 +100,7 @@ export type UkBasePub = {
   lng: number;
   curatedVenueId: string;
   kind: UkBaseVenueKind;
+  listedPint?: [pence: number, observedAt: string];
   estimate?: { priceGbp: number; basis: "nearby" | "locality" | "postcode_area" | "nearest_region" | "uk_median" | "regional_baseline" | "chain_menu"; sampleSize: number; detail: string | number; computedAt: string };
 };
 
@@ -118,13 +123,15 @@ type ShardRow =
   | [string, string, string, number, number, string]
   | [string, string, string, number, number, string, "bar"];
 
+type UkBaseManifest = ShardManifest & { estimateComputedAt?: string };
+
 export function parseUkBaseEstimate(value: unknown): UkBasePub["estimate"] {
   if (!value || typeof value !== "object") return undefined;
   const { priceGbp, basis, sampleSize, detail, computedAt } = value as Record<string, unknown>;
   if (typeof priceGbp !== "number" || !Number.isFinite(priceGbp) || priceGbp < 2 || priceGbp > 12 ||
     typeof sampleSize !== "number" || !Number.isInteger(sampleSize) || sampleSize < 3 ||
     typeof computedAt !== "string" || !Number.isFinite(Date.parse(computedAt)) ||
-    !((basis === "nearby" && detail === 2) ||
+    !((basis === "nearby" && (detail === 0.8 || detail === 2)) ||
       ((basis === "locality" || basis === "postcode_area" || basis === "nearest_region" || basis === "uk_median" || basis === "regional_baseline" || basis === "chain_menu") && typeof detail === "string" && detail.trim().length > 0))) return undefined;
   return { priceGbp, basis, sampleSize, detail, computedAt };
 }
@@ -151,16 +158,23 @@ function isShardRow(value: unknown): value is ShardRow {
  * Parse a shard body into pubs, dropping malformed rows rather than letting a
  * drifted refresh poison the map (same defensiveness as lib/venuesSlim.ts).
  */
-export function parseUkBaseShard(value: unknown): UkBasePub[] {
+export function parseUkBaseShard(
+  value: unknown,
+  manifestEstimateComputedAt?: string,
+): UkBasePub[] {
   if (typeof value !== "object" || value === null) return [];
-  const rows = (value as Record<string, unknown>).pubs;
-  const computedAt = (value as Record<string, unknown>).estimateComputedAt;
-  const estimates = (value as Record<string, unknown>).estimates;
-  const bases = (value as Record<string, unknown>).estimateBases;
+  const record = value as Record<string, unknown>;
+  const rows = record.pubs;
+  const listedPints = record.listedPints;
+  const computedAt = record.estimateComputedAt ?? manifestEstimateComputedAt;
+  const estimates = record.estimates;
+  const bases = record.estimateBases;
   if (!Array.isArray(rows)) return [];
   const pubs: UkBasePub[] = [];
   for (const [index, row] of rows.entries()) {
     if (!isShardRow(row)) continue;
+    const listedPint = listedPints && typeof listedPints === "object"
+      ? (listedPints as Record<string, unknown>)[row[0]] : null;
     const unnamed = row[1].length === 0;
     const encoded = Array.isArray(estimates) && estimates.length === rows.length ? estimates[index] : undefined;
     const estimate = Array.isArray(encoded) && (encoded.length === 4 || encoded.length === 5) &&
@@ -178,6 +192,7 @@ export function parseUkBaseShard(value: unknown): UkBasePub[] {
       curatedVenueId: row[5],
       kind: row[6] === "bar" ? "bar" : "pub",
       ...(estimate ? { estimate } : {}),
+      ...(isUkBaseListedPint(listedPint) ? { listedPint } : {}),
     });
   }
   return pubs;
@@ -186,6 +201,7 @@ export function parseUkBaseShard(value: unknown): UkBasePub[] {
 export function parseUkBaseShardForEntry(
   value: unknown,
   entry: ShardEntry,
+  manifestEstimateComputedAt?: string,
 ): UkBasePub[] | null {
   if (typeof value !== "object" || value === null) return null;
   const record = value as Record<string, unknown>;
@@ -197,11 +213,11 @@ export function parseUkBaseShardForEntry(
   ) {
     return null;
   }
-  const pubs = parseUkBaseShard(value);
+  const pubs = parseUkBaseShard(value, manifestEstimateComputedAt);
   return pubs.length === entry.count ? pubs : null;
 }
 
-export function parseUkBaseManifest(value: unknown): ShardManifest | null {
+export function parseUkBaseManifest(value: unknown): UkBaseManifest | null {
   if (typeof value !== "object" || value === null) return null;
   const manifest = value as Record<string, unknown>;
   if (
@@ -226,10 +242,26 @@ export function parseUkBaseManifest(value: unknown): ShardManifest | null {
     }
     shards.push({
       ...shard,
+      core: shard.core === undefined ? false : shard.core,
       url: `${manifest.urlPrefix}${shard.id}.json`,
     });
   }
-  return parseShardManifest({ ...manifest, shards });
+  if (
+    manifest.estimateComputedAt !== undefined &&
+    (typeof manifest.estimateComputedAt !== "string" ||
+      !Number.isFinite(Date.parse(manifest.estimateComputedAt)))
+  ) {
+    return null;
+  }
+  const parsed = parseShardManifest({ ...manifest, shards });
+  return parsed
+    ? {
+        ...parsed,
+        ...(typeof manifest.estimateComputedAt === "string"
+          ? { estimateComputedAt: manifest.estimateComputedAt }
+          : {}),
+      }
+    : null;
 }
 
 /**
@@ -409,7 +441,7 @@ export function createUkBaseLoader(options?: {
   /** Test seam. Production reads the committed closed-pub refs. */
   closedOsmRefs?: ReadonlySet<string>;
 }): UkBaseLoader {
-  let manifestPromise: Promise<ShardManifest | null> | null = null;
+  let manifestPromise: Promise<UkBaseManifest | null> | null = null;
   // Insertion-ordered LRU: re-reading a shard moves it to the back.
   const resident = new Map<string, UkBasePub[]>();
   // In-flight fetches, so a burst of moveends cannot stack duplicate requests.
@@ -417,10 +449,13 @@ export function createUkBaseLoader(options?: {
   // Previous settle, for pan-direction prefetch. Null until the first call.
   let lastBounds: MapBounds | null = null;
 
-  async function fetchManifest(): Promise<ShardManifest | null> {
+  async function fetchManifest(): Promise<UkBaseManifest | null> {
     try {
       if (fairPintDrawPending()) await waitForFairPintDraw();
-      const response = await fetch(UK_BASE_MANIFEST_PATH, { priority: "low" });
+      const requestPath = MAP_DATA_REVISION === "local"
+        ? UK_BASE_MANIFEST_PATH
+        : `${UK_BASE_MANIFEST_PATH}?v=${encodeURIComponent(MAP_DATA_REVISION)}`;
+      const response = await fetch(requestPath, { priority: "low" });
       if (!response.ok) {
         discardBody(response);
         throw new Error(`HTTP ${response.status}`);
@@ -436,7 +471,7 @@ export function createUkBaseLoader(options?: {
     }
   }
 
-  function manifest(): Promise<ShardManifest | null> {
+  function manifest(): Promise<UkBaseManifest | null> {
     if (!manifestPromise) {
       // A null resolution (offline first crossing, no IndexedDB mirror yet) is
       // NOT memoized: the next call refetches, matching how shard-body
@@ -468,7 +503,10 @@ export function createUkBaseLoader(options?: {
     }
   }
 
-  function loadShard(entry: ShardEntry): Promise<UkBaseShardRead> {
+  function loadShard(
+    entry: ShardEntry,
+    estimateComputedAt?: string,
+  ): Promise<UkBaseShardRead> {
     const cached = resident.get(entry.url);
     if (cached) {
       touch(entry.url, cached);
@@ -482,7 +520,11 @@ export function createUkBaseLoader(options?: {
     })()
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const pubs = parseUkBaseShardForEntry(await response.json(), entry);
+        const pubs = parseUkBaseShardForEntry(
+          await response.json(),
+          entry,
+          estimateComputedAt,
+        );
         if (!pubs) throw new Error("Invalid UK base shard");
         touch(entry.url, pubs);
         return { status: "ready" as const, pubs };
@@ -522,8 +564,8 @@ export function createUkBaseLoader(options?: {
         padBoundsForPan(bounds, pan),
       );
       const results = await Promise.all([
-        ...drawEntries.map(loadShard),
-        ...prefetchEntries.map(loadShard),
+        ...drawEntries.map((entry) => loadShard(entry, loaded.estimateComputedAt)),
+        ...prefetchEntries.map((entry) => loadShard(entry, loaded.estimateComputedAt)),
       ]);
       prune(
         new Set([
@@ -566,7 +608,7 @@ export function createUkBaseLoader(options?: {
         bboxContainsPoint(shard.bbox, hint.lat, hint.lng),
       );
       if (!entry) return null;
-      await loadShard(entry);
+      await loadShard(entry, loaded.estimateComputedAt);
       prune(new Set([entry.url]));
       return findResident(id);
     },
@@ -598,7 +640,8 @@ export function ukBasePubsToGeoJSON(
     features: pubs.map((pub) => {
       const spoons = spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
       const estimate = pub.estimate;
-      const estimateLabel = estimate && !spoonsValue && !provisionalVenueIds?.has(pub.id) && presence?.get(pub.id) === "absent"
+      const listed = spoonsValue ? null : pub.listedPint;
+      const estimateLabel = estimate && !listed && !spoonsValue && !provisionalVenueIds?.has(pub.id) && presence?.get(pub.id) === "absent"
         ? priceStandingFigure(priceStandingFor({ estimate })) : null;
       return {
         type: "Feature" as const,
@@ -617,6 +660,11 @@ export function ukBasePubsToGeoJSON(
           ...(pub.unnamed ? { unnamed: true } : {}),
           ...(estimate ? { estimatePrice: estimate.priceGbp, estimateBasis: estimate.basis, estimateSample: estimate.sampleSize, estimateDetail: estimate.detail, estimateComputedAt: estimate.computedAt } : {}),
           ...(estimateLabel ? { estimateLabel } : {}),
+          ...(listed ? {
+            listedPriceGbp: listed[0] / 100,
+            listedPriceLabel: formatPence(listed[0]),
+            listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id)),
+          } : {}),
           ...(spoons && spoons.label
             ? { spoonsBucket: spoons.bucket, spoonsLabel: spoons.label }
             : {}),
@@ -630,11 +678,16 @@ export function ukBasePubsToGeoJSON(
 export function ukBasePubsForDrawableVenues(
   pubs: UkBasePub[],
   drawableVenueIds: ReadonlySet<string>,
+  maxPrice: number | null = null,
+  showListedPints = true,
 ): UkBasePub[] {
-  return pubs.filter(
-    (pub) =>
-      !pub.curatedVenueId || !drawableVenueIds.has(pub.curatedVenueId),
-  );
+  const maxPence = maxPrice === null ? null : Math.round(maxPrice * 100);
+  const drawable = pubs.filter((pub) => {
+    if (pub.curatedVenueId && drawableVenueIds.has(pub.curatedVenueId)) return false;
+    if (!showListedPints || maxPence === null) return true;
+    return !pub.listedPint || pub.listedPint[0] <= maxPence;
+  });
+  return showListedPints ? drawable : drawable.map((pub) => pub.listedPint ? { ...pub, listedPint: undefined } : pub);
 }
 
 /** Recover a base pub from a rendered `uk-base-point` feature. Null if it isn't one. */

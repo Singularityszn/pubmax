@@ -7,6 +7,7 @@ const auth = vi.hoisted(() => ({
 const database = vi.hoisted(() => ({
   configured: false,
   rpc: vi.fn(),
+  tables: {} as Record<string, Record<string, unknown>[]>,
 }));
 const isLimitedMock = vi.hoisted(() => vi.fn(async (...args: [
   localKey: string,
@@ -26,7 +27,23 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   return {
     ...actual,
     isSupabaseConfigured: () => database.configured,
-    requireSupabaseAdmin: () => ({ rpc: database.rpc }),
+    requireSupabaseAdmin: () => ({
+      rpc: database.rpc,
+      from: (table: string) => {
+        const filters: [string, unknown][] = [];
+        const query = {
+          select: () => query,
+          eq: (column: string, value: unknown) => (filters.push([column, value]), query),
+          is: (column: string, value: unknown) => (filters.push([column, value]), query),
+          maybeSingle: async () => ({
+            data: (database.tables[table] ?? []).find((row) =>
+              filters.every(([column, value]) => (row[column] ?? null) === value)) ?? null,
+            error: null,
+          }),
+        };
+        return query;
+      },
+    }),
   };
 });
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
@@ -43,7 +60,8 @@ vi.mock("@/lib/authServer", () => ({
     : { status: auth.status },
 }));
 
-import { POST as CREATE } from "@/app/api/plans/route";
+import { readCredentialCookie } from "./helpers/planSeatAccount";
+import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
 import { POST as REDEEM_INVITE } from "@/app/api/plans/[id]/invites/redeem/route";
 import * as sessionRoute from "@/app/api/plans/[id]/session/route";
 import {
@@ -54,37 +72,36 @@ import {
   __listMemoryPlanMemberUserIds,
   __resetMemoryPlans,
   __setMemoryPlanOwnerUserId,
+  hashPlanMemberToken,
   memoryPlanStore,
 } from "@/lib/planStore";
-import { claimPlanMembership, linkPlanMemberUser } from "@/lib/planCrewIdentity";
-import type { PlanState } from "@/lib/plan";
+import { claimPlanMembership } from "@/lib/planCrewIdentity";
+import { planMemberCookieName } from "@/lib/planMemberCapability";
 
 const PLAN_URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
+// A Plan saved through POST /api/plans is born with its host seat claimed. A
+// guest Plan to claim is one saved before that, so it is made in the store.
 async function createGuestPlan() {
   auth.status = "absent";
-  const response = await CREATE(new Request(PLAN_URL, {
-    method: "POST",
-    headers: { "idempotency-key": `guest-claim-${crypto.randomUUID()}` },
-    body: JSON.stringify({
-      title: "Guest plan to claim",
-      // A calendar-pinned start silently expires the plan (and every invite)
-      // the day the date goes past; keep the fixture in the future.
-      startTime: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      creatorName: "Karan",
-      stops: [
-        { venueId: "venue-xjf3n0" },
-        { venueId: "venue-16pnwmm" },
-      ],
-    }),
-  }));
-  expect(response.status).toBe(201);
-  const body = await response.json() as { plan: PlanState; memberToken: string };
+  const created = await memoryPlanStore.create({
+    title: "Guest plan to claim",
+    // A calendar-pinned start silently expires the plan (and every invite)
+    // the day the date goes past; keep the fixture in the future.
+    startTime: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    creatorName: "Karan",
+    stops: [
+      { venueId: "venue-xjf3n0", venueName: "First stop" },
+      { venueId: "venue-16pnwmm", venueName: "Second stop" },
+    ],
+  }, { idempotencyKey: `guest-claim-${crypto.randomUUID()}` });
+  if (!created.ok) throw new Error("plan create failed");
+  const id = created.plan.plan.id;
   return {
-    id: body.plan.plan.id,
-    memberToken: body.memberToken,
-    cookie: response.headers.get("set-cookie")?.split(";")[0] ?? "",
+    id,
+    memberToken: created.memberToken,
+    cookie: `${planMemberCookieName(id)}=${encodeURIComponent(created.memberToken)}`,
   };
 }
 
@@ -133,6 +150,7 @@ beforeEach(() => {
   auth.userId = "11111111-1111-4111-8111-111111111111";
   database.configured = false;
   database.rpc.mockReset();
+  database.tables = {};
   isLimitedMock.mockReset().mockResolvedValue(false);
 });
 
@@ -155,7 +173,8 @@ describe("guest Plan account claim", () => {
       role: "host",
       collaborationAuthorized: true,
     });
-    const recoveredCookie = response.headers.get("set-cookie")?.split(";")[0] ?? "";
+    const recoveredCookies = response.headers.getSetCookie().map((cookie) => cookie.split(";")[0] ?? "");
+    const recoveredCookie = recoveredCookies.find((cookie) => cookie.startsWith(`pubmax_plan_member_${guest.id}=`)) ?? "";
     expect(recoveredCookie).toContain(`pubmax_plan_member_${guest.id}=`);
     expect(response.headers.get("set-cookie")).toContain("HttpOnly");
     await expect(
@@ -169,7 +188,7 @@ describe("guest Plan account claim", () => {
     await expect(
       (await sessionRoute.GET(
         new Request(`${PLAN_URL}/${guest.id}/session`, {
-          headers: { cookie: recoveredCookie },
+          headers: { cookie: recoveredCookies.join("; ") },
         }),
         ctx(guest.id),
       )).json(),
@@ -178,7 +197,40 @@ describe("guest Plan account claim", () => {
 
     const replay = await recover(guest.id, "recover-plan-membership-from-another-tab");
     expect(replay.status).toBe(200);
-    expect(replay.headers.get("set-cookie")?.split(";")[0]).toBe(recoveredCookie);
+    expect(replay.headers.getSetCookie().map((cookie) => cookie.split(";")[0])).toContain(recoveredCookie);
+  });
+
+  it("keeps a signed-in host in the seat when only the 24-hour read credential lapsed", async () => {
+    const guest = await createGuestPlan();
+    auth.status = "verified";
+    expect((await claim(guest.id, guest.cookie)).status).toBe(200);
+    const lapsed = `${guest.cookie}; ${await readCredentialCookie(auth.userId, Date.now() - 25 * 60 * 60 * 1000)}`;
+    const createInvite = (cookie: string, key: string) => CREATE_INVITE(new Request(`${PLAN_URL}/${guest.id}/invites`, {
+      method: "POST",
+      headers: { cookie, "content-type": "application/json", "idempotency-key": key },
+      body: JSON.stringify({}),
+    }), ctx(guest.id));
+    expect((await createInvite(lapsed, "lapsed-invite")).status).toBe(401);
+    await expect((await sessionRoute.GET(
+      new Request(`${PLAN_URL}/${guest.id}/session`, { headers: { cookie: lapsed } }),
+      ctx(guest.id),
+    )).json()).resolves.toEqual({ active: false });
+
+    // The session lane answers inactive, so the signed-in client spends its one recovery write.
+    const recovered = await recover(guest.id, "lapsed-read-credential-recovery");
+    expect(recovered.status).toBe(200);
+    const jar = new Map(lapsed.split("; ").map((pair) => [pair.split("=")[0], pair] as const));
+    for (const cookie of recovered.headers.getSetCookie()) {
+      const pair = cookie.split(";")[0]!;
+      jar.set(pair.split("=")[0]!, pair);
+    }
+    const renewed = [...jar.values()].join("; ");
+
+    await expect((await sessionRoute.GET(
+      new Request(`${PLAN_URL}/${guest.id}/session`, { headers: { cookie: renewed } }),
+      ctx(guest.id),
+    )).json()).resolves.toMatchObject({ active: true, role: "host" });
+    expect((await createInvite(renewed, "renewed-invite")).status).toBe(201);
   });
 
   it("scopes recovery budget per Plan and keeps a global IP ceiling", async () => {
@@ -236,7 +288,7 @@ describe("guest Plan account claim", () => {
 
     const recovered = await recover(plan.id, "lost-guest-recovery");
     expect(recovered.status).toBe(200);
-    const recoveredCookie = recovered.headers.get("set-cookie")?.split(";")[0] ?? "";
+    const recoveredCookie = recovered.headers.getSetCookie().map((cookie) => cookie.split(";")[0]).join("; ");
     const before = await collaboration.list(plan.id, plan.memberToken);
     expect(before.ok && before.invites[0]?.redeemedAt).toBeNull();
 
@@ -339,9 +391,36 @@ describe("guest Plan account claim", () => {
     expect(secondMember).toBeDefined();
 
     expect(
-      await linkPlanMemberUser(guest.id, secondMember!.id, auth.userId),
-    ).toBe(false);
+      await claimPlanMembership(guest.id, secondMember!.id, auth.userId),
+    ).toBe("conflict");
     expect(__listMemoryPlanMemberUserIds(guest.id)).toHaveLength(1);
+  });
+
+  it("claims a Going seat on a Plan an open crawl now carries, from the Plan's own cookie", async () => {
+    const planId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const guestSeat = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    database.configured = true;
+    database.tables = {
+      plans: [{ id: planId, social_owner_account_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }],
+      plan_crew_members: [
+        { id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", plan_id: planId, token_hash: hashPlanMemberToken("host-token") },
+        { id: guestSeat, plan_id: planId, token_hash: hashPlanMemberToken("guest-token") },
+      ],
+    };
+    database.rpc.mockResolvedValue({ data: "claimed", error: null });
+    auth.status = "verified";
+
+    const response = await claim(planId, `pubmax_plan_member_${planId}=guest-token`);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ claimed: true, role: "guest" });
+    expect(database.rpc).toHaveBeenCalledWith("claim_plan_membership", {
+      p_plan_id: planId, p_member_id: guestSeat, p_user_id: auth.userId,
+    });
+
+    database.rpc.mockClear();
+    expect((await claim(planId, `pubmax_plan_member_${planId}=stranger-token`)).status).toBe(403);
+    expect(database.rpc).not.toHaveBeenCalled();
   });
 
   it("logs a durable claim failure before returning the retryable outcome", async () => {

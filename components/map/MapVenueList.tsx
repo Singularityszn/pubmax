@@ -14,7 +14,6 @@ import type {
   LondonRestaurantListModel,
   UkBasePubListModel,
 } from "@/lib/mapVenueList";
-import { phoneMapVenueListRows } from "@/lib/mapPhoneVenueList";
 import { summarizeListGroups, VENUE_LIST_READ_FAILED } from "@/lib/mapVenueList";
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import SurfaceNav from "@/components/ui/surface-nav";
@@ -151,18 +150,17 @@ export default function MapVenueList({
   homeTitle?: string;
 }) {
   const panelId = useId();
-  const allRows = phone ? phoneMapVenueListRows(model.rows, sortMode) : model.rows;
   const [page, setPage] = useState(0);
-  const rowCount = allRows.length + ukBaseModel.rows.length + restaurantModel.rows.length;
+  const rowCount = model.rows.length + ukBaseModel.rows.length + restaurantModel.rows.length;
   const pageCount = Math.max(1, Math.ceil(rowCount / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
   const start = currentPage * PAGE_SIZE;
-  const rows = allRows.slice(start, start + PAGE_SIZE);
-  const baseStart = Math.max(0, start - allRows.length);
-  const baseEnd = Math.max(0, start + PAGE_SIZE - allRows.length);
+  const rows = model.rows.slice(start, start + PAGE_SIZE);
+  const baseStart = Math.max(0, start - model.rows.length);
+  const baseEnd = Math.max(0, start + PAGE_SIZE - model.rows.length);
   const baseRows = ukBaseModel.rows.slice(baseStart, baseEnd);
-  const restaurantStart = Math.max(0, start - allRows.length - ukBaseModel.rows.length);
-  const restaurantEnd = Math.max(0, start + PAGE_SIZE - allRows.length - ukBaseModel.rows.length);
+  const restaurantStart = Math.max(0, start - model.rows.length - ukBaseModel.rows.length);
+  const restaurantEnd = Math.max(0, start + PAGE_SIZE - model.rows.length - ukBaseModel.rows.length);
   const restaurantRows = restaurantModel.rows.slice(restaurantStart, restaurantEnd);
   const { total, shown, truncated, firstRowId } = summarizeListGroups([
     model,
@@ -298,10 +296,7 @@ export default function MapVenueList({
                             ) : null}
                             {phone ? (
                               <span className="mapVenueListCompactPrice">
-                                {row.priceEvidence ? <>
-                                  <span>{row.priceEvidence.priceLabel}</span>
-
-                                </> : "No dated price yet"}
+                                {row.priceEvidence ? <span>{row.priceEvidence.priceLabel}</span> : "No price yet"}
                               </span>
                             ) : <CompactVenuePrice
                               priceLabel={row.priceLabel}
@@ -317,9 +312,9 @@ export default function MapVenueList({
                 </section>
               ))}
               {baseRows.length > 0 ? (
-                <section className="mapVenueListGroup mapVenueListGroup--unverified" aria-label="Other pubs and bars with prices not checked">
-                  <h3 className="mapVenueListGroupTitle">Other pubs and bars · prices not checked</h3>
-                  <ul className="mapVenueListItems" aria-label="Other pubs and bars with prices not checked">
+                <section className="mapVenueListGroup mapVenueListGroup--unverified" aria-label="Other pubs and bars">
+                  <h3 className="mapVenueListGroupTitle">Other pubs and bars</h3>
+                  <ul className="mapVenueListItems" aria-label="Other pubs and bars">
                     {baseRows.map((row) => (
                       <li key={row.id}>
                         <button

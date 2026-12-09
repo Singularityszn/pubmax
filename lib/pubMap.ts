@@ -31,21 +31,10 @@ import { isLondonVenueId } from "@/lib/londonVenueShards";
 import { isUkBaseId } from "@/lib/ukBasePubs";
 import { parseSelectionHint } from "@/lib/mapSelectionHistory";
 import type { VenueAliasMaps } from "@/lib/venueAliasMap";
+import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
+import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
+import { trustChipStateFor, type PintTrustState } from "@/lib/pintTrust";
 import {
-  priceStandingFigure,
-  priceStandingFor,
-  priceStandingLabel,
-} from "@/lib/priceTier";
-import {
-  pintPriceSplitLine,
-  pintPriceSplitRange,
-} from "@/lib/pintDropAgreement";
-import { PINT_TRUST_LINE, trustChipStateFor, type PintTrustState } from "@/lib/pintTrust";
-import {
-  AGED_PRICE_LINE,
-  PROVISIONAL_PRICE_LINE,
-  baselineTrustCaption,
-  uncheckedPriceLine,
   venuePriceLaneObservedGbp,
   venuePriceLaneUncheckedBy,
   type VenueBundlePrices,
@@ -1094,10 +1083,9 @@ export function searchParamsQuery(
  * `VenuePeekPintPrice` applies the pending-read guard before rendering it.
  *
  * The lane is decided by `venuePriceLane` alone; this only says how the winning
- * lane reads inside a chip that holds ONE figure and ONE short caption. An
- * estimate answers `observed: false`, because nobody watched a modelled figure
- * being paid, and its string comes from `priceStandingFigure`, which is what
- * keeps the "est." on it.
+ * lane reads inside a chip that holds ONE figure. An estimate answers
+ * `observed: false`, because nobody watched a modelled figure being paid, and
+ * its string comes from `priceStandingFigure`.
  */
 export function peekPriceChip(
   lane: VenuePriceLane | null,
@@ -1108,7 +1096,6 @@ export function peekPriceChip(
   figure: string;
   /** The figure as a number, so the chip can wear its price band (lib/priceBand.ts). */
   priceGbp: number | null;
-  caption: string;
   observed: boolean;
   trust: PintTrustState | null;
 } | null {
@@ -1121,32 +1108,27 @@ export function peekPriceChip(
       ? {
           figure,
           priceGbp: bundle.estimate?.priceGbp ?? null,
-          caption: priceStandingLabel("estimate"),
           observed: false,
           trust: null,
         }
       : null;
   }
   if (lane.lane === "baseline") {
-    // The price we HOLD, in the reader's word rather than ours. Decided by the
-    // lane, so this caption and the Overview's heading are one string.
     return {
       figure: formatPrice(lane.cheapestPrice),
       priceGbp: lane.cheapestPrice,
-      caption: baselineTrustCaption(lane),
       observed: true,
       trust: null,
     };
   }
-  // A SPLIT PRINTS THE RANGE AND THE SPLIT'S OWN LINE. It has no single figure,
-  // so `venuePriceLaneObservedGbp` answers null for it and the chip would
+  // A SPLIT PRINTS THE RANGE. It has no single figure, so
+  // `venuePriceLaneObservedGbp` answers null for it and the chip would
   // otherwise fall through to nothing over a pub two drinkers have reported.
   // `priceGbp` stays null with it: two prices have no one band.
   if (lane.lane === "disputed") {
     return {
       figure: pintPriceSplitRange(lane.split),
       priceGbp: null,
-      caption: pintPriceSplitLine(lane.split),
       observed: true,
       trust: "disputed",
     };
@@ -1158,55 +1140,14 @@ export function peekPriceChip(
   const trust = trustChipStateFor(lane, pintTrust === "confirmed" ? "confirmed" : "none");
   // An unchecked price (lib/pintDropReceipt.ts) keeps its figure and loses
   // its band: `priceGbp` is what the chip bands, so it is withheld exactly as
-  // a split withholds it. The in-window one names its drinker as "not checked";
-  // an aged one keeps the aged line, which already says it needs a drinker.
-  const uncheckedBy = venuePriceLaneUncheckedBy(lane);
-  if (uncheckedBy !== null) {
-    return {
-      figure: formatPrice(observedGbp),
-      priceGbp: null,
-      caption:
-        trust === "unchecked"
-          ? uncheckedPriceLine(uncheckedBy)
-          : (trust && PINT_TRUST_LINE[trust]) || PEEK_LANE_CAPTION[lane.lane],
-      observed: true,
-      trust,
-    };
-  }
+  // a split withholds it.
   return {
     figure: formatPrice(observedGbp),
-    priceGbp: observedGbp,
-    // A report says what it still lacks, in the one wording its state owns;
-    // every other lane names itself, so a dataset baseline is never called a
-    // current recorded price beside an Overview that calls it a baseline.
-    caption: (trust && PINT_TRUST_LINE[trust]) || PEEK_LANE_CAPTION[lane.lane],
+    priceGbp: venuePriceLaneUncheckedBy(lane) === null ? observedGbp : null,
     observed: true,
     trust,
   };
 }
-
-/**
- * What the peek chip calls a figure that is NOT a drinker's report in a
- * named trust state. The Overview prints the same lane under the same word
- * (Baseline on record, Sourced, Listed), so the two surfaces cannot read one
- * pub two ways (battle test M05).
- */
-const PEEK_LANE_CAPTION: Record<
-  Exclude<VenuePriceLane["lane"], "baseline">,
-  string
-> = {
-  anchor: "listed anchor price",
-  contributor: "current recorded price",
-  sourced: "sourced price on record",
-  listed: "published price",
-  provisional: PROVISIONAL_PRICE_LINE,
-  // Never reached: the split branch above answers before the table is asked,
-  // because its caption names the pub's own figures. The key is here so the
-  // closed lane set stays closed.
-  disputed: PROVISIONAL_PRICE_LINE,
-  aged: AGED_PRICE_LINE,
-  estimate: "estimate",
-};
 
 /**
  * Stops the reader has picked by hand on this map while nothing is mapped.

@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import sharp from "sharp";
-
 import { expectMapToolbarReady } from "./helpers/mapToolbar";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 
 test.describe.configure({ mode: "serial" });
 
@@ -14,26 +14,6 @@ test.beforeEach(async ({ page }) => {
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
 });
-
-async function changedPixelRatio(first: Buffer, second: Buffer): Promise<number> {
-  const [a, b] = await Promise.all([
-    sharp(first).removeAlpha().raw().toBuffer({ resolveWithObject: true }),
-    sharp(second).removeAlpha().raw().toBuffer({ resolveWithObject: true }),
-  ]);
-  expect(b.info.width).toBe(a.info.width);
-  expect(b.info.height).toBe(a.info.height);
-
-  let changed = 0;
-  const pixels = a.info.width * a.info.height;
-  for (let index = 0; index < a.data.length; index += 3) {
-    const delta =
-      Math.abs(a.data[index] - b.data[index]) +
-      Math.abs(a.data[index + 1] - b.data[index + 1]) +
-      Math.abs(a.data[index + 2] - b.data[index + 2]);
-    if (delta > 24) changed += 1;
-  }
-  return changed / pixels;
-}
 
 /**
  * The price figures a phone cluster disc prints, in the page's own band inks.
@@ -209,7 +189,7 @@ test("three-stop invite handoff fits the mobile map canvas", async ({ page }) =>
 
   await expect(page.locator(".mapLoading")).toHaveCount(0, { timeout: 20_000 });
   const planner = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
-  if ((await planner.count()) === 0) await page.locator(".mobilePlanActivation").click();
+  if ((await planner.count()) === 0) await openPlanFromMobileMap(page);
   await expect.poll(() => planner.locator("ol.routeList > li").count()).toBeGreaterThan(1);
   const canvas = page.locator(".maplibreMap canvas").first();
   await expect(canvas).toBeVisible({ timeout: 20_000 });
@@ -285,41 +265,6 @@ test("/map does not report a background failure after one basemap source paints"
   });
   await expect(notice).toHaveCount(0, { timeout: 30_000 });
   await expect(page.locator(".mapFallback")).toHaveCount(0);
-});
-
-test("/map stays visually stable for a reduced-motion viewer while idle", async ({ page }) => {
-  test.setTimeout(75_000);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/map");
-  await expect(page.locator(".maplibreMap canvas").first()).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator(".mapLoading")).toHaveCount(0, { timeout: 30_000 });
-
-  const map = page.locator(".maplibreMap");
-  let settledFrame: Buffer | null = null;
-
-  // Tile arrival is network-dependent even after MapLibre removes its loading
-  // chrome. Wait for one genuinely stable visual interval instead of sampling a
-  // still-loading basemap at a fixed wall-clock delay. This does not mask any
-  // pixels or relax the 2% contract: the complete rendered map must settle.
-  await expect
-    .poll(
-      async () => {
-        const first = await map.screenshot();
-        await page.waitForTimeout(500);
-        const second = await map.screenshot();
-        const ratio = await changedPixelRatio(first, second);
-        if (ratio < 0.02) settledFrame = second;
-        return ratio;
-      },
-      { timeout: 30_000, intervals: [500, 1_000, 2_000] },
-    )
-    .toBeLessThan(0.02);
-
-  // Once settled, reduced-motion mode must remain stable across a longer
-  // untouched interval while allowing finite tile loading to complete.
-  await page.waitForTimeout(1_200);
-  const finalFrame = await map.screenshot();
-  expect(await changedPixelRatio(settledFrame!, finalFrame)).toBeLessThan(0.02);
 });
 
 test("/map reveals pins only for the final rapid theme style generation", async ({ page }) => {

@@ -81,7 +81,7 @@
     },
     {
       "path": "/map",
-      "readySelector": ".mobileMapTopbar",
+      "readySelector": ".exploreMapDock",
       "settledSelectorHidden": ".mapLoading",
       "why": "The product. Its data loads client side, so the document is a shell and must stay one. This route is why the throttled rig exists: on its first full sweep it asked for 331 requests before it was interactive, against 148 before the map camera work landed. MapLibre reports its own maxBounds as the visible bounds until the camera settles, so a cold open briefly said it was looking at the whole United Kingdom and the shard ring took it literally, fetching all 244 London cells twice. boundsNameNowhere (lib/slimShards.ts) refuses a read from bounds that name no place, and the figure is now 125. The ceiling stays at 160 rather than ratcheting to the median, because the widest sample in that run was 147.",
       "serverRenderMs": 150,
@@ -102,8 +102,9 @@
     },
     {
       "path": "/today",
-      "readySelector": "main",
-      "why": "The morning brief, composed on the server from bundled data. Its server figure is the loosest here because it is the one route that really composes something.",
+      "readySelector": "[data-testid=\"today-screen\"]",
+      "account": "claimed",
+      "why": "The morning brief, composed on the server from bundled data. Its server figure is the loosest here because it is the one route that really composes something. It is account-only, so it is measured signed in.",
       "serverRenderMs": 150,
       "jsDecodedKB": 1060,
       "requests": 52,
@@ -118,8 +119,9 @@
     },
     {
       "path": "/tonight",
-      "readySelector": "main",
-      "why": "The fastest route we have. It is the shape every other route is held against.",
+      "readySelector": "[data-testid=\"tonight-screen\"]",
+      "account": "claimed",
+      "why": "The fastest route we have. It is the shape every other route is held against. It is account-only, so it is measured signed in.",
       "serverRenderMs": 150,
       "jsDecodedKB": 1080,
       "requests": 56,
@@ -221,7 +223,8 @@
     {
       "path": "/social",
       "readySelector": "main.socialPage",
-      "why": "The Social tab, one of the five phone destinations.",
+      "account": "claimed",
+      "why": "The Social tab, one of the five phone destinations. It is account-only, so it is measured signed in.",
       "serverRenderMs": 150,
       "jsDecodedKB": 1130,
       "requests": 56,
@@ -281,7 +284,8 @@
     {
       "path": "/messages",
       "readySelector": "main.messagesMain",
-      "why": "Private threads. It carries the photo pipeline, so it is the social surface most able to grow.",
+      "account": "claimed",
+      "why": "Private threads. It carries the photo pipeline, so it is the social surface most able to grow. It is account-only, so it is measured signed in.",
       "serverRenderMs": 150,
       "jsDecodedKB": 970,
       "requests": 44,
@@ -290,7 +294,8 @@
     {
       "path": "/activity",
       "readySelector": "main.activity",
-      "why": "The per-viewer notification feed.",
+      "account": "claimed",
+      "why": "The per-viewer notification feed. It is account-only, so it is measured signed in.",
       "serverRenderMs": 150,
       "jsDecodedKB": 980,
       "requests": 45,

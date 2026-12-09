@@ -2,7 +2,7 @@
 //
 // Writes public/data/pint_prices_app_dataset.json and
 // public/data/venue_id_aliases.json. scripts/lib/venueCanonicalization.mjs owns
-// the merge policy, address corrections and preservation of former IDs.
+// the merge policy, location corrections and preservation of former IDs.
 //
 // Runs as part of the reproducible pipeline (the last step of export:data and the first of build:slim),
 // so it heals both this committed artifact AND any regeneration from the CSV.
@@ -22,6 +22,7 @@ import {
   buildVenueGroupList,
   canonicalizeDataset,
   mergeAliasMaps,
+  VERIFIED_FAMOUS_VENUE_ALIASES,
 } from "./lib/venueCanonicalization.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -88,7 +89,7 @@ async function main() {
   // See mergeAliasMaps in lib/venueCanonicalization.mjs for the rebase +
   // cycle-drop logic (unit-tested there).
   const prev = await readJsonOr(ALIASES_PATH, { aliases: {} });
-  const mergedAliases = mergeAliasMaps(prev.aliases, aliases);
+  const mergedAliases = mergeAliasMaps(prev.aliases, { ...aliases, ...VERIFIED_FAMOUS_VENUE_ALIASES });
 
   const aliasDoc = {
     version: 1,
@@ -126,7 +127,7 @@ async function main() {
   if (aliasesChanged) {
     await writeAtomic(ALIASES_PATH, nextAliasText);
   }
-  // An address correction changes identity without creating a duplicate cluster.
+  // A location correction changes identity without creating a duplicate cluster.
   // Its alias requires publication too, as does a cleared borrowed website.
   const datasetChanged = Object.keys(aliases).length > 0 || stats.borrowedWebsitesCleared > 0;
   if (datasetChanged) {

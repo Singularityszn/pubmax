@@ -6,9 +6,7 @@
 // horizontally scrollable row of 3–5 nearby cards with kind filter chips.
 // Cards deep-link into the venue sheet (onSelectVenue) and carry a plan
 // affordance (/plan?src=tonight-lane) so lane→plan conversions are attributable.
-// Provenance ("Screens live sport" / source-listed time evidence + "Checked
-// <date>" + source label) rides every card. Exact clocks and urgency appear
-// only when the source supplied a firm start.
+// Exact clocks and urgency appear only when the source supplied a firm start.
 //
 // Prop-driven: PubMap owns the fetch (useWhatsOnTonight) and the map wiring;
 // this component is pure presentation over rows it is handed.
@@ -26,16 +24,15 @@ import { trackEvent } from "@/lib/analytics";
 import { TONIGHT_LISTINGS_LABEL } from "@/lib/mapChromeTiers";
 import { filterTonightPubSurfaceRows } from "@/lib/tonightOutListings";
 import { dedupeRows, type WhatsOnKind, type WhatsOnRow } from "@/lib/whatsOn";
-import { sportFixtureSource } from "@/lib/sport/fixtureSource";
+import { SourceCredit } from "@/components/out/SourceCredit";
+import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import { WhatsOnUrgencyBadge } from "@/components/map/WhatsOnUrgencyBadge";
 import {
   dealEndsCaption,
-  dealListingAgeCaption,
   dealProximityAnchor,
   orderDealsInPlace,
 } from "@/lib/dealsHonesty";
 import {
-  checkedLabel,
   filterLaneRows,
   laneCardsFromRows,
   laneKindFacets,
@@ -47,7 +44,6 @@ const TONIGHT_PINS_DISMISS_LABEL = "Dismiss Pins";
 
 type TonightLaneProps = {
   rows: WhatsOnRow[];
-  asOf: string | null;
   status?: "idle" | "ready" | "empty" | "error";
   onRetry: () => void;
   onSelectVenue: (venueId: string) => void;
@@ -76,7 +72,6 @@ type TonightLaneProps = {
 
 export default function TonightLane({
   rows: sourceRows,
-  asOf,
   status = "ready",
   onRetry,
   onSelectVenue,
@@ -155,7 +150,6 @@ export default function TonightLane({
     return (
       <TonightLaneCollapsed
         rows={rows}
-        asOf={asOf}
         toggleOverlay={toggleOverlay}
         overlayCount={overlayCount}
         overlayActive={overlayActive}
@@ -168,7 +162,6 @@ export default function TonightLane({
   return (
     <TonightLaneOpen
       inSheet={inSheet}
-      asOf={asOf}
       gardenCue={gardenCue}
       toggleOverlay={toggleOverlay}
       overlayCount={overlayCount}
@@ -229,7 +222,6 @@ function TonightLaneEmptySheet() {
 
 function TonightLaneCollapsed({
   rows,
-  asOf,
   toggleOverlay,
   overlayCount,
   overlayActive,
@@ -237,7 +229,6 @@ function TonightLaneCollapsed({
   onOpen,
 }: {
   rows: WhatsOnRow[];
-  asOf: string | null;
   toggleOverlay: (() => void) | undefined;
   overlayCount: number;
   overlayActive: boolean;
@@ -261,7 +252,6 @@ function TonightLaneCollapsed({
             <span className="tonightLaneCollapsedTitle">
               {TONIGHT_LISTINGS_LABEL} <span aria-hidden="true">·</span> {rows.length}
             </span>
-            <span className="tonightLaneCollapsedChecked">via What&apos;s-on · {checkedLabel(asOf)}</span>
           </button>
         ) : (
           <span className="tonightLaneCollapsedMain" role="status">
@@ -285,7 +275,6 @@ function TonightLaneCollapsed({
 
 function TonightLaneOpen({
   inSheet,
-  asOf,
   gardenCue,
   toggleOverlay,
   overlayCount,
@@ -300,7 +289,6 @@ function TonightLaneOpen({
   onSelectVenue,
 }: {
   inSheet: boolean;
-  asOf: string | null;
   gardenCue: string | null;
   toggleOverlay: (() => void) | undefined;
   overlayCount: number;
@@ -323,7 +311,6 @@ function TonightLaneOpen({
         <div className="tonightLaneTitleRow">
           <div className="tonightLaneTitleMeta">
             <h2 className="tonightLaneTitle">On tonight</h2>
-            <span className="tonightLaneChecked">via What&apos;s-on · {checkedLabel(asOf)}</span>
             {gardenCue ? (
               <span className="tonightLaneGardenCue" data-testid="tonight-lane-garden-cue">
                 {gardenCue}
@@ -402,7 +389,7 @@ function TonightLaneOpen({
       {cards.length === 0 ? (
         <p className="tonightLaneEmpty" role="status">
           {activeKind !== null
-            ? "Nothing listed in this category tonight via What's-on. Choose All to clear this filter."
+            ? "Nothing listed in this category tonight. Choose All to clear this filter."
             : "Nothing listed on tonight near you right now."}
         </p>
       ) : null}
@@ -429,6 +416,8 @@ function TonightLaneOpen({
                   <TonightLaneCardBody card={card} when={when} KindIcon={KindIcon} sourceRow={sourceRow} />
                 </div>
               )}
+              {sourceRow && sourceRow.kind !== "deal" ? <SourceCredit source={sourceRow.source} /> : null}
+              <FootballDataCredit rowId={card.id} />
               <Link
                 href="/plan?src=tonight-lane"
                 className="tonightLanePlan pressable"
@@ -496,12 +485,8 @@ function TonightLaneCardBody({
   KindIcon: typeof Tv;
   sourceRow?: WhatsOnRow;
 }) {
-  // Deal rows carry an exact window and a listing date, so they say when they
-  // close and how old the listing is. Both read straight off the row.
   const dealRow = sourceRow?.kind === "deal" ? sourceRow : undefined;
-  const fixtureSource = sportFixtureSource(card.id);
   const endsCaption = dealRow ? dealEndsCaption(dealRow) : null;
-  const listingAge = dealRow ? dealListingAgeCaption(dealRow) : null;
   return (
     <>
       <div className="tonightLaneCardMeta">
@@ -514,7 +499,7 @@ function TonightLaneCardBody({
         ) : null}
       </div>
       <p className="tonightLaneCardTitle">{card.title}</p>
-      {card.kind === "sport" && card.confidence === "derived" ? <p>Shows live sport. Check with the pub that this match is on. {fixtureSource ? `Fixture: ${fixtureSource.label}` : null}</p> : null}
+      {card.kind === "sport" && card.confidence === "derived" ? <p>Shows live sport. Check with the pub that this match is on.</p> : null}
       <p className="tonightLaneCardPlace">
         <MapPin size={14} aria-hidden="true" />
         <span>{card.placeName}</span>
@@ -529,10 +514,6 @@ function TonightLaneCardBody({
         ) : null}
         {sourceRow ? <WhatsOnUrgencyBadge row={sourceRow} /> : null}
       </p>
-      <p className="tonightLaneCardSource">via {card.sourceLabel}</p>
-      {listingAge ? (
-        <p className="tonightLaneCardListingAge">{listingAge}</p>
-      ) : null}
     </>
   );
 }

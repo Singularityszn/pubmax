@@ -81,11 +81,9 @@
         "addr:postcode": "G12 8QX",
         "addr:street": "Byres Road",
         "amenity": "pub",
-        "email": "info@oran-mor.co.uk",
         "name": "Òran Mór",
         "opening_hours": "Mo-Th 09:00-02:00; Fr-Sa 09:00-03:00; Su 10:00-02:00",
         "outdoor_seating": "yes",
-        "phone": "+44 141 357 6200",
         "website": "https://oran-mor.co.uk/bars/whisky-bar/"
       }
     },
@@ -116,12 +114,10 @@
         "addr:postcode": "G4 9EB",
         "addr:street": "Great Western Road",
         "amenity": "pub",
-        "email": "enquiries@thescallion.co.uk",
         "fhrs:id": "1711915",
         "name": "The Scallion",
         "note": "Formerly The Bull",
         "opening_hours": "Su-Th 12:00-23:00, Fr,Sa 12:00-01:00",
-        "phone": "+44 141 332 4699",
         "website": "https://thescallion.co.uk/"
       }
     },
@@ -253,7 +249,6 @@
         "amenity": "pub",
         "brand": "Belhaven Pubs",
         "brand:wikidata": "Q105516156",
-        "contact:phone": "+44 141 552 8681",
         "contact:website": "https://www.belhaven.co.uk/pubs/lanarkshire/scotia-bar/",
         "dog": "yes",
         "fhrs:id": "200632",
@@ -287,7 +282,6 @@
         "outdoor_seating": "no",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 141 222 2254",
         "toilets": "yes",
         "website": "https://www.stereocafebar.com/",
         "wheelchair": "yes"
@@ -310,7 +304,6 @@
         "name": "The Doublet",
         "opening_hours": "Mo-Sa 12:00-24:00; Su 12:30-24:00",
         "opening_hours:signed": "no",
-        "phone": "+44 141 334 1982",
         "smoking": "outside"
       }
     },
@@ -503,7 +496,6 @@
         "check_date": "2023-09-16",
         "fhrs:id": "801973",
         "name": "The Drover",
-        "phone": "+44 141 554 2715",
         "wheelchair": "limited"
       }
     },
@@ -528,7 +520,6 @@
         "addr:postcode": "G1 2DP",
         "addr:street": "North Court",
         "amenity": "pub",
-        "contact:phone": "+44 141 222 2989",
         "contact:website": "https://www.theauctioneersglasgow.co.uk/",
         "fhrs:id": "23087",
         "name": "The Auctioneers",
@@ -548,11 +539,9 @@
         "addr:street": "Bell Street",
         "amenity": "pub",
         "check_date": "2025-06-05",
-        "email": "contact@blackfriarsglasgow.co.uk",
         "fhrs:id": "1755009",
         "name": "Blackfriars of Bell St",
         "opening_hours": "Mo-Su 12:00-24:00",
-        "phone": "+44 1412123320",
         "website": "https://www.blackfriarsglasgow.co.uk/"
       }
     },
@@ -572,7 +561,6 @@
         "check_date": "2026-03-19",
         "name": "O'Neills",
         "opening_hours": "Mo-Th 12:00-23:00; Fr 12:00-00:00; Sa 11:00-00:00; Su 11:00-23:00",
-        "phone": "+44 141 552 0822",
         "theme": "irish",
         "website": "https://www.oneills.co.uk/national-search/scotland-and-northern-ireland/merchant-square-in-glasgow#/",
         "website:menu": "https://www.oneills.co.uk/national-search/scotland-and-northern-ireland/merchant-square-in-glasgow/food#/",
@@ -679,11 +667,9 @@
         "addr:postcode": "G11 5QS",
         "addr:street": "Dowanhill Street",
         "amenity": "pub",
-        "email": "sparklehorseglasgow@gmail.com",
         "fhrs:id": "534356",
         "name": "The Sparkle Horse",
         "opening_hours": "We-Sa 12:00-24:00; Su-Tu 12:00-23:00",
-        "phone": "+44 141 562 3175",
         "website": "https://thesparklehorse.com/"
       }
     },
@@ -699,8 +685,6 @@
         "addr:street": "Dumbarton Road",
         "amenity": "pub",
         "check_date": "2024-02-17",
-        "contact:email": "info@bargallus.com",
-        "contact:phone": "+44 141 334 8012",
         "contact:website": "http://www.bargallus.co.uk/",
         "fhrs:id": "33342",
         "name": "Gallus",
@@ -751,8 +735,6 @@
         "addr:street": "Dumbarton Road",
         "amenity": "pub",
         "contact:facebook": "https://www.facebook.com/LismoreBar",
-        "contact:phone": "+44 141 576 0102",
-        "email": "lismorebar@gmail.com",
         "fhrs:id": "1419118",
         "internet_access": "wlan",
         "name": "The Lismore Bar",
@@ -777,8 +759,7 @@
         "contact:facebook": "https://www.facebook.com/people/Aragon-Bar/100063705603452/",
         "fhrs:id": "79741",
         "name": "The Aragon Bar",
-        "opening_hours": "Su-Th 12:00-23:00; Fr-Sa 12:00-24:00",
-        "phone": "+44 141 339 3252"
+        "opening_hours": "Su-Th 12:00-23:00; Fr-Sa 12:00-24:00"
       }
     },
     {
@@ -799,7 +780,6 @@
         "name": "Tennent's Bar",
         "opening_hours": "Su-We 09:00-23:00; Th-Sa 09:00-00:00",
         "outdoor_seating": "no",
-        "phone": "+44 141 339 7203",
         "website": "https://www.thetennentsbarglasgow.co.uk/",
         "wheelchair": "limited"
       }
@@ -820,7 +800,6 @@
         "fhrs:id": "49124",
         "name": "Coopers",
         "opening_hours": "Mo-Su 12:00-24:00",
-        "phone": "+44 141 334 0884",
         "website": "https://www.belhaven.co.uk/pubs/lanarkshire/coopers"
       }
     },
@@ -842,7 +821,6 @@
         "opening_hours": "Mo-Su 12:00-24:00",
         "opening_hours:signed": "no",
         "outdoor_seating": "yes",
-        "phone": "+44 141 339 2299",
         "smoking": "outside"
       }
     },
@@ -860,7 +838,6 @@
         "fhrs:id": "612670",
         "food": "yes",
         "name": "Inn Deep",
-        "phone": "+44 141 264 2777",
         "website": "https://www.inndeep.com/"
       }
     },
@@ -909,8 +886,6 @@
         "addr:street": "Dumbarton Road",
         "amenity": "pub",
         "check_date": "2025-06-24",
-        "contact:email": "info@bag-o-nails.co.uk",
-        "contact:phone": "+44 141 465 9920",
         "contact:website": "https://bag-o-nails.co.uk/",
         "fhrs:id": "1108368",
         "internet_access": "yes",
@@ -1071,11 +1046,9 @@
         "addr:postcode": "G12 8BE",
         "addr:street": "Vinicombe Street",
         "amenity": "pub",
-        "email": "eat@theparlourwestend.co.uk",
         "fhrs:id": "905250",
         "name": "The Parlour",
         "opening_hours": "Mo-Fr 10:30-24:00; Fr-Su 10:30-01:00",
-        "phone": "+44 141 560 8004",
         "website": "https://www.theparlourwestend.co.uk/"
       }
     },
@@ -1090,7 +1063,6 @@
         "addr:postcode": "G12 8SJ",
         "addr:street": "Vinicombe Street",
         "amenity": "pub",
-        "contact:phone": "+44 141 576 1700",
         "fhrs:id": "132778",
         "name": "Hillhead Bookclub",
         "opening_hours": "Mo-Fr 11:00-24:00; Sa-Su 10:00-24:00",
@@ -1109,11 +1081,9 @@
         "addr:postcode": "G12 8EN",
         "addr:street": "Great Western Road",
         "amenity": "pub",
-        "email": "info@kitty-osheas.com",
         "fhrs:id": "1388582",
         "name": "Kitty O'Shea's",
         "opening_hours": "Mo-Th 17:00-24:00; Fr-Su 12:00-24:00",
-        "phone": "+44 1413399398",
         "website": "https://kitty-osheas.com/west-end/"
       }
     },
@@ -1139,7 +1109,6 @@
         "outdoor_seating": "no",
         "payment:american_express": "yes",
         "payment:cash": "yes",
-        "phone": "+44 141 341 0737",
         "smoking": "outside",
         "website": "https://www.nicholsonspubs.co.uk/restaurants/scotlandandnorthernireland/thecurlersrestglasgow",
         "wheelchair": "yes",
@@ -1236,11 +1205,9 @@
         "addr:postcode": "G3 8LX",
         "addr:street": "Argyle Street",
         "amenity": "pub",
-        "email": "hello-westend@lebowskis.co.uk",
         "fhrs:id": "28846",
         "name": "Lebowskis",
         "opening_hours": "Mo-Su 11:00-24:00",
-        "phone": "+44 141 564 7988",
         "website": "https://www.lebowskis.co.uk/glasgow-west/"
       }
     },
@@ -1295,7 +1262,6 @@
         "internet_access": "wlan",
         "name": "The Grove",
         "opening_hours": "Mo-Th 11:00-23:00; Fr-Su 11:00-24:00",
-        "phone": "+44 141 243 2565",
         "website": "https://www.belhaven.co.uk/pubs/lanarkshire/grove"
       }
     },
@@ -1392,8 +1358,6 @@
         "addr:street": "Hutcheson Street",
         "amenity": "pub",
         "check_date": "2025-06-07",
-        "contact:email": "info@rabhas.co.uk",
-        "contact:phone": "+44 141 370 8818",
         "contact:website": "https://rabhas.co.uk/",
         "fhrs:id": "1203910",
         "name": "Rab Ha's"
@@ -1438,12 +1402,10 @@
         "addr:street": "Bath Street",
         "amenity": "pub",
         "check_date": "2025-04-12",
-        "email": "hello@thegriffinglasgow.co.uk",
         "fhrs:id": "1714468",
         "food": "yes",
         "name": "The Griffin",
         "opening_hours": "Mo-Sa 11:00-24:00; Su 12:00-24:00",
-        "phone": "+44 1413322833",
         "website": "https://thegriffinglasgow.co.uk/"
       }
     },
@@ -1460,7 +1422,6 @@
         "fhrs:id": "34884",
         "name": "Brass Monkey",
         "outdoor_seating": "yes",
-        "phone": "+44 141 243 2170",
         "source": "local knowledge",
         "website": "http://www.thebrassmonkeyglasgow.co.uk/"
       }
@@ -1500,7 +1461,6 @@
         "payment:cash": "yes",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 141 649 0594",
         "smoking": "outside",
         "source:addr": "FHRS Open Data",
         "website": "https://www.thegranaryglasgow.co.uk/#/",
@@ -1537,7 +1497,6 @@
         "addr:street": "Kelvinhaugh Street",
         "amenity": "pub",
         "diet:vegan": "only",
-        "email": "the78barglasgow@gmail.com",
         "fhrs:id": "1180732",
         "fhrs:local_authority_id": "19/00722/COM",
         "food": "yes",
@@ -1545,7 +1504,6 @@
         "opening_hours": "Mo-Su 10:00-23:00",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 141 5765018",
         "website": "https://www.the78barandkitchen.com/",
         "wheelchair": "limited"
       }
@@ -1602,7 +1560,6 @@
         "amenity": "pub",
         "check_date": "2023-09-23",
         "contact:facebook": "https://www.facebook.com/profile.php?id=100050234598466",
-        "contact:phone": "+44 141 243 2723",
         "fhrs:id": "1776627",
         "name": "The Imperial",
         "opening_hours": "Mo-Th 11:00-22:00, Fr-Sa 11:00-24:00; Su 12:30-22:00"
@@ -1658,8 +1615,6 @@
         "addr:street": "Hope Street",
         "amenity": "pub",
         "check_date": "2025-06-07",
-        "contact:phone": "+44 141 221 1105",
-        "email": "enquiries@solidrockglasgow.com",
         "fhrs:id": "108507",
         "name": "Solid Rock Cafe",
         "opening_hours": "Mo-Sa 11:00-24:00; Su 12:30-24:00",
@@ -1792,7 +1747,6 @@
         "addr:postcode": "G3 7NG",
         "addr:street": "Sandyford Place",
         "amenity": "pub",
-        "contact:phone": "+44 141 339 9993",
         "contact:website": "https://www.vanwinkle.co.uk/",
         "fhrs:id": "1383729",
         "name": "Van Winkle"
@@ -1832,7 +1786,6 @@
         "brewery": "various",
         "building": "yes",
         "changing_table": "yes",
-        "contact:phone": "+44 141 331 9810",
         "diet:vegan": "yes",
         "diet:vegetarian": "yes",
         "dog": "no",
@@ -2046,7 +1999,6 @@
         "check_date": "2025-10-25",
         "fhrs:id": "1388557",
         "name": "The Pot Still",
-        "phone": "+44 141 333 0980",
         "website": "https://thepotstill.co.uk/",
         "wheelchair": "no"
       }
@@ -2079,7 +2031,6 @@
         "addr:street": "Gallowgate",
         "amenity": "pub",
         "check_date": "2023-09-16",
-        "contact:phone": "+44 141 552 0753",
         "contact:website": "http://www.hielanjessie.co.uk",
         "fhrs:id": "101488",
         "name": "Hielan Jessie"
@@ -2303,7 +2254,6 @@
         "name": "The Laurieston Bar",
         "opening_hours": "Mo-Sa 11:00-23:00; Su 12:30-23:00",
         "payment:cash": "only",
-        "phone": "+44 141 429 4528",
         "source": "survey"
       }
     },
@@ -2458,7 +2408,6 @@
         "name": "Rhoderick Dhu",
         "opening_hours": "Su-Th 11:00-23:00; Fr-Sa 11:00-00:00",
         "operator": "Belhaven Pubs",
-        "phone": "+44 141 221 5479",
         "real_ale": "yes",
         "website": "https://www.belhaven.co.uk/pubs/lanarkshire/rhoderick-dhu",
         "wheelchair": "yes"
@@ -2494,7 +2443,6 @@
         "amenity": "pub",
         "check_date": "2025-08-11",
         "contact:facebook": "https://www.facebook.com/theramsheadmaryhill",
-        "contact:phone": "+44 141 946 2774",
         "name": "The Ram's Head"
       }
     },
@@ -2536,7 +2484,6 @@
         "addr:postcode": "G1 5DX",
         "addr:street": "Gallowgate",
         "amenity": "pub",
-        "contact:mobile": "+44 7947 545696",
         "contact:website": "http://www.saracenhead.com/",
         "fhrs:id": "36294",
         "name": "The Saracen Head"
@@ -2785,12 +2732,10 @@
         "addr:postcode": "G12 8SJ",
         "addr:street": "Ashton Lane",
         "amenity": "pub",
-        "email": "ashtonlane@thebeerkitchen.co.uk",
         "indoor_seating": "yes",
         "name": "Innis & Gunn Beer Kitchen",
         "opening_hours": "Mo-Su 10:00-00:00",
         "outdoor_seating": "yes",
-        "phone": "+44 141 334 6688",
         "website": "http://thebeerkitchen.co.uk/bars/ashton-lane/"
       }
     },
@@ -2806,11 +2751,9 @@
         "addr:street": "Woodlands Road",
         "amenity": "pub",
         "check_date": "2025-06-08",
-        "email": "dramglasgow@ltmanagement.com",
         "fhrs:id": "48964",
         "name": "Dram!",
         "opening_hours": "Mo-Th 12:00-00:00; Fr-Su 11:00-00:00",
-        "phone": "+44 141 332 1622",
         "website": "https://www.dramglasgow.co.uk/"
       }
     },
@@ -3020,7 +2963,6 @@
         "addr:postcode": "G20 7ED",
         "addr:street": "Maryhill Road",
         "amenity": "pub",
-        "contact:phone": "+44 141 237 3303",
         "fhrs:id": "118066",
         "name": "Munn's",
         "opening_hours": "Mo-Su 11:00-24:00"
@@ -3096,7 +3038,6 @@
         "amenity": "pub",
         "fhrs:id": "1397308",
         "name": "The Scotsman Bar",
-        "phone": "+44 141 554 8275",
         "source": "http://thescotsmanbarglasgow.co.uk/",
         "website": "http://thescotsmanbarglasgow.co.uk/"
       }
@@ -3113,7 +3054,6 @@
         "addr:street": "Main Street",
         "amenity": "pub",
         "name": "Park Lane Tavern",
-        "phone": "+44 141 554 2925",
         "source": "http://www.oldglasgowpubs.co.uk/parklanetavern.html"
       }
     },
@@ -3157,8 +3097,6 @@
         "addr:street": "Bank Street",
         "amenity": "pub",
         "check_date": "2025-06-08",
-        "contact:email": "info@bankst.co.uk",
-        "contact:phone": "+44 141 334 4343",
         "contact:website": "https://bankst.co.uk/",
         "fhrs:id": "594153",
         "name": "Bank Street",
@@ -3207,14 +3145,12 @@
         "contact:website": "https://shillingbrewingcompany.co.uk/",
         "craft": "brewery",
         "cuisine": "pizza",
-        "email": "info@shillingbrewingcompany.co.uk",
         "fhrs:id": "934093",
         "indoor_seating": "yes",
         "name": "Shilling Brewing Company",
         "opening_hours": "Su-Th 12:00-23:00; Fr-Sa 12:00-24:00",
         "outdoor_seating": "yes",
         "payment:cash": "no",
-        "phone": "+44 141 353 1654",
         "real_ale": "yes"
       }
     },
@@ -3276,8 +3212,7 @@
         "contact:facebook": "https://www.facebook.com/TheWoody239/",
         "fhrs:id": "1212545",
         "name": "The Woodside Inn",
-        "opening_hours": "Su-Th 11:00-23:00; Fr-Sa 11:00-00:00",
-        "phone": "+44 141 332 4528"
+        "opening_hours": "Su-Th 11:00-23:00; Fr-Sa 11:00-00:00"
       }
     },
     {
@@ -3291,11 +3226,9 @@
         "addr:postcode": "G2 2EN",
         "addr:street": "Bath Street",
         "amenity": "pub",
-        "email": "info@thehowlinwolf.co.uk",
         "fhrs:id": "663867",
         "name": "The Howlin' Wolf",
         "opening_hours": "Mo-Su 11:00-03:00",
-        "phone": "+44 141 332 3224",
         "website": "https://thehowlinwolf.co.uk"
       }
     },
@@ -3361,7 +3294,6 @@
         "addr:postcode": "G11 5RD",
         "addr:street": "Byres Road",
         "amenity": "pub",
-        "contact:phone": "+44 141 334 8888",
         "contact:website": "http://www.recordfactory.co.uk/",
         "fhrs:id": "568572",
         "name": "The Record Factory",
@@ -3381,11 +3313,9 @@
         "addr:street": "Renfield Street",
         "amenity": "pub",
         "check_date": "2026-07-03",
-        "email": "hello@theravenglasgow.com",
         "fhrs:id": "1085571",
         "name": "The Raven",
         "opening_hours": "Mo-We 12:00-23:00; Th-Fr 12:00-24:00; Sa 11:00-24:00; Su 11:00-23:00",
-        "phone": "+44 141 332 6151",
         "source:addr": "FHRS Open Data",
         "website": "https://www.theravenglasgow.com/"
       }
@@ -3448,7 +3378,6 @@
         "name": "Machair",
         "opening_hours": "Mo-Fr 12:00-24:00; Sa-Su 11:00-24:00",
         "outdoor_seating": "yes",
-        "phone": "+44 141 337 3111",
         "website": "https://www.machairbar.co.uk/"
       }
     },
@@ -3580,7 +3509,6 @@
         "addr:postcode": "G3 8RF",
         "addr:street": "Old Dumbarton Road",
         "amenity": "pub",
-        "contact:phone": "+44 141 258 4551",
         "contact:website": "https://gruntinggrowler.com",
         "fhrs:id": "1388591",
         "name": "Grunting Growler",
@@ -3772,7 +3700,6 @@
         "addr:street": "West George Street",
         "amenity": "pub",
         "check_date": "2025-03-19",
-        "contact:phone": "+44 141 354 5154",
         "contact:website": "https://waxyoconnorsglasgow.co.uk/",
         "fhrs:id": "133319",
         "name": "Waxy O'Connor's",
@@ -3796,7 +3723,6 @@
         "fhrs:id": "108520",
         "name": "Molly Malone's",
         "opening_hours": "Mo-Th 12:00-23:00; Fr 12:00-24:00; Sa 11:00-24:00; Su 11:00-23:00",
-        "phone": "+44 141 332 2757",
         "toilets:wheelchair": "yes",
         "website": "https://www.belhaven.co.uk/pubs/lanarkshire/molly-malones",
         "wheelchair": "limited"
@@ -3901,11 +3827,9 @@
         "addr:postcode": "G2 6DA",
         "addr:street": "Waterloo Street",
         "amenity": "pub",
-        "email": "howl@smokinfox.co.uk",
         "fhrs:id": "860868",
         "name": "The Smokin' Fox",
         "opening_hours": "Mo-We 12:00-23:00; Th 12:00-24:00; Fr 12:00-01:00; Sa 11:00-01:00; Su 11:00-20:00",
-        "phone": "+44 141 226 2482",
         "website": "https://www.smokinfox.co.uk/"
       }
     },
@@ -3941,7 +3865,6 @@
         "fhrs:id": "1437972",
         "name": "The Loveable Rogue",
         "opening_hours": "Tu 17:00-22:00; We-Sa 12:00-22:00; Su 12:00-21:00",
-        "phone": "+44 141 339 3701",
         "website": "https://www.theloveablerogue.co.uk"
       }
     },
@@ -4209,7 +4132,6 @@
         "name": "The Rock",
         "opening_hours": "Th-Sa 12:00-24:00; Su-We 12:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 141 334 6977",
         "ref:GB:uprn": "906700029456",
         "source": "yahoo",
         "source:addr": "FHRS Open Data",
@@ -4284,7 +4206,6 @@
         "amenity": "pub",
         "building": "yes",
         "check_date": "2025-06-07",
-        "contact:phone": "+44 141 559 4331",
         "fhrs:id": "1525390",
         "name": "The Ark",
         "opening_hours": "Mo-Su 11:00-00:00",
@@ -4312,8 +4233,6 @@
         "building": "yes",
         "building:levels": "3",
         "check_date": "2025-06-05",
-        "contact:email": "babbitys@outlook.com",
-        "contact:phone": "+44 141 552 5055",
         "contact:website": "https://babbitybowster.com/",
         "fhrs:id": "1277415",
         "name": "Babbity Bowster",
@@ -4360,7 +4279,6 @@
         "opening_hours": "Mo-Su 08:00-24:00",
         "operator": "JD Weatherspoon",
         "outdoor_seating": "no",
-        "phone": "+44 141 221 2624",
         "source": "survey;bing",
         "website": "https://www.jdwetherspoon.com/pubs/all-pubs/scotland/glasgow/the-crystal-palace-glasgow",
         "website:menu": "https://order.jdwetherspoon.com/venue/jdw/833/menus",
@@ -4385,7 +4303,6 @@
         "fhrs:id": "31281",
         "name": "McChuills",
         "opening_hours": "Mo-Su 12:00-24:00",
-        "phone": "+44 141 552 2324",
         "source": "survey;bing",
         "source:addr": "FHRS Open Data",
         "website": "http://mcchuills.co.uk"
@@ -4467,7 +4384,6 @@
         "fhrs:id": "95390",
         "name": "The Horseshoe Bar",
         "opening_hours": "Mo-Su 09:00-00:00",
-        "phone": "+44 141 248 6368",
         "smoking": "outside",
         "source": "survey;bing",
         "source:addr": "FHRS Open Data",
@@ -4501,9 +4417,7 @@
         "addr:street": "St James Road",
         "amenity": "pub",
         "building": "yes",
-        "contact:email": "thehowgait.glasgow@stonegategroup.co.uk",
         "contact:facebook": "https://www.facebook.com/thehowgaitglasgow",
-        "contact:phone": "+44 141 564 1218",
         "contact:website": "https://www.greatukpubs.co.uk/howgait-glasgow",
         "fhrs:id": "1100935",
         "name": "The Howgait"
@@ -4907,11 +4821,9 @@
         "building:levels": "2",
         "craft": "brewery",
         "cuisine": "regional",
-        "email": "ali@drygate.com",
         "food": "yes",
         "name": "Drygate",
         "opening_hours": "Mo-Su 11:00-00:00",
-        "phone": "+44 141 2128815",
         "real_ale": "yes",
         "website": "https://www.drygate.com"
       }
@@ -4957,7 +4869,6 @@
         "name": "The Corona",
         "old_name": "Corona",
         "opening_hours": "11:00-24:00",
-        "phone": "+44 141 483 3668",
         "smoking": "outside",
         "website": "https://corona-bar.com"
       }

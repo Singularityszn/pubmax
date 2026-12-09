@@ -4,8 +4,12 @@ import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
+import Link from "next/link";
+
 import VenueImage from "@/components/media/VenueImage";
 import OpenItUp from "@/components/plan/OpenItUp";
+import { usePlanChatSent } from "@/components/plan/PlanChatSend";
+import PlanCoverPicker from "@/components/plan/PlanCoverPicker";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
 import PlanRoundForecast from "@/components/plan/PlanRoundForecast";
 import { readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
@@ -13,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { isPlanActiveNow, subscribeActivePlan } from "@/lib/activePlan";
 import { NIGHT_CRAWL_ENGAGE_EVENT, NIGHT_CRAWL_STOP_CONFIRMED_EVENT } from "@/lib/nightCrawlEngage";
 import type { PlanState } from "@/lib/plan";
+import { planChatHref } from "@/lib/planChatSent";
 import { planVisitedRevealPositions } from "@/lib/planPresentation";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
@@ -29,7 +34,8 @@ import { venueDirectionsUrl } from "@/lib/venueJourney";
 // that comes back as the preview takes the card down again.
 //
 // Coral is spent once here. Before the night, "Send to the crew" is the card's
-// one filled action. While the night is on, "Night mode" takes it and the
+// one filled action, and once the host sent the plan to a group chat
+// (PlanChatSend.tsx) "Open the chat" takes its place. While the night is on, "Night mode" takes it and the
 // invite is ink. While the card stands the page head (which paints the same
 // action) steps aside in app/plan/plan.css. "Who's in" and "Directions" are
 // ink.
@@ -43,7 +49,7 @@ const PLAN_CREW_ANCHOR = "crew";
  * Null when the plan has no readable start, so the card says nothing rather
  * than a wrong day.
  */
-export function planStartInWords(startTime: string): string | null {
+function planStartInWords(startTime: string): string | null {
   const parsed = Date.parse(startTime);
   if (!Number.isFinite(parsed)) return null;
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -145,6 +151,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
     };
   }, [planId, readPlan]);
   const onTonight = usePlanOnTonight(planId);
+  const sentChatId = usePlanChatSent(planId);
   // The card leads with the stop the crew goes to next: the first one in route
   // order with no check-in or skip recorded. Before the night that is Stop 1.
   // Once every stop is done it stays on the last one and says nothing more.
@@ -153,6 +160,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   const openStop = orderedStops.find((stop) => !visited.includes(stop.position)) ?? null;
   const firstStop = openStop ?? orderedStops.at(-1) ?? null;
   const cover = usePlanCover(firstStop?.venueId ?? null);
+  const [hostCover, setHostCover] = useState(false);
 
   if (!state || completed || state.plan.status === "completed" || state.ending) return null;
 
@@ -169,7 +177,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   return (
     <section className="planCard" aria-labelledby="plan-card-title" data-testid="plan-card">
       <figure className="planCard__cover" data-kind={cover?.kind ?? "pub"}>
-        {cover?.imageUrl && firstStop ? (
+        {hostCover ? null : cover?.imageUrl && firstStop ? (
           <VenueImage
             className="planCard__photo"
             sources={[{ url: cover.imageUrl, provenance: "chain" }]}
@@ -182,6 +190,12 @@ export default function PlanCard({ planId, completed = false }: { planId: string
         ) : (
           <div className="planCard__placeholder" aria-hidden="true" data-testid="plan-card-placeholder" />
         )}
+        <PlanCoverPicker
+          planId={planId}
+          alt={`Cover photo for ${state.plan.title}`}
+          sizes="(max-width: 640px) 100vw, 560px"
+          onCoverChange={setHostCover}
+        />
         {openStop ? (
           <figcaption className="planCard__firstStop">
             {visited.length ? "Next up" : "First up"}: {openStop.venueName}
@@ -212,7 +226,11 @@ export default function PlanCard({ planId, completed = false }: { planId: string
             size="large"
             className={onTonight ? "planCard__secondary" : "planCard__primary"}
           >
-            <a href="#share">Send to the crew</a>
+            {sentChatId ? (
+              <Link<string> href={planChatHref(sentChatId, planId)} prefetch={false}>Open the chat</Link>
+            ) : (
+              <a href="#share">Send to the crew</a>
+            )}
           </Button>
           <Button asChild variant="secondary" size="large" className="planCard__secondary">
             <a href={`#${PLAN_CREW_ANCHOR}`}>Who&rsquo;s in</a>

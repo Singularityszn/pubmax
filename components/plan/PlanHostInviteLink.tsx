@@ -4,6 +4,9 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { useAuth } from "@/components/auth/authContext";
+import { finishPlanActionShare } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 
 import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
@@ -20,6 +23,7 @@ import {
   planCapabilityEvent,
   readPlanCapabilitySnapshot,
   restorePlanCapability,
+  fetchPlanSeat,
 } from "@/lib/planSessionCapability";
 
 // Task: plan-invite-host-ui, deliverable 1. Copy-invite-link surface on the
@@ -54,6 +58,7 @@ export const INVITE_TOKEN_UNAVAILABLE_LINE = "Couldn't read your invite link. Tr
 
 export default function PlanHostInviteLink({ planId }: { planId: string }) {
   const requireAccount = usePlanActionAccount();
+  const { user } = useAuth();
   const tokenEvent = planCapabilityEvent(planId);
   const capabilitySnapshot = useSyncExternalStore(
     (onChange) => {
@@ -141,6 +146,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(url);
+      finishPlanActionShare(safeSessionStorage(), user?.id, planId);
       setStatus("Invite link copied.");
       trackEvent("plan_invite_link_copied");
     } catch {
@@ -163,7 +169,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
     setRotating(true);
     setStatus("");
     try {
-      const res = await fetch(`/api/plans/${planId}/invite-rotate`, {
+      const res = await fetchPlanSeat(`/api/plans/${planId}/invite-rotate`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ memberToken }),

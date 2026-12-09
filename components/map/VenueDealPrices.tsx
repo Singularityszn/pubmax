@@ -54,7 +54,7 @@ export function VenueDealPricesView({ result: { deals, status }, experienceLens,
     } catch { setReport({ id, state: "failed" }); }
   }
   if (experienceLens === "food") return null;
-  if (status === "loading") return <p role="status">Checking deals…</p>;
+  if (status === "loading") return <p role="status">Loading…</p>;
   if (status === "unavailable") return <p>Deal information is unavailable right now.</p>;
   const visibleDeals = deals.filter((deal) => experienceLens === "no-alcohol"
     ? NO_ALCOHOL_DRINK_CATEGORIES.includes(deal.drinkCategory)

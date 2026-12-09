@@ -1,7 +1,6 @@
-import { listedPriceExpired } from "@/lib/priceTier";
+import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
-
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -212,9 +211,9 @@ describe("slim legacy and curated price boundaries", () => {
     expect(rows.filter((row) => row.legacyOsmBar === true)).toHaveLength(150);
     const payload = { revision: "all-legacy-roundtrip", rows };
     serveSlimPayload(payload);
-    expect(await loadSlimVenuesFromPathResult("/data/all-legacy-roundtrip.json", {
-      expectedRevision: payload.revision,
-    })).toMatchObject({ status: "ready", rows });
+    const loaded = await loadSlimVenuesFromPathResult("/data/all-legacy-roundtrip.json", { expectedRevision: payload.revision });
+    expect(loaded.status).toBe("ready");
+    expect(loaded.rows.filter((row) => row.legacyOsmBar === true).map((row) => row.id)).toEqual(marked.map((row) => row.id));
   });
 
   it.each(["venue-1uvk466", "venue-8rf7pi", "venue-fw3cy8"])("preserves %s evidence through normalization and offline reads", async (id) => {
@@ -281,14 +280,21 @@ describe("slim legacy and curated price boundaries", () => {
     expect(pinsToSlimVenues([{ ...pin, legacyOsmBar: marker } as unknown as typeof pin])[0]?.legacyOsmBar).toBeUndefined();
   });
 
+  it.each([{ priceObservedAt: undefined }, { priceObservedAt: "invalid" }])("keeps a sourced legacy bar price whatever its date: %j", async (claim) => {
+    const legacy = { ...defined(slim.find((row) => row.id === "venue-1uvk466")), ...claim };
+    const payload = { revision: "legacy-undated", rows: [legacy] };
+    serveSlimPayload(payload);
+    expect(await loadSlimVenuesFromPathResult("/data/legacy-undated.json", {
+      expectedRevision: payload.revision,
+    })).toEqual({ rows: [legacy], status: "ready" });
+  });
+
   it.each([
     { legacyOsmBar: undefined },
     { legacyOsmBar: false },
     { legacyOsmBar: "true" },
     { priceSource: undefined },
     { priceSource: " " },
-    { priceObservedAt: undefined },
-    { priceObservedAt: "invalid" },
     { priceBand: 0 },
     { anchorLabel: "Pint" },
     { anchorObservedAt: "2026-07-18" },
@@ -533,7 +539,7 @@ describe("venues_slim.json", () => {
                 "sourceName",
                 "priceSource",
                 "fairPint",
-                "hasRecordedPrice",
+                "hasRecordedPrice", "estimate",
                 "cheapestPint",
                 "measure",
                 // The day the cheapest figure was last read (lib/priceReadDay.mjs).
@@ -580,15 +586,9 @@ describe("venues_slim.json", () => {
     const cold = await loadSlimVenuesFromPathResult(url, { expectedRevision: payload.revision });
     expect.soft(cold.status).toBe("ready");
     expect.soft(cold.rows.map((row) => row.id)).toEqual(payload.rows.map((row) => row.id));
-    for (const source of payload.rows) {
+    for (const source of rowsFromSlimPayload(payload) as SlimVenue[]) {
       const loaded = cold.rows.find((row) => row.id === source.id);
-      // An expired listing reaches the reader as an old price, never a current one.
-      const expired = source.cheapestPrice !== null && !source.anchorLabel && listedPriceExpired(source.priceObservedAt);
-      expect.soft(loaded, source.id).toMatchObject(expired ? {
-        id: source.id,
-        cheapestPrice: null,
-        oldListedPrice: { priceGbp: source.cheapestPrice, observedAt: source.priceObservedAt },
-      } : {
+      expect.soft(loaded, source.id).toMatchObject({
         id: source.id,
         lat: source.lat,
         lng: source.lng,

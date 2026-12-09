@@ -51,7 +51,7 @@ function deskIntroLede(): string {
   return "Somewhere to sit and work near you.";
 }
 
-function DeskFacts({ card, hero, hoursFresh }: { card: DeskCard; hero?: boolean; hoursFresh: boolean }) {
+function DeskFacts({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }) {
   return (
     <>
       <ul className="ndnFacts">
@@ -66,7 +66,6 @@ function DeskFacts({ card, hero, hoursFresh }: { card: DeskCard; hero?: boolean;
           <p className="ndnHoursRaw">{card.hoursRaw}</p>
         </details>
       ) : null}
-      <p className={hero ? "ndnChecked" : "ndnCardFact"}>{card.checkedCaption}</p>
     </>
   );
 }
@@ -80,7 +79,7 @@ function DeskHero({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean })
       <p className="ndnKind">{card.kindLabel}</p>
       <h3 className="ndnHeroName">{card.name}</h3>
       {walk ? <p className="ndnCardFact">{walk}</p> : null}
-      <DeskFacts card={card} hoursFresh={hoursFresh} hero />
+      <DeskFacts card={card} hoursFresh={hoursFresh} />
     </article>
   );
 }

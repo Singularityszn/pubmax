@@ -5,7 +5,7 @@ export type RouteStaleCause = "changed" | "unchecked";
 
 const STALE_REASON: Record<RouteStaleCause, string> = {
   changed: "You’ve changed the night since we sorted it, so this preview may not fit any more.",
-  unchecked: "We sorted this one earlier. Prices and opening hours may have moved since.",
+  unchecked: "We sorted this one earlier. Opening hours may have moved since.",
 };
 
 export default function PlanRouteStaleNotice({ cause, sorting, disabled, onRegenerate }: {

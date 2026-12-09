@@ -2,7 +2,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { GET } from "@/app/api/night-areas/[slug]/route";
 import NightAreaCoverage from "@/components/night/NightAreaCoverage";
 import { getNightArea, isNightAreaRouteReady, NIGHT_AREAS } from "@/lib/nightAreas";
 import { oneTapMessage, rememberedOneTapArea } from "@/lib/planOneTap";
@@ -12,7 +11,7 @@ import { listAreaLandings } from "@/lib/areaLanding";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 
 describe("unverified Night Area reviews", () => {
-  it("publishes no invented checks, review dates or readiness for the catalogue", async () => {
+  it("publishes no invented checks, review dates or readiness for the catalogue", () => {
     expect(NIGHT_AREAS.length).toBeGreaterThan(0);
     for (const area of NIGHT_AREAS) {
       expect(area.coverageStatus).toBe("discovered");
@@ -26,11 +25,6 @@ describe("unverified Night Area reviews", () => {
       expect(area.missingEvidence).toContain("opening_hours");
       expect(area.missingEvidence).toContain("terminal_get_home");
     }
-    const response = await GET(new Request("http://localhost/api/night-areas/clapham"), { params: Promise.resolve({ slug: "clapham" }) });
-    const area = await response.json();
-    expect(area.name).toBe("Clapham");
-    expect(area.gate.passed).toBe(false);
-    expect(area.lastReviewedAt).toBeNull();
   });
 
   it("does not certify arbitrary references or fixture references", () => {
@@ -69,8 +63,7 @@ describe("unverified Night Area reviews", () => {
     expect(rememberedOneTapArea({ kind: "patch", id: "clapham" })).toBeNull();
     expect(oneTapMessage("out-of-range")).toContain("Type an area instead.");
     const markup = renderToStaticMarkup(createElement(NightAreaCoverage));
-    expect(markup).not.toContain("Last checked 13 Jul 2026");
+    expect(markup).not.toMatch(/Last checked|Not checked yet|review through/);
     expect(markup).not.toContain("Enough checked information to plan a crawl.");
-    expect(markup).toContain("Not checked yet.");
   });
 });

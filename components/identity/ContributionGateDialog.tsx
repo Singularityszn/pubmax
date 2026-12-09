@@ -9,34 +9,22 @@ import {
   useReducer,
   useRef,
   useState,
-  useSyncExternalStore,
   type SetStateAction,
 } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import SignInButton from "@/components/auth/SignInButton";
 import type { AccountAuthSnapshot } from "@/lib/accountBoundFetch";
-import { authedActionFetch } from "@/lib/authedFetch";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import {
-  ADULT_ASSERTED_EVENT,
-  CONTRIBUTION_ADULT_REFUSAL,
   CONTRIBUTION_HANDLE_REFUSAL,
-  CONTRIBUTION_UNDER_18_REFUSAL,
   type ContributionGateStatus,
 } from "@/lib/contributionGateStatus";
-import { discardBody } from "@/lib/responseBody";
-import { ADULT_SELF_ASSERTION_ACTION } from "@/lib/adultGate";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { trackEvent } from "@/lib/analytics";
-import type { VenueContactContract } from "@/lib/venueTruth";
 import { Button } from "@/components/ui/button";
-import {
-  readProviderAccountRevision,
-  subscribeProviderIdentityRevision,
-} from "@/lib/authProviderRevision";
 
 import "./contributionGate.css";
 
@@ -45,7 +33,8 @@ export type ContributionGateDialogMode = ContributionGateStatus;
 export type ContributionGatePurpose = "contribution" | "table_request" | "deal";
 type TableRequestGateContext = Readonly<{
   venueName: string;
-  contacts: VenueContactContract;
+  bookingHref: string | null;
+  websiteHref: string | null;
 }>;
 
 function TableRequestAlternatives({
@@ -53,32 +42,23 @@ function TableRequestAlternatives({
 }: {
   tableRequest?: TableRequestGateContext;
 }): React.JSX.Element | null {
-  const contacts = tableRequest?.contacts;
-  const venueName = tableRequest?.venueName;
-  if (!contacts || !venueName) return null;
-
-  return (
-    <>
-      {contacts.bookingHref ? (
-        <p>
-          <Button variant="secondary" asChild><a href={contacts.bookingHref}>Open {venueName}&apos;s booking page</a></Button>
-        </p>
-      ) : null}
-      {contacts.emailHref || contacts.phoneHref ? (
-        <p>
-          Contact the pub directly:{" "}
-          {contacts.emailHref ? <Button variant="secondary" asChild><a href={contacts.emailHref}>Email {venueName}</a></Button> : null}
-          {contacts.emailHref && contacts.phoneHref ? ", " : null}
-          {contacts.phoneHref ? <Button variant="secondary" asChild><a href={contacts.phoneHref}>Call {venueName}</a></Button> : null}
-        </p>
-      ) : null}
-      {!contacts.bookingHref && !contacts.emailHref && !contacts.phoneHref && contacts.websiteHref ? (
-        <p>
-          <Button variant="secondary" asChild><a href={contacts.websiteHref}>Visit {venueName}&apos;s website</a></Button> for contact details.
-        </p>
-      ) : null}
-    </>
-  );
+  if (!tableRequest) return null;
+  const { venueName, bookingHref, websiteHref } = tableRequest;
+  if (bookingHref) {
+    return (
+      <p>
+        <Button variant="secondary" asChild><a href={bookingHref}>Open {venueName}&apos;s booking page</a></Button>
+      </p>
+    );
+  }
+  if (websiteHref) {
+    return (
+      <p>
+        <Button variant="secondary" asChild><a href={websiteHref}>Visit {venueName}&apos;s website</a></Button>
+      </p>
+    );
+  }
+  return null;
 }
 
 type ContributionGateDialogProps = {
@@ -87,85 +67,8 @@ type ContributionGateDialogProps = {
   tableRequest?: TableRequestGateContext;
   error: string | null;
   onClose: () => void;
-  /** Called once the one tap is recorded, so the held action can run. */
-  onAsserted?: () => void;
   returnTo?: Route;
 };
-
-/**
- * The one tap, as a hook, so the dialog and the inline door (the same question
- * asked where a list would be) record it through ONE route and one error line.
- * Social records the same assertion through the same route
- * (`/api/identity/adult-assertion`); the age question is answered where it was
- * raised rather than on another surface.
- */
-export function useAdultTap(onAsserted?: () => void): {
-  assert: () => void;
-  busy: boolean;
-  error: string | null;
-} {
-  const revision = useSyncExternalStore(
-    subscribeProviderIdentityRevision,
-    readProviderAccountRevision,
-    readProviderAccountRevision,
-  );
-  const [state, setState] = useState({ revision, busy: false, error: null as string | null });
-  const assert = useCallback(() => {
-    if (revision !== readProviderAccountRevision()) return;
-    setState({ revision, busy: true, error: null });
-    authedActionFetch(
-      "/api/identity/adult-assertion",
-      { method: "POST", cache: "no-store", credentials: "same-origin" },
-      { requiresIdentity: true },
-    )
-      .then((response) => {
-        discardBody(response);
-        if (revision !== readProviderAccountRevision()) return;
-        if (!response.ok) throw new Error("Adult assertion refused");
-        // Tell every other door on the page, then resume what asked.
-        window.dispatchEvent(new Event(ADULT_ASSERTED_EVENT));
-        onAsserted?.();
-      })
-      .catch(() => {
-        if (revision !== readProviderAccountRevision()) return;
-        setState({ revision, busy: false, error: "We could not save that just now. Try again." });
-      })
-      .finally(() => {
-        if (revision !== readProviderAccountRevision()) return;
-        setState((current) => ({ ...current, busy: false }));
-      });
-  }, [onAsserted, revision]);
-  return {
-    assert,
-    busy: state.revision === revision && state.busy,
-    error: state.revision === revision ? state.error : null,
-  };
-}
-
-function AdultCheck({
-  onAsserted,
-}: {
-  onAsserted?: () => void;
-}): React.JSX.Element {
-  const { assert, busy, error } = useAdultTap(onAsserted);
-  return (
-    <>
-      <button
-        type="button"
-        className="contributionGatePrimary"
-        onClick={assert}
-        disabled={busy}
-      >
-        {ADULT_SELF_ASSERTION_ACTION}
-      </button>
-      {error ? (
-        <p className="contributionGateError" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </>
-  );
-}
 
 export function ContributionGateDialog({
   mode,
@@ -173,7 +76,6 @@ export function ContributionGateDialog({
   tableRequest,
   error,
   onClose,
-  onAsserted,
   returnTo,
 }: ContributionGateDialogProps): React.JSX.Element {
   const claimHref = returnTo
@@ -217,7 +119,7 @@ export function ContributionGateDialog({
                 <TableRequestAlternatives tableRequest={tableRequest} />
               </>
             ) : purpose === "deal" ? (
-              <p>Sign in to report a deal. The deal shows its report date, not your handle.</p>
+              <p>Sign in to add a deal.</p>
             ) : (
               <p>
                 Contributions show your public handle, so you need an account
@@ -226,25 +128,6 @@ export function ContributionGateDialog({
               </p>
             )}
             <SignInButton next={returnTo ? claimHref : undefined} />
-          </>
-        ) : mode === "adult_check_required" ? (
-          <>
-            <p className="contributionGateEyebrow">Age check</p>
-            <h2 id="contribution-gate-title">Confirm your age</h2>
-            <p>
-              This is for over-18s. One tap records it, and we ask once.
-            </p>
-            <AdultCheck onAsserted={onAsserted} />
-          </>
-        ) : mode === "adult_check_failed" ? (
-          // The account HAS answered and the answer was under 18, so there is
-          // no tap here: offering one that would not be honoured is the door
-          // with nothing behind it. The line names the answer on file, which is
-          // the only thing the reader could change.
-          <>
-            <p className="contributionGateEyebrow">Age check</p>
-            <h2 id="contribution-gate-title">Not open to you</h2>
-            <p>{CONTRIBUTION_UNDER_18_REFUSAL}</p>
           </>
         ) : (
           <>
@@ -382,11 +265,7 @@ type ContributionGateStateAction =
  * fault. A sentence the gate did NOT write is something else and still prints.
  * A signed-in reader is told the one thing an expired token needs.
  */
-const OWN_REFUSALS: readonly string[] = [
-  CONTRIBUTION_ADULT_REFUSAL,
-  CONTRIBUTION_HANDLE_REFUSAL,
-  CONTRIBUTION_UNDER_18_REFUSAL,
-];
+const OWN_REFUSALS: readonly string[] = [CONTRIBUTION_HANDLE_REFUSAL];
 
 export function contributionGateError(
   result: Readonly<{ status: ContributionGateStatus; error?: string }>,
@@ -437,15 +316,9 @@ export function useContributionGate(purpose: ContributionGatePurpose = "contribu
     dispatch({ type: "clear", userId: nextUserId });
   }, []);
 
-  // The action the drinker asked for, held while the gate stands in front of
-  // it. A recorded age answer is the way through, so the price they typed goes
-  // where they sent it rather than being retyped behind a closed dialog.
-  const pendingAction = useRef<PendingContribution | null>(null);
-
   const requestContribution = useCallback(
     async (action: PendingContribution) => {
       dispatch({ type: "clear", userId });
-      pendingAction.current = action;
       if (!user || !contributionAuth) {
         trackEvent("contribution_gate", { step: "sign_in_required" });
         dispatch({
@@ -472,12 +345,6 @@ export function useContributionGate(purpose: ContributionGatePurpose = "contribu
     [contributionAuth, invalidateContributionAuth, user, userId],
   );
 
-  const resumeAfterAssertion = useCallback(() => {
-    const held = pendingAction.current;
-    resetGate(userId);
-    if (held) void requestContribution(held);
-  }, [requestContribution, resetGate, userId]);
-
   return {
     requestContribution,
     contributionGateDialog:
@@ -489,7 +356,6 @@ export function useContributionGate(purpose: ContributionGatePurpose = "contribu
           returnTo={returnTo}
           error={gate.error}
           onClose={() => resetGate(userId)}
-          onAsserted={resumeAfterAssertion}
         />
       ) : null,
   };

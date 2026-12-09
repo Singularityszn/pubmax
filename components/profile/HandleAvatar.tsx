@@ -17,6 +17,12 @@ type HandleAvatarProps = {
   size?: number;
   /** Above the fold: fetch now rather than when the browser gets round to it. */
   eager?: boolean;
+  /**
+   * Inside a control with its own name, the letters are painted from
+   * `data-initials` by the consumer's stylesheet, so they are not read as part
+   * of the control's visible label.
+   */
+  decorativeInitials?: boolean;
 };
 
 /**
@@ -31,6 +37,7 @@ export default function HandleAvatar({
   imageClassName,
   size = 40,
   eager = false,
+  decorativeInitials = false,
 }: HandleAvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const initial = initials ?? avatarInitialFromHandle(handle, displayName);
@@ -63,8 +70,8 @@ export default function HandleAvatar({
   // here would beat every one of them, including the profile hero's responsive
   // clamp and the feed row's 36px.
   return (
-    <span className={className} aria-hidden="true">
-      {initial}
+    <span className={className} aria-hidden="true" {...(decorativeInitials ? { "data-initials": initial } : {})}>
+      {decorativeInitials ? null : initial}
     </span>
   );
 }

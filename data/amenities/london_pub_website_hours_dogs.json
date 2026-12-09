@@ -8,11 +8,11 @@
     "chain-dogs-passage": 3
   },
   "counts": {
-    "rows": 369,
+    "rows": 374,
     "dogsWelcome": 48,
     "dogsNotAllowed": 0,
-    "hours": 361,
-    "withVenueId": 369
+    "hours": 366,
+    "withVenueId": 374
   },
   "rows": [
     {
@@ -4406,6 +4406,69 @@
       }
     },
     {
+      "osmId": "node/25523569",
+      "name": "Shortlands Tavern",
+      "venueId": "venue-za6q54",
+      "sourceUrl": "https://www.shortlandstavern.co.uk/food-drink/",
+      "readOn": "2026-12-02",
+      "hours": {
+        "hours": {
+          "0": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "1": [
+            {
+              "opens": "12:00",
+              "closes": "23:30"
+            }
+          ],
+          "2": [
+            {
+              "opens": "12:00",
+              "closes": "23:30"
+            }
+          ],
+          "3": [
+            {
+              "opens": "12:00",
+              "closes": "23:30"
+            }
+          ],
+          "4": [
+            {
+              "opens": "12:00",
+              "closes": "23:30"
+            }
+          ],
+          "5": [
+            {
+              "opens": "12:00",
+              "closes": "00:00"
+            }
+          ],
+          "6": [
+            {
+              "opens": "12:00",
+              "closes": "00:00"
+            }
+          ]
+        },
+        "statedDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "evidence": "Opening times\n\nMon: 12:00 - 23:30\n\nTue: 12:00 - 23:30\n\nWed: 12:00 - 23:30\n\nThur: 12:00 - 23:30\n\nFri: 12:00 - 00:00\n\nSat: 12:00 - 00:00\n\nSun: 12:00 - 23:00"
+      }
+    },
+    {
       "osmId": "node/25717653",
       "name": "The Old Ale Emporium",
       "venueId": "venue-sbp4qi",
@@ -5141,6 +5204,69 @@
           6
         ],
         "evidence": "Opening Times\n\nMonday - Friday: 7am - 11pm\nSaturday: 8am - 11pm\nSunday: 8am - 11pm"
+      }
+    },
+    {
+      "osmId": "node/280606917",
+      "name": "Royal Albert",
+      "venueId": "venue-bggdnc",
+      "sourceUrl": "https://royalalbertpub.co.uk/eat-drink/",
+      "readOn": "2026-12-02",
+      "hours": {
+        "hours": {
+          "0": [
+            {
+              "opens": "12:00",
+              "closes": "22:30"
+            }
+          ],
+          "1": [
+            {
+              "opens": "16:00",
+              "closes": "23:00"
+            }
+          ],
+          "2": [
+            {
+              "opens": "16:00",
+              "closes": "23:00"
+            }
+          ],
+          "3": [
+            {
+              "opens": "16:00",
+              "closes": "23:00"
+            }
+          ],
+          "4": [
+            {
+              "opens": "16:00",
+              "closes": "23:00"
+            }
+          ],
+          "5": [
+            {
+              "opens": "12:00",
+              "closes": "01:00"
+            }
+          ],
+          "6": [
+            {
+              "opens": "12:00",
+              "closes": "01:00"
+            }
+          ]
+        },
+        "statedDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "evidence": "We are open\n\nMonday4:00 pm – 11:00 pm\n\nTuesday4:00 pm – 11:00 pm\n\nWednesday4:00 pm – 11:00 pm\n\nThursday4:00 pm – 11:00 pm\n\nFriday12:00 pm – 1:00 am\n\nSaturday12:00 pm – 1:00 am\n\nSunday12:00 pm – 10:30 pm"
       }
     },
     {
@@ -7445,6 +7571,69 @@
           6
         ],
         "evidence": "Opening Hours Monday & Thursday: 11:00 AM – 12:00 AM Friday: 11:00 AM – 1:00 AM Saturday: 10:00 AM – 1:00 AM Sunday: 10:00 AM – 12:00 AM"
+      }
+    },
+    {
+      "osmId": "node/663887781",
+      "name": "The Jolly Sailor",
+      "venueId": "venue-1hzmwpg",
+      "sourceUrl": "https://www.thejollysailorsouthnorwood.co.uk/drinks",
+      "readOn": "2026-12-02",
+      "hours": {
+        "hours": {
+          "0": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "1": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "2": [
+            {
+              "opens": "14:00",
+              "closes": "00:00"
+            }
+          ],
+          "3": [
+            {
+              "opens": "14:00",
+              "closes": "00:00"
+            }
+          ],
+          "4": [
+            {
+              "opens": "14:00",
+              "closes": "00:00"
+            }
+          ],
+          "5": [
+            {
+              "opens": "12:00",
+              "closes": "00:00"
+            }
+          ],
+          "6": [
+            {
+              "opens": "12:00",
+              "closes": "00:00"
+            }
+          ]
+        },
+        "statedDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "evidence": "Opening Times\n\nMon:12:00-23:00\n\nTue:14:00-00:00\n\nWed:14:00-00:00\n\nThu:14:00-00:00\n\nFri:12:00-00:00\n\nSat:12:00-00:00\n\nSun:12:00-23:00"
       }
     },
     {
@@ -15181,6 +15370,69 @@
       }
     },
     {
+      "osmId": "way/175632028",
+      "name": "Express Tavern",
+      "venueId": "venue-1cd4i4s",
+      "sourceUrl": "https://www.expresstavern.co.uk/menus",
+      "readOn": "2026-12-02",
+      "hours": {
+        "hours": {
+          "0": [
+            {
+              "opens": "10:00",
+              "closes": "23:00"
+            }
+          ],
+          "1": [
+            {
+              "opens": "09:00",
+              "closes": "23:00"
+            }
+          ],
+          "2": [
+            {
+              "opens": "09:00",
+              "closes": "23:00"
+            }
+          ],
+          "3": [
+            {
+              "opens": "09:00",
+              "closes": "23:00"
+            }
+          ],
+          "4": [
+            {
+              "opens": "09:00",
+              "closes": "23:00"
+            }
+          ],
+          "5": [
+            {
+              "opens": "09:00",
+              "closes": "00:00"
+            }
+          ],
+          "6": [
+            {
+              "opens": "09:00",
+              "closes": "00:00"
+            }
+          ]
+        },
+        "statedDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "evidence": "Opening Hours\n\nSunday 10am — 11pm\n\nMonday to Thursday 9am — 11pm\n\nFriday to Saturday 9am — Midnight"
+      }
+    },
+    {
       "osmId": "way/189811893",
       "name": "The Gun",
       "venueId": "venue-2iz4qz",
@@ -19834,6 +20086,69 @@
           6
         ],
         "evidence": "Opening Times\n\n### Opening Hours\n\n| Day | Opening Time | Second opening Time | Third opening Time |\n| --- | --- | --- | --- |\n| Monday | 12:00 - 23:00 |  |  |\n| Tuesday | 12:00 - 23:00 |  |  |\n| Wednesday | 12:00 - 23:00 |  |  |\n| Thursday | 12:00 - 23:00 |  |  |\n| Friday | 12:00 - 23:00 |  |  |\n| Saturday | 12:00 - 23:00 |  |  |\n| Sunday | 12:00 - 22:30"
+      }
+    },
+    {
+      "osmId": "way/676769826",
+      "name": "The Lighterman",
+      "venueId": "venue-2k18dw",
+      "sourceUrl": "https://www.thelightermanbarking.co.uk/food-drink",
+      "readOn": "2026-12-03",
+      "hours": {
+        "hours": {
+          "0": [
+            {
+              "opens": "12:00",
+              "closes": "22:00"
+            }
+          ],
+          "1": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "2": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "3": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "4": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "5": [
+            {
+              "opens": "12:00",
+              "closes": "00:00"
+            }
+          ],
+          "6": [
+            {
+              "opens": "12:00",
+              "closes": "00:00"
+            }
+          ]
+        },
+        "statedDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "evidence": "Opening Times\n\nMon:12:00-23:00\n\nTue:12:00-23:00\n\nWed:12:00-23:00\n\nThu:12:00-23:00\n\nFri:12:00-00:00\n\nSat:12:00-00:00\n\nSun:12:00-22:00"
       }
     },
     {

@@ -17,19 +17,16 @@ import type { Route } from "next";
 //
 //   ready                    rows to paint, and the read behind them answered.
 //   refreshing               a read is in flight. The last good rows stay on
-//                            screen with the day they were checked; with none
-//                            held, the surface paints a skeleton and says
-//                            nothing, because a sentence about waiting is read
-//                            as a claim about the city.
+//                            screen; with none held, the surface paints a
+//                            skeleton and says nothing, because a sentence
+//                            about waiting is read as a claim about the city.
 //   genuinely_empty          every lane answered and there is nothing on.
 //   temporarily_unavailable  a lane did not answer. NEVER worded as a quiet
 //                            city, because we did not look.
 //
-// The reason and the checked-at instant ride WITH the state, so no surface has
-// to re-derive either, and the two can never disagree between /today and
-// /tonight. `reason` is a lane's own already-worded line, never a code, and
-// `checkedAt` is the evidence stamp for the rows on screen, null when the
-// evidence cannot be dated.
+// The reason rides WITH the state, so no surface has to re-derive it, and it
+// can never disagree between /today and /tonight. `reason` is a lane's own
+// already-worded line, never a code.
 //
 // THE ALTERNATIVE IS THE OTHER HALF OF THE FIX. A section with nothing in it
 // is not a dead end: it offers two doors that are honestly NOT events, and
@@ -46,8 +43,6 @@ export type PicksState = {
   kind: PicksStateKind;
   /** A lane's own line for why it could not carry its share, else null. */
   reason: string | null;
-  /** ISO instant the evidence behind the visible rows was checked, else null. */
-  checkedAt: string | null;
   /** Whether asking again could change the answer. A lane nobody asked cannot. */
   retryable: boolean;
 };
@@ -72,8 +67,6 @@ export type PicksReadInput = {
   unreadable: boolean;
   /** The lane note, already worded by the lane that could not answer. */
   reason?: string | null;
-  /** The evidence stamp for the visible rows. */
-  checkedAt?: string | null;
   /** False for a lane nobody switched on: asking it again changes nothing. */
   retryable?: boolean;
 };
@@ -89,14 +82,13 @@ export type PicksReadInput = {
  */
 export function picksState(input: PicksReadInput): PicksState {
   const reason = input.reason ?? null;
-  const checkedAt = input.checkedAt ?? null;
   const retryable = input.retryable ?? true;
-  if (input.inFlight) return { kind: "refreshing", reason, checkedAt, retryable };
-  if (input.visibleCount > 0) return { kind: "ready", reason, checkedAt, retryable };
+  if (input.inFlight) return { kind: "refreshing", reason, retryable };
+  if (input.visibleCount > 0) return { kind: "ready", reason, retryable };
   if (input.unreadable) {
-    return { kind: "temporarily_unavailable", reason, checkedAt, retryable };
+    return { kind: "temporarily_unavailable", reason, retryable };
   }
-  return { kind: "genuinely_empty", reason: null, checkedAt, retryable: false };
+  return { kind: "genuinely_empty", reason: null, retryable: false };
 }
 
 /** True while the state is holding rows the reader may still act on. */
@@ -219,27 +211,4 @@ export function picksAlternativeWays(context: PicksContext = {}): PicksAlternati
       href: withParam("/plan", "occasion", context.occasion),
     },
   ];
-}
-
-/**
- * "Checked 3 Sep", or null when the evidence carries no date we can print.
- *
- * Deliberately the same shape `checkedLabel` prints beside a listing, so a
- * held answer and the cards inside it are dated in one vocabulary. Written
- * here rather than imported, because this module stays a leaf.
- */
-export function picksCheckedLabel(checkedAt: string | null): string | null {
-  if (!checkedAt) return null;
-  const ms = Date.parse(checkedAt);
-  if (!Number.isFinite(ms)) return null;
-  try {
-    const formatted = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/London",
-      day: "numeric",
-      month: "short",
-    }).format(new Date(ms));
-    return `Checked ${formatted.replace(/,/g, "")}`;
-  } catch {
-    return null;
-  }
 }

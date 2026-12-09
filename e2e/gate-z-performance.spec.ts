@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
-import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
+import { cleanupPerfAccounts, signInPerfAccount } from "./helpers/perfRealAuth";
+import { expectMobileMapShellReady, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 
 type GateZMetrics = {
   lcpMs: number;
@@ -21,6 +22,8 @@ declare global {
     __pubmaxRouteReadinessEnd?: number;
   }
 }
+
+test.afterEach(async () => { await cleanupPerfAccounts(); });
 
 test("Gate Z mobile lab budgets stay inside the release targets", async ({ page }) => {
   test.skip(!process.env.PUBMAX_GATE_Z_PERF, "Run explicitly in the isolated Gate Z performance lab.");
@@ -55,11 +58,15 @@ test("Gate Z mobile lab budgets stay inside the release targets", async ({ page 
       }).observe({ type: "event", buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
     }
 });
+  await signInPerfAccount(page);
+  const session = await page.context().newCDPSession(page);
+  await session.send("Network.clearBrowserCache");
+  await session.detach();
   await page.goto("/map");
   await expectMobileMapShellReady(page, 45_000);
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
 
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes", exact: true }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Tonight", exact: true }).click();
   await expect(page).toHaveURL(/\/tonight$/);
   await expect(page.getByTestId("tonight-screen")).toBeVisible();
   const mapLink = page.getByRole("link", { name: "Open the map", exact: true });
@@ -89,9 +96,8 @@ test("Gate Z mobile lab budgets stay inside the release targets", async ({ page 
   });
   const paint = await page.evaluate(() => window.__pubmaxGateZ ?? { lcpMs: 0, cls: 0, maxInteractionMs: 0, interactions: [] });
 
-  await expect(page.getByRole("button", { name: "Plan a pub crawl" })).toBeVisible({ timeout: 45_000 });
   const planningWarmup = page.waitForResponse((response) => response.request().method() === "GET" && response.url().includes("/api/plans/generate?cityId=") && response.status() === 204);
-  await page.getByRole("button", { name: "Plan a pub crawl" }).click();
+  await openPlanFromMobileMap(page);
   await planningWarmup;
   const planner = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
   await planner.getByLabel("Where, how many, what budget").fill("Three quiet pubs in Barnes under £24");

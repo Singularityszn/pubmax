@@ -119,6 +119,8 @@ export const REGENERATED_LANES = [
       // Every row's kind: a reviewed correction or a recorded OSM bar.
       /^lib\/legacyOsmVenueKind\.mjs$/,
       /^data\/venue_kind_corrections\.json$/,
+      // The price digest hashes these selection sources' text (priceDatasetDigestFor).
+      /^lib\/(?:venues\.ts|priceRowEligibility\.mjs|legacyPriceEvidence\.mjs|comparablePint\.mjs|nonDrinkMenuItem\.mjs|priceReadDay\.mjs)$/,
     ],
   },
   {
@@ -129,6 +131,7 @@ export const REGENERATED_LANES = [
       /^scripts\/fetch_city_osm_pubs\.mjs$/,
       /^scripts\/lib\/slimShards\.mjs$/,
       /^scripts\/lib\/parallelVenueDiscovery\.mjs$/,
+      /^public\/data\/uk_prices\/rows\.json$/,
       /^lib\/cityVenueId\.mjs$/,
       /^data\/cities\/[^/]+\/osm_pubs\.json$/,
       /^data\/cities\/[^/]+\/parallel_venues\.json$/,

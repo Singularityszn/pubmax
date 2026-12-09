@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { finishPlanActionShare } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import SiteNav from "@/components/nav/SiteNav";
 import CrewAttendance from "@/components/social/CrewAttendance";
 import CrewChatLink from "@/components/social/CrewChatLink";
@@ -21,7 +23,6 @@ import { normalizeHandle } from "@/lib/profiles";
 import type {
   CrawlAdmissionSettings as AdmissionSettings,
   SocialCrewJoinRequestDTO,
-  SocialCrewMemberDTO,
   SocialCrewReadDTO,
 } from "@/lib/socialCrew";
 import {
@@ -85,7 +86,7 @@ export default function CrewDetailClient({
   invitationId: string | null;
 }) {
   const router = useRouter();
-  const { accountRevision, identityResolved } = useAuth();
+  const { accountRevision, identityResolved, user } = useAuth();
   const crewApi = `/api/social/crews/${encodeURIComponent(crewId)}`;
   const inviteQuery = invitationId ? `?invitation=${encodeURIComponent(invitationId)}` : "";
   const identityKey = String(accountRevision);
@@ -448,6 +449,7 @@ export default function CrewDetailClient({
       );
       const outcome = parseCrewMutation(body);
       if (!outcome?.invitationId) throw new Error("Could not invite them.");
+      if (crew?.kind === "member") finishPlanActionShare(safeSessionStorage(), user?.id, crew.plan.plan.id);
       setInviteLink(
         crewInviteUrl(
           crewId,
@@ -521,13 +523,13 @@ export default function CrewDetailClient({
       refreshCrew();
     });
 
-  const removeMember = (member: SocialCrewMemberDTO) => {
-    if (!window.confirm(`Remove ${displayHandle(member.handle)} from this crawl?`)) return;
+  const removeMember = ({ memberId, label }: { memberId: string; label: string }) => {
+    if (!window.confirm(`Remove ${label} from this crawl?`)) return;
     void run(async () => {
-      await write(`${crewApi}/members/${encodeURIComponent(member.memberId)}`, {
+      await write(`${crewApi}/members/${encodeURIComponent(memberId)}`, {
         method: "DELETE", body: "{}", prefix: "crew-remove-member",
       });
-      setNotice({ identityKey, text: `${displayHandle(member.handle)} was removed.` });
+      setNotice({ identityKey, text: `${label} was removed.` });
       refreshCrew();
     });
   };
@@ -572,6 +574,7 @@ export default function CrewDetailClient({
     if (!inviteLink) return;
     try {
       await navigator.clipboard.writeText(inviteLink);
+      if (crew?.kind === "member") finishPlanActionShare(safeSessionStorage(), user?.id, crew.plan.plan.id);
       setCopied(true);
       setTimeout(() => setCopied(false), 2400);
     } catch {
@@ -658,7 +661,7 @@ export default function CrewDetailClient({
 
         {ownsCrawl && crew.admission ? (
           <CrawlAdmissionSettings key={`${crew.admission.acceptsRequests}-${crew.admission.capacity}`}
-            settings={crew.admission} busy={busy} onSave={(settings) => void saveAdmission(settings)} />
+            planId={crew.plan.plan.id} settings={crew.admission} busy={busy} onSave={(settings) => void saveAdmission(settings)} />
         ) : null}
 
         {manages ? (

@@ -38,33 +38,16 @@ import { buildTodayPintsIndex, type TodayPintsIndex } from "./todayPints";
 // The Tube card starts with central London, then refreshes for the viewer's
 // remembered area.
 
+// Vibes needs an account with a handle, so the document is private and unindexed.
 export const metadata: Metadata = {
   title: "Today in London",
   description:
     "Your day in London: work spots, a coffee, lunch at a pub, a quiet pint, the weather, how you'll get home, and one sourced pub fact.",
   alternates: { canonical: "/today" },
+  robots: { index: false, follow: false },
 };
 
 export const runtime = "nodejs";
-
-// THIS DOCUMENT IS PRERENDERED (captain 2026-09-05, "Widen", recorded in
-// proxy.ts beside CDN_CACHED_DOCUMENT_PATHS): it drops the per-request CSP
-// nonce so the Vercel CDN can hold it. Two rules follow, both enforced by
-// `__tests__/cdnCachedDocuments.test.ts`:
-//
-//   1. Nothing per-request may be read here. `force-static` makes that a build
-//      error rather than a silent per-request render, and it is also what stops
-//      the root layout's nonce read (`headers()`) from pulling this route back
-//      into dynamic rendering. The remembered area, the briefing-arrival marker
-//      and the viewer's location are all read by the client after load.
-//   2. Nothing personal may reach this document. One prerendered copy is handed
-//      to every stranger, so the greeting names no one. Viewer-specific reads
-//      stay in client components, including the Tube refresh.
-export const dynamic = "force-static";
-// ISR requests a refresh after five minutes. The CDN can serve a stale copy
-// during regeneration, and failed regeneration can retain it longer. The client
-// re-evaluates weather age and quietness at the same London clock as its greeting.
-export const revalidate = 300;
 
 // These viewer-independent derivations follow the dataset array's identity.
 // lib/venuePriceIndex.ts owns cache invalidation, so a replacement array derives
@@ -127,11 +110,11 @@ export default async function TodayPage() {
     loadTodayDeskPack(),
     // The Shoreditch coffee pilot, hand-checked rows.
     loadTodayCoffeePilot(),
-    // Central London's first Tube notice, so it is in the shared document.
+    // Central London's first Tube notice, so it is in the document.
     fetchLineStatuses(),
   ]);
 
-  // The shared document starts with the same central-London patch as the client.
+  // The document starts with the same central-London patch as the client.
   // Live refresh still resolves the reader's remembered area after hydration.
   const centralPatch = nearestNightPatch(CENTRAL_PATCH.lat, CENTRAL_PATCH.lng);
   const initialDisruption = centralPatch

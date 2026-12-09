@@ -1,7 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { MAP_CANVAS_READINESS_CEILING_MS } from "@/lib/mapCanvasAvailability";
-import { SURFACE_CACHE_NAMESPACE } from "@/lib/surfaceDataCache";
 
 export async function openMobileFilterRefinements(sheet: Locator): Promise<void> {
   const disclosure = sheet.locator(".mobileFilterDisclosure");
@@ -29,7 +28,7 @@ const MOBILE_MAP_SHELL_SLACK_MS = 5_000;
  * shell's own readiness ceiling, read from the product rather than retyped,
  * plus the slack above.
  */
-export const MOBILE_MAP_SHELL_READY_MS =
+const MOBILE_MAP_SHELL_READY_MS =
   MAP_CANVAS_READINESS_CEILING_MS + MOBILE_MAP_SHELL_SLACK_MS;
 
 /** Wait for the shared loading frame before capturing a selected venue. */
@@ -40,54 +39,42 @@ export async function expectMapLoadingFrameReleased(page: Page): Promise<void> {
 }
 
 /**
- * The phone map's top bar is on screen, and with it every control the shell
- * owns (the top bar's buttons and the map-edge column). Wait here, or reach a
- * control through `mobileMapShellControl`, before touching any of them. A
- * longer budget (a throttled perf run) may be passed; a shorter one is raised
- * to the floor.
+ * Wait for the phone shell to mount, including when a sheet hides its top bar.
+ * A slower test can pass a longer budget.
  */
 export async function expectMobileMapShellReady(
   page: Page,
   timeout: number = MOBILE_MAP_SHELL_READY_MS,
 ): Promise<void> {
-  await expect(page.locator(".mobileMapTopbar")).toBeVisible({
+  await expect(page.locator(".mapTopBar, .mobileMapSearchRow").first()).toBeAttached({
     timeout: Math.max(timeout, MOBILE_MAP_SHELL_READY_MS),
   });
 }
 
-/**
- * The controls the phone shell owns (components/mobile/MobileMapShell.tsx):
- * the top bar's Search, Filters and More map controls, and the map edge's Near
- * me button and TfL control. TfL is painted on the edge only while a tube line
- * is badly disrupted (`routeTubeStatus(page, "urgent")` below); otherwise its
- * home is the Transit tab of More map controls. Search, Filters, TfL and Near
- * me have namesakes on the desktop toolbar and in sheets, so each is scoped to
- * the shell's own container rather than found by name across the page.
- */
-export type MobileMapShellControl = "search" | "filters" | "more" | "tfl" | "nearMe" | "drink";
+export type MobileMapShellControl = "search" | "area" | "filters" | "more" | "nearMe" | "drink";
 
 function shellControlLocator(page: Page, control: MobileMapShellControl): Locator {
-  const topbar = page.locator(".mobileMapTopbar");
+  const dock = page.locator(".mapTopBar");
   switch (control) {
     case "search":
-      return topbar.getByRole("button", { name: "Search the map", exact: true });
+      return dock.getByRole("button", { name: /, search the map$/ });
+    case "area":
+      return dock.getByRole("button", { name: /^Map area:/ });
     case "filters":
-      return topbar.locator(".mobileMapFiltersButton");
+      return dock.getByRole("button", { name: /^Filters/ });
     case "more":
-      return topbar.getByRole("button", { name: "More map controls", exact: true });
-    case "tfl":
-      return page.locator(".mobileMapUtilityCorner .mobileMapTflButton");
+      return dock.getByRole("button", { name: "More map controls", exact: true });
     case "nearMe":
-      return page.locator(".mobileMapUtilityCorner .mobileMapLocateFab");
+      return page.locator(".exploreMapEdge .mobileMapLocateFab");
     case "drink":
-      return page.locator(".mobileMapChipRow").getByRole("button", { name: /Drink shown on the map/ });
+      return dock.getByRole("button", { name: /Drink shown on the map/ });
   }
 }
 
 /**
  * One of the phone shell's controls, once the shell is on screen. The wait is
- * the shell's, not the control's: a control the product hides (TfL with no
- * feed, Near me while search owns the top) is returned as a locator that
+ * the shell's, not the control's: a control the product hides (Near me while
+ * search owns the top) is returned as a locator that
  * resolves to nothing, for the caller to assert on.
  */
 export async function mobileMapShellControl(
@@ -96,7 +83,27 @@ export async function mobileMapShellControl(
   timeout?: number,
 ): Promise<Locator> {
   await expectMobileMapShellReady(page, timeout);
+  await expect(page.locator(".mapTopBar")).toBeVisible({
+    timeout: Math.max(timeout ?? MOBILE_MAP_SHELL_READY_MS, MOBILE_MAP_SHELL_READY_MS),
+  });
   return shellControlLocator(page, control);
+}
+
+export async function openMobileMapLayers(page: Page): Promise<Locator> {
+  await (await mobileMapShellControl(page, "more")).click();
+  const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]:visible');
+  await sheet.getByRole("tab", { name: "Layers", exact: true }).click();
+  return sheet;
+}
+
+export async function openNearbyListFromMobileMap(page: Page): Promise<void> {
+  const layers = await openMobileMapLayers(page);
+  await layers.getByRole("link", { name: "Nearby list", exact: true }).click();
+}
+
+export async function openPlanFromMobileMap(page: Page): Promise<void> {
+  const layers = await openMobileMapLayers(page);
+  await layers.locator(".mobilePlannerLaunch").click();
 }
 
 /**
@@ -147,16 +154,4 @@ export async function routeTubeStatus(page: Page, kind: "urgent" | "routine"): P
       }),
     }),
   );
-}
-
-/**
- * Forget the TfL feed the page already read, before a reload that must ask
- * again. The phone map holds its last status answer in session storage
- * (`useMobileTflStatus`, components/mobile/useMobileTflStatus.ts) and reuses it
- * without a network read for `SURFACE_JUST_READ_MS`. A reload inside that
- * window paints the held answer and never asks the route a spec just swapped
- * in, so the new feed is only seen when the reload happens to land late.
- */
-export async function forgetHeldTubeStatus(page: Page): Promise<void> {
-  await page.evaluate((key) => window.sessionStorage.removeItem(key), `${SURFACE_CACHE_NAMESPACE}/api/citymcp/status`);
 }

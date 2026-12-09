@@ -61,8 +61,8 @@ import {
 import type { LastPintDecision } from "@/lib/tfl";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { PintPriceSplit } from "@/lib/pintDropAgreement";
-import { BILL_READING_RECEIPT_LINE } from "@/lib/billCheck";
 import {
+  BILL_READING_RECEIPT_LINE,
   UNCHECKED_RECEIPT_LINE,
   isPricedWrite,
   isUncheckedPrice,
@@ -108,6 +108,7 @@ export type PhotoSlotName = "pint" | "venue" | "receipt";
 export type DropMsg = {
   ok: boolean;
   text: string;
+  saved?: { requestId: string };
   pointsEarned?: number;
   links?: Array<{ href: Route; label: string }>;
   /** A priced drop landed, so the duty census card may follow the receipt. */
@@ -115,7 +116,6 @@ export type DropMsg = {
   /** The receipt a saved public drop offers to share (lib/pintReceipt.ts). */
   receipt?: ReceiptShare | null;
   accountRevision?: number;
-  ageRecovery?: { accountRevision: number };
   retry?: { venueId: string; send: () => Promise<void> };
 };
 
@@ -388,14 +388,6 @@ export function usePintDrops(
     readProviderAccountRevision,
     readProviderAccountRevision,
   );
-  // The price an adult refusal held back. The adult tap finishes it as the
-  // same request, so the drinker never types the price twice.
-  const ageHeldDrop = useRef<{ accountRevision: number; finish: () => Promise<void> } | null>(null);
-  const ageAsserted = useCallback(() => {
-    const held = ageHeldDrop.current;
-    ageHeldDrop.current = null;
-    if (held?.accountRevision === readProviderAccountRevision()) void held.finish();
-  }, []);
   const pintInputRef = useRef<HTMLInputElement>(null);
   const venueInputRef = useRef<HTMLInputElement>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
@@ -715,9 +707,9 @@ export function usePintDrops(
     // and on the map only once a second drinker agrees. Nothing is refused and
     // nothing nags; the composer's one line says what the bill buys.
     const passedDownNote = appendWithSuffix(dropForm.note, dropForm.withWho);
-    // "With" handles become tag proposals once the drop has an id; they are
+    // "With" handles become tags once the drop has an id; they are
     // never part of the note (lib/pintDropWithTags.ts). They ride the retry
-    // payload too, so a retried save still asks the people tagged.
+    // payload too, so a retried save retains the selected tags.
     const submittedWithHandles = withTagHandlesFor(dropForm.withWho, visibility);
     // Wave G1: only stamp leave-by + decision when a LIVE Last Pint verdict is
     // on screen — never attach live_data_unavailable or a missing leave-by.
@@ -864,7 +856,7 @@ export function usePintDrops(
       });
     };
 
-    const markFailed = (message: string, status?: string) => {
+    const markFailed = (message: string) => {
       if (submittedAccountRevision !== readProviderAccountRevision()) return;
       if (publishToFeed) {
         updateOptimisticFeedStorage((current) => failOptimisticSpill(current, clientRequestId, message));
@@ -874,12 +866,7 @@ export function usePintDrops(
       setDropMsg({
         ok: false,
         text: message,
-        retry: submittedRating !== null && status !== "adult_check_required"
-          ? { venueId, send } : undefined,
-        accountRevision: status === "adult_check_required" || status === "adult_check_failed"
-          ? submittedAccountRevision : undefined,
-        ageRecovery: status === "adult_check_required"
-          ? { accountRevision: submittedAccountRevision } : undefined,
+        retry: submittedRating !== null ? { venueId, send } : undefined,
       });
     };
 
@@ -895,7 +882,7 @@ export function usePintDrops(
     body.set("measureLabel", submittedMeasure.measureLabel);
     body.set("priceGbp", submittedPrice);
     // Free-text "with" names are folded into the note ("with Jo, Dan");
-    // @handles are consented tags sent after the drop saves. See
+    // @handles are structured tags sent after the drop saves. See
     // lib/spill.ts and lib/pintDropWithTags.ts.
     body.set("passedDownNote", passedDownNote);
     body.set("era", submittedEra);
@@ -931,10 +918,7 @@ export function usePintDrops(
         );
         if (answered.phase === "posting") return;
         if (answered.phase === "failed") {
-          if (data?.status === "adult_check_required") {
-            ageHeldDrop.current = { accountRevision: submittedAccountRevision, finish: finishAfterAdultTap };
-          }
-          markFailed(answered.message, data?.status);
+          markFailed(answered.message);
           return;
         }
         writeLastLoggedDrink(safeLocalStorage(), user?.id ?? null, submittedDrink);
@@ -1000,6 +984,7 @@ export function usePintDrops(
         rereadLaneOnMint(outcome, () => refreshVenueDrops(venueId));
         setDropMsg({
           ok: !ratingNotSaved,
+          saved: ratingNotSaved ? undefined : { requestId: clientRequestId },
           text: ratingNotSaved ? PINT_DROP_STARS_NOT_SAVED : dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data)),
           pointsEarned: readAwardedPricePoints(data.pointsEarned),
           retry: ratingNotSaved ? { venueId, send } : undefined,
@@ -1015,17 +1000,6 @@ export function usePintDrops(
         if (submittedRating !== null && submittedAccountRevision === readProviderAccountRevision() && ownsComposer()) setSubmitting(false);
         submittedAccountSignal.removeEventListener("abort", disposeAbandonedSubmission);
       }
-    };
-    // The refused row goes back to saving, then the same request goes again.
-    const finishAfterAdultTap = () => {
-      if (submittedAccountSignal.aborted) return Promise.resolve();
-      if (publishToFeed) {
-        updateOptimisticFeedStorage((current) =>
-          upsertOptimisticSpill(current, optimisticDrop, buildOptimisticSpillRetryPayload(optimisticInput)),
-        );
-      }
-      setOptimisticRow(optimisticDrop.optimistic);
-      return send();
     };
     return send();
   }
@@ -1106,15 +1080,11 @@ export function usePintDrops(
         latestDemoPrice: number | null;
         /** The venue's live confirmation as priceStandingFor takes it, or null. */
         confirmedPrice: ConfirmedPriceInput | null;
-        /** An in-window report that has NOT earned the map, for the sheet alone. */
+        /** A report that has NOT earned the map, for the sheet alone. */
         provisionalContributorPrice: number | null;
         /** Epoch ms that provisional report was logged, or null. */
         provisionalContributorAt: number | null;
-        /** A public report PAST the window, for the sheet's price area alone. */
-        agedContributorPrice: number | null;
-        /** Epoch ms that aged report was logged, or null. */
-        agedContributorAt: number | null;
-        /** The handle behind either figure above when it is unchecked, or null. */
+        /** The handle behind the provisional figure when it is unchecked, or null. */
         uncheckedBy: string | null;
         /** The figures this pub's drinkers disagree about, for the sheet and
          *  the peek. Never a band, a bucket or a pin figure: two prices have
@@ -1127,7 +1097,7 @@ export function usePintDrops(
     for (const [venueId, venueDrops] of mapDropsByVenueId) {
       // ONE READING of the drop lane (lib/pintTrust.ts), projected into every
       // drop-lane field of the signal. What has earned the map, what is one
-      // report short, what is past the window and whether the server minted a
+      // report short, what is aged and whether the server minted a
       // confirmation are four answers to one question, and they used to be
       // asked here as four separate calls. The order inside that reading is
       // the point: the minted confirmation comes first because the browser is
@@ -1198,7 +1168,6 @@ export function usePintDrops(
     resetComposer,
     submitting,
     dropMsg: dropMsg && dropMsg.accountRevision === accountRevision ? dropMsg : null,
-    ageAsserted,
     submitDrop,
     reportDrop,
   };

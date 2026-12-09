@@ -4,22 +4,25 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
 import { isPlanId, PLANNED_NIGHT_STATUSES, type PlanState, type PlanStopDTO } from "@/lib/plan";
-import { cleanNightContext } from "@/lib/nightPlanning";
+import { cleanNightContext, cleanPlanEditDetails } from "@/lib/nightPlanning";
 import {
   readPlanGroundingClaims,
   verifyAnchoredPlanGroundingProofV2,
   planGroundingRejectionError,
 } from "@/lib/planGrounding.server";
 import { planMemberCapability } from "@/lib/planMemberCapability";
+import { deferPlanEditNotice } from "@/lib/planCrewAlerts.server";
 import { readOwnedNightReceipt, type OwnedNightReceiptRead } from "@/lib/nightReceipt.server";
 import { planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
-import { canonicalPlanRoute } from "@/lib/planRoute";
+import { canonicalPlanRoute, startStopChanged } from "@/lib/planRoute";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
-import { planInviteToken, planMemberIdentityResult, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
+import { planInviteToken, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
+import { checkPlanSeat, planRequestAccount, planSeatToken } from "@/lib/planSeatAccount.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { planAcceptedEventTokens } from "@/lib/verifiedAnalytics.server";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
+import { withListedStopPints } from "@/lib/planStopListedPint.server";
 import { isPlanStopCount, PLAN_STOP_COUNT_RANGE_SENTENCE } from "@/lib/planStopCount";
 
 assertServerEnv();
@@ -77,7 +80,7 @@ function planUpdateError(error: PlanWriteError): Response {
 }
 
 /** Emit the once-per-Plan plan_accepted tokens alongside the upgraded state. */
-function acceptedUpgradeResponse(planId: string, state: PlanState, anchored: boolean): Response {
+async function acceptedUpgradeResponse(planId: string, state: PlanState, anchored: boolean): Promise<Response> {
   try {
     const eventTokens = planAcceptedEventTokens({
       planId,
@@ -85,7 +88,7 @@ function acceptedUpgradeResponse(planId: string, state: PlanState, anchored: boo
       anchored,
       source: state.plan.anchorSource ?? "direct-plan",
     });
-    return jsonNoStore({ ...state, eventTokens });
+    return jsonNoStore({ ...(await withListedStopPints(state)), eventTokens });
   } catch (error) {
     const unavailable = planSigningUnavailableResponse(error);
     if (unavailable) return unavailable;
@@ -103,8 +106,8 @@ async function safeVibeTally(id: string) {
 }
 
 /**
- * A member's own Plan invite token (Task: plan-invite-page). A real capability
- * that resolves to an active identity is enough, and it is asked separately
+ * A member's own Plan invite token (Task: plan-invite-page). A seat that acts
+ * for this request is enough, and it is asked separately
  * from resolvePlanProjection: whether a reader gets the full identity-bearing
  * PlanState (§4.10) is a different question from whether a genuine host or
  * guest may learn their own Plan's public invite link. The token itself is
@@ -112,15 +115,12 @@ async function safeVibeTally(id: string) {
  * token-scoped seam at app/invite/[token].
  */
 async function ownInviteToken(request: Request, id: string): Promise<string | null> {
-  const capabilityToken = planMemberCapability(request, undefined);
-  if (!capabilityToken) return null;
-  let identity: Awaited<ReturnType<typeof planMemberIdentityResult>>;
   try {
-    identity = await planMemberIdentityResult(id, capabilityToken);
+    const seat = await checkPlanSeat(id, planMemberCapability(request, undefined), planRequestAccount(request));
+    if (seat.status !== "seat") return null;
   } catch {
     return null;
   }
-  if (!identity.ok || !identity.identity) return null;
   const lookup = await planInviteToken(id);
   return lookup.ok ? lookup.inviteToken : null;
 }
@@ -158,7 +158,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   if (projection.visibility !== "member") {
     return jsonNoStore(inviteToken ? { ...projection, inviteToken } : projection, { status: 200 });
   }
-  return jsonNoStore({ ...projection.state, inviteToken }, { status: 200 });
+  return jsonNoStore({ ...(await withListedStopPints(projection.state)), inviteToken }, { status: 200 });
 }
 
 export async function PATCH(request: Request, context: Context): Promise<Response> {
@@ -173,34 +173,54 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
   const status = typeof body.status === "string" && (PLANNED_NIGHT_STATUSES as readonly string[]).includes(body.status) ? body.status as typeof PLANNED_NIGHT_STATUSES[number] : undefined;
   const nightContext = body.context === undefined ? undefined : cleanNightContext(body.context);
+  const editDetails = body.planDetails === undefined ? undefined : cleanPlanEditDetails(body.planDetails);
   const hasStops = body.stops !== undefined;
   const canonicalStops = hasStops ? await canonicalPlanRoute(body.stops) : undefined;
   const expectedRouteRevision = typeof body.expectedRouteRevision === "number" && Number.isInteger(body.expectedRouteRevision) && body.expectedRouteRevision > 0 ? body.expectedRouteRevision : undefined;
   if (body.context !== undefined && !nightContext) return publicApiError("Add valid Plan details.", "NIGHT_CONTEXT_INVALID", 400);
+  if (body.planDetails !== undefined && !editDetails) return publicApiError("Add a valid crawl name, start time and note.", "PLAN_DETAILS_INVALID", 400);
+  if (editDetails && expectedRouteRevision === undefined) return publicApiError("Refresh the route before saving crawl details.", "PLAN_ROUTE_REVISION_REQUIRED", 400);
   if (hasStops && (!canonicalStops || !isPlanStopCount(canonicalStops.length) || expectedRouteRevision === undefined || status)) return publicApiError(`Choose ${PLAN_STOP_COUNT_RANGE_SENTENCE} different listed stops and use the latest route version.`, "PLAN_ROUTE_INVALID", 400);
-  if (!hasStops && !status && !nightContext) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
+  if (!hasStops && !status && !nightContext && !editDetails) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
+  let current: PlanState | null = null;
+  if (canonicalStops || editDetails) {
+    const read = await planStateResult(id);
+    if (!read.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
+    if (!read.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    current = read.plan;
+    if (editDetails && Number(current.plan.routeRevision ?? 1) !== expectedRouteRevision) {
+      return planUpdateError("conflict");
+    }
+  }
   let stops = canonicalStops;
+  const startChanged = Boolean(editDetails && current && Date.parse(current.plan.startTime) !== Date.parse(editDetails.startTime));
+  let firstStopChanged = false;
+  let savedAnchor: string | null = null;
   if (canonicalStops) {
-    const current = await planStateResult(id);
-    if (!current.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
-    if (!current.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
-    stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.plan.context))
+    if (!current) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    firstStopChanged = startStopChanged(current.stops, canonicalStops);
+    savedAnchor = current.plan.anchorVenueId ?? null;
+    stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.context))
       .map((stop, position) => ({ ...stop, position }));
   }
   // Anchored upgrade (§3.3): a one-Stop draft rises to a grounded three-to-six-Stop
   // route only with a valid V2 proof over the exact new order.
   const upgrade = checkAnchoredUpgrade(stops, body.groundingProof, body.operationKey);
   if ("done" in upgrade) return upgrade.done;
-  const result = await planStore().update(id, planMemberCapability(request, body.memberToken), {
+  const result = await planStore().update(id, seat.token, {
     ...(status ? { status } : {}),
     ...(nightContext ? { context: nightContext } : {}),
-    ...(stops ? { stops, expectedRouteRevision, groundedUpgrade: upgrade.groundedUpgrade } : {}),
+    ...(editDetails ? { editDetails } : {}),
+    ...(stops ? { stops, expectedRouteRevision, groundedUpgrade: upgrade.groundedUpgrade || Boolean(savedAnchor && stops[0]?.venueId === savedAnchor) } : {}),
   });
   if (!result.ok) return planUpdateError(result.error);
+  if (firstStopChanged || startChanged) deferPlanEditNotice(id);
   // The first grounded route transition emits plan_accepted once - the
   // token key is planId-scoped, so replays and later route edits never re-count.
   if (upgrade.groundedUpgrade && result.plan.plan.outcome === "route" && result.plan.plan.routeReadyAt) {
     return acceptedUpgradeResponse(id, result.plan, upgrade.upgradeAnchored);
   }
-  return jsonNoStore(result.plan);
+  return jsonNoStore(await withListedStopPints(result.plan));
 }

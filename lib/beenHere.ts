@@ -43,7 +43,6 @@ export type BeenHereFirstRunPub = {
  * cited historic-pub record carries (public/data/historic_pubs.json, each row
  * sourced to its Wikipedia article), so a Londoner is likely to know it. The
  * name and the area are the venue dataset's own words.
- * `__tests__/beenHereFirstRun.test.ts` holds every row to all three sources.
  */
 export const BEEN_HERE_FIRST_RUN_PUBS: readonly BeenHereFirstRunPub[] = [
   { venueId: "venue-1yd70c7", name: "The Lamb", area: "Camden" },
@@ -64,7 +63,7 @@ export const BEEN_HERE_FIRST_RUN_PUBS: readonly BeenHereFirstRunPub[] = [
 export const BEEN_HERE_COPY = {
   kicker: "Been here",
   title: "Tap the pubs you've been to",
-  lead: "Tap the ones you know and they start your Been here list. No dates, just the pubs.",
+  lead: "No dates, just pubs.",
   /** Signed out: the taps stay on this device until an account can hold them. */
   deviceLine: "Signed-out taps stay on this device until an account signs in and opens its profile here.",
   /** Signed in: the list is a saved list, and saved lists show on a profile. */

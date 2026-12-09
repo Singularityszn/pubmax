@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
+import { DAY_MS } from "@/lib/dayMs";
+
+// A payable total needs a recent price. Map prices do not age out, but a quote does.
+const QUOTE_EVIDENCE_MAX_AGE_MS = 30 * DAY_MS;
 
 const pence = z.number().int().nonnegative().max(100_000_000);
 const instant = z.iso.datetime({ offset: true });
@@ -68,9 +71,9 @@ const REASONS = {
   booking_unknown: "The booking conditions need checking.", booking_required: "This offer needs a confirmed booking.",
   availability_unknown: "Availability needs checking.", unavailable: "The selected items or slot are unavailable.",
   terms_unknown: "Some offer conditions need checking.", stacking_unknown: "These offers cannot be combined without confirmed terms.",
-  evidence_unknown: "The price date or publisher needs checking.", stale: "The listed price or offer needs a new check.",
+  evidence_unknown: "We could not calculate this total.", stale: "We could not calculate this total.",
   conflict: "The recorded prices or conditions disagree.", provider_error: "The provider could not confirm the details.",
-  price_unknown: "Some item prices need checking.", serving_unknown: "Some serving sizes need checking.",
+  price_unknown: "Some item prices are missing.", serving_unknown: "Some serving sizes need checking.",
   tax_unknown: "Tax needs checking.", charges_unknown: "Required fees need checking.",
   service_basis_unknown: "The service charge calculation needs checking.", deposit_unknown: "The deposit terms need checking.",
   payment_timing_unknown: "The payment times need checking.",
@@ -97,7 +100,7 @@ function evidenceReasons(e: OutingItem["evidence"], now: number, arrival: number
   if (e.state === "stale") return ["stale"];
   if (!e.observedAt || !e.url || Date.parse(e.observedAt) > now) return ["evidence_unknown"];
   // Retrieval never renews an observation. The quote must still be current at arrival.
-  if (Math.max(now, arrival) - Date.parse(e.observedAt) > PRICE_AUTHORITY_MAX_AGE_MS) return ["stale"];
+  if (Math.max(now, arrival) - Date.parse(e.observedAt) > QUOTE_EVIDENCE_MAX_AGE_MS) return ["stale"];
   return [];
 }
 

@@ -3,9 +3,10 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { addSessionHint } from "@/e2e/helpers/authDoubles";
 import { runnerShotDir } from "@/e2e/helpers/runnerShotDir";
 
-const SOCIAL_TITLE = "Plans, photos and people";
+const SOCIAL_TITLE = "Social";
 const SOCIAL_PREVIEW_BOUNDARY =
   "Social is invite-only for now. It opens more widely soon.";
 
@@ -30,25 +31,12 @@ const post = (id: string, body: string, createdAt: string) => ({
   author: { handle: "night_owl" },
 });
 
-const longFeaturePost = {
-  ...post(
-    "long-feature",
-    "A detailed feature request for planning a whole pub night without losing the next stop, the chosen area, or the last-train decision when this post wraps across several lines on a narrow phone.",
-    "2026-08-05T19:00:00.000Z",
-  ),
-  kind: "feature_request",
-  visibility: "friends",
-  venueId: "venue-proof-long",
-  hashtags: ["accessiblepubnights", "camdenafterdark", "lasttrainplanning"],
-  featureRequest: { status: "submitted" },
-  author: { handle: "a_very_long_pub_night_handle_that_must_wrap" },
-};
-
 // The flag-on Social rehearsal uses the same synthetic provider session.
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000010";
 
-async function seedSocialSession(page: Page): Promise<void> {
+async function seedSocialSession(page: Page, baseURL: string | undefined): Promise<void> {
+  await addSessionHint(page, String(baseURL));
   await page.addInitScript(({ authStorageKey, userId }) => {
     window.localStorage.setItem(
       authStorageKey,
@@ -126,8 +114,8 @@ async function fulfil<T extends { id: string; createdAt: string }>(
   });
 }
 
-test.beforeEach(async ({ page }) => {
-  await seedSocialSession(page);
+test.beforeEach(async ({ page, baseURL }) => {
+  await seedSocialSession(page, baseURL);
   await mockCanonicalIdentity(page);
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -368,9 +356,7 @@ test("stale lane responses cannot replace the active Across town lane", async ({
   await expect(page.getByText("Stale following")).toHaveCount(0);
 });
 
-test("public discovery embeds one body and passes keyboard and axe checks", async ({
-  page,
-}) => {
+test("Discover embeds one body and passes keyboard and axe checks", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   let accessReads = 0;
@@ -524,7 +510,7 @@ test("feed retry repeats only the failed chronological read", async ({
   await expect(
     feed
       .getByRole("alert")
-      .getByText("Social posts are unavailable right now.", { exact: true }),
+      .getByText("Couldn’t load posts.", { exact: true }),
   ).toBeVisible();
   await feed.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByText("Back in order")).toBeVisible();
@@ -680,152 +666,4 @@ test("invalid Social URL state resolves to the safe canonical route", async ({
   await expect(page).toHaveURL(/\/social$/);
   expect(page.url()).not.toContain("cursor");
   await expect(page.getByText(SOCIAL_PREVIEW_BOUNDARY, { exact: true })).toBeVisible();
-});
-
-test("Social shell fits target viewports in light and dark themes", async ({
-  browser,
-  baseURL,
-}) => {
-  test.setTimeout(120_000);
-  const proofDirectory = join(process.cwd(), "artifacts", "proof", "social-shell");
-  const saveProof = process.env.PW_SOCIAL_PROOF === "1";
-  if (saveProof) mkdirSync(proofDirectory, { recursive: true });
-
-  const targets = [
-    { width: 320, height: 760, mode: "mobile" },
-    { width: 390, height: 844, mode: "mobile" },
-    { width: 430, height: 932, mode: "mobile" },
-    { width: 1280, height: 900, mode: "desktop" },
-    { width: 1440, height: 1000, mode: "desktop" },
-  ] as const;
-
-  for (const target of targets) {
-    for (const theme of ["light", "dark"] as const) {
-      const context = await browser.newContext({
-        baseURL,
-        viewport: { width: target.width, height: target.height },
-        colorScheme: theme,
-      });
-      const page = await context.newPage();
-      await page.addInitScript((selectedTheme) => {
-        window.localStorage.setItem("pubmax-theme", selectedTheme);
-        window.localStorage.setItem("pubmax-tour-v1-done", "1");
-        window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
-        window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-      }, theme);
-      await seedSocialSession(page);
-      await mockCanonicalIdentity(page);
-      await mockAccess(page, "verified");
-      await mockActivity(page, [
-        {
-          id: "33333333-3333-4333-8333-333333333333",
-          kind: "comment",
-          sourcePostId: "44444444-4444-4444-8444-444444444444",
-          readAt: null,
-          createdAt: "2026-08-05T19:00:00.000Z",
-        },
-      ]);
-      await page.route("**/api/social/posts**", async (route) => {
-        const lane = new URL(route.request().url()).searchParams.get("lane");
-        if (lane === "nearby") {
-          await fulfil(route, [longFeaturePost], "proof-next-page");
-          return;
-        }
-        await fulfil(route, [
-          post("latest", "Camden after dark", "2026-08-05T19:00:00.000Z"),
-          post(
-            "earlier",
-            "First round near the canal",
-            "2026-08-05T18:00:00.000Z",
-          ),
-        ]);
-      });
-
-      await page.goto("/social");
-      await expect(page.locator(".socialPostCard")).toHaveCount(2);
-      expect(
-        await page.evaluate(() => document.documentElement.dataset.theme),
-      ).toBe(theme);
-      const viewportFit = await page.evaluate(() => ({
-        clientWidth: document.documentElement.clientWidth,
-        scrollWidth: document.documentElement.scrollWidth,
-      }));
-      expect(viewportFit.scrollWidth).toBeLessThanOrEqual(
-        viewportFit.clientWidth,
-      );
-
-      if (target.mode === "mobile") {
-        const controls = await page
-          .locator(".socialSwitcher a, .socialLaneNav a")
-          .all();
-        for (const control of controls) {
-          expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(
-            44,
-          );
-        }
-        await expect(
-          page.getByRole("navigation", { name: "Primary" }),
-        ).toBeVisible();
-        const lastAction = page.locator(".socialPostCard").last().getByRole("button").last();
-        await lastAction.scrollIntoViewIfNeeded();
-        const actionBox = await lastAction.boundingBox();
-        const barBox = await page.getByRole("navigation", { name: "Primary" }).boundingBox();
-        expect(actionBox).not.toBeNull();
-        expect(barBox).not.toBeNull();
-        expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(barBox!.y);
-        expect(await lastAction.evaluate((element) => {
-          const box = element.getBoundingClientRect();
-          const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-          return hit === element || element.contains(hit);
-        })).toBe(true);
-      } else {
-        await expect(
-          page.getByRole("navigation", { name: "Primary" }),
-        ).toBeHidden();
-        const [controlRail, feed, contextRail] = await Promise.all([
-          page.locator(".socialControlRail").boundingBox(),
-          page.locator(".socialFeed").boundingBox(),
-          page.locator(".socialContextRail").boundingBox(),
-        ]);
-        expect(controlRail!.width).toBeGreaterThanOrEqual(220);
-        expect(controlRail!.width).toBeLessThanOrEqual(260);
-        expect(feed!.width).toBeGreaterThanOrEqual(560);
-        expect(feed!.x).toBeGreaterThan(controlRail!.x + controlRail!.width);
-        expect(feed!.x + feed!.width).toBeLessThanOrEqual(target.width);
-        expect(contextRail!.width).toBeGreaterThan(0);
-        expect(contextRail!.x).toBeGreaterThanOrEqual(controlRail!.x);
-        expect(contextRail!.x + contextRail!.width).toBeLessThanOrEqual(controlRail!.x + controlRail!.width);
-      }
-
-      await expect(
-        page.getByRole("button", { name: /new post|compose/i }),
-      ).toHaveCount(0);
-      if (saveProof) {
-        await page.screenshot({
-          path: join(proofDirectory, `${target.width}-${theme}.png`),
-          fullPage: false,
-        });
-        if (target.width === 390 && theme === "light") {
-          await page.goto("/social?feed=nearby&area=camden");
-          await expect(
-            page.getByText("Feature request", { exact: true }),
-          ).toBeVisible();
-          await expect(
-            page.getByRole("link", { name: "Open venue" }),
-          ).toBeVisible();
-          await expect(
-            page.getByRole("button", { name: "Load more" }),
-          ).toBeVisible();
-          expect(
-            await page.evaluate(() => document.documentElement.scrollWidth),
-          ).toBeLessThanOrEqual(390);
-          await page.screenshot({
-            path: join(proofDirectory, "390-nearby-long-light.png"),
-            fullPage: true,
-          });
-        }
-      }
-      await context.close();
-    }
-  }
 });

@@ -2,10 +2,19 @@ import "server-only";
 
 import { venueIdMatchesCity } from "@/lib/cityVenueIds";
 import type { CityId } from "@/lib/cities";
-import { buildOutVenueMatchIndex, type OutVenueMatchIndex } from "@/lib/out/venueMatch";
+import { CITIES } from "@/lib/cities";
+import {
+  buildOutVenueMatchIndex,
+  type OutPricedPub,
+  type OutVenueMatchIndex,
+} from "@/lib/out/venueMatch";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
-import { getVenueIndexSnapshot, type VenueIndexSnapshot } from "@/lib/venueIndex";
+import {
+  getVenueIndexSnapshot,
+  readCityVenueIndex,
+  type VenueIndexSnapshot,
+} from "@/lib/venueIndex";
 
 const built = new Map<CityId, OutVenueMatchIndex>();
 const building = new Map<CityId, Promise<OutVenueMatchIndex | null>>();
@@ -26,13 +35,44 @@ async function loadSnapshot() {
 async function buildCityIndex(city: CityId): Promise<OutVenueMatchIndex | null> {
   const snapshot = await loadSnapshot();
   if (!snapshot.loadedCities.has(city)) return null;
-  const aliases = await loadVenueAliasResolver();
+  const [aliases, priced] = await Promise.all([
+    loadVenueAliasResolver(),
+    loadPricedPubs(city),
+  ]);
   return buildOutVenueMatchIndex(
     [...snapshot.index.values()].filter(
       (venue) => venueIdMatchesCity(venue.id, city) && isPubVenueKind(venue.kind),
     ),
     aliases.canonical,
+    priced,
   );
+}
+
+// The same pack the snapshot already read, so pairing costs no second file.
+// A failed read only turns pairing off. It never stops the venue match.
+async function loadPricedPubs(city: CityId): Promise<OutPricedPub[]> {
+  let slim: Awaited<ReturnType<typeof readCityVenueIndex>> = null;
+  try {
+    slim = await readCityVenueIndex(CITIES[city]);
+  } catch {
+    return [];
+  }
+  const pubs: OutPricedPub[] = [];
+  for (const { slimVenue } of slim?.values() ?? []) {
+    if (slimVenue.retired || !isPubVenueKind(slimVenue.kind)) continue;
+    if (typeof slimVenue.cheapestPrice !== "number") continue;
+    if (!slimVenue.priceSource) continue;
+    pubs.push({
+      venueId: slimVenue.id,
+      name: slimVenue.name,
+      lat: slimVenue.lat,
+      lng: slimVenue.lng,
+      priceGbp: slimVenue.cheapestPrice,
+      priceSource: slimVenue.priceSource,
+      priceObservedAt: slimVenue.priceObservedAt ?? "",
+    });
+  }
+  return pubs;
 }
 
 export function loadOutVenueMatchIndex(city: CityId = "london"): Promise<OutVenueMatchIndex | null> {

@@ -7,9 +7,9 @@ import { asReturningVisitor, evidence, expectPaintedPins, watchPageErrors } from
 // The read-only half of the production smoke suite. Every journey here only
 // reads, so it runs with or without the smoke account.
 
-// The Admiralty carries copied Google Places hours and address
-// (data/places_enrichment.json), so its sheet proves the enrichment reached
-// production. The Arnos Arms is the search target: one unambiguous name.
+// The Admiralty carries a Google Places address in data/places_enrichment.json,
+// so its sheet proves that enrichment reached production. The Arnos Arms is
+// the search target: one unambiguous name.
 const PLACES_VENUE = { id: "venue-1t2cfa2", name: "The Admiralty", postcode: "WC2N 5DS" };
 const SEARCH_VENUE = "Arnos Arms";
 // Crosstown is a hand-checked row of the Shoreditch coffee pilot
@@ -22,10 +22,11 @@ test.beforeEach(async ({ context }) => {
 
 test("landing page loads with its hero and a way onto the map", async ({ page }) => {
   const assertNoPageErrors = watchPageErrors(page);
-  const response = await page.goto("/");
+  // A bare root opens the map before first paint; a query keeps the landing.
+  const response = await page.goto("/?home=1");
   expect(response?.status()).toBe(200);
   await expect(
-    page.getByRole("heading", { name: "Plan the night. See the pint prices.", exact: true }),
+    page.locator(".lpHero").getByRole("heading", { level: 1 }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the map", exact: true })).toHaveAttribute(
     "href",
@@ -63,7 +64,7 @@ test("searching a pub opens its sheet", async ({ page }) => {
   assertNoPageErrors();
 });
 
-test("a venue sheet shows Google Places hours and address", async ({ page }) => {
+test("a venue sheet shows opening hours and a Google Places address", async ({ page }) => {
   const assertNoPageErrors = watchPageErrors(page);
   await page.goto(`/map?sel=${PLACES_VENUE.id}`);
   const sheet = page.getByRole("dialog", { name: "Pub detail" });
@@ -73,14 +74,18 @@ test("a venue sheet shows Google Places hours and address", async ({ page }) => 
   await openOverviewFold(sheet, "pub");
   await expect(sheet.locator(".venueAddress")).toContainText(PLACES_VENUE.postcode);
   // Google Places and OpenStreetMap share this layout class. Match the source credit.
-  const places = sheet.locator(".venuePlacesDetails").filter({ hasText: "Google Places · Checked" });
+  const places = sheet.locator(".venuePlacesDetails").filter({ hasText: "Google Places" });
   await expect(places).toHaveCount(1);
   await expect(places).toBeVisible();
-  await places.getByText("Opening hours", { exact: true }).click();
-  await expect(places.locator("dt").first()).toHaveText("Monday");
-  await expect(places.locator("dd").first()).toHaveText(/\d{2}:\d{2} to \d{2}:\d{2}|Closed/);
-  await places.locator("dl").scrollIntoViewIfNeeded();
-  await expect(places.getByText(/Google Places · Checked/).first()).toBeVisible();
+  // Pub website hours replace stale Google hours, so the hours row can
+  // belong to either source while the address keeps its Google credit.
+  const hours = sheet.locator(".venuePlacesDetails details").filter({ hasText: "Opening hours" });
+  await expect(hours).toHaveCount(1);
+  await hours.getByText("Opening hours", { exact: true }).click();
+  await expect(hours.locator("dt").first()).toHaveText("Monday");
+  await expect(hours.locator("dd").first()).toHaveText(/\d{2}:\d{2} to \d{2}:\d{2}|Closed/);
+  await hours.locator("dl").scrollIntoViewIfNeeded();
+  await expect(places).not.toContainText("Checked");
   await evidence(page, "places-hours");
   assertNoPageErrors();
 });

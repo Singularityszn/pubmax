@@ -1,7 +1,6 @@
 import {
   drivesMap,
   isCorroborated,
-  isWithinMaxAge,
   type CommunityPrice,
 } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -13,7 +12,7 @@ export {
   VENUE_REVEAL_CINEMA_MS,
   VENUE_REVEAL_REDUCED_MOTION_QUERY,
   VENUE_REVEAL_SHORT_MS,
-  VENUE_REVEAL_STALE_MS,
+  
   type VenueRevealForm,
 } from "@/lib/sheetSnap";
 
@@ -28,8 +27,8 @@ export type VenueRevealRequest = {
 };
 
 /**
- * Beat 3 motion grammar: the Beermat Drop is earned only by a corroborated,
- * in-window community figure. Provisional rows slide flat; unknown stays still.
+ * Beat 3 motion grammar: the Beermat Drop is earned only by a corroborated
+ * community figure. Provisional rows slide flat; unknown stays still.
  */
 export type VenuePriceRevealMotion = "drop" | "slide" | "static";
 
@@ -45,12 +44,11 @@ export type VenuePriceRevealInput = {
 
 export function venuePriceRevealMotion(
   input: VenuePriceRevealInput,
-  now: number = Date.now(),
 ): VenuePriceRevealMotion {
   const lead = input.communityLead;
   if (!lead) return "static";
-  if (drivesMap(lead, now)) return "drop";
-  if (isWithinMaxAge(lead, now) && !isCorroborated(lead)) return "slide";
+  if (drivesMap(lead)) return "drop";
+  if (!isCorroborated(lead)) return "slide";
   return "static";
 }
 

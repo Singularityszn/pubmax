@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   DESK_MODE_KINDS,
   deskAnswerHeadline,
-  deskCheckedCaption,
   deskEmptyLine,
   deskLoadFailedLine,
   deskHoursCaption,
@@ -333,7 +332,6 @@ describe("rankDeskNearMe", () => {
     );
     expect(card?.hoursRaw).toBe("Mo-Fr 08:00-17:00");
     expect(card?.source).toBe("osm");
-    expect(card?.checkedCaption).toMatch(/^Checked /);
   });
 
   it("keeps a desk visible and hides its open status when the pack is stale", () => {
@@ -357,8 +355,6 @@ describe("desk copy", () => {
     expect(deskLaptopCaption("allowed")).toBe("Laptops: allowed");
     expect(deskLaptopCaption("unknown")).toBe("Laptops: not known");
     expect(deskHoursCaption(null)).toBe("Hours unknown");
-    expect(deskCheckedCaption("2026-08-16T04:01:27.583Z")).toBe("Checked 16 Aug");
-    expect(deskCheckedCaption(null)).toBe("No date on this yet");
     expect(deskAnswerHeadline({ scope: "walkable" })).toBe("Somewhere to sit near you");
     expect(deskAnswerHeadline({ scope: "widened" })).toBe("Nearest work spots, a bit further out");
     expect(deskAnswerHeadline({ scope: "walkable", patchLabel: "Soho" })).toBe(

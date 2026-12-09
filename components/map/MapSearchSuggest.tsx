@@ -3,7 +3,7 @@
 import MapSearchMissRecovery, { MapSearchPalHandoff, MapSearchPostcodeRecovery } from "@/components/map/MapSearchMissRecovery";
 
 import { MapPin, X } from "lucide-react";
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { SearchField } from "@/components/ui/search-field";
@@ -110,6 +110,8 @@ export type MapSearchSuggestProps = {
   onSubmitQuery?: () => void;
   /** Escape on the field: close the search overlay. */
   onClose?: () => void;
+  /** The answer to a drink or price question, shown above the name results. */
+  priceResults?: ReactNode;
 };
 
 export default function MapSearchSuggest({
@@ -135,6 +137,7 @@ export default function MapSearchSuggest({
   // onSubmitQuery intentionally not used: zero-result Enter keeps the miss
   // empty state open (hits use activate). Prop stays on the type for callers.
   onClose,
+  priceResults = null,
 }: MapSearchSuggestProps) {
 
   const listboxId = useId();
@@ -185,34 +188,6 @@ export default function MapSearchSuggest({
     if (mode === "overlay" && !searchIndex) ensureSearchIndex();
   }, [cityId, ensureSearchIndex, mode, searchIndex]);
 
-  const suggestions = useMemo(
-    () =>
-      buildMapSearchSuggestions({
-        cityId,
-        query: deferredQuery,
-        venues,
-        drinkCategory,
-        localities,
-        places,
-        includeLocalResults,
-        ukBasePubs,
-        userLocation,
-        mapCenter,
-      }),
-    [
-      cityId,
-      deferredQuery,
-      venues,
-      drinkCategory,
-      localities,
-      places,
-      includeLocalResults,
-      ukBasePubs,
-      userLocation,
-      mapCenter,
-    ],
-  );
-
   const missAreaNames = useMemo(
     () => mapSearchMissAreaNames(cityId, includeLocalResults),
     [cityId, includeLocalResults],
@@ -247,6 +222,23 @@ export default function MapSearchSuggest({
   const indexedCities = useMemo(
     () => indexedResults.filter((result): result is Extract<MapSearchIndexResult, { kind: "city" }> => result.kind === "city"),
     [indexedResults],
+  );
+  const suggestions = useMemo(
+    () => buildMapSearchSuggestions({
+      cityId,
+      query: deferredQuery,
+      venues,
+      drinkCategory,
+      localities,
+      places,
+      includeLocalResults,
+      ukBasePubs,
+      indexedVenueIds: indexedResults.flatMap((result) => result.kind === "venue" ? [result.id] : []),
+      userLocation,
+      mapCenter,
+    }),
+    [cityId, deferredQuery, venues, drinkCategory, localities, places, includeLocalResults,
+      ukBasePubs, indexedResults, userLocation, mapCenter],
   );
   // The map holds only the shards around its viewport, so a pub of this city
   // the reader has not panned to comes from the index. It shares the Venues
@@ -348,6 +340,7 @@ export default function MapSearchSuggest({
   }, [chooseActiveIndex, id]);
   useDismissOnEscape(mode === "toolbar" && showPanel, dismissToolbarResults, rootRef);
   const hasResults =
+    priceResults !== null ||
     suggestions.hasResults ||
     indexedCities.length > 0 ||
     indexedVenues.length > 0 ||
@@ -447,7 +440,7 @@ export default function MapSearchSuggest({
         }
         onClose?.();
         window.requestAnimationFrame(() => {
-          document.querySelector<HTMLElement>('[aria-label="Search the map"]')?.focus();
+          document.querySelector<HTMLElement>('.mapTopSearchTrigger')?.focus();
         });
       }
     },
@@ -656,6 +649,7 @@ export default function MapSearchSuggest({
             </div>
           ) : null}
           <MapSearchPostcodeRecovery query={trimmed} areaNames={missAreaNames} hasResults={hasResults} onChooseArea={() => onQueryChange("")} />
+          {priceResults}
           <div id={listboxId} role="listbox" aria-label="Search suggestions" className="mapSearchSuggestScroll">
             {indexedCities.length > 0 ? (
               <div role="group" aria-label="Cities" className="mapSearchSuggestGroup">

@@ -23,7 +23,7 @@ const OUT = join(ROOT, `data/${config.output}.json`);
 const CHECKPOINT = join(ROOT, `data/places_verification/${config.checkpoint}.json`);
 const CAP_USD = config.cap;
 const REFRESH_MS = PLACES_REFRESH_START_DAYS * 86_400_000;
-const CORE_MASK = "regularOpeningHours.periods,regularOpeningHours.weekdayDescriptions,formattedAddress,nationalPhoneNumber,websiteUri";
+const CORE_MASK = "regularOpeningHours.periods,regularOpeningHours.weekdayDescriptions,formattedAddress,websiteUri";
 const MASK = options.pack.endsWith("_extras") ? PLACES_EXTRAS_FIELD_MASK : CORE_MASK;
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 function write(file, value) {
@@ -153,7 +153,7 @@ async function main() {
       monthToDatePlacesRequestsBeforeRun: monthUsage, freeAllowanceAssumed: 0 },
     priority: { unknown: preview.priorityUnknown, mismatch: preview.priorityMismatch },
     summary: { venues: venues.length, hours: venues.filter((row) => row.regularOpeningHours).length,
-      addresses: venues.filter((row) => row.formattedAddress).length, phones: venues.filter((row) => row.nationalPhoneNumber).length,
+      addresses: venues.filter((row) => row.formattedAddress).length,
       websites: venues.filter((row) => row.websiteUri).length, errors: previous.errors.length }, errors: previous.errors, venues };
     write(OUT, pack);
     write(join(ROOT, PLACES_ENRICHMENT_STAMP), placesEnrichmentStamp(readPlacesEnrichmentPacks(ROOT)));

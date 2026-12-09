@@ -10,7 +10,7 @@ import {
   railHeading,
 } from "@/lib/landingHero";
 import { mapLogIntentPrice } from "@/lib/mapLogIntent";
-import { buildLandingAnchorRail, buildLandingArchiveIndex } from "@/lib/landingPubCard";
+import { buildLandingAnchorRail } from "@/lib/landingPubCard";
 import type { Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -33,19 +33,6 @@ function venue(id: string, name: string, cheapestPrice: number | null, extra: Pa
     prices: [{ app_price_id: `${id}-1`, pint_name: "PRAVHA", price_gbp: cheapestPrice, pub_url: "https://www.pint-prices.com/pub/x", scraped_at_values: "2026-07-03" }],
     ...extra,
   } as Venue;
-}
-
-function history(rows: Array<{ venueId: string; priceGbp: number; observedOn: string }>) {
-  return {
-    version: 1,
-    generatedAt: "2026-09-01",
-    observations: rows.map((row) => ({
-      ...row,
-      venueName: row.venueId,
-      quote: "quoted",
-      source: { label: "beerintheevening.com", url: "https://www.beerintheevening.com/pubs/x", licence: "quoted" },
-    })),
-  };
 }
 
 describe("landing hero policy", () => {
@@ -90,9 +77,9 @@ describe("landing hero policy", () => {
   });
 
   it("heads the card by why it is there and the rail with the same scope words", () => {
-    // #3362: the anchor is picked for its price history, not its price, so its
-    // heading may not claim cheapest beside a rail that does.
-    expect(answerKicker("anchor")).toBe("A pint with a history");
+    // #3362: the anchor prefers a listed lager, so its heading may not claim
+    // cheapest beside a rail that does.
+    expect(answerKicker("anchor")).toBe("A pint in central London");
     expect(answerKicker("anchor")).not.toMatch(/cheapest/i);
     expect(railHeading("anchor")).toBe("Cheapest listed in Zone 1");
     expect(answerKicker("walkable")).toBe("Cheapest listed near you");
@@ -117,7 +104,6 @@ describe("landing hero policy", () => {
           },
         ],
       },
-      NOW,
     );
     // Read at 23:10 UTC on 3 July, which London calls 4 July: the day a caption prints.
     expect(named).toEqual({
@@ -127,11 +113,10 @@ describe("landing hero policy", () => {
     });
     const unnamed = answerEvidenceFor(
       { priceGbp: 6.5, prices: [{ app_price_id: "p1", pint_name: "X", price_gbp: 6.5 }] },
-      NOW,
     );
     expect(unnamed).toEqual({ publisher: null, standing: "none", observedOn: null });
-    // A listing past its window falls to none, however good its page.
-    const stale = answerEvidenceFor(
+    // An old listing stays listed.
+    const old = answerEvidenceFor(
       {
         priceGbp: 6.5,
         prices: [
@@ -144,9 +129,8 @@ describe("landing hero policy", () => {
           },
         ],
       },
-      NOW,
     );
-    expect(stale.standing).toBe("none");
+    expect(old.standing).toBe("listed");
   });
 
   it("keeps an official menu's publisher link and source-read day without calling it community-confirmed", () => {
@@ -159,7 +143,7 @@ describe("landing hero policy", () => {
         pub_url: "https://pub.example/drinks",
         scraped_at_values: "2026-07-04T12:00:00+01:00",
       }],
-    }, NOW);
+    });
     expect(evidence).toEqual({
       publisher: { label: "pub.example", url: "https://pub.example/drinks" },
       standing: "listed",
@@ -183,7 +167,6 @@ describe("landing hero policy", () => {
           },
         ],
       },
-      NOW,
     );
     const unread = answerEvidenceFor(
       {
@@ -198,7 +181,6 @@ describe("landing hero policy", () => {
           },
         ],
       },
-      NOW,
     );
     expect(restated.observedOn).toBe("2026-10-02");
     expect(unread.observedOn).toBe("2026-08-21");
@@ -210,7 +192,6 @@ describe("landing hero policy", () => {
           { app_price_id: "p3", pint_name: "X", price_gbp: 6, pub_url: "https://www.pint-prices.com/pub/x" },
         ],
       },
-      NOW,
     );
     expect(undated).toEqual({
       publisher: { label: "Pint Prices", url: "https://www.pint-prices.com/pub/x" },
@@ -220,7 +201,6 @@ describe("landing hero policy", () => {
   });
 
   it("takes a row re-read this morning as evidence this morning", () => {
-    const readAt = Date.parse("2026-10-02T07:09:42Z");
     const evidence = answerEvidenceFor(
       {
         priceGbp: 6,
@@ -234,7 +214,6 @@ describe("landing hero policy", () => {
           },
         ],
       },
-      readAt + 60 * 60 * 1000,
     );
     expect(evidence).toMatchObject({ standing: "listed", observedOn: "2026-10-02" });
   });
@@ -249,7 +228,7 @@ describe("landing hero policy", () => {
           pub_url: "https://example.com/menu", scraped_at_values: "2026-10-02T11:48:33Z",
         },
       ],
-    }, NOW);
+    });
     expect(evidence).toEqual({ publisher: null, standing: "none", observedOn: null });
   });
 
@@ -274,34 +253,8 @@ describe("landing hero policy", () => {
           },
         ],
       },
-      NOW,
     );
     expect(evidence.observedOn).toBe("2026-10-02");
-  });
-});
-
-describe("landing archive index", () => {
-  it("holds one dated row per priced pub with its printed labels, oldest row first", () => {
-    const index = buildLandingArchiveIndex(
-      [venue("venue-a", "A", 6.5), venue("venue-b", "B", null), venue("venue-c", "C", 5)],
-      history([
-        { venueId: "venue-a", priceGbp: 3.75, observedOn: "2015-08-05" },
-        { venueId: "venue-a", priceGbp: 3.6, observedOn: "2013-07-14" },
-        { venueId: "venue-b", priceGbp: 3, observedOn: "2014-01-01" },
-      ]),
-      NOW,
-    );
-    expect(Object.keys(index)).toEqual(["venue-a"]);
-    expect(index["venue-a"]).toEqual({
-      priceGbp: 3.6,
-      observedOn: "2013-07-14",
-      observedMonth: "July 2013",
-      observedDay: "14 July 2013",
-      years: 13,
-      source: { label: "beerintheevening.com", url: "https://www.beerintheevening.com/pubs/x" },
-      // The row states no item, so the build decides no movement for it.
-      movement: null,
-    });
   });
 });
 
@@ -315,7 +268,7 @@ describe("landing anchor rail", () => {
       venue("venue-2", "The Liberty Bounds", 3.3),
       venue("venue-3", "The Sir John Hawkshaw", 3.49),
     ];
-    const rail = buildLandingAnchorRail(venues, {}, STATIONS);
+    const rail = buildLandingAnchorRail(venues, STATIONS);
     expect(rail.map((row) => [row.id, row.priceGbp])).toEqual([
       ["venue-anchor", 3.1],
       ["venue-1", 3.2],
@@ -334,12 +287,12 @@ describe("landing anchor rail", () => {
       venue("venue-unpriced", "No price", null),
       venue("venue-bar", "A bar", 2, { kind: "bar" } as Partial<Venue>),
     ];
-    const rail = buildLandingAnchorRail(venues, { "venue-3": {} as never }, STATIONS);
+    const rail = buildLandingAnchorRail(venues, STATIONS);
     expect(rail).toHaveLength(HERO_RAIL_SIZE);
-    expect(rail.map((row) => [row.name, row.priceGbp, row.hasThen])).toEqual([
-      ["The Crosse Keys", 2.99, false],
-      ["The Liberty Bounds", 2.99, false],
-      ["The Sir John Hawkshaw", 3.49, true],
+    expect(rail.map((row) => [row.name, row.priceGbp])).toEqual([
+      ["The Crosse Keys", 2.99],
+      ["The Liberty Bounds", 2.99],
+      ["The Sir John Hawkshaw", 3.49],
     ]);
     expect(rail.every((row) => row.area === "City of London" && row.walkMinutes === undefined)).toBe(true);
     expect(rail.every((row) => row.primaryBorough === "City of London")).toBe(true);
@@ -354,7 +307,7 @@ describe("landing anchor rail", () => {
       venue("venue-sibling", "A Camden Pub", 4.5, { primaryBorough: "Camden", locality: "Bloomsbury" }),
     ];
 
-    const rail = buildLandingAnchorRail(venues, {}, STATIONS);
+    const rail = buildLandingAnchorRail(venues, STATIONS);
 
     expect(rail.map((row) => [row.id, row.area, row.primaryBorough])).toEqual([
       ["venue-sibling", "Bloomsbury", "Camden"],
@@ -376,7 +329,7 @@ describe("landing anchor rail", () => {
       venue("venue-camden", "Camden Next Door", 4.2, { primaryBorough: "Camden", ...near(chancery) }),
       venue("venue-sutton", "Sutton Cheap", 2.43, { primaryBorough: "Sutton", ...near(sutton) }),
     ];
-    const rail = buildLandingAnchorRail(venues, {}, stations);
+    const rail = buildLandingAnchorRail(venues, stations);
     expect(rail.map((row) => [row.id, row.area])).toEqual([
       ["venue-anchor", "Camden"],
       ["venue-camden", "Camden"],
@@ -385,11 +338,11 @@ describe("landing anchor rail", () => {
   });
 
   it("answers an empty rail rather than padding it", () => {
-    expect(buildLandingAnchorRail([venue("venue-far", "Far", 5, { latitude: 51.3596, longitude: -0.1913 })], {}, STATIONS)).toEqual([]);
+    expect(buildLandingAnchorRail([venue("venue-far", "Far", 5, { latitude: 51.3596, longitude: -0.1913 })], STATIONS)).toEqual([]);
   });
 
   it("returns no rail when the station table is empty", () => {
-    expect(buildLandingAnchorRail([venue("venue-next", "Next Pub", 5)], {}, [])).toEqual([]);
+    expect(buildLandingAnchorRail([venue("venue-next", "Next Pub", 5)], [])).toEqual([]);
   });
 });
 
@@ -398,15 +351,15 @@ describe("landing price evidence", () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it.each([
-    { timestamp: "2026-07-03T23:10:47+00:00", day: "2026-07-04", printed: "4 July 2026" },
-    { timestamp: "2026-07-03T23:10:47Z", day: "2026-07-04", printed: "4 July 2026" },
-    { timestamp: "2026-07-04T00:10:47+02:00", day: "2026-07-03", printed: "3 July 2026" },
-    { timestamp: "2026-01-03T23:10:47+00:00", day: "2026-01-03", printed: "3 January 2026" },
-    { timestamp: "2026-07-03", day: "2026-07-03", printed: "3 July 2026" },
-    { timestamp: "not-a-date", day: null, printed: null },
-    { timestamp: undefined, day: null, printed: null },
-  ])("uses the London read day for $timestamp in rows and nearby fallbacks", async ({ timestamp, day, printed }) => {
-    const { landingPriceEvidence, landingPriceEvidenceLine } = await import("@/lib/landingPriceEvidence");
+    { timestamp: "2026-07-03T23:10:47+00:00", day: "2026-07-04" },
+    { timestamp: "2026-07-03T23:10:47Z", day: "2026-07-04" },
+    { timestamp: "2026-07-04T00:10:47+02:00", day: "2026-07-03" },
+    { timestamp: "2026-01-03T23:10:47+00:00", day: "2026-01-03" },
+    { timestamp: "2026-07-03", day: "2026-07-03" },
+    { timestamp: "not-a-date", day: null },
+    { timestamp: undefined, day: null },
+  ])("uses the London read day for $timestamp in rows and nearby fallbacks", async ({ timestamp, day }) => {
+    const { landingPriceEvidence } = await import("@/lib/landingPriceEvidence");
     const rowEvidence = landingPriceEvidence(4, [{
       price_gbp: 4,
       pub_url: "https://www.pint-prices.com/pub/one",
@@ -418,19 +371,16 @@ describe("landing price evidence", () => {
     });
     for (const evidence of [rowEvidence, fallbackEvidence]) {
       expect(evidence).toEqual({ source: "Pint Prices", observedOn: day });
-      expect(landingPriceEvidenceLine(evidence)).toBe(
-        printed ? `Pint Prices · source read ${printed.replaceAll(" ", "\u00a0")}` : "Pint Prices · read date unknown",
-      );
     }
   });
 
   it("only names the publisher and date of the row carrying the displayed price", async () => {
-    const { landingPriceEvidence, landingPriceEvidenceLine } = await import("@/lib/landingPriceEvidence");
+    const { landingPriceEvidence } = await import("@/lib/landingPriceEvidence");
     const rows = [
       { price_gbp: 5, pub_url: "https://www.pint-prices.com/pub/one", scraped_at_values: "2026-01-05" },
       { price_gbp: 4, pub_url: "https://www.pint-prices.com/pub/two", scraped_at_values: "2026-02-06" },
     ];
     expect(landingPriceEvidence(4, rows)).toEqual({ source: "Pint Prices", observedOn: "2026-02-06" });
-    expect(landingPriceEvidenceLine(landingPriceEvidence(3, rows))).toBe("Source unknown · read date unknown");
+    expect(landingPriceEvidence(3, rows)).toEqual({ source: null, observedOn: null });
   });
 });

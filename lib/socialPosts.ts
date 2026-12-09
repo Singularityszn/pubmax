@@ -8,6 +8,7 @@ import { normalizeSocialHashtag } from "@/lib/socialHashtag";
 import type { SocialPostReview } from "@/lib/socialPostReviews";
 import type { SocialPostVideo } from "@/lib/socialPostVideos";
 import type { SocialPostExtraPhoto } from "@/lib/socialPostPhotos";
+import type { VenuePintDisplay } from "@/lib/venuePintDisplay.server";
 
 const SOCIAL_POST_KINDS = ["standard", "feature_request"] as const;
 const SOCIAL_POST_VISIBILITIES = ["public", "friends", "private"] as const;
@@ -15,13 +16,14 @@ const SOCIAL_POST_COMMENT_POLICIES = ["open", "friends", "locked"] as const;
 
 type SocialPostKind = (typeof SOCIAL_POST_KINDS)[number];
 export type SocialPostVisibility = (typeof SOCIAL_POST_VISIBILITIES)[number];
-export type SocialPostStatus = "visible" | "hidden" | "removed";
+type SocialPostStatus = "visible" | "hidden" | "removed";
 export type SocialPostCommentPolicy = (typeof SOCIAL_POST_COMMENT_POLICIES)[number];
-export type SocialPostModerationState = "pending" | "approved" | "needs_review";
+type SocialPostModerationState = "pending" | "approved" | "needs_review";
 
 export type SocialPostPhoto = {
   mediaId: string;
   altText: string;
+  moderationState?: SocialPostModerationState;
   tags?: Array<{ handle: string }>;
 };
 
@@ -83,14 +85,16 @@ export type SocialPostDTO = Omit<
    * (avatar, profile link) is sent in its place.
    */
   author: { handle: string | null; avatarUrl?: string };
+  tags?: Array<{ handle: string }>;
   ownedByViewer: boolean;
   venueName: string | null;
   venueProjected: boolean;
+  pintPrice?: VenuePintDisplay;
   /** The author's own score for the pub, shown only beside a projected venue. */
   review?: SocialPostReview | null;
-  /** One video, held for review: its author sees it at once, others once approved. */
+  /** One video, published immediately within the post audience. */
   video?: SocialPostVideo | null;
-  /** Photos 2 to 4, each screened on its own (0185). */
+  /** Photos 2 to 4. */
   extraPhotos?: SocialPostExtraPhoto[];
 };
 
@@ -154,7 +158,7 @@ function parseArea(value: unknown): NightAreaSlug | null | undefined {
 
 function parseHashtags(value: unknown): string[] | null {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > 10) return null;
+  if (!Array.isArray(value)) return null;
   const tags: string[] = [];
   const seen = new Set<string>();
   for (const raw of value) {
@@ -300,15 +304,6 @@ export function socialPostDTO(
     author: { handle: post.nameHidden && !ownedByViewer ? null : post.authorHandle },
     ownedByViewer,
   };
-}
-
-export function socialPostModerationClaim(
-  post: Pick<SocialPostFields, "body" | "hashtags" | "photo">,
-): string {
-  const sections = [post.body];
-  if (post.hashtags.length > 0) sections.push(post.hashtags.map((tag) => `#${tag}`).join(" "));
-  if (post.photo) sections.push(`Photo: ${post.photo.altText}`);
-  return sections.filter(Boolean).join("\n\n");
 }
 
 /**

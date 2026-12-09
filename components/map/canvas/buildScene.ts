@@ -1,5 +1,6 @@
 import { wireFairPintPaint } from "@/components/map/fairpint/fairPintPaint";
 import type * as maplibregl from "maplibre-gl";
+import { viewportPricePillLabel } from "@/components/map/canvas/pricePillLabel";
 import { ROUTE_STOP_NAME_ANCHOR_OFFSET } from "@/lib/routeStopLabel";
 import { ROUTE_STOP_DISC_RADIUS, ROUTE_STOP_DISC_STROKE } from "@/lib/routeStopDiscs";
 import {
@@ -169,18 +170,15 @@ export const UK_BASE_ICON_SIZE_EXPR: maplibregl.ExpressionSpecification = [
 export const UK_BASE_ICON_OPACITY = 0.85;
 
 /**
- * The base pin's glyph: its own unpriced silhouette, or the curated pint sprite
- * for the value band the Spoons lens stamped. `spoonsBucket` is absent on every
- * pub the lens holds nothing about and on every pub while the lens is off, so
- * the fallback is the whole of today's behaviour.
+ * Recorded pints and the Spoons ranking use the existing pint sprites.
  */
 const UK_BASE_ICON_IMAGE_EXPR: maplibregl.ExpressionSpecification = [
   "case",
-  ["has", "spoonsBucket"],
+  ["any", ["has", "spoonsBucket"], ["has", "listedPriceBucket"]],
   [
     "concat",
     "drink:pint-",
-    ["to-string", ["get", "spoonsBucket"]],
+    ["to-string", ["coalesce", ["get", "spoonsBucket"], ["get", "listedPriceBucket"]]],
   ],
   iconId("base", UK_BASE_ICON_KEY),
 ];
@@ -194,13 +192,18 @@ const COFFEE_PILOT_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   ["get", "label"],
 ];
 
-/** The base pin's units tag, blank on every pub outside the ranking. */
+/** The active lens or current price supplies the pin label. */
 const UK_BASE_SPOONS_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   "step",
   ["zoom"],
   "",
   PIN_PRICE_LABEL_MIN_ZOOM,
-  ["coalesce", ["get", "spoonsLabel"], ["get", "estimateLabel"], ""],
+  ["coalesce", ["get", "spoonsLabel"], ["get", "listedPriceLabel"], ["get", "estimateLabel"], ""],
+];
+
+/** A sourced price wins placement over an estimate, and an estimate over a bare pub. */
+const UK_BASE_SORT_KEY_EXPR: maplibregl.ExpressionSpecification = [
+  "case", ["any", ["has", "spoonsBucket"], ["has", "listedPriceBucket"]], 0, ["has", "estimateLabel"], 1, 2,
 ];
 
 // Supercluster grouping radius in screen pixels: two diameters of the widest
@@ -517,17 +520,17 @@ function applySceneTaste(ctx: SceneCtx) {
  * (Shaftesbury Memorial → grey hexagon "Lego"). Cap opacity hard so streets
  * and labels stay the hero — matches the flat overview look, not a toy city.
  */
-export const BUILDING_EXTRUSION_OPACITY = 0.15;
+const BUILDING_EXTRUSION_OPACITY = 0.15;
 
 /**
  * Zoom at and above which extrusion height is forced to 0. Landmark-inspector
  * camera flies to zoom 15; by 14.5 the massing is fully flattened so POI icons
  * (and streets) are never buried under grey prisms.
  */
-export const BUILDING_EXTRUSION_FLAT_ZOOM = 14.5;
+const BUILDING_EXTRUSION_FLAT_ZOOM = 14.5;
 
 /** Height expression: subtle skyline mid-zoom, fully flat by inspector zoom. */
-export function buildingExtrusionHeightExpr(
+function buildingExtrusionHeightExpr(
   fullHeight: maplibregl.ExpressionSpecification | number,
 ): maplibregl.ExpressionSpecification {
   return [
@@ -549,7 +552,7 @@ export function buildingExtrusionHeightExpr(
  * locked paint props are skipped. Called on every style.load so a fallback
  * style swap re-applies the same policy.
  */
-export function tameFillExtrusionLayers(map: maplibregl.Map): void {
+function tameFillExtrusionLayers(map: maplibregl.Map): void {
   const layers = map.getStyle()?.layers ?? [];
   for (const layer of layers) {
     if (layer.type !== "fill-extrusion") continue;
@@ -582,7 +585,7 @@ export function tameFillExtrusionLayers(map: maplibregl.Map): void {
   }
 }
 
-export function buildSkyAndBuildings(ctx: SceneCtx) {
+function buildSkyAndBuildings(ctx: SceneCtx) {
   const { map, tokens, dark, addLayerOnce } = ctx;
   // --- Sky + fog: M4 signature dusk/night gradient — deep indigo zenith
   // fading to a warm brass horizon band in dark mode (setSky); light mode
@@ -1157,18 +1160,12 @@ export function buildUkBase(ctx: SceneCtx) {
     minzoom: UK_BASE_MIN_ZOOM,
     filter: UK_BASE_NAMED_FILTER,
     layout: {
-      // A base pub draws the layer's own unpriced glyph, EXCEPT while the
-      // Spoons value lens has stamped a band on it. Then it borrows the
-      // curated pint sprite for that band, so the lens paints in the one pin
-      // family this map already has rather than a second one, and a reader
-      // sees the same three hues they read a price in. The expression is
-      // data-driven, so this layer is still added once and a pub the lens
-      // holds nothing about is untouched.
       "icon-image": UK_BASE_ICON_IMAGE_EXPR,
       "icon-size": UK_BASE_ICON_SIZE_EXPR,
       "icon-allow-overlap": false,
       "icon-ignore-placement": false,
       "icon-padding": 3,
+      "symbol-sort-key": UK_BASE_SORT_KEY_EXPR,
       // The units tag, on exactly the deal the curated price tag takes: it is
       // a real symbol in the collision index, and where it will not fit the
       // TAG goes and the pin stays.
@@ -1399,6 +1396,7 @@ function buildUserLocation(ctx: SceneCtx) {
 
 export function buildPubs(ctx: SceneCtx) {
   const { map, tokens, dark, textFont, addLayerOnce, pubsData, bandMemberIds, bandColor, selectedId } = ctx;
+  const pillLabel = viewportPricePillLabel(map);
   // --- Pubs: clustered GeoJSON source + designed data-driven layers.
   // clusterRadius / clusterMaxZoom are create-time only (MapLibre does not
   // update them via setData). Theme setStyle clears sources, so rebuilds
@@ -1653,7 +1651,7 @@ export function buildPubs(ctx: SceneCtx) {
       "icon-ignore-placement": false,
       "icon-padding": 2,
       "symbol-sort-key": pinSortKeyExpr(selectedId),
-      "text-field": ["get", "priceLabel"],
+      "text-field": pillLabel,
       "text-font": textFont,
       "text-size": PIN_PRICE_PILL_TEXT_SIZE_EXPR,
       "text-letter-spacing": 0.01,
@@ -1714,8 +1712,8 @@ export function buildPubs(ctx: SceneCtx) {
       "icon-opacity": 1,
       // The selected pub's tag is the one INVERTED figure on the map: paper on
       // ink, where every other tag is ink on paper. This layer only draws a
-      // selected pub that is not a pill (a mark rides its glass, or its price
-      // is aging), and the inversion is what says "this is the one you are on".
+      // selected pub that is not a pill (a mark rides its glass), and the
+      // inversion is what says "this is the one you are on".
       "text-color": dark ? tokens.inkDeep : tokens.paper,
       "text-halo-color": dark ? tokens.ink : tokens.inkDeep,
       "text-halo-width": PIN_PRICE_LABEL_HALO_WIDTH,
@@ -1749,7 +1747,7 @@ export function buildPubs(ctx: SceneCtx) {
       "icon-allow-overlap": true,
       "icon-ignore-placement": false,
       "icon-padding": 2,
-      "text-field": ["get", "priceLabel"],
+      "text-field": pillLabel,
       "text-font": textFont,
       "text-size": SELECTED_PRICE_PILL_TEXT_SIZE_EXPR,
       "text-letter-spacing": 0.01,
@@ -1847,16 +1845,8 @@ export function buildPubs(ctx: SceneCtx) {
     ],
     paint: confirmedBadgePaint(tokens, dark, pubIconOpacityExpr(selectedId)),
   });
-  // A cluster is a NEUTRAL paper disc with "from" and the cheapest price in it,
-  // that price in its own band's ink, and the count under it (owner decision
-  // 16 Oct 2026). The band used to be the fill, then a ring of the commonest
-  // band inside, and a ring could contradict its own figure: "£2.49" stood in
-  // the red "dear" ring of the pubs round it. Now the one colour on a disc is
-  // the figure's own band (Price Band law: the colour carries the band only).
-  //
-  // Three circles and two labels, in this order from the bottom: the casing
-  // (ink, so the edge against every basemap tone does not depend on a band),
-  // the disc (paper fill, a neutral hairline ring), the figure, and the count.
+  // A cluster is a neutral paper disc that reads "from" its cheapest price, in
+  // that price's band ink, with the count under it.
   const discRadius = (outer: number) => outer - CLUSTER_CASING_PX - CLUSTER_RING_PX;
   const clusterRadiusByZoom = (casing: boolean): maplibregl.ExpressionSpecification => [
     "step",
@@ -1949,9 +1939,6 @@ export function buildPubs(ctx: SceneCtx) {
     source: "pubs",
     filter: CLUSTER_FILTER,
     layout: {
-      // "from" over the cheapest price in the disc, that price in its own
-      // band's ink, or the count where no pub in it says a price. See
-      // CLUSTER_FIGURE_EXPR for why that figure is the pins' own.
       "text-field": clusterLabelExpr(dark ? tokens.ink : tokens.inkDeep, tokens.bandInk),
       "text-font": textFont,
       "text-size": [

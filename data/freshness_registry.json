@@ -73,22 +73,8 @@
       },
       "cadence": "human-gated approved publish; no machine schedule",
       "stalenessBudgetHours": null,
-      "refreshWorkflow": "manual approved publish via npm run refresh:night-signals -- --open-pr; Vercel candidate ingestion never publishes reviewed claims",
-      "gate": "Every claim passes human review before it ships, so this snapshot advances only on an approved publish. EXA_API_KEY arms the separate Vercel candidate-ingestion feed; it does not create a machine cadence for reviewed night_signals."
-    },
-    {
-      "id": "night_signal_candidates",
-      "label": "Night Signal candidate ingestion (Exa sweep, pending review)",
-      "class": "cron",
-      "artifact": null,
-      "stamp": {
-        "kind": "store",
-        "feedKey": "night_signal_candidates"
-      },
-      "cadence": "daily, 05:15 UTC via Vercel cron",
-      "stalenessBudgetHours": null,
-      "refreshWorkflow": "Vercel cron GET /api/cron/refresh-night-signals sweeps Exa for dated, attributable London pub buzz and stamps feed_freshness (durable store, migration 0047 plane). Store-only, no committed artifact: /api/freshness and the freshness-audit cron both read the store's real observedAt directly (never a disk fallback, because none exists), and scripts/check_freshness.mjs queries the same table dependency-free. A store the checker cannot reach reports unmeasurable, never fresh and never stale. Hard staleness-budgeting an artifact-less cron feed is a registry-model follow-up. This feed reports when INGESTION last ran, not that any claim shipped.",
-      "gate": "EXA_API_KEY (present in Vercel Preview + Production). Keyless = safe no-op. Candidates stay PENDING; durable candidate persistence and a store-based review surface remain follow-up work. Reviewed night_signals still advances only through an approved human publish."
+      "refreshWorkflow": "manual approved publish via npm run refresh:night-signals -- --open-pr",
+      "gate": "Every claim passes human review before it ships, so this snapshot advances only on an approved publish by scripts/refresh_night_signal_claims.mjs. No machine job writes it."
     },
     {
       "id": "weather",
@@ -116,8 +102,8 @@
       },
       "cadence": "twice-daily full What's-On refresh via Vercel cron (30 5 * * * and 0 15 * * * UTC); durable rows are preferred and bundled files remain the fallback",
       "stalenessBudgetHours": 48,
-      "refreshWorkflow": "Vercel cron GET /api/cron/refresh-whats-on refreshes Ticketmaster/Skiddle events plus bounded quiz, deal, music, and sport lanes into the durable whats_on_listings store (read store-first via lib/whatsOnListings.server; bundled public/data/whats_on files are the fallback). GitHub workflows remain as a secondary recovery path when Actions billing returns.",
-      "gate": "TICKETMASTER_API_KEY and/or SKIDDLE_API_KEY for official event rows (Skiddle also needs written commercial approval and SKIDDLE_BRAND_ASSET_PRESENT). The quiz lane is bounded to Question One pages; deal and music lanes use their existing first-party definitions and bundled venue inputs; the sport lane reads live fixtures (gate owned by whats_on_sport_fixtures). A failed lane leaves its prior durable rows unchanged. Live layer also blends CityMCP at request time."
+      "refreshWorkflow": "Vercel cron GET /api/cron/refresh-whats-on refreshes Ticketmaster events plus bounded quiz, deal, music, and sport lanes into the durable whats_on_listings store (read store-first via lib/whatsOnListings.server; bundled public/data/whats_on files are the fallback). GitHub workflows remain as a secondary recovery path when Actions billing returns.",
+      "gate": "TICKETMASTER_API_KEY for official event rows. The quiz lane is bounded to Question One pages; deal and music lanes use their existing first-party definitions and bundled venue inputs; the sport lane reads live fixtures (gate owned by whats_on_sport_fixtures). A failed lane leaves its prior durable rows unchanged. Live layer also blends CityMCP at request time."
     },
     {
       "id": "whats_on_sport_fixtures",
@@ -361,7 +347,7 @@
       "pack": true,
       "stamp": {
         "kind": "literal",
-        "value": "2026-11-22T20:22:14.733Z",
+        "value": "2026-12-04T06:44:11.656Z",
         "consumedBy": "Regenerated when scripts/build_historic_index.mjs runs after heritage_cache.json or pint_prices_app_dataset.json changes, and re-run before the 2160h budget lapses even when neither input moved. The stamp is the day the generator last ran, so a rebuild that reproduces the file byte for byte still advances it (2026-10-16 was one). `pack: true` opens the file in both freshness readers, so a missing, unreadable or empty index is its own audit finding rather than a literal stamp reading as fresh."
       },
       "cadence": "episodic — node scripts/build_historic_index.mjs",

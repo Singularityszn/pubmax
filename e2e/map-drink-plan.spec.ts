@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { desktopPlannerDrawer, expectSoleDesktopDrawer } from "./helpers/mapSurfaceDrawers";
 import { advanceUrlSync } from "./helpers/crawlUrlSync";
+import { openMobileMapLayers } from "./helpers/mobileMapShell";
 
 async function dismissMapOnboarding(page: Page) {
   await page.addInitScript(() => {
@@ -31,7 +32,8 @@ for (const drink of ["beer", "wine", "gin"] as const) {
     await expect(route.locator(".routeList > li")).toHaveCount(2);
     if (drink === "beer") {
       await expect(route.getByRole("radio", { name: "Pint", exact: true })).toHaveAttribute("aria-checked", "true");
-      await expect(route.locator(".routeList")).toContainText("AMSTEL");
+      await expect(route.locator(".routeList > li > button p").filter({ hasText: "£6.15" })).toHaveText("£6.15");
+      await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
       await expect(route.locator(".routeMetrics")).toContainText("£6.15");
       await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
       await expect(route.locator(".routeMetrics")).not.toContainText("estimated round");
@@ -72,7 +74,8 @@ for (const drink of ["beer", "wine", "gin"] as const) {
     await expect(route.locator(".routeList > li").nth(1)).toContainText("The Sir Christopher Hatton");
     if (drink === "beer") {
       await expect(route.getByRole("radio", { name: "Pint", exact: true })).toHaveAttribute("aria-checked", "true");
-      await expect(route.locator(".routeList")).toContainText("AMSTEL");
+      await expect(route.locator(".routeList > li > button p").filter({ hasText: "£6.15" })).toHaveText("£6.15");
+      await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
       await expect(route.locator(".routeMetrics")).toContainText("£6.15");
       await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
       await expect(route.locator(".routeMetrics")).not.toContainText("estimated round");
@@ -195,17 +198,19 @@ for (const curated of [
   });
 }
 
+async function openPhonePlanFromLayers(page: Page, name: string, opened: Locator) {
+  const layers = await openMobileMapLayers(page);
+  await layers.getByRole("button", { name, exact: true }).click();
+  await expect(opened).toBeVisible({ timeout: 30_000 });
+}
+
 async function openPhonePlanner(page: Page, search = "drink=wine") {
   await page.setViewportSize({ width: 390, height: 844 });
   await dismissMapOnboarding(page);
   const response = await page.goto(`/map?${search}`);
   expect(response?.status()).toBe(200);
   const intent = page.locator(".mapDrawer.left .mobilePlannerIntent");
-  const toggle = page.getByRole("button", { name: "Plan a pub crawl", exact: true });
-  await expect(async () => {
-    if (!(await intent.isVisible())) await toggle.click();
-    await expect(intent).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 30_000 });
+  await openPhonePlanFromLayers(page, "Plan a pub crawl", intent);
   await intent.getByRole("combobox", { name: "Stops", exact: true }).selectOption("2");
   return intent;
 }
@@ -318,11 +323,7 @@ test("generated Gin replaces the previous Wine map context", async ({ page }, te
   await shared.click();
   await landed;
   await page.reload();
-  const toggle = page.getByRole("button", { name: "Edit your crawl, 2 stops picked", exact: true });
-  await expect(async () => {
-    if (!(await route.isVisible())) await toggle.click();
-    await expect(route).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 30_000 });
+  await openPhonePlanFromLayers(page, "Edit your crawl, 2 stops picked", route);
   await expect(route.getByRole("heading", { name: "Gin plan", exact: true })).toBeVisible();
   await expect(route.locator(".routeList > li")).toHaveCount(2);
   await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
@@ -376,7 +377,7 @@ for (const scenario of [
     await route.locator(".routeHeader").scrollIntoViewIfNeeded();
     await testInfo.attach("soft-drink-plan", { body: await page.screenshot(), contentType: "image/png" });
     await page.getByRole("button", { name: "Close planner", exact: true }).click();
-    await page.getByRole("button", { name: "Drink shown on the map: Soft drinks. Choose another drink", exact: true }).click();
+    await page.getByRole("button", { name: "More drinks. Drink shown on the map: Soft drinks", exact: true }).click();
     const drinkSheet = page.locator('.mobileSheetPortal[data-sheet-kind="drink"]');
     await expect(drinkSheet.getByRole("button", { name: "Soft drinks", exact: true })).toHaveAttribute("aria-pressed", "true");
 
@@ -423,11 +424,7 @@ test("generated Soft drinks shares ordered stops and exports its drink", async (
   await shared.click();
   await landed;
   await page.reload();
-  const toggle = page.getByRole("button", { name: "Edit your crawl, 2 stops picked", exact: true });
-  await expect(async () => {
-    if (!(await route.isVisible())) await toggle.click();
-    await expect(route).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 30_000 });
+  await openPhonePlanFromLayers(page, "Edit your crawl, 2 stops picked", route);
   await expect(route.getByRole("heading", { name: "Soft drinks plan", exact: true })).toBeVisible();
   await expect(route.locator(".routeList > li")).toHaveCount(2);
   await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
@@ -449,7 +446,7 @@ test("generated Soft drinks shares ordered stops and exports its drink", async (
   expect(copied.searchParams.get("drink")).toBe("soft-drink");
   expect(copied.searchParams.get("pubs")).toBe(stops);
   expect(copied.searchParams.get("mode")).toBe("build");
-  await expect(page.getByRole("button", { name: "Drink shown on the map: Soft drinks. Choose another drink", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "More drinks. Drink shown on the map: Soft drinks", exact: true })).toHaveCount(1);
   await testInfo.attach("soft-drink-reopened", { body: await page.screenshot(), contentType: "image/png" });
 });
 
@@ -741,11 +738,7 @@ for (const scenario of [
     await expect(view).toHaveAttribute("aria-pressed", "true");
     await sheet.locator(".surfaceNavHome").click();
     await expect(sheet).toHaveCount(0);
-    const toggle = page.getByRole("button", { name: "Edit active 2-stop plan", exact: true });
-    await expect(async () => {
-      if (!(await route.isVisible())) await toggle.click();
-      await expect(route).toBeVisible({ timeout: 1_000 });
-    }).toPass({ timeout: 30_000 });
+    await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
     await expect(route.getByRole("heading", { name: scenario.heading, exact: true })).toBeVisible();
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText(names[0]!);
@@ -783,11 +776,7 @@ for (const scenario of [
     expect((await page.goto(copied.href))?.status()).toBe(200);
     await page.reload();
     expect(new URL(page.url()).searchParams.get("drink")).toBe(scenario.drink);
-    const reopen = page.getByRole("button", { name: "Edit your crawl, 2 stops picked", exact: true });
-    await expect(async () => {
-      if (!(await route.isVisible())) await reopen.click();
-      await expect(route).toBeVisible({ timeout: 1_000 });
-    }).toPass({ timeout: 30_000 });
+    await openPhonePlanFromLayers(page, "Edit your crawl, 2 stops picked", route);
     await expect(route.getByRole("heading", { name: scenario.heading, exact: true })).toBeVisible();
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText(names[0]!);

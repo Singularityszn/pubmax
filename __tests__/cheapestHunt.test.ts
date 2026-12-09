@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildCheapestHunt,
   bundleHuntPints,
-  citiesWithOldPints,
   citiesWithUnnamedPints,
   huntCityPints,
   huntPlaceResolver,
@@ -23,7 +22,6 @@ import type { Venue } from "@/lib/venues";
 // into never wins, every city on the map gets a row (priced or honestly
 // empty), and London's dearest pint is read from our London pub list alone.
 
-const NOW = Date.UTC(2026, 10, 1, 12);
 
 it("carries the exact London row that supplied the selected publisher", () => {
   const pub = londonVenue("venue-lon1", "The Listed Lion", 4.5);
@@ -33,7 +31,7 @@ it("carries the exact London row that supplied the selected publisher", () => {
     { ...original, pint_name: "Selected lager", pub_url: "https://winner.example/menu" },
     { ...original, pint_name: "Other equal-price beer", pub_url: "https://other.example/menu" },
   ];
-  expect(londonHuntPints([pub], NOW)[0]).toMatchObject({
+  expect(londonHuntPints([pub])[0]).toMatchObject({
     drinkLabel: "Selected lager",
     servingSize: "pint",
     publisher: { label: "winner.example", url: "https://winner.example/menu" },
@@ -136,7 +134,7 @@ const SOURCES: HuntPlaceSources = {
 const placeOf = huntPlaceResolver(SOURCES);
 
 function bundle(rows: UkPriceBundleRow[]): HuntPint[] {
-  return bundleHuntPints(byVenue(rows), placeOf, NOW);
+  return bundleHuntPints(byVenue(rows), placeOf);
 }
 
 it("carries the bundle's selected equal-price row with its own source and serving", () => {
@@ -160,12 +158,11 @@ describe("what may win a cheapest line", () => {
   });
 
   it("never lets a row with no publisher or no read day win", () => {
-    expect(bundle([row({ publisher: null, priceGbp: 1.5 })])).toEqual([]);
-    expect(bundle([row({ publisher: "   ", priceGbp: 1.5 })])).toEqual([]);
-    expect(bundle([row({ observedAt: "not a day", priceGbp: 1.5 })])).toEqual([]);
-    expect(bundle([row({ sourceUrl: null, priceGbp: 1.5 })])).toEqual([]);
-    // A listing past its window is history, not a price tonight (lib/priceTier.ts).
-    expect(bundle([row({ observedAt: "2024-06-01T10:00:00.000Z", priceGbp: 1.5 })])).toEqual([]);
+    expect(bundle([row({ publisher: null, priceGbp: 3.5 })])).toEqual([]);
+    expect(bundle([row({ publisher: "   ", priceGbp: 3.5 })])).toEqual([]);
+    expect(bundle([row({ observedAt: "not a day", priceGbp: 3.5 })])).toEqual([]);
+    expect(bundle([row({ sourceUrl: null, priceGbp: 3.5 })])).toEqual([]);
+    expect(bundle([row({ observedAt: "2024-06-01T10:00:00.000Z", priceGbp: 3.5 })])).toMatchObject([{ priceGbp: 3.5 }]);
   });
 
   it("never lets a half, a third or a bottle stand for a pint, and never scales one", () => {
@@ -186,15 +183,15 @@ describe("what may win a cheapest line", () => {
     const half = londonVenue("venue-lon2", "The Test Arms", 2);
     half.prices[0]!.measure = "half";
     const bottle = londonVenue("venue-lon3", "The Test Inn", 2.1, { pintName: "Peroni 330ml" });
-    expect(londonHuntPints([half, bottle], NOW)).toEqual([]);
+    expect(londonHuntPints([half, bottle])).toEqual([]);
   });
 
   it("never names a bar the public cannot walk into", () => {
     expect(bundle([row({ name: "Students' Union Bar", priceGbp: 1.2 })])).toEqual([]);
-    expect(londonHuntPints([londonVenue("venue-lon9", "Railway Club", 1.1)], NOW)).toEqual([]);
+    expect(londonHuntPints([londonVenue("venue-lon9", "Railway Club", 1.1)])).toEqual([]);
   });
 
-  it("reads the London list the way the landing's pub card does: listed, published and dated", () => {
+  it("reads the London list the way the landing's pub card does: listed, published and dated, however old", () => {
     const pints = londonHuntPints(
       [
         londonVenue("venue-lon1", "The Listed Lion", 2.09),
@@ -203,7 +200,6 @@ describe("what may win a cheapest line", () => {
         londonVenue("venue-lon4", "The Stale Stag", 1.7, { readAt: "2024-01-01T00:00:00+00:00" }),
         londonVenue("venue-lon5", "The Dry Dock", null),
       ],
-      NOW,
     );
     expect(pints).toEqual([
       {
@@ -219,6 +215,20 @@ describe("what may win a cheapest line", () => {
         standing: "listed",
         lane: "london-list",
         mapHref: "/map?sel=venue-lon1",
+      },
+      {
+        venueId: "venue-lon4",
+        pubName: "The Stale Stag",
+        cityId: "london",
+        placeName: "London",
+        priceGbp: 1.7,
+        drinkLabel: "JAIPUR",
+        servingSize: "pint",
+        publisher: { label: "Pint Prices", url: "https://www.pint-prices.com/pub/x" },
+        observedOn: "2024-01-01",
+        standing: "listed",
+        lane: "london-list",
+        mapHref: "/map?sel=venue-lon4",
       },
     ]);
   });
@@ -263,7 +273,6 @@ describe("the headline bar: a winner names its drink", () => {
         londonVenue("venue-lon3", "The Fraction", 1.6, { pintName: "13.0% (" }),
         londonVenue("venue-lon4", "The Half Measure", 1.7, { pintName: "1/2 Lager" }),
       ],
-      NOW,
     );
     expect(pints.map((pint) => pint.pubName)).toEqual(["The Listed Lion"]);
   });
@@ -271,7 +280,7 @@ describe("the headline bar: a winner names its drink", () => {
   it("keeps a city that holds only unnamed prices off the empty line, without crowning it", () => {
     const rows = [unnamedRow({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford" })];
     expect(bundle(rows)).toEqual([]);
-    const unnamed = citiesWithUnnamedPints(byVenue(rows), placeOf, NOW);
+    const unnamed = citiesWithUnnamedPints(byVenue(rows), placeOf);
     expect([...unnamed]).toEqual(["oxford"]);
     const hunt = buildCheapestHunt([], unnamed);
     const oxford = hunt.cities.find((city) => city.cityId === "oxford");
@@ -279,21 +288,35 @@ describe("the headline bar: a winner names its drink", () => {
     expect(hunt.cities.find((city) => city.cityId === "bath")).toMatchObject({ pint: null, unnamedPricesHeld: false });
   });
 
-  it("never calls a city with only April prices empty, and dates its old price instead", () => {
-    const today = Date.UTC(2026, 10, 23, 12);
+  it("does not crown a named price when the venue displays a cheaper unnamed price", () => {
     const rows = [
-      row({ venueId: "venue-dur-13qgu6k", name: "The Bishops' Mill", priceGbp: 4.02, publisher: "Guinndex", observedAt: "2026-04-12" }),
-      row({ venueId: "venue-dur-18i38pg", name: "Market Tavern", priceGbp: 5.85, publisher: "Guinndex", observedAt: "2026-04-11" }),
+      unnamedRow({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford", priceGbp: 3 }),
+      row({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford", priceGbp: 4 }),
     ];
-    expect(bundleHuntPints(byVenue(rows), placeOf, today)).toEqual([]);
-    const old = citiesWithOldPints(byVenue(rows), placeOf, today);
-    const hunt = buildCheapestHunt([], new Set(), old);
-    expect(hunt.cities.find((city) => city.cityId === "durham")).toMatchObject({
-      pint: null,
-      unnamedPricesHeld: false,
-      oldPrice: { pubName: "The Bishops' Mill", publisher: "Guinndex", line: "£4.02 in April, may have changed" },
-    });
-    expect(hunt.cities.find((city) => city.cityId === "bath")).toMatchObject({ pint: null, oldPrice: null });
+    const hunt = buildCheapestHunt(bundle(rows), citiesWithUnnamedPints(byVenue(rows), placeOf));
+    expect(hunt.cities.find((city) => city.cityId === "oxford"))
+      .toMatchObject({ pint: null, unnamedPricesHeld: true });
+  });
+
+  it("keeps an old London price visible", () => {
+    const pub = londonVenue("venue-lon1", "The Listed Lion", 4.5, { readAt: "2026-04-12T10:00:00Z" });
+    expect(londonHuntPints([pub])).toMatchObject([{ priceGbp: 4.5 }]);
+  });
+
+  it("uses the displayed listing instead of a cheaper old confirmation", () => {
+    const listed = row({ priceGbp: 6, observedAt: "2026-11-11" });
+    const confirmed = row({ standing: "confirmed", priceGbp: 4, observedAt: "2026-04-12" });
+    expect(bundle([confirmed, listed])).toMatchObject([{ priceGbp: 6 }]);
+  });
+
+  it("keeps recorded city prices visible when they are old", () => {
+    const expired = row({ venueId: "venue-dur-13qgu6k", name: "The Bishops' Mill", priceGbp: 4.02, publisher: "Guinndex", observedAt: "2026-04-12" });
+    const current = row({ venueId: "venue-dur-18i38pg", name: "Market Tavern", priceGbp: 5.85, publisher: "Guinndex", observedAt: "2026-11-11" });
+    const durham = (rows: UkPriceBundleRow[]) =>
+      buildCheapestHunt(bundleHuntPints(byVenue(rows), placeOf), citiesWithUnnamedPints(byVenue(rows), placeOf))
+        .cities.find((city) => city.cityId === "durham");
+    expect(durham([expired, current])?.pint).toMatchObject({ venueId: expired.venueId, priceGbp: 4.02 });
+    expect(durham([expired])).toMatchObject({ pint: { priceGbp: 4.02 }, unnamedPricesHeld: false });
   });
 
   it("never lets a students' union bar win a city", () => {
@@ -325,7 +348,6 @@ describe("the second headline bar: the price was seen at this pub", () => {
         }),
         londonVenue("venue-cbqtvi", "The Corroborated Moon", 2.43, { pintName: "Bud Light" }),
       ],
-      NOW,
     );
     expect(pints.map((pint) => [pint.pubName, pint.priceGbp])).toEqual([["The Corroborated Moon", 2.43]]);
     expect(buildCheapestHunt(pints).britain).toMatchObject({ pubName: "The Corroborated Moon", priceGbp: 2.43 });
@@ -343,7 +365,6 @@ describe("the second headline bar: the price was seen at this pub", () => {
           notes: `outer_london_osm|sourced|price:first_party_web|${ownSite}|observed=2026-07-18`,
         }),
       ],
-      NOW,
     );
     expect(pints.map((pint) => pint.pubName)).toEqual(["The Listed Lion", "Tattoo Bar"]);
   });
@@ -471,7 +492,6 @@ describe("a city's list", () => {
       londonVenue("venue-lon1", "The Listed Lion", 2.43),
       londonVenue("venue-lon2", "The Middle Mile", 5.2),
     ],
-    NOW,
   );
   // The bundle knows The Middle Mile too, cheaper: one pint per pub, its cheaper claim.
   const pints = [...london, ...bundle([row({ venueId: "venue-lon2", name: "The Middle Mile", priceGbp: 3.6 })])];
@@ -504,7 +524,6 @@ describe("the hunt", () => {
       londonVenue("venue-lon2", "The Dear Duke", 9.5),
       londonVenue("venue-lon3", "The Middle Mile", 5.2),
     ],
-    NOW,
   );
   const uk = bundle([
     row({ priceGbp: 3.1 }),
@@ -565,7 +584,7 @@ describe("the hunt", () => {
 
   it("holds one pint per pub, its cheaper claim, when both lanes know it", () => {
     const both = buildCheapestHunt([
-      ...londonHuntPints([londonVenue("venue-lon1", "The Listed Lion", 4.5)], NOW),
+      ...londonHuntPints([londonVenue("venue-lon1", "The Listed Lion", 4.5)]),
       ...bundle([row({ venueId: "venue-lon1", name: "The Listed Lion", priceGbp: 3.9 })]),
     ]);
     expect(both.cities.find((city) => city.cityId === "london")?.pint).toMatchObject({
@@ -579,5 +598,43 @@ describe("the hunt", () => {
     expect(empty.britain).toBeNull();
     expect(empty.londonDearest).toBeNull();
     expect(empty.cities.every((city) => city.pint === null)).toBe(true);
+  });
+});
+
+// "The cheapest pint in London" named Good Companion, Borehamwood (6 Dec 2026):
+// inside London's map box, in Hertfordshire.
+describe("a London claim is a pub in a London borough", () => {
+  const BOREHAMWOOD = { lat: 51.6567, lng: -0.2745 };
+  // A stand-in for the borough boundaries: everything south of Barnet's edge.
+  const inLondon = (lat: number) => lat < 51.65;
+  const sources: HuntPlaceSources = {
+    londonPubs: new Map([
+      ["venue-lon1", { name: "The Listed Lion", address: "1 Test Street, London", lat: 51.5, lng: -0.1 }],
+      ["venue-lon9", { name: "The Pennsylvanian", address: "High Street, Rickmansworth", lat: 51.66, lng: -0.47 }],
+    ]),
+    basePubs: new Map([
+      ["venue-uk-n9", { name: "Good Companion", address: "133 Shenley Rd, Borehamwood", ...BOREHAMWOOD }],
+      ["venue-uk-n5", { name: "Enid Street Tavern", address: "Enid Street, London", lat: 51.4973, lng: -0.0716 }],
+    ]),
+    inLondon,
+  };
+
+  it("places no pub that stands outside every borough, from either list", () => {
+    const pints = bundleHuntPints(
+      byVenue([
+        row({ venueId: "venue-uk-n9", name: "Good Companion", priceGbp: 2 }),
+        row({ venueId: "venue-lon9", name: "The Pennsylvanian", priceGbp: 2.9 }),
+        row({ venueId: "venue-uk-n5", name: "Enid Street Tavern", priceGbp: 3.4 }),
+        row({ venueId: "venue-lon1", name: "The Listed Lion", priceGbp: 3.9 }),
+      ]),
+      huntPlaceResolver(sources),
+    );
+    expect(pints.map((pint) => pint.pubName)).toEqual(["Enid Street Tavern", "The Listed Lion"]);
+    expect(buildCheapestHunt(pints).cities.find((city) => city.cityId === "london")?.pint?.pubName).toBe("Enid Street Tavern");
+  });
+
+  it("holds the London list to the same rule", () => {
+    const outside = { ...londonVenue("venue-lon9", "The Pennsylvanian", 2.9), latitude: 51.66, longitude: -0.47 };
+    expect(londonHuntPints([outside, londonVenue("venue-lon1", "The Listed Lion", 3.9)], inLondon).map((pint) => pint.pubName)).toEqual(["The Listed Lion"]);
   });
 });

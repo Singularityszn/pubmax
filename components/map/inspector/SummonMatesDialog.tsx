@@ -9,10 +9,9 @@
 // (lib/summonMates.server.ts). The receipt names only the mates the server says
 // it reached. Nothing here counts who is coming.
 //
-// A dated price rides along only when the pub's live public detail proves it
-// (lib/summonPrice.ts). Its age is checked again on share and when the page
-// comes back, so a dialog left open past the 30-day line drops it. The preview
-// shows the shared invite. The send posts no price: the server reads its own.
+// A price rides along only when the pub's live public detail proves it
+// (lib/summonPrice.ts). The preview shows the shared invite. The send posts no
+// price: the server reads its own.
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 
@@ -70,15 +69,10 @@ type Props = {
   onClose: () => void;
 };
 
-/** The clock, read when the reader shares or comes back. Never during render. */
-function readClock(): number {
-  return Date.now();
-}
-
 function accessGate(body: unknown): ContributionGateStatus | null {
   const error = body as { code?: unknown; details?: { gate?: unknown } } | null;
   if (error?.code === "SOCIAL_SIGN_IN_REQUIRED") return "sign_in_required";
-  if (error?.code !== "SOCIAL_ADULT_VERIFICATION_REQUIRED") return null;
+  if (error?.code !== "SOCIAL_ONBOARDING_REQUIRED") return null;
   return readContributionGateStatus(error.details?.gate) ?? null;
 }
 
@@ -100,11 +94,9 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
   const [error, setError] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [gate, setGate] = useState<ContributionGateStatus | null>(null);
-  const [reload, setReload] = useState(0);
   // Only a live public detail read. A saved device copy never lends a price.
   const [detail, setDetail] = useState<Venue | null>(() => getWarmedVenue(venue.id));
-  const [checkedAt, setCheckedAt] = useState(() => Date.now());
-  const price = useMemo(() => selectSummonPrice(detail, checkedAt), [detail, checkedAt]);
+  const price = useMemo(() => selectSummonPrice(detail), [detail]);
   // The venue action that opened the dialog. Focus goes back to it on close,
   // even after a gate has come and gone.
   const [originRef] = useState(() => ({
@@ -140,30 +132,12 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
     if (getWarmedVenue(venue.id)) return;
     let live = true;
     void warmVenueDetail(venue.id).then((result) => {
-      if (live && result.status === "found" && !result.savedAt) {
-        setDetail(result.venue);
-        setCheckedAt(readClock());
-      }
+      if (live && result.status === "found" && !result.savedAt) setDetail(result.venue);
     });
     return () => {
       live = false;
     };
   }, [venue.id]);
-
-  useEffect(() => {
-    // A phone can hold this dialog for days. Coming back checks the price's age again.
-    const recheck = () => {
-      if (document.visibilityState === "visible") setCheckedAt(readClock());
-    };
-    document.addEventListener("visibilitychange", recheck);
-    window.addEventListener("pageshow", recheck);
-    window.addEventListener("focus", recheck);
-    return () => {
-      document.removeEventListener("visibilitychange", recheck);
-      window.removeEventListener("pageshow", recheck);
-      window.removeEventListener("focus", recheck);
-    };
-  }, []);
 
   useEffect(() => {
     if (signedOut || !identityResolved || readProviderAccountRevision() !== accountRevision) return;
@@ -198,7 +172,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
       accountSignal.removeEventListener("abort", abort);
       controller.abort();
     };
-  }, [signedOut, identityResolved, accountRevision, reload]);
+  }, [signedOut, identityResolved, accountRevision]);
 
   const listed: Mates = signedOut ? { kind: "signed-out" } : mates;
   const validTime = parseSummonTime(time);
@@ -263,10 +237,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
     setError(null);
     setShareNote(null);
     const url = new URL(venueSummonUrl(venue.id, validTime), window.location.origin).toString();
-    const now = readClock();
-    setCheckedAt(now);
-    const fresh = selectSummonPrice(detail, now);
-    const text = summonShareText(venue.name, validTime, fresh, url);
+    const text = summonShareText(venue.name, validTime, price, url);
     const outcome = await shareNightObject({ title: venue.name, text, url });
     if (outcome === "shared" || outcome === "cancelled") return;
     if (outcome === "whatsapp") {
@@ -274,7 +245,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
       return;
     }
     try {
-      await navigator.clipboard.writeText(fresh ? text : `${text}\n${url}`);
+      await navigator.clipboard.writeText(price ? text : `${text}\n${url}`);
       setShareNote("Sharing didn't open, so we copied the invite and link.");
     } catch {
       setError("Couldn't copy the link. Try Share again.");
@@ -423,14 +394,6 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
           mode={gate}
           error={null}
           onClose={() => setGate(null)}
-          onAsserted={() => {
-            if (readProviderAccountRevision() !== accountRevision) return;
-            setGate(null);
-            setError(null);
-            setPicked(new Set());
-            setMates({ kind: "loading" });
-            setReload((current) => current + 1);
-          }}
           returnTo={venueMapUrl(venue.id)}
         />
       ) : null}

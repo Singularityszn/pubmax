@@ -19,16 +19,13 @@ test.describe("Wanted Wave A phone chrome", () => {
     });
   });
 
-  // Signed out, the You page is one invitation and a short list. The pubs-to-try
-  // panel paints while identity is answering, then steps aside for a reader
-  // who has no list yet (UX audit P2-B, 16 Oct 2026).
-  test("signed-out You page names the list once and shows no empty panel at 390x844", async ({ page }) => {
+  test("signed-out You page offers sign-in and shows no empty list at 390x844", async ({ page }) => {
     await page.goto("/u/you", { waitUntil: "domcontentloaded" });
     const invite = page.locator(".youIdentityIntro");
-    await expect(invite.getByRole("heading", { name: "Claim your @handle." })).toBeVisible({
+    await expect(invite.getByRole("heading", { name: "Your profile" })).toBeVisible({
       timeout: 20_000,
     });
-    await expect(invite).toContainText("keep a list of ones to try");
+    await expect(invite.getByRole("link", { name: "Claim your @handle" })).toHaveAttribute("href", "/login?mode=signin&from=%2Fu%2Fyou");
     await expect(page.getByRole("heading", { name: "Pubs to try" })).toHaveCount(0, {
       timeout: 20_000,
     });
@@ -39,7 +36,7 @@ test.describe("Wanted Wave A phone chrome", () => {
     });
   });
 
-  test("plan describe-first stays usable with Wanted chip lane absent when signed out", async ({
+  test("signed-out Plan asks for a sign-in and reads no Wanted list", async ({
     page,
   }) => {
     const wantedReads: string[] = [];
@@ -50,10 +47,9 @@ test.describe("Wanted Wave A phone chrome", () => {
       }
     });
     await page.goto("/plan", { waitUntil: "domcontentloaded" });
-    // Since #1402 the Screen primitive owns the planner's one heading
-    // (components/plan/PlanDescribeFirst.tsx).
+    // The planner opens for an account with a handle.
     await expect(
-      page.getByRole("heading", { name: /Plan a pub crawl/ }),
+      page.getByRole("heading", { name: "Sign in to plan a crawl" }),
     ).toBeVisible({
       timeout: 20_000,
     });

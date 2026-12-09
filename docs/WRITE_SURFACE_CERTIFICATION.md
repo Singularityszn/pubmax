@@ -84,10 +84,8 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/admin/comments`
 - `POST app/api/admin/community-prices`
 - `POST app/api/admin/import-notes`
-- `POST app/api/admin/night-signals`
 - `POST app/api/admin/profile-avatars`
 - `POST app/api/admin/session`
-- `POST app/api/admin/social-posts`
 - `POST app/api/admin/social-safety`
 - `POST app/api/admin/social-videos`
 - `POST app/api/admin/venue-submissions`
@@ -107,7 +105,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/drink-wall`
 - `POST app/api/events`
 - `POST app/api/heritage`
-- `POST app/api/identity/adult-assertion`
 - `POST app/api/identity/handle/claim`
 - `POST app/api/identity/handle/rename`
 - `POST app/api/identity/onboarding`
@@ -133,8 +130,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/night-stories/[id]/publish-proposals`
 - `POST app/api/notifications`
 - `POST app/api/operator-proposals`
-- `POST app/api/payday-pint/subscribe`
-- `POST app/api/payday-pint/unsubscribe`
 - `POST app/api/pint-drops`
 - `POST app/api/pint-drops/comments`
 - `POST app/api/pint-drops/reactions`
@@ -277,16 +272,15 @@ accepted only for newly created accounts in the same sign-in journey.
 
 Social access is Supabase-only. `GET /api/social/access` calls
 `resolveSocialAccess`, which accepts the caller's verified Supabase bearer or
-resume cookie and reads the server-owned product account, profile, date of
-birth, and adult assertion. It accepts no account ID, handle, or email from a
+resume cookie and reads the server-owned product account and profile. It accepts no account ID, handle, or email from a
 request body. When `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0`, it returns preview before
 session or account work. There is no Social access POST, Clerk session check,
 Yoti migration, or account migration RPC in this path.
 
 Social post and Crew writes use one account boundary. Their routes call
 `requireVerifiedSocialActor`, which returns the server-held product account ID,
-stable profile ID, and current handle only after Supabase session verification,
-product ownership, and the adult decision pass. No account ID, profile ID,
+stable profile ID, and current handle after it verifies the Supabase session,
+active product ownership, and a claimed handle. No account ID, profile ID,
 handle, moderation state, revision, or timestamp is accepted from request
 bodies.
 
@@ -326,12 +320,8 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   client-supplied ownership, timestamp, revision or moderation field are
   rejected. Photo references use the ownership-checked upload path.
   Video submissions use the [video upload contract](#appapisocialvideosuploads---social-video-upload-intents-route-96).
-- **Moderation:** Durable creation starts in pending moderation and the same
-  database write queues an OpenAI moderation job carrying body plus normalised
-  hashtags. Pending content stays hidden from other readers. Owner access
-  follows the [gallery-read contract](#appapisocialpostspostid---verified-social-post-editing-route-77).
-  A protected cron drains isolated leased jobs with bounded provider timeouts. Terminal
-  holds are counted and only an authenticated operator action can requeue them.
+- **Publication:** Text, photos and video publish as soon as the write succeeds.
+  They receive no automatic content screening.
 - **Freeze:** The Social freeze guard runs before identity, limiter or storage
   work and pauses creation while reads stay available.
 - **Failure:** Invalid input returns 400, unavailable photo upload returns 409,
@@ -352,8 +342,8 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   restrictions.
 - **Read limits:** Shared and gallery reads share a limit of 60 requests per
   minute per salted profile digest and return `private, no-store`. Access
-  refusals retain `details.gate` when supplied, so the page can request the
-  adult check and retry.
+  refusals retain `details.gate` when supplied, so the page can guide the account
+  through sign-in or handle setup.
 - **Authority:** `requireVerifiedSocialActor` supplies the verified Social actor,
   and the store matches the row against that stable profile ID. No
   account ID or author field is accepted from the body.
@@ -362,11 +352,8 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
 - **Validation:** Strict edit validation rejects status, revision, timestamp,
   moderation and raw storage fields. A transactional RPC advances private
   `mutation_version` for every successful edit and uses it for compare-and-swap,
-  so a stale edit cannot overwrite newer visibility or comment choices. A real
-  text, kind, hashtag or future photo change separately advances moderation
-  `revision`, returns the row to pending moderation and binds its queued claim
-  and decision. Visibility-only and comment-policy edits do not advance the
-  moderation revision.
+  so a stale edit cannot overwrite newer visibility or comment choices. Content
+  edits retain the revision audit. Photo and text edits publish immediately.
   Existing video attachments allow an empty caption. A new photo cannot be
   attached to a video post. Legacy posts with both media types retain their
   existing attachments during edits.
@@ -412,7 +399,7 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
 - **Route / methods:** `GET`, `PUT`, `POST`, and `DELETE` share one reviewed
   route. GET reads bounded interaction pages. PUT and DELETE set Cheers,
   private saves, reposts, comment policy, blocks and mutes to explicit desired state.
-  POST creates held comments, replies and quotes, removes owned comments,
+  POST publishes comments, replies and quotes immediately, removes owned comments,
   queues reports, changes owned notification state, appends feature-request
   history, or performs named staff moderation.
 - **Authority:** `requireVerifiedSocialActor` derives the verified Social actor,
@@ -430,7 +417,7 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
 - **Comment threads:** `GET ?view=comments&postId=<id>` pages root comments.
   Add `parentId=<rootId>` to page that root's replies. Each comment includes
   `parentId` and `ownedByViewer`. `POST { action: "comment", postId, body,
-  parentId? }` creates a root or reply and returns 202. The reply's parent ID
+  parentId? }` publishes a root or reply and returns 202. The reply's parent ID
   participates in its payload digest. `POST { action: "remove_comment", id }`
   removes an owned comment and returns `{ ok: true }`, including on retry.
   The [comment permissions](security/PERMISSION_MATRIX.md#social-comments)
@@ -465,51 +452,29 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   comments and author removals. The original 0073 rollback removes its
   interaction tables and RPCs, leaving Social posts, profiles and follows intact.
 
-### `app/api/social/tags` - verified photo-tag consent (route 81)
+### `app/api/social/tags` - verified photo-tag removal (route 81)
 
 - **Route / method:** `POST app/api/social/tags/route.ts`.
 - **Authority:** `requireVerifiedSocialActor` derives stable profile authority.
-  Proposal IDs do not grant authority. The target can approve or decline, and
-  the photo author can cancel. An approved target can withdraw later.
-- **Consent:** identity appears only while proposal state is approved and the
-  current block graph still permits the author-target edge. Each state change
-  appends an immutable consent event.
+  Proposal IDs do not grant authority. Tags appear immediately without recipient
+  approval. The tagged person can withdraw a tag. The photo author can cancel it.
+- **Visibility:** identity appears while the tag is active and the current block
+  graph permits the author-target edge. Each state change appends an immutable
+  consent event.
 - **Failure:** malformed requests return 400. Wrong actors, blocked edges and
   invalid state transitions use one denied response without exposing proposal
   state.
 
-### `app/api/social/tags/with` - verified Pint Drop "With" tag proposals
+### `app/api/social/tags/with` - verified Pint Drop "With" tags
 
 - **Route / method:** `POST app/api/social/tags/with/route.ts`; the same
-  `POST app/api/social/tags` door decides them with `kind: "with"`.
+  `POST app/api/social/tags` door removes them with `kind: "with"`.
 - **Authority:** `requireVerifiedSocialActor` derives stable profile authority.
-  Only the drop's author may propose, and an anonymous drop takes no tags. A
-  tag needs a live claimed handle. The target approves, declines or later
-  withdraws; the author cancels (`lib/pintDropWithTagsStore.ts`, migration 0204).
-- **Consent:** a reader sees the handle only while the tag is approved; until
-  then the drop says "with 1 person". A block either way, or a relationship
-  that cannot be read, writes nothing and answers exactly as a written tag.
+  Only the drop's author may add tags, and an anonymous drop takes no tags. A
+  tag needs a live claimed handle. The tag appears immediately. The person
+  tagged can remove it. The author can cancel it. A block prevents publication.
 - **Failure:** malformed requests return 400; a caller who is not the author
   is 403; wrong actors and invalid transitions share one denied response.
-
-### `app/api/admin/social-posts` - named staff Social moderation (route 82)
-
-- **Route / method:** `GET` and `POST app/api/admin/social-posts/route.ts`, plus
-  `GET app/api/admin/social-posts/media/[mediaId]/route.ts` for protected photo
-  previews.
-- **Authority:** `isModerator` accepts the existing admin header or httpOnly
-  admin session cookie. Each admin-only RPC also requires an active named
-  moderator role. Client data cannot assert staff identity or role.
-- **Moderation:** the queue reads only visible held posts and exposes no
-  post-author identity. Approval or hide binds the current post and private media, keeps
-  provenance, and appends the named staff action. The preview RPC returns an
-  object key only for media attached to a held post. The route returns private,
-  no-store image bytes after each permission check, without a signed redirect.
-  Neither action deletes the post, media audit, or tag consent history.
-- **Failure:** malformed requests return 400, stale held rows return 409, and
-  missing migration, named staff authority, or storage failures return 503.
-  Responses are private and no-store. No partial moderation result is
-  returned.
 
 ### `app/api/admin/social-safety` - Social safety moderation (0224)
 
@@ -518,8 +483,8 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   Each service-role RPC checks that the staff role is an active moderator.
 - **Abuse control:** POST uses the `admin-social-safety` hashed-IP limiter,
   with a limit of 60 requests per window, before the moderator check.
-- **Moderation:** POST resolves reports, reviews flagged messages, suspends
-  or reinstates accounts, and reads reported evidence. The
+- **Moderation:** POST closes reports or removes reported content. It also
+  reviews flagged messages, suspends or reinstates accounts, and reads evidence. The
   [permission matrix](security/PERMISSION_MATRIX.md) owns the evidence scope,
   audit requirements and media access limits.
 - **Failure:** malformed input returns 400, missing moderator access returns
@@ -597,8 +562,9 @@ whether actor is current owner or cohost.
 #### `app/api/social/crews/[crewId]/members/[memberId]` (route 87)
 
 `PATCH` changes cohost or member role, or transfers ownership. `DELETE` removes
-one non-owner. Path uses scoped Crew member ID, never account ID or Plan member
-ID.
+one non-owner. Path uses scoped Crew member ID, never account ID. The one
+exception is a reserved Going seat: `DELETE` takes its Plan member ID, ends the
+seat and frees its place.
 
 #### `app/api/social/crews/[crewId]/leave` (route 88)
 
@@ -705,14 +671,12 @@ owns receipt counting and deduplication rules.
   freezes that handle against the account that later claims it. A follow
   no longer shares it: both follow lanes refuse a caller with no bearer (401
   `UNAUTHENTICATED`), because an add link needs an account.
-  Signed-in POST callers also pass `accountAdultWriteRefusal`, which uses the
-  [shared adult rule](rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap).
-  An unavailable age read returns a retryable 503 rather than admitting the write.
+  POST asks no age question.
 - **DELETE stance:** deliberately skips `socialFreezeResponse()` — turning off is
   safety-reducing, so a solo-operator emergency freeze of social writes must
   never block it. It hard-deletes every check-in the caller authored
   (`deleteForHandle`); a check-in is single-purpose (one "we're out" state per
-  handle), so no extra scoping is needed. DELETE has no adult gate. Idempotent:
+  handle), so no extra scoping is needed. Idempotent:
   deleting with no active check-in still returns 200.
 - **Privacy:** the [privacy notice](../app/privacy/page.tsx) owns the audience
   and expiry promise. The default GET requires `requireVerifiedSocialActor`
@@ -736,8 +700,7 @@ owns receipt counting and deduplication rules.
 - **Methods:** POST marks the caller at a pub. DELETE removes the caller's marks
   across venues. The venue sheet's Leave control uses DELETE.
 - **Authority:** both methods use `resolveMessageHandle` and `gateHandleAction`.
-  POST uses the same adult-write gate described for check-ins above.
-  DELETE has no adult gate or social freeze check.
+  Neither method asks an age question. DELETE has no social freeze check.
 - **Rate limit:** both methods use `isPresenceLimited`, which calls `isLimited`
   with the handle and a durable handle-plus-hashed-IP key. A refusal returns 429.
 - **Deletion:** `leavePresence` removes rows by the caller's actor hash and owned
@@ -828,7 +791,7 @@ owns receipt counting and deduplication rules.
   account, so another account's entry answers 404 exactly as a missing one
   does, and a correction that lands on a pub and day already logged answers 409
   `DIARY_ENTRY_EXISTS`. The route also exports an owner-only `GET` list, which
-  is not a mutating verb, and which answers an unmet age or handle gate as
+  is not a mutating verb, and which answers an unmet handle gate as
   `{ status, error }` at 200 rather than a 409. Entries are PRIVATE: the only
   visibility is `private`, and no route reads another account's entries.
 - **Validation:** `validateDiaryEntryCreate` (`lib/diary.ts`). The venue name
@@ -925,7 +888,7 @@ owns receipt counting and deduplication rules.
   hour per account (`venue-correction-actor:${actor}`). The moderator verdict
   is metered at 60 a minute per hashed IP.
 - **Auth stance:** `resolveContributionIdentity` derives the owner from the
-  session (sign_in_required, onboarding_required and the adult check answer
+  session (sign_in_required and onboarding_required
   first); a body owner is ignored. The 0203 table keys to `auth.users` with ON
   DELETE CASCADE and no browser grant. Both admin verbs are `isModerator`-gated,
   and `resolved_by` records the named moderator role or `admin`. A hard store
@@ -962,7 +925,7 @@ owns receipt counting and deduplication rules.
   hour per account. The moderator verdict is metered at 60 a minute per hashed
   IP, and the public read at 60 a minute per hashed IP.
 - **Auth stance:** `resolveContributionIdentity` derives the reporter from the
-  session (sign_in_required, onboarding_required and the adult check answer
+  session (sign_in_required and onboarding_required
   first); a body owner is ignored. Both 0206 tables key to `auth.users` with
   ON DELETE CASCADE and no browser grant, and account deletion walks the
   reporter's board-photo folder (`lib/accountOwnedObjects.ts`). Both admin
@@ -994,7 +957,7 @@ owns receipt counting and deduplication rules.
   per account (`kitchen-report-actor:${actor}`). The public read is metered at
   60 a minute per hashed IP.
 - **Auth stance:** `resolveContributionIdentity` derives the reporter from the
-  session (sign_in_required, onboarding_required and the adult check answer
+  session (sign_in_required and onboarding_required
   first); a body owner is ignored. The 0209 table keys the reporter to
   `auth.users` with ON DELETE CASCADE and the confirmer with ON DELETE SET
   NULL, and has no browser grant. A hard store failure answers 503, never a
@@ -1006,7 +969,7 @@ owns receipt counting and deduplication rules.
 The [summon usage guide](../README.md#features) owns the reader journey.
 `requireVerifiedSocialActor` derives the sender from the session.
 Access refusals preserve the error code and include `details.gate` when available.
-The dialog uses that gate to offer account setup or the adult check.
+The dialog uses that gate to offer sign-in or account setup.
 GET and POST use separate profile-based `isLimited` budgets and private, no-store responses.
 POST also honours `socialFreezeResponse`.
 `lib/summonMates.server.ts` checks every candidate's current eligibility before delivery starts.
@@ -1040,7 +1003,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   ten a day per account, both failing CLOSED, then twenty an hour per pub. The
   operator read is metered at 30 a minute per account.
 - **Auth stance:** `resolveContributionIdentity` derives the requester from the
-  session (sign_in_required, onboarding_required and the adult check answer
+  session (sign_in_required and onboarding_required
   first, in the house envelope with their `status`); a body owner is ignored.
   The operator is found through `venueOperatorsStore().verifiedOperatorAccountIds`
   and their address is read from Supabase Auth on the service role
@@ -1299,7 +1262,7 @@ commit.
 - **Route / method:** `POST app/api/price-submit/route.ts` (`fm/price-submission`).
   A drinker standing in the pub logs tonight's price for one drink category; it
   shows on the venue sheet at once, and the pin/card restamp only after the
-  trust gate (second independent submitter, 30-day window - policy in
+  trust gate (second independent submitter - policy in
   `lib/communityPrice.ts`). It is where a figure first enters the map from the
   community. The anonymous `POST /api/price-confirm` that used to sit beside it,
   counting vouches for an already-displayed figure, was RETIRED by contribution
@@ -1405,7 +1368,7 @@ commit.
 ### `app/api/deal-prices` - timed deal submissions and reports
 
 - **Read:** `GET` requires a venue ID and returns public deal fields only. It allows 120 requests per derived reader per minute. There is no cross-venue index. Store failures return retryable 503, without an empty deals array. [Timed-deal rules](rules/lib-prices-trust-and-drinks.md#timed-deal-prices) own timing, aliases and price authority.
-- **Submission:** `POST` uses `resolveContributionIdentity` for account, handle and adult checks. It validates the deal and rejects a past end date. `resolveWritableVenueId` admits only a known writable pub. The account-derived contribution actor receives 30 submissions per hour. The store derives a private venue-specific owner key from the verified account ID. Request fields cannot set ownership or moderation state.
+- **Submission:** `POST` uses `resolveContributionIdentity` for account and handle checks. It validates the deal and rejects a past end date. `resolveWritableVenueId` admits only a known writable pub. The account-derived contribution actor receives 30 submissions per hour. The store derives a private venue-specific owner key from the verified account ID. Request fields cannot set ownership or moderation state.
 - **Reporting:** `POST { action: "report", id }` uses a reader actor derived from the request IP and allows 30 reports per hour. The actor contains no raw IP address. Sign-in is not required for this action. Reports are deduplicated per deal and actor until review. Reporting never auto-hides a deal.
 - **Storage:** Migration `0254` adds `deal_prices`, `deal_price_reports` and their report and moderation functions. Browser roles have no table grants or function execution rights. The service-role path handles reads and writes. Missing storage fails rather than selecting memory in production.
 - **Export:** `lib/accountExport.ts` owns the `deals` lane. `listForAccount` verifies ownership using the stored venue ID and the requesting account ID. It exposes no private actor key.
@@ -1516,35 +1479,18 @@ commit.
 
 - **Routes / methods:** `POST` on `app/api/identity/onboarding/route.ts`
   claims an account-owned handle. `PATCH` saves private account details.
-  Date input follows `readOptionalDateOfBirth` in `lib/privateIdentity.ts`.
-  Its sibling GET is read-only.
+  `PATCH` also saves an optional private date of birth that the owner can set,
+  change or clear. No route reads it for access. Its sibling GET is read-only.
 - **Authority:** every method derives the account from a verified Supabase JWT
   through `callerUserId`. Missing authority returns 401 before any read or
   write. Handle ownership is enforced transactionally by
-  `complete_contributor_onboarding`; reserved handles are rejected by shared
-  code policy.
+  `claim_pubmaxx_handle`; reserved handles are rejected by shared code policy.
 - **Privacy:** private identity fields stay in the private account table and
   are not returned by public profile routes. The [privacy notice](../app/privacy/page.tsx)
-  owns retention and use of these fields. The
-  [contribution access rules](rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s)
-  own the age decision.
+  owns retention and use of these fields.
 - **Save policy:** the
   [identity policy](rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap)
-  owns first-save requirements, date-edit refusals and concurrent-save protection.
-
-### `app/api/identity/adult-assertion` - the recorded 18-or-over tap
-
-- **Route / method:** `POST` on `app/api/identity/adult-assertion/route.ts`
-  records that this account tapped "I'm 18 or over" (captain decision
-  2026-08-10, migration 0103). Idempotent: a second tap keeps the first instant.
-- **Authority:** the account comes from the caller's own verified bearer token
-  through `callerUserId`, and from nothing in the body, because an assertion
-  made about somebody else is not an assertion. Missing authority is 401.
-- **Rate limit (boundary):** `isLimited` (`lib/pintDrops.ts`) on a per-account
-  key.
-- **Access policy:** the reply carries no access state. The
-  [contribution access rules](rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s)
-  own the shared age decision and the recovery behaviour for each contribution path.
+  owns how a details save creates or updates the row.
 
 ### `app/api/invite/[token]/rsvp`, `app/api/invite/[token]/reactions`, `app/api/plans/[id]/invite-rsvp`, and `app/api/plans/[id]/invite-rotate` - Plan public invite RSVP, reactions, and link rotation (route 89)
 
@@ -1555,23 +1501,26 @@ commit.
   the invite bearer URL; host removal and rotation live under
   `/api/plans/[id]/…` so the path-scoped HttpOnly member cookie can authorize
   after a hard `/invite/[token]` open.
-- **Identity is handle-free by design:** the RSVP POST accepts a
-  server-hygiened display name and a Going/Maybe status, keyed by
-  `hashActor(submitterId)` where `submitterId` is the visitor's own device id
-  from `lib/anonId.ts`. No account, no Pubmaxx handle, no session. A unique
-  `(plan_id, submitter_hash)` row means resubmitting from the same device
-  updates that device's own RSVP rather than adding a second guest.
+- **Identity is a signed-in account with a handle:** both RSVP POSTs call
+  `inviteRsvpAccount` (`lib/planInviteRsvpAccount.server.ts`). No verified
+  bearer is 401 `UNAUTHENTICATED`, an account with no claimed handle is 403
+  `HANDLE_REQUIRED`, and a sign-in check or handle read that cannot answer is a
+  retryable 503. The row is keyed by `hashActor("account:" + userId)` and
+  named by the account's handle. A body display name or device id is ignored.
+  A unique `(plan_id, submitter_hash)` row means one account holds one reply
+  per Plan on every device. Rows written by device guests before this rule
+  stay readable and are not linked to an account. The member-bound POST
+  carries the account bearer in Authorization, so it reads the member
+  capability from the cookie or the body only.
 - **Token boundary:** public invite writes resolve the token through
   `resolveClassicInvitePlan` (`lib/planInviteResolve.ts`), which requires the
   classic-plan `planStateResult` gate. Crew-bound plans return 404 for these
   writes. Neither public write route accepts a plan id from the client.
-- **Text hygiene (boundary):** guest display names pass through
-  `cleanText`/`readString` (`lib/textClean.ts`), the same hygiene already used
-  for handles and comments, before persistence.
+- **Text hygiene (boundary):** an RSVP shows the account's normalized handle.
+  No typed name reaches the row.
 - **Rate limit (boundary):** `isLimited` (`lib/pintDrops.ts`) allows 8 RSVP
-  writes per submitter-hash and 32 per invite-token hash per 60 seconds, plus
-  40 reaction writes per submitter-hash per 60 seconds. Missing submitter ids
-  are rejected.
+  writes per account hash and 32 per invite-token hash per 60 seconds, plus
+  40 reaction writes per submitter-hash per 60 seconds.
 - **Freeze gate:** mutating invite routes call `socialFreezeResponse`
   (`lib/opsFreeze.ts`) first, the same ops-freeze posture as every other social write.
 - **Host-only removal:** RSVP `DELETE` on `/api/plans/[id]/invite-rsvp`
@@ -1687,42 +1636,6 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   city that has refused nothing is a 200 with an empty `requeued` list, because
   nothing to do is not an error.
 
-### `app/api/admin/night-signals` - Night Signal candidate review (route 94)
-
-- **Route / method:** `POST app/api/admin/night-signals/route.ts`
-  (`fm/night-signal-review`), actions `approve` and `reject` on ONE stored
-  candidate, plus `requeue` on the sweep's terminal queries. This is the review
-  surface the scheduled sweep's own header named as its follow-up: a serverless
-  function cannot own the git-PR flow `scripts/ingest_night_signal_candidates.mjs`
-  uses, so the cron stores PENDING candidates and a person advances them here.
-  The route also exports a read-only `GET` (the queue for one review state, plus
-  the sweep's deferred and terminal queries) which is NOT a mutating verb and is
-  not counted.
-- **Auth stance:** moderator-gated by `isModerator` (`lib/adminAuth.ts`) on BOTH
-  verbs - the `x-admin-token` header or the httpOnly admin session cookie, never
-  a query-string token; with `ADMIN_TOKEN` unset the gate opens only in dev and
-  test. The same gate as the community price and comment queues, and no second
-  auth layer of its own.
-- **Abuse boundary:** one per-IP budget through `isLimited` (`lib/pintDrops.ts`)
-  on both verbs, keyed `admin-night-signals:<hashed ip>`.
-- **Validation:** `action` restricted to `approve`, `reject` and `requeue`;
-  `id` must name a stored candidate; `authority` is `operations` (default) or
-  `editorial` alone. `automated` is refused with 400, because this door exists
-  to record that a PERSON decided.
-- **What it may not do:** it may not decide twice. A candidate already approved
-  or rejected answers 409 `ALREADY_REVIEWED` naming the standing decision, and
-  the durable write is a conditional UPDATE guarded on `review_state =
-  'pending'`, so two moderators racing produce one decision rather than a silent
-  overwrite. A candidate whose own `expiresAt` has passed cannot be approved
-  (422 `CANDIDATE_EXPIRED`), because the feed would filter it out and the
-  approval would publish nothing. It writes no claim text, no source and no
-  date: those are the sweep's, and this door only ever moves the review state.
-- **Failure honesty:** a queue read that could not run answers 503
-  `STORE_UNAVAILABLE` rather than an empty queue, which would read as nothing to
-  review; a requeue whose write could not run answers 503
-  `CHECKPOINT_UNAVAILABLE`; and a requeue with nothing terminal is a 200 with
-  `requeued: 0`.
-
 ### `app/api/venue-photos` - pub photo walls (route 73)
 
 - **Route / method:** `POST app/api/venue-photos/route.ts`
@@ -1745,9 +1658,7 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
 - **Identity and attribution:** creation requires `resolveContributionIdentity`,
   which derives the public handle and a profile-based actor
   (`profile:${profile.id}`) from the authenticated account's immutable profile
-  id, plus an 18-or-over check through the one shared gate (`accountIsAdult`):
-  the account's own stored date of birth, or its recorded one-tap assertion
-  (migration 0103). Body handles and body ages are ignored. The stored row
+  id. Posting asks no age question. Body handles are ignored. The stored row
   carries the stable actor, so a public handle rename never strands a photo; the
   public wall projects the handle, avatar and founding number through the ONE
   shared projection (`publicProfileFromRecord`), never a second field list.
@@ -1767,8 +1678,7 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   [photo orientation and metadata policy](rules/lib-images-uploads-and-photo-walls.md#photo-orientation-and-metadata)
   owns orientation preservation and metadata removal.
   Bytes are staged privately and signed for a short window.
-  Scan and promotion decisions follow the
-  [owned-image scan policy](rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net).
+  Publication follows the [photo policy](rules/lib-images-uploads-and-photo-walls.md#social-image-checks).
   Failed inserts after promotion follow the shared
   [storage cleanup rule](rules/lib-images-uploads-and-photo-walls.md#storage-takes-a-blob-and-a-write-proves-itself).
 - **Moderation (boundary):** `report` records a per-actor-deduped flag for the
@@ -1781,9 +1691,9 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   missing RPC or a malformed result answers retryable 503 `STORE_UNAVAILABLE`
   and never writes to process-memory. The keyless in-memory store is unchanged.
 - **Crosspost honesty:** "Also share to your feed" is a request, never a
-  guarantee. The feed write goes through the existing Social post machinery
-  behind `requireVerifiedSocialActor`, so the wall never buys a lane around
-  Social's own gate or moderation queue. The reply carries a three-state
+  guarantee. The feed write uses the existing Social post flow through
+  `requireVerifiedSocialActor` and retains Social's account, audience, block
+  checks. The reply carries a three-state
   `crosspost` answer (`off`, `posted`, `unavailable`); a feed failure is
   reported and never fails the wall, because the photo is already approved and
   stored by then.
@@ -1821,20 +1731,18 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   city photo needs no venue lookup.
 - **Identity and attribution:** the same as the pub walls:
   `resolveContributionIdentity` derives the handle and the profile-based actor
-  from the authenticated account, and the one shared 18-or-over gate
-  (`accountIsAdult`) runs before any bytes are read. Body handles and body ages
-  are ignored.
+  from the authenticated account before any bytes are read. Posting asks no age
+  question. Body handles are ignored.
 - **Rate limit (boundary):** the pub walls' own per-account durable budget
-  (`venue-photo:${actor}`), `failClosed`, so the two walls share one scan bill
-  and one limit. It is counted BEFORE any bytes are prepared, staged or scanned.
+  (`venue-photo:${actor}`), `failClosed`, so the two walls share one limit.
+  It is counted before any bytes are prepared or staged.
   The GET listing also takes address admission before querying the wall store.
 - **Cap (boundary):** a city photo (no pub) counts against 100 city photos per
   account (`countCityPhotosForAuthor`); a pub-linked photo counts against that
   pub's own 100 (`countForAuthorAtVenue`). Both are counted before staging.
 - **Media path:** the pub walls' journey: bytes are prepared, staged privately
   under `drink-wall/` or the venue's prefix and signed for a short window.
-  The scan uses `surface: "drink-wall"`. Scan and promotion decisions follow the
-  [owned-image scan policy](rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net).
+  Publication follows the [photo policy](rules/lib-images-uploads-and-photo-walls.md#social-image-checks).
 - **Moderation and removal:** new rows join the one admin photo queue.
   Reports, moderator hides and author deletes follow the
   [shared wall policy](rules/lib-images-uploads-and-photo-walls.md#a-pub-photo-wall-is-a-photo-wall-and-a-crosspost-is-a-promise).
@@ -1931,6 +1839,8 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
 - **Write:** one RPC each (`claim_plan_membership`,
   `recover_plan_account_membership_atomic`), so a partial claim can never leave
   a Plan attached to two accounts and a recovery can never mint a second seat.
+  Claiming a reserved Going seat on an open crawl also makes the account an
+  active crawl member, even when requests are closed.
   A membership held by a different account is an honest 409. The missing-function
   fallbacks preserve keyless and development parity after identity verification
   when the current Plan schema is present; a genuine write failure remains a
@@ -1971,42 +1881,22 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   upload ID. Short-video publication requires migration `0286`, which the
   captain applies separately. It backfills existing video attachments and
   enforces media exclusivity for new attachments.
-- **Access:** the video starts held. Playback and cover reads use
+- **Access:** videos publish immediately. Playback and cover reads use
   `/api/social/videos/:postId`, with `?asset=poster` selecting the cover.
-  Both require post-read permission and video approval for other readers.
-  Named staff approve or reject videos through `app/api/admin/social-videos`.
+  Both require post-read permission for the post’s audience.
 - **Cleanup:** the upload sweep removes a claimed source marked
   `source_cleanup_due` only after its upload URL expires, with an additional
   hour of grace. Unclaimed uploads, including consumed story sources, lose their
   source, derived clip and cover before their intent row is removed.
   Account deletion includes all three objects.
 
-### `app/api/admin/social-videos` - held Social video review (route 97)
+### `app/api/admin/social-videos` - reported stories
 
-- **Route / method:** `GET` and `POST app/api/admin/social-videos/route.ts`.
-  `GET ?postId=<id>&asset=poster` serves the cover. Queue entries include
-  `hasPoster` so moderators can inspect the cover and the whole clip.
-- **Authority:** `isModerator` accepts the admin header or session cookie,
-  as `app/api/admin/social-posts` does.
-- **Abuse control:** an IP-digest limiter of 60 decisions per window before
-  the moderator check.
-- **Validation:** a post UUID and a decision of `approved` or `rejected`,
-  nothing else. `review_social_post_video` refuses any other word.
-- **Write:** only a `held` video can receive a decision. The first decision
-  wins. Later attempts leave the decision unchanged and return `false` from
-  the store, which the route maps to 404 `NOT_FOUND`, as for a missing video.
-  The memory store enforces this guard directly. Supabase requires migration
-  `0228`, which the captain applies separately.
-
-Story moderation uses this same route. `GET ?queue=stories` lists up to 50
-unexpired pending or reported approved stories, oldest first.
-`GET ?storyId=<id>` streams media only for a story in that queue.
-`POST` accepts `{ storyId, decision, expectedRevision }`, with the same decision words and authority
-as video review. A decision updates a pending story or a reported approved story
-and clears its reports only when the queue revision matches `expectedRevision`.
-Each decision and new report increments that revision. A stale decision returns
-409 `CONFLICT` without clearing reports, and the console refreshes its queue.
-A later report can return an approved story to the queue.
+- GET lists published stories with open reports. A story ID returns its media
+  while the report remains open.
+- POST requires a story ID and the report revision. Staff can close the report
+  or remove the story. An outdated revision returns 409.
+- Both methods require moderator access. POST also uses the hashed IP limiter.
 
 ### `app/api/social/stories` - Social story publication and actions
 
@@ -2020,8 +1910,7 @@ A later report can return an approved story to the queue.
 - **Publication:** multipart fields are a UUID `id`, an optional caption of up
   to 180 characters, an optional `venueId`, and exactly one `photo` or `uploadId`.
   The server resolves the pub and prepares the media before publication.
-  Photo checks run during publication. An approval publishes the photo.
-  Other photo outcomes and all videos remain pending for manual review.
+  Photos and videos publish immediately without automatic content screening.
   The [story guide](../README.md#social-stories) owns the user instructions.
 - **Retries:** the author and request ID identify one reservation.
   A digest binds the media, caption, and pub. Changed content returns
@@ -2060,8 +1949,8 @@ A later report can return an approved story to the queue.
   (type from bytes, size and pixel ceilings, re-encoded to a 1200px JPEG with
   metadata dropped), a description of 1 to 300 characters, and a slot of 2, 3
   or 4 that is not already taken.
-- **Moderation:** each photo starts pending and is shown only to its author
-  until its own model check approves it, drained by the Social post cron.
+- **Publication:** Photos publish immediately without automated content screening.
+  There is no pending queue or scheduled moderation job.
 
 ### `app/api/social/rankings` - your pubs in your own order (route 99)
 
@@ -2129,7 +2018,11 @@ An oversized body answers 413. Unavailable account checks or catalogues answer a
   crew write receipts, the same key as `create_social_crew_atomic`.
 - **Effect:** the same as `POST app/api/social/crews` with visibility open, plus
   the three facts, in one transaction: the plan becomes social-owned, every seat
-  token rotates and open plan invites are revoked.
+  keeps its token and open plan invites are revoked. A seat whose guest replied
+  Going holds a reserved place
+  (`supabase/migrations/20261203085000_0296_open_crawl_invite_seats.sql`).
+  Reserved places count toward capacity. When they and the host exceed it, the
+  route answers 409 with reason `too_many_going`.
 
 ### `app/api/admin/bill-checks` - the bill check's moderation queue
 

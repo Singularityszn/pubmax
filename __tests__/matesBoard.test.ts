@@ -36,6 +36,14 @@ function deps(overrides: Partial<MatesBoardDependencies> = {}): Partial<MatesBoa
 const handles = (rows: readonly MatesBoardRow[]) => rows.map((row) => row.handle);
 
 describe("readMatesBoard", () => {
+  it("uses the owner and mate scopes for memory points", async () => {
+    const board = await readMatesBoard(VIEWER, deps({
+      standing: async (_owner, scope) => ({ status: "ready", total: scope === "self" ? 3 : 2, level: 1 }),
+    }));
+    expect(board.rows.find((row) => row.handle === "me")?.total).toBe(3);
+    expect(board.rows.find((row) => row.handle === "ada")?.total).toBe(2);
+  });
+
   it("puts the reader and each mate on the board once, with their own points", async () => {
     const board = await readMatesBoard(VIEWER, deps());
     expect(board).toMatchObject({ status: "ready", capped: false });

@@ -8,8 +8,6 @@ import type { ArrivalIntent } from "@/lib/arrivalWelcome";
  */
 
 export const LOGIN_FIRST_TIME_TITLE = "Sign in or create your account";
-export const LOGIN_FIRST_TIME_LEAD =
-  "Use your email, or pick a handle after the link lands.";
 
 const LOGIN_SIGNED_IN_TITLE = "You are signed in";
 const LOGIN_SIGNED_IN_LEAD =
@@ -137,8 +135,8 @@ export function loginPageHeadCopy({
   signedIn: boolean;
   returning: boolean;
   intent: ArrivalIntent;
-  door: { title: string; lead: string };
-}): { title: string; lead: string } {
+  door: { title: string; lead?: string };
+}): { title: string; lead?: string } {
   if (adding) {
     return { title: LOGIN_ADD_ACCOUNT_TITLE, lead: LOGIN_ADD_ACCOUNT_LEAD };
   }
@@ -146,10 +144,10 @@ export function loginPageHeadCopy({
     return { title: LOGIN_SIGNED_IN_TITLE, lead: LOGIN_SIGNED_IN_LEAD };
   }
   if (!sessionKnown) {
-    return { title: LOGIN_FIRST_TIME_TITLE, lead: LOGIN_FIRST_TIME_LEAD };
+    return { title: LOGIN_FIRST_TIME_TITLE };
   }
   if (returning || intent === "signup") {
     return door;
   }
-  return { title: LOGIN_FIRST_TIME_TITLE, lead: LOGIN_FIRST_TIME_LEAD };
+  return { title: LOGIN_FIRST_TIME_TITLE };
 }

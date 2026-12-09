@@ -161,6 +161,8 @@ export type SocialCrewPageDTO = {
   viewer: { memberId: string; role: SocialCrewRole };
   owner: { memberId: string; handle: string };
   members: SocialCrewMemberDTO[];
+  occupiedPlaces?: number;
+  inviteGuests?: { id: string; name: string }[];
   plan: SocialCrewPlanDTO;
   /**
    * An open crawl's capacity, meeting pub and the host's line (0208). Absent

@@ -10,6 +10,10 @@ import VenueTonightChips from "@/components/map/VenueTonightChips";
 import VenueImage from "@/components/media/VenueImage";
 import { TabButton } from "@/components/ui/tabs";
 
+import VenueDirectionsButton from "./VenueDirectionsButton";
+import VenueHeroActions from "./VenueHeroActions";
+import "./venueHero.css";
+
 type TabDef = { key: TabKey; label: string };
 
 type VenueInspectorHeaderProps = {
@@ -25,9 +29,12 @@ type VenueInspectorHeaderProps = {
   onGrabDragMove?: (event: React.PointerEvent<HTMLElement>) => void;
   onGrabDragEnd?: (event: React.PointerEvent<HTMLElement>) => void;
   onTabStripScroll?: () => void;
+  /** Receives the element beside the name that shows the price (venueHeroPriceSlot). */
+  priceSlotRef?: (element: HTMLElement | null) => void;
+  shareVenue: () => Promise<void>;
   revealBloom?: boolean;
-  revealChecked?: boolean;
-  revealCheckedLate?: boolean;
+  revealRecord?: boolean;
+  revealRecordLate?: boolean;
 };
 
 export default function VenueInspectorHeader({
@@ -42,9 +49,11 @@ export default function VenueInspectorHeader({
   onGrabDragMove,
   onGrabDragEnd,
   onTabStripScroll,
+  priceSlotRef,
+  shareVenue,
   revealBloom = false,
-  revealChecked = false,
-  revealCheckedLate = false,
+  revealRecord = false,
+  revealRecordLate = false,
 }: VenueInspectorHeaderProps) {
   const { ref: tabStripRef, faded } = useTrailingEdgeFade<HTMLDivElement>();
 
@@ -63,27 +72,34 @@ export default function VenueInspectorHeader({
       >
         <span className="venueSheetGrab" aria-hidden="true" />
       </div>
-      {/* The kicker is brand: where the pub is and what it is, never a label
-          for the panel itself (site audit 13 Sep 2026, D21). */}
-      <div className="inspectorTitle">
-        <span>{`${venueAreaLabel(venue)} · ${venueKindLabel(venue.kind)}`}</span>
+      {/* The photo leads, with the pub's own buttons over it. Keep photo
+          selection and the final fallback in VenueImage. */}
+      <div className="venueHero">
+        <VenueImage
+          className={`venueImage--header venueBaselinePhoto${revealBloom ? " venueRevealBloom" : ""}`}
+          sources={[
+            { url: venue.imageUrl, provenance: "chain" },
+            { url: communityPhotoUrl, provenance: "community" },
+          ]}
+          alt={`${venue.name} exterior or ${venueKindNoun(venue.kind)} interior photo`}
+          venueName={venue.name}
+          venueArea={venueAreaLabel(venue)}
+          width={720}
+          height={420}
+        />
+        <VenueHeroActions venue={venue} shareVenue={shareVenue} />
       </div>
-      <h3 tabIndex={-1}>{venue.name}</h3>
 
-      {/* Keep photo selection and the final fallback in VenueImage.
-          The tab strip and grab zone remain independent of the image state. */}
-      <VenueImage
-        className={`venueImage--header venueBaselinePhoto${revealBloom ? " venueRevealBloom" : ""}`}
-        sources={[
-          { url: venue.imageUrl, provenance: "chain" },
-          { url: communityPhotoUrl, provenance: "community" },
-        ]}
-        alt={`${venue.name} exterior or ${venueKindNoun(venue.kind)} interior photo`}
-        venueName={venue.name}
-        venueArea={venueAreaLabel(venue)}
-        width={720}
-        height={420}
-      />
+      {/* The name, what and where it is, and the price beside them. The
+          kicker is brand, never a label for the panel itself. */}
+      <div className="venueHeroHead">
+        <div className="venueHeroName">
+          <h3 tabIndex={-1}>{venue.name}</h3>
+          <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${venueAreaLabel(venue)}`}</p>
+          <VenueDirectionsButton venue={venue} />
+        </div>
+        <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="" />
+      </div>
 
       {/* What's on at this venue tonight (A1) — pure sheet DOM, fail-soft. */}
       <VenueTonightChips
@@ -91,8 +107,8 @@ export default function VenueInspectorHeader({
         name={venue.name}
         latitude={venue.latitude}
         longitude={venue.longitude}
-        revealChecked={revealChecked}
-        revealCheckedLate={revealCheckedLate}
+        revealRecord={revealRecord}
+        revealRecordLate={revealRecordLate}
       />
 
       {/* The right-edge fade is drawn only while something really is off the

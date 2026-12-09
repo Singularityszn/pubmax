@@ -10,7 +10,7 @@ export const FOX = { species: "fox", id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
 export type Character = typeof ROBIN | typeof FOX;
 const modelPath = (url: string) => /\/brand\/pals\/[^/]+\.glb$/.test(new URL(url).pathname);
 export const portrait = (page: Page) => page.locator(".palHomePortrait");
-export const host = (page: Page) => portrait(page).locator("[data-pal-model-host]");
+const host = (page: Page) => portrait(page).locator("[data-pal-model-host]");
 export const canvas = (page: Page) => portrait(page).locator("canvas");
 
 export async function fixture(page: Page, baseURL: string, twoOwners = false) {
@@ -60,7 +60,7 @@ export async function fixture(page: Page, baseURL: string, twoOwners = false) {
     ownerReads.push(character.ownerId);
     if (isB && holdB) await waitingB;
     const timestamp = "2026-10-04T12:00:00.000Z";
-    await route.fulfill({ json: { adultOnFile: true, pal: { id: character.id, ownerId: character.ownerId, name: character.name, adultAttestedAt: timestamp, appearance: { ...DEFAULT_PAL_DRAFT.appearance, species: character.species }, personality: DEFAULT_PAL_DRAFT.personality, voice: DEFAULT_PAL_DRAFT.voice, muted: false, hidden: false, proposalPreferences: { memories: true, routes: true }, masteryPoints: 0, createdAt: timestamp, updatedAt: timestamp } } });
+    await route.fulfill({ json: { pal: { id: character.id, ownerId: character.ownerId, name: character.name, appearance: { ...DEFAULT_PAL_DRAFT.appearance, species: character.species }, personality: DEFAULT_PAL_DRAFT.personality, voice: DEFAULT_PAL_DRAFT.voice, muted: false, hidden: false, proposalPreferences: { memories: true, routes: true }, masteryPoints: 0, createdAt: timestamp, updatedAt: timestamp } } });
   });
   await page.route("**/api/pub-pal/memories", route => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pub-pal/voice-token", route => route.fulfill({ json: { available: false } }));
@@ -95,7 +95,7 @@ export function capture(page: Page) {
 }
 export type Capture = ReturnType<typeof capture>;
 
-export async function decoded(page: Page, visible = false) {
+async function decoded(page: Page, visible = false) {
   const image = portrait(page).locator('img[alt="Pub Pal"]');
   await expect(image).toHaveCount(1);
   await expect.poll(() => image.evaluate(n => (n as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
@@ -143,58 +143,6 @@ export async function observeDisposal(page: Page) {
 }
 
 // Test-only observation. These passive listeners never dispatch or cancel input.
-export async function observeInput(page: Page, resolved: { hasTouch: boolean; isMobile: boolean; viewport: { width: number; height: number } | null }) {
-  await page.evaluate(options => {
-    type Observation = { events: Record<string, unknown>[]; points: Record<string, unknown>[]; dropped: number; currentGesture: string; capabilities: Record<string, unknown> };
-    const state: Observation = { events: [], points: [], dropped: 0, currentGesture: "", capabilities: {
-      resolved: options, maxTouchPoints: navigator.maxTouchPoints, userAgent: navigator.userAgent,
-      coarsePointer: matchMedia("(pointer: coarse)").matches, hoverNone: matchMedia("(hover: none)").matches,
-      viewport: { width: innerWidth, height: innerHeight }, documentClientWidth: document.documentElement.clientWidth,
-      metaViewport: document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? null,
-      devicePixelRatio, scrollX, scrollY,
-    } };
-    (window as typeof window & { originalMeshInputObservation?: Observation }).originalMeshInputObservation = state;
-    const describe = (target: EventTarget | null) => target instanceof Element ? { tag: target.tagName, id: target.id, classes: target.className } : null;
-    const record = (event: Event) => {
-      if (state.events.length >= 160) { state.dropped++; return; }
-      const pointer = event as PointerEvent; const touch = event as TouchEvent;
-      const owned = document.querySelector<HTMLCanvasElement>(".palHomePortrait canvas");
-      state.events.push({ type: event.type, gesture: state.currentGesture, target: describe(event.target),
-        ownedCanvasTarget: event.target === owned, pointerType: pointer.pointerType ?? null, pointerId: pointer.pointerId ?? null,
-        clientX: pointer.clientX ?? null, clientY: pointer.clientY ?? null, touches: touch.touches?.length ?? null,
-        changedTouches: touch.changedTouches ? Array.from(touch.changedTouches).map(t => ({ id: t.identifier, x: t.clientX, y: t.clientY })) : null,
-        captured: owned && typeof pointer.pointerId === "number" ? owned.hasPointerCapture(pointer.pointerId) : null,
-        defaultPrevented: event.defaultPrevented, cancelable: event.cancelable, scrollX, scrollY, at: performance.now() });
-    };
-    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "gotpointercapture", "lostpointercapture", "touchstart", "touchmove", "touchend", "touchcancel"]) {
-      document.addEventListener(type, record, { capture: true, passive: true });
-    }
-    window.addEventListener("scroll", record, { capture: true, passive: true });
-  }, resolved);
-}
-export async function recordHitPoint(page: Page, x: number, y: number, gesture: string) {
-  const point = await page.evaluate(({ x, y, gesture }) => {
-    const state = (window as typeof window & { originalMeshInputObservation?: { currentGesture: string; points: unknown[] } }).originalMeshInputObservation;
-    if (!state) throw Error("Input observation was not installed"); state.currentGesture = gesture;
-    const canvas = document.querySelector<HTMLCanvasElement>(".palHomePortrait canvas");
-    const hit = document.elementFromPoint(x, y);
-    const describe = (node: Element) => ({ tag: node.tagName, id: node.id, classes: node.className,
-      touchAction: getComputedStyle(node).touchAction, pointerEvents: getComputedStyle(node).pointerEvents,
-      box: node.getBoundingClientRect().toJSON() });
-    const value = { gesture, x, y, scrollX, scrollY, ownedCanvasHit: !!canvas && hit === canvas,
-      canvas: canvas ? describe(canvas) : null, stack: document.elementsFromPoint(x, y).slice(0, 8).map(describe) };
-    if (state.points.length < 8) state.points.push(value);
-    return value;
-  }, { x, y, gesture });
-  expect(point.ownedCanvasHit, "Injected start point must actually hit the owned canvas").toBe(true);
-}
-export async function requireDeliveredInput(page: Page, pointerType: string, gesture: string) {
-  const events = await page.evaluate(() => (window as typeof window & { originalMeshInputObservation?: { events: Record<string, unknown>[] } }).originalMeshInputObservation?.events ?? []);
-  expect(events.some(e => e.gesture === gesture && e.type === "pointerdown" && e.pointerType === pointerType && e.ownedCanvasTarget === true), "The canvas received this gesture's actual pointerdown").toBe(true);
-  expect(events.some(e => e.gesture === gesture && e.type === "pointermove" && e.pointerType === pointerType && e.ownedCanvasTarget === true), "The canvas received this gesture's actual pointermove").toBe(true);
-}
-
-
 function classifyBodyErrors(seen: Capture) {
   const cancelledReplaced: Array<Record<string, unknown>> = [];
   const cancelledRetired: Array<Record<string, unknown>> = [];
@@ -223,55 +171,6 @@ function classifyBodyErrors(seen: Capture) {
     } else fatal.push(error);
   }
   return { cancelledReplaced, cancelledRetired, fatal };
-}
-
-
-export async function recordGestureEndCommand(page: Page, gesture: string) {
-  await page.evaluate(gesture => {
-    const state = (window as typeof window & { originalMeshInputObservation?: { events: Record<string, unknown>[]; dropped: number } }).originalMeshInputObservation;
-    if (!state) throw Error("Input observation unavailable before end command");
-    if (state.events.length >= 160) { state.dropped++; return; }
-    state.events.push({ type: "end-command", observedEvent: false, gesture, scrollX, scrollY, at: performance.now() });
-  }, gesture);
-}
-
-export async function requireEndedInput(page: Page, pointerType: string, gesture: string) {
-  const read = () => page.evaluate(() => {
-    const state = (window as typeof window & { originalMeshInputObservation?: { events: Record<string, unknown>[]; points: Record<string, unknown>[]; dropped: number } }).originalMeshInputObservation;
-    if (!state) throw Error("Input observation unavailable at gesture end");
-    return { ...state, finalScrollX: scrollX, finalScrollY: scrollY };
-  });
-  // Node-side polling does not advance the frozen page clock.
-  await expect.poll(async () => {
-    const state = await read();
-    const events = state.events.filter(event => event.gesture === gesture);
-    const downIndex = events.findIndex(event => event.type === "pointerdown" && event.pointerType === pointerType && event.ownedCanvasTarget === true);
-    if (downIndex < 0) return false;
-    const id = events[downIndex]!.pointerId;
-    const commandedEnd = events.findIndex(event => event.type === "end-command");
-    if (commandedEnd <= downIndex) return false;
-    const up = events.some((event, index) => index > commandedEnd && event.type === "pointerup" && event.pointerType === pointerType && event.pointerId === id && event.ownedCanvasTarget === true);
-    if (!up) return false;
-    if (pointerType !== "touch") return true;
-    const startIndex = events.findIndex(event => event.type === "touchstart" && event.ownedCanvasTarget === true);
-    if (startIndex < 0) return false;
-    const startTouches = events[startIndex]!.changedTouches as Array<{ id: number }> | null;
-    return !!startTouches?.length && events.some((event, index) => index > commandedEnd && index > startIndex && event.type === "touchend" && event.ownedCanvasTarget === true && event.touches === 0
-      && (event.changedTouches as Array<{ id: number }> | null)?.some(touch => touch.id === startTouches[0]!.id));
-  }, { message: "This gesture delivered matching pointerup and, for touch, touchend before Home" }).toBe(true);
-  const state = await read();
-  const events = state.events.filter(event => event.gesture === gesture);
-  const point = state.points.find(point => point.gesture === gesture);
-  expect(point, "Gesture start geometry was retained").toBeDefined();
-  expect(state.dropped, "No input observation was dropped").toBe(0);
-  expect(events.some(event => event.type === "pointercancel" || event.type === "touchcancel"), "The completed gesture was not cancelled").toBe(false);
-  expect(events.some(event => event.type === "scroll" || event.scrollX !== point!.scrollX || event.scrollY !== point!.scrollY), "The gesture did not cause unexpected native scrolling").toBe(false);
-  expect(state.finalScrollX).toBe(point!.scrollX); expect(state.finalScrollY).toBe(point!.scrollY);
-  // Close this observation interval before Home can focus or scroll the frame.
-  await page.evaluate(() => {
-    const state = (window as typeof window & { originalMeshInputObservation?: { currentGesture: string } }).originalMeshInputObservation;
-    if (state) state.currentGesture = "after-gesture";
-  });
 }
 
 export async function evidence(page: Page, info: TestInfo, seen: Capture, fx: Awaited<ReturnType<typeof fixture>>, run: () => Promise<void>) {

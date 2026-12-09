@@ -125,6 +125,7 @@ describe("build scripts", () => {
       "build:places-enrichment",
       "build:slim",
       "build:city-slim",
+      "build:map-search",
       "build:pubmaxxing-seed",
       "build:uk-base",
       "build:discover-board",
@@ -205,10 +206,26 @@ describe("build scripts", () => {
     expect(board.baselines.length).toBeGreaterThan(0);
   });
 
-  it("regenerates bundled data artifacts before data validation", () => {
-    expect(packageJson.scripts?.["validate-data"]).toBe(
-      "node scripts/prevalidate-data.mjs && node scripts/validate-data.mjs",
-    );
+  it("regenerates both venue packs before the search index during validation", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "pubmax-validation-order-"));
+    tempDirs.push(root);
+    mkdirSync(path.join(root, "scripts"));
+    mkdirSync(path.join(root, "lib"));
+    cpSync(path.join(ROOT, "scripts/prevalidate-data.mjs"), path.join(root, "scripts/prevalidate-data.mjs"));
+    cpSync(path.join(ROOT, "lib/dataRevision.mjs"), path.join(root, "lib/dataRevision.mjs"));
+    writeFileSync(path.join(root, "scripts/validate-data.mjs"), 'import { appendFileSync } from "node:fs"; appendFileSync("order.log", "validate\\n");');
+    const steps = ["build:slim", "build:city-slim", "build:map-search", "build:pubmaxxing-seed", "build:uk-base"];
+    writeFileSync(path.join(root, "package.json"), JSON.stringify({ scripts: {
+      "validate-data": packageJson.scripts?.["validate-data"],
+      ...Object.fromEntries(steps.map((step) => [step, `node -e "require('fs').appendFileSync('order.log', '${step}\\n')"`])),
+    } }));
+    const env = { ...process.env };
+    delete env.PUBMAX_VERIFY_COMMITTED_DATA;
+    const result = spawnSync("npm", ["run", "validate-data"], { cwd: root, encoding: "utf8", env });
+    if (result.error) throw result.error;
+    expect(result.status, result.stderr).toBe(0);
+    const order = readFileSync(path.join(root, "order.log"), "utf8").trimEnd().split("\n");
+    expect(order).toEqual([...steps, "validate"]);
   });
 
   it("skips bundled-data regeneration when validating committed artifacts", () => {

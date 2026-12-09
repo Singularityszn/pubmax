@@ -1,27 +1,23 @@
-import { PLACES_REFRESH_DAYS, placesOpeningHours, usablePlacesObservation } from "@/lib/placesEnrichment";
+import { usablePlacesObservation } from "@/lib/placesEnrichment";
+import { siteHoursShown } from "@/lib/venueSiteFacts";
 import type { Venue } from "@/lib/venues";
 import "./venuePlacesDetails.css";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-const read = (readOn: string) =>
-  new Date(`${readOn}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" });
-
 /**
- * Dog policy and opening hours the pub's own website states, each credited to
- * that page and the day it was read. Google Places answers first: a fact it
- * already holds is not repeated here, and its hours count only while fresh
- * enough to decide open state. A day the site does not state reads as not
- * stated, never as closed.
+ * Dog policy and opening hours the pub's own website states. Google Places answers first: a fact it
+ * already holds is not repeated here, and siteHoursShown decides which source
+ * owns the hours. A day the site does not state reads as not stated, never as
+ * closed.
  */
 export default function VenueSiteDetails({ venue }: { venue: Venue }) {
   const facts = venue.siteFacts;
   if (!facts) return null;
   const now = new Date();
   const dogs = facts.dogs && !usablePlacesObservation(venue.placesContent?.allowsDogs, now) ? facts.dogs : null;
-  const hours = facts.hours && !placesOpeningHours(venue.placesContent, now, PLACES_REFRESH_DAYS) ? facts.hours.hours : null;
+  const hours = siteHoursShown(venue, now);
   if (!dogs && !hours) return null;
-  const credit = <small className="venuePlacesDetailsCredit">Pub website · Read {read(facts.readOn)}</small>;
   return (
     <div className="venuePlacesDetails">
       {dogs ? <div>
@@ -30,7 +26,6 @@ export default function VenueSiteDetails({ venue }: { venue: Venue }) {
             {dogs.policy === "welcome" ? "Dogs welcome" : "No dogs"}
           </span>
         </div>
-        {credit}
       </div> : null}
       {hours ? <details>
         <summary>Opening hours</summary>
@@ -41,7 +36,6 @@ export default function VenueSiteDetails({ venue }: { venue: Venue }) {
             <dd>{windows === undefined ? "Not stated" : windows.length ? windows.map((window) => `${window.opens} to ${window.closes}`).join(", ") : "Closed"}</dd>
           </div>;
         })}</dl>
-        {credit}
       </details> : null}
     </div>
   );

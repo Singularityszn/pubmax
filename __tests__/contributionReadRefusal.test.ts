@@ -6,20 +6,10 @@ import type { ContributionIdentityResolution } from "@/lib/contributionIdentity.
 type Refusal = Extract<ContributionIdentityResolution, { ok: false }>;
 
 // A read of your own record that only a gate stands in front of is data, not an
-// error: the three gates answer at 200 with their own `{ status, error }` body,
+// error: the handle gate answers at 200 with their own `{ status, error }` body,
 // and every genuine refusal keeps its status.
 
 const GATES: readonly Refusal[] = [
-  {
-    ok: false,
-    body: { status: "adult_check_required", error: "Confirm you are 18 or over before contributing." },
-    httpStatus: 409,
-  },
-  {
-    ok: false,
-    body: { status: "adult_check_failed", error: "The date of birth on your account is under 18." },
-    httpStatus: 409,
-  },
   {
     ok: false,
     body: { status: "onboarding_required", error: "Choose a public handle before contributing." },

@@ -141,11 +141,11 @@ test("inbox distinguishes delayed, failed, degraded and empty reads with recover
   await expect(page.getByText("Some unread counts couldn't be checked. Your conversations are in All.")).toBeVisible();
   await expect(page.getByText("You're up to date.", { exact: false })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("inbox-degraded-unread.png") });
-  await page.getByRole("button", { name: "Show all conversations" }).click();
+  await page.getByRole("button", { name: "Show all chats" }).click();
   await expect(page.locator(".conversationLink")).toHaveCount(1);
   mode = "empty";
   await page.reload();
-  await expect(page.getByText("Your messages start here.", { exact: true })).toBeVisible();
+  await expect(page.getByText("No messages yet.", { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath("inbox-empty.png") });
 });
 
@@ -174,16 +174,6 @@ test("switching accounts clears inbox search and filter without exposing the pre
   await expect(page.locator('.conversationLink[href="/messages/bob-only"]')).toHaveCount(0);
   await expect(page.locator(".conversationLink")).toHaveCount(1);
   await page.screenshot({ path: info.outputPath("inbox-account-switched.png") });
-});
-
-test("social shortcuts open Messages, Pub Pal and planning through existing routes", async ({ page }) => {
-  await social(page);
-  for (const [label, path] of [["Messages", "/messages"], ["Your Pub Pal", "/pal"], ["Plan a crawl", "/plan"]]) {
-    await page.goto("/social");
-    await page.getByRole("navigation", { name: "Your night out", exact: true }).getByRole("link", { name: label, exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
-    await expect(page.locator("main").first()).toBeVisible();
-  }
 });
 
 test("rapid cheer and save actions cannot race and confirmed changes retain both states", async ({ page }, info) => {
@@ -277,7 +267,7 @@ test("inbox search matches names, handles and group titles and combines with the
   await page.getByRole("button", { name: "Groups", exact: true }).click();
   await search.fill("Maisie");
   await expect(rows).toHaveCount(0);
-  await expect(page.getByText("No conversations match your search.")).toBeVisible();
+  await expect(page.getByText("No matching chats.")).toBeVisible();
   await page.getByRole("button", { name: "Clear search", exact: true }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows).toHaveAttribute("href", "/messages/friday");

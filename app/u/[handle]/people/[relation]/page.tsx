@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import SiteNav from "@/components/nav/SiteNav";
+import { gatedSocialPage } from "@/components/social/gatedSocialPage";
 import { normalizeHandle } from "@/lib/profiles";
 
 import PeopleListClient, { type PeopleRelation } from "./PeopleListClient";
@@ -39,7 +40,8 @@ export default async function ProfilePeoplePage({
   if (clean === "you") redirect("/u/you");
   if (!clean || !isRelation(relation)) notFound();
 
-  return (
+  return gatedSocialPage(
+    `/u/${encodeURIComponent(clean)}/people/${relation}`,
     <div className="lp profilePage">
       <SiteNav active="profile" />
       <main className="container profileMain profilePeopleMain" id="main-content">
@@ -48,6 +50,6 @@ export default async function ProfilePeoplePage({
         </Link>
         <PeopleListClient handle={clean} relation={relation} />
       </main>
-    </div>
+    </div>,
   );
 }

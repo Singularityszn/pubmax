@@ -218,7 +218,7 @@ describe("Places capability copy", () => {
         getCityCapabilityProfile(city.id).prices.explanation,
       );
     }
-    expect(placesPricesLine("manchester")).toBe("Price coverage varies by place and source.");
+    expect(placesPricesLine("manchester")).toBe("Price coverage varies by place.");
   });
 
   it("every row's price claim matches the one capability profile", () => {
@@ -227,7 +227,7 @@ describe("Places capability copy", () => {
       expect(row.pricesListed).toBe(profile.prices.availability === "available");
       expect(row.pricesAsOf).toBe(profile.prices.asOf);
       if (row.cityId !== "london") {
-        expect(row.pricesLine).toBe("Price coverage varies by place and source.");
+        expect(row.pricesLine).toBe("Price coverage varies by place.");
       }
     }
   });
@@ -362,14 +362,11 @@ describe("Places is a setting, not a tab", () => {
     expect(PRIMARY_NAV_ITEMS.map((item) => item.key)).toEqual([
       "map",
       "now",
-      "plan",
-      "spoons",
       "social",
-      "you",
     ]);
     expect(buildTabs().map((tab) => tab.label)).toEqual([
       "Explore",
-      "Vibes",
+      "Tonight",
       "Social",
     ]);
     expect(primaryNavKeyForPath("/places")).toBeUndefined();
@@ -471,14 +468,13 @@ describe("Places answers a town the city list does not hold", () => {
     const [sheffield] = placesTownResults("Sheffield", TOWNS);
 
     expect(cityChooserResultBadge(defined(didsbury).kind)).toBe("City guide");
-    expect(cityChooserResultBadge(defined(sheffield).kind)).toBe("No prices yet");
+    expect(cityChooserResultBadge(defined(sheffield).kind)).toBeNull();
   });
 
   it("tells two places of one name apart by their postcode area", () => {
     // Both Alresfords sit outside every city we ship, so both come back
-    // uncovered, with the same name, the same badge and the same sentence. The
-    // row printed those three alone, so a reader choosing between them could
-    // open a map a county away from the town they meant.
+    // uncovered with the same name. A row printing the name alone lets a reader
+    // choosing between them open a map a county away from the town they meant.
     const results = placesTownResults("Alresford", TOWNS);
     expect(results).toHaveLength(2);
 
@@ -569,7 +565,7 @@ describe("Places screen", () => {
     // beside that door. No city search field, no one-row city list, and no
     // other city named. This does not claim that other cities have no prices.
     expect(list).toContain("London first.");
-    expect(list).toContain("Price coverage varies by place and source.");
+    expect(list).toContain("Price coverage varies by place.");
     expect(list).not.toContain("the one city with listed pint prices");
     expect(list).not.toContain("without prices yet");
     expect(list).toMatch(/href="\/places\?city=london"[^>]*>Open London<\/a>/);
@@ -587,7 +583,7 @@ describe("Places screen", () => {
     );
     expect(panel).toContain(PLACES_SET_CITY_LABEL);
     expect(panel.match(/data-primary-action/g)?.length).toBe(1);
-    expect(panel).toContain("Price coverage varies by place and source.");
+    expect(panel).toContain("Price coverage varies by place.");
     expect(panel).toContain("Where to drink in Manchester");
   });
 
@@ -598,7 +594,7 @@ describe("Places screen", () => {
       if (city.id === "london") continue;
       const panel = renderToStaticMarkup(createElement(PlacesClient, { cityId: city.id }));
       expect(panel, city.id).toContain("Pint price coverage</h2>");
-      expect(panel, city.id).toContain("Price coverage varies by place and source.");
+      expect(panel, city.id).toContain("Price coverage varies by place.");
       expect(panel, city.id).not.toContain("No pint prices here yet");
       expect(panel, city.id).not.toContain("haven&#x27;t yet collected pint prices");
     }
@@ -611,7 +607,7 @@ describe("Places screen", () => {
       );
       expect(london).toContain("Clapham");
       expect(london).toContain("Listed pint prices</h2>");
-      expect(london).toContain("London pint prices are available with visible collection dates.");
+      expect(london).toContain("London pint prices are available.");
       expect(london).toContain("Where to drink in London");
       expect(london).toMatch(/<a[^>]*href="\/map\?area=piccadilly-soho"[^>]*>Piccadilly &amp; Soho<\/a>/);
 

@@ -62,15 +62,18 @@ basis and sample behind it, a `drinkLabel` over 80 characters, or a
 
 | lane | standing | produced by |
 | --- | --- | --- |
-| `site-harvest` | `listed` | the [UK price harvest lanes](../../../docs/UK_PRICE_HARVEST.md) |
+| `site-harvest` | `listed` | the [UK price harvest lanes](../../../docs/UK_PRICE_HARVEST.md), and the region scrape packs listed in `REGION_HARVEST_FILES` in `scripts/build_uk_price_bundle.mjs` (`data/uk_prices/london_scrape.jsonl`) |
 | `drink-price-update` | `listed` | the reviewed publish in `public/data/drink_price_updates` |
-| `listing-site` | `listed` | `npm run build:guinndex-prices` into `data/uk_prices/guinndex.json` |
+| `listing-site` | `listed` | `npm run build:guinndex-prices` into `data/uk_prices/guinndex.json`, `npm run build:pubwatch-prices` into `data/uk_prices/pubwatch.json`, and `npm run build:cheapestpint-prices` into `data/uk_prices/cheapestpint.json` |
 | `estimate` | `estimate` | Existing baselines and the sampled UK model in `scripts/lib/ukEstimateModel.mjs` |
 
-The `listing-site` lane uses the newest dated Guinndex price record that supports the headline Guinness price for a matched pub.
-Its `observedAt` dates that record, not the collection run. A row older than a curated venue's own price on record is dropped.
-The [builder header](../../../scripts/build_guinndex_prices.mjs) owns the collection and cache-only commands.
-The `guinndex-uk` registry row in `lib/harvest/sourceRegistry.ts` owns permission and cache limits.
+The `listing-site` lane holds third-party listed prices. From Guinndex it uses the newest dated record that supports the headline Guinness price for a matched pub.
+From PubWatch UK it uses each pint and wine price that carries its own dated stamp, on the London venue page that names the pub's OSM reference.
+From Cheapest Pint it uses each pint price that the pub page prints with its own age, dated at the oldest day that age can mean. Its pub is matched by point, name and postcode district.
+Its `observedAt` dates that record, not the collection run. A listing row is dropped when it predates a price of the same drink category from the venue's curated pint, a listed site-harvest row, or a listed drink-price-update row.
+It is also dropped when it was read on or before the day a `price_superseded` marker says the pub's operator left.
+The builder headers ([Guinndex](../../../scripts/build_guinndex_prices.mjs), [PubWatch UK](../../../scripts/build_pubwatch_prices.mjs), [Cheapest Pint](../../../scripts/build_cheapestpint_prices.mjs)) own the collection and cache-only commands.
+The `guinndex-uk`, `pubwatch-uk` and `cheapestpint-uk` registry rows in `lib/harvest/sourceRegistry.ts` own permission and cache limits.
 
 ## The rules that keep it honest
 
@@ -84,9 +87,8 @@ own the model's basis order, sample eligibility and display conditions.
 
 **The narrower governance table binds.** A row whose source host is refused on
 permission by `lib/harvest/sourcePolicy.ts` is dropped and counted, whatever
-`data/price_sources.json` says about it. Nicholson's rows were withdrawn from
-the site ledger and every tracked update snapshot on 2026-09-22; the build
-predicate also refuses them if they are introduced again.
+`data/price_sources.json` says about it. `REFUSED_ESTATE_HOSTS` in
+`lib/harvest/sourceRegistry.ts` names the brand hosts that stay refused.
 
 **A page that names another branch is not this pub's price.** A site-harvest
 row whose source URL names a branch the pub never states about itself
@@ -129,6 +131,8 @@ does not make its observation time newer. Subsequent additions are recorded in
 `laterPublications`, preserving the original reconciliation and Sydney ledger
 prefix. Each entry identifies its source evidence file and hash, source URL,
 observation time, added rows, and resulting ledger hashes and bundle counts.
+A recorded `siteHarvestRows` count holds only the site-harvest rows the ledger
+accounts for. It leaves out region scrape pack rows, which no ledger row backs.
 The Thirsty Bear's retained evidence is in
 [`accepted-prices.json`](../../../data/enrichment/firecrawl/london/accepted-prices.json).
 The 2026-10-17 London named-soft-drink re-read has one evidence file per source
@@ -158,7 +162,11 @@ For each key, the newest observation wins. Equal timestamps keep the lowest pric
 `ukPriceBundleCollectKey` and `bundleRowSupersedes` in `lib/ukPriceBundle.ts`
 own this ordering, shared with the site-harvest ledger.
 Before keying or publication, `normalizeSiteHarvestLedgerRow` in
-`lib/siteHarvestLedgerCore.ts` splits a trailing wine measure from a legacy name
+`lib/siteHarvestLedgerCore.ts` reclassifies recognised cider labels recorded as
+beer to `other`. It checks the drink after a mixed beer and cider heading, and
+leaves other categories unchanged. The source ledger remains unchanged.
+The bundle builder applies the same category correction to drink-price updates.
+The normaliser also splits a trailing wine measure from a legacy name
 when no serving field exists. "Merlot 175ml" and "Merlot" with `175ml` therefore
 share a key; this does not change the observation date.
 It first drops a leading Markdown heading mark (`#` to `######`) from a name.
@@ -178,12 +186,12 @@ to `data/uk_prices/site_harvest.jsonl`, so the bundle rebuilds from the tree.
 `venueId`, `category` and `observedAt`. It includes one eligible Listed row per
 pub and category for coffee and alcohol-free drinks. It never includes estimates.
 The browser intersects the rows with loaded pub identities and checks their age.
-The displayed source-read date is the newest date in that loaded category.
-It does not establish freshness for every listing or drinker confirmation.
+The newest source-read date in that loaded category does not establish freshness
+for every listing or drinker confirmation. Price copy follows the
+[voice rule](../../../docs/VOICE.md#the-mission-said-plainly).
 
-`namedNonBeerBundleUpdates` in `lib/venuePriceUpdates.ts` owns eligibility for
-both this index and the venue-menu adapter. It admits named, unexpired Listed
-coffee and alcohol-free observations with a source URL and publisher.
+`namedBundleMenuUpdates` in `lib/venuePriceUpdates.ts` checks named, unexpired Listed
+observations with a source URL and publisher. This index uses coffee and alcohol-free rows.
 It restricts coffee names and rejects ambiguous headings, fragments and
 unsupported large-pack labels. Explicit ABV uses the existing low-no
 classification in `lib/drinks.ts`. These display restrictions do not reverify
@@ -192,5 +200,6 @@ historical source pages.
 The venue-menu reader adds eligible `site-harvest` rows to `priceUpdates` on
 `GET /api/venue/[id]`. Publisher-update rows already arrive through their own
 pack. The adapter preserves printed names, source dates and recorded serving
-sizes. An unavailable bundle makes this read return `null`. A successful read
+sizes. The menu excludes rows with price columns because their servings are unstated.
+An unavailable bundle makes this read return `null`. A successful read
 with no matching rows returns `{ drink: [], food: [] }`.

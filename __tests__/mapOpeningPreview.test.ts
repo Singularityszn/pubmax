@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { Supercluster } from "@maplibre/geojson-vt";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CLUSTER_MAX_ZOOM, CLUSTER_RADIUS_PX } from "@/components/map/canvas/buildScene";
 import { CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE } from "@/components/map/canvas/filters";
@@ -161,17 +162,43 @@ describe("the build-time read", () => {
   });
 });
 
+describe("the opening layers a per-request map holds", () => {
+  afterEach(() => {
+    vi.doUnmock("node:fs/promises");
+    vi.resetModules();
+  });
+
+  it("reads again after a failed read instead of holding an empty answer", async () => {
+    vi.resetModules();
+    const fs = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    let failing = true;
+    vi.doMock("node:fs/promises", () => ({
+      ...fs,
+      readFile: (...args: Parameters<typeof fs.readFile>) =>
+        failing ? Promise.reject(new Error("EIO")) : fs.readFile(...args),
+    }));
+    const { loadMapOpeningLayers } = await import("@/lib/mapOpeningPreview.server");
+
+    expect((await loadMapOpeningLayers()).discs).toEqual([]);
+    failing = false;
+    expect((await loadMapOpeningLayers()).discs).toEqual(openingPreviewDiscs(coreRows));
+  });
+});
+
 describe("openingPreviewDiscs over the shipped eager cell", () => {
   const discs = openingPreviewDiscs(coreRows);
 
-  it("draws every cluster the engine painted, at its centre", () => {
-    for (const painted of ENGINE_PHONE_FRAME) {
-      const disc = discs.find((candidate) => candidate.id === painted.id);
-      expect(disc, `cluster ${painted.id}`).toBeDefined();
-      // The engine hands a centre back through its tile grid: a few millionths
-      // of a degree (5.2e-6 measured on 2026-10-17), well under a pixel here.
-      expect(Math.abs(disc!.lng - painted.lng)).toBeLessThan(1e-5);
-      expect(Math.abs(disc!.lat - painted.lat)).toBeLessThan(1e-5);
+  it("draws every preview disc at its current engine cluster centre", () => {
+    const engine = new Supercluster({ radius: CLUSTER_RADIUS_PX, extent: 512, maxZoom: CLUSTER_MAX_ZOOM });
+    engine.load(coreFeatures() as GeoJSON.Feature<GeoJSON.Point>[]);
+    const clusters = engine.getClusters([-180, -85, 180, 85], Math.floor(MAP_OPENING_PREVIEW_CAMERA.zoom));
+    expect(discs.length).toBeGreaterThan(0);
+    for (const disc of discs) {
+      const cluster = clusters.find((candidate) => candidate.properties?.cluster_id === disc.id);
+      expect(cluster, `cluster ${disc.id}`).toBeDefined();
+      const [lng, lat] = cluster!.geometry.coordinates;
+      expect(Math.abs(disc.lng - lng!)).toBeLessThan(1e-5);
+      expect(Math.abs(disc.lat - lat!)).toBeLessThan(1e-5);
     }
   });
 

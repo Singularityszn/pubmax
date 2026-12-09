@@ -1,20 +1,47 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import PriceBadge from "@/components/PriceBadge";
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
+import type { CommunityPrice } from "@/lib/communityPrice";
+import { cheapestOtherDrinkPrice } from "@/lib/drinkLanes";
+import type { DrinkCategory } from "@/lib/drinks";
 import { drinkLensUnknownRowLabel, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
-import { priceAgeFor } from "@/lib/priceTier";
 import type { VenueActionCardWalk } from "@/lib/venueActionCard";
 import { formatPrice, type Venue } from "@/lib/venues";
 
-export function VenueActionLensPrice({ venueId, price, noun, status, compact = false }: {
+import { useVenueHeroPriceSlot } from "./venueHeroPriceSlot";
+import "./venueActionLensPrice.css";
+
+export function VenueActionLensPrice({ venueId, price, noun, status, compact = false, lane = null, communityRows }: {
   venueId: string;
   price: MapLensPrice | null;
   noun: string | null;
   status: CategoryPriceIndexStatus;
   compact?: boolean;
+  /** The lens's own drink; null for a lens that joins several. */
+  lane?: DrinkCategory | null;
+  /** This pub's logged prices, for the drink it does price when the lens's is missing. */
+  communityRows?: readonly CommunityPrice[];
 }) {
+  // Once the read has answered, a missing figure is a sentence, not "Unknown",
+  // and it names the cheapest other drink here, never a soft drink.
+  if (!price && status === "ready") {
+    const other = lane ? cheapestOtherDrinkPrice(communityRows, lane) : null;
+    return (
+      <span className="venueActionLensAbsent" data-lens-price-absent="">
+        <strong>No {noun?.toLowerCase() ?? "drink"} price here</strong>
+        {other ? (
+          <small>
+            {other.label} {formatPrice(other.price.priceGbp)}
+          </small>
+        ) : null}
+      </span>
+    );
+  }
   return (
     <span className={compact && price ? "venueCompactPrice" : undefined}>
       {price ? (
@@ -34,11 +61,10 @@ export function VenueActionFavoritePintPrice({ venue, beer, checking, compact = 
   compact?: boolean;
 }) {
   const price = favoritePintPriceEvidence(venue, beer.id);
-  if (!price) return <span><small>{checking ? `Checking ${beer.label} price` : `${beer.label} price unavailable`}</small></span>;
-  const aging = priceAgeFor("published", price.observedAt) === "aging";
+  if (!price) return <span><small>{checking ? "Loading…" : `${beer.label} price unavailable`}</small></span>;
   return (
     <span className={compact ? "venueCompactPrice" : undefined}>
-      <PriceBadge band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id))} aging={aging}>
+      <PriceBadge band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id))}>
         {formatPrice(price.priceGbp)}
       </PriceBadge>
     </span>
@@ -71,10 +97,11 @@ export default function VenueActionSummary({
   planDoor: ReactNode;
   compact?: boolean;
 }) {
+  const heroPriceSlot = useVenueHeroPriceSlot();
   return (
     <div className="mobileVenuePeekFrame">
       <div className="mobileVenuePeekSummary" aria-label={label} data-compact-price={compact || undefined}>
-        {price}
+        {heroPriceSlot ? createPortal(price, heroPriceSlot) : price}
         {!compact ? <span>
           <strong
             className={

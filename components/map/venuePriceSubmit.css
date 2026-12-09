@@ -28,18 +28,6 @@
   color: var(--color-text-muted);
 }
 
-/* Where a shown-but-not-yet-trusted price stands: "awaiting confirmation", or
-   aged past the 30-day window. Full-width beneath the stamp (inheriting
-   .contributorPrice small's flex-basis), sentence case, and deliberately NOT
-   brass - it is a caveat about the figure above, not a second claim, so it
-   sits at the same quiet weight as the provenance note below it while staying
-   a step more legible than muted. */
-.contributorPrice.communityPriceRow .communityPriceStanding {
-  color: var(--ink-soft);
-  font-weight: 600;
-  font-style: italic;
-}
-
 /* The complaint affordance. Deliberately the quietest thing in the row: it
    must be findable by someone who thinks a price is wrong, and invisible to
    everyone else - it sits on its own line, right-aligned, below the provenance
@@ -146,7 +134,7 @@
 .vpsubCatOn {
   border-color: var(--state-selected-border);
   background: var(--state-selected-surface);
-  color: var(--color-on-accent);
+  color: var(--state-selected-ink);
   font-weight: 700;
 }
 

@@ -1,26 +1,33 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-03T11:45:51.213Z",
+  "generatedAt": "2026-12-06T18:11:07.000Z",
+  "sourceDateEpoch": 1796580667,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 49150,
-    "venues": 38618,
+    "rows": 92903,
+    "venues": 39350,
     "byStanding": {
-      "estimate": 38536,
-      "listed": 10614
+      "listed": 54367,
+      "estimate": 38536
     },
     "byLane": {
+      "listing-site": 13374,
       "estimate": 38536,
-      "site-harvest": 6966,
-      "listing-site": 2481,
-      "drink-price-update": 1167
+      "site-harvest": 39827,
+      "drink-price-update": 1166
     }
   },
   "notes": [
-    "site-harvest: 7287 row(s) read from data/uk_prices/site_harvest.jsonl",
-    "drink-price-update: 1170 row(s) considered",
-    "listing-site: 2548 Guinndex row(s) considered",
+    "site-harvest: 16985 row(s) read from data/uk_prices/site_harvest.jsonl",
+    "site-harvest: 23828 region scrape row(s) read",
+    "drink-price-update: 1169 row(s) considered",
+    "listing-site: 5629 Guinndex row(s) considered",
+    "listing-site: 2843 PubWatch UK row(s) considered",
+    "listing-site: 1461 PubWatch UK row(s) considered",
+    "listing-site: 3804 PubWatch UK row(s) considered",
+    "listing-site: 439 The Pub Exchange row(s) considered",
+    "listing-site: 1028 Cheapest Pint row(s) considered",
     "estimate: 38541 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 3 demo fixture(s), 2 with no resolvable venue, 0 failing the row shape, 303 evidenced category contradiction(s), 66 listing(s) older than the price on record"
+    "dropped: 0 on a host refused on permission, 12 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 129 with no resolvable venue, 0 failing the row shape, 968 evidenced category contradiction(s), 731 listing(s) older than the price on record, 2 listing(s) from before an operator change, 863 read-dated listing(s) on a pub already priced, 7 read-dated listing(s) with a crowdsourced or unnamed price source"
   ]
 }

@@ -364,6 +364,17 @@ describe("overviewDisplayablePintGbp", () => {
     expect(price).toBe(5.4);
   });
 
+  it("shows the account report the pin shows when the pub has only an estimate", () => {
+    const communityRows = [
+      { ...beerRow({ priceGbp: 4.6, submittedAt: NOW - 60_000 }), accountVerified: true as const },
+    ];
+    const base = { cheapestPrice: null, latestContributorPrice: null, communityRows, now: NOW };
+    expect(overviewDisplayablePintGbp({ ...base, replacesEstimate: true })).toBe(4.6);
+    expect(overviewDisplayablePintGbp(base)).toBeNull();
+    const covering = beerRow({ priceGbp: 4.2, submittedAt: NOW - 1_000, pending: true, confirmed: communityRows[0] });
+    expect(overviewDisplayablePintGbp({ ...base, communityRows: [covering], replacesEstimate: true })).toBe(4.6);
+  });
+
   it("lets a newer pint drop outrank corroborated community", () => {
     const dropAt = NOW - 30_000;
     const price = overviewDisplayablePintGbp({
@@ -491,13 +502,10 @@ describe("VenueOverviewTab area-price compare mount", () => {
     );
   }
 
-  it("mounts VenueAreaPriceCompare under the price block for pubs", () => {
+  it("mounts VenueAreaPriceCompare for pubs", () => {
     expect(overviewSource).toContain('from "@/components/map/VenueAreaPriceCompare"');
     const start = overviewSource.indexOf("<VenueAreaPriceCompare");
     expect(start, "Overview must mount the area compare line").toBeGreaterThan(-1);
-    const thenStart = overviewSource.indexOf("<VenuePriceThen");
-    expect(thenStart).toBeGreaterThan(-1);
-    expect(start).toBeGreaterThan(thenStart);
     expect(overviewSource).toMatch(/priceGbp=\{overviewPintGbp\}/);
     expect(overviewSource).toContain("overviewDisplayablePintGbp");
     expect(overviewSource).toMatch(/isPubVenue\(venue\)/);

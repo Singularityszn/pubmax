@@ -1,30 +1,28 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { storeThemeChoice } from "./helpers/themeClock";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 // THE PRODUCT ANSWERS FIRST, AND THE CONSENT CARD ARRIVES AFTER THE ANSWER.
 //
 // Captain's standing ask over PlanAstra section 3: the analytics consent card
 // was the first thing a new reader met on every route at every width, before
 // the answer, and on the smallest phones it sat over the fold until it was
-// answered. This spec is the rendered proof of the two halves of the fix:
-// the card does not mount on first paint, and once it does mount it is DOCKED
-// to the chrome rather than floating over the answer.
+// answered. This spec is the rendered proof that the card does not mount on
+// first paint and that no analytics request leaves before Allow.
 //
-// The two widths are the ones PlanAstra measured the defect at. 320x568 is the
-// shortest viewport this repo sweeps, so it is where a bottom-docked card has
-// the least room to stay clear of the first thing on the page.
+// The two widths are the ones PlanAstra measured the defect at.
 const WIDTHS = [
   { width: 320, height: 568 },
   { width: 360, height: 640 },
 ] as const;
 
 // A first paint the card may not appear on, each with the thing PlanAstra
-// found it standing over. The anchor is what the overlap check is taken
-// against: a card that covers this element is the defect this spec exists for.
+// found it standing over. The spec waits for the anchor to render before it
+// checks that no card shows.
 const ARRIVALS = [
-  { path: "/", anchors: ["main .screenPrimary > a"], what: "the landing action" },
-  { path: "/tonight", anchors: [".tonightHypedRow"], what: "the first hyped pub" },
+  // A phone visit to a bare / opens the map. Any query string keeps the landing.
+  { path: "/?home=1", anchors: ["main .screenPrimary > a"], what: "the landing action" },
+  { path: "/tonight", anchors: [".tonightPlanEntry"], what: "the plan door" },
   { path: "/places", anchors: [".placesCityItem", "main a"], what: "the city list" },
   { path: "/social", anchors: [".accountHubFounding", "main a"], what: "the Founding hundred" },
 ] as const;
@@ -72,6 +70,24 @@ async function prepareUnanswered(
   return beacons;
 }
 
+// Vibes needs a claimed account. Call this before prepareUnanswered, so the
+// reader still arrives with an empty tab. The auth doubles clear the analytics
+// answer on every document, so the answer this reader gives is held across it.
+async function signInKeepingConsent(page: Page) {
+  await page.addInitScript(() => {
+    window.sessionStorage.setItem(
+      "pw:consent-held",
+      window.localStorage.getItem("pubmaxx:analytics-consent:v1") ?? "",
+    );
+  });
+  await installAuthDoubles(page, { analyticsConsent: "pending" });
+  await page.addInitScript(() => {
+    const held = window.sessionStorage.getItem("pw:consent-held");
+    if (held) window.localStorage.setItem("pubmaxx:analytics-consent:v1", held);
+  });
+  await seedSignedIn(page, "A");
+}
+
 /**
  * Wait until the first route of the session has really been recorded.
  *
@@ -91,114 +107,6 @@ async function firstRouteRecorded(page: import("@playwright/test").Page) {
 }
 
 type Box = { x: number; y: number; width: number; height: number };
-
-function boxesOverlap(a: Box, b: Box): boolean {
-  return (
-    a.x < b.x + b.width
-    && b.x < a.x + a.width
-    && a.y < b.y + b.height
-    && b.y < a.y + a.height
-  );
-}
-
-for (const theme of ["light", "dark"] as const) {
-  for (const fontSize of [16, 32]) {
-    test(`Social primary clears Create after denial and reload @320x568 ${theme} ${fontSize}px`, async ({ page }) => {
-      test.setTimeout(90_000);
-      const beacons = await prepareUnanswered(page, { width: 320, height: 568 });
-      await storeThemeChoice(page, theme);
-      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-      let releaseLane!: () => void;
-      const lanePending = new Promise<void>((resolve) => { releaseLane = resolve; });
-      await page.route("**/api/social/posts?lane=london**", async (route) => {
-        await lanePending;
-        await route.fulfill({ json: { posts: [], nextCursor: null } });
-      });
-      const laneResponse = page.waitForResponse("**/api/social/posts?lane=london**");
-      await page.goto("/social", { waitUntil: "domcontentloaded" });
-      await firstRouteRecorded(page);
-      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      const prompt = page.getByLabel("Anonymous analytics choice");
-      await expect(prompt).toHaveCount(0);
-      const primarySlot = page.locator(".socialPage .screenPrimary").filter({ visible: true });
-      await expect(primarySlot.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
-      releaseLane();
-      await laneResponse;
-      const primary = primarySlot.getByRole("link", { name: "Sign in", exact: true });
-      await expect(primary).toBeVisible();
-      const openTable = page.getByRole("link", { name: "Explore open crawls", exact: true });
-      await expect(openTable).toBeVisible();
-      await expect(page.locator(".socialLondonLane")).toHaveCount(0);
-      await page.evaluate(() => document.fonts.ready);
-      const freshBox = await primary.boundingBox();
-      expect(freshBox).not.toBeNull();
-
-      // A real second-route visit records the answer without seeding a marker.
-      await page.goto("/privacy", { waitUntil: "domcontentloaded" });
-      await expect(prompt).toBeVisible({ timeout: 30_000 });
-      await page.goto("/social", { waitUntil: "domcontentloaded" });
-      await expect(prompt).toBeVisible({ timeout: 30_000 });
-      await expect(primary).toBeVisible();
-      const answeredBox = await primary.boundingBox();
-      expect(answeredBox).not.toBeNull();
-      await prompt.getByRole("button", { name: "No thanks", exact: true }).click();
-      await expect(prompt).toHaveCount(0);
-      const deniedBox = await primary.boundingBox();
-      expect(deniedBox).not.toBeNull();
-      expect(answeredBox!.width).toBeCloseTo(freshBox!.width, 1);
-      expect(deniedBox!.width).toBeCloseTo(answeredBox!.width, 1);
-
-      await page.reload({ waitUntil: "domcontentloaded" });
-      await expect(primary).toBeVisible();
-      await expect(prompt).toHaveCount(0);
-      await page.evaluate((size) => {
-        document.documentElement.style.fontSize = `${size}px`;
-        if (size === 32) document.documentElement.setAttribute("data-text-scale", "large");
-        window.scrollTo(0, 0);
-      }, fontSize);
-      await page.evaluate(() => document.fonts.ready);
-      await expect.poll(() => page.evaluate(() =>
-        parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(fontSize);
-
-      // The floating Create left with the five-tab dock (captain, 1 Nov 2026).
-      await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
-      const primaryBox = await primary.boundingBox();
-      expect(primaryBox).not.toBeNull();
-      for (const box of [primaryBox!]) {
-        expect(box.width).toBeGreaterThanOrEqual(44);
-        expect(box.height).toBeGreaterThanOrEqual(44);
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(320);
-        expect(box.y).toBeGreaterThanOrEqual(0);
-        expect(box.y + box.height).toBeLessThanOrEqual(568);
-      }
-      const primaryOwnsHits = await primary.evaluate((element) => {
-        const box = element.getBoundingClientRect();
-        return [
-          [box.left + 4, box.top + box.height / 2],
-          [box.right - 4, box.top + box.height / 2],
-          [box.left + box.width / 2, box.top + 4],
-          [box.left + box.width / 2, box.bottom - 4],
-          [box.left + box.width / 2, box.top + box.height / 2],
-        ].every(([x, y]) => element.contains(document.elementFromPoint(x, y)));
-      });
-      expect(primaryOwnsHits, "Social primary owns its centre and edge hit targets").toBe(true);
-      const overflow = await page.evaluate(() =>
-        Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth);
-      expect(overflow, "Social horizontal overflow").toBeLessThanOrEqual(0);
-      expect(await page.evaluate(() => localStorage.getItem("pubmaxx:analytics-consent:v1"))).toBe("denied");
-      expect(beacons, "analytics fired without Allow").toEqual([]);
-      await test.info().attach("social-primary-enlarged-text", { body: await page.screenshot(), contentType: "image/png" });
-
-      await openTable.click();
-      await expect(page).toHaveURL(/\/crawls\/?$/);
-      await page.goto("/social", { waitUntil: "domcontentloaded" });
-      await primary.click();
-      await expect(page).toHaveURL(/\/login\?mode=signin&from=%2Fsocial/);
-      expect(beacons, "analytics fired after denied reader actions").toEqual([]);
-    });
-  }
-}
 
 /** The first anchor on the page that really rendered, or null when none did. */
 async function firstAnchorBox(
@@ -220,6 +128,7 @@ for (const viewport of WIDTHS) {
   for (const arrival of ARRIVALS) {
     test(`no consent card on the first paint of ${arrival.path} @${size}`, async ({ page }) => {
       test.setTimeout(60_000);
+      if (arrival.path === "/tonight") await signInKeepingConsent(page);
       const beacons = await prepareUnanswered(page, viewport);
       await page.goto(arrival.path, { waitUntil: "domcontentloaded" });
 
@@ -247,166 +156,6 @@ for (const viewport of WIDTHS) {
         window.sessionStorage.getItem("pubmax:prompt-budget:v1"));
       expect(budget).toBe(null);
       expect(beacons, "analytics fired before an answer or Allow").toEqual([]);
-    });
-  }
-
-  for (const arrival of ARRIVALS) {
-    test(`the consent card arrives after the first answer and clears ${arrival.what} on ${arrival.path} @${size}`, async ({ page }) => {
-      test.setTimeout(90_000);
-      const beacons = await prepareUnanswered(page, viewport);
-
-      // Reaching a second route qualifies as an answer. The first route is
-      // recorded by the product before this document navigation, as it would
-      // be after a reader follows a list link or tab.
-      await page.goto("/privacy", { waitUntil: "domcontentloaded" });
-      const prompt = page.getByLabel("Anonymous analytics choice");
-      await expect(prompt).toHaveCount(0);
-      await firstRouteRecorded(page);
-
-      await page.goto(arrival.path, { waitUntil: "domcontentloaded" });
-      await expect(prompt).toBeVisible({ timeout: 30_000 });
-
-      const preAnchorPromptBox = await prompt.boundingBox();
-      expect(preAnchorPromptBox).not.toBeNull();
-      await expect
-        .poll(() => firstAnchorBox(page, arrival.anchors), {
-          message: `${arrival.path} rendered ${arrival.what}`,
-          timeout: 15_000,
-        })
-        .not.toBeNull();
-      // Read every placement input in one synchronous browser snapshot.
-      const measurement = await prompt.evaluate((card, anchors) => {
-        const probe = document.createElement("div");
-        probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;height:var(--tabbar-h)";
-        document.body.append(probe);
-        try {
-          let anchor: { selector: string; box: Box } | null = null;
-          for (const selector of anchors) {
-            const element = document.querySelector(selector);
-            if (!element) continue;
-            const style = getComputedStyle(element);
-            const box = element.getBoundingClientRect();
-            if (style.visibility === "hidden" || style.display === "none" || box.width <= 0 || box.height <= 0) continue;
-            anchor = { selector, box: box.toJSON() };
-            break;
-          }
-          return {
-            now: performance.now(), timeOrigin: performance.timeOrigin,
-            prompt: card.getBoundingClientRect().toJSON(), anchor,
-            lane: document.querySelector(".mobileTabBar, .mobileTabBarClearance") === null
-              ? 0 : probe.getBoundingClientRect().height,
-            viewport: { width: innerWidth, height: innerHeight },
-          };
-        } finally { probe.remove(); }
-      }, arrival.anchors);
-      await test.info().attach("consent-placement-timing", {
-        body: JSON.stringify({ preAnchorPromptBox, measurement }, null, 2),
-        contentType: "application/json",
-      });
-      expect(measurement.anchor).not.toBeNull();
-      const promptBox = measurement.prompt;
-      const listing = measurement.anchor!.box;
-      expect(
-        boxesOverlap(promptBox as Box, listing as Box),
-        `the docked consent card covers ${arrival.what}`,
-      ).toBe(false);
-
-      // DOCKED, NOT FLOATING: full bleed to both edges and flush to the bottom
-      // chrome, so it reads as part of the chrome rather than a panel hovering
-      // over the answer.
-      const box = promptBox as Box;
-      expect(box.x).toBeLessThanOrEqual(1);
-      expect(measurement.viewport).toEqual(viewport);
-      expect(box.width).toBeGreaterThanOrEqual(measurement.viewport.width - 1);
-      expect(box.height).toBeLessThanOrEqual(56);
-
-      // The foot is the RESERVED LANE, not the tab bar's own bounding box: that
-      // element is a full-bleed padded container holding the pill, so its top
-      // edge sits above the lane the body reserves and measuring against it
-      // would call a flush card 10px adrift. --tabbar-h is the one number both
-      // the bar and the body's clearance read (components/nav/mobileNav.css).
-      const lane = measurement.lane;
-      expect(
-        Math.abs(box.y + box.height - (measurement.viewport.height - lane)),
-        `card foot ${box.y + box.height} against the reserved lane ${measurement.viewport.height - lane}`,
-      ).toBeLessThanOrEqual(1);
-
-      // No overlay and no dim: the card is opaque and nothing behind it is
-      // greyed, so a blur or a scrim here would be the floating panel again.
-      const paint = await prompt.evaluate((el) => {
-        const style = getComputedStyle(el);
-        return {
-          backdropFilter: style.backdropFilter,
-          boxShadow: style.boxShadow,
-          borderRadius: style.borderTopLeftRadius,
-        };
-      });
-      expect(paint.backdropFilter === "none" || paint.backdropFilter === "").toBe(true);
-      expect(paint.boxShadow === "none" || paint.boxShadow === "").toBe(true);
-      expect(paint.borderRadius).toBe("0px");
-      expect(beacons, "analytics fired before Allow").toEqual([]);
-      await test.info().attach("consent-and-first-answer", { body: await page.screenshot(), contentType: "image/png" });
-
-      await prompt.getByRole("button", { name: "No thanks", exact: true }).click();
-      await expect(prompt).toHaveCount(0);
-      await expect.poll(() => page.evaluate(() =>
-        window.localStorage.getItem("pubmaxx:analytics-consent:v1")))
-        .toBe("denied");
-      if (arrival.path === "/tonight") {
-        const firstPub = page.locator(".tonightHypedRow").first();
-        // The way onto the map is the row itself since the taste pass (18 Oct
-        // 2026): the pub's name is the row's one link and its ::after covers
-        // the whole row (components/ui/row-list.tsx), so a thumb lands on the
-        // row's box rather than on a separate "Open on map" button.
-        const mapAction = firstPub.locator(".rowListTitleLink");
-        await expect(mapAction).toBeVisible();
-        await expect(mapAction).toHaveAttribute("href", /\/map/);
-        const actionBox = await firstPub.boundingBox();
-        expect(actionBox?.height).toBeGreaterThanOrEqual(44);
-        expect(boxesOverlap(actionBox as Box, box)).toBe(false);
-        // Every card reads the same compact way: the reason folds behind "Why
-        // this pub" on every card alike, and opening it shows the reason and
-        // its credit.
-        const firstReason = firstPub.getByRole("button", { name: "Why this pub" });
-        await expect(firstReason).toHaveCount(1);
-        await expect(firstReason).toHaveAttribute("aria-expanded", "false");
-        await expect(firstPub.locator(".tonightHypedWhy")).toBeHidden();
-        await firstReason.click();
-        await expect(firstReason).toHaveAttribute("aria-expanded", "true");
-        await expect(firstPub.locator(".tonightHypedWhy")).toBeVisible();
-        await expect(firstPub.locator(".tonightHypedSource")).toBeVisible();
-        await expect(page.locator(".tonightWeather")).toContainText(/sky|weather|wind/i);
-
-        const morePubs = page.locator(".tonightHypedMore");
-        await morePubs.locator(":scope > summary").click();
-        await expect(morePubs).toHaveAttribute("open", "");
-        const chevronDirection = (summary: import("@playwright/test").Locator) =>
-          summary.locator(".tonightHypedMoreChevron").evaluate((arrow) => {
-            const transform = getComputedStyle(arrow).transform;
-            return transform === "none" ? 1 : Math.round(new DOMMatrixReadOnly(transform).a);
-          });
-        await expect.poll(() => chevronDirection(morePubs.locator(":scope > summary"))).toBe(-1);
-        const pubs = await page.locator(".tonightHypedRow").all();
-        expect(pubs.length).toBeGreaterThan(1);
-        for (const pub of pubs) {
-          const reason = pub.getByRole("button", { name: "Why this pub" });
-          await expect(reason).toHaveCount(1);
-          if ((await reason.getAttribute("aria-expanded")) !== "true") await reason.click();
-          await expect(pub.locator(".tonightHypedWhy")).toBeVisible();
-          await expect(pub.locator(".tonightHypedSource")).toBeVisible();
-          await expect(pub.locator(".tonightHypedChecked")).toBeVisible();
-          const sourceBox = await pub.locator(".tonightHypedSource").boundingBox();
-          expect(sourceBox?.height).toBeGreaterThanOrEqual(44);
-        }
-        const moreSummary = morePubs.locator(":scope > summary");
-        await moreSummary.click();
-        await expect.poll(() => chevronDirection(moreSummary)).toBe(1);
-        await expect(morePubs).not.toHaveAttribute("open", "");
-      }
-      await page.goto("/privacy", { waitUntil: "domcontentloaded" });
-      await firstRouteRecorded(page);
-      await expect(prompt).toHaveCount(0);
-      expect(beacons, "analytics fired after No thanks").toEqual([]);
     });
   }
 

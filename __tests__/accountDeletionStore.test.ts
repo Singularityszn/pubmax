@@ -1,18 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// `deleteOwnAccount` — the ONE writer behind account deletion.
-//
-// THREE PHASES in ONE order: the object keys are COLLECTED (the wall photo rows
-// and the message columns NAME half of them and the trigger clears those rows,
-// so the read has to come first), then the auth row goes and migration `0078`'s
-// trigger (as restated by `0145` and `0150`) owns everything downstream, and
-// only then are the objects REMOVED. The order is the point, and it is the
-// reverse of the first cut: a failure before the auth row goes removes NOTHING,
-// so a person who taps Delete, is told to try again and decides not to still has
-// every photo they ever uploaded (review finding F-5). The answer is THREE-WAY:
-// an account that is already gone is a success, while a delete we could not run
-// is a failure the reader may retry.
-
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", () => ({
   requireSupabaseAdmin: () => {
@@ -64,6 +51,10 @@ type Fake = AccountDeletionDeps & {
   messageKeys: string[];
   messageKeysAskedWith: Array<[string, string]>;
   socialKeys: string[];
+  evidenceKeys: string[];
+  evidenceThrows: boolean;
+  planCoverKeysHeld: string[];
+  planCoversCleared: string[];
   releases: number;
   releaseThrows: boolean;
   releaseAnswer: unknown;
@@ -90,6 +81,16 @@ function fakeDeps(): Fake {
     messageKeys: [],
     messageKeysAskedWith: [],
     socialKeys: [],
+    evidenceKeys: [],
+    evidenceThrows: false,
+    planCoverKeysHeld: [],
+    planCoversCleared: [],
+    async planCoverKeys() {
+      return fake.planCoverKeysHeld;
+    },
+    async clearPlanCovers(userId) {
+      fake.planCoversCleared.push(userId);
+    },
     releases: 0,
     releaseThrows: false,
     releaseAnswer: { ok: true, crews: 0, released: 0 },
@@ -133,6 +134,10 @@ function fakeDeps(): Fake {
     async socialMediaKeys() {
       if (fake.rowsThrow) throw new Error("social media unreadable");
       return fake.socialKeys;
+    },
+    async evidenceCoverKeys() {
+      if (fake.evidenceThrows) throw new Error("evidence unavailable");
+      return fake.evidenceKeys;
     },
     async removeObjects(keys) {
       if (fake.removeThrows) throw new Error("storage refused");
@@ -211,6 +216,15 @@ describe("ownedObjectKeys", () => {
     expect(keys).toContain(extra);
   });
 
+  it("collects abandoned video generations from the profile folder", async () => {
+    const fake = fakeDeps();
+    const clip = `social-video/${PROFILE}/videos/upload/generation/clip.mp4`;
+    const poster = `social-video/${PROFILE}/videos/upload/generation/poster.jpg`;
+    fake.bucket.add(clip);
+    fake.bucket.add(poster);
+    expect(await ownedObjectKeys(USER, fake)).toEqual(expect.arrayContaining([clip, poster]));
+  });
+
   it("walks only the Moment folder for an account that never claimed a handle", async () => {
     const fake = fakeDeps();
     fake.profile = null;
@@ -223,18 +237,47 @@ describe("ownedObjectKeys", () => {
 });
 
 describe("deleteOwnAccount", () => {
-  it("deletes the auth row, then removes the account's objects through the Storage API", async () => {
+  it("preserves recorded evidence while removing other photos", async () => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);
+    const evidence = owned[1]!;
+    fake.evidenceKeys.push(evidence);
 
-    const outcome = await deleteOwnAccount(USER, fake);
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
+    expect(fake.bucket.has(evidence)).toBe(true);
+    expect(fake.bucket.has(owned[0]!)).toBe(false);
+    expect(fake.bucket.has(owned[2]!)).toBe(false);
+  });
 
-    expect(outcome).toBe("deleted");
+  it("keeps the account and photos if evidence cannot be read", async () => {
+    const fake = fakeDeps();
+    const owned = seedPhotos(fake);
+    fake.evidenceThrows = true;
+
+    expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
+    expect(fake.authDeleted).toEqual([]);
+    expect(fake.removed).toEqual([]);
+    expect(owned.every((key) => fake.bucket.has(key))).toBe(true);
+  });
+
+  it("removes non-evidence objects before deleting the auth row", async () => {
+    const fake = fakeDeps();
+    const planCover = "plan-covers/10000000-0000-4000-8000-000000000001/20000000-0000-4000-8000-000000000002.jpg";
+    fake.bucket.add(planCover);
+    fake.planCoverKeysHeld = [planCover];
+    const owned = [...seedPhotos(fake), planCover];
+    const removeObjects = fake.removeObjects;
+    fake.removeObjects = async (keys) => {
+      expect(fake.authDeleted).toEqual([]);
+      await removeObjects(keys);
+    };
+
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
     expect(fake.removed.flat().sort()).toEqual(
-      [...owned, "messages/conv-1/msg-1.staging.jpg"].sort(),
+      [...owned, "messages/conv-1/msg-1.staging.jpg", planCover.replace(".jpg", ".staging.jpg")].sort(),
     );
+    expect(fake.planCoversCleared).toEqual([USER]);
     expect(fake.authDeleted).toEqual([USER]);
-    // The stranger's photo is untouched.
     expect(fake.bucket.has(`night-moments/other-user/${MEMORY}/photo.jpg`)).toBe(true);
     expect(logged.events).toEqual([]);
   });
@@ -293,78 +336,38 @@ describe("deleteOwnAccount", () => {
     expect(fake.authDeleted).toEqual([]);
   });
 
-  it("keeps the account's photos when the auth delete could not run — F-5", async () => {
-    // THE REGRESSION. The first cut removed every object BEFORE the auth
-    // delete, so an auth failure answered "Your account could not be deleted.
-    // Try again." over a live account whose avatar, covers, Moments and pub
-    // wall photos were already irreversibly gone, with the wall rows still on
-    // public walls as broken images.
+  it("reports an auth deletion failure after removing photos", async () => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);
     fake.authError = { status: 500, message: "database unavailable" };
 
-    const outcome = await deleteOwnAccount(USER, fake);
-
-    expect(outcome).toBe("unavailable");
-    expect(accountIsDeleted(outcome)).toBe(false);
-    expect(fake.removed).toEqual([]);
-    for (const key of owned) expect(fake.bucket.has(key)).toBe(true);
+    expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
+    expect(owned.every((key) => !fake.bucket.has(key))).toBe(true);
+    expect(fake.removed.length).toBeGreaterThan(0);
     expect(logged.events).toEqual([{ event: "account.delete_failed", stage: "auth" }]);
   });
 
-  it("survives a throwing auth client rather than taking the route down, and removes nothing", async () => {
+  it("returns unavailable when the auth client throws", async () => {
     const fake = fakeDeps();
-    const owned = seedPhotos(fake);
+    seedPhotos(fake);
     fake.authThrows = new Error("network down");
 
     expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
-    expect(fake.removed).toEqual([]);
-    for (const key of owned) expect(fake.bucket.has(key)).toBe(true);
     expect(logged.events).toEqual([{ event: "account.delete_failed", stage: "auth" }]);
   });
 
-  it("stays deleted when the Storage API refused the removal, and names the orphans", async () => {
-    // The account is gone; saying it is not would be the same lie in mirror
-    // image. The bytes nobody could remove are logged for an operator sweep,
-    // and no product surface can serve one: the trigger has already deleted
-    // the wall rows and cleared the message columns that named them.
+  it("keeps the account available for retry when storage removal fails", async () => {
     const fake = fakeDeps();
-    seedPhotos(fake);
+    const owned = seedPhotos(fake);
     fake.removeThrows = true;
-
-    const outcome = await deleteOwnAccount(USER, fake);
-
-    expect(outcome).toBe("deleted");
-    expect(fake.authDeleted).toEqual([USER]);
-    expect(logged.events).toEqual([
-      { event: "account.delete_objects_orphaned", stage: "objects_not_removed" },
-    ]);
-  });
-
-  it("removes the folder-walked objects on a retry after a removal that failed", async () => {
-    // The first attempt deleted the auth row and could not reach Storage. The
-    // retry reads `already-gone`, and the folder walk still lists the avatar,
-    // the cover and the Moment photo by PREFIX, so they leave on the second go.
-    const fake = fakeDeps();
-    seedPhotos(fake);
-    fake.removeThrows = true;
-    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
+    expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
+    expect(fake.authDeleted).toEqual([]);
+    expect(owned.every((key) => fake.bucket.has(key))).toBe(true);
 
     fake.removeThrows = false;
-    // The trigger cleared the rows that named the wall and message photos.
-    fake.wallKeys = [];
-    fake.messageKeys = [];
-    fake.authError = { status: 404, code: "user_not_found" };
-    expect(await deleteOwnAccount(USER, fake)).toBe("already-gone");
-
-    expect([...fake.bucket].sort()).toEqual(
-      [
-        `night-moments/other-user/${MEMORY}/photo.jpg`,
-        "venue-photos/venue-1/photo-1.jpg",
-        "venue-photos/venue-1/photo-1.staging.jpg",
-        "messages/conv-1/msg-1.jpg",
-      ].sort(),
-    );
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
+    expect(fake.authDeleted).toEqual([USER]);
+    expect(owned.some((key) => fake.bucket.has(key))).toBe(false);
   });
 
   it("frees the deleted account's crew places once the auth row is gone, and again on a repeated delete", async () => {

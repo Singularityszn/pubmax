@@ -166,7 +166,7 @@ export function mergeMapSearchVenueSuggestions(input: {
       pint: venue
         ? mapSearchPintRank(venue.kind, mapSearchVerifiedPrice(venue))
         : row.type === "indexedVenue"
-          ? mapSearchPintRank(row.item.venueKind, row.item.pintPrice)
+          ? mapSearchPintRank(row.item.venueKind, row.item.pintPrice, row.item.hasPintPrice)
           : mapSearchPintRank(row.item.kind, null),
     };
   };
@@ -236,6 +236,7 @@ export type MapSearchSuggestInput = {
    * base group simply does not appear. Never the full 38k pack.
    */
   ukBasePubs?: readonly UkBasePub[];
+  indexedVenueIds?: readonly string[];
   /**
    * When false, skip modelled areas / localities / boroughs / pubs. Used on a
    * limited-coverage UK place arrival where the city pack is emptied and the
@@ -305,7 +306,7 @@ export function buildMapPlaceSuggestions(input: {
       key: `place:${result.kind}:${result.href}:${result.name}`,
       name: result.name,
       contextLabel: result.kind === "uncovered" ? result.context : "",
-      description: result.description,
+      description: result.kind === "curated" ? result.description : "",
       href: result.href,
       placeKind: result.kind,
       ...(result.kind === "curated" ? { cityId: result.cityId } : {}),
@@ -688,10 +689,11 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
   // Resident base pubs only (lib/ukBasePubSearch.ts). Curated venues keep the
   // Venues group; this is a separate "Pubs on the map" lane so an unpriced OSM
   // pin never masquerades as a priced product row.
+  const shownVenueIds = new Set([...rankedPubs.map(({ id }) => id), ...(input.indexedVenueIds ?? [])]);
   const rankedUkBasePubs = isEmptyQuery
     ? []
     : searchUkBasePubsByName({
-        pubs: input.ukBasePubs ?? [],
+        pubs: (input.ukBasePubs ?? []).filter(({ curatedVenueId }) => !shownVenueIds.has(curatedVenueId)),
         query: input.query,
         userLocation,
         mapCenter,

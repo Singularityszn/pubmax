@@ -7,7 +7,8 @@ import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from "re
 
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import SiteNav from "@/components/nav/SiteNav";
-import type { LandingArchiveIndex, LandingRailRow } from "@/lib/landingHero";
+import type { LandingRailRow } from "@/lib/landingHero";
+import type { PourLane } from "@/lib/landingPourData";
 import type { LandingPubCardData } from "@/lib/landingPubCard";
 import {
   preferredCityMapHref,
@@ -25,15 +26,15 @@ import "./landing.css";
 
 export default function LandingPage({
   card = null,
-  archive = {},
   rail = [],
+  pourLanes,
   huntCities = null,
 
   socialFriendsLaunchEnabled = true,
 }: {
   card?: LandingPubCardData | null;
-  archive?: LandingArchiveIndex;
   rail?: LandingRailRow[];
+  pourLanes?: readonly PourLane[];
   huntCities?: ReactNode;
   socialFriendsLaunchEnabled?: boolean;
 }) {
@@ -70,7 +71,7 @@ export default function LandingPage({
       <SiteNav active="home" socialLabel={socialLabel} />
 
       <main id="main">
-        <LandingHero card={card} archive={archive} rail={rail} />
+        <LandingHero card={card} rail={rail} pourLanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
         {huntCities}
         <LandingFaq />
       </main>
@@ -88,7 +89,7 @@ export default function LandingPage({
 
           <nav className="lpFooterNav" aria-label="Footer">
             <div className="lpFooterCol">
-              <h2>Get out tonight</h2>
+              <h2>Pubs and plans</h2>
               <Link<string> prefetch={false} href={mapCtaHref} {...warmProps}>The map</Link>
               {/* Bare /near: a footer directory tap is browsing, so it must not
                   fire the geolocation prompt. Only the deliberate one-tap door
@@ -117,6 +118,7 @@ export default function LandingPage({
           <nav className="lpFooterSmallPrint" aria-label="Small print">
             <Link prefetch={false} href="/privacy">Privacy</Link>
             <Link prefetch={false} href="/terms">Terms of use</Link>
+            <Link prefetch={false} href="/help">Help</Link>
             <DataCreditsLink />
             <a href={HELLO_MAILTO}>Contact</a>
           </nav>
@@ -126,7 +128,7 @@ export default function LandingPage({
             <a href="https://www.drinkaware.co.uk" rel="noreferrer">
               drinkaware.co.uk
             </a>
-            . Prices change, so check at the bar.
+            .
           </p>
         </div>
       </footer>

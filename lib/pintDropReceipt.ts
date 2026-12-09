@@ -110,7 +110,15 @@ export const RECEIPT_OPTIONAL_LINE =
  * expectation once, so a pin that does not change is not read as a fault.
  */
 export const UNCHECKED_RECEIPT_LINE =
-  "Not checked yet, so it counts on the map once a second drinker agrees.";
+  "Price saved.";
+
+/**
+ * The line the drinker reads after a price with a bill lands. The check runs
+ * after the answer, so the receipt says what happens next rather than what has
+ * happened. Copy may claim the mark and never the colour.
+ */
+export const BILL_READING_RECEIPT_LINE =
+  "We're reading your bill. If it shows this price, the map marks it.";
 
 /** The button that opens the bill picker, before one has been chosen. */
 export const RECEIPT_PHOTO_ACTION = "Photo of the bill";

@@ -129,6 +129,12 @@ describe("the published menu prices", () => {
 });
 
 describe("/credits", () => {
+  it("does not credit Guinndex prices", () => {
+    const view = document.createElement("div");
+    view.innerHTML = renderToStaticMarkup(DataCreditsPage());
+    expect(view.textContent).not.toMatch(/Guinndex/i);
+  });
+
   it("credits published directories without claiming an unrecorded reuse licence", () => {
     const view = document.createElement("div");
     view.innerHTML = renderToStaticMarkup(DataCreditsPage());
@@ -156,7 +162,6 @@ describe("/credits", () => {
       expect(row?.textContent).toContain(credit.attribution);
       const hrefs = [...(row?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href"));
       if (credit.sourceUrl) expect(hrefs).toContain(credit.sourceUrl);
-      else expect(row?.textContent).toContain("Each price links the page it was read from.");
       if (credit.licence) expect(hrefs).toContain(credit.licence.url);
       else expect(row?.textContent).toContain(credit.licenceNote ?? "Used under the publisher's own terms.");
     }

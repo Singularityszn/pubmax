@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
+import { expectMobileMapShellReady, mobileMapShellControl, openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -15,33 +15,17 @@ function primaryNav(page: Page) {
 }
 
 test.describe("map filters sheet and bottom navigation", () => {
-  test("primary tabs stay tappable above an open filters sheet", async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-01-15T18:00:00Z"));
-    await page.goto("/map");
-
-    await (await mobileMapShellControl(page, "filters")).click();
-    const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
-    await expect(sheet).toBeVisible();
-
-    const tonight = primaryNav(page).getByRole("link", { name: "Vibes", exact: true });
-    await expect(tonight).toBeVisible();
-    await tonight.click({ force: false });
-
-    await expect(page).toHaveURL(/\/tonight$/);
-    await expect(sheet).toHaveCount(0);
-  });
-
-  test("Nearby dismisses the map filter sheet and exposes list search on the first tap", async ({ page }) => {
+  test("the filters sheet covers the tabs, and closing it returns them and list search", async ({ page }) => {
     await page.goto("/map");
     const filters = await mobileMapShellControl(page, "filters");
     await filters.click();
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
     await expect(sheet).toBeVisible();
-    const map = primaryNav(page).getByRole("link", { name: "Explore", exact: true });
-    await expect(map).toHaveAttribute("aria-current", "page");
-    await map.click();
+    await expect(primaryNav(page)).toBeHidden();
+    await sheet.getByRole("button", { name: /^Close / }).first().click();
     await expect(sheet).toHaveCount(0);
-    await page.getByRole("link", { name: "Nearby list" }).click();
+    await expect(primaryNav(page).getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("aria-current", "page");
+    await openNearbyListFromMobileMap(page);
     await expect(page).toHaveURL(/\/nearby$/);
     const input = page.getByRole("searchbox", { name: "Search pubs or areas" });
     await expect(input).toBeVisible();
@@ -49,11 +33,7 @@ test.describe("map filters sheet and bottom navigation", () => {
     await expect(input).toHaveValue("White");
   });
 
-  // Once the reader has been answered, the consent card takes the outing pill's
-  // slot on the phone map (components/mobile/mobileMapShell.css), and an open
-  // filters sheet still covers it. e2e/first-run-chrome-share.spec.ts owns the
-  // stranger's first paint and the pill coming back.
-  test("analytics consent takes the pill's slot and hides behind an open filters sheet", async ({ page }) => {
+  test("Explore keeps consent reachable until filters opens", async ({ page }) => {
     await page.addInitScript(() => {
       window.localStorage.removeItem("pubmaxx:analytics-consent:v1");
       window.sessionStorage.setItem("pubmax:consent-answer-moment:v1", "venue-sheet");
@@ -61,11 +41,9 @@ test.describe("map filters sheet and bottom navigation", () => {
     await page.goto("/map");
 
     const consent = page.locator(".analyticsConsentPrompt");
-    const pill = page.locator(".mobilePlanActivation");
     await expect(consent).toBeVisible({ timeout: 30_000 });
     await expectMobileMapShellReady(page);
-    await expect(pill).toHaveCount(1, { timeout: 30_000 });
-    await expect(pill).toBeHidden();
+    await expect(consent.getByRole("button", { name: "No thanks" })).toBeEnabled();
 
     await (await mobileMapShellControl(page, "filters")).click();
     await expect(page.locator('.mobileSheetPortal[data-sheet-kind="filters"]')).toBeVisible();

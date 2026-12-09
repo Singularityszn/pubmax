@@ -28,9 +28,9 @@ Ship one Night OS Ask surface over a **server tool registry** and `POST /api/ask
    their policy and their words in `lib/ask/conciergeTools.ts` and their
    handlers in `lib/ask/conciergeTools.server.ts`.
 2. **Grounded answers** - cards with recorded answers carry provenance, as does
-   every figure. Tools never invent pint prices. Uncorroborated community rows
-   may appear on the pub’s own sheet language only. Map-authority claims
-   require corroboration.
+   every figure. Tools never invent pint prices. Pal states a community row
+   only when the map would paint it (`lib/ask/palCommunityPrices.server.ts`).
+   Other community rows may appear on the pub’s own sheet language only.
    `lib/ask/routingPolicy.ts` owns shared deterministic tool selection, price-subject routing and client map priority.
    `lib/ask/router.ts` re-exports server routing and owns conversation refinement.
    `lib/ask/requestPolicy.ts` owns shared clause parsing and `semanticAskRequest`.

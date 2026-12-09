@@ -69,3 +69,10 @@ export async function canonicalPlanRoute(raw: unknown): Promise<PlanStopDTO[] | 
   const ids = resolved.map((stop) => canonicalBundledVenueId(stop.venueId));
   return new Set(ids).size === ids.length ? resolved : null;
 }
+
+export function startStopChanged(
+  before: readonly Pick<PlanStopDTO, "venueId">[],
+  after: readonly Pick<PlanStopDTO, "venueId">[],
+): boolean {
+  return before[0]?.venueId !== after[0]?.venueId;
+}

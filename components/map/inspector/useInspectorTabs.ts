@@ -37,11 +37,50 @@ export function useInspectorTabs(
   // (roving tabindex / APG tabs pattern).
   const tabRefs = useRef<Record<TabKey, HTMLButtonElement | null>>({
     overview: null,
-    photos: null,
     pints: null,
     menu: null,
     story: null,
   });
+
+  // The phone sheet keeps its snap on a tab switch, and at the half snap its
+  // body holds the pub's head above the tab strip. A content tab scrolls that
+  // head away, or its panel opens under the footer and the tab looks empty.
+  // The panel's content lands after this commit, so the scroll waits for the
+  // room it needs, and the reader's own touch ends the wait.
+  useLayoutEffect(() => {
+    if (tab === "overview") return;
+    const strip = tabRefs.current[tab]?.closest('[role="tablist"]');
+    const body = strip?.closest<HTMLElement>(".mobileSharedSheetBody");
+    const content = strip?.closest(".venueInspector");
+    if (!strip || !body || !content) return;
+    const target = body.scrollTop + strip.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    if (target <= body.scrollTop) return;
+    const reach = () => {
+      if (body.scrollTop >= target - 1) return true;
+      body.scrollTop = target;
+      return body.scrollTop >= target - 1;
+    };
+    if (reach()) return;
+    const observer = new ResizeObserver(() => {
+      if (reach()) stop();
+    });
+    const onFocusIn = (event: FocusEvent) => {
+      if (!strip.contains(event.target as Node)) stop();
+    };
+    const stop = () => {
+      observer.disconnect();
+      body.removeEventListener("pointerdown", stop);
+      body.removeEventListener("wheel", stop);
+      body.removeEventListener("keydown", stop);
+      body.removeEventListener("focusin", onFocusIn);
+    };
+    observer.observe(content);
+    body.addEventListener("pointerdown", stop, { passive: true });
+    body.addEventListener("wheel", stop, { passive: true });
+    body.addEventListener("keydown", stop);
+    body.addEventListener("focusin", onFocusIn);
+    return stop;
+  }, [tab, venueId]);
 
   useLayoutEffect(() => {
     if (!focusRequest) return;

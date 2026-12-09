@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 import { expectHydrated, expectStreamedPageSettled } from "./helpers/streamedPage";
 
 test.use({ isMobile: true, hasTouch: true });
@@ -10,15 +11,18 @@ test("mobile discover redirects to its selected Social tab and opens the planner
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
+  // Discover needs a claimed account, and its planner link needs one too.
+  await signInForPlanner(page);
+  await seedSignedIn(page, "A");
 
   const response = await page.goto("/discover", { waitUntil: "domcontentloaded" });
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/social\?tab=discover$/);
   await expectStreamedPageSettled(page);
 
-  const discoverTab = page.locator(".socialSwitcher").getByRole("link", { name: "Pubs & pints", exact: true });
-  await expect(discoverTab).toBeVisible();
-  await expect(discoverTab).toHaveAttribute("aria-current", "page");
+  const feedTab = page.getByRole("navigation", { name: "Social" }).getByRole("link", { name: "Feed", exact: true });
+  await expect(feedTab).toBeVisible();
+  await expect(feedTab).not.toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Pubs and pints", exact: true })).toBeVisible();
 
   const plannerCta = page
@@ -47,7 +51,8 @@ test("mobile discover redirects to its selected Social tab and opens the planner
 
   await expect(page).toHaveURL(/\/plan$/);
   await expect(page.getByRole("heading", { name: "Plan a pub crawl", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Step by step", exact: true })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeVisible();
+  await expect(page.locator("details.planMore > summary")).toBeVisible();
   await expect
     .poll(
       async () =>

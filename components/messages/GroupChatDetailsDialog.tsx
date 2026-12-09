@@ -20,7 +20,7 @@ const Cropper = dynamic(() => import("@/components/profile/ProfileImageCropper")
 const CROP_TARGET = { ...profileImageCropTarget("avatar"), nounLower: "group photo" };
 
 export default function GroupChatDetailsDialog({
-  conversationId, handle, title, hasPhoto, onClose, onSaved, onRefusal,
+  conversationId, handle, title, hasPhoto, onClose, onSaved,
 }: {
   conversationId: string;
   handle: string;
@@ -28,7 +28,6 @@ export default function GroupChatDetailsDialog({
   hasPhoto: boolean;
   onClose: () => void;
   onSaved: () => void;
-  onRefusal: (payload: unknown) => boolean;
 }) {
   const headingId = useId();
   const card = useRef<HTMLDivElement>(null);
@@ -73,8 +72,7 @@ export default function GroupChatDetailsDialog({
       if (!response.ok) {
         const payload: unknown = await response.json().catch(() => null);
         if (request.signal.aborted) return;
-        if (onRefusal(payload)) onClose();
-        else setError(errorMessageFrom(payload, "Couldn't save the group details. Try again."));
+        setError(errorMessageFrom(payload, "Couldn't save the group details. Try again."));
         return;
       }
       discardBody(response);

@@ -44,21 +44,25 @@ beforeEach(() => {
 });
 
 describe("search_venues comparable-pint contract", () => {
-  it.each(["pubs in Soho under £6", "cheapest pint in Soho"])("refuses incomplete or half-pint evidence for %s", async (query) => {
+  it.each(["pubs in Soho under £6", "cheapest pint in Soho"])("refuses unsourced or half-pint evidence and keeps an undated pint for %s", async (query) => {
     const listed = venue({ id: "pint", name: "The Pint", cheapestPrice: 5 });
-    state.venues = [
+    const refused = [
       venue({ id: "half", name: "The French House", cheapestPrice: 3.4, anchorLabel: "Half pint house lager" }),
       venue({ id: "unnamed", name: "No Publisher", cheapestPrice: 2.49, priceSource: undefined }),
+    ];
+    state.venues = [...refused, listed];
+    const result = await runAskTool("search_venues", { query }, ctx(query));
+    expect(result.ok).toBe(true);
+    expect(result.cards.map((card) => [card.venueId, card.price])).toEqual([["pint", 5]]);
+    state.venues = [
       venue({ id: "undated", name: "No Day", cheapestPrice: 2.5, priceObservedAt: undefined }),
       venue({ id: "bad-day", name: "Invalid Day", cheapestPrice: 2.6, priceObservedAt: "2026-02-30" }),
       listed,
     ];
-    const result = await runAskTool("search_venues", { query }, ctx(query));
-    expect(result.ok).toBe(true);
-    expect(result.cards.map((card) => [card.venueId, card.price])).toEqual([["pint", 5]]);
+    const kept = await runAskTool("search_venues", { query }, ctx(query));
+    expect(kept.cards.map((card) => card.venueId).sort()).toEqual(["bad-day", "pint", "undated"]);
     // Discovery returns at most four cards. Check each refused row in a small
     // pool so the result limit cannot conceal ordinary venue visibility.
-    const refused = state.venues.filter((pub) => pub.id !== listed.id);
     for (const pub of refused) {
       state.venues = [listed, pub];
       const discovery = await runAskTool("search_venues", { query: "pubs in Soho" }, ctx("pubs in Soho"));

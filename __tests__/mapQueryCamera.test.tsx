@@ -345,16 +345,16 @@ describe("walk panel overview framing", () => {
     mountWalk();
     const surfaces = [
       ["palSummon", new DOMRect(68, 402, 246, 52)],
-      ["mobileMapUtilityCorner", new DOMRect(326, 78, 52, 311)],
+      ["mobileMapLocateFab", new DOMRect(326, 337, 52, 52)],
       ["mobileTabBar", new DOMRect(0, 600, 390, 64)],
     ] as const;
-    const elements = surfaces.map(([className, rect]) => {
-      const element = document.createElement("div");
+    const edge = document.body.appendChild(Object.assign(document.createElement("div"), { className: "exploreMapEdge" }));
+    const elements = [edge, ...surfaces.map(([className, rect]) => {
+      const element = (className === "mobileMapLocateFab" ? edge : document.body).appendChild(document.createElement("div"));
       element.className = className;
-      document.body.append(element);
       vi.spyOn(element, "getBoundingClientRect").mockReturnValue(rect);
       return element;
-    });
+    })];
     try {
       const padding = frame().padding;
       expect(padding.right).toBeGreaterThanOrEqual(88);

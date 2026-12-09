@@ -83,7 +83,7 @@ const JUMP_BY_BRAND_CATEGORIES = ["beer", "wine"] as const satisfies ReadonlyArr
  * the browse sentence. `alcohol-free` keeps the noun "drinks" so the bare
  * adjective does not hang in the list.
  */
-export function discoverDrinkBrowseLede(
+function discoverDrinkBrowseLede(
   categories: readonly DrinkCategory[] = MAP_LENS_DRINK_CATEGORIES,
 ): string {
   const labels = categories.map((category) => {
@@ -180,9 +180,6 @@ function buildEditorial(): EditorialCardData[] {
     },
   ];
 }
-
-/** Exported for unit tests. */
-export const DISCOVER_EDITORIAL = buildEditorial();
 
 // Guides stays outside the phone dock. This card and the desktop More menu
 // provide its navigation entries.
@@ -628,10 +625,10 @@ export function DiscoverBody({
           aria-labelledby="tonight-title"
         >
           <h2 id="tonight-title" className="discoverSectionTitle">
-            Recently logged cheap pints
+            Cheap pints
           </h2>
           <p className="discoverSectionDek">
-            Community prices logged in the last 24 hours, cheapest first.
+            Pint prices, cheapest first.
           </p>
           {status === "idle" ? (
             <p className="discoverEmpty" role="status">
@@ -672,7 +669,6 @@ export function DiscoverBody({
 
       <GardenTonightCard />
 
-
       {/* Fail-soft (journey audit P1): after load, empty data → omit the whole
           section (no permanent "Counting…" / empty shell). Loading still shows
           a short status so the layout does not jump when data is on the way. */}
@@ -710,11 +706,10 @@ export function DiscoverBody({
             Then vs now
           </h2>
           <p className="discoverSectionDek">
-            Latest community-reported pint against the earlier price on
-            record. The biggest movers first.
+            Compare pint prices then and now. The biggest movers first.
           </p>
           <p className="discoverSectionNote">
-            Then is the price on record. Now is the latest one someone logged.
+            See how each pub’s pint price has changed.
           </p>
           {status === "idle" ? (
             <p className="discoverEmpty" role="status">

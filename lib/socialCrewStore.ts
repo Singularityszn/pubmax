@@ -332,6 +332,9 @@ function parseWriteResponse(
   }
   const code = typeof wrapped.code === "string" ? wrapped.code : "";
   if (wrapped.ok !== true) {
+    if (code === "too_many_going" && Number.isSafeInteger(wrapped.going) && Number(wrapped.going) > 0) {
+      throw new SocialCrewStoreError("CONFLICT", 409, `${wrapped.going} people are already going.`, code);
+    }
     if (code === "not_found") return notFound();
     if (code === "invalid") return invalid();
     if (

@@ -233,6 +233,8 @@ export type MessageEventCard = {
   stopCount: number;
   /** Whether the route has reached a usable state. Says nothing about where. */
   routeReady: boolean;
+  /** The one drink the plan is priced in. Says nothing about where. */
+  drinkName?: string;
   /** Always `/plan/<id>`, through the one helper below. */
   planUrl: Route;
 };
@@ -322,8 +324,6 @@ export const MESSAGE_CONTACT_SEARCH_PLACEHOLDER = "handle";
 export const MESSAGE_EVENT_PICK_LABEL = "Which plan?";
 export const MESSAGE_EVENT_PICK_PLACEHOLDER = "Paste a plan link";
 
-export const MESSAGE_PHOTO_REFUSED_LINE =
-  "That photo didn't pass our checks. Choose another.";
 
 export const MESSAGE_PHOTO_FAILED_LINE = "Could not send that photo. Try again.";
 

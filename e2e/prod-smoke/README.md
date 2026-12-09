@@ -11,7 +11,7 @@ and the main browser suite ignores this folder.
 | `public.spec.ts` | The landing page loads. | None |
 | `public.spec.ts` | The London and Manchester maps paint a pin or a tappable cluster. | None |
 | `public.spec.ts` | A pub search opens the venue sheet. | None |
-| `public.spec.ts` | The venue sheet shows Google Places hours and address. | None |
+| `public.spec.ts` | The venue sheet shows opening hours and a Google Places address. | None |
 | `public.spec.ts` | The coffee lens shows a Shoreditch cafe's listed prices. | None |
 | `signed-in.spec.ts` | The smoke account signs in with handle and password. | A session |
 | `signed-in.spec.ts` | Pub Pal returns a plan and venue cards for a crawl request that includes a start time. | One Pub Pal turn |
@@ -109,6 +109,11 @@ The trigger determines the expected deployment:
   A mismatch fails the run and leaves the named deployment unverified.
 - A dispatch without `deployment_id` tests whatever production serves when the
   initial check runs.
+
+After binding the deployment, a GET-only check verifies database health,
+public page HTML and venue data. It checks the deployment ID before and after
+those requests. A failure stops the browser suite. Run this check on its own
+with `npm run test:postdeploy-smoke`. It always targets production.
 
 Unless the run is cancelled, the workflow checks the live deployment ID after
 the suite, even if the suite failed. A changed or missing ID fails the run.

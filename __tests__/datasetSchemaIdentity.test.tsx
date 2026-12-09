@@ -13,6 +13,10 @@ const state = vi.hoisted(() => ({
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-nonce": "dataset-request-nonce" }),
 }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...await importOriginal<typeof import("next/navigation")>(),
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 
@@ -77,7 +81,7 @@ describe("dataset organization identity", () => {
 
   it("links a populated live Pint Index creator to the shared organization", async () => {
     state.snapshot = snapshot;
-    const dataset = datasetFrom(renderToStaticMarkup(await PintIndexPage()));
+    const dataset = datasetFrom(renderToStaticMarkup(await PintIndexPage({})));
 
     expect(dataset["@type"]).toBe("Dataset");
     expect(dataset.creator).toEqual({ "@id": "https://pubmaxxing.com/#organization" });
@@ -114,7 +118,7 @@ describe("dataset organization identity", () => {
 
   it("does not advertise a Dataset while the live Pint Index has no observations", async () => {
     state.snapshot = { ...snapshot, status: "empty", observations: [], sources: [], observationWindow: null };
-    const document = new JSDOM(renderToStaticMarkup(await PintIndexPage())).window.document;
+    const document = new JSDOM(renderToStaticMarkup(await PintIndexPage({}))).window.document;
 
     expect(document.querySelector("main")).not.toBeNull();
     expect(document.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(0);

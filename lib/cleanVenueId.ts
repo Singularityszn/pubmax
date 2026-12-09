@@ -1,7 +1,7 @@
 // Shared venue-id cleaner. Imports nothing.
 
 /** Cap used by community prices, venue signals, price-evidence missions and occupancy. */
-export const CLEAN_VENUE_ID_MAX = 64;
+const CLEAN_VENUE_ID_MAX = 64;
 
 const CONTROL_CHARS = /[\x00-\x1F\x7F]/g;
 
