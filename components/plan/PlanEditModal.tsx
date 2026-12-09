@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
 
@@ -17,6 +17,7 @@ import type { DrinkCategory } from "@/lib/drinks";
 import { editableStopsFromStored, type EditableStop } from "@/lib/planRouteEditor";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
+import { planEditSaveInFlight, transitionPlanEditSave, type PlanEditSaveEvent, type PlanEditSaveState } from "@/lib/planEditSave";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -96,9 +97,10 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   const { memberToken, isHost } = usePlanCapability(planId);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [slowSave, setSlowSave] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saveLifecycle, setSaveLifecycle] = useState<PlanEditSaveState>({ phase: "idle" });
+  const saving = planEditSaveInFlight(saveLifecycle);
+  const slowSave = saveLifecycle.phase === "slow";
+  const saved = saveLifecycle.phase === "saved";
   const [state, setState] = useState<PlanState | null>(null);
   const [stops, setStops] = useState<EditableStop[]>([]);
   const [draft, setDraft] = useState<EditDraft | null>(null);
@@ -107,13 +109,20 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   const [currentCoverUrl, setCurrentCoverUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const coverRef = useRef<PendingCoverState>({ cover: null, retryPlanId: null });
-  const saveInFlightRef = useRef(false);
+  const saveLifecycleRef = useRef(saveLifecycle);
   const attemptRef = useRef(0);
   const parentRefreshRef = useRef(0);
   const mountedRef = useRef(false);
   const ownerRef = useRef({ planId, memberToken, isHost, onSaved });
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+
+  const dispatchSave = useCallback((event: PlanEditSaveEvent) => {
+    const next = transitionPlanEditSave(saveLifecycleRef.current, event);
+    if (next === saveLifecycleRef.current) return;
+    saveLifecycleRef.current = next;
+    if (mountedRef.current) setSaveLifecycle(next);
+  }, []);
 
   useLayoutEffect(() => {
     if (ownerRef.current.planId !== planId || ownerRef.current.memberToken !== memberToken || ownerRef.current.isHost !== isHost) {
@@ -135,18 +144,18 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   }, [open]);
 
   useEffect(() => {
-    if (!saving) return;
-    const timeout = setTimeout(() => setSlowSave(true), SLOW_SAVE_MS);
+    if (saveLifecycle.phase !== "saving") return;
+    const timeout = setTimeout(() => dispatchSave({ type: "slow", scope: saveLifecycle.scope }), SLOW_SAVE_MS);
     return () => clearTimeout(timeout);
-  }, [saving]);
+  }, [saveLifecycle, dispatchSave]);
 
   async function openEditor() {
-    if (!memberToken || !isHost || saveInFlightRef.current) return;
+    if (!memberToken || !isHost || planEditSaveInFlight(saveLifecycleRef.current)) return;
     const attempt = ++attemptRef.current;
     coverRef.current = { cover: null, retryPlanId: null };
     setCoverSlotKey((key) => key + 1);
     setOpen(true);
-    setSaved(false);
+    dispatchSave({ type: "reset" });
     setLoading(true);
     setNotice("");
     try {
@@ -180,7 +189,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   }
 
   function closeEditor() {
-    if (saveInFlightRef.current && !slowSave) return;
+    if (planEditSaveInFlight(saveLifecycleRef.current) && saveLifecycleRef.current.phase !== "slow") return;
     attemptRef.current++;
     coverRef.current = { cover: null, retryPlanId: null };
     dialogRef.current?.close();
@@ -190,7 +199,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!memberToken || !isHost || !state || !draft || saveInFlightRef.current) return;
+    if (!memberToken || !isHost || !state || !draft || planEditSaveInFlight(saveLifecycleRef.current)) return;
     const startTime = londonDateTimeInputToIso(draft.startInput);
     if (!startTime) {
       setNotice("Choose a valid London date and time.");
@@ -201,9 +210,8 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     const stillOwner = () => mountedRef.current && ownerRef.current.planId === planId
       && ownerRef.current.memberToken === memberToken && ownerRef.current.isHost;
     const currentAttempt = () => attempt === attemptRef.current && stillOwner();
-    saveInFlightRef.current = true;
-    setSlowSave(false);
-    setSaving(true);
+    const scope = { planId, memberToken, attempt };
+    dispatchSave({ type: "start", scope });
     setNotice("Saving crawl changes…");
     try {
       const response = await sendPlanEditPatch(planId, memberToken, {
@@ -256,16 +264,12 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
       }
       if (currentAttempt()) {
         setNotice("Crawl changes saved. Your invite link is unchanged.");
-        setSaved(true);
+        dispatchSave({ type: "succeeded", scope });
       }
     } catch (error) {
       if (currentAttempt()) setNotice(error instanceof Error ? error.message : "Could not save the crawl. Try again.");
     } finally {
-      saveInFlightRef.current = false;
-      if (mountedRef.current) {
-        setSaving(false);
-        setSlowSave(false);
-      }
+      dispatchSave({ type: "settled", scope });
     }
   }
 
@@ -308,7 +312,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
                 </select>
               </label> : null}
               {currentCoverUrl ? <Image className="planEditModal__currentCover" src={currentCoverUrl} alt="Current crawl cover" width={640} height={280} unoptimized /> : null}
-              <PlanCoverSlot key={coverSlotKey} disabled={editingDisabled} onPendingCover={(cover) => { if (!saveInFlightRef.current) coverRef.current.cover = cover; }} />
+              <PlanCoverSlot key={coverSlotKey} disabled={editingDisabled} onPendingCover={(cover) => { if (!planEditSaveInFlight(saveLifecycleRef.current)) coverRef.current.cover = cover; }} />
               {currentInviteToken ? <a className="planEditModal__invite" href={saving ? undefined : `/invite/${currentInviteToken}`} aria-disabled={saving || undefined} tabIndex={saving ? -1 : undefined}>Your current invite link stays live</a> : null}
             </> : <p>Could not load the crawl. Close this window and try again.</p>}
             {notice ? <p role="status" className="planEditModal__notice">{slowSave ? "This save is taking longer than usual. You can close this window. Editing will return when the save finishes." : notice}</p> : null}

@@ -52,6 +52,7 @@ vi.mock("@/lib/authedFetch", () => ({
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import PlanShortlistGuest from "@/components/plan/PlanShortlistGuest";
+import { transitionPlanEditSave, type PlanEditSaveEvent, type PlanEditSaveState } from "@/lib/planEditSave";
 import type { ShortlistView } from "@/lib/planShortlist";
 import { markPlanInviteRsvpDoorTaken, peekPendingPlanInviteRsvp } from "@/lib/planInviteRsvpReturn";
 
@@ -721,4 +722,38 @@ it.each([
   if (departure === "owner change") expect(namedButton("Edit crawl").disabled).toBe(false);
   expect(saved).not.toHaveBeenCalled();
   expect(uploads).toBe(heldMethod === "POST" ? 1 : 0);
+});
+
+const saveScope = { planId: "plan-a", memberToken: token, attempt: 1 };
+const savePhases: PlanEditSaveState[] = [
+  { phase: "idle" }, { phase: "saving", scope: saveScope },
+  { phase: "slow", scope: saveScope }, { phase: "saved" },
+];
+const saveEvents: PlanEditSaveEvent[] = [
+  { type: "start", scope: saveScope }, { type: "slow", scope: saveScope },
+  { type: "succeeded", scope: saveScope }, { type: "settled", scope: saveScope }, { type: "reset" },
+];
+const expectedSavePhases = {
+  idle: ["saving", "idle", "idle", "idle", "idle"],
+  saving: ["saving", "slow", "saved", "idle", "saving"],
+  slow: ["slow", "slow", "saved", "idle", "slow"],
+  saved: ["saving", "saved", "saved", "saved", "idle"],
+} as const;
+
+it.each(savePhases.flatMap((state) => saveEvents.map((event, index) => ({
+  state, event, expected: expectedSavePhases[state.phase][index],
+}))))("transitions the edit save from $state.phase on $event.type to $expected", ({ state, event, expected }) => {
+  const next = transitionPlanEditSave(state, event);
+  expect(next.phase).toBe(expected);
+  if (expected === state.phase) expect(next).toBe(state);
+  if (next.phase === "saving" || next.phase === "slow") expect(next.scope).toEqual(saveScope);
+});
+
+it.each(["planId", "memberToken", "attempt"] as const)("refuses edit save completion from a stale %s", (field) => {
+  const staleScope = { ...saveScope, [field]: field === "attempt" ? 2 : "another-owner" };
+  for (const state of savePhases) {
+    for (const type of ["slow", "succeeded", "settled"] as const) {
+      expect(transitionPlanEditSave(state, { type, scope: staleScope })).toBe(state);
+    }
+  }
 });
