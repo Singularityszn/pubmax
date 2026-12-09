@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { isPlanTerminal } from "@/lib/planTerminal";
 import { isPlanId, type PlanMemberRole, type PlanState, type PlanStopDTO } from "@/lib/plan";
-import { grantMemoryPlanCollaboration, hashPlanMemberToken, isMissingDatabaseFunction, isPlanIdempotencyKey, planAccountMemberToken, planIdempotencyDigest, planIdempotentUuid, planMemberIdentity, planMemberIdentityResult, planRequestDigest, planStateResult, planStore, reconcileMemoryPlanAccountJoin } from "@/lib/planStore";
+import { grantMemoryPlanCollaboration, hashPlanMemberToken, isMissingDatabaseFunction, isPlanIdempotencyKey, memoryAccountSeatCollaborates, planAccountMemberToken, planIdempotencyDigest, planIdempotentUuid, planMemberIdentity, planMemberIdentityResult, planRequestDigest, planStateResult, planStore, reconcileMemoryPlanAccountJoin } from "@/lib/planStore";
 import { cleanText } from "@/lib/textClean";
 import { selectStore } from "@/lib/storeBackend";
 import { hashActor, requireSupabaseAdmin } from "@/lib/supabase";
@@ -392,19 +392,17 @@ const memoryStore: PlanCollaborationStore = {
     const ended = await rejectIfPlanEnded(planId, now);
     if (ended) return ended;
     if (invite.redeemedAt) return { ok: false, error: "replayed" };
-    invite.redeemedAt = now.toISOString();
+    // A seat that already collaborates gains nothing, so the one-use invite stays unused.
+    const burns = !(userId && memoryAccountSeatCollaborates(planId, userId));
+    if (burns) invite.redeemedAt = now.toISOString();
     const joined = await planStore().join(planId, name, {
       collaborationAuthorized: true,
       idempotencyKey: key,
       userId: userId || undefined,
     });
     if (!joined.ok) {
-      invite.redeemedAt = null;
-      return joined.error === "full"
-        ? { ok: false, error: "full" }
-        : joined.error === "account_conflict"
-          ? { ok: false, error: "account_conflict" }
-          : { ok: false, error: joined.error === "not_found" ? "not_found" : "error" };
+      if (burns) invite.redeemedAt = null;
+      return { ok: false, error: joined.error === "full" || joined.error === "account_conflict" || joined.error === "not_found" ? joined.error : "error" };
     }
     const result = { ...joined, collaborationAuthorized: true as const };
     memory.idempotency.set(requestKey, { requestHash, result });

@@ -73,6 +73,7 @@ import {
   planCapabilityEvent,
   readPlanCapabilitySnapshot,
   restorePlanCapability,
+  fetchPlanSeat,
 } from "@/lib/planSessionCapability";
 import "./nightCrawl.css";
 
@@ -327,7 +328,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
   useEffect(() => {
     if (!activeNow) return;
     let active = true;
-    fetch(`/api/plans/${planId}`, { cache: "no-store" })
+    fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
       .then((body: PlanState | PlanPrivacyPreviewDTO | null) => {
         if (!active) return;

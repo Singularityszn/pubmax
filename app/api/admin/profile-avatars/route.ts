@@ -12,6 +12,7 @@
 // while a named rotation row can be moderated on its own when the mirror is
 // absent.
 
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { isModerator, moderatorStaffRoleId } from "@/lib/adminAuth";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -106,7 +107,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = requireJsonObject(await request.json());
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }

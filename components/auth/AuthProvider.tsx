@@ -134,7 +134,6 @@ import {
 } from "@/lib/authSessionBootstrap";
 import { waitForNativeEmailReadiness } from "@/lib/nativeEmailReadiness";
 import {
-  clearPersistedSession,
   fetchResumeHint,
   redeemPersistedSession,
   requestResumeLink,
@@ -1593,7 +1592,7 @@ export function AuthProvider({
         // next remembered account: a DELETE still in flight would land after that
         // account's persist and leave the device with no durable session at all.
         await browserResumePersistence.clear();
-        await clearPersistedSession();
+        await browserResumePersistence.clearCookie();
         // The same set the account boundary clears, and the owner stamp with it.
         // Leaving the handle behind is what let the next account inherit it: the
         // session went and its name stayed.

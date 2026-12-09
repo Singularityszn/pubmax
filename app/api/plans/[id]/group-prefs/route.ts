@@ -6,7 +6,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { isPlanId } from "@/lib/plan";
 import { collaborationErrorResponse, collaborationIdempotencyKey } from "@/lib/planCollaborationHttp";
 import { planGroupPrefsStore, type PlanGroupPrefsError } from "@/lib/planGroupPrefsStore";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { clientIp, hashIp } from "@/lib/supabase";
 
 type Context = { params: Promise<{ id: string }> };
@@ -18,7 +18,9 @@ function groupPrefsErrorResponse(error: PlanGroupPrefsError): Response {
 export async function GET(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
-  const result = await planGroupPrefsStore().list(id, planMemberCapability(request, null));
+  const seat = await planSeatToken(request, id, null, { read: true });
+  if ("response" in seat) return seat.response;
+  const result = await planGroupPrefsStore().list(id, seat.token);
   if (!result.ok) return groupPrefsErrorResponse(result.error);
   return jsonNoStore(result, { status: 200 });
 }
@@ -40,9 +42,11 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (!input) {
     return publicApiError("Pick a budget band and a vibe to share.", "PLAN_GROUP_PREFS_INVALID", 400);
   }
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
   const result = await planGroupPrefsStore().save(
     id,
-    planMemberCapability(request, body.memberToken),
+    seat.token,
     input,
     collaborationIdempotencyKey(request, body),
   );
@@ -64,7 +68,9 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
-  const result = await planGroupPrefsStore().clear(id, planMemberCapability(request, body.memberToken));
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
+  const result = await planGroupPrefsStore().clear(id, seat.token);
   if (!result.ok) return groupPrefsErrorResponse(result.error);
   return jsonNoStore(result, { status: 200 });
 }

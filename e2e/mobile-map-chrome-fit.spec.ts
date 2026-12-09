@@ -300,7 +300,7 @@ for (const viewport of VIEWPORTS) {
       expect(dimensions.height).toBeGreaterThanOrEqual(44);
       expect(dimensions.inset).toBe("3px");
     }
-    await expect(topBar.getByRole("group", { name: "Drink" }).getByRole("button")).toHaveText(["Lager", "Ale", "Guinness", "Cider", "Wine"]);
+    await expect(topBar.getByRole("group", { name: "Drink" }).getByRole("button")).toHaveText(["Pints", "Wine", "More drinks"]);
     await expect(page.locator(".palSummon, .mapArrivalCard, .fairPintCard").filter({ visible: true })).toHaveCount(0);
     const dockBox = (await dock.boundingBox())!;
     const tabBox = (await tab.boundingBox())!;

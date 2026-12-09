@@ -1,0 +1,81 @@
+import type { CityId } from "@/lib/cities";
+import { appendMapPubToManualDraft, type StoredPlanDraft } from "@/lib/planDraft";
+import {
+  clearPlanningIntent,
+  readPlanningIntent,
+  type PlanningIntentStorage,
+  type PlanningIntentV1,
+} from "@/lib/planningIntent";
+import { seedProvisionalStop1 } from "@/lib/planComposerHandoff";
+
+type ArrivalHandoff = {
+  heldVenueId: string | null;
+  acceptedAnchor: { source: string; cityId: CityId | null } | null;
+} | null;
+
+export function resolvePlanManualArrival(input: {
+  requested: boolean;
+  planningIntent: PlanningIntentV1 | null;
+  recoveredDraft: StoredPlanDraft | null;
+  handoff: ArrivalHandoff;
+}) {
+  const intent = input.requested && input.planningIntent?.source === "map-search"
+    ? input.planningIntent : null;
+  const handoffMapArrival = input.requested && input.handoff?.acceptedAnchor?.source === "map-search"
+    ? input.handoff : null;
+  const acceptedVenueId = intent?.acceptedVenueId ?? input.handoff?.heldVenueId ?? null;
+  const cityId = intent?.cityId ?? handoffMapArrival?.acceptedAnchor?.cityId ?? null;
+  const crossCityDraft = Boolean(
+    input.recoveredDraft?.stops.length
+    && input.recoveredDraft.cityId
+    && cityId
+    && input.recoveredDraft.cityId !== cityId,
+  );
+  if (crossCityDraft) {
+    return { active: false, acceptedVenueId: null, cityId: null, draft: input.recoveredDraft, intent: null };
+  }
+  const active = Boolean(input.requested && acceptedVenueId && cityId && (intent || handoffMapArrival));
+  const draft = input.recoveredDraft && active && acceptedVenueId && cityId
+    ? appendMapPubToManualDraft(input.recoveredDraft, {
+      venueId: acceptedVenueId,
+      venueName: "",
+      cityId,
+    })
+    : input.recoveredDraft;
+  return { active, acceptedVenueId, cityId, draft, intent };
+}
+
+export function consumePlanManualArrivalIntent(
+  intent: PlanningIntentV1 | null,
+  storage: PlanningIntentStorage | null,
+): void {
+  if (!intent || !storage) return;
+  const current = readPlanningIntent({ storage, cleanupInvalid: false });
+  if (current?.source !== "map-search"
+    || current.cityId !== intent.cityId
+    || current.acceptedVenueId !== intent.acceptedVenueId
+    || current.acceptedAt !== intent.acceptedAt) return;
+  clearPlanningIntent({ storage });
+}
+
+export function initialPlanManualArrivalStops<TStop extends {
+  key: number;
+  venueId: string;
+  venueName: string;
+  alternatives: unknown[];
+}>(input: {
+  routeStops: TStop[] | null;
+  recoveredDraft: StoredPlanDraft | null;
+  arrival: ReturnType<typeof resolvePlanManualArrival>;
+}): Array<TStop | ({ key: number; venueId: string; venueName: string; alternatives: never[] })> {
+  const draft = input.arrival.active ? input.arrival.draft : input.recoveredDraft;
+  const stops = draft?.stops.map((stop) => ({ ...stop, alternatives: [] as never[] })) ?? [];
+  if (!input.arrival.active && input.routeStops?.length) return input.routeStops;
+  if (stops.length) return stops;
+  const provisional = seedProvisionalStop1({
+    acceptedVenueId: input.arrival.acceptedVenueId,
+    recoveredRouteStops: input.routeStops,
+    recoveredPlanStops: stops,
+  });
+  return provisional ? [provisional] : [];
+}

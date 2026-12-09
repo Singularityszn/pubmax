@@ -19,6 +19,7 @@
 
 import { BEEN_HERE_LIST } from "@/lib/beenHere";
 import { CONCIERGE_MOODS, type ConciergeMood } from "@/lib/concierge/rank";
+import { formatGbp } from "@/lib/formatGbp";
 import { cleanText } from "@/lib/textClean";
 
 export type PalTasteDiaryInput = {
@@ -307,10 +308,6 @@ function shortDay(day: string): string {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
-function formatPalTastePrice(gbp: number): string {
-  return `£${gbp.toFixed(2)}`;
-}
-
 const VOICES = {
   // A typed turn is the person's own message, so it speaks as them.
   first: { I: "I", i: "I", my: "my", My: "My", am: "am", have: "have" },
@@ -332,7 +329,7 @@ export function palTastePreamble(taste: PalTaste | null, voice: keyof typeof VOI
       `- ${w.I} ${w.have} logged ${taste.visits} ${taste.visits === 1 ? "visit" : "visits"} to ${taste.distinctPubs} ${taste.distinctPubs === 1 ? "pub" : "pubs"}, most recently ${taste.lastVisit.name} on ${shortDay(taste.lastVisit.on)}.`,
     );
     if (taste.lastVisit.recordedPints?.length) {
-      const prices = taste.lastVisit.recordedPints.map((pint) => `${pint.drink} at ${formatPalTastePrice(pint.priceGbp)} a pint`);
+      const prices = taste.lastVisit.recordedPints.map((pint) => `${pint.drink} at ${formatGbp(pint.priceGbp)} a pint`);
       lines.push(`- At that visit ${w.i} recorded ${listed(prices)}. These are recorded prices, not a bill total or proof of what ${w.i} drank.`);
     }
   }
@@ -347,7 +344,7 @@ export function palTastePreamble(taste: PalTaste | null, voice: keyof typeof VOI
   if (taste.drinks.length > 0) lines.push(`- Drinks ${w.i} logged a price for: ${listed(taste.drinks)}. A logged price is not proof of what ${w.i} drank.`);
   if (taste.usualPintGbp !== null) {
     lines.push(
-      `- ${w.I} usually pay about ${formatPalTastePrice(taste.usualPintGbp)} a pint. That is ${w.my} habit, not a price at any pub.`,
+      `- ${w.I} usually pay about ${formatGbp(taste.usualPintGbp)} a pint. That is ${w.my} habit, not a price at any pub.`,
     );
   }
   if (taste.vibes.length > 0) lines.push(`- Vibes ${w.i} tag ${w.my} pints with: ${listed(taste.vibes)}.`);

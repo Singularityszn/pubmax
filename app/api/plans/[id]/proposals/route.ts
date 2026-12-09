@@ -7,7 +7,7 @@ import { isPlanId } from "@/lib/plan";
 import { canonicalPlanRoute } from "@/lib/planRoute";
 import { collaborationErrorResponse, collaborationIdempotencyKey } from "@/lib/planCollaborationHttp";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 
 type Context = { params: Promise<{ id: string }> };
@@ -29,7 +29,9 @@ export async function POST(request: Request, context: Context): Promise<Response
     const hint = cleanSelectedDrinkPriceEvidence(raw && typeof raw === "object" ? (raw as Record<string, unknown>).selectedDrinkPriceEvidence : null);
     return { ...stop, ...(hint ? { selectedDrinkPriceEvidence: hint } : {}) };
   });
-  const result = await planCollaborationStore().createProposal(id, planMemberCapability(request, body.memberToken), {
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
+  const result = await planCollaborationStore().createProposal(id, seat.token, {
     reason: typeof body.reason === "string" ? body.reason : "",
     expectedRouteRevision: typeof body.expectedRouteRevision === "number" ? body.expectedRouteRevision : 0,
     stops: hintedStops ?? [],

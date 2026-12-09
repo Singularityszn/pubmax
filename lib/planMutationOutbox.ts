@@ -7,7 +7,7 @@
 // Never throws on storage failure (degrade like analytics outbox).
 
 import { readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
-import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
+import { PLAN_HTTP_ONLY_SESSION, fetchPlanSeat } from "@/lib/planSessionCapability";
 import type { NightCrawlActionType } from "@/lib/nightCrawl";
 import { nightCrawlIdempotencyScope } from "@/lib/nightCrawl";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
@@ -330,7 +330,7 @@ export function flushPlanMutationOutbox(options?: {
           if (entry.retryAt && entry.retryAt > Date.now()) continue;
           markEntry(entry, { attempts: entry.attempts + 1, lastAttemptAt: Date.now(), retryAt: undefined });
           try {
-            const response = await fetch(entry.path, {
+            const response = await fetchPlanSeat(entry.path, {
               method: "POST",
               headers: {
                 "content-type": "application/json",

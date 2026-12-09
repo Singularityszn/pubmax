@@ -1,3 +1,4 @@
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { callerUserId } from "@/lib/authServer";
@@ -21,7 +22,7 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Too many rename attempts. Try again shortly.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
-  try { body = (await request.json()) as Record<string, unknown>; }
+  try { body = requireJsonObject(await request.json()); }
   catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
   const requested = normalizeHandle(
     typeof body.handle === "string" ? body.handle : "",

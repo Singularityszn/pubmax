@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const tracked = vi.hoisted(() => vi.fn());
 
+vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/analytics", () => ({ trackEvent: tracked }));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));

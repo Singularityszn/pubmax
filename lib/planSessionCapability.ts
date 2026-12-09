@@ -1,5 +1,13 @@
 import type { PlanMemberRole } from "@/lib/plan";
 import { signedInActionFetch } from "@/lib/authedFetch";
+import {
+  providerHasAnswered,
+  providerOwnsSession,
+  readProviderAnsweredAccountSignal,
+  readProviderAuthState,
+} from "@/lib/authProviderRevision";
+import { browserResumePersistence } from "@/lib/authResumePersistence";
+import { readResumePersistedAccount } from "@/lib/authSessionResumeClient";
 import { discardBody } from "@/lib/responseBody";
 
 type VolatileCapability = { token: string; collaborationAuthorized: boolean; role: PlanMemberRole | null };
@@ -19,6 +27,63 @@ export class PlanSessionUnavailableError extends Error {
   }
 }
 
+function deviceStorage(): Storage | null {
+  try {
+    return window.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A Plan seat request speaks for the account its read credential names, so it
+ * waits until that credential names this device's account, or nobody. An
+ * account change starts the new account's save at once; a save that failed
+ * leaves the previous account's credential, which is cleared first.
+ */
+async function settlePlanAccountCookie(): Promise<void> {
+  const answered = () => providerHasAnswered(readProviderAuthState("supabase"));
+  const named = () => readResumePersistedAccount(deviceStorage());
+  const saved = named();
+  if (saved !== null && answered() && providerOwnsSession("supabase", saved)) return;
+  await browserResumePersistence.settled();
+  if (!answered()) return;
+  const current = named();
+  if (current === null || providerOwnsSession("supabase", current)) return;
+  if (!(await browserResumePersistence.clearCookie())) throw new PlanSessionUnavailableError();
+}
+
+/** The account wait has its own cap, so a stalled save cannot hold a Plan request. */
+async function settlePlanAccountCookieCapped(signal?: AbortSignal): Promise<void> {
+  const deadline = planSessionDeadline();
+  let onAbort: (() => void) | null = null;
+  const aborted = new Promise<never>((_, reject) => {
+    if (!signal) return;
+    onAbort = () => reject(signal.reason);
+    if (signal.aborted) onAbort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+  });
+  aborted.catch(() => undefined);
+  try {
+    await Promise.race([settlePlanAccountCookie(), deadline.timeout, aborted]);
+  } finally {
+    deadline.stop();
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
+  }
+}
+
+function planSessionDeadline(onTimeout?: () => void): { timeout: Promise<never>; stop: () => void } {
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      onTimeout?.();
+      reject(new PlanSessionUnavailableError());
+    }, PLAN_SESSION_RESTORE_TIMEOUT_MS);
+  });
+  timeout.catch(() => undefined);
+  return { timeout, stop: () => { if (timeoutId !== null) clearTimeout(timeoutId); } };
+}
+
 async function fetchPlanSession(
   input: RequestInfo | URL,
   init?: RequestInit,
@@ -28,20 +93,18 @@ async function fetchPlanSession(
   const cancel = () => controller.abort();
   if (cancellation?.aborted) cancel();
   else cancellation?.addEventListener("abort", cancel, { once: true });
-  let timeoutId: ReturnType<typeof setTimeout> | null = null;
-  const timeout = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => {
-      controller.abort();
-      reject(new PlanSessionUnavailableError());
-    }, PLAN_SESSION_RESTORE_TIMEOUT_MS);
-  });
   try {
-    return await Promise.race([
-      fetch(input, { ...init, signal: controller.signal }),
-      timeout,
-    ]);
+    await settlePlanAccountCookieCapped();
+    const deadline = planSessionDeadline(() => controller.abort());
+    try {
+      return await Promise.race([
+        fetch(input, { ...init, signal: controller.signal }),
+        deadline.timeout,
+      ]);
+    } finally {
+      deadline.stop();
+    }
   } finally {
-    if (timeoutId !== null) clearTimeout(timeoutId);
     cancellation?.removeEventListener("abort", cancel);
   }
 }
@@ -99,6 +162,7 @@ export function parsePlanCapabilitySnapshot(snapshot: string): VolatileCapabilit
 }
 
 export function writePlanCapability(planId: string, capability: VolatileCapability): void {
+  watchAccountBoundary();
   volatile.set(planId, capability);
   // Bearer capabilities are intentionally memory-only. Persisted plan
   // continuity stores role labels, never mutation authority or secrets.
@@ -115,8 +179,23 @@ export function clearPlanCapability(planId: string): void {
   window.dispatchEvent(new Event(planCapabilityEvent(planId)));
 }
 
+/** Drop every Plan's volatile authority. A seat belongs to an account, so a new account starts with none. */
+function clearAllPlanCapabilities(): void {
+  for (const planId of new Set([...volatile.keys(), ...restoration.keys(), ...legacyRecovery.keys()])) clearPlanCapability(planId);
+}
+
+let watchedAccount: AbortSignal | null = null;
+
+function watchAccountBoundary(): void {
+  const signal = readProviderAnsweredAccountSignal();
+  if (signal === watchedAccount) return;
+  watchedAccount = signal;
+  signal.addEventListener("abort", clearAllPlanCapabilities, { once: true });
+}
+
 /** Recover script-inaccessible plan authority without exposing the bearer. */
 export function restorePlanCapability(planId: string): Promise<VolatileCapability | null> {
+  watchAccountBoundary();
   const current = volatile.get(planId);
   if (current) return Promise.resolve(current);
   const pending = restoration.get(planId);
@@ -210,4 +289,59 @@ export function restorePlanCapability(planId: string): Promise<VolatileCapabilit
   });
   restoration.set(planId, request);
   return request;
+}
+
+/** Restore a claimed seat for the signed-in account, which also renews its read credential. */
+async function renewPlanSeatAccount(planId: string, signal?: AbortSignal): Promise<boolean> {
+  try {
+    const response = await fetchSignedInPlanSession(`/api/plans/${planId}/session`, {
+      method: "PATCH",
+      cache: "no-store",
+      headers: { "idempotency-key": globalThis.crypto?.randomUUID?.() ?? `plan-renewal-${Date.now().toString(36)}` },
+    }, signal);
+    if (!response) return false;
+    if (!response.ok) {
+      discardBody(response);
+      return false;
+    }
+    const body = await response.json().catch(() => null) as { active?: unknown; role?: unknown; collaborationAuthorized?: unknown } | null;
+    if (body?.active !== true || (body.role !== "host" && body.role !== "guest")) return false;
+    writePlanCapability(planId, { token: PLAN_HTTP_ONLY_SESSION, collaborationAuthorized: body.collaborationAuthorized === true, role: body.role });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+type PlanSeatSendOptions = {
+  /** Runs right before each send. Throwing stops the request. */
+  beforeSend?: () => void;
+  /** Runs before each send and before the renewal, so a caller can time each step. */
+  onStep?: () => void;
+  /** A departing account still owns its seat, so its Stop does not wait for a save. */
+  skipAccountWait?: boolean;
+};
+
+/**
+ * Every browser request that a Plan seat authorizes. It goes only on this
+ * account's read credential, and a write refused because that credential
+ * lapsed renews the signed-in account once and is sent once more.
+ */
+export async function fetchPlanSeat(input: string, init?: RequestInit, options: PlanSeatSendOptions = {}): Promise<Response> {
+  const signal = init?.signal ?? undefined;
+  if (!options.skipAccountWait) await settlePlanAccountCookieCapped(signal);
+  const send = () => {
+    options.beforeSend?.();
+    options.onStep?.();
+    return fetch(input, init);
+  };
+  const response = await send();
+  if (response.status !== 401) return response;
+  const planId = /^\/api\/plans\/([^/?#]+)/.exec(input)?.[1];
+  const body = await response.clone().json().catch(() => null) as { code?: unknown } | null;
+  if (!planId || body?.code !== "PLAN_SIGN_IN_REQUIRED") return response;
+  options.onStep?.();
+  if (!(await renewPlanSeatAccount(planId, signal))) return response;
+  discardBody(response);
+  return send();
 }

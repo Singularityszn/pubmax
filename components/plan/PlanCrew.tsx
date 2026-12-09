@@ -19,7 +19,7 @@ import { planRouteReady } from "@/lib/planPrivacy";
 import { NIGHT_CRAWL_ENGAGE_EVENT } from "@/lib/nightCrawlEngage";
 import { isIdentityNudgePending, recordPlanNudgeTrigger } from "@/lib/identityNudge";
 import { rememberLastCrew } from "@/lib/lastCrew";
-import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
+import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { clearPersistentPlanMutationKey, persistentPlanMutationKey } from "@/lib/planMutationKey";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { subscribeToAuthFragmentRestored } from "@/lib/authRedirect";
@@ -264,7 +264,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
       return;
     }
     const controller = new AbortController();
-    fetch(`/api/plans/${planId}/invites/redeem`, {
+    fetchPlanSeat(`/api/plans/${planId}/invites/redeem`, {
       method: "POST",
       signal: controller.signal,
       headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}` },
@@ -292,7 +292,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
 
   const refetchCrew = useCallback(async () => {
     if (document.visibilityState !== "visible") return;
-    const response = await fetch(`/api/plans/${planId}`, { cache: "no-store" }).catch(() => null);
+    const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }).catch(() => null);
     if (!response) return;
     if (!response.ok) {
       discardBody(response);
@@ -432,7 +432,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     try {
       rememberStatus(status); // optimistic: reflect the tap on the same frame
       if (!ownsCapability()) return;
-      const response = await fetch(`/api/plans/${planId}/presence`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/presence`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ memberToken, status }),

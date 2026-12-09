@@ -8,7 +8,7 @@
   --prfc-muted: var(--dp-muted, #525e59);
 
   width: 100%;
-  min-height: 248px;
+  min-height: 280px;
   padding: 10px 12px 12px;
   border-radius: 22px;
   border: 1px solid rgb(20 26 24 / 0.08);
@@ -34,7 +34,9 @@
 }
 
 .prfcSwitcher {
-  display: inline-flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 2px;
   padding: 2px;
@@ -44,7 +46,23 @@
   min-width: 0;
 }
 
+.prfcSwitcher::before {
+  content: "";
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: calc((100% - 6px) / 2);
+  border-radius: 999px;
+  background: var(--prfc-bottle);
+  box-shadow: 0 7px 14px -9px rgb(11 46 40 / 0.55);
+  transition: transform var(--duration-slow) var(--ease-out-strong);
+}
+
+.prfcCard.isFlipped .prfcSwitcher::before {
+  transform: translateX(calc(100% + 2px));
+}
+
 .prfcSwitchBtn {
+  position: relative;
   appearance: none;
   border: 0;
   border-radius: 999px;
@@ -54,16 +72,14 @@
   cursor: pointer;
   font-family: inherit;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out);
 }
 
 .prfcSwitchBtn.isActive {
-  background: var(--prfc-bottle);
   color: var(--prfc-white);
-  box-shadow: 0 7px 14px -9px rgb(11 46 40 / 0.55);
 }
 
 .prfcSwitchBtn:focus-visible,
@@ -79,7 +95,7 @@
   min-width: 0;
   color: var(--prfc-emerald);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   text-align: left;
   overflow-wrap: anywhere;
@@ -97,7 +113,7 @@
   cursor: pointer;
   display: inline-grid;
   place-items: center;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out);
 }
 
 .prfcFlipBtn svg {
@@ -185,10 +201,10 @@
   cursor: default;
   text-decoration: none;
   font-family: var(--font-data, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
 
 .prfcBoroughTile--lit {
@@ -206,7 +222,7 @@
 .prfcBoroughTile--none {
   border: 1px dashed rgb(20 26 24 / 0.16);
   background: #f4f1ed;
-  color: rgb(20 26 24 / 0.42);
+  color: var(--prfc-muted);
 }
 
 .prfcBoroughLegend {
@@ -216,7 +232,7 @@
   align-items: center;
   gap: 10px;
   color: var(--prfc-muted);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -281,7 +297,7 @@
   overflow: hidden;
   color: var(--prfc-ink);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -293,10 +309,10 @@
 
 .prfcCompareVs {
   color: var(--prfc-muted);
-  font-size: 8.5px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.08em;
-  line-height: 9px;
+  line-height: 1.1;
   text-transform: uppercase;
 }
 
@@ -340,7 +356,7 @@
   overflow: hidden;
   color: var(--prfc-ink);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.12;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -349,7 +365,7 @@
 .prfcRoundCopy span {
   overflow: hidden;
   color: var(--prfc-muted);
-  font-size: 9.5px;
+  font-size: 11px;
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -364,14 +380,14 @@
 
 .prfcRoundMath strong {
   color: var(--prfc-bottle);
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1.15;
 }
 
 .prfcRoundMath > span {
   color: var(--prfc-muted);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.15;
 }
 
@@ -395,6 +411,11 @@
   .prfcFlipBtn svg,
   .prfcCard.isFlipped .prfcFlipBtn svg {
     transform: none;
+    transition: none;
+  }
+
+  .prfcSwitcher::before,
+  .prfcSwitchBtn {
     transition: none;
   }
 

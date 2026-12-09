@@ -6,6 +6,7 @@ import { isPlanId } from "@/lib/plan";
 import { planCrewArrivedReceipts } from "@/lib/planCrewArrived.server";
 import { planStore } from "@/lib/planStore";
 import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 
@@ -31,7 +32,9 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (!memberToken) {
     return publicApiError("Your crew session needs refreshing.", "PLAN_PRESENCE_REQUIRED", 401);
   }
-  const result = await planStore().updatePresence(id, memberToken, body.status);
+  const seat = await planSeatToken(request, id, undefined, { token: memberToken });
+  if ("response" in seat) return seat.response;
+  const result = await planStore().updatePresence(id, seat.token, body.status);
   if (!result.ok) {
     if (result.error === "closed") return publicApiError("This Plan has ended.", "PLAN_CLOSED", 409, { retryable: false });
     const status = result.error === "invalid" ? 400 : result.error === "not_found" ? 404 : result.error === "forbidden" ? 403 : 503;
