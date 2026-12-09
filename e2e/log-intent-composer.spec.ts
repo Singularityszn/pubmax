@@ -6,7 +6,7 @@ import { MAGIC_LINK_SENT_MESSAGE } from "@/lib/passwordlessAuth";
 
 import { LANDING_MAP_NAME } from "./helpers/landingHero";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { mobileMapShellControl } from "./helpers/mobileMapShell";
+import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
 
 /**
  * GAP 18 (mobile store-readiness audit, 2026-09-04, 390x844).
@@ -263,6 +263,7 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
     return url.pathname === "/map" && url.searchParams.get("sel") === venueId && url.searchParams.get("log") === "1";
   }, { message: "the new account is back at the pub it was logging", timeout: 30_000 }).toBe(true);
 
+  await expectMapLoadingFrameReleased(returned);
   const returnedComposer = returned.getByRole("form", { name: "Pint Drop composer" });
   await expect(returnedComposer.locator(".spillComposerIntro")).toContainText(venueName!);
   await expect(returnedComposer.getByLabel("What did it cost?")).toHaveValue(NEW_DRINKER_PRICE);
