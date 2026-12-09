@@ -1,17 +1,21 @@
 name: PubMax apt mirrors
 description: >-
+  Bound apt HTTP and HTTPS connection and data waits to 20 seconds.
   Keep only the apt mirrors whose host resolves, then add public fallbacks.
   The hosted Ubuntu runner reads its archive from the mirror list in
-  /etc/apt/apt-mirrors.txt. When a mirror host stops resolving, apt waits on
-  DNS for every file and a `playwright install --with-deps` fails after ten
-  minutes. apt checks every package against Ubuntu's signing key, whichever
-  mirror serves it. A runner without that list is left alone.
+  /etc/apt/apt-mirrors.txt. Playwright's elevated apt commands read the system
+  timeout configuration. apt checks every package against Ubuntu's signing
+  key, whichever mirror serves it. A runner without that list keeps its sources.
 runs:
   using: composite
   steps:
     - shell: bash
       run: |
         set -euo pipefail
+        sudo tee /etc/apt/apt.conf.d/99pubmax-acquire-timeouts >/dev/null <<'EOF'
+        Acquire::http::Timeout "20";
+        Acquire::https::Timeout "20";
+        EOF
         list=/etc/apt/apt-mirrors.txt
         if [ ! -f "$list" ]; then
           echo "No $list on this runner, so the apt mirrors are unchanged."
