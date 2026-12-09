@@ -7,6 +7,7 @@
 // cookie; see lib/adminAuth.ts). A comment's actor_hash is NEVER exposed — the moderator DTO
 // carries only { id, pintDropId, handle, body, status, createdAt }.
 
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { isModerator } from "@/lib/adminAuth";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -53,7 +54,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = requireJsonObject(await request.json());
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
