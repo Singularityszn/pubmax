@@ -247,7 +247,7 @@ export function profileSurfaceFor({
   if (isYouRoute && identityResolved && !hasUser && viewerHandle === "") {
     return "you-invitation";
   }
-  if (isYouRoute && (!identityResolved || Boolean(viewerHandle))) {
+  if (isYouRoute && (!identityResolved || hasUser || Boolean(viewerHandle))) {
     return "identity-loading";
   }
   if (state === "gone") return "gone";
@@ -1698,7 +1698,6 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     if (!showProfilePosts || !routeHandle) return null;
     return <ProfilePostsSection authorHandle={routeHandle} isOwn={isOwnProfile} onCountChange={receivePostCount} />;
   }
-
   function surfaceBody() {
     if (surface === "missing") {
       return <p className="profileEmpty">That profile link is missing a handle.</p>;
@@ -1706,6 +1705,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     if (surface === "you-invitation") {
       return <YouSignedOutSurface nightMemoriesInvite={nightMemoriesInvite} />;
     }
+    if (isYouRoute && identityResolved && user && !viewerHandle) return null;
     if (surface === "identity-loading" || identityUnavailable) return identityLoadingSurface();
     if (surface === "gone") return goneSurface();
     if (!isYouRoute) {
