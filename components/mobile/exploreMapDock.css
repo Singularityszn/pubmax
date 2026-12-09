@@ -158,7 +158,6 @@
   }
 
   .mapTopSearch,
-  .mapTopRow .palPillDoor,
   .mapChip,
   .mapChipRow .exploreFilter {
     border: 1px solid var(--glass-edge);
@@ -206,18 +205,6 @@
     flex: 0 0 44px;
     justify-content: center;
   }
-
-  .mapTopRow .palPillDoor {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border-radius: 50%;
-  }
-
-  .mapTopRow .palPillDoorWord { display: none; }
 
   .mapTopSignIn {
     display: inline-flex;

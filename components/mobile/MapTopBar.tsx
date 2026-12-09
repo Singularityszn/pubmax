@@ -7,7 +7,7 @@ import { Search, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth/authContext";
 import SignInNavLink from "@/components/auth/SignInNavLink";
-import { PalPillButton } from "@/components/nav/PalNavButton";
+import { PalNavButton } from "@/components/nav/PalNavButton";
 import YouAvatarLink from "@/components/nav/YouAvatarLink";
 
 // The phone map's top bar: search and Pal for everyone, plus sign-in for a
@@ -46,7 +46,7 @@ export default function MapTopBar({
             </button>
           ) : null}
         </div>
-        <PalPillButton pathname={pathname} />
+        <PalNavButton pathname={pathname} />
         {signedIn ? (
           <>
             <SignedInDoors />

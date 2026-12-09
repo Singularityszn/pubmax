@@ -31,9 +31,9 @@ const MOBILE_MAP_SHELL_SLACK_MS = 5_000;
 const MOBILE_MAP_SHELL_READY_MS =
   MAP_CANVAS_READINESS_CEILING_MS + MOBILE_MAP_SHELL_SLACK_MS;
 
-/** Wait for the shared loading frame before capturing a selected venue. */
+/** Wait for the live map to mount and release its shared loading frame. */
 export async function expectMapLoadingFrameReleased(page: Page): Promise<void> {
-  await expect(page.locator(".mapLoading")).toHaveCount(0, {
+  await expect(page.locator(".mapStage:has(.maplibreMap canvas):not(:has(.mapLoading))")).toBeVisible({
     timeout: MOBILE_MAP_SHELL_READY_MS,
   });
 }

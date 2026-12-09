@@ -10,3 +10,7 @@
 .planAccountGate > .uiButton {
   margin-top: var(--space-4);
 }
+.planPage--composer .planAccountGate ~ .pubToolsPage {
+  width: min(100%, 32.5rem);
+  margin-inline: auto;
+}

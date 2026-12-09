@@ -67,3 +67,7 @@
 @media (max-width: 640px) {
   body:has(.planCreateOverlay) .mobileTabBar { display: none; }
 }
+
+.planPage--composer:has(.planCreateOverlay) > .siteNavBar:has(.authAccountMenu) {
+  z-index: calc(var(--z-tabbar) + 2);
+}

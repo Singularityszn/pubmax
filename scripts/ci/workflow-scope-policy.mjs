@@ -44,7 +44,7 @@ export function scopePolicy(workflows, check) {
     .filter(([, job]) => job.steps?.some((entry) => entry.name === "Classify the change"))
     .map(([id, job]) => ({ where: `${file} / ${id}`, job })));
   check(".github/workflows", "heavy jobs use one identical change classifier", () => {
-    assert.deepEqual(gated.map(({ where }) => where).sort(), ["ci.yml / check", "ci.yml / lint-and-types", "ci.yml / production-build", "ci.yml / reliability-smoke", "ci.yml / rls-session", "ci.yml / unit-tests", "e2e.yml / change-scope"]);
+    assert.deepEqual(gated.map(({ where }) => where).sort(), ["ci.yml / check", "ci.yml / lint-and-types", "ci.yml / plan-auth", "ci.yml / production-build", "ci.yml / reliability-smoke", "ci.yml / rls-session", "ci.yml / unit-tests", "e2e.yml / change-scope"]);
     const canonical = gated[0].job.steps.find((entry) => entry.name === "Classify the change").run;
     for (const { where, job } of gated) {
       const classify = job.steps.find((entry) => entry.name === "Classify the change");
@@ -61,7 +61,7 @@ export function scopePolicy(workflows, check) {
         assert.equal(where.startsWith("e2e.yml") ? browserJobCondition(job.if, { labels: ["layout-pins"] }) : scopeCondition(job.if, scope, shard), true);
         const classifier = job.steps.findIndex((entry) => entry.name === "Classify the change");
         for (const [index, entry] of job.steps.entries()) {
-          if (where === "ci.yml / reliability-smoke" && entry.uses?.startsWith("actions/upload-artifact@")) {
+          if (["ci.yml / reliability-smoke", "ci.yml / plan-auth"].includes(where) && entry.uses?.startsWith("actions/upload-artifact@")) {
             assert.equal(scopeCondition(entry.if, scope, shard), false);
             assert.equal(scopeCondition(entry.if, scope, shard, true), types);
             continue;
@@ -73,7 +73,7 @@ export function scopePolicy(workflows, check) {
           // Every scope installs to validate data; lint and both type checks read code and data packs.
           else if (where === "ci.yml / lint-and-types" && entry.name === "Save the ESLint cache") expected = false;
           else if (where === "ci.yml / lint-and-types") expected = ["Restore the ESLint cache", "Lint", "Typecheck", "Typecheck e2e"].includes(entry.name) ? types : true;
-          else if (where === "ci.yml / reliability-smoke") expected = types;
+          else if (["ci.yml / reliability-smoke", "ci.yml / plan-auth"].includes(where)) expected = types;
           else if (where === "ci.yml / production-build" && ["Restore job-local caches", "Setup Node", "Fetch the full history for the review scope", "Check changed-file scope", "Report test growth"].includes(entry.name)) expected = true;
           else if (where === "ci.yml / production-build" && ["Install dependencies", "Generate the route types", "Typecheck (TypeScript 6)"].includes(entry.name)) expected = types;
           else if (where === "ci.yml / unit-tests") {

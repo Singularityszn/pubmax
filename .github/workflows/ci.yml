@@ -546,6 +546,81 @@ jobs:
           path: test-results/reliability
           retention-days: 7
 
+  plan-auth:
+    name: Local Supabase Plan journeys
+    needs: [queue-proof]
+    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DOCKER_HOST: unix:///var/run/docker.sock
+      CI: "1"
+      # The Typecheck (TypeScript 6) step of Production build checks the same commit.
+      PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Two commits: the merge and its base, for the change scope below.
+          fetch-depth: 2
+
+      # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
+      # request is checked out as its merge commit, whose first parent is the
+      # base, so one diff names every file the merge would change. Only every
+      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
+      # public/data/**) makes it "docs" or "data"; anything else, an empty diff
+      # and every event other than a pull request is "code" and runs in full.
+      # The job always runs and reports, so a required check never waits on a
+      # job that was skipped. Every copy of this step is identical.
+      - name: Classify the change
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          scope=code
+          if [ "$EVENT_NAME" = pull_request ]; then
+            scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
+              NF == 0 { next }
+              /^docs\// || /\.md$/ { docs++; next }
+              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
+              { code++ }
+              END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Change scope: $scope"
+
+      - name: Restore job-local caches
+        if: steps.scope.outputs.scope != 'docs'
+        uses: ./.github/actions/pubmax-job-local-caches
+      - name: Setup Node
+        if: steps.scope.outputs.scope != 'docs'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install dependencies
+        if: steps.scope.outputs.scope != 'docs'
+        run: |
+          npm ci
+          npm run deps:install-scripts
+      - name: Restore Playwright's browsers
+        if: steps.scope.outputs.scope != 'docs'
+        uses: ./.github/actions/pubmax-playwright-browsers
+      - name: Install Chromium
+        if: steps.scope.outputs.scope != 'docs'
+        run: npx playwright install --with-deps chromium
+      - name: Run real Plan host, guest and onboarding journeys
+        if: steps.scope.outputs.scope != 'docs'
+        run: npm exec --yes --package=supabase@3.5.0 -- node scripts/e2e/run-disposable-plan-auth.mjs plan
+      - name: Upload failure evidence
+        if: failure() && steps.scope.outputs.scope != 'docs'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plan-auth-${{ github.run_id }}
+          path: test-results/plan-auth
+          retention-days: 7
+
   # THE BROWSER LAW PINS, part of CI check (owner decision, 5 Dec 2026): a red
   # pin fails the merge. They run in every merge group and on a main push
   # that no green merge queue run proved.
@@ -557,7 +632,7 @@ jobs:
     # These journeys passed on Linux (16 Oct 2026). The one law pin that
     # measures phone chrome geometry, e2e/mobile-map-chrome-fit.spec.ts, lost
     # 7px at 320px to Linux glyph widths, so it runs with the layout pins.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 46
     # Each hosted runner is its own machine, so browser jobs are not queued
     # behind one another. One worker stays: four killed the single production
@@ -1138,7 +1213,7 @@ jobs:
   check:
     name: CI check
     if: ${{ always() && github.event_name != 'schedule' }}
-    needs: [queue-proof, lint-and-types, production-build, unit-tests, reliability-smoke, law-pins, rls-session, security, freshness]
+    needs: [queue-proof, lint-and-types, production-build, unit-tests, reliability-smoke, plan-auth, law-pins, rls-session, security, freshness]
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}

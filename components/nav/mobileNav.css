@@ -256,6 +256,11 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     padding-bottom: var(--chrome-bottom-clearance);
   }
 
+  /* The reserve meets solid paper pages. Social uses the body's full-page wash. */
+  html body:has(.mobileTabBar, .mobileTabBarClearance):not(:has(.mapStage, .socialPage)) {
+    background: var(--paper);
+  }
+
   .mobileTabBar {
     display: block;
     position: fixed;
