@@ -188,7 +188,7 @@ export async function verifyRowWithWebEvidence(row, record, headSource) {
     const url = new URL(item.url);
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
       !Number.isFinite(Date.parse(item.fetchedAt)) || Date.parse(item.fetchedAt) > Date.now() ||
-      (item.publishedOrSeenAt !== null && (!Number.isFinite(Date.parse(item.publishedOrSeenAt)) || Date.parse(item.publishedOrSeenAt) > Date.parse(item.fetchedAt))) ||
+      (item.publishedOrSeenAt !== null && !Number.isFinite(Date.parse(item.publishedOrSeenAt))) ||
       typeof item.shows !== "string" || !item.shows.trim()) {
       throw new Error(`Invalid evidence item for ${row.id}`);
     }
@@ -196,7 +196,7 @@ export async function verifyRowWithWebEvidence(row, record, headSource) {
   }
   if (record.verdict === "confirmed") {
     if (hosts.size < 2) throw new Error(`${row.id}: confirmation needs two evidence URLs from different hosts`);
-    if (!record.evidence.some((item) => item.publishedOrSeenAt !== null && Date.parse(item.publishedOrSeenAt) >= Date.parse("2026-10-01"))) {
+    if (!record.evidence.some((item) => item.publishedOrSeenAt !== null && Date.parse(item.publishedOrSeenAt) >= Date.parse("2026-10-01") && Date.parse(item.publishedOrSeenAt) <= Date.parse(item.fetchedAt))) {
       throw new Error(`${row.id}: confirmation needs evidence dated on or after 2026-10-01`);
     }
   }
@@ -207,6 +207,7 @@ export async function verifyRowWithWebEvidence(row, record, headSource) {
     verdict: outcome,
     outcome,
     result: block ?? record.verdict,
+    ...(record.addressFix ? { addressFix: record.addressFix } : {}),
     evidence: record.evidence.map(({ url, publishedOrSeenAt, fetchedAt }) => ({ url, publishedOrSeenAt, fetchedAt })),
   };
 }
@@ -218,7 +219,7 @@ export function mergeWebEvidence(entries, secondPass) {
   const seen = new Set();
   for (const override of overrides) {
     const entry = byId.get(override.id);
-    if (!entry || seen.has(override.id) || override.seedFile !== entry.file || !["confirmed", "closed", "withhold"].includes(override.verdict)) {
+    if (!entry || seen.has(override.id) || override.seedFile?.replace(/^data\/famous_venues\//, "") !== entry.file || !["confirmed", "closed", "withhold"].includes(override.verdict)) {
       throw new Error(`Invalid second-pass row: ${override.id}`);
     }
     seen.add(override.id);
@@ -227,6 +228,11 @@ export function mergeWebEvidence(entries, secondPass) {
       const { address, postcode, evidenceUrl } = override.addressFix;
       if (typeof address !== "string" || !address.trim() || typeof postcode !== "string" || !postcode.trim() || !override.evidence?.some((item) => item.url === evidenceUrl)) {
         throw new Error(`Unsupported address correction: ${override.id}`);
+      }
+      if (override.addressFix.location) {
+        const { lat, lng } = override.addressFix.location;
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error(`Invalid corrected coordinates: ${override.id}`);
+        row = { ...row, lat, lng, location: { lat, lng } };
       }
       row = { ...row, address: address.includes(postcode) ? address : `${address}, ${postcode}`, postcode };
     }

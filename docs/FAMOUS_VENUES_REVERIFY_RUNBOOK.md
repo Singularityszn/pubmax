@@ -41,7 +41,7 @@ The Places path needs a Google Places API key and access to `places.googleapis.c
 
    A confirmed verdict requires two URLs from different hosts. A leading `www.` does not make a different host.
    At least one `publishedOrSeenAt` must be on or after 2026-10-01.
-   Dates must be valid. Evidence dates cannot follow fetch dates, and fetch dates cannot be in the future.
+   Dates must be valid. Fetch dates cannot be in the future. A future event date cannot qualify as recent evidence.
    Invalid input stops the run before writes. The lane reads evidence files and does not fetch their URLs.
    The receipt records `method: "web-evidence"`, each verdict, URLs, and evidence dates.
    Web runs refuse to overwrite an existing receipt for today. An unverified result exits nonzero after writing.
@@ -51,6 +51,9 @@ The Places path needs a Google Places API key and access to `places.googleapis.c
    Each override retains the evidence shape above. Unknown IDs, duplicate IDs, and wrong seed files are refused.
    An optional `addressFix` contains `address`, `postcode`, and `evidenceUrl`.
    Its evidence URL must occur in that override's evidence. The correction changes no price observation date.
+   Check corrected addresses against repository OSM or gazetteer coordinates before publication.
+   An optional `addressFix.location` contains supported `lat` and `lng`, with `coordinateSource` identifying the repository record.
+   The lane updates both coordinate fields and `location`. Withhold a row when its corrected location has no supported coordinates.
 
    Use `--withhold-unverified` only when the captain authorises withholding every remaining unverified row.
    Explicit `withhold` verdicts also require captain authorisation.

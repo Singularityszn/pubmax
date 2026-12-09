@@ -282,6 +282,7 @@ describe("web evidence renewal", () => {
     const head = vi.fn();
     await expect(verifyRowWithWebEvidence(venue, { ...record, evidence: [evidence("https://venue.test/"), evidence("https://www.venue.test/menu")] }, head)).rejects.toThrow("different hosts");
     await expect(verifyRowWithWebEvidence(venue, { ...record, evidence: [evidence("https://venue.test/", null), evidence("https://guide.test/bar", "2026-09-30")] }, head)).rejects.toThrow("2026-10-01");
+    await expect(verifyRowWithWebEvidence(venue, { ...record, evidence: [evidence("https://venue.test/", "2026-12-31"), evidence("https://guide.test/bar", null)] }, head)).rejects.toThrow("2026-10-01");
     expect(head).not.toHaveBeenCalled();
   });
 
@@ -300,8 +301,9 @@ describe("second-pass web evidence", () => {
   const entry = { file: "bars.json", row: venue, record: { id: "bar", name: "bar", verdict: "unverified", note: "Identity unresolved", evidence: [] }, checkedAt: "2026-12-09" };
 
   it("merges a supported address correction by ID and rejects wrong packs and duplicate IDs", () => {
-    const override = { id: "bar", seedFile: "bars.json", verdict: "confirmed", addressFix: { address: "Correct address", postcode: "W1A 1AA", evidenceUrl: "https://venue.test/address" }, evidence: [{ url: "https://venue.test/address" }] };
+    const override = { id: "bar", seedFile: "bars.json", verdict: "confirmed", addressFix: { address: "Correct address", postcode: "W1A 1AA", evidenceUrl: "https://venue.test/address", location: { lat: 51.512215, lng: -0.1383961 } }, evidence: [{ url: "https://venue.test/address" }] };
     const merged = mergeWebEvidence([entry], { rows: [override] });
+    expect(merged[0]?.row).toMatchObject({ lat: 51.512215, lng: -0.1383961 });
     expect(merged[0]?.row.address).toBe("Correct address, W1A 1AA");
     expect(merged[0]?.originalRow).toEqual(venue);
     expect(merged[0]?.record.verdict).toBe("confirmed");

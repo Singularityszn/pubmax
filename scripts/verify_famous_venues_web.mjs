@@ -46,7 +46,12 @@ async function main() {
   if (write && existsSync(withheldPath)) throw new Error(`${withheldPath} already exists`);
   const checks = [];
   for (const { row, record, checkedAt } of entries) {
-    checks.push({ ...await verifyRowWithWebEvidence(row, record, headAnchorSource), checkedAt });
+    try {
+      checks.push({ ...await verifyRowWithWebEvidence(row, record, headAnchorSource), checkedAt });
+    } catch (error) {
+      if (!args.includes("--withhold-unverified")) throw error;
+      checks.push({ id: row.id, verdict: "unverified", outcome: "unverified", result: error.message, evidence: record.evidence ?? [], checkedAt });
+    }
   }
   const applied = applyWebVerification(packs, entries, checks, today, args.includes("--withhold-unverified"));
   const summary = { ...summarizeVerification(applied.checks), withheld: applied.withheld.map((row) => row.id) };
