@@ -245,8 +245,10 @@ async function runDisposableProject(shortlistProject) {
         "e2e/plan-capability-recovery.spec.ts",
         "e2e/plan-invite-disposable.spec.ts",
         "e2e/a11y-plan-disposable.spec.ts",
+        "e2e/plan-night-receipt.spec.ts",
+        "e2e/mobile-plan-recap.spec.ts",
         "--output=test-results/plan-auth/production",
-      ], "Plan capability recovery|invite loop|axe: a shared Plan", {});
+      ], "Plan capability recovery|invite loop|axe: a shared Plan|Night Receipt|completed Plan recap", {});
       await playwright(["e2e/log-intent-composer.spec.ts", "--output=test-results/plan-auth/onboarding"], "new phone account", {
         PW_PORT: String(devPort), PW_NEXT_DIST_DIR: devDist, PW_DEV_SERVER: "1",
         PW_DISPOSABLE_MAIL_URL: `http://127.0.0.1:${mailPort}`,
