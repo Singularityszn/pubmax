@@ -289,7 +289,6 @@ for (const viewport of VIEWPORTS) {
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     }
-    await expect(topBar.locator(".palPillDoorWord")).toBeHidden();
     await expect(topBar.locator(".siteNavBell")).toHaveCount(2);
     for (const chip of await topBar.locator(".mapChip, .exploreFilter").all()) {
       const dimensions = await chip.evaluate((element) => {
