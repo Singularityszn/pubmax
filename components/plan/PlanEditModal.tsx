@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
 
@@ -100,12 +100,23 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   const [state, setState] = useState<PlanState | null>(null);
   const [stops, setStops] = useState<EditableStop[]>([]);
   const [draft, setDraft] = useState<EditDraft | null>(null);
+  const [coverSlotKey, setCoverSlotKey] = useState(0);
   const [currentInviteToken, setCurrentInviteToken] = useState(inviteToken ?? "");
   const [currentCoverUrl, setCurrentCoverUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const coverRef = useRef<PendingCoverState>({ cover: null, retryPlanId: null });
+  const attemptRef = useRef(0);
+  const parentRefreshRef = useRef(0);
+  const mountedRef = useRef(false);
+  const ownerRef = useRef({ planId, memberToken, isHost, onSaved });
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    ownerRef.current = { planId, memberToken, isHost, onSaved };
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, [planId, memberToken, isHost, onSaved]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -116,6 +127,10 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
 
   async function openEditor() {
     if (!memberToken || !isHost) return;
+    const attempt = ++attemptRef.current;
+    setSaving(false);
+    coverRef.current = { cover: null, retryPlanId: null };
+    setCoverSlotKey((key) => key + 1);
     setOpen(true);
     setSaved(false);
     setLoading(true);
@@ -135,6 +150,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         headers: { authorization: `Bearer ${memberToken}` },
       });
       const cover = coverResponse.ok ? await coverResponse.json().catch(() => null) as { available?: unknown; coverId?: unknown } | null : null;
+      if (attempt !== attemptRef.current) return;
       setState(body);
       setStops(editableStopsFromStored(body.stops));
       setDraft(draftFromState(body));
@@ -143,13 +159,15 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         ? `/api/plans/${planId}/cover?v=${encodeURIComponent(cover.coverId)}`
         : null);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not load the latest crawl.");
+      if (attempt === attemptRef.current) setNotice(error instanceof Error ? error.message : "Could not load the latest crawl.");
     } finally {
-      setLoading(false);
+      if (attempt === attemptRef.current) setLoading(false);
     }
   }
 
   function closeEditor() {
+    attemptRef.current++;
+    coverRef.current = { cover: null, retryPlanId: null };
     dialogRef.current?.close();
     setOpen(false);
     triggerRef.current?.focus();
@@ -163,6 +181,10 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
       setNotice("Choose a valid London date and time.");
       return;
     }
+    const attempt = attemptRef.current;
+    const pendingCover = { current: coverRef.current };
+    const stillOwner = () => mountedRef.current && ownerRef.current.planId === planId
+      && ownerRef.current.memberToken === memberToken && ownerRef.current.isHost;
     setSaving(true);
     setNotice("Saving crawl changes…");
     try {
@@ -178,7 +200,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
       });
       const body = await readApiJson(response);
       if (!response.ok) {
-        setNotice(errorMessageFrom(body, "Could not save the crawl. Try again."));
+        if (attempt === attemptRef.current) setNotice(errorMessageFrom(body, "Could not save the crawl. Try again."));
         return;
       }
       const nextState: PlanState = isPlanState(body) ? body : {
@@ -186,24 +208,42 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         plan: { ...state.plan, title: draft.title, startTime, note: draft.note || null, drinkCategory: draft.drinkCategory || null },
         stops: stops as PlanStopDTO[],
       };
-      setState(nextState);
-      setStops(editableStopsFromStored(nextState.stops));
-      setDraft(draftFromState(nextState));
-      onSaved?.(nextState);
-      if (coverRef.current.cover) {
+      if (attempt === attemptRef.current && stillOwner()) {
+        setState(nextState);
+        setStops(editableStopsFromStored(nextState.stops));
+        setDraft(draftFromState(nextState));
+        parentRefreshRef.current++;
+        ownerRef.current.onSaved?.(nextState);
+      } else {
+        if (stillOwner() && ownerRef.current.onSaved) {
+          const refresh = ++parentRefreshRef.current;
+          void fetchPlanSeat(`/api/plans/${planId}`, {
+            cache: "no-store", headers: { authorization: `Bearer ${memberToken}` },
+          }).then(async (response) => {
+            const canonical = await readApiJson(response);
+            if (response.ok && isPlanState(canonical) && stillOwner() && refresh === parentRefreshRef.current) {
+              ownerRef.current.onSaved?.(canonical);
+            }
+          }).catch(() => undefined);
+        }
+      }
+      if (pendingCover.current.cover) {
         try {
-          await savePendingPlanCover(planId, coverRef);
+          await savePendingPlanCover(planId, pendingCover);
+          if (attempt === attemptRef.current) coverRef.current = pendingCover.current;
         } catch {
-          setNotice("Crawl details were saved, but the cover could not be saved. Try again.");
+          if (attempt === attemptRef.current) setNotice("Crawl details were saved, but the cover could not be saved. Try again.");
           return;
         }
       }
-      setNotice("Crawl changes saved. Your invite link is unchanged.");
-      setSaved(true);
+      if (attempt === attemptRef.current) {
+        setNotice("Crawl changes saved. Your invite link is unchanged.");
+        setSaved(true);
+      }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not save the crawl. Try again.");
+      if (attempt === attemptRef.current) setNotice(error instanceof Error ? error.message : "Could not save the crawl. Try again.");
     } finally {
-      setSaving(false);
+      if (attempt === attemptRef.current) setSaving(false);
     }
   }
 
@@ -242,7 +282,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
                 </select>
               </label> : null}
               {currentCoverUrl ? <Image className="planEditModal__currentCover" src={currentCoverUrl} alt="Current crawl cover" width={640} height={280} unoptimized /> : null}
-              <PlanCoverSlot onPendingCover={(cover) => { coverRef.current.cover = cover; }} />
+              <PlanCoverSlot key={coverSlotKey} onPendingCover={(cover) => { coverRef.current.cover = cover; }} />
               {currentInviteToken ? <a className="planEditModal__invite" href={`/invite/${currentInviteToken}`}>Your current invite link stays live</a> : null}
             </> : <p>Could not load the crawl. Close this window and try again.</p>}
             {notice ? <p role="status" className="planEditModal__notice">{notice}</p> : null}
