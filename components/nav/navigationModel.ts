@@ -41,15 +41,14 @@ const PLAN_NAV_MATCH: readonly string[] = ["/plan", "/crawls"];
  * carries the Tomorrow and Weekend listings. The city picker at /places is a
  * setting reached from the map's city chip, not a destination.
  *
- * The `now` key carries the Tonight label on every bar. Vibes stays inside
- * the page as a curated-crawls filter. Main links use useNowHref.
+ * The `now` key carries the Vibes label on every bar. Main links use useNowHref.
  * The hook owns the automatic default and the stable server fallback.
  */
 export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   // Explore is the map: the word says what a reader does there. The key and
   // the route stay `map` and /map.
   { key: "map", href: "/map", label: "Explore", match: ["/map"] },
-  { key: "now", href: "/tonight", label: "Tonight", match: ["/today", "/tonight", ...PLAN_NAV_MATCH] },
+  { key: "now", href: "/tonight", label: "Vibes", match: ["/today", "/tonight", ...PLAN_NAV_MATCH] },
   // Social owns its shell and its retired aliases (SOCIAL_NAV_MATCH). The label
   // here is the launched name; a bar names it through primaryNavLabel.
   { key: "social", href: "/social", label: "Social", match: [...SOCIAL_NAV_MATCH] },

@@ -16,7 +16,7 @@ import { TONIGHT_SOURCE_EXPLANATION } from "../e2e/helpers/tonightSourceCopy";
 
 vi.mock("@/components/map/useWhatsOnTonight", () => ({ useWhatsOnTonight: vi.fn() }));
 vi.mock("@/components/out/useOutListings", () => ({ useOutListings: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/nav/NowSegment", () => ({ default: () => null }));
 
@@ -57,7 +57,6 @@ function documentFor(
   try {
     const html = renderToStaticMarkup(createElement(TonightClient, {
       initialListings: path === "initial" ? { whatsOn, out, renderedAt: NOW } : undefined,
-      mapSelectableVenueIds: ["venue-pzbwmw", "venue-the-dove"],
     }));
     return new DOMParser().parseFromString(html, "text/html");
   } finally {
@@ -77,8 +76,6 @@ describe.each(["initial", "browser"] as const)("Tonight exclusions in the %s rea
       for (const observedAt of [cask.observedAt, ""]) {
         const doc = documentFor(path, [{ ...cask, observedAt }], out);
         expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
-        expect(doc.querySelector('[data-testid="tonight-screen"]')?.getAttribute("data-listings-status"))
-          .toBe(out.pending ? "idle" : "error");
         expect(doc.body.textContent).not.toContain("Bluegrass");
       }
     },

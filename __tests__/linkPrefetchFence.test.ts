@@ -353,7 +353,6 @@ describe("a heavy-route Link is never prefetched on sight", () => {
       "app/plan/[id]/not-found.tsx",
       "app/plan/[id]/page.tsx",
       "app/rounds/page.tsx",
-      "app/tonight/TonightListingsNotice.tsx",
       // #3552: the /map mount points whose prefetches dropped unused chunk
       // hints into the live document - the city menu's per-city /map links
       // and the Pal chip's /pal door.

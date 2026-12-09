@@ -12,3 +12,26 @@
   background: var(--state-selected-ink);
   pointer-events: none;
 }
+
+.tabButton--switch {
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabButton--switch[aria-selected="true"] {
+  background: var(--panel-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.tabButton--switch:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
