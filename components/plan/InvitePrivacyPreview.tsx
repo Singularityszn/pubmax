@@ -49,7 +49,7 @@ export default function InvitePrivacyPreview({ preview }: { preview: InvitePriva
       </dl>
 
       <p className="invitePreview__hint">
-        You&apos;ll see the full route once you join the crew. No account needed.
+        You&apos;ll see the full route once you join the crew. You&apos;ll need an account to join.
       </p>
 
       <a href="#plan-crew-title" className="invitePreview__join">
