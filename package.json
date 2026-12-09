@@ -164,6 +164,7 @@
     "eval:pal:memory:live": "node --conditions=react-server --import tsx scripts/pal-memory-eval.mjs --live",
     "report:calibration": "node scripts/calibration_report.mjs",
     "regenerate:pal-answer-key": "node --conditions=react-server --import tsx scripts/regenerate-pal-answer-key.mjs",
+    "verify:famous-venues:web": "node --env-file-if-exists=.env.local --import tsx scripts/verify_famous_venues_web.mjs",
     "verify:famous-venues": "node --env-file-if-exists=.env.local --import tsx scripts/verify_famous_venues.mjs",
     "verify:pub-hours": "node --import tsx scripts/verify_pub_hours.mjs",
     "verify:london-places": "node --import tsx scripts/verify_london_places.mjs",
