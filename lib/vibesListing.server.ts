@@ -1,0 +1,73 @@
+import "server-only";
+
+import { getVenueDetail } from "@/lib/venueDetailIndex";
+import { loadWhatsOn } from "@/lib/whatsOnStore";
+import { isValidIso, type WhatsOnRow } from "@/lib/whatsOn";
+import { attachPintBefore } from "@/lib/out/venueMatch";
+import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
+import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
+import { outRowSourceCredit } from "@/lib/out/attribution";
+import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
+import { listingOccurrence } from "@/lib/listingRsvp";
+import { canAnswerListing } from "@/lib/listingRsvpStore";
+
+export async function loadVibesListing(
+  listingId: string,
+  occurrence: { at?: string; on?: string },
+  now = Date.now(),
+) {
+  const { at, on } = occurrence;
+  if (at !== undefined && on !== undefined) return null;
+  if (at ? !isValidIso(at) : !on || !/^\d{4}-\d{2}-\d{2}$/.test(on)) return null;
+  const index = await loadOutVenueMatchIndex("london");
+  const answer = await loadWhatsOn(index ? { venueMatchIndex: index } : {}, { now });
+  const row = answer.rows.find((candidate) =>
+    candidate.id === listingId && (at
+      ? candidate.startsAt && Date.parse(candidate.startsAt) === Date.parse(at)
+      : !candidate.startsAt && candidate.startsDate === on),
+  );
+  if (!row) return null;
+  const venue = row.venueId ? await getVenueDetail(row.venueId) : null;
+  let price = venue ? mapVenueListPriceEvidence(venue, null, null, null)?.priceGbp ?? null : null;
+  if (venue && price === null) {
+    const [zone, zoneIndex] = await Promise.all([loadVenueZone(venue.id), loadZonePintIndex()]);
+    price = mapVenueListPriceEvidence({ ...venue, zone: zone ?? undefined }, null, null, zoneIndex)?.priceGbp ?? null;
+  }
+  const paired = index ? attachPintBefore([row], index.pricedPubs)[0] : row;
+  const credit = outRowSourceCredit(row.source);
+  const rsvpOccurrence = listingOccurrence(row);
+  return {
+    row,
+    occurrence: rsvpOccurrence && await canAnswerListing(rsvpOccurrence) ? rsvpOccurrence : null,
+    venue: venue ? {
+      id: venue.id, name: venue.name, address: venue.address, imageUrl: venue.imageUrl,
+      lat: venue.latitude, lng: venue.longitude,
+      price,
+    } : null,
+    pintBefore: paired?.pintBefore ?? null,
+    source: credit,
+    dateLine: listingDateLine(row),
+  };
+}
+
+const DAY = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short",
+});
+const TIME = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London", hour: "numeric", minute: "2-digit", hour12: true,
+});
+
+function listingDateLine(row: WhatsOnRow): string {
+  if (!row.startsAt) {
+    const day = DAY.format(new Date(`${row.startsDate}T12:00:00Z`));
+    return row.timeEvidence ? `${day} · ${row.timeEvidence}` : day;
+  }
+  const start = new Date(row.startsAt);
+  let line = `${DAY.format(start)} · ${TIME.format(start)}`;
+  if (row.endsAt) {
+    const end = new Date(row.endsAt);
+    const day = DAY.format(start) === DAY.format(end) ? "" : `${DAY.format(end)} · `;
+    line += ` to ${day}${TIME.format(end)}`;
+  }
+  return line;
+}

@@ -33,7 +33,7 @@ const MOBILE_MAP_SHELL_READY_MS =
 
 /** Wait for the live map to mount and release its shared loading frame. */
 export async function expectMapLoadingFrameReleased(page: Page): Promise<void> {
-  await expect(page.locator(".mapStage:has(.mapCanvasWrap):not(:has(.mapLoading))")).toBeVisible({
+  await expect(page.locator(".mapStage:has(.maplibreMap canvas):not(:has(.mapLoading))")).toBeVisible({
     timeout: MOBILE_MAP_SHELL_READY_MS,
   });
 }

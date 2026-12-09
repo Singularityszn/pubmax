@@ -117,3 +117,14 @@
     object-fit: cover;
   }
 }
+
+.venueImage__provenance--icon {
+  top: var(--space-1);
+  right: var(--space-1);
+  bottom: auto;
+  left: auto;
+  display: grid;
+  place-items: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+}

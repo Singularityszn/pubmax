@@ -76,19 +76,25 @@ export function readHolidayAwareHours(raw: string | null | undefined): HolidayAw
   if (typeof raw !== "string" || !raw.trim()) return null;
   const regularRules: string[] = [];
   let holiday: OpeningWindow[] | null = null;
-  for (const rule of splitHourRules(raw.trim())) {
-    const match = RULE.exec(rule);
-    const days = match ? (match[1] ?? "").split(/\s*,\s*/) : [];
-    if (!match || !days.some((day) => PH_TOKEN.test(day))) {
-      regularRules.push(rule);
-      continue;
+  for (const group of splitHourRules(raw.trim())) {
+    const regularGroup: string[] = [];
+    let holidayStated = false;
+    for (const rule of group) {
+      const match = RULE.exec(rule);
+      const days = match ? (match[1] ?? "").split(/\s*,\s*/) : [];
+      if (!match || !days.some((day) => PH_TOKEN.test(day))) {
+        regularGroup.push(rule);
+        continue;
+      }
+      const body = (match[2] ?? "").trim();
+      const parsed = readOsmOpeningHours(/^off$/i.test(body) ? "Mo off" : `Mo ${body}`);
+      if (!parsed) return null;
+      holiday = [...(holidayStated && !/^off$/i.test(body) ? holiday ?? [] : []), ...(parsed[1] ?? [])];
+      holidayStated = true;
+      const rest = days.filter((day) => !PH_TOKEN.test(day));
+      if (rest.length > 0) regularGroup.push(`${rest.join(",")} ${body}`);
     }
-    const body = (match[2] ?? "").trim();
-    const parsed = readOsmOpeningHours(/^off$/i.test(body) ? "Mo off" : `Mo ${body}`);
-    if (!parsed) return null;
-    holiday = parsed[1] ?? [];
-    const rest = days.filter((day) => !PH_TOKEN.test(day));
-    if (rest.length > 0) regularRules.push(`${rest.join(",")} ${body}`);
+    if (regularGroup.length > 0) regularRules.push(regularGroup.join(", "));
   }
   const weekly: Record<number, OpeningWindow[]> = {};
   if (regularRules.length > 0) {

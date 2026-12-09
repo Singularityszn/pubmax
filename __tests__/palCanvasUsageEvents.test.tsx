@@ -142,7 +142,7 @@ import PalCheer from "@/components/pal/PalCheer";
 import PalPostcard from "@/components/pal/PalPostcard";
 import PalChatCompanion from "@/components/pal/PalChatCompanion";
 import PubPalSummon from "@/components/pubpal/PubPalSummon";
-import { PalTopBarButton } from "@/components/nav/PalNavButton";
+import { PalNavButton } from "@/components/nav/PalNavButton";
 import NearPriceEvidenceMission from "@/components/nearme/NearPriceEvidenceMission";
 import PubMapCanvas from "@/components/PubMapCanvas";
 import {
@@ -637,7 +637,7 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
         createElement(VenuePintNeedle, { venueId: "venue-xjf3n0", priceGbp: 5 }),
         createElement(PalCheer, { moment: "crawl-finished", stops: 2 }),
         createElement(PalPostcard, { stops: ["The Lamb", "The Crown"], title: "The night", completedAt: null }),
-        createElement(PalTopBarButton, { pathname: "/map" }),
+        createElement(PalNavButton, { pathname: "/map", className: "palTopBarDoor" }),
         createElement(PubPalSummon),
         createElement(PalChatCompanion, { owner: auth.userId, state: "idle" }),
         createElement(NearPriceEvidenceMission, { cards: route as unknown as ComponentProps<typeof NearPriceEvidenceMission>["cards"], enabled: true }),

@@ -101,6 +101,9 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Cell | anonymous | user B | user A | capability |
 | --- | --- | --- | --- | --- |
 | Public venue evidence (`/api/venue/[id]`, visible drops and prices) | allowed | allowed | allowed | n/a |
+| Listing answers (`GET`, `PUT /api/listing-rsvps`) | 401 | own status, total going count, and mutual unblocked mates going only | same | denied |
+| Listing answers at the table (`listing_rsvps`) | denied | denied | denied | denied |
+| Listing database RPCs (`listing_going_counts`, `read_listing_rsvps`) | denied | denied | denied | denied |
 | Read A's Plan (`GET /api/plans/[id]`, getin, recap) | preview only | preview only | preview only with a bare account bearer | host or guest member token: member state |
 | A's claimed seat cookie or token on a shared device (every `/api/plans/[id]` route that takes a seat) | member writes 401 `PLAN_SIGN_IN_REQUIRED`, reads the preview | answered exactly as a wrong seat token: the preview, or the route's own 403 or 404. Open it up is 404 and the Crew write refuses the seat at the table. A recap save is 403 | the seat's powers, signed in by the read credential or the route's own bearer | an unclaimed seat from before Plans needed an account acts for whoever holds it |
 | List the account's crawls (`GET /api/plans`) | denied (401) | B's hosted and joined non-terminal Plans only | A's hosted and joined non-terminal Plans only | n/a: a member token lists nothing |

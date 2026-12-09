@@ -1513,9 +1513,6 @@ html[data-theme="dark"] .planPage {
   --plan-stamp-ink: color-mix(in srgb, var(--plan-accent-strong) 85%, var(--ink));
   background: var(--paper);
 }
-/* Dark ink on amber fills only — primary CTAs use coral + --color-on-accent. */
-html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
-
 @media (max-width: 640px) {
   .planIntake__stage:has(.planIntake__areaPicker) { padding-bottom: var(--space-3); }
   .planIntake__areaPicker { margin-top: var(--space-4); }
@@ -1811,6 +1808,7 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
 .invitePreview {
   padding: var(--space-5) 0 0;
 }
+.invitePreview h2, .planCrew__list li > span { overflow-wrap: anywhere; }
 .invitePreview h2 {
   margin: var(--space-2) 0 var(--space-6);
   font-family: var(--display, var(--serif));
