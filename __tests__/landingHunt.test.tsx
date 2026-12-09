@@ -24,15 +24,9 @@ vi.mock("@/lib/cityPreference", () => ({
 }));
 
 import LandingHuntCard from "@/components/landing/LandingHuntCard";
-import LandingHuntCities from "@/components/landing/LandingHuntCities";
-import LandingPage from "@/components/landing/LandingPage";
-import { buildCheapestHunt, type CheapestHunt, type HuntPint } from "@/lib/cheapestHunt";
+import { type HuntPint } from "@/lib/cheapestHunt";
 
-// The front door's hunt, rendered (captain decisions 2 and 3, 1 Nov 2026).
-// The card names the cheapest pint we can find in Britain with its price, who
-// listed it and the day that source was read, and its figure line carries no
-// joke (docs/VOICE.md, "Where the jokes live"). The city list gives every city
-// on the map a row, and a city with no price says so and opens its own door.
+// The retired national card remains covered until its separate cleanup.
 
 function pint(overrides: Partial<HuntPint> = {}): HuntPint {
   return {
@@ -100,88 +94,4 @@ describe("the hero's hunt card", () => {
     expect(renderToStaticMarkup(createElement(LandingHuntCard, { pint: null }))).toBe("");
   });
 
-});
-
-describe("Britain's cheapest pint, city by city", () => {
-  const hunt: CheapestHunt = buildCheapestHunt([
-    pint(),
-    pint({
-      venueId: "venue-bhm-abc123",
-      pubName: "The Brum Tap",
-      cityId: "birmingham",
-      placeName: "Birmingham",
-      priceGbp: 2.5,
-      publisher: { label: "brumtap.co.uk", url: "https://brumtap.co.uk/menu" },
-      observedOn: "2026-09-04",
-      mapHref: "/map/birmingham?sel=venue-bhm-abc123" as Route,
-    }),
-    pint({
-      venueId: "venue-uk-n2",
-      pubName: "Vessel",
-      cityId: null,
-      placeName: "Edinburgh",
-      // Cheaper than every city row, and outside every map city.
-      priceGbp: 1.5,
-      publisher: { label: "vesselbars.co.uk", url: "https://vesselbars.co.uk/menu.pdf" },
-      observedOn: "2026-09-04",
-      mapHref: "/map?sel=venue-uk-n2&at=55.9540,-3.1972" as Route,
-    }),
-    pint({
-      venueId: "venue-3pjert",
-      pubName: "Baccarat Bar",
-      priceGbp: 9.5,
-      publisher: { label: "Pint Prices", url: "https://www.pint-prices.com/pub/x" },
-      observedOn: "2026-10-02",
-      lane: "london-list",
-      mapHref: "/map?sel=venue-3pjert" as Route,
-    }),
-  ], new Set(["oxford"] as const));
-  const html = renderToStaticMarkup(createElement(LandingHuntCities, { hunt }));
-
-  it("prints a priced city's cheapest pint with its source and its day", () => {
-    const birmingham = part(html, /<li class="lpHuntCityRow" data-city="birmingham">[\s\S]*?<\/li>/);
-    expect(text(birmingham)).toBe(
-      "Birmingham£2.50The Brum Tap",
-    );
-  });
-
-  it("says a city with no price has none, and hands over that city's own price door", () => {
-    const bath = part(html, /<li class="lpHuntCityRow" data-city="bath">[\s\S]*?<\/li>/);
-    expect(text(bath)).toBe("BathNo prices yet. Log the first one.");
-    expect(bath).toMatch(/<a [^>]*href="\/map\/bath\?log=1"[^>]*>Log the first one\.<\/a>/);
-    // No figure, no date, no source on an empty row.
-    expect(bath).not.toMatch(/£\d/);
-    expect(bath).not.toContain("<time");
-  });
-
-  it("never calls a city empty when it holds prices that name no pint", () => {
-    const oxford = part(html, /<li class="lpHuntCityRow" data-city="oxford">[\s\S]*?<\/li>/);
-    expect(text(oxford)).toBe("OxfordPrices listed. Log yours.");
-    expect(oxford).toMatch(/<a [^>]*href="\/map\/oxford\?log=1"[^>]*>Log yours\.<\/a>/);
-    expect(oxford).not.toContain("No prices yet");
-    expect(oxford).not.toMatch(/£\d/);
-  });
-
-  it("renders no row, and no hero, for a pub outside every map city, however cheap", () => {
-    expect(html).not.toContain('data-city="elsewhere"');
-    expect(html).not.toContain("Elsewhere in Britain");
-    expect(html).not.toContain("Vessel");
-    expect(hunt.britain).toMatchObject({ pubName: "The Scolt Head", priceGbp: 2 });
-    const hero = renderToStaticMarkup(createElement(LandingHuntCard, { pint: hunt.britain }));
-    expect(hero).toContain("The Scolt Head");
-    expect(hero).not.toContain("Vessel");
-  });
-
-  it("calls no city empty on the strength of a read that failed", () => {
-    const unread: CheapestHunt = { britain: null, cities: [], londonDearest: null };
-    expect(renderToStaticMarkup(createElement(LandingHuntCities, { hunt: unread }))).toBe("");
-  });
-
-  it("follows the hero", () => {
-    const page = renderToStaticMarkup(
-      createElement(LandingPage, { huntCities: createElement(LandingHuntCities, { hunt }) }),
-    );
-    const heroEnd = page.indexOf("</section>", page.indexOf('class="screen lpHero"'));
-    expect(page.indexOf('class="lpHunt"')).toBeGreaterThan(heroEnd);
-  });
 });

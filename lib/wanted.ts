@@ -5,7 +5,7 @@
 // only — never fetched server-side from Instagram/TikTok. Solo Wanted only in
 // this wave (no collaborative swipe, no streaks, no snaps/TTL).
 
-import { presentableDescription } from "@/lib/slopFilter";
+import { presentableNightOutPlaceDescription as presentableDescription } from "@/lib/nightOutPlaceContract.mjs";
 import { cleanText } from "@/lib/textClean";
 import { UK_BASE_ID_PREFIX } from "@/lib/ukBasePubs";
 

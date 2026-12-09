@@ -15,36 +15,13 @@ vi.mock("@/components/nav/NotificationBell", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import LandingFaq from "@/components/landing/LandingFaq";
-import LandingHero from "@/components/landing/LandingHero";
 import LandingPage from "@/components/landing/LandingPage";
-import type { LandingPubCardData } from "@/lib/landingPubCard";
 
 const landing = new JSDOM(renderToStaticMarkup(createElement(LandingPage))).window.document;
 const copy = landing.body.textContent ?? "";
 const faqText = renderToStaticMarkup(createElement(LandingFaq))
   .replace(/<[^>]+>/g, " ")
   .replace(/&#x27;/g, "'");
-
-const card: LandingPubCardData = {
-  id: "venue-test",
-  name: "The Test Arms",
-  area: "City of London",
-  primaryBorough: "City of London",
-  station: { name: "Blackfriars", zone: 1 },
-  priceGbp: 4.13,
-  pintName: "a pint of bitter",
-  drinkHref: null,
-  publisher: { label: "Pub menu", url: "https://example.com/menu" },
-  observedOn: "2026-10-02",
-  standing: "listed",
-  mapHref: "/map?sel=venue-test",
-};
-
-function renderCard(overrides: Partial<LandingPubCardData> = {}) {
-  return new JSDOM(renderToStaticMarkup(createElement(LandingHero, {
-    card: { ...card, ...overrides }, rail: [], socialFriendsLaunchEnabled: true,
-  }))).window.document;
-}
 
 describe("landing price honesty", () => {
   it("never says every price is dated or sourced", () => {
@@ -78,30 +55,4 @@ describe("landing price honesty", () => {
     expect(copy.toLowerCase()).not.toMatch(/thousands of|discord|co-founder/u);
   });
 
-  it.each([
-    [4.13, "£4.13", "cheap"],
-    [7.41, "£7.41", "expensive"],
-  ])("prints the supplied £%s price with its band and publisher", (priceGbp, price, band) => {
-    const rendered = renderCard({ priceGbp });
-    const badge = rendered.querySelector(".priceBadge--current");
-    expect(badge?.textContent).toBe(price);
-    expect(badge?.classList.contains(`priceBand-${band}`)).toBe(true);
-    const publisher = rendered.querySelector<HTMLAnchorElement>('.lpPubCard a[href="https://example.com/menu"]');
-    expect(publisher).toBeNull();
-    expect(rendered.body.textContent).not.toContain("source read");
-    expect(rendered.body.textContent).not.toContain("Publisher not recorded");
-  });
-
-  it("omits missing-publisher and missing-date text", () => {
-    const rendered = renderCard({ publisher: null, observedOn: null });
-    expect(rendered.body.textContent).not.toContain("Publisher not recorded, read day not recorded.");
-    expect(rendered.body.textContent).not.toContain("Listed by");
-    expect(rendered.body.textContent).not.toContain("collected");
-    expect(rendered.querySelector('a[href="https://example.com/menu"]')).toBeNull();
-  });
-
-  it("prints no pub price when no card data is available", () => {
-    expect(landing.querySelector(".lpPubCard")).toBeNull();
-    expect(landing.querySelector(".priceBadge--current")).toBeNull();
-  });
 });

@@ -3,13 +3,11 @@
 import Link from "next/link";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import SiteNav from "@/components/nav/SiteNav";
-import type { LandingRailRow } from "@/lib/landingHero";
 import type { PourLane } from "@/lib/landingPourData";
-import type { LandingPubCardData } from "@/lib/landingPubCard";
 import {
   preferredCityMapHref,
   readPreferredCity,
@@ -25,17 +23,10 @@ import LandingHero from "./LandingHero";
 import "./landing.css";
 
 export default function LandingPage({
-  card = null,
-  rail = [],
   pourLanes,
-  huntCities = null,
-
   socialFriendsLaunchEnabled = true,
 }: {
-  card?: LandingPubCardData | null;
-  rail?: LandingRailRow[];
   pourLanes?: readonly PourLane[];
-  huntCities?: ReactNode;
   socialFriendsLaunchEnabled?: boolean;
 }) {
   const router = useRouter();
@@ -71,8 +62,7 @@ export default function LandingPage({
       <SiteNav active="home" socialLabel={socialLabel} />
 
       <main id="main">
-        <LandingHero card={card} rail={rail} pourLanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
-        {huntCities}
+        <LandingHero pourLanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
         <LandingFaq />
       </main>
 

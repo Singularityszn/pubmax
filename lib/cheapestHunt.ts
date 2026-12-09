@@ -3,7 +3,6 @@
 // Captain decisions 2 and 3, 1 Nov 2026 (docs/plans/LAUNCH_PLAN_2026-11-01.md):
 // the launch story is the hunt for the UK's cheapest drink, framed "UK hunt,
 // London deep". Every claim uses a real price with internal date evidence.
-// A city with no prices says so, and London stays the deep, complete city. The homepage city list,
 // About, Tonight and Discover use this eligibility policy.
 //
 // WHAT MAY WIN. Only a price the one decider (lib/priceTier.ts) calls `listed`
@@ -117,21 +116,6 @@ import type { Venue } from "@/lib/venues";
 /** The hero card describes a search across covered UK cities. */
 export const HUNT_HERO_TITLE = "The cheapest pint we found across UK cities";
 
-/** The city-by-city section's heading. */
-export const HUNT_CITIES_TITLE = "Cheapest pints we found, by city";
-
-/** What a city on the map with no listed price says, and the door it opens. */
-export const HUNT_CITY_EMPTY_LINE = "No prices yet.";
-export const HUNT_CITY_EMPTY_ACTION = "Log the first one.";
-
-/**
- * What a city says when it holds published pint prices but none of them names
- * its pint, so none may stand as the city's cheapest (`huntRowNamesItsDrink`).
- * It is not "No prices yet", because that would be untrue of the city.
- */
-export const HUNT_CITY_UNNAMED_LINE = "Prices listed.";
-export const HUNT_CITY_UNNAMED_ACTION = "Log yours.";
-
 export type HuntStanding = "listed" | "confirmed";
 
 /** Which reader a pint came through: our London pub list, or the UK price bundle. */
@@ -193,7 +177,7 @@ export type HuntPlaceSources = {
 
 export type HuntInLondon = (lat: number, lng: number) => boolean;
 
-/** One row of the city-by-city list: the cheapest pint, or the honest empty line. */
+/** One city result, with its eligible pint or absence state. */
 type HuntCityRow = {
   cityId: CityId;
   cityName: string;
@@ -460,9 +444,8 @@ export function bundleHuntPints(
 }
 
 /**
- * The map cities where the bundle holds a published, dated pint price that
- * does NOT clear the headline bar. Such a city is not empty, so its row may
- * not say "No prices yet": it says that none of its prices names its pint.
+ * Cities holding published, dated prices that fail the headline naming bar.
+ * Consumers distinguish these from cities with no published price.
  */
 export function citiesWithUnnamedPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
@@ -635,8 +618,7 @@ export function buildCheapestHunt(
         a.pubName.localeCompare(b.pubName, "en-GB") ||
         a.venueId.localeCompare(b.venueId),
     )[0] ?? null;
-  // The hero names only what the page names: the winner of a city row. A row
-  // with no city, from any lane, never reaches the front door.
+  // The national winner must belong to an enabled city.
   const britain = cheapestOf(
     cities.flatMap((row) => (row.pint ? [row.pint] : [])),
   );

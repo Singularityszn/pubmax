@@ -35,11 +35,6 @@ vi.mock("@/components/nav/SiteNav", () => ({
   default: () => null,
   SiteNavActions: () => null,
 }));
-vi.mock("@/lib/landingPubCard.server", () => ({
-  loadLandingHeroData: async () => ({
-    card: null, rail: [], averages: null, collagePrices: {},
-  }),
-}));
 vi.mock("@/lib/landingAnswers.server", () => ({
   loadLandingAnswers: async () => null,
 }));
