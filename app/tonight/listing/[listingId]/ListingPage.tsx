@@ -15,7 +15,7 @@ import "./listing.css";
 type Listing = NonNullable<Awaited<ReturnType<typeof loadVibesListing>>>;
 
 export default function ListingPage({ listing }: { listing: Listing }) {
-  const { row, venue, source, dateLine, pintBefore } = listing;
+  const { row, venue, source, dateLine, pintBefore, occurrence } = listing;
   const mapHref = venue ? venueMapUrl(venue.id) : null;
   const photo = landingPhotoFor({ venueId: venue?.id });
   const displayTitle = vibesListingDisplayTitle(row.title, row.startsAt ?? row.startsDate);
@@ -27,7 +27,7 @@ export default function ListingPage({ listing }: { listing: Listing }) {
       <h1 id="listing-title">{displayTitle}</h1>
       <p className="listingDate">{dateLine}</p>
     </header>
-    <ListingActions title={row.title} sourceHref={source.href} pubHref={venue ? `/pubs/${encodeURIComponent(venue.id)}` as Route : null} />
+    <ListingActions title={row.title} occurrence={occurrence} sourceHref={source.href} pubHref={venue ? `/pubs/${encodeURIComponent(venue.id)}` as Route : null} />
     <section className="listingBlock" aria-labelledby="listing-where">
       <h2 id="listing-where">Where</h2>
       <h3>{venue?.name ?? row.placeName}</h3>

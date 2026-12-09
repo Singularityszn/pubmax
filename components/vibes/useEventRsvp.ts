@@ -31,8 +31,8 @@ export function useEventRsvp(occurrence: ListingOccurrence) {
         const body = await response.json();
         if (!response.ok || !body.summaries?.[0]) throw new Error(body.error ?? "Could not check this listing.");
         if (!controller.signal.aborted && current.current === scope) dispatch({ scope, event: { type: "received", summary: body.summaries[0] } });
-      } catch (error) {
-        if (!controller.signal.aborted && current.current === scope) dispatch({ scope, event: { type: "failed", message: error instanceof Error ? error.message : "Could not check this listing." } });
+      } catch {
+        if (!controller.signal.aborted && current.current === scope) dispatch({ scope, event: { type: "failed", message: "Could not check who's going. Try again." } });
       }
     })();
     return () => controller.abort();
@@ -41,7 +41,7 @@ export function useEventRsvp(occurrence: ListingOccurrence) {
   async function setStatus(status: ListingRsvpStatus) {
     if (!token || busy.current || state.phase === "loading") return;
     busy.current = true;
-    dispatch({ scope, event: { type: "save" } });
+    dispatch({ scope, event: { type: "save", status } });
     try {
       const response = await fetch("/api/listing-rsvps", { method: "PUT",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -50,8 +50,8 @@ export function useEventRsvp(occurrence: ListingOccurrence) {
       const body = await response.json() as { summary?: ListingRsvpSummary; error?: string };
       if (!response.ok || !body.summary) throw new Error(body.error ?? "Could not save your answer.");
       if (current.current === scope) dispatch({ scope, event: { type: "received", summary: body.summary } });
-    } catch (error) {
-      if (current.current === scope) dispatch({ scope, event: { type: "failed", message: error instanceof Error ? error.message : "Could not save your answer." } });
+    } catch {
+      if (current.current === scope) dispatch({ scope, event: { type: "failed", message: "Could not confirm your answer. Try again." } });
     } finally { busy.current = false; }
   }
   return { state, setStatus, signedIn: Boolean(token) };

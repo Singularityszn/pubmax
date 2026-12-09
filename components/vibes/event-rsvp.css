@@ -1,0 +1,4 @@
+.eventRsvp { display: flex; flex-direction: column; gap: var(--space-2); }
+.eventRsvpChoices { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.eventRsvp p { margin: 0; color: var(--ink-soft); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.eventRsvp [role="alert"] { color: var(--brick); }
