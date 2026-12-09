@@ -1,15 +1,21 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { expect, test } from "./helpers/ownClientIp";
+
+import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { chooseDescribeFirstStopCount } from "./helpers/planDescribeFirst";
 
-// The invite surface on a Plan page. The case does not need the member projection,
-// so it rides the default suite.
+// The host rotates a real invite with a verified local account and member cookie.
 //
 //   M04 (core-loop battle test, 5 Sep 2026) "New link" rotated the token and
 //       said so, while the Send on WhatsApp href beside it still carried the old
 //       one. The old token is refused, so a host who shared straight away sent a
 //       dead link.
+
+const accounts: Array<Awaited<ReturnType<typeof seedRealPlanHost>>> = [];
+test.afterEach(async () => {
+  for (const account of accounts.splice(0)) await account.cleanup();
+});
 
 const HOST_ACTION_BUDGET_MS = 20_000;
 
@@ -37,7 +43,7 @@ function futureLondonFirstPint(): string {
 
 function inviteTokenFromHref(href: string | null): string | null {
   if (!href) return null;
-  return decodeURIComponent(href).match(/invite=([0-9a-f]{32})/)?.[1] ?? null;
+  return decodeURIComponent(href).match(/(?:\/invite\/|invite=)([0-9a-f]{32})(?:[^0-9a-f]|$)/)?.[1] ?? null;
 }
 
 async function describeAPlan(page: Page): Promise<void> {
@@ -49,9 +55,10 @@ async function describeAPlan(page: Page): Promise<void> {
   await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
 }
 
-test("M04: rotating the invite link re-points the WhatsApp share href", async ({ page }) => {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
+test("M04: rotating the invite link re-points the WhatsApp share href", { tag: "@disposable-plan-auth" }, async ({ page }) => {
+  const host = await seedRealPlanHost(page);
+  accounts.push(host);
+  const handle = await completeRealPlanHostOnboarding(page);
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
@@ -59,7 +66,7 @@ test("M04: rotating the invite link re-points the WhatsApp share href", async ({
     window.localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
   });
   await describeAPlan(page);
-  await page.getByLabel("Your name").fill("Karan");
+  await expect(page.getByText(`Shown on the invite as @${handle}`, { exact: true })).toBeVisible();
   await page.getByLabel("First pint").fill(futureLondonFirstPint());
   await page.getByRole("button", { name: "Regenerate route" }).click();
   await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();

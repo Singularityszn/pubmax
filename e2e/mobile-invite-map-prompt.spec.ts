@@ -1,9 +1,9 @@
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
-import { answerInviteRsvpAsAccount } from "./helpers/inviteRsvpDouble";
+import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { storeThemeChoice } from "./helpers/themeClock";
 import { expect, test } from "./helpers/ownClientIp";
 
 type Venue = {
@@ -37,15 +37,37 @@ function contrastRatio(foreground: Rgb, background: Rgb): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+const accounts: Array<Awaited<ReturnType<typeof seedRealPlanHost>>> = [];
+const hostContexts: BrowserContext[] = [];
+test.afterEach(async () => {
+  for (const context of hostContexts.splice(0)) await context.close();
+  for (const account of accounts.splice(0)) await account.cleanup();
+});
+
+async function signInAccount(page: Page) {
+  const account = await seedRealPlanHost(page);
+  accounts.push(account);
+  const handle = await completeRealPlanHostOnboarding(page);
+  await expect.poll(async () => (await page.context().cookies())
+    .some((cookie) => cookie.name === "pubmax_session_read")).toBe(true);
+  return { ...account, handle };
+}
+
 async function createInvite(
-  request: APIRequestContext,
+  browser: Browser,
+  baseURL: string,
+  ownClientIp: string,
   stopCount = 3,
 ): Promise<{ token: string; venues: Venue[] }> {
+  const context = await browser.newContext({ baseURL, extraHTTPHeaders: { "x-real-ip": ownClientIp } });
+  hostContexts.push(context);
+  const host = await signInAccount(await context.newPage());
+  const request = context.request;
   const venues = ((await (await request.get("/data/venues_slim.json")).json()) as { rows: Venue[] }).rows.filter((venue) => !isNonPublicVenueName(venue.name)).slice(0, stopCount);
   expect(venues).toHaveLength(stopCount);
 
   const created = await request.post("/api/plans", {
-    headers: { "idempotency-key": randomUUID() },
+    headers: { authorization: `Bearer ${host.accessToken}`, "idempotency-key": randomUUID() },
     data: {
       title: "Mobile invite map handoff",
       startTime: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
@@ -53,20 +75,13 @@ async function createInvite(
       stops: venues.map((venue) => ({ venueId: venue.id, venueName: venue.name })),
     },
   });
-  expect(created.ok()).toBe(true);
+  expect(created.status()).toBe(201);
 
   const id: string = ((await created.json()) as { plan: { plan: { id: string } } }).plan.plan.id;
   const state = (await (await request.get(`/api/plans/${id}`)).json()) as { inviteToken?: string | null };
   expect(state.inviteToken).toBeTruthy();
 
   return { token: state.inviteToken as string, venues };
-}
-
-/** A reply is an account's: sign the guest in, and answer the writes the keyless server cannot verify. */
-async function signInGuest(page: Page): Promise<void> {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
-  await answerInviteRsvpAsAccount(page);
 }
 
 async function captureAnalytics(page: Page): Promise<unknown[]> {
@@ -79,15 +94,16 @@ async function captureAnalytics(page: Page): Promise<unknown[]> {
   return payloads;
 }
 
-test("guest RSVP reveals one ordered map handoff that fits mobile", async ({ request, page }) => {
+test("guest RSVP reveals one ordered map handoff that fits mobile", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark" });
-  await signInGuest(page);
+  await storeThemeChoice(page, "dark");
+  const guest = await signInAccount(page);
   await page.addInitScript(() => {
     localStorage.setItem("pubmaxx:analytics-consent:v1", "granted");
   });
   const analytics = await captureAnalytics(page);
-  const { token, venues } = await createInvite(request);
+  const { token, venues } = await createInvite(browser, baseURL!, ownClientIp);
 
   await page.goto(`/invite/${token}`);
   // Exactly one map link on the page, and it is the RSVP island's. The stops
@@ -109,7 +125,7 @@ test("guest RSVP reveals one ordered map handoff that fits mobile", async ({ req
   await page.getByRole("button", { name: "Going", exact: true }).click();
   await page.getByRole("button", { name: "RSVP", exact: true }).click();
 
-  const guestRow = page.locator(".inviteRsvp__guest", { hasText: "@karan" });
+  const guestRow = page.locator(".inviteRsvp__guest", { hasText: `@${guest.handle}` });
   await expect(guestRow).toBeVisible();
   await expect(page.locator(".inviteRsvp__count").first()).toHaveText("1");
 
@@ -170,16 +186,22 @@ test("guest RSVP reveals one ordered map handoff that fits mobile", async ({ req
   const focusColours = await handoff.evaluate((element) => {
       const style = window.getComputedStyle(element);
       const card = element.closest(".invite__mat");
+      const accentProbe = document.createElement("span");
+      accentProbe.style.color = "var(--brass)";
+      element.append(accentProbe);
+      const accent = window.getComputedStyle(accentProbe).color;
+      accentProbe.remove();
       return {
         visible: style.outlineStyle !== "none" && style.outlineWidth !== "0px",
         outline: style.outlineColor,
         shadow: style.boxShadow,
+        accent,
         surface: card ? window.getComputedStyle(card).backgroundColor : "",
       };
     });
   expect(focusColours.visible).toBe(true);
   expect(contrastRatio(cssRgb(focusColours.outline), cssRgb(focusColours.surface))).toBeGreaterThanOrEqual(3);
-  expect(focusColours.shadow).toContain("rgb(255, 90, 95)");
+  expect(focusColours.shadow).toContain(focusColours.accent);
   if (UPDATE_PROOF) {
     await handoff.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${PROOF_DIR}/invite-map-focus-390-light.png` });
@@ -220,10 +242,10 @@ test("guest RSVP reveals one ordered map handoff that fits mobile", async ({ req
   await stranger.close();
 });
 
-test("Maybe RSVP reveals the canonical one-stop map handoff", async ({ request, page }) => {
+test("Maybe RSVP reveals the canonical one-stop map handoff", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await signInGuest(page);
-  const { token, venues } = await createInvite(request, 1);
+  await signInAccount(page);
+  const { token, venues } = await createInvite(browser, baseURL!, ownClientIp, 1);
 
   await page.goto(`/invite/${token}`);
   await page.getByRole("button", { name: "Maybe", exact: true }).click();
@@ -234,10 +256,10 @@ test("Maybe RSVP reveals the canonical one-stop map handoff", async ({ request, 
   await expect(handoff).toHaveAttribute("href", `/map?sel=${encodeURIComponent(venues[0]!.id)}`);
 });
 
-test("failed guest RSVP stays on invite without a map handoff", async ({ request, page }) => {
+test("failed guest RSVP stays on invite without a map handoff", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await signInGuest(page);
-  const { token } = await createInvite(request);
+  await signInAccount(page);
+  const { token } = await createInvite(browser, baseURL!, ownClientIp);
 
   await page.route(/\/api\/invite\/[^/]+\/rsvp$/, async (route) => {
     await route.fulfill({
@@ -259,10 +281,10 @@ test("failed guest RSVP stays on invite without a map handoff", async ({ request
   await expect(page.locator(".inviteRsvp__guest")).toHaveCount(0);
 });
 
-test("guest RSVP rejects a success response without a valid summary", async ({ request, page }) => {
+test("guest RSVP rejects a success response without a valid summary", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await signInGuest(page);
-  const { token } = await createInvite(request);
+  await signInAccount(page);
+  const { token } = await createInvite(browser, baseURL!, ownClientIp);
 
   await page.route(/\/api\/invite\/[^/]+\/rsvp$/, async (route) => {
     await route.fulfill({
