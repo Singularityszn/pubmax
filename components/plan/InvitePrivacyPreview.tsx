@@ -52,7 +52,19 @@ export default function InvitePrivacyPreview({ preview }: { preview: InvitePriva
         You&apos;ll see the full route once you join the crew. You&apos;ll need an account to join.
       </p>
 
-      <a href="#plan-crew-title" className="invitePreview__join">
+      <a
+        href="#plan-crew-title"
+        className="invitePreview__join"
+        onClick={(event) => {
+          event.preventDefault();
+          const crew = document.getElementById("crew");
+          const heading = document.getElementById("plan-crew-title");
+          if (!crew || !heading) return;
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+          crew.scrollIntoView({ block: "start" });
+        }}
+      >
         Join the crew to see the route
       </a>
     </div>
