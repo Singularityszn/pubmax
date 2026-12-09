@@ -4,7 +4,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { Play, RefreshCw } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -295,13 +296,16 @@ export function SocialPostCard({ post, lane, canEdit = false, draftScope, onEdit
 
 function PostsControls({
   state,
+  refresh,
 }: {
   state: Extract<SocialShellState, { tab: "posts" }>;
+  refresh?: ReactNode;
 }) {
   const router = useRouter();
   const areaValue = state.feed === "nearby" ? (state.area ?? "") : "";
   return (
     <>
+      <div className="socialLaneRow">
       <nav className="socialLaneNav" aria-label="Post lanes">
         <IntentLink
           href="/social"
@@ -322,6 +326,8 @@ function PostsControls({
           Across town
         </IntentLink>
       </nav>
+      {refresh}
+      </div>
       {state.feed === "nearby" ? (
         <label className="socialAreaField">
           <span>Nearby area</span>
@@ -910,6 +916,20 @@ function SocialPageAccountState({
     ? socialHandleClaimHref("/social")
     : undefined;
   const checkingTools = checkingPosts || (showPostsControls && !showViewerCards);
+  // The head stays short on a phone: reels ride in the stories row and Refresh
+  // is an icon on the lanes row, so the first post shows above the dock.
+  const storiesShown = Boolean(showPostsControls && viewerHandle);
+  const reelsEntry = reelPosts.length > 0 ? (
+    <button type="button" className="socialReelsEntry" onClick={(event) => openReel(reelPosts[0]!.id, event.currentTarget)}>
+      <span className="socialReelsEntry__ring" aria-hidden="true"><Play size={20} /></span>
+      <span>Reels <span className="socialReelsEntry__count">{reelPosts.length}</span></span>
+    </button>
+  ) : null;
+  const refreshButton = loadedPages > 0 ? (
+    <Button type="button" variant="ghost" size="icon" className="socialRefresh" disabled={refreshing || loadingMore} onClick={requestExplicitFeedRefresh}>
+      <RefreshCw size={18} aria-hidden="true" /><span className="srOnly">Refresh posts</span>
+    </Button>
+  ) : null;
   const composeReady = showPostsControls && draftScope !== null;
   // Verified posts carry the compose door in the Feed lead's ask row.
   const compose: ReactElement | undefined = !showPostsControls ? undefined : composeReady ? (
@@ -983,7 +1003,7 @@ function SocialPageAccountState({
           as="section"
           title={!isPosts ? "Pubs and pints" : friendsLaunchEnabled && (viewerPhase === "signed-out" || (viewerPhase === "unresolved" && serverSignedOut)) ? "Your mates, their pints" : showPostsControls ? <span className="srOnly">{surfaceName}</span> : surfaceName}
           titleId="social-title"
-          answer={isPosts ? <SocialFeedLead compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={showPostsControls && viewerHandle ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle} /> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
+          answer={isPosts ? <SocialFeedLead compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <div className="socialStoriesLine">{reelsEntry}<SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} /></div> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
         >
         {doorMode ? (
@@ -1025,7 +1045,7 @@ function SocialPageAccountState({
             {identityRecovery}
             {showPublicSocialHub ? <SocialBeliHub crawls={publicCrawls} pints={publicPints} /> : null}
             {isPosts && publicAlternatives && !showPostsControls && !checkingPosts ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
-            {showPostsControls ? <PostsControls state={initialState} /> : null}
+            {showPostsControls ? <PostsControls state={initialState} refresh={refreshButton} /> : null}
             {checkingPosts && initialState.tab === "posts" ? (
               <SampleSkeleton label="Loading post lanes"><PostsControls state={initialState} /></SampleSkeleton>
             ) : null}
@@ -1087,14 +1107,10 @@ function SocialPageAccountState({
               aria-busy={feedStatus === "loading" || loadingMore || refreshing}
             >
               {feedHeading}
-              {loadedPages > 0 ? <div className="socialFeedControls">
+              {loadedPages > 0 && (newPostsWaiting || !showPostsControls || (!storiesShown && reelsEntry)) ? <div className="socialFeedControls">
                 {newPostsWaiting ? <p className="socialFeedNewPosts" role="status">New posts are waiting. Refresh to see them.</p> : null}
-                {reelPosts.length > 0 ? (
-                  <button type="button" className="socialReelsEntry" onClick={(event) => openReel(reelPosts[0]!.id, event.currentTarget)}>
-                    Watch reels <span>{reelPosts.length}</span>
-                  </button>
-                ) : null}
-                <Button type="button" variant="ghost" disabled={refreshing || loadingMore} onClick={requestExplicitFeedRefresh}>Refresh posts</Button>
+                {storiesShown ? null : reelsEntry}
+                {showPostsControls ? null : refreshButton}
               </div> : null}
               <p
                 className="srOnly"

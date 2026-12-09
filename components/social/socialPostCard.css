@@ -1,19 +1,11 @@
 /* The parts of a post card that the prototype adds (components/social/SocialPostCard.tsx):
-   the score disc, the Cheers chip, and the open feed layout. */
+   the star rating, the Cheers chip, and the open feed layout. */
 
-.socialPostScore {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border: 1.5px solid var(--line);
-  border-radius: 50%;
-  background: var(--panel-raised);
-  color: var(--ink);
-  font-size: 16px;
+.socialPostRating {
+  color: var(--color-text);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .socialPostMeta__line {

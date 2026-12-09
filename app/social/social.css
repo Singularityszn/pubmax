@@ -1956,25 +1956,72 @@ span.socialPostAvatar {
   font-size: var(--text-xs);
 }
 
-.socialReelsEntry {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
+/* Reels are one more circle at the front of the stories row. */
+.socialStoriesLine {
+  display: flex;
+  align-items: flex-start;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--panel-raised);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 700;
+  min-width: 0;
 }
 
-.socialReelsEntry span {
-  font-family: var(--font-data);
-  color: var(--ink-soft);
+.socialStoriesLine > .socialStories {
+  flex: 1;
+  min-width: 0;
+}
+
+.socialReelsEntry {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  justify-self: start;
+  gap: 4px;
+  width: 60px;
+  padding: 2px 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.socialReelsEntry__ring {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 50px;
+  height: 50px;
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+}
+
+.socialReelsEntry__count {
+  color: var(--color-text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The lanes are a short chip row, with Refresh as an icon at its end. */
+.socialLaneRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.socialLaneRow .socialLaneNav {
+  flex: 1;
+  grid-auto-columns: max-content;
+  justify-content: start;
+  padding: 0;
+  border: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.socialLaneRow .socialLaneNav a {
+  border-radius: var(--radius-pill);
 }
 
 /* Reels: full screen, one clip per swipe, white type over a scrim. The
@@ -2227,10 +2274,11 @@ span.socialPostAvatar {
 }
 
 .pubRanking__score {
-  display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center;
-  border: 1px solid var(--pint); border-radius: 50%; color: var(--tint-ink-positive);
-  font-family: var(--font-data); font-size: var(--text-sm); font-weight: 700;
-  font-variant-numeric: tabular-nums; text-align: right;
+  display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center;
+  border: 1.5px solid var(--line); border-radius: 50%;
+  background: var(--panel-raised); color: var(--ink);
+  font-size: var(--text-sm); font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .pubRanking__rank {

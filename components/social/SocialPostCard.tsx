@@ -42,7 +42,8 @@ import "./socialPostCard.css";
 // composer rides in through `editor` and this card never imports it.
 //
 // THE ORDER IS FIXED: who scored which pub, the picture, the words, the
-// reactions, then the time. A score shows once, in the disc beside the name.
+// reactions, then the time. A star review shows once, as "4.5 / 5" in the meta
+// line. The 0-10 ranking score is private to its owner and is not on a post.
 //
 // A HASHTAG IS A WAY IN: each one links to the Across-town lane filtered to it.
 
@@ -211,7 +212,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
             </strong>
             {exactVenueId && venueName ? (
               <>
-                {review ? " ranked " : " at "}
+                {review ? " rated " : " at "}
                 <strong>
                   <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(exactVenueId)}` as Route}>{venueName}</Link>
                 </strong>
@@ -234,10 +235,17 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
               {post.ownedByViewer ? HIDDEN_NAME_OWN_LINE : HIDDEN_NAME_READER_LINE}
             </span>
           ) : null}
-          {area || price ? (
+          {area || price || review ? (
             <span className="socialPostMeta__place">
               {area ? area.name : null}
-              {area && price ? <span aria-hidden="true"> · </span> : null}
+              {area && (price || review) ? <span aria-hidden="true"> · </span> : null}
+              {/* A star review, out of 5. It is not the 0-10 ranking score, so it never takes the score disc. */}
+              {review ? (
+                <span className="socialPostRating" role="img" aria-label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${formatSocialReviewRating(review.rating)} out of 5`}>
+                  {formatSocialReviewRating(review.rating)} / 5
+                </span>
+              ) : null}
+              {review && price ? <span aria-hidden="true"> · </span> : null}
               {price && exactVenueId ? (
                 <PriceBadge
                   size="compact"
@@ -250,11 +258,6 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
             </span>
           ) : null}
         </div>
-        {review ? (
-          <span className="socialPostScore" role="img" aria-label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${formatSocialReviewRating(review.rating)} out of 5`}>
-            {formatSocialReviewRating(review.rating)}
-          </span>
-        ) : null}
       </header>
       {post.kind === "feature_request" ? (
         <p className="socialPostKind">Feature request</p>
