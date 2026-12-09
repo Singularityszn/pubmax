@@ -8,9 +8,13 @@ import { buildPourMapHref } from "@/lib/landingPourLinks";
 import { filterVenuesByDrinkMax, formatPourBudgetChip, isDrinkBudgetCapActive, parseDrinkMaxPence } from "@/lib/pourBudgetFilter";
 import { eligibleLandingNonBeerRow } from "@/lib/landingNonBeerEligibility";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
-import { mergeListedDrinkLensPrices } from "@/components/map/usePourBudgetMap";
+import { useDrinkBudgetFilters } from "@/components/map/pubmap/useDrinkBudgetFilters";
+import { filtersForMapDrinkChip } from "@/lib/mapDrinkChips";
+import { applyDrinkLane } from "@/lib/drinkLanes";
+import { usePourBudgetMap, mergeListedDrinkLensPrices } from "@/components/map/usePourBudgetMap";
 import { encodeCrawl, seedCrawlState } from "@/lib/crawlUrl";
-import nonBeerListed from "@/public/data/london-nonbeer-listed.json";
+import { selectListedPourObservations } from "@/lib/landingNonBeerEligibility";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 let root: Root | null = null;
 let host: HTMLDivElement | null = null;
@@ -58,6 +62,7 @@ describe("pour budget links and filtering", () => {
     const capped = mergeListedDrinkLensPrices(community(), listed, "wine", true);
     expect(capped.get("pub-1")).toMatchObject({ priceGbp: 5, drinkLabel: "Chenin Blanc", servingSize: "125ml", source: "listed-menu" });
     expect(capped.has("pub-3")).toBe(false);
+    expect(mergeListedDrinkLensPrices(new Map(), listed, "wine").get("pub-1")).toMatchObject({ drinkLabel: "Chenin Blanc", servingSize: "125ml" });
     expect(mergeListedDrinkLensPrices(community(), listed, "wine", false).get("pub-1")).toMatchObject({ priceGbp: 8, source: "community" });
   });
 
@@ -76,7 +81,11 @@ describe("pour budget links and filtering", () => {
   });
 
   it("uses the latest cocktail menu reading before choosing its lowest price", () => {
-    expect(nonBeerListed.prices.cocktail["venue-5nr401"]?.pricePence).toBe(1100);
+    const rows = [
+      { venueId: "pub-1", category: "cocktail", standing: "listed", drinkLabel: "Negroni", priceGbp: 9, sourceUrl: "https://example.com/menu", observedAt: "2026-12-01T10:00:00Z" },
+      { venueId: "pub-1", category: "cocktail", standing: "listed", drinkLabel: "Negroni", priceGbp: 11, sourceUrl: "https://example.com/menu", observedAt: "2026-12-01T15:00:00Z" },
+    ] as UkPriceBundleRow[];
+    expect(selectListedPourObservations(rows, new Map([["pub-1", { borough: "Camden" }]]), () => true).cocktail["pub-1"]?.pricePence).toBe(1100);
   });
 
   it("loads the compact file only when a non-beer lens opens", async () => {
@@ -119,13 +128,77 @@ describe("pour budget links and filtering", () => {
     expect(host.textContent).toBe("ready:525");
   });
 
+  it("clears a cap through chip and panel lane writes and ignores it outside London", async () => {
+    let controls!: ReturnType<typeof useDrinkBudgetFilters>;
+    function Probe({ city }: { city: string }) {
+      controls = useDrinkBudgetFilters(() => seedCrawlState("?drink=wine").filters, 500, city);
+      return null;
+    }
+    host = document.createElement("div");
+    root = createRoot(host);
+    await act(async () => root?.render(createElement(Probe, { city: "london" })));
+    expect(controls.drinkMaxPence).toBe(500);
+    act(() => controls.setFilters((current) => filtersForMapDrinkChip(current, "pints")));
+    act(() => controls.setFilters((current) => filtersForMapDrinkChip(current, "wine")));
+    expect(controls.drinkMaxPence).toBeNull();
+    act(() => controls.setDrinkMaxPence(500));
+    act(() => controls.setFilters((current) => applyDrinkLane(current, "coffee")));
+    expect(controls.drinkMaxPence).toBeNull();
+    act(() => controls.setDrinkMaxPence(500));
+    await act(async () => root?.render(createElement(Probe, { city: "manchester" })));
+    expect(controls.drinkMaxPence).toBeNull();
+    await act(async () => root?.render(createElement(Probe, { city: "london" })));
+    expect(controls.drinkMaxPence).toBeNull();
+  });
+
+  it("retries a failed listed read without losing the drink or cap and resets its status", async () => {
+    let settle!: (value: unknown) => void;
+    const fetcher = vi.fn().mockRejectedValueOnce(new Error("offline")).mockImplementation(() => new Promise((resolve) => { settle = resolve; }));
+    vi.stubGlobal("fetch", fetcher);
+    let controls!: ReturnType<typeof usePourBudgetMap>;
+    function Probe() {
+      controls = usePourBudgetMap("wine", new Map(), 500, { cityId: "london", activeLane: "wine", maxPrice: Infinity, experienceLensActive: false, setDrinkMaxPence: vi.fn(), setFilters: vi.fn() });
+      return createElement(PourBudgetFilterChip, { lane: controls.budgetLane!, maxPence: controls.activeBudgetPence, readStatus: controls.budgetReadStatus, onRetry: controls.retry, onClear: vi.fn() });
+    }
+    host = document.createElement("div");
+    root = createRoot(host);
+    await act(async () => root?.render(createElement(Probe)));
+    expect(host.textContent).toContain("Prices unavailable");
+    expect(host.querySelector("button button")).toBeNull();
+    await act(async () => host?.querySelector<HTMLButtonElement>('[aria-label="Retry listed drink prices"]')?.click());
+    expect(host.textContent).toContain("Loading prices");
+    expect(host.textContent).not.toContain("unavailable");
+    expect(controls.activeBudgetPence).toBe(500);
+    expect(controls.budgetLane).toBe("wine");
+    await act(async () => settle({ ok: true, json: async () => ({ version: 2, prices: { wine: {}, cocktail: {}, af: {}, coffee: {} } }) }));
+    expect(controls.budgetReadStatus).toBe("ready");
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(host.textContent).not.toContain("priced here");
+  });
+
+  it("never filters an unnamed community category against a London cap outside London", async () => {
+    let controls!: ReturnType<typeof usePourBudgetMap>;
+    vi.stubGlobal("fetch", vi.fn());
+    function Probe() {
+      controls = usePourBudgetMap("wine", new Map(), 500, { cityId: "manchester", activeLane: "wine", maxPrice: Infinity, experienceLensActive: false, setDrinkMaxPence: vi.fn(), setFilters: vi.fn() });
+      return null;
+    }
+    host = document.createElement("div");
+    root = createRoot(host);
+    await act(async () => root?.render(createElement(Probe)));
+    const venues = [{ id: "pub-1" }];
+    expect(controls.capActive).toBe(false);
+    expect(controls.filterVenues(venues)).toBe(venues);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("clears only the cap and keeps the selected drink lens in the URL", () => {
     const seed = seedCrawlState("?drink=wine&drinkMax=5.50");
     const query = encodeCrawl({ ...seed, drinkMaxPence: null });
     expect(new URLSearchParams(query).get("drink")).toBe("wine");
     expect(new URLSearchParams(query).has("drinkMax")).toBe(false);
     const onClear = vi.fn();
-    const button = createElement(PourBudgetFilterChip, { lane: "wine", maxPence: 550, pricedCount: 42, onClear });
+    const button = createElement(PourBudgetFilterChip, { lane: "wine", maxPence: 550, onClear });
     host = document.createElement("div");
     root = createRoot(host);
     act(() => root?.render(button));

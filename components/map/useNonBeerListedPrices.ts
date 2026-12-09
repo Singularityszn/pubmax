@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer } from "react";
 import type { DrinkCategory } from "@/lib/drinks";
 import { nonBeerPourLane, type NonBeerListedIndex, type ListedPourObservation, type NonBeerLane } from "@/lib/landingNonBeerEligibility";
 
-const EMPTY: NonBeerListedIndex = { wine: {}, cocktail: {}, af: {}, coffee: {} };
+import { transitionNonBeerListedRead } from "@/lib/nonBeerListedRead";
 const EMPTY_MAP: ReadonlyMap<string, ListedPourObservation> = new Map();
 
 function parseIndex(value: unknown): NonBeerListedIndex | null {
@@ -27,26 +27,27 @@ function parseIndex(value: unknown): NonBeerListedIndex | null {
 }
 
 export function useNonBeerListedPrices(category: DrinkCategory | null, cityId: string) {
-  const [index, setIndex] = useState<NonBeerListedIndex>(EMPTY);
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [read, dispatch] = useReducer(transitionNonBeerListedRead, { phase: "loading", attempt: 0 });
+  const loaded = read.phase === "ready";
+  const attempt = read.attempt;
+  const retry = useCallback(() => dispatch({ type: "retry" }), []);
   const lane = nonBeerPourLane(category);
   useEffect(() => {
     if (!lane || cityId !== "london" || loaded) return;
     const controller = new AbortController();
+    dispatch({ type: "start" });
     fetch("/data/london-nonbeer-listed.json?v=2", { signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
       .then((raw) => {
         const parsed = parseIndex(raw);
         if (parsed && !controller.signal.aborted) {
-          setIndex(parsed);
-          setLoaded(true);
-        } else if (!controller.signal.aborted) setFailed(true);
+          dispatch({ type: "ready", attempt, index: parsed });
+        } else if (!controller.signal.aborted) dispatch({ type: "failed", attempt });
       })
-      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+      .catch(() => { if (!controller.signal.aborted) dispatch({ type: "failed", attempt }); });
     return () => controller.abort();
-  }, [cityId, lane, loaded]);
-  const prices = useMemo(() => cityId === "london" && lane ? new Map(Object.entries(index[lane])) : EMPTY_MAP, [cityId, index, lane]);
-  const status = !lane || cityId !== "london" ? "idle" : loaded ? "ready" : failed ? "degraded" : "loading";
-  return { prices, status } as const;
+  }, [cityId, lane, loaded, attempt]);
+  const prices = useMemo(() => cityId === "london" && lane && read.phase === "ready" ? new Map(Object.entries(read.index[lane])) : EMPTY_MAP, [cityId, read, lane]);
+  const status = !lane || cityId !== "london" ? "idle" : read.phase;
+  return { prices, status, retry } as const;
 }

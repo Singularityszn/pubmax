@@ -25,7 +25,7 @@ export function mergeListedDrinkLensPrices(
       category,
       categoryLabel: CATEGORY_META[category].label,
       priceGbp: row.pricePence / 100,
-      ...(namedServingBudget ? { drinkLabel: row.drink, servingSize: row.servingSize } : {}),
+      drinkLabel: row.drink, servingSize: row.servingSize,
       sourceUrl: row.sourceUrl,
       observedAt: row.observedAt,
       source: "listed-menu",
@@ -43,9 +43,9 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
   setFilters: (updater: (current: Filters) => Filters) => void;
 }) {
   const { cityId, activeLane, maxPrice, experienceLensActive, setDrinkMaxPence, setFilters } = options;
-  const hasBudgetLane = nonBeerPourLane(category) !== null;
+  const hasBudgetLane = cityId === "london" && nonBeerPourLane(category) !== null;
   const namedServingBudget = cityId === "london" && hasBudgetLane && maxPence !== null;
-  const { prices: listed, status: listedStatus } = useNonBeerListedPrices(category, cityId);
+  const { prices: listed, status: listedStatus, retry } = useNonBeerListedPrices(category, cityId);
   const drinkLensPrices = useMemo(() => {
     if (!category) return null;
     return mergeListedDrinkLensPrices(trustedDrinkLensPrices(rows, category), listed, category, namedServingBudget);
@@ -59,14 +59,13 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
   const effectiveBeerMaxPrice = experienceLensActive ? NO_PINT_PRICE_CAP : maxPrice;
   const activeBudgetPence = budgetLane === "beer"
     ? hasPintPriceCap(effectiveBeerMaxPrice) ? Math.round(effectiveBeerMaxPrice * 100) : null
-    : budgetLane ? maxPence : null;
+    : hasBudgetLane ? maxPence : null;
   const capActive = isDrinkBudgetCapActive(activeBudgetPence);
-  const effectivePinCap = !hasBudgetLane || maxPence === null ? null : maxPence / 100;
   const onClear = useCallback(() => {
     if (budgetLane === "beer") {
       setFilters((current) => ({ ...current, maxPrice: NO_PINT_PRICE_CAP }));
     } else setDrinkMaxPence(null);
   }, [budgetLane, setDrinkMaxPence, setFilters]);
   const budgetReadStatus = namedServingBudget ? listedStatus : "ready";
-  return { budgetReadStatus, drinkLensPrices, filterVenues, effectivePinCap, capActive, budgetLane, activeBudgetPence, onClear, pricePence };
+  return { retry, namedServingBudget, budgetReadStatus, drinkLensPrices, filterVenues, capActive, budgetLane, activeBudgetPence, onClear, pricePence };
 }
