@@ -39,6 +39,7 @@
 
   /* Top bar */
   .dpTopBar {
+    flex-wrap: wrap;
     width: min(1400px, 100%);
     margin: 0 auto;
     padding: 20px clamp(20px, 3.2vw, 48px) 12px;
@@ -59,6 +60,8 @@
   }
 
   .dpNavGroup {
+    flex-wrap: wrap;
+    max-inline-size: 100%;
     display: flex;
     align-items: center;
     gap: 10px;
