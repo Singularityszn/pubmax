@@ -47,14 +47,3 @@ export function isUsableRow(row: WhatsOnRow | null | undefined): row is WhatsOnR
   if (typeof row.placeName !== "string" || row.placeName.trim().length === 0) return false;
   return true;
 }
-
-/**
- * The honest one-line note for a grouped card: "Same deal at 12 pubs". Null for a
- * single venue (nothing to disclose) so a lone listing shows no note. The count
- * is the real distinct-venue total, so the reader always knows a chain promotion
- * is exactly that, not twelve separate recommendations.
- */
-export function dealDigestNote(venueCount: number): string | null {
-  if (!Number.isFinite(venueCount) || venueCount <= 1) return null;
-  return `Same deal at ${venueCount} pubs`;
-}

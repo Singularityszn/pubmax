@@ -4,7 +4,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { Play, RefreshCw } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -65,11 +66,12 @@ import { forgetSurfaceSnapshot, forgetSurfaceSnapshots, readSurfaceSnapshot, wri
 import { chronological, mergeSocialPostHead, readSocialPostHead, readSocialPostWindow, SOCIAL_REFRESH_PAGE_CAP, type SocialPostPage, type SocialPostWindow } from "@/lib/socialPostWindow";
 
 import { useLogInPublicDay } from "@/lib/useLogInPublicDay";
+import { londonDayKey } from "@/lib/londonHour";
 
 import "./social.css";
 import MatesActivity from "./MatesActivity";
 import PintDropRecovery from "./PintDropRecovery";
-import SocialFeedLead from "./SocialFeedLead";
+import SocialFeedLead, { SocialTonight } from "./SocialFeedLead";
 import SocialLondonEmpty from "./SocialLondonEmpty";
 import { socialLazy } from "./SocialLazy";
 import { SocialPostEditor } from "./SocialPostEditor";
@@ -81,10 +83,10 @@ const LogInPublicDay = dynamic(() => import("@/components/pintdrop/LogInPublicDa
   loading: () => null,
 });
 
-// The wait keeps the shape of what it stands for: the Post door keeps its
-// word and width, and tools that often draw nothing (an empty tag inbox, no
+// The wait keeps the shape of what it stands for: the ask field keeps its
+// words and width, and tools that often draw nothing (an empty tag inbox, no
 // posts of your own) are announced, not drawn, so the feed never jumps.
-const SocialComposer = socialLazy(() => import("./SocialComposer"), "Post controls", <button type="button" className="socialButton socialComposeOpen" disabled>Post</button>);
+const SocialComposer = socialLazy(() => import("./SocialComposer"), "Post controls", <button type="button" className="socialAskField" disabled>Ask your mates for a pub rec</button>);
 const CrewsPanel = socialLazy(() => import("@/components/social/CrewsPanel"), "Your crews", <p role="status">Loading your crews…</p>);
 const PubRankingPanel = socialLazy(() => import("@/components/social/PubRankingPanel"), "Your pub ranking", <p role="status">Loading your pub ranking…</p>);
 const SocialTagInbox = socialLazy(() => import("./SocialTagInbox"), "Tags", <p role="status" className="sr-only">Loading tags…</p>);
@@ -134,6 +136,18 @@ type SocialPageClientProps = {
 };
 
 class SocialFeedDenied extends Error {}
+
+const FEED_DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long" });
+
+/** The day heading over a run of posts: Today, Yesterday, then the London date. */
+function feedDayLabel(createdAt: string): string {
+  const time = Date.parse(createdAt);
+  if (!Number.isFinite(time)) return "";
+  const day = londonDayKey(time);
+  if (day === londonDayKey(Date.now())) return "Today";
+  if (day === londonDayKey(Date.now() - 86_400_000)) return "Yesterday";
+  return FEED_DAY.format(new Date(time));
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -282,13 +296,16 @@ export function SocialPostCard({ post, lane, canEdit = false, draftScope, onEdit
 
 function PostsControls({
   state,
+  refresh,
 }: {
   state: Extract<SocialShellState, { tab: "posts" }>;
+  refresh?: ReactNode;
 }) {
   const router = useRouter();
   const areaValue = state.feed === "nearby" ? (state.area ?? "") : "";
   return (
     <>
+      <div className="socialLaneRow">
       <nav className="socialLaneNav" aria-label="Post lanes">
         <IntentLink
           href="/social"
@@ -309,6 +326,8 @@ function PostsControls({
           Across town
         </IntentLink>
       </nav>
+      {refresh}
+      </div>
       {state.feed === "nearby" ? (
         <label className="socialAreaField">
           <span>Nearby area</span>
@@ -897,22 +916,36 @@ function SocialPageAccountState({
     ? socialHandleClaimHref("/social")
     : undefined;
   const checkingTools = checkingPosts || (showPostsControls && !showViewerCards);
+  // The head stays short on a phone: reels ride in the stories row and Refresh
+  // is an icon on the lanes row, so the first post shows above the dock.
+  const storiesShown = Boolean(showPostsControls && viewerHandle);
+  const reelsEntry = reelPosts.length > 0 ? (
+    <button type="button" className="socialReelsEntry" onClick={(event) => openReel(reelPosts[0]!.id, event.currentTarget)}>
+      <span className="socialReelsEntry__ring" aria-hidden="true"><Play size={20} /></span>
+      <span>Reels <span className="socialReelsEntry__count">{reelPosts.length}</span></span>
+    </button>
+  ) : null;
+  const refreshButton = loadedPages > 0 ? (
+    <Button type="button" variant="ghost" size="icon" className="socialRefresh" disabled={refreshing || loadingMore} onClick={requestExplicitFeedRefresh}>
+      <RefreshCw size={18} aria-hidden="true" /><span className="srOnly">Refresh posts</span>
+    </Button>
+  ) : null;
   const composeReady = showPostsControls && draftScope !== null;
-  // Verified posts carry the compose door in the Feed lead, beside Rank a pub.
+  // Verified posts carry the compose door in the Feed lead's ask row.
   const compose: ReactElement | undefined = !showPostsControls ? undefined : composeReady ? (
     <SocialComposer
       key={draftScope}
       draftScope={draftScope}
-      triggerLabel="Post"
-      triggerClassName="socialPostTile"
+      triggerLabel="Ask your mates for a pub rec"
+      triggerClassName="socialAskField"
       onSaved={(saved) => {
         if (saved) setSubmittedPost(saved);
         refreshAfterSave();
       }}
     />
   ) : (
-    <button type="button" className="socialPostTile" disabled>
-      Post
+    <button type="button" className="socialAskField" disabled>
+      Ask your mates for a pub rec
     </button>
   );
   const primary: ReactElement | undefined = showPostsControls ? undefined : identityUnavailable || viewerPhase === "signed-out" ? (
@@ -925,7 +958,7 @@ function SocialPageAccountState({
     </button>
   );
   const feedHeading = initialState.tab === "posts" ? (
-    <header className="socialFeedHeading">
+    <header className="socialFeedHeading srOnly">
       <h2>{initialState.feed === "following" ? "Your lot, lately" : initialState.feed === "nearby" ? "Around your patch" : "Across the pub tables"}</h2>
       <p>{initialState.feed === "following" ? "Posts from people you follow. Newest first." : initialState.feed === "nearby" ? "Public posts tagged in this area. Newest first." : activeTag ? `Public posts tagged #${activeTag}. Newest first.` : "Public posts from across town. Newest first."}</p>
     </header>
@@ -965,12 +998,12 @@ function SocialPageAccountState({
   return (
     <>
       <main className={doorMode ? "socialPage socialPage--door" : "socialPage"} id="main-content">
-        <SocialSectionTabs active={isPosts ? "feed" : null} />
+        {isPosts ? null : <SocialSectionTabs active={null} />}
         <Screen
           as="section"
-          title={isPosts ? (friendsLaunchEnabled && (viewerPhase === "signed-out" || (viewerPhase === "unresolved" && serverSignedOut)) ? "Your mates, their pints" : surfaceName) : "Pubs and pints"}
+          title={!isPosts ? "Pubs and pints" : friendsLaunchEnabled && (viewerPhase === "signed-out" || (viewerPhase === "unresolved" && serverSignedOut)) ? "Your mates, their pints" : showPostsControls ? <span className="srOnly">{surfaceName}</span> : surfaceName}
           titleId="social-title"
-          answer={isPosts ? <SocialFeedLead compose={compose} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
+          answer={isPosts ? <SocialFeedLead compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <div className="socialStoriesLine">{reelsEntry}<SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} /></div> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
         >
         {doorMode ? (
@@ -1011,9 +1044,8 @@ function SocialPageAccountState({
           <div className="socialFeedColumn">
             {identityRecovery}
             {showPublicSocialHub ? <SocialBeliHub crawls={publicCrawls} pints={publicPints} /> : null}
-            {showPostsControls && viewerHandle ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle} /> : null}
             {isPosts && publicAlternatives && !showPostsControls && !checkingPosts ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
-            {showPostsControls ? <PostsControls state={initialState} /> : null}
+            {showPostsControls ? <PostsControls state={initialState} refresh={refreshButton} /> : null}
             {checkingPosts && initialState.tab === "posts" ? (
               <SampleSkeleton label="Loading post lanes"><PostsControls state={initialState} /></SampleSkeleton>
             ) : null}
@@ -1075,9 +1107,10 @@ function SocialPageAccountState({
               aria-busy={feedStatus === "loading" || loadingMore || refreshing}
             >
               {feedHeading}
-              {loadedPages > 0 ? <div className="socialFeedControls">
+              {loadedPages > 0 && (newPostsWaiting || !showPostsControls || (!storiesShown && reelsEntry)) ? <div className="socialFeedControls">
                 {newPostsWaiting ? <p className="socialFeedNewPosts" role="status">New posts are waiting. Refresh to see them.</p> : null}
-                <Button type="button" variant="ghost" disabled={refreshing || loadingMore} onClick={requestExplicitFeedRefresh}>Refresh posts</Button>
+                {storiesShown ? null : reelsEntry}
+                {showPostsControls ? null : refreshButton}
               </div> : null}
               <p
                 className="srOnly"
@@ -1125,15 +1158,15 @@ function SocialPageAccountState({
                 </div>
               ) : (
                 <div className="socialPostList">
-                  {reelPosts.length > 0 ? (
-                    <button type="button" className="socialReelsEntry" onClick={(event) => openReel(reelPosts[0]!.id, event.currentTarget)}>
-                      Watch reels <span>{reelPosts.length}</span>
-                    </button>
-                  ) : null}
-                  {posts.map((post) => (
-                    <SocialPostCard key={post.id} post={post} lane={initialState.feed ?? undefined} canEdit={post.ownedByViewer} draftScope={draftScope} interactive
+                  {posts.map((post, index) => (
+                    <Fragment key={post.id}>
+                    {feedDayLabel(post.createdAt) !== (index > 0 ? feedDayLabel(posts[index - 1]!.createdAt) : null) ? (
+                      <p className="socialFeedDay">{feedDayLabel(post.createdAt)}</p>
+                    ) : null}
+                    <SocialPostCard post={post} lane={initialState.feed ?? undefined} canEdit={post.ownedByViewer} draftScope={draftScope} interactive
                       onOpenVideo={openReel}
                       onEdited={acceptPostEdit} />
+                    </Fragment>
                   ))}
                   {reelStart ? <ReelsViewer posts={reelPosts} startPostId={reelStart.postId} opener={reelStart.opener} onClose={() => setReelStart(null)} /> : null}
                 </div>
@@ -1165,12 +1198,13 @@ function SocialPageAccountState({
                 <CrewsPanelPlaceholder />
               </SampleSkeleton>
             ) : null}
+            {showViewerCards ? <PubRankingPanel refreshKey={submittedPost?.id ?? ""} /> : null}
+            {isPosts ? <SocialTonight loadMates={showPostsControls} /> : null}
             {showViewerCards ? <SocialTagInbox /> : null}
 
             {/* Crews render their own neutral identity state before the
                 verified gate answers. Protected crew data still stays behind
                 that gate. */}
-            {showViewerCards ? <PubRankingPanel refreshKey={submittedPost?.id ?? ""} /> : null}
             {showViewerCards ? (
               <CrewsPanel viewerHandle={viewerHandle} compact />
             ) : null}

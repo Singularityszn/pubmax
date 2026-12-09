@@ -7,13 +7,14 @@ import { PLAN_COVER_PRESETS, type PendingPlanCover } from "@/components/plan/pla
 import { PROFILE_IMAGE_PICKER_ACCEPT } from "@/lib/profileImagePicker";
 import "./planCoverSlot.css";
 
-export default function PlanCoverSlot({ onPendingCover }: { onPendingCover?: (cover: PendingPlanCover | null) => void }) {
+export default function PlanCoverSlot({ onPendingCover, disabled = false }: { onPendingCover?: (cover: PendingPlanCover | null) => void; disabled?: boolean }) {
   const [selected, setSelected] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const previewRef = useRef<string | null>(null);
   useEffect(() => () => { if (previewRef.current) URL.revokeObjectURL(previewRef.current); }, []);
   function chooseFile(next: File | null) {
+    if (disabled) return;
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
     previewRef.current = next ? URL.createObjectURL(next) : null;
     setPreview(previewRef.current);
@@ -24,7 +25,7 @@ export default function PlanCoverSlot({ onPendingCover }: { onPendingCover?: (co
     <section className="planCoverSlot" aria-label="Plan cover">
       <div className="planCoverSlot__hero" style={{ backgroundColor: PLAN_COVER_PRESETS[selected]?.color ?? PLAN_COVER_PRESETS[0].color }}>
         {preview ? <div className="planCoverSlot__photo" role="img" aria-label="Selected cover" style={{ backgroundImage: `url("${preview}")` }} /> : <VesselGlyph className="planCoverSlot__art" kind={PLAN_COVER_PRESETS[selected]?.kind ?? "beer"} arch />}
-        <label className="planCoverSlot__upload"><ImagePlus size={19} aria-hidden="true" /><input aria-label="Upload cover photo" type="file" accept={PROFILE_IMAGE_PICKER_ACCEPT} onChange={(event) => {
+        <label className="planCoverSlot__upload"><ImagePlus size={19} aria-hidden="true" /><input aria-label="Upload cover photo" type="file" disabled={disabled} accept={PROFILE_IMAGE_PICKER_ACCEPT} onChange={(event) => {
           const next = event.target.files?.[0] ?? null;
           if (next) { chooseFile(next); }
           event.target.value = "";
@@ -36,11 +37,13 @@ export default function PlanCoverSlot({ onPendingCover }: { onPendingCover?: (co
           <button
             key={preset.name}
             type="button"
+            disabled={disabled}
             className="planCoverSlot__tile"
             style={{ backgroundColor: preset.color }}
             aria-label={`Choose ${preset.name} cover`}
             aria-pressed={!file && selected === index}
             onClick={() => {
+              if (disabled) return;
               setSelected(index);
               chooseFile(null);
               onPendingCover?.({ kind: "preset", index });

@@ -6,7 +6,8 @@ import { MAGIC_LINK_SENT_MESSAGE } from "@/lib/passwordlessAuth";
 
 import { LANDING_MAP_NAME } from "./helpers/landingHero";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { mobileMapShellControl } from "./helpers/mobileMapShell";
+import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
+import { expectHydrated } from "./helpers/streamedPage";
 
 /**
  * GAP 18 (mobile store-readiness audit, 2026-09-04, 390x844).
@@ -129,21 +130,29 @@ async function emailedSignInLink(page: Page, address: string): Promise<string> {
 /** Counts each deliberate tap a drinker makes, so the journey reports its length. */
 function tapCounter() {
   const taps: string[] = [];
+  async function tap(target: Locator, label: string): Promise<void> {
+    await expectHydrated(target);
+    await target.click();
+    taps.push(label);
+  }
   return {
     taps,
-    async tap(target: Locator, label: string) {
-      await target.click();
-      taps.push(label);
+    tap,
+    async selectTab(target: Locator, label: string) {
+      await tap(target, label);
+      await expect(target).toHaveAttribute("aria-selected", "true");
     },
-    /** A tap on a control painted before hydration, retried until it lands. */
     async tapUntil(target: Locator, label: string, landed: Locator) {
-      await expect(async () => {
-        if (!(await landed.isVisible()) && await target.isVisible()) {
-          await target.click();
-          taps.push(label);
-        }
-        await expect(landed).toBeVisible();
-      }).toPass({ timeout: 45_000 });
+      let activated = false;
+      await test.step(label, async () => {
+        await expect(async () => {
+          if (!activated && !(await landed.isVisible()) && await target.isVisible()) {
+            await tap(target, label);
+            activated = true;
+          }
+          await expect(landed).toBeVisible();
+        }).toPass({ timeout: 45_000 });
+      });
     },
   };
 }
@@ -164,36 +173,38 @@ async function quietFirstRun(page: Page): Promise<void> {
 type LoginDoor = "Sign in" | "New here";
 
 async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<string[]> {
-  const { taps, tap, tapUntil } = tapCounter();
+  const { taps, tap, selectTab, tapUntil } = tapCounter();
   const email = `new-drinker-${randomBytes(8).toString("hex")}@example.test`;
   const handle = `drinker_${randomBytes(5).toString("hex")}`;
   await quietFirstRun(page);
 
   await page.goto("/");
-  await tapUntil(
-    page.locator(".lpHero").getByRole("link", { name: LANDING_MAP_NAME }),
-    "Open the map",
-    page.locator(".exploreMapDock"),
-  );
+  await Promise.all([
+    page.waitForURL((url) => url.pathname === "/map"),
+    tap(page.locator(".lpHero").getByRole("link", { name: LANDING_MAP_NAME }), "Open the map"),
+  ]);
   await expect(page).toHaveURL(/\/map$/);
+  await expectMapLoadingFrameReleased(page);
 
   const more = await mobileMapShellControl(page, "more");
   const layers = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]:visible');
   await tapUntil(more, "More map controls", layers);
   const logPrice = layers.getByRole("link", { name: "Log a price", exact: true });
-  await tapUntil(layers.getByRole("tab", { name: "Layers", exact: true }), "Layers", logPrice);
+  await selectTab(layers.getByRole("tab", { name: "Layers", exact: true }), "Layers");
+  await expect(logPrice).toBeVisible();
   const picker = page.locator(".logIntentNearbyBtn").first();
   await tapUntil(logPrice, "Log a price", picker);
   await expect(page).toHaveURL(/\/map\?contribute=price$/);
 
-  const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
+  const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]:visible:not([data-sheet-exiting="true"])');
   await tapUntil(
     picker,
     "pick the pub",
     venueSheet.getByRole("heading", { name: "Sign in to add a price", exact: true }),
   );
   const pintsPanel = venueSheet.locator("#venuePanel-pints");
-  await tapUntil(venueSheet.getByRole("tab", { name: "Prices", exact: true }), "Prices", pintsPanel);
+  await selectTab(venueSheet.getByRole("tab", { name: "Prices", exact: true }), "Prices");
+  await expect(pintsPanel).toBeVisible();
   const priceStep = page.getByTestId("spill-price-step");
   await tapUntil(
     pintsPanel.getByRole("button", { name: /^Log what you paid at / }),
@@ -216,12 +227,19 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
   await tapUntil(
     composer.getByRole("link", { name: "Sign in to post" }),
     "Sign in to post",
+    page.getByRole("dialog", { name: "Sign in to keep your prices", exact: true }),
+  );
+  await tapUntil(
+    page.getByRole("link", { name: "More ways to sign in", exact: true }),
+    "More ways to sign in",
     page.getByRole("heading", { name: "Sign in or create your account", exact: true }),
   );
   await expect(page).toHaveURL(/\/login\?/);
+  await expect(page.getByRole("button", { name: "Sign in with handle and password", exact: true })).toBeEnabled();
   if (door === "New here") {
     const tab = page.getByRole("tab", { name: "New here", exact: true });
-    await tapUntil(tab, "New here", page.getByRole("heading", { name: "Make an account" }));
+    await selectTab(tab, "New here");
+    await expect(page.getByRole("heading", { name: "Make an account" })).toBeVisible();
   }
   const emailForm = page.locator("form.authMagicLink");
   const emailField = emailForm.locator('input[type="email"]');
@@ -257,6 +275,7 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
     return url.pathname === "/map" && url.searchParams.get("sel") === venueId && url.searchParams.get("log") === "1";
   }, { message: "the new account is back at the pub it was logging", timeout: 30_000 }).toBe(true);
 
+  await expectMapLoadingFrameReleased(returned);
   const returnedComposer = returned.getByRole("form", { name: "Pint Drop composer" });
   await expect(returnedComposer.locator(".spillComposerIntro")).toContainText(venueName!);
   await expect(returnedComposer.getByLabel("What did it cost?")).toHaveValue(NEW_DRINKER_PRICE);

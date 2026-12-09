@@ -233,20 +233,27 @@ function hoursCaptionFromClock(
   open: boolean | "unknown",
 ): string {
   if (!hours || open === "unknown") return "Hours unknown";
-  const windows = hours[clock.weekday];
-  if (!windows || windows.length === 0) return "Closed today";
+  const windows = hours[clock.weekday] ?? [];
 
   if (open === true) {
-    for (const window of windows) {
+    const spans = [0, -1].flatMap((dayOffset) => (
+      hours[(clock.weekday + dayOffset + 7) % 7] ?? []
+    ).flatMap((window) => {
       const opens = clockMinutes(window.opens);
       const closes = clockMinutes(window.closes);
-      if (opens === null || closes === null) continue;
-      const adjustedClose = closes <= opens ? closes + 24 * 60 : closes;
-      const adjustedNow = clock.minutes < opens && adjustedClose >= 24 * 60
-        ? clock.minutes + 24 * 60
-        : clock.minutes;
-      if (adjustedNow >= opens && adjustedNow < adjustedClose) {
-        return openWindowCaption(opens, adjustedClose);
+      if (opens === null || closes === null || (dayOffset === -1 && closes > opens)) return [];
+      const offset = dayOffset * 24 * 60;
+      return [[opens + offset, closes + offset + (closes <= opens ? 24 * 60 : 0)] as const];
+    }));
+    for (const [opens, adjustedClose] of spans) {
+      if (clock.minutes >= opens && clock.minutes < adjustedClose) {
+        let close = adjustedClose;
+        for (let step = 0; step < spans.length; step += 1) {
+          const next = spans.find(([start, end]) => start <= close && end > close);
+          if (!next) break;
+          close = next[1];
+        }
+        return openWindowCaption(opens, close);
       }
     }
   }
