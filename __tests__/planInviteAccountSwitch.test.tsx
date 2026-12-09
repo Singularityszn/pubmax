@@ -119,6 +119,8 @@ afterEach(async () => {
   localStorage.clear();
   window.history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 function installPlanEditFetch() {
@@ -469,6 +471,7 @@ it("discards a cancelled cover on reopen and keeps same-attempt retries host-onl
 
 
 it("refreshes the parent from canonical state after a closed editor finishes saving", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   capability.token = "host-session";
   capability.role = "host";
   installPlanEditFetch();
@@ -493,6 +496,7 @@ it("refreshes the parent from canonical state after a closed editor finishes sav
   await act(async () => namedButton("Edit crawl").click());
   await act(async () => namedButton("Save changes").click());
   expect(persisted).toBe(true);
+  await act(async () => vi.advanceTimersByTimeAsync(30_000));
   await act(async () => container!.querySelector<HTMLButtonElement>('[aria-label="Close edit crawl"]')!.click());
   await act(async () => finishPatch(json({
     plan: { id: "plan-edit-test", title: "Old PATCH response", routeRevision: 2 }, stops: [], context: null,
@@ -505,6 +509,7 @@ it("refreshes the parent from canonical state after a closed editor finishes sav
 
 
 it.each(["capability changes", "component unmounts", "newer save completes"] as const)("drops an old parent refresh when the %s", async (departure) => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   capability.token = "host-session";
   capability.role = "host";
   installPlanEditFetch();
@@ -536,6 +541,7 @@ it.each(["capability changes", "component unmounts", "newer save completes"] as 
   await render(createElement(PlanEditModal, { planId: "plan-edit-test", onSaved: saved }));
   await act(async () => namedButton("Edit crawl").click());
   await act(async () => namedButton("Save changes").click());
+  await act(async () => vi.advanceTimersByTimeAsync(30_000));
   await act(async () => container!.querySelector<HTMLButtonElement>('[aria-label="Close edit crawl"]')!.click());
   awaitingRefresh = true;
   await act(async () => finishPatch(json(latestBody!)));
@@ -553,4 +559,166 @@ it.each(["capability changes", "component unmounts", "newer save completes"] as 
   }
   await act(async () => finishRead(json({ ...latestBody!, plan: { ...(latestBody!.plan as object), routeRevision: 3 } })));
   expect(saved).toHaveBeenCalledTimes(departure === "newer save completes" ? 1 : 0);
+});
+
+
+it("keeps cover A selected while its upload is pending", async () => {
+  capability.token = "host-session";
+  capability.role = "host";
+  installPlanEditFetch();
+  const request = globalThis.fetch;
+  let finishCover!: (response: Response) => void;
+  const cover = new Promise<Response>((resolve) => { finishCover = resolve; });
+  const posted: string[] = [];
+  vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => `blob:${(blob as File).name}`);
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === "POST" && String(input).endsWith("/cover")) {
+      posted.push(((init.body as FormData).get("photo") as File).name);
+      return cover;
+    }
+    return request(input, init);
+  });
+  await render(createElement(PlanEditModal, { planId: "plan-edit-test" }));
+  await act(async () => namedButton("Edit crawl").click());
+  await selectPlanCover("cover-A.png");
+  await act(async () => namedButton("Save changes").click());
+  expect(posted).toEqual(["cover-A.png"]);
+  await selectPlanCover("cover-B.png");
+  await act(async () => container!.querySelector<HTMLButtonElement>('[aria-label="Choose wine cover"]')!.click());
+  await act(async () => finishCover(json({ available: true, coverId: "cover-A", canEdit: true })));
+  expect(container!.querySelector<HTMLElement>('[aria-label="Selected cover"]')!.style.backgroundImage).toContain("cover-A.png");
+});
+
+it.each(["PATCH", "POST"])("prevents close and reopen while a cover save waits for %s", async (heldMethod) => {
+  capability.token = "host-session";
+  capability.role = "host";
+  installPlanEditFetch();
+  const request = globalThis.fetch;
+  let finish!: (response: Response) => void;
+  const held = new Promise<Response>((resolve) => { finish = resolve; });
+  let heldBody: unknown;
+  let writes = 0;
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const response = await request(input, init);
+    if (init?.method === "PATCH" || init?.method === "POST") writes++;
+    if (init?.method === heldMethod) {
+      heldBody = await response.json();
+      return held;
+    }
+    return response;
+  });
+  await render(createElement(PlanEditModal, { planId: "plan-edit-test" }));
+  await act(async () => namedButton("Edit crawl").click());
+  await selectPlanCover("cover-A.png");
+  await act(async () => namedButton("Save changes").click());
+  const dialog = container!.querySelector<HTMLDialogElement>("dialog")!;
+  for (const close of [
+    () => container!.querySelector<HTMLButtonElement>('[aria-label="Close edit crawl"]')!.click(),
+    () => dialog.dispatchEvent(new Event("cancel", { cancelable: true })),
+    () => dialog.click(),
+    () => namedButton("Cancel").click(),
+  ]) {
+    await act(async () => { close(); });
+    expect(dialog.open, "a pending write must keep its editor attempt").toBe(true);
+  }
+  await act(async () => namedButton("Edit crawl").click());
+  expect(dialog.open, "a pending write must keep its editor attempt").toBe(true);
+  await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  expect(writes).toBe(heldMethod === "PATCH" ? 1 : 2);
+  expect([...container!.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select")].every((input) => input.disabled)).toBe(true);
+  expect([...container!.querySelectorAll<HTMLButtonElement>('[aria-label^="Choose "]')].every((button) => button.disabled)).toBe(true);
+  expect(container!.querySelector<HTMLInputElement>('[aria-label="Upload cover photo"]')!.disabled).toBe(true);
+  await act(async () => finish(json(heldBody)));
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Crawl changes saved.");
+});
+
+it.each([
+  ["PATCH", "success"], ["PATCH", "rejection"], ["POST", "success"], ["POST", "rejection"],
+] as const)("keeps the slow-save exit locked until %s settles with %s", async (heldMethod, outcome) => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  capability.token = "host-session";
+  capability.role = "host";
+  installPlanEditFetch();
+  const request = globalThis.fetch;
+  let finish!: (response: Response) => void;
+  let fail!: (error: Error) => void;
+  const held = new Promise<Response>((resolve, reject) => { finish = resolve; fail = reject; });
+  let heldBody: unknown;
+  let waiting = true;
+  const writes: string[] = [];
+  const covers: string[] = [];
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === "PATCH" || init?.method === "POST") writes.push(init.method);
+    if (init?.method === "POST") covers.push(((init.body as FormData).get("photo") as File).name);
+    const response = await request(input, init);
+    if (init?.method === heldMethod && waiting) {
+      heldBody = await response.json();
+      return held;
+    }
+    return response;
+  });
+  const saved = vi.fn();
+  await render(createElement(PlanEditModal, { planId: "plan-edit-test", onSaved: saved }));
+  await act(async () => namedButton("Edit crawl").click());
+  await selectPlanCover("cover-A.png");
+  await act(async () => namedButton("Save changes").click());
+  await act(async () => vi.advanceTimersByTimeAsync(30_000));
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("You can close this window.");
+  await act(async () => namedButton("Close").click());
+  expect(container!.querySelector<HTMLDialogElement>("dialog")!.open).toBe(false);
+  expect(namedButton("Edit crawl").disabled).toBe(true);
+  await act(async () => namedButton("Edit crawl").click());
+  await selectPlanCover("cover-B.png");
+  await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  expect(writes).toEqual(heldMethod === "PATCH" ? ["PATCH"] : ["PATCH", "POST"]);
+  waiting = false;
+  await act(async () => { if (outcome === "success") finish(json(heldBody)); else fail(new Error("Connection lost")); });
+  expect(namedButton("Edit crawl").disabled).toBe(false);
+  if (outcome === "success" && heldMethod === "PATCH") expect(saved).toHaveBeenCalledTimes(1);
+  await act(async () => namedButton("Edit crawl").click());
+  await selectPlanCover("cover-B.png");
+  await act(async () => namedButton("Save changes").click());
+  expect(covers.at(-1)).toBe("cover-B.png");
+  expect(covers.filter((name) => name === "cover-A.png")).toHaveLength(heldMethod === "PATCH" && outcome === "rejection" ? 0 : 1);
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Crawl changes saved.");
+});
+
+it.each([
+  ["PATCH", "owner change"], ["PATCH", "unmount"], ["POST", "owner change"], ["POST", "unmount"],
+] as const)("drops late %s feedback after %s", async (heldMethod, departure) => {
+  capability.token = "host-session";
+  capability.role = "host";
+  installPlanEditFetch();
+  const request = globalThis.fetch;
+  let finish!: (response: Response) => void;
+  const held = new Promise<Response>((resolve) => { finish = resolve; });
+  let heldBody: unknown;
+  let uploads = 0;
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === "POST") uploads++;
+    const response = await request(input, init);
+    if (init?.method === heldMethod) {
+      heldBody = await response.json();
+      return held;
+    }
+    return response;
+  });
+  const saved = vi.fn();
+  await render(createElement(PlanEditModal, { planId: "plan-edit-test", onSaved: saved }));
+  await act(async () => namedButton("Edit crawl").click());
+  await selectPlanCover("cover-A.png");
+  await act(async () => namedButton("Save changes").click());
+  saved.mockClear();
+  if (departure === "owner change") {
+    capability.token = "another-host-session";
+    await act(async () => root!.render(createElement(PlanEditModal, { planId: "plan-edit-test", onSaved: saved })));
+    expect(container!.querySelector<HTMLDialogElement>("dialog")!.open).toBe(false);
+    expect(namedButton("Edit crawl").disabled).toBe(true);
+  } else {
+    await act(async () => root!.render(null));
+  }
+  await act(async () => finish(json(heldBody)));
+  if (departure === "owner change") expect(namedButton("Edit crawl").disabled).toBe(false);
+  expect(saved).not.toHaveBeenCalled();
+  expect(uploads).toBe(heldMethod === "POST" ? 1 : 0);
 });
