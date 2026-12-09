@@ -233,20 +233,20 @@ function hoursCaptionFromClock(
   open: boolean | "unknown",
 ): string {
   if (!hours || open === "unknown") return "Hours unknown";
-  const windows = hours[clock.weekday];
-  if (!windows || windows.length === 0) return "Closed today";
+  const windows = hours[clock.weekday] ?? [];
 
   if (open === true) {
-    const spans = windows.flatMap((window) => {
+    const spans = [0, -1].flatMap((dayOffset) => (
+      hours[(clock.weekday + dayOffset + 7) % 7] ?? []
+    ).flatMap((window) => {
       const opens = clockMinutes(window.opens);
       const closes = clockMinutes(window.closes);
-      return opens === null || closes === null ? [] : [[opens, closes <= opens ? closes + 24 * 60 : closes] as const];
-    });
+      if (opens === null || closes === null || (dayOffset === -1 && closes > opens)) return [];
+      const offset = dayOffset * 24 * 60;
+      return [[opens + offset, closes + offset + (closes <= opens ? 24 * 60 : 0)] as const];
+    }));
     for (const [opens, adjustedClose] of spans) {
-      const adjustedNow = clock.minutes < opens && adjustedClose >= 24 * 60
-        ? clock.minutes + 24 * 60
-        : clock.minutes;
-      if (adjustedNow >= opens && adjustedNow < adjustedClose) {
+      if (clock.minutes >= opens && clock.minutes < adjustedClose) {
         let close = adjustedClose;
         for (let step = 0; step < spans.length; step += 1) {
           const next = spans.find(([start, end]) => start <= close && end > close);

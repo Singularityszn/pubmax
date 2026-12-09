@@ -265,6 +265,9 @@ describe("deskHoursCaption", () => {
   const everyDay = parseOsmOpeningHours("Mo-Su 08:00-22:00");
 
   it.each([
+    { raw: "Mo 22:00-02:00", at: "2026-10-27T01:00:00Z", want: "Open until 02:00" },
+    { raw: "Mo 22:00-02:00; Tu 22:00-03:00", at: "2026-10-27T01:00:00Z", want: "Open until 02:00" },
+    { raw: "Mo 22:00-02:00; Tu 01:00-04:00", at: "2026-10-27T01:00:00Z", want: "Open until 04:00" },
     { raw: "Mo-Fr 10:00-17:00, Tu 10:00-19:00", at: "2026-10-27T12:00:00Z", want: "Open until 19:00" },
     { raw: "Tu 10:00-12:00, Tu 11:30-14:00, Tu 14:00-18:00", at: "2026-10-27T11:00:00Z", want: "Open until 18:00" },
     { raw: "Tu 10:00-12:00, Tu 12:30-14:00", at: "2026-10-27T11:00:00Z", want: "Open until 12:00" },
