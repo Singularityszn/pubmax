@@ -5,6 +5,7 @@ import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import LandingPhoto from "@/components/landing/LandingPhoto";
 import { landingPhotoFor } from "@/lib/landingImagery";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import { vibesListingDisplayTitle } from "@/lib/vibesListingPresentation";
 import type { loadVibesListing } from "@/lib/vibesListing.server";
 import ListingActions, { ListingToolbar } from "./ListingActions";
 import ListingCover from "./ListingCover";
@@ -17,12 +18,13 @@ export default function ListingPage({ listing }: { listing: Listing }) {
   const { row, venue, source, dateLine, pintBefore } = listing;
   const mapHref = venue ? venueMapUrl(venue.id) : null;
   const photo = landingPhotoFor({ venueId: venue?.id });
+  const displayTitle = vibesListingDisplayTitle(row.title, row.startsAt ?? row.startsDate);
   return <main className="listingPage" aria-labelledby="listing-title">
     <ListingToolbar title={row.title} />
     {photo.scope === "pub" ? <div className="listingCover"><LandingPhoto resolved={photo} sizes="(max-width: 768px) 100vw, 640px" priority /></div>
       : <ListingCover name={venue?.name ?? row.placeName} imageUrl={venue?.imageUrl} />}
     <header className="listingHead">
-      <h1 id="listing-title">{row.title}</h1>
+      <h1 id="listing-title">{displayTitle}</h1>
       <p className="listingDate">{dateLine}</p>
     </header>
     <ListingActions title={row.title} sourceHref={source.href} pubHref={venue ? `/pubs/${encodeURIComponent(venue.id)}` as Route : null} />
