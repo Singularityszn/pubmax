@@ -817,16 +817,6 @@
       "count": 1
     },
     {
-      "file": "e2e/tonight-trusted-ui.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/tonight.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/trust-read.spec.ts",
       "kind": "testTimeout",
       "count": 1

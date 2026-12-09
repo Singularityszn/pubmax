@@ -238,7 +238,7 @@ export default async function PlanPage({ params }: Props) {
           ) : (
             <>
               {preview.stopCount} {preview.stopCount === 1 ? "pub" : "pubs"} and one
-              link. Nobody needs an account to join.
+              link.
             </>
           )
         }

@@ -21,8 +21,8 @@ export default function PubRankCompareModal({ canRank, canSignIn, unavailableRea
     <>
       <span className="socialRankCardDisc" aria-hidden="true"><Plus size={ICON_SIZE.large} /></span>
       <span className="socialRankCardText">
-        <b>Rank a pub</b>
-        <small>{viewer.signedIn ? "Compare it against your list" : "Sign in to compare it with your list"}</small>
+        <b>Log a pub visit</b>
+        <small>{viewer.signedIn ? "Rank it against your list" : "Sign in to rank it against your list"}</small>
       </span>
     </>
   );
@@ -42,7 +42,7 @@ export default function PubRankCompareModal({ canRank, canSignIn, unavailableRea
       <div className="socialRankCard" aria-live="polite">
         <span className="socialRankCardDisc" aria-hidden="true"><Plus size={ICON_SIZE.large} /></span>
         <span className="socialRankCardText">
-          <b>{viewer.unresolved ? "Checking your account…" : "Rank a pub"}</b>
+          <b>{viewer.unresolved ? "Checking your account…" : "Log a pub visit"}</b>
           <small>{claimHandleHref ? <Link<string> href={claimHandleHref}>{unavailableReason}</Link> : unavailableReason}</small>
         </span>
       </div>

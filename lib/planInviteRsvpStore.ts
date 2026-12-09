@@ -365,6 +365,21 @@ export function rsvpStore(): PlanInviteRsvpStore {
   return selectStore(memoryRsvpStore, supabaseRsvpStore);
 }
 
+/** Only the verified account's reply hash may be supplied by the calling service. */
+export async function accountPlanInviteReplies(submitterHash: string): Promise<{ planId: string; status: RsvpStatus }[]> {
+  return selectStore(
+    async () => [...memoryRsvps].flatMap(([planId, rows]) => {
+      const reply = rows.get(submitterHash);
+      return reply ? [{ planId, status: reply.status }] : [];
+    }),
+    async () => {
+      const { data, error } = await admin().from(RSVP_TABLE).select("plan_id,status").eq("submitter_hash", submitterHash);
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((row) => ({ planId: String(row.plan_id), status: row.status as RsvpStatus }));
+    },
+  )();
+}
+
 export function __resetMemoryRsvps(): void {
   memoryRsvps.clear();
 }

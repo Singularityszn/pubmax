@@ -1,0 +1,50 @@
+"use client";
+
+import Link from "next/link";
+import type { Route } from "next";
+import { Clock, MapPin } from "lucide-react";
+import HandleAvatar from "@/components/profile/HandleAvatar";
+import { PintPriceBadge } from "@/components/PriceBadge";
+import { SourceCredit } from "@/components/out/SourceCredit";
+import { FootballDataCredit } from "@/components/out/FootballDataCredit";
+import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
+import { venueBundlePrices, venuePriceLane, venuePriceLaneEstimate, venuePriceLaneObservedGbp } from "@/lib/venuePriceLane";
+import { vibesListingHref } from "@/lib/vibesHref";
+import { vibesTime } from "@/lib/vibes";
+import { crewPath } from "@/lib/socialCrewsUi";
+import type { OpenCrawlListing } from "@/lib/openCrawl";
+import type { WhatsOnRow } from "@/lib/whatsOn";
+import type { ZonePintIndex } from "@/lib/zones";
+import VibesCover, { useVibesVenue } from "./VibesCover";
+import { VibesMates } from "./VibesNightRow";
+
+export function VibesListingRow({ row, zoneIndex }: { row: WhatsOnRow; zoneIndex: ZonePintIndex | null }) {
+  const venue = useVibesVenue(row.venueId ?? null);
+  const bundle = venue ? venueBundlePrices(venue, zoneIndex) : {};
+  const lane = venue ? venuePriceLane(venue, null, null, bundle) : null;
+  const observed = lane ? venuePriceLaneObservedGbp(lane) : null;
+  const estimate = venuePriceLaneEstimate(lane, bundle);
+  const standing = priceStandingFor({ estimate });
+  const amount = observed ?? (standing.standing === "estimate" ? standing.priceGbp : null);
+  const label = observed === null ? priceStandingFigure(standing) : undefined;
+  const href = vibesListingHref({ listingId: row.id, startsAt: row.startsAt, startsDate: row.startsDate }) ?? `/pubs/${encodeURIComponent(row.venueId ?? "")}` as Route;
+  return <li className="vibesPickRow" data-testid="tonight-row">
+    <Link<string> className="vibesPickLink" href={href} prefetch={false}>
+      <VibesCover title={row.placeName} venue={venue} />
+      <div className="vibesRowBody"><div className="vibesWho"><HandleAvatar handle={row.placeName} size={18} className="vibesHostAvatar" /><span>{row.placeName}</span>{amount !== null ? <PintPriceBadge priceGbp={amount} label={label ?? undefined} venueId={row.venueId} size="compact" /> : null}</div>
+        <h4 className="vibesRowTitle">{row.title}</h4>
+        <p className="vibesMeta"><Clock size={14} aria-hidden="true" /><span>{row.startsAt ? vibesTime(row.startsAt) : row.timeEvidence ?? "Time to be confirmed"}</span></p>
+        <p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>{row.placeName}</span></p>
+      </div>
+    </Link>
+    <div className="vibesCredits"><SourceCredit source={row.source} /><FootballDataCredit rowId={row.id} /></div>
+  </li>;
+}
+
+export function VibesCrawlRow({ crawl, mate }: { crawl: OpenCrawlListing; mate: boolean }) {
+  const venue = useVibesVenue(crawl.meetingVenueId);
+  return <li className="vibesPickRow"><Link<string> className="vibesPickLink" href={crewPath(crawl.crewId)} prefetch={false}>
+    <VibesCover title={crawl.title} venue={venue} />
+    <div className="vibesRowBody"><p className="vibesWho"><HandleAvatar handle={crawl.hostHandle} size={18} className="vibesHostAvatar" /><span>Hosted by {crawl.hostHandle}</span><span className="vibesAsk">Ask to join</span></p><h4 className="vibesRowTitle">{crawl.title}</h4><p className="vibesMeta"><Clock size={14} aria-hidden="true" /><time dateTime={crawl.startTime}>{vibesTime(crawl.startTime)}</time></p><p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>Start: {crawl.meetingVenueName}</span></p>{mate ? <VibesMates handles={[crawl.hostHandle]} /> : null}</div>
+  </Link></li>;
+}

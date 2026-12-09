@@ -14,6 +14,7 @@ const chipVariants = cva("uiChip", {
   variants: {
     variant: {
       pill: "",
+      category: "uiChip--category",
       number: "uiChip--number",
     },
   },

@@ -14,7 +14,7 @@ vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => (
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: auth.userId ? { id: auth.userId } : null, getCurrentUserId: () => auth.userId }) }));
 
 import MobileTabBar from "@/components/nav/MobileTabBar";
-import { PalPillButton, PalSiteNavButton, PalTopBarButton, palForNav, palNavActive, palNavLabel } from "@/components/nav/PalNavButton";
+import { PalNavButton, palForNav, palNavActive, palNavLabel } from "@/components/nav/PalNavButton";
 import { announceLocalPalChange } from "@/lib/localPal";
 import { announcePalMoment } from "@/lib/palMoments";
 import { DEFAULT_PAL_DRAFT, type PubPal } from "@/lib/pubPal";
@@ -88,39 +88,27 @@ describe("the Pal's own door", () => {
     expect(palNavActive("/map")).toBe(false);
   });
 
-  it("is the shared icon button in the phone top bar, drawing a bird and loading no image for a stranger", async () => {
-    await render(createElement(PalTopBarButton, { pathname: "/tonight" }));
+  it("is one round door that shows a stranger the Circuit Robin and loads no image", async () => {
+    await render(createElement(PalNavButton, { pathname: "/map" }));
     const link = host.querySelector("a")!;
     expect(link.getAttribute("href")).toBe("/pal");
     expect(link.getAttribute("aria-label")).toBe("Pub Pal");
-    // The icon button primitive (components/ui/icon-button.tsx) at its 44px
-    // control size, in the quiet ghost look the theme control beside it wears.
-    expect(link.classList.contains("uiButton")).toBe(true);
-    expect(link.classList.contains("uiButton--icon")).toBe(true);
-    expect(link.classList.contains("uiButton--ghost")).toBe(true);
-    expect(link.classList.contains("palTopBarDoor")).toBe(true);
-    expect(link.querySelector("img")).toBeNull();
-    expect(link.querySelector(".palNavFace--bird svg")).not.toBeNull();
-  });
-
-  it("shows the Circuit Robin on the pill for a stranger, and still loads no image", async () => {
-    await render(createElement(PalPillButton, { pathname: "/map" }));
-    const link = host.querySelector("a")!;
-    expect(link.getAttribute("aria-label")).toBe("Pub Pal");
+    expect(link.classList.contains("palDoor")).toBe(true);
+    expect(link.textContent).toBe("");
     expect(link.querySelector(".palNavFace--mascot")).not.toBeNull();
     expect(link.querySelector("img")).toBeNull();
   });
 
   it("keeps the bird for a Pal the person hid from shortcuts", async () => {
     store(pal({ hidden: true }));
-    await render(createElement(PalTopBarButton, { pathname: "/tonight" }));
+    await render(createElement(PalNavButton, { pathname: "/tonight", className: "palTopBarDoor" }));
     expect(host.querySelector("a")!.getAttribute("aria-label")).toBe("Pub Pal");
     expect(host.querySelector("img")).toBeNull();
   });
 
   it("wears the person's own Pal, asleep when muted", async () => {
     store(pal({ muted: true }));
-    await render(createElement(PalTopBarButton, { pathname: "/tonight" }));
+    await render(createElement(PalNavButton, { pathname: "/tonight", className: "palTopBarDoor" }));
     const link = host.querySelector("a")!;
     expect(link.getAttribute("aria-label")).toBe("Pub Pal, Ripley");
     expect(link.querySelector(".palNavFace img")).not.toBeNull();
@@ -130,21 +118,21 @@ describe("the Pal's own door", () => {
   it("keeps the bird after the owner signs out, or for another account", async () => {
     store(pal());
     auth.userId = null;
-    await render(createElement(PalTopBarButton, { pathname: "/tonight" }));
+    await render(createElement(PalNavButton, { pathname: "/tonight", className: "palTopBarDoor" }));
     expect(host.querySelector("a")!.getAttribute("aria-label")).toBe("Pub Pal");
     expect(host.querySelector("img")).toBeNull();
     act(() => root?.unmount());
     host.remove();
 
     auth.userId = "someone-else";
-    await render(createElement(PalTopBarButton, { pathname: "/tonight" }));
+    await render(createElement(PalNavButton, { pathname: "/tonight", className: "palTopBarDoor" }));
     expect(host.querySelector("a")!.getAttribute("aria-label")).toBe("Pub Pal");
     expect(host.querySelector("img")).toBeNull();
   });
 
   it("follows a Pal hidden or deleted in the same tab, with no page change", async () => {
     store(pal());
-    await render(createElement(PalTopBarButton, { pathname: "/pal" }));
+    await render(createElement(PalNavButton, { pathname: "/pal" }));
     expect(host.querySelector("a")!.getAttribute("aria-label")).toBe("Pub Pal, Ripley");
 
     store(pal({ hidden: true }));
@@ -172,7 +160,7 @@ describe("the Pal's own door", () => {
       });
       return null;
     }
-    const tree = () => createElement(Fragment, null, createElement(PalTopBarButton, { pathname: "/tonight" }), createElement(Probe));
+    const tree = () => createElement(Fragment, null, createElement(PalNavButton, { pathname: "/tonight", className: "palTopBarDoor" }), createElement(Probe));
     await render(tree());
     await act(async () => root!.render(tree()));
     expect(painted.at(-1)).toBe("Pub Pal, Ripley");
@@ -185,7 +173,7 @@ describe("the Pal's own door", () => {
   });
 
   it("marks itself as the page on /pal, in ink", async () => {
-    await render(createElement(PalTopBarButton, { pathname: "/pal" }));
+    await render(createElement(PalNavButton, { pathname: "/pal" }));
     const link = host.querySelector("a")!;
     expect(link.getAttribute("aria-current")).toBe("page");
     expect(link.classList.contains("isActive")).toBe(true);
@@ -194,7 +182,7 @@ describe("the Pal's own door", () => {
 
   it("hops once for a Pal moment", async () => {
     store(pal());
-    await render(createElement(PalTopBarButton, { pathname: "/tonight" }));
+    await render(createElement(PalNavButton, { pathname: "/tonight", className: "palTopBarDoor" }));
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame"] });
     await act(async () => {
       announcePalMoment({ kind: "price-added" });
@@ -205,21 +193,13 @@ describe("the Pal's own door", () => {
     await act(async () => { vi.advanceTimersByTime(1_300); });
     expect(link.classList.contains("isCheering")).toBe(false);
   });
-
-  it("names the Pal in the desktop bar", async () => {
-    store(pal());
-    await render(createElement(PalSiteNavButton, { pathname: "/map" }));
-    const link = host.querySelector("a")!;
-    expect(link.textContent).toBe("Ripley");
-    expect(link.getAttribute("aria-label")).toBe("Pub Pal, Ripley");
-  });
 });
 
 describe("the phone dock", () => {
   it("keeps the Pub Pal out of the three tabs", async () => {
     await render(createElement(MobileTabBar));
     const links = [...host.querySelectorAll<HTMLAnchorElement>("nav[aria-label='Primary'] a")];
-    expect(links.map((link) => link.textContent)).toEqual(["Explore", "Tonight", "Social"]);
+    expect(links.map((link) => link.textContent)).toEqual(["Explore", "Vibes", "Social"]);
     expect(host.querySelectorAll(".mobileTab")).toHaveLength(3);
     expect(host.querySelector("a[href='/pal']")).toBeNull();
     const list = host.querySelector<HTMLElement>(".mobileTabList")!;

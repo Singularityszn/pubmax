@@ -5,12 +5,14 @@ export const buttonVariants = cva("uiButton", {
     variant: {
       primary: "uiButton--primary",
       secondary: "uiButton--secondary",
+      inverse: "uiButton--inverse",
       ghost: "uiButton--ghost",
       danger: "uiButton--danger",
     },
     size: {
       default: "",
       large: "uiButton--large",
+      sm: "uiButton--small",
       icon: "uiButton--icon",
     },
     shape: {
