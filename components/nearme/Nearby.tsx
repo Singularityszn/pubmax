@@ -6,7 +6,7 @@ import { Map as MapIcon, MapPin } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import SiteNav from "@/components/nav/SiteNav";
-import { PalTopBarButton } from "@/components/nav/PalNavButton";
+import { PalNavButton } from "@/components/nav/PalNavButton";
 import YouAvatarLink from "@/components/nav/YouAvatarLink";
 import PriceBadge from "@/components/PriceBadge";
 import { Chip } from "@/components/ui/chip";
@@ -178,7 +178,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
             }}>
               {CITIES.map(({ id, displayName }) => <option key={id} value={id}>{displayName}</option>)}
             </select>
-            <PalTopBarButton pathname="/nearby" />
+            <PalNavButton pathname="/nearby" className="palTopBarDoor" />
             <YouAvatarLink className="nearbyAvatar" />
           </div>
         </header>

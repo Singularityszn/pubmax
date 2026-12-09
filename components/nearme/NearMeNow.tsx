@@ -40,7 +40,6 @@ import {
   type PricedPoint,
 } from "@/lib/nearMeAnswer";
 import { NEAR_ME_LOCATION_OPTIONS } from "@/lib/nearMeLocation";
-import { clearRecentLondonPints, rememberLondonPints } from "@/lib/recentLondonPints";
 import {
   CENTRAL_PATCH,
   NIGHT_PATCHES,
@@ -416,7 +415,6 @@ export default function NearMeNow({
     generation: number;
   } | null>(null);
   const beginAnswer = useCallback(() => {
-    clearRecentLondonPints();
     const generation = ++answerGenerationRef.current;
     setActiveAnswerGeneration(generation);
     setNearest(null);
@@ -577,7 +575,7 @@ export default function NearMeNow({
     [pickBorough, pickPatch],
   );
 
-  const answerLocation = useCallback((lat: number, lng: number, locatedAt?: number) => {
+  const answerLocation = useCallback((lat: number, lng: number) => {
     const generation = ++answerGenerationRef.current;
     retryTargetRef.current = { kind: "location", lat, lng };
     void loadRanked().then(({ slim, ranked }) => {
@@ -608,9 +606,6 @@ export default function NearMeNow({
         answerWithoutFix("none");
         return;
       }
-      if (pathname === "/near" && cityId === "london" && locatedAt !== undefined) {
-        rememberLondonPints(answer, nearSavingLine(answer.cards, answer.nearest), locatedAt);
-      }
       setCards(answer.cards);
       setNearDrinks({ lat, lng }, slim);
       setScope(answer.scope);
@@ -623,7 +618,7 @@ export default function NearMeNow({
       setOutsideCoverage(null);
       setAnswerContext({ source: "location", generation });
     });
-  }, [answerWithoutFix, cityId, loadPints, loadRanked, ownsAnswer, pathname, setNearDrinks]);
+  }, [answerWithoutFix, loadPints, loadRanked, ownsAnswer, setNearDrinks]);
 
   const refreshAnswer = useCallback(() => {
     const target = retryTargetRef.current;
@@ -670,7 +665,7 @@ export default function NearMeNow({
     navigator.geolocation.getCurrentPosition(
       (position) => {
         if (!ownsAnswer(generation)) return;
-        answerLocation(position.coords.latitude, position.coords.longitude, position.timestamp);
+        answerLocation(position.coords.latitude, position.coords.longitude);
       },
       (error) => {
         if (!ownsAnswer(generation)) return;

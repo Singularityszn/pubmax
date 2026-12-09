@@ -30,10 +30,7 @@ import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
 
-// What a read we could not finish renders: no winner and NO city rows. A city
-// row saying "No prices yet" is a claim about the data, and a read that failed
-// says nothing about it, so the list stays away rather than word a failed
-// read as an empty city.
+// A failed read supplies no winners or city results. It is not an empty city.
 const UNREAD: CheapestHunt = { britain: null, cities: [], londonDearest: null };
 
 /** Every pint both lanes let stand, and the cities whose prices name no pint. */

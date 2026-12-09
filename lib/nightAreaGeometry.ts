@@ -14,12 +14,3 @@ export function nearestCompactNightArea<T extends CompactNightArea>(
     return leftDistance - rightDistance;
   })[0] ?? null;
 }
-
-/** Return a public area centre, never the viewer's own point. */
-export function compactDealAnchor(
-  areas: readonly CompactNightArea[] | undefined,
-  point: { lat: number; lng: number } | null | undefined,
-): CompactNightArea["centre"] | null {
-  if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return null;
-  return nearestCompactNightArea(areas, [point.lng, point.lat])?.centre ?? null;
-}

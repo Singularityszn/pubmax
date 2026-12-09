@@ -4,7 +4,7 @@ import "./tabs.css";
 
 export function TabButton({ selected, variant = "segment", className, onKeyDown, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
   selected: boolean;
-  variant?: "segment" | "venue";
+  variant?: "segment" | "venue" | "switch";
   ref?: React.Ref<HTMLButtonElement>;
 }) {
   return <button type="button" role="tab" aria-selected={selected} tabIndex={selected ? 0 : -1} className={cn(`tabButton--${variant}`, className)} onKeyDown={(event) => {

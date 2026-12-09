@@ -1,7 +1,7 @@
 .grid,
 .strip {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-2);
   margin: 0;
   padding: var(--space-1);
   list-style: none;
@@ -33,6 +33,25 @@
   border-radius: var(--radius);
   background: var(--color-surface-raised);
   color: var(--color-text);
+}
+
+.textTile {
+  place-items: stretch;
+  padding: var(--space-2);
+  box-sizing: border-box;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  text-decoration: none;
+}
+
+.textTile span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
 }
 
 .tile:focus-visible {

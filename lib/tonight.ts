@@ -77,22 +77,6 @@ export function resolveTonightNear(
   return null;
 }
 
-/**
- * The locality basis the tonight list was actually ordered from (§4.9
- * tonight_result_opened). A live position reports "live-location"; a resolved
- * patch centre reports "remembered-patch". A remembered BOROUGH has no canonical
- * centroid, so resolveTonightNear returns null and the list orders — and this
- * reports — "london-default". It never claims a basis the ordering did not use.
- */
-export function tonightLocalityBasis(
-  hasOrigin: boolean,
-  tonightNear: TonightNear | null,
-): TonightLocalityBasis {
-  if (hasOrigin) return "live-location";
-  if (tonightNear?.patchLabel) return "remembered-patch";
-  return "london-default";
-}
-
 export type VenueRef = {
   id?: string;
   name: string;

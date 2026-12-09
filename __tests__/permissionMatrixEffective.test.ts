@@ -24,9 +24,6 @@
 // stood in for by the SQL statement GoTrue itself runs (delete the auth.users
 // row), so the `0078` trigger and the cascades are the real ones.
 //
-// The expected/observed table this file encodes is written down once in
-// docs/security/PERMISSION_MATRIX.md; the two must move together.
-
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -36,6 +33,7 @@ import { billFixtureFile } from "./helpers/billFixture";
 import { assertCrewChatEdits, CREW_CHAT_LINK } from "./helpers/crewChatPermissionCases";
 import { completedPlanRecap } from "./helpers/planSeatPermissionCases";
 import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
+import { listingRsvpPermissionCases } from "./helpers/listingRsvpPermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 
@@ -666,6 +664,8 @@ function planStopOrder(): string {
     `select string_agg(venue_id, ',' order by position) from public.plan_stops where plan_id = '${PLAN_ID}'`,
   );
 }
+
+listingRsvpPermissionCases({ actors: ACTORS, truth, visibleRows, request });
 
 describe("private Plan: read", () => {
   it("anonymous, user B, and a bare Supabase bearer all get the preview and never the route", async () => {
