@@ -89,7 +89,17 @@ The Places path needs a Google Places API key and access to `places.googleapis.c
 
    Restoration requires supported identity and price evidence, removal of the ID from `removed.json`, and another slim rebuild.
    Price observation dates remain separate from venue confirmation dates.
-4. Run `npm run refresh:slim`. It rebuilds `public/data/venues_slim.json` at the latest seed `observedAt` or `expiresAt` on or before today, and fails rather than silently drop a shipped venue. Commit the slim it writes.
+4. Preserve the committed revision marker when refreshing the slim data:
+
+   ```sh
+   DEPLOYMENT_VERSION="$(node -p "require('./public/data/venues_slim.manifest.json').revision")" npm run refresh:slim
+   ```
+
+   A data refresh changes venue data and its clock, not the deployment revision.
+   Production builds supply their own release revision.
+   This avoids unrelated city revision churn when validation rebuilds every pack.
+
+   The refresh rebuilds `public/data/venues_slim.json` at the latest seed `observedAt` or `expiresAt` on or before today, and fails rather than silently drop a shipped venue. Commit the slim it writes.
 5. Update the `famous_venues` entry in `data/freshness_registry.json`:
    - `stamp.value`: the new slim `generatedAt`.
    - `stalenessBudgetHours`: hours from that stamp to two weeks before the earliest `expiresAt` still in the build.
