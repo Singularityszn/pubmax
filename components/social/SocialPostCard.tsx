@@ -94,7 +94,12 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
   return (
     <>
       {photos.length > 0 || video ? <div className="socialPostVisual">
-        <ul className="socialPostStrip" aria-label={photos.length > 1 ? `${photos.length} photos` : undefined}>
+        {/* Safari does not put a scroll box in the tab order, so a strip that scrolls takes focus itself. */}
+        <ul
+          className="socialPostStrip"
+          aria-label={photos.length > 1 ? `${photos.length} photos` : undefined}
+          tabIndex={photos.length + (video ? 1 : 0) > 1 ? 0 : undefined}
+        >
           {video ? (
             <li className="socialPostStrip__tile socialPostStrip__tile--video">
               <SocialPostVideoPlayer video={video} caption={post.body} onOpen={onOpenVideo ? (opener) => onOpenVideo(post.id, opener) : undefined} />
