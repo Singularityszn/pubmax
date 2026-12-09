@@ -54,7 +54,7 @@ describe("parseOsmOpeningHours later-rule override", () => {
     })).toBe(true);
   });
 
-  it("overrides weekday windows from nineteen shipped desk-pack patterns", () => {
+  it("reads weekday windows from nineteen shipped desk-pack patterns", () => {
     const cases: Array<{ raw: string; day: number; want: { opens: string; closes: string }[] }> = [
       { raw: "Mo-Fr 08:30-15:00; Su-Sa 08:30-16:00", day: 3, want: [{ opens: "08:30", closes: "16:00" }] },
       { raw: "Mo-Fr 09:30-19:00; We off; Sa 09:30-17:00; Su off", day: 3, want: [] },
@@ -74,11 +74,11 @@ describe("parseOsmOpeningHours later-rule override", () => {
       { raw: "Mo-Fr 07:30-18:30; Sa 09:00-18:30; Su 10:00-17:30; Mo-Fr 09:00-19:00; Sa 08:00-19:30; Su 08:00-18:30", day: 0, want: [{ opens: "08:00", closes: "18:30" }] },
       { raw: "Mo-Su 10:30-19:30; Mo-Su 12:00-19:00", day: 1, want: [{ opens: "12:00", closes: "19:00" }] },
       { raw: "Mo-Su 12:00-20:00; Sa 11:00-23:00", day: 6, want: [{ opens: "11:00", closes: "23:00" }] },
-      { raw: "Mo-Fr 10:00-17:00, Tu 10:00-19:00", day: 2, want: [{ opens: "10:00", closes: "19:00" }] },
+      { raw: "Mo-Fr 10:00-17:00, Tu 10:00-19:00", day: 2, want: [{ opens: "10:00", closes: "17:00" }, { opens: "10:00", closes: "19:00" }] },
       { raw: "Mo-We 07:30-21:00; We-Fr 07:30-22:00; Sa 09:00-22:00; Su 09:00-18:00", day: 3, want: [{ opens: "07:30", closes: "22:00" }] },
       { raw: "Tu-Sa 11:00-17:00; We-Fr 19:00-22:00", day: 3, want: [{ opens: "19:00", closes: "22:00" }] },
       { raw: "Mo-Su 08:00-15:30; Th-Sa 08:00-22:00", day: 4, want: [{ opens: "08:00", closes: "22:00" }] },
-      { raw: "Mo-Th 07:00-19:00, Th,Fr 07:00-22:00, Su 08:00-19:00", day: 4, want: [{ opens: "07:00", closes: "22:00" }] },
+      { raw: "Mo-Th 07:00-19:00, Th,Fr 07:00-22:00, Su 08:00-19:00", day: 4, want: [{ opens: "07:00", closes: "19:00" }, { opens: "07:00", closes: "22:00" }] },
     ];
     expect(cases).toHaveLength(19);
     for (const row of cases) {
@@ -263,6 +263,17 @@ describe("rankDeskNearMe chain diversity", () => {
 describe("deskHoursCaption", () => {
   const weekdayHours = parseOsmOpeningHours("Mo-Fr 07:00-17:00");
   const everyDay = parseOsmOpeningHours("Mo-Su 08:00-22:00");
+
+  it.each([
+    { raw: "Mo 22:00-02:00", at: "2026-10-27T01:00:00Z", want: "Open until 02:00" },
+    { raw: "Mo 22:00-02:00; Tu 22:00-03:00", at: "2026-10-27T01:00:00Z", want: "Open until 02:00" },
+    { raw: "Mo 22:00-02:00; Tu 01:00-04:00", at: "2026-10-27T01:00:00Z", want: "Open until 04:00" },
+    { raw: "Mo-Fr 10:00-17:00, Tu 10:00-19:00", at: "2026-10-27T12:00:00Z", want: "Open until 19:00" },
+    { raw: "Tu 10:00-12:00, Tu 11:30-14:00, Tu 14:00-18:00", at: "2026-10-27T11:00:00Z", want: "Open until 18:00" },
+    { raw: "Tu 10:00-12:00, Tu 12:30-14:00", at: "2026-10-27T11:00:00Z", want: "Open until 12:00" },
+  ])("names the end of the continuous opening: $raw", ({ raw, at, want }) => {
+    expect(deskHoursCaption(parseOsmOpeningHours(raw), new Date(at), LONDON)).toBe(want);
+  });
 
   it("names open, later-today, closed and unknown in house voice", () => {
     expect(deskHoursCaption(everyDay, new Date("2026-08-16T15:00:00+01:00"), LONDON)).toBe("Open until 22:00");
