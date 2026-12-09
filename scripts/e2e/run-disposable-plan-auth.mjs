@@ -210,7 +210,7 @@ async function runDisposableProject(shortlistProject) {
     const playwright = (specs, grep, overrides) => command(process.execPath, [
       join(ROOT, "node_modules/@playwright/test/cli.js"),
       "test", ...specs, "--grep", grep,
-      "--project=chromium", "--workers=1", "--trace=off",
+      "--project=chromium", "--workers=1", mode === "plan" ? "--trace=retain-on-failure" : "--trace=off",
     ], { env: { ...env, ...overrides } });
     if (mode === "--reliability") {
       await command(process.execPath, [
