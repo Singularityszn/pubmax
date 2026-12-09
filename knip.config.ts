@@ -47,6 +47,8 @@ const config: KnipConfig = {
   // rather than an ignore: knip then traces what it imports, and stops judging
   // exports it reads through the sidecar. See declaredMjsPairs above.
   entry: [
+    // Standalone Vibes integration contract. The page is built in a separate PR.
+    "components/vibes/EventRsvpButton.tsx",
     ...declaredMjsPairs(["lib", "scripts"]),
     // The UK base builder loads this module through tsImport.
     "lib/ukBasePublishedPrices.ts",
