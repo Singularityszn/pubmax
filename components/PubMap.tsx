@@ -1904,7 +1904,7 @@ export default function PubMap({
   // its cafe, so a reloaded ?sel= link under the coffee lane still opens that
   // cafe's sheet.
   const coffeePilotLensOn = isLondon && mapDrinkLensCategory === "coffee";
-  const coffeePilot = useCoffeePilotCafes(coffeePilotLensOn);
+  const coffeePilot = useCoffeePilotCafes(coffeePilotLensOn, drinkMaxPence);
   // Whichever cross-venue index is answering the map right now reports its own
   // completeness, so the price key never claims a read it did not finish.
   const communityDrinkIndexStatus: CategoryPriceIndexStatus = useMemo(

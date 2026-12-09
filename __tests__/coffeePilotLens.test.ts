@@ -15,6 +15,7 @@ import { PUB_FIRST_LAYERS } from "@/components/map/canvas/interactions";
 import { OSM_ATTRIBUTION, type Tokens } from "@/components/map/canvas/tokens";
 import {
   coffeePilotCafes,
+  filterCoffeePilotCafes,
   coffeePilotPinLabel,
   coffeePilotShards,
   coffeePilotToGeoJSON,
@@ -60,6 +61,21 @@ const row = (overrides: Partial<CoffeePilotRow> = {}): CoffeePilotRow => ({
 });
 
 describe("coffee pilot cafes", () => {
+  it("caps pilot pins by their own flat white and keeps unknown flat-white prices", () => {
+    const cafes = coffeePilotCafes([
+      row({ venueId: "cheap", priceGbp: 3.75 }),
+      row({ venueId: "at-cap", priceGbp: 4 }),
+      row({ venueId: "above", priceGbp: 4.5 }),
+      row({ venueId: "above", drink: "latte", priceGbp: 3 }),
+      row({ venueId: "unknown", drink: "matcha latte", priceGbp: 5.5 }),
+    ], ["cheap", "at-cap", "above", "unknown"].map((id) => cafe({ id })));
+    const filtered = filterCoffeePilotCafes(cafes, 400);
+    expect(filtered.map(({ id }) => id).sort()).toEqual(["at-cap", "cheap", "unknown"]);
+    expect(coffeePilotToGeoJSON(filtered).features.map(({ properties }) => properties?.id).sort())
+      .toEqual(["at-cap", "cheap", "unknown"]);
+    expect(filterCoffeePilotCafes(cafes, null)).toBe(cafes);
+  });
+
   it("keeps three drinks as three facts, in menu order", () => {
     const [joined] = coffeePilotCafes(
       [

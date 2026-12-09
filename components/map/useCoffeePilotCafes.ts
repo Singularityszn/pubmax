@@ -10,7 +10,7 @@ import {
   type SetStateAction,
 } from "react";
 
-import type { CoffeePilotCafe, CoffeePilotStatus } from "@/lib/coffeePilot";
+import { filterCoffeePilotCafes, type CoffeePilotCafe, type CoffeePilotStatus } from "@/lib/coffeePilot";
 import { loadCoffeePilotCafes } from "@/lib/coffeePilotLoader";
 
 export type CoffeePilotState = {
@@ -21,16 +21,16 @@ export type CoffeePilotState = {
   retry: () => void;
 };
 
-const NO_CAFES: readonly CoffeePilotCafe[] = [];
+const NO_CAFES: CoffeePilotCafe[] = [];
 
 /**
  * The Shoreditch pilot cafes, read the first time `wanted` turns true and held
  * for the rest of the visit. A failed read stays failed until the reader asks
  * for it again with `retry`, rather than retrying on every lane switch.
  */
-export function useCoffeePilotCafes(wanted: boolean): CoffeePilotState {
+export function useCoffeePilotCafes(wanted: boolean, maxPence: number | null = null): CoffeePilotState {
   const [status, setStatus] = useState<CoffeePilotStatus>("idle");
-  const [cafes, setCafes] = useState<readonly CoffeePilotCafe[]>(NO_CAFES);
+  const [loadedCafes, setCafes] = useState<CoffeePilotCafe[]>(NO_CAFES);
   const [attempt, setAttempt] = useState(0);
 
   const startedAttempt = useRef<number | null>(null);
@@ -50,6 +50,7 @@ export function useCoffeePilotCafes(wanted: boolean): CoffeePilotState {
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
 
+  const cafes = useMemo(() => filterCoffeePilotCafes(loadedCafes, maxPence), [loadedCafes, maxPence]);
   const byId = useMemo(
     () => new Map(cafes.map((cafe) => [cafe.id, cafe] as const)),
     [cafes],
