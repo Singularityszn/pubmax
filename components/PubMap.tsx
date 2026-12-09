@@ -3079,7 +3079,7 @@ export default function PubMap({
   });
 
   const shouldBuildSuggestedRoute = suggestedRouteWanted({
-    hasFixedWalk: Boolean(curatedWalk), hasReactiveLogIntent,
+    hasFixedWalk: Boolean(curatedWalk), hasReactiveLogIntent: hasReactiveLogIntent || hasCategoryPriceIntent,
     planningOpen,
     routeMapped,
   });
