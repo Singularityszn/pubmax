@@ -169,10 +169,19 @@ test("M02: a guest who taps I'm in sees the route without reloading", async ({
     const seat = await page.request.get(`/api/plans/${planId}/session`);
     expect(await seat.json()).toMatchObject({ active: true, role: "guest" });
   } finally {
-    await settleGuestSession?.();
-    await guest.close();
-    await guestAccount?.cleanup();
-    await host.cleanup();
+    try {
+      await settleGuestSession?.();
+    } finally {
+      try {
+        await guest.close();
+      } finally {
+        try {
+          await guestAccount?.cleanup();
+        } finally {
+          await host.cleanup();
+        }
+      }
+    }
   }
 });
 
