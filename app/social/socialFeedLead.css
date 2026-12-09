@@ -95,10 +95,10 @@
   gap: var(--space-4);
   min-width: 0;
   padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--pink);
+  border: 1px solid var(--brass);
   border-radius: var(--radius-lg);
-  background: var(--pink);
-  color: var(--ink-deep);
+  background: var(--brass);
+  color: var(--color-on-accent);
   font: inherit;
   text-align: start;
   cursor: pointer;
@@ -155,13 +155,13 @@
 }
 
 .socialRankCardText small {
-  color: color-mix(in srgb, var(--ink-deep) 76%, transparent);
+  color: var(--color-on-accent);
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
 }
 
 .socialRankCard:hover {
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--pink) 22%, transparent);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--brass) 22%, transparent);
 }
 
 .socialRankCard:focus-visible,
