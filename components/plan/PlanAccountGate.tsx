@@ -108,7 +108,7 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
         />
       )}
     </div>
-    {state !== "sign-in" ? closed : null}
+    {closed}
     </>
   );
 }
