@@ -1502,7 +1502,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
 
         {timelineSection()}
 
-        {postsSection()}
+        {isOwnProfile ? postsSection() : null}
 
         {crawlsSection()}
 
@@ -1657,6 +1657,9 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
           </div>
 
           {showProfileSections ? <ProfileSectionNav showPosts={showProfilePosts} /> : null}
+
+          {/* A mate's page leads with their posts, before the passport. */}
+          {isOwnProfile ? null : postsSection()}
 
           <div className={`profileContentPane${isOwnProfile ? " profileContentPaneOwn" : ""}`}>
             {isOwnProfile ? (

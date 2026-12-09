@@ -57,6 +57,7 @@ type WhatsOnListingSnapshot = WhatsOnListingGeneration & {
  * sportStartsBefore) and leaves the rest in the store.
  */
 type WhatsOnListingQuery = {
+  listingId?: string;
   kind?: WhatsOnKind;
   /**
    * The city a reader serves. Absent means London, because every reader that
@@ -119,6 +120,7 @@ export function rowInLanes(row: WhatsOnRow, lanes: readonly WhatsOnListingLane[]
 }
 
 function matchesQuery(row: WhatsOnRow, query: WhatsOnListingQuery): boolean {
+  if (query.listingId && row.id !== query.listingId) return false;
   if (query.kind && row.kind !== query.kind) return false;
   if (query.lanes && !rowInLanes(row, query.lanes)) return false;
   if (row.kind !== "sport" || !row.startsAt) return true;
@@ -292,6 +294,7 @@ async function readDurableGeneratedAt(): Promise<string | null> {
 }
 
 async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]> {
+  if (query.listingId) return readListingPages(queryCity(query), (select) => select.eq("id", query.listingId!));
   const city = queryCity(query);
   const lanes = query.lanes ?? (query.kind ? [{ kind: query.kind }] : undefined);
   const boundSport = (select: ListingSelect): ListingSelect => {

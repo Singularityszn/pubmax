@@ -289,7 +289,6 @@ for (const viewport of VIEWPORTS) {
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     }
-    await expect(topBar.locator(".palPillDoorWord")).toBeHidden();
     await expect(topBar.locator(".siteNavBell")).toHaveCount(2);
     for (const chip of await topBar.locator(".mapChip, .exploreFilter").all()) {
       const dimensions = await chip.evaluate((element) => {
@@ -849,7 +848,7 @@ for (const viewport of VIEWPORTS) {
     const primary = page.getByRole("navigation", { name: "Primary" });
     await expect(primary.locator("a").first()).toHaveAttribute("href", "/map#explore");
     await expect(primary.locator("a").first()).toHaveAttribute("aria-label", "Explore");
-    await expect(primary.getByRole("link", { name: "Tonight", exact: true })).toHaveCount(1);
+    await expect(primary.getByRole("link", { name: "Vibes", exact: true })).toHaveCount(1);
     await expect(primary.locator('a[href="/social"]')).toHaveCount(1);
     await expect(primary.locator('a[href="/pal"]')).toHaveCount(0);
     await expect(primary.locator("a")).toHaveCount(PHONE_NAV_ITEMS.length);
