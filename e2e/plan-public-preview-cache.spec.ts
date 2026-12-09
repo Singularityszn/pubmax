@@ -47,7 +47,6 @@ async function createAnchoredPlan(request: APIRequestContext, accessToken: strin
 }
 
 test("anonymous anchored Plan HTML and APIs withhold the accepted venue", async ({ page, playwright, ownClientIp }, info) => {
-  test.setTimeout(90_000);
   const host = await seedRealPlanHost(page);
   try {
     await completeRealPlanHostOnboarding(page);
@@ -77,7 +76,6 @@ test("anonymous anchored Plan HTML and APIs withhold the accepted venue", async 
 });
 
 test("the worker refuses legacy Plan HTML during navigation network failures", async ({ page: hostPage, browser, ownClientIp }, info) => {
-  test.setTimeout(120_000);
   const host = await seedRealPlanHost(hostPage);
   try {
     await completeRealPlanHostOnboarding(hostPage);
