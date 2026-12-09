@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ContributionGateDialog } from "@/components/identity/ContributionGateDialog";
@@ -149,14 +149,24 @@ type VenueInspectorProps = {
   onPriceIntentConsumed?: () => void;
 };
 
-function focusPriceDestination(id: string): void {
-  window.setTimeout(() => {
-    window.requestAnimationFrame(() => {
+type PendingFocus = { current: (() => void) | null };
+
+function focusPriceDestination(id: string, pending: PendingFocus): void {
+  pending.current?.();
+  let frame = 0;
+  const timer = window.setTimeout(() => {
+    frame = window.requestAnimationFrame(() => {
+      pending.current = null;
       const destination = document.getElementById(id);
       destination?.focus({ preventScroll: true });
       destination?.scrollIntoView({ block: "start", behavior: scrollMotionBehavior() });
     });
   }, 120);
+  pending.current = () => {
+    window.clearTimeout(timer);
+    window.cancelAnimationFrame(frame);
+    pending.current = null;
+  };
 }
 
 function browserStorage(): Storage | null {
@@ -239,6 +249,12 @@ export default function VenueInspector({
     revealRootRef,
     revealStyle,
   } = useVenueReveal(revealInterrupted);
+
+  const pendingPriceFocus = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const pending = pendingPriceFocus;
+    return () => pending.current?.();
+  }, []);
 
   // The curated half of the release funnel's third step. The base-layer sheet
   // answers the same question through the same hook.
@@ -374,7 +390,7 @@ export default function VenueInspector({
         showSignIn: () => {
           selectTab("overview");
           setPriceSignInVenueId(venue.id);
-          focusPriceDestination("venuePriceSignInTitle");
+          focusPriceDestination("venuePriceSignInTitle", pendingPriceFocus);
         },
         openForm: openPriceForm,
       },
@@ -398,7 +414,7 @@ export default function VenueInspector({
           showSignIn: () => {
             selectTab("overview");
             setPriceSignInVenueId(venue.id);
-            focusPriceDestination("venuePriceSignInTitle");
+            focusPriceDestination("venuePriceSignInTitle", pendingPriceFocus);
           },
           openForm: () => {
             openPriceForm();
