@@ -153,6 +153,7 @@ export type PlanStopListProps = {
   publicPriceAbsent?: ReadonlySet<string>;
   areaName?: string | null;
   heldVenueId?: string | null;
+  allowHeldStopEdits?: boolean;
   ownCrawl?: boolean;
   onManualSwap?: (key: number) => void;
   measured: MeasuredLegMinutes;
@@ -190,6 +191,7 @@ export default function PlanStopList({
   publicPriceAbsent = NO_MISSING_PRICES,
   areaName = null,
   heldVenueId = null,
+  allowHeldStopEdits = false,
   ownCrawl = false,
   onManualSwap,
   measured,
@@ -218,7 +220,7 @@ export default function PlanStopList({
     setRevealedKey(null);
   }
   const keys = useMemo(() => stops.map((stop) => stop.key), [stops]);
-  const firstLocked = Boolean(heldVenueId) && stops[0]?.venueId === heldVenueId;
+  const firstLocked = !allowHeldStopEdits && Boolean(heldVenueId) && stops[0]?.venueId === heldVenueId;
   const isCard = (stop: DraftStop, index: number) => Boolean(
     stop.venueId.trim() && (stop.venueName.trim() || (index === 0 && stop.venueId === heldVenueId)),
   );

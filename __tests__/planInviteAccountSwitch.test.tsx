@@ -5,6 +5,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({ userId: "account-a" as string | null, handle: "alder" as string | null }));
+const haptics = vi.hoisted(() => ({ haptic: vi.fn() }));
+vi.mock("@/lib/nativeHaptics", () => haptics);
 const fetches = vi.hoisted(() => ({ authedActionFetch: vi.fn() }));
 
 vi.mock("@/components/auth/authContext", () => ({
@@ -322,4 +324,19 @@ it("drops a reaction when the account changes before the response", async () => 
   });
 
   expect(container!.querySelector('button[aria-label="Cheers"]')?.getAttribute("aria-pressed")).toBe("false");
+});
+
+it("stamps the guest and plays a haptic after a Going reply succeeds", async () => {
+  haptics.haptic.mockClear();
+  const pending = installFetch();
+  await render(inviteElement());
+  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.click());
+  await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  expect(haptics.haptic).not.toHaveBeenCalled();
+  await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({
+    summary: { counts: { going: 1, maybe: 0, declined: 0 }, guests: [{ id: "guest", displayName: "@alder", status: "going" }] },
+    memberToken: "a".repeat(64), role: "guest", collaborationAuthorized: false,
+  })));
+  expect(haptics.haptic).toHaveBeenCalledWith("selection-kept");
+  expect(container!.querySelector('[data-stamp="true"]')?.textContent).toBe("Going");
 });

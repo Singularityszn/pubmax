@@ -1,7 +1,6 @@
 "use client";
 import { activeMapDrinkChip, isPintsChipPressed, pickMapDrinkChip } from "@/lib/mapDrinkChips";
 import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
-
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
 import { useBuiltRouteHydration } from "@/components/map/pubmap/useBuiltRouteHydration";
 import { useNearMeRequests, type PendingNearMeRequest } from "@/components/map/pubmap/useNearMeRequests";
@@ -700,6 +699,7 @@ import {
 import { VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcceptance";
 import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
 import { phoneVenuePlanDoor } from "@/lib/venuePlanDoor";
+import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import VenueActionSummary, { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
 import VenueCheaperNearby from "@/components/map/VenueCheaperNearby";
 import MapSearchPriceResults from "@/components/map/MapSearchPriceResults";
@@ -3356,7 +3356,7 @@ export default function PubMap({
     setAcceptanceError(null);
     trackEvent("venue_accepted", result.telemetry);
     trackEvent("planning_handoff_opened", { from: result.telemetry.source, to: "plan" });
-    if (typeof window !== "undefined") window.location.assign(result.destination);
+    if (typeof window !== "undefined") window.location.assign(result.telemetry.source === "map-search" ? PLAN_MANUAL_ENTRY_HREF : result.destination);
   }, [selectedVenue, cityId]);
 
   const handleUkBasePubClick = useCallback(
