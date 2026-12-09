@@ -104,6 +104,60 @@ test("the log intent lands the reader on the composer's price step", async ({ pa
 });
 
 const NEW_DRINKER_PRICE = "5.20";
+const pricesTraces = new WeakMap<Page, () => Promise<Buffer>>();
+
+async function finishPricesTrace(page: Page): Promise<void> {
+  const stop = pricesTraces.get(page);
+  if (!stop) return;
+  pricesTraces.delete(page);
+  await stop();
+  await test.info().attach("Prices renderer", {
+    path: test.info().outputPath("prices-renderer.json"),
+    contentType: "application/json",
+  });
+}
+
+test.afterEach(async ({ page }) => {
+  await finishPricesTrace(page);
+});
+
+async function tracePricesInput(target: Locator): Promise<void> {
+  const page = target.page();
+  const browser = page.context().browser();
+  if (!browser) throw new Error("Prices diagnostics require the owned browser.");
+  page.on("console", (message) => {
+    if (message.text().startsWith("[prices-input] ")) console.info(message.text());
+  });
+  await page.evaluate(() => {
+    const report = (phase: string, event: string) => {
+      const tab = document.getElementById("venueTab-pints");
+      console.info("[prices-input] " + JSON.stringify({
+        phase, event, at: Math.round(performance.now()),
+        selected: tab?.getAttribute("aria-selected") === "true",
+        focused: document.activeElement === tab,
+      }));
+    };
+    for (const kind of ["pointermove", "pointerdown", "mousedown", "focusin", "pointerup", "mouseup", "click"]) {
+      for (const capture of [true, false]) {
+        window.addEventListener(kind, (event) => {
+          if (!(event.target instanceof Element) || !event.target.closest("#venueTab-pints")) return;
+          report(capture ? "capture" : "bubble", kind);
+          if (kind === "click" && !capture) {
+            queueMicrotask(() => report("microtask", kind));
+            requestAnimationFrame(() => report("frame", kind));
+          }
+        }, { capture });
+      }
+    }
+    report("armed", "click");
+  });
+  // This trace ends before email entry. Screenshots stay disabled.
+  await browser.startTracing(page, {
+    path: test.info().outputPath("prices-renderer.json"),
+    categories: ["toplevel", "disabled-by-default-v8.cpu_profiler"],
+  });
+  pricesTraces.set(page, () => browser.stopTracing());
+}
 
 /**
  * The sign-in link local Supabase Auth emailed to this address, read from the
@@ -132,7 +186,12 @@ function tapCounter() {
   const taps: string[] = [];
   async function tap(target: Locator, label: string): Promise<void> {
     await expectHydrated(target);
+    if (label === "Prices") await tracePricesInput(target);
     await target.click();
+    if (label === "Prices") {
+      console.info("[prices-input] action-complete");
+      await finishPricesTrace(target.page());
+    }
     taps.push(label);
   }
   return {
