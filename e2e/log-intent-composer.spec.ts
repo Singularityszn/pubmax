@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "./helpers/routeTeardown";
 
 import { MAGIC_LINK_SENT_MESSAGE } from "@/lib/passwordlessAuth";
 
@@ -125,9 +125,6 @@ async function tracePricesInput(target: Locator): Promise<void> {
   const page = target.page();
   const browser = page.context().browser();
   if (!browser) throw new Error("Prices diagnostics require the owned browser.");
-  page.on("console", (message) => {
-    if (message.text().startsWith("[prices-input] ")) console.info(message.text());
-  });
   await page.evaluate(() => {
     const report = (phase: string, event: string) => {
       const tab = document.getElementById("venueTab-pints");
@@ -217,6 +214,7 @@ function tapCounter() {
 }
 
 async function quietFirstRun(page: Page): Promise<void> {
+  await traceRevealSync(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   // A production build sends sign-in to the live site. This journey never leaves the box.
   await page.context().route(/^https:\/\/([a-z0-9-]+\.)*pubmaxxing\.com\//, (route) => route.abort());
@@ -226,6 +224,70 @@ async function quietFirstRun(page: Page): Promise<void> {
     window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
   });
   await installDeterministicMapBasemap(page);
+}
+
+async function traceRevealSync(page: Page): Promise<void> {
+  page.on("console", (message) => {
+    if (/^\[(prices-input|reveal-sync)\] /.test(message.text())) console.info(message.text());
+  });
+  await page.addInitScript(() => {
+    let previous: readonly unknown[] | undefined;
+    let effects = 0;
+    let results = 0;
+    const report = (phase: string, count: number, flags: Record<string, boolean>) => {
+      if (count <= 16 || (count & (count - 1)) === 0) {
+        console.info("[reveal-sync] " + JSON.stringify({ phase, count, at: Math.round(performance.now()), ...flags }));
+      }
+    };
+    Reflect.set(globalThis, "__pubmaxRevealSyncProbe", {
+      deps(values: readonly unknown[]) {
+        report("effect", ++effects, {
+          sameMap: Object.is(previous?.[0], values[0]),
+          sameLens: Object.is(previous?.[1], values[1]),
+          sameLane: Object.is(previous?.[2], values[2]),
+          sameSelection: Object.is(previous?.[3], values[3]),
+        });
+        previous = values;
+      },
+      result(current: unknown, next: unknown) {
+        report("updater", ++results, { sameRequest: Object.is(current, next), hasRequest: current !== null });
+        return next;
+      },
+    });
+  });
+  const baseURL = test.info().project.use.baseURL;
+  if (!baseURL) throw new Error("Reveal diagnostics require the owned server origin.");
+  const origin = new URL(baseURL).origin;
+  const prefix = `"PubMap.useEffect": ()=>{
+            if (!selectedId) return;
+            const priceView = `;
+  const updater = `setVenueRevealRequest({
+                        "PubMap.useEffect": (current)=>{
+                            if (!current || current.venueId !== selectedId) return current;
+                            if (current.rows === priceView.rows && current.lane === priceView.lane) {
+                                return current;
+                            }
+                            return {
+                                ...current,
+                                rows: priceView.rows,
+                                lane: priceView.lane
+                            };
+                        }
+                    }["PubMap.useEffect"]);`;
+  await page.route((url) => url.origin === origin && /\/_next\/static\/chunks\/components_PubMap_tsx_[^/]+\.js$/.test(url.pathname), async (route) => {
+    const response = await route.fetch({ maxRedirects: 0 });
+    const body = await response.text();
+    expect(body.split(prefix), "one verified reveal effect prefix").toHaveLength(2);
+    expect(body.split(updater), "one verified reveal updater").toHaveLength(2);
+    const observedUpdater = updater
+      .replaceAll("return current;", "return globalThis.__pubmaxRevealSyncProbe.result(current, current);")
+      .replace("return {", "return globalThis.__pubmaxRevealSyncProbe.result(current, {")
+      .replace("};", "});");
+    await route.fulfill({ response, body: body
+      .replace(prefix, prefix.replace("const priceView = ", "globalThis.__pubmaxRevealSyncProbe.deps([communityPrices.byVenueId, experienceLens, mapDrinkLensCategory, selectedId]); const priceView = "))
+      .replace(updater, observedUpdater) });
+    console.info('[reveal-sync] {"phase":"applied","prefixMatches":1,"updaterMatches":1}');
+  });
 }
 
 /** Which tab of the login page the new drinker uses: the default, or the one a stranger reads as theirs. */
