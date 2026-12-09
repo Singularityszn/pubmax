@@ -3,7 +3,8 @@ import "server-only";
 import { memoryPlans } from "@/lib/planMemory.server";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
 import { accountPlanInviteReplies } from "@/lib/planInviteRsvpStore";
-import { planInviteToken, planStateResult } from "@/lib/planStore";
+import { planStateResult } from "@/lib/planStore";
+import { ownPlanInviteToken } from "@/lib/planOwnInviteToken.server";
 import { readPlanCover } from "@/lib/planCoverStore";
 import { planCrewUserIds } from "@/lib/planCrewIdentity";
 import { profileStore } from "@/lib/profileStore";
@@ -56,9 +57,7 @@ export async function readVibesNights(userId: string, past: boolean, now: number
     const started = Date.parse(state.plan.startTime);
     const ended = state.plan.status === "completed" || started < now - 12 * 3_600_000;
     if (ended !== past) return null;
-    const tokenResult = await planInviteToken(id);
-    if (!tokenResult.ok) throw new Error("Could not read your nights");
-    const token = tokenResult.inviteToken;
+    const token = await ownPlanInviteToken(id, { accountUserId: userId });
     const cover = token ? await readPlanCover(id, { inviteToken: token }) : null;
     const stop = [...state.stops].sort((a, b) => a.position - b.position)[0];
     return {

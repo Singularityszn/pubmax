@@ -6,6 +6,7 @@ import { ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import SiteNav from "@/components/nav/SiteNav";
 import { useAuth } from "@/components/auth/authContext";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePublicTonightListings } from "@/components/out/usePublicTonightListings";
 import { Chip } from "@/components/ui/chip";
 import { TabButton } from "@/components/ui/tabs";
@@ -50,6 +51,14 @@ function pickDay(pick: Pick): string {
 
 function PlanCard() {
   return <Link className="vibesPlanCard" href="/plan" prefetch={false} data-primary-action=""><span className="vibesPlanDisc"><Plus size={24} aria-hidden="true" /></span><span><b>Plan a pub crawl</b><span>Pick an area, tap pubs, invite your mates</span></span></Link>;
+}
+
+function viewerNights(read: ReturnType<typeof useVibesNights>, signedOut: boolean, userId: string | null): ReturnType<typeof useVibesNights> {
+  return !signedOut && !userId ? { ...read, status: "loading" } : read;
+}
+
+function MatesTonightRail({ picks, userId, signedOut }: { picks: Pick[]; userId: string | null; signedOut: boolean }) {
+  return <aside className="vibesRail" aria-label="Mates out tonight"><section className="vibesMatesTonight" aria-labelledby="vibes-mates-title"><h2 id="vibes-mates-title">Mates out tonight</h2><p className="vibesNote">Ask to join and the host gets a ping.</p>{picks.length ? <ul>{picks.map((pick) => <VibesCrawlRow key={pick.key} crawl={pick.crawl!} mate />)}</ul> : <p className="vibesEmpty">{signedOut ? "Sign in to see your mates’ nights." : userId ? "No open nights from your mates tonight." : "Checking your mates’ nights…"}</p>}</section></aside>;
 }
 
 function YourNights({ nights, full, past, now, mates }: {
@@ -129,12 +138,14 @@ function PickedForYou({ picks, groups, active, categories, onSelect, zoneIndex, 
 
 export default function TonightClient({ initialListings, zoneIndex = null, full = false, past = false }: { initialListings?: InitialVibesListings; zoneIndex?: ZonePintIndex | null; full?: boolean; past?: boolean }) {
   const auth = useAuth();
-  const userId = auth.user?.id ?? null;
+  const viewer = useViewerSession();
+  const userId = viewer.signedIn ? auth.user?.id ?? null : null;
   const liveClock = useLiveClock(60_000);
   const [mountedAt] = useState(() => initialListings?.renderedAt ?? Date.now());
   const now = liveClock?.getTime() ?? mountedAt;
   // A clock tick redraws labels without repeatedly reading an account's nights.
-  const nights = useVibesNights(userId, auth.handle, past, mountedAt);
+  const nightsRead = useVibesNights(userId, auth.handle, past, mountedAt);
+  const nights = viewerNights(nightsRead, viewer.signedOut, userId);
   const [selected, setSelected] = useState<Category | null>(null);
   const { social, socialPending, retrySocial } = useVibesSocial(userId);
   const { whatsOn, out } = usePublicTonightListings();
@@ -174,7 +185,7 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
         <YourNights nights={nights} full={full} past={past} now={now} mates={mates} />
         <PickedForYou picks={picks} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending} listingError={listingError} socialFailed={social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); retrySocial(); }} />
       </div>
-      <aside className="vibesRail" aria-label="Mates out tonight"><section className="vibesMatesTonight" aria-labelledby="vibes-mates-title"><h2 id="vibes-mates-title">Mates out tonight</h2><p className="vibesNote">Ask to join and the host gets a ping.</p>{matesTonight.length ? <ul>{matesTonight.map((pick) => <VibesCrawlRow key={pick.key} crawl={pick.crawl!} mate />)}</ul> : <p className="vibesEmpty">{userId ? "No open nights from your mates tonight." : "Sign in to see your mates’ nights."}</p>}</section></aside>
+      <MatesTonightRail picks={matesTonight} userId={userId} signedOut={viewer.signedOut} />
     </div>
   </main>;
 }

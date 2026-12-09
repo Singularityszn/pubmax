@@ -25,6 +25,7 @@ export default function VibesNightRow({ night, now, mates, onChange }: { night: 
   const href = night.crewId ? night.invitationId ? crewInvitePath(night.crewId, night.invitationId) : crewPath(night.crewId) : `/plan/${night.id}` as Route;
   const day = vibesDay(night.startsAt, now);
   const startsIn = vibesStartsIn(night.startsAt, now);
+  const canReply = Boolean(night.inviteToken || night.crewId && night.invitationId);
   const goingMates = night.mates.filter((name) => mates.has(name.replace(/^@/, "").toLowerCase()));
 
   async function reply(status: "going" | "declined") {
@@ -63,10 +64,10 @@ export default function VibesNightRow({ night, now, mates, onChange }: { night: 
         <VibesMates handles={goingMates} />
         <div className="vibesNightActions">
           {night.status === "hosting" ? <Button variant="inverse" size="sm" asChild><Link<string> href={href} prefetch={false}>Manage</Link></Button>
-            : night.status === "going" ? <Button variant="inverse" size="sm" asChild><Link<string> href={href} prefetch={false}><Check size={14} aria-hidden="true" />Going</Link></Button>
+            : night.status === "going" || !canReply ? <Button variant="inverse" size="sm" asChild><Link<string> href={href} prefetch={false}>{night.status === "going" ? <><Check size={14} aria-hidden="true" />Going</> : "View night"}</Link></Button>
               : <Button variant="inverse" size="sm" disabled={busy} onClick={() => void reply("going")}><Check size={14} aria-hidden="true" />Going</Button>}
-          {night.status === "invited" || night.status === "maybe" ? <Button variant="secondary" size="sm" disabled={busy} onClick={() => void reply("declined")}>Can&apos;t go</Button>
-            : <Button variant="secondary" size="sm" onClick={() => void invite()}>Invite</Button>}
+          {(night.status === "invited" || night.status === "maybe") && canReply ? <Button variant="secondary" size="sm" disabled={busy} onClick={() => void reply("declined")}>Can&apos;t go</Button>
+            : night.inviteToken || night.crewId ? <Button variant="secondary" size="sm" onClick={() => void invite()}>Invite</Button> : null}
         </div>
         {message ? <p className="vibesNote" role="status">{message}</p> : null}
       </div>
