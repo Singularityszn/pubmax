@@ -15,6 +15,32 @@ const FRIDAY_2245 = new Date("2026-10-30T22:45:00Z");
 const SATURDAY_0100 = new Date("2026-10-31T01:00:00Z");
 
 describe("minutesUntilClose", () => {
+  it.each([
+    {
+      name: "The Hampton",
+      raw: "Mo-We 07:00-23:00, Th 07:00-23:59, Fr-Su 12:00-02:00, Fr,Sa 07:00-11:59, Su 07:00-21:00",
+      now: "2026-10-30T22:00:00Z",
+      minutesLeft: 240,
+      closesAt: "02:00",
+    },
+    {
+      name: "The Fox and Hounds",
+      raw: "Tu-Fr 12:00-14:15, Tu-Fr 16:30-23:00; Sa 15:00-23:00; Su 15:00-22:00; Mo 17:00-22:30",
+      now: "2026-10-27T13:00:00Z",
+      minutesLeft: 75,
+      closesAt: "14:15",
+    },
+    {
+      name: "The Boogaloo",
+      raw: "Mo-We 12:00-24:00, Th 12:00-24:00, Fr 00:00-01:00,12:00-24:00, Sa 00:00-02:00, Sa 10:00-24:00, Su 00:00-02:00, Su 10:00-24:00",
+      now: "2026-10-31T01:00:00Z",
+      minutesLeft: 60,
+      closesAt: "02:00",
+    },
+  ])("keeps comma-added windows open at $name", ({ raw, now, minutesLeft, closesAt }) => {
+    expect(minutesUntilClose(raw, new Date(now))).toEqual({ state: "open", minutesLeft, closesAt });
+  });
+
   it("counts down to a close later the same evening", () => {
     expect(minutesUntilClose("Mo-Su 12:00-23:30", FRIDAY_2245)).toEqual({
       state: "open",
@@ -169,6 +195,21 @@ describe("the nights the clocks change", () => {
 });
 
 describe("readHolidayAwareHours", () => {
+  it("replaces each day at a semicolon and adds later comma windows in that chunk", () => {
+    const raw = "Mo-Su 08:00-22:00; Tu,PH 12:00-14:00, Tu,PH 16:00-19:00";
+    expect(readHolidayAwareHours(raw)?.holiday).toEqual([
+      { opens: "12:00", closes: "14:00" },
+      { opens: "16:00", closes: "19:00" },
+    ]);
+    const hours = readHolidayAwareHours(`${raw}; PH 10:00-11:00`);
+    expect(hours?.weekly[2]).toEqual([
+      { opens: "12:00", closes: "14:00" },
+      { opens: "16:00", closes: "19:00" },
+    ]);
+    expect(hours?.weekly[1]).toEqual([{ opens: "08:00", closes: "22:00" }]);
+    expect(hours?.holiday).toEqual([{ opens: "10:00", closes: "11:00" }]);
+  });
+
   it("keeps the holiday rule apart from the Sunday it shares a line with", () => {
     const hours = readHolidayAwareHours("Mo-Sa 11:00-23:00; Su,PH 12:00-19:00");
     expect(hours?.holiday).toEqual([{ opens: "12:00", closes: "19:00" }]);

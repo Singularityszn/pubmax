@@ -62,12 +62,13 @@ function parseTimeWindows(raw: string): { opens: string; closes: string }[] {
   return windows;
 }
 
-/** One OSM opening_hours string split into its rules, as this reader splits it. */
-export function splitHourRules(input: string): string[] {
-  const rules: string[] = [];
+/** Semicolon groups of comma-added rules, keeping day lists and clock windows intact. */
+export function splitHourRules(input: string): string[][] {
+  const groups: string[][] = [];
   for (const semi of input.split(/\s*;\s*/)) {
     const chunk = semi.trim();
     if (!chunk) continue;
+    const rules: string[] = [];
     let buffer = "";
     for (const piece of chunk.split(/\s*,\s*/)) {
       if (!buffer) {
@@ -84,17 +85,20 @@ export function splitHourRules(input: string): string[] {
       }
     }
     if (buffer) rules.push(buffer);
+    groups.push(rules);
   }
-  return rules;
+  return groups;
 }
 
 function applyWindows(
   hours: WeeklyOpeningHours,
   days: number[],
   windows: { opens: string; closes: string }[],
+  statedDays: Set<number>,
 ): void {
   for (const day of days) {
-    hours[day] = [...windows];
+    hours[day] = [...(statedDays.has(day) ? hours[day] ?? [] : []), ...windows];
+    statedDays.add(day);
   }
 }
 
@@ -104,7 +108,8 @@ function applyWindows(
  * (a public holiday, a month, a comment) makes the whole string unread, so a
  * reader shows it raw or not at all rather than a guessed door.
  *
- * Later rules OVERRIDE earlier ones for the same day. OSM writes
+ * Semicolon groups replace earlier windows for each day they name. Comma rules
+ * within one group add windows for that day. OSM writes
  * `Mo-Su 08:00-22:00; Su 10:00-18:00` to narrow Sunday, not to union both
  * windows. A day no rule mentions is absent here: `parseOsmOpeningHours`
  * decides what that means for open state.
@@ -125,29 +130,30 @@ export function readOsmOpeningHours(
 
   const hours: WeeklyOpeningHours = {};
   let parsed = false;
-  for (const rule of splitHourRules(source)) {
-    if (/^24\/7$/i.test(rule)) {
-      for (let day = 0; day < 7; day += 1) {
-        hours[day] = [{ opens: "00:00", closes: "24:00" }];
+  for (const group of splitHourRules(source)) {
+    const statedDays = new Set<number>();
+    for (const rule of group) {
+      if (/^24\/7$/i.test(rule)) {
+        applyWindows(hours, [0, 1, 2, 3, 4, 5, 6], [{ opens: "00:00", closes: "24:00" }], statedDays);
+        parsed = true;
+        continue;
       }
+      const off = /^(.*?)\s+off$/i.exec(rule);
+      if (off) {
+        const days = parseDayList(off[1] ?? "");
+        if (days.length === 0) return null;
+        applyWindows(hours, days, [], statedDays);
+        parsed = true;
+        continue;
+      }
+      const match = /^(.*?)\s+(\d{1,2}:\d{2}\s*-\s*(?:\d{1,2}:\d{2}|24:00)(?:\s*,\s*\d{1,2}:\d{2}\s*-\s*(?:\d{1,2}:\d{2}|24:00))*)$/.exec(rule);
+      if (!match) return null;
+      const days = parseDayList(match[1] ?? "");
+      const windows = parseTimeWindows(match[2] ?? "");
+      if (days.length === 0 || windows.length === 0) return null;
+      applyWindows(hours, days, windows, statedDays);
       parsed = true;
-      continue;
     }
-    const off = /^(.*?)\s+off$/i.exec(rule);
-    if (off) {
-      const days = parseDayList(off[1] ?? "");
-      if (days.length === 0) return null;
-      for (const day of days) hours[day] = [];
-      parsed = true;
-      continue;
-    }
-    const match = /^(.*?)\s+(\d{1,2}:\d{2}\s*-\s*(?:\d{1,2}:\d{2}|24:00)(?:\s*,\s*\d{1,2}:\d{2}\s*-\s*(?:\d{1,2}:\d{2}|24:00))*)$/.exec(rule);
-    if (!match) return null;
-    const days = parseDayList(match[1] ?? "");
-    const windows = parseTimeWindows(match[2] ?? "");
-    if (days.length === 0 || windows.length === 0) return null;
-    applyWindows(hours, days, windows);
-    parsed = true;
   }
   return parsed ? hours : null;
 }
@@ -157,8 +163,9 @@ export function readOsmOpeningHours(
  * and clock windows become weekly hours. Anything else stays unknown rather
  * than a guessed door.
  *
- * Later rules OVERRIDE earlier ones for the same day. A day no rule mentions
- * is CLOSED, not unknown, because that is what the OSM syntax states.
+ * Semicolon groups replace earlier hours. Comma rules add hours within a group.
+ * A day no rule mentions is CLOSED, not unknown, because that is what the
+ * OSM syntax states.
  */
 export function parseOsmOpeningHours(
   raw: string | null | undefined,
