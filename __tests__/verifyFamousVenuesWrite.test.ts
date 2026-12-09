@@ -6,12 +6,15 @@ import { describe, expect, it, vi } from "vitest";
 import {
   type AnchorSourceHead,
   applyVerification,
+  applyWebVerification,
+  mergeWebEvidence,
   idsCoveredByPartialVerifications,
   parseVerificationLimit,
   remainingBatchSize,
   selectVerificationBatch,
   summarizeVerification,
   verifyRowWithPlaces,
+  verifyRowWithWebEvidence,
 } from "@/scripts/verify_famous_venues.mjs";
 
 type Row = { id: string; name: string; observedAt: string; expiresAt: string };
@@ -266,5 +269,57 @@ describe("verify:famous-venues daily batch", () => {
     expect(parseVerificationLimit(["--write"])).toBeNull();
     expect(parseVerificationLimit(["--limit", "40"])).toBe(40);
     expect(() => parseVerificationLimit(["--limit", "0"])).toThrow(/positive integer/);
+  });
+});
+
+
+describe("web evidence renewal", () => {
+  const venue = { ...row("bar"), address: "London", sourceUrl: "https://venue.test/", anchor: { sourceUrl: "https://venue.test/menu" } };
+  const evidence = (url: string, date: string | null = "2026-10-01") => ({ url, publishedOrSeenAt: date, fetchedAt: "2026-12-09", shows: "Trades at this address" });
+  const record = { id: "bar", name: "bar", verdict: "confirmed", evidence: [evidence("https://venue.test/"), evidence("https://guide.test/bar")], note: "Confirmed" };
+
+  it("refuses confirmation without independent hosts or a recent dated item", async () => {
+    const head = vi.fn();
+    await expect(verifyRowWithWebEvidence(venue, { ...record, evidence: [evidence("https://venue.test/"), evidence("https://www.venue.test/menu")] }, head)).rejects.toThrow("different hosts");
+    await expect(verifyRowWithWebEvidence(venue, { ...record, evidence: [evidence("https://venue.test/", null), evidence("https://guide.test/bar", "2026-09-30")] }, head)).rejects.toThrow("2026-10-01");
+    expect(head).not.toHaveBeenCalled();
+  });
+
+  it("uses the existing anchor gate and stamps a 30-day window only for confirmation", async () => {
+    const check = await verifyRowWithWebEvidence(venue, record, async () => ({ status: 200, location: null }));
+    expect(applyVerification(new Map([["bars.json", [venue]]]), [check], "2026-12-09").get("bars.json")?.[0]).toMatchObject({ observedAt: "2026-12-09", expiresAt: "2027-01-08" });
+    const blocked = await verifyRowWithWebEvidence(venue, record, async () => { throw new Error("blocked"); });
+    expect(blocked.outcome).toBe("unverified");
+    expect(applyVerification(new Map([["bars.json", [venue]]]), [blocked], "2026-12-09").get("bars.json")?.[0]).toEqual(venue);
+  });
+});
+
+
+describe("second-pass web evidence", () => {
+  const venue = { ...row("bar"), address: "Wrong address", sourceUrl: "https://venue.test/" };
+  const entry = { file: "bars.json", row: venue, record: { id: "bar", name: "bar", verdict: "unverified", note: "Identity unresolved", evidence: [] }, checkedAt: "2026-12-09" };
+
+  it("merges a supported address correction by ID and rejects wrong packs and duplicate IDs", () => {
+    const override = { id: "bar", seedFile: "bars.json", verdict: "confirmed", addressFix: { address: "Correct address", postcode: "W1A 1AA", evidenceUrl: "https://venue.test/address" }, evidence: [{ url: "https://venue.test/address" }] };
+    const merged = mergeWebEvidence([entry], { rows: [override] });
+    expect(merged[0].row.address).toBe("Correct address, W1A 1AA");
+    expect(merged[0].originalRow).toEqual(venue);
+    expect(merged[0].record.verdict).toBe("confirmed");
+    expect(() => mergeWebEvidence([entry], { rows: [{ ...override, seedFile: "restaurants.json" }] })).toThrow("Invalid second-pass");
+    expect(() => mergeWebEvidence([entry], { rows: [override, override] })).toThrow("Invalid second-pass");
+    expect(() => mergeWebEvidence([entry], { rows: [{ ...override, evidence: [] }] })).toThrow("Unsupported address");
+  });
+
+  it("archives the full original and failed check without asserting closure", () => {
+    const checks = [{ id: "bar", verdict: "unverified", outcome: "unverified", result: "anchor_source_unreachable" }];
+    const packs = new Map([["bars.json", [venue]]]);
+    expect(applyWebVerification(packs, [entry], checks, "2026-12-09").packs.get("bars.json")).toEqual([venue]);
+    const applied = applyWebVerification(packs, [entry], checks, "2026-12-09", true);
+    expect(applied.packs.get("bars.json")).toEqual([]);
+    expect(applied.removed).toEqual(["bar"]);
+    expect(applied.checks[0].outcome).toBe("withhold");
+    expect(applied.withheld[0]).toMatchObject({ originalSeedRow: venue, previousCheck: { outcome: "unverified", result: "anchor_source_unreachable" } });
+    expect(applied.withheld[0].restorationRequirements).toHaveLength(3);
+    expect(applyWebVerification(packs, [entry], [{ ...checks[0], outcome: "withhold", verdict: "withhold" }], "2026-12-09").removed).toEqual(["bar"]);
   });
 });

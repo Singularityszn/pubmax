@@ -179,6 +179,88 @@ export async function verifyRowWithPlaces(row, searchText, headSource) {
   };
 }
 
+export async function verifyRowWithWebEvidence(row, record, headSource) {
+  if (record?.id !== row.id || record.name !== row.name || !["confirmed", "closed", "unverified", "withhold"].includes(record.verdict) || !Array.isArray(record.evidence)) {
+    throw new Error(`Invalid web evidence for ${row.id}`);
+  }
+  const hosts = new Set();
+  for (const item of record.evidence) {
+    const url = new URL(item.url);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+      !Number.isFinite(Date.parse(item.fetchedAt)) || Date.parse(item.fetchedAt) > Date.now() ||
+      (item.publishedOrSeenAt !== null && (!Number.isFinite(Date.parse(item.publishedOrSeenAt)) || Date.parse(item.publishedOrSeenAt) > Date.parse(item.fetchedAt))) ||
+      typeof item.shows !== "string" || !item.shows.trim()) {
+      throw new Error(`Invalid evidence item for ${row.id}`);
+    }
+    hosts.add(url.hostname.toLowerCase().replace(/^www\./, ""));
+  }
+  if (record.verdict === "confirmed") {
+    if (hosts.size < 2) throw new Error(`${row.id}: confirmation needs two evidence URLs from different hosts`);
+    if (!record.evidence.some((item) => item.publishedOrSeenAt !== null && Date.parse(item.publishedOrSeenAt) >= Date.parse("2026-10-01"))) {
+      throw new Error(`${row.id}: confirmation needs evidence dated on or after 2026-10-01`);
+    }
+  }
+  const block = record.verdict === "confirmed" ? await anchorRenewalBlock(row, headSource) : null;
+  const outcome = block ? "unverified" : record.verdict;
+  return {
+    id: row.id,
+    verdict: outcome,
+    outcome,
+    result: block ?? record.verdict,
+    evidence: record.evidence.map(({ url, publishedOrSeenAt, fetchedAt }) => ({ url, publishedOrSeenAt, fetchedAt })),
+  };
+}
+
+export function mergeWebEvidence(entries, secondPass) {
+  const overrides = Array.isArray(secondPass) ? secondPass : secondPass.rows;
+  if (!Array.isArray(overrides)) throw new Error("Invalid second_pass.json rows");
+  const byId = new Map(entries.map((entry) => [entry.row.id, entry]));
+  const seen = new Set();
+  for (const override of overrides) {
+    const entry = byId.get(override.id);
+    if (!entry || seen.has(override.id) || override.seedFile !== entry.file || !["confirmed", "closed", "withhold"].includes(override.verdict)) {
+      throw new Error(`Invalid second-pass row: ${override.id}`);
+    }
+    seen.add(override.id);
+    let row = entry.row;
+    if (override.addressFix) {
+      const { address, postcode, evidenceUrl } = override.addressFix;
+      if (typeof address !== "string" || !address.trim() || typeof postcode !== "string" || !postcode.trim() || !override.evidence?.some((item) => item.url === evidenceUrl)) {
+        throw new Error(`Unsupported address correction: ${override.id}`);
+      }
+      row = { ...row, address: address.includes(postcode) ? address : `${address}, ${postcode}`, postcode };
+    }
+    byId.set(override.id, { ...entry, row, originalRow: entry.row, record: { ...entry.record, ...override }, checkedAt: secondPass.checkedAt ?? entry.checkedAt });
+  }
+  return [...byId.values()];
+}
+
+export function applyWebVerification(packs, entries, checks, verifiedDay, withholdUnverified = false) {
+  const finalChecks = checks.map((check) => check.outcome === "unverified" && withholdUnverified
+    ? { ...check, verdict: "withhold", outcome: "withhold" }
+    : check);
+  const correctedPacks = new Map([...packs].map(([file, pack]) => [file, pack.map((row) => entries.find((entry) => entry.file === file && entry.row.id === row.id)?.row ?? row)]));
+  const next = applyVerification(correctedPacks, finalChecks.map((check) => ({ ...check, outcome: check.outcome === "withhold" ? "closed" : check.outcome })), verifiedDay);
+  const withheld = finalChecks.filter((check) => check.outcome === "withhold").map((check) => {
+    const entry = entries.find((entry) => entry.row.id === check.id);
+    if (!entry) throw new Error(`Missing original seed for ${check.id}`);
+    return {
+      id: check.id,
+      pack: entry.file,
+      status: "withheld_unverified",
+      reason: entry.record.note ?? check.result,
+      originalSeedRow: entry.originalRow ?? entry.row,
+      previousCheck: { ...check, researchDecision: entry.record, outcome: "unverified", verdict: "unverified" },
+      restorationRequirements: [
+        "Establish a confident current venue identity with Places or accepted web evidence.",
+        "Obtain a permitted, venue-specific price anchor with its actual observation date.",
+        "Confirm the row, remove its ID from removed.json, and rebuild the slim index.",
+      ],
+    };
+  });
+  return { packs: next, checks: finalChecks, withheld, removed: finalChecks.filter((check) => ["closed", "withhold"].includes(check.outcome)).map((check) => check.id) };
+}
+
 async function mapSequential(items, fn) {
   const results = [];
   for (const item of items) results.push(await fn(item));
@@ -204,7 +286,7 @@ export function applyVerification(packs, checks, verifiedDay) {
     next.set(
       file,
       pack
-        .filter((row) => outcomeById.get(row.id) !== "closed")
+        .filter((row) => !["closed", "withhold"].includes(outcomeById.get(row.id)))
         .map((row) =>
           outcomeById.get(row.id) === "confirmed" ? stampRow(row, verifiedDay) : row,
         ),
