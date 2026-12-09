@@ -16,6 +16,14 @@ const SATURDAY_0100 = new Date("2026-10-31T01:00:00Z");
 
 describe("minutesUntilClose", () => {
   it.each([
+    { raw: "Mo-Su 12:00-23:00, Fr off", now: "2026-10-30T18:00:00Z" },
+    { raw: "Mo-Su 12:00-23:00, Fr off, Sa 10:00-12:00", now: "2026-10-30T18:00:00Z" },
+    { raw: "Mo-Su 12:00-23:00; PH 12:00-23:00, PH off", now: "2026-12-25T18:00:00Z" },
+  ])("keeps an explicit comma closure closed: $raw", ({ raw, now }) => {
+    expect(minutesUntilClose(raw, new Date(now))).toEqual({ state: "closed" });
+  });
+
+  it.each([
     {
       name: "The Hampton",
       raw: "Mo-We 07:00-23:00, Th 07:00-23:59, Fr-Su 12:00-02:00, Fr,Sa 07:00-11:59, Su 07:00-21:00",

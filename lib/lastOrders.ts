@@ -89,7 +89,7 @@ export function readHolidayAwareHours(raw: string | null | undefined): HolidayAw
       const body = (match[2] ?? "").trim();
       const parsed = readOsmOpeningHours(/^off$/i.test(body) ? "Mo off" : `Mo ${body}`);
       if (!parsed) return null;
-      holiday = [...(holidayStated ? holiday ?? [] : []), ...(parsed[1] ?? [])];
+      holiday = [...(holidayStated && !/^off$/i.test(body) ? holiday ?? [] : []), ...(parsed[1] ?? [])];
       holidayStated = true;
       const rest = days.filter((day) => !PH_TOKEN.test(day));
       if (rest.length > 0) regularGroup.push(`${rest.join(",")} ${body}`);

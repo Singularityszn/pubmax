@@ -75,9 +75,9 @@ export function splitHourRules(input: string): string[][] {
         buffer = piece;
         continue;
       }
-      const bufferHasTime = /\d{1,2}:\d{2}/.test(buffer);
+      const bufferHasHours = /\d{1,2}:\d{2}|\boff$/i.test(buffer);
       const pieceHasDay = /^(Mo|Tu|We|Th|Fr|Sa|Su|PH|24\/7)\b/.test(piece);
-      if (bufferHasTime && pieceHasDay) {
+      if (bufferHasHours && pieceHasDay) {
         rules.push(buffer);
         buffer = piece;
       } else {
@@ -97,7 +97,7 @@ function applyWindows(
   statedDays: Set<number>,
 ): void {
   for (const day of days) {
-    hours[day] = [...(statedDays.has(day) ? hours[day] ?? [] : []), ...windows];
+    hours[day] = [...(windows.length > 0 && statedDays.has(day) ? hours[day] ?? [] : []), ...windows];
     statedDays.add(day);
   }
 }
