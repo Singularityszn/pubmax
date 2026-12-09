@@ -170,12 +170,12 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
   await quietFirstRun(page);
 
   await page.goto("/");
-  await tapUntil(
-    page.locator(".lpHero").getByRole("link", { name: LANDING_MAP_NAME }),
-    "Open the map",
-    page.locator(".exploreMapDock"),
-  );
+  await Promise.all([
+    page.waitForURL((url) => url.pathname === "/map"),
+    tap(page.locator(".lpHero").getByRole("link", { name: LANDING_MAP_NAME }), "Open the map"),
+  ]);
   await expect(page).toHaveURL(/\/map$/);
+  await expectMapLoadingFrameReleased(page);
 
   const more = await mobileMapShellControl(page, "more");
   const layers = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]:visible');
