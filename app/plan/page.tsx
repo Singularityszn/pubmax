@@ -90,7 +90,7 @@ export const metadata: Metadata = {
 export default async function NewPlanPage() {
   const [starter, areaTimeFits] = await Promise.all([prerenderedPlanStarter(), loadPlanAreaTimeFits()]);
   const routePlanner = (
-    <PlanAccountGate closed={<details className="planMore"><summary>More</summary><PlanPubComparison /></details>}>
+    <PlanAccountGate closed={<PlanPubComparison />}>
       <PlanComposer
         starter={starter ? { ask: starter.ask, route: <PlanStarterRoute starter={starter} /> } : null}
         areaTimeFits={areaTimeFits}
