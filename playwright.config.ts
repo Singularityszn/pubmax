@@ -330,7 +330,7 @@ export default defineConfig({
         "**/prod-smoke/**",
         "**/reliability/**",
         "**/screenshots.spec.ts",
-        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts", "**/a11y-plan-disposable.spec.ts"]),
+        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts", "**/a11y-plan-disposable.spec.ts", "**/plan-night-receipt.spec.ts", "**/mobile-plan-recap.spec.ts"]),
         "**/price-contribution-auth.spec.ts",
         "**/price-contribution-entry.spec.ts",
         // Keyless-shape composer submit: runs only against the keyless build,
