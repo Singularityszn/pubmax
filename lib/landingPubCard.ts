@@ -42,7 +42,7 @@ import { venueAreaLabel } from "@/lib/venueDisplay";
 import type { Venue } from "@/lib/venues";
 
 /** The station a pub takes its fare zone from, as the card prints it. */
-export type LandingCardStation = { name: string; zone: number };
+type LandingCardStation = { name: string; zone: number };
 
 type LandingPickOpts = {
   now?: number;
