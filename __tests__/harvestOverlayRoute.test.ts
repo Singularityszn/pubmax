@@ -275,7 +275,7 @@ describe("GET /api/harvest-overlay listed pint", () => {
     expect(body.listedPrice).toBeUndefined();
   });
 
-  it("returns current menu drinks for a base pub even when its overlay store is degraded", async () => {
+  it("returns every menu drink for a base pub, however old, even when its overlay store is degraded", async () => {
     const stamp = new Date(Date.now() - 86_400_000).toISOString();
     bundleRows.rows = [
       row("site-harvest", "listed", { observedAt: stamp, drinkLabel: "Guinness", servingSize: "Half pint" }),
@@ -288,6 +288,7 @@ describe("GET /api/harvest-overlay listed pint", () => {
     expect(body.drinkMenu).toEqual([
       expect.objectContaining({ name: "Guinness", servingSize: "Half pint" }),
       expect.objectContaining({ name: "House Malbec", servingSize: "175ml" }),
+      expect.objectContaining({ name: "Old Shiraz" }),
     ]);
   });
 });

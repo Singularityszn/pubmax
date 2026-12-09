@@ -1,18 +1,18 @@
 // The round at one stop, from the prices the pub's own record lists.
 //
 // Review item B6. For each crew member who picked a usual drink
-// (lib/planUsualDrink.ts), the figure this pub lists for that drink, with the
-// day it was read, or nothing. The total adds the listed figures and says how
+// (lib/planUsualDrink.ts), the figure this pub lists for that drink, or
+// nothing. The total adds the listed figures and says how
 // many of the round's drinks it covers, because a total over three of four
 // drinks is not the price of four.
 //
 // FOUR RULES.
 // 1. LISTED ONLY. The beer figure is the pub's pint price lane, taken only
-//    where that lane is a listed or sourced price with a read day
-//    (lib/venuePriceLane.ts decides the lane; this module only accepts or
-//    declines it). A modelled estimate, a drinker report waiting for a second
-//    drinker, a disputed split and an aged report are not listed prices, so
-//    they print "not listed" here.
+//    where that lane is a listed or sourced price with a publisher, whatever
+//    its date (lib/venuePriceLane.ts decides the lane; this module only
+//    accepts or declines it). A modelled estimate, a drinker report waiting
+//    for a second drinker, a disputed split and an aged report are not listed
+//    prices, so they print "not listed" here.
 // 2. THE SERVING IS STATED, NEVER INFERRED. A wine figure is a menu row whose
 //    own serving field says 175 ml (`measureFromServingSize`). A row with no
 //    stated size, or another size, is not a 175 ml glass and is never scaled
@@ -26,8 +26,8 @@
 
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import type { DrinkCategory } from "@/lib/drinks";
-import { visibleDrinkPriceUpdates, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
-import { LISTED_MAX_AGE_DAYS } from "@/lib/priceTier";
+import { drinkSelectionKey, visibleDrinkPriceUpdates, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   PLAN_USUAL_DRINK_MEASURE,
   type PlanUsualDrink,
@@ -36,11 +36,11 @@ import { venueBundlePrices, venuePriceLane, venueSourcedPrice } from "@/lib/venu
 import { venuePriceUpdatesOf } from "@/lib/venuePriceUpdates";
 import type { Venue } from "@/lib/venues";
 
-/** One listed figure, with what it is and the day it was read. */
+/** One listed figure and what it is. */
 export type RoundListedPrice = {
   priceGbp: number;
-  /** ISO instant or day the source was read. */
-  observedAt: string;
+  /** ISO instant or day the source was read, or null when none is recorded. */
+  observedAt: string | null;
   /** The listed row's own drink name, printed for a kind-only choice. Null for beer and wine. */
   drinkName: string | null;
 };
@@ -60,33 +60,26 @@ export type StopRound = {
   drinkCount: number;
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-function withinListedWindow(observedAt: string, now: number): boolean {
-  const at = Date.parse(observedAt);
-  return Number.isFinite(at) && at <= now + DAY_MS && now - at <= LISTED_MAX_AGE_DAYS * DAY_MS;
-}
-
 function positiveFigure(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
 /** The pub's listed pint, from the one price precedence, or null. */
-function listedPintFor(venue: Venue, now: number = Date.now()): RoundListedPrice | null {
-  const lane = venuePriceLane(venue, null, venueSourcedPrice(venue), venueBundlePrices(venue), null, null, null, now);
+function listedPintFor(venue: Venue): RoundListedPrice | null {
+  const lane = venuePriceLane(venue, null, venueSourcedPrice(venue), venueBundlePrices(venue));
   if (!lane) return null;
   if (lane.lane === "sourced") {
     const observedAt = lane.sourcedPrice.observedAt;
-    return positiveFigure(lane.cheapestPrice) && withinListedWindow(observedAt, now)
+    return positiveFigure(lane.cheapestPrice)
       ? { priceGbp: lane.cheapestPrice, observedAt, drinkName: null }
       : null;
   }
   if (lane.lane === "listed") {
-    return positiveFigure(lane.listed.priceGbp) && withinListedWindow(lane.listed.observedAt, now)
+    return positiveFigure(lane.listed.priceGbp)
       ? { priceGbp: lane.listed.priceGbp, observedAt: lane.listed.observedAt, drinkName: null }
       : null;
   }
-  if (lane.lane === "baseline" && lane.standing === "listed" && lane.publisher && lane.observedOn) {
+  if (lane.lane === "baseline" && lane.publisher) {
     return positiveFigure(lane.cheapestPrice)
       ? { priceGbp: lane.cheapestPrice, observedAt: lane.observedOn, drinkName: null }
       : null;
@@ -104,17 +97,21 @@ const MENU_CATEGORY: Record<Exclude<PlanUsualDrink, "beer">, DrinkCategory> = {
 export function listedMenuDrinkFor(
   rows: readonly DrinkPriceUpdate[],
   drink: Exclude<PlanUsualDrink, "beer">,
-  now: number = Date.now(),
 ): RoundListedPrice | null {
   const category = MENU_CATEGORY[drink];
   const measure = PLAN_USUAL_DRINK_MEASURE[drink];
-  let best: DrinkPriceUpdate | null = null;
+  const newest = new Map<string, DrinkPriceUpdate>();
   for (const row of visibleDrinkPriceUpdates(rows)) {
     if (row.category !== category || !positiveFigure(row.priceGbp)) continue;
-    if (!withinListedWindow(row.observedAt, now)) continue;
     // The serving must be STATED as the measure the choice names. Wine reads
     // 175 ml rows only; a row with no stated size is size not stated.
     if (measure !== null && measureFromServingSize(row.servingSize) !== measure) continue;
+    const key = drinkSelectionKey("", row.drinkName, row.category, row.servingSize);
+    const current = newest.get(key);
+    if (!current || priceObservationSupersedes(row, current)) newest.set(key, row);
+  }
+  let best: DrinkPriceUpdate | null = null;
+  for (const row of newest.values()) {
     if (!best || row.priceGbp < best.priceGbp) best = row;
   }
   if (!best) return null;
@@ -129,10 +126,9 @@ export function listedMenuDrinkFor(
 function listedPriceForUsualDrink(
   venue: Venue,
   drink: PlanUsualDrink,
-  now: number = Date.now(),
 ): RoundListedPrice | null {
-  if (drink === "beer") return listedPintFor(venue, now);
-  return listedMenuDrinkFor(venuePriceUpdatesOf(venue).drink, drink, now);
+  if (drink === "beer") return listedPintFor(venue);
+  return listedMenuDrinkFor(venuePriceUpdatesOf(venue).drink, drink);
 }
 
 /**
@@ -143,7 +139,6 @@ function listedPriceForUsualDrink(
 export function stopRound(
   venue: Venue | null,
   members: readonly { id: string; name: string; usualDrink?: PlanUsualDrink | null }[],
-  now: number = Date.now(),
 ): StopRound {
   const lines: RoundLine[] = [];
   for (const member of members) {
@@ -152,7 +147,7 @@ export function stopRound(
       memberId: member.id,
       memberName: member.name,
       drink: member.usualDrink,
-      price: venue ? listedPriceForUsualDrink(venue, member.usualDrink, now) : null,
+      price: venue ? listedPriceForUsualDrink(venue, member.usualDrink) : null,
     });
   }
   let listedTotalPence = 0;

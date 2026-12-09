@@ -5,52 +5,41 @@ import { useCallback, useEffect, useState } from "react";
 
 import { discardBody } from "@/lib/responseBody";
 
-type HeldVideo = { postId: string; contentType: string; byteSize: number; createdAt: string; hasPoster: boolean };
-type HeldStory = { id: string; kind: "photo" | "video"; caption: string; created_at: string; reported: boolean; review_revision: number };
-type ReviewItem = { id: string; kind: "photo" | "video"; src: string; poster?: string; details: string; createdAt: string; expectedRevision?: number };
+type ReportedStory = {
+  id: string;
+  kind: "photo" | "video";
+  caption: string;
+  created_at: string;
+  review_revision: number;
+};
 type LoadState = "loading" | "ready" | "unavailable";
 
 const SESSION_FETCH: RequestInit = { credentials: "include" };
 
-function megabytes(bytes: number): string {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 export default function SocialVideoModeration() {
-  return <><MediaReviewQueue stories={false} /><MediaReviewQueue stories /></>;
-}
-
-function MediaReviewQueue({ stories }: { stories: boolean }) {
-  const [items, setItems] = useState<ReviewItem[]>([]);
+  const [items, setItems] = useState<ReportedStory[]>([]);
   const [state, setState] = useState<LoadState>("loading");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const subject = stories ? "stories" : "videos";
+  const [categories, setCategories] = useState<Record<string, "child_abuse_imagery" | "terrorism" | "">>({});
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch(`/api/admin/social-videos${stories ? "?queue=stories" : ""}`, SESSION_FETCH);
+      const response = await fetch("/api/admin/social-videos", SESSION_FETCH);
       if (!response.ok) discardBody(response);
-      const body = response.ok ? (await response.json()) as { videos?: HeldVideo[]; stories?: HeldStory[] } : null;
-      setItems(stories ? (body?.stories ?? []).map((story) => ({
-        id: story.id, kind: story.kind, expectedRevision: story.review_revision, src: `/api/admin/social-videos?storyId=${story.id}`,
-        details: [story.reported ? "Reported" : "Awaiting review", story.caption].filter(Boolean).join(" · "), createdAt: story.created_at,
-      })) : (body?.videos ?? []).map((video) => ({
-        id: video.postId, kind: "video", src: `/api/admin/social-videos?postId=${video.postId}`,
-        poster: video.hasPoster ? `/api/admin/social-videos?postId=${video.postId}&asset=poster` : undefined,
-        details: megabytes(video.byteSize), createdAt: video.createdAt,
-      })));
+      const body = response.ok ? (await response.json()) as { stories?: ReportedStory[] } : null;
+      setItems(body?.stories ?? []);
       setState(body ? "ready" : "unavailable");
     } catch {
       setState("unavailable");
     }
-  }, [stories]);
+  }, []);
 
   useEffect(() => {
     void Promise.resolve().then(load);
   }, [load]);
 
-  async function decide(item: ReviewItem, decision: "approved" | "rejected") {
+  async function decide(item: ReportedStory, decision: "approved" | "rejected") {
     const { id } = item;
     setPending(id);
     setError(null);
@@ -59,11 +48,11 @@ function MediaReviewQueue({ stories }: { stories: boolean }) {
         ...SESSION_FETCH,
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(stories ? { storyId: id, decision, expectedRevision: item.expectedRevision } : { postId: id, decision }),
+        body: JSON.stringify({ storyId: id, decision, expectedRevision: item.review_revision, ...(decision === "rejected" ? { category: categories[id] } : {}) }),
       });
       discardBody(response);
-      if (stories && response.status === 409) {
-        setError("That story changed. Review the refreshed queue.");
+      if (response.status === 409) {
+        setError("That report changed. Check the refreshed reports.");
         await load();
         return;
       }
@@ -78,42 +67,47 @@ function MediaReviewQueue({ stories }: { stories: boolean }) {
 
   return (
     <>
-      <h2 className="admin-section">Social {subject} awaiting review</h2>
-      {state === "loading" ? <div className="admin-empty" role="status">Loading {subject}…</div> : null}
+      <h2 className="admin-section">Reported Social stories</h2>
+      {state === "loading" ? <div className="admin-empty" role="status">Loading reports…</div> : null}
       {state === "unavailable" ? (
         <div className="admin-empty" role="alert">
-          <span>Social {subject} could not be loaded.</span>
+          <span>Could not load story reports.</span>
           <button type="button" className="admin-retry" onClick={() => { setState("loading"); void load(); }}>Try again</button>
         </div>
       ) : null}
       {state === "ready" && items.length === 0 ? (
-        <div className="admin-empty"><strong>No Social {subject} awaiting review</strong></div>
+        <div className="admin-empty"><strong>No reported Social stories</strong></div>
       ) : null}
       {error ? <p className="admin-note" role="alert">{error}</p> : null}
       {state === "ready" && items.length > 0 ? (
         <div className="admin-list">
           {items.map((item) => (
             <article className="admin-card" key={item.id}>
-              {item.kind === "photo" ? <Image unoptimized width={360} height={640} className="admin-video" src={item.src} alt="Story awaiting review" /> : <video
+              {item.kind === "photo" ? <Image unoptimized width={360} height={640} className="admin-video" src={`/api/admin/social-videos?storyId=${item.id}`} alt="Reported story" /> : <video
                 className="admin-video"
-                src={item.src}
-                poster={item.poster}
+                src={`/api/admin/social-videos?storyId=${item.id}`}
                 controls
                 preload="metadata"
-                aria-label={`Video awaiting review ${item.id}`}
+                aria-label={`Reported story video ${item.id}`}
               />}
               <div className="admin-meta">
-                <span>{stories ? "Story" : "Post"} {item.id}</span>
-                <span>{item.details}</span>
-                <span>Uploaded <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time></span>
-                {item.poster ? <span>Check the cover and the whole clip.</span> : null}
+                <span>Story {item.id}</span>
+                {item.caption ? <span>{item.caption}</span> : null}
+                <span>Uploaded <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time></span>
               </div>
               <div className="admin-actions">
                 <button type="button" className="admin-btn admin-restore" disabled={pending !== null} onClick={() => void decide(item, "approved")}>
-                  {pending === item.id ? "Saving…" : "Approve"}
+                  {pending === item.id ? "Saving…" : "Close report"}
                 </button>
-                <button type="button" className="admin-btn admin-keep" disabled={pending !== null} onClick={() => void decide(item, "rejected")}>
-                  Reject
+                <label>Illegal content category
+                  <select value={categories[item.id] ?? ""} onChange={(event) => setCategories((current) => ({ ...current, [item.id]: event.target.value as "child_abuse_imagery" | "terrorism" | "" }))}>
+                    <option value="">Choose a category</option>
+                    <option value="child_abuse_imagery">Child abuse imagery</option>
+                    <option value="terrorism">Terrorism</option>
+                  </select>
+                </label>
+                <button type="button" className="admin-btn admin-keep" disabled={pending !== null || !categories[item.id]} onClick={() => void decide(item, "rejected")}>
+                  Remove story
                 </button>
               </div>
             </article>

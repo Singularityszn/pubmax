@@ -30,11 +30,14 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { billFixtureFile } from "./helpers/billFixture";
 import { assertCrewChatEdits, CREW_CHAT_LINK } from "./helpers/crewChatPermissionCases";
+import { completedPlanRecap } from "./helpers/planSeatPermissionCases";
+import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
+import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
@@ -56,15 +59,18 @@ const ACTORS = vi.hoisted(() => ({
   BEARER_BOB: "pm-bearer-bob",
   BEARER_CAROL: "pm-bearer-carol",
   BEARER_DAVE: "pm-bearer-dave",
+  // JWT-shaped, for doors that also bind the bearer's session id.
+  SESSION_BEARER_ALICE: `pm.${Buffer.from(JSON.stringify({ sub: "a0000000-0000-4000-8000-000000000001", session_id: "a7000000-0000-4000-8000-000000000001" })).toString("base64url")}.alice`,
+  SESSION_BEARER_DAVE: `pm.${Buffer.from(JSON.stringify({ sub: "d5000000-0000-4000-8000-00000000000a", session_id: "d7000000-0000-4000-8000-00000000000a" })).toString("base64url")}.dave`,
 }));
 vi.mock("@/lib/authServer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/authServer")>();
   const identityFor = (request: Request) => {
     const token = actual.bearerToken(request);
-    if (token === ACTORS.BEARER_ALICE) return { id: ACTORS.ALICE, email: null, createdAt: null };
+    if (token === ACTORS.BEARER_ALICE || token === ACTORS.SESSION_BEARER_ALICE) return { id: ACTORS.ALICE, email: null, createdAt: null };
     if (token === ACTORS.BEARER_BOB) return { id: ACTORS.BOB, email: null, createdAt: null };
     if (token === ACTORS.BEARER_CAROL) return { id: ACTORS.CAROL, email: null, createdAt: null };
-    if (token === ACTORS.BEARER_DAVE) return { id: ACTORS.DAVE, email: null, createdAt: null };
+    if (token === ACTORS.BEARER_DAVE || token === ACTORS.SESSION_BEARER_DAVE) return { id: ACTORS.DAVE, email: null, createdAt: null };
     return null;
   };
   return {
@@ -210,6 +216,7 @@ function request(
     form?: FormData;
     method?: string;
     headers?: Record<string, string>;
+    readAs?: string; // the signed-in account beside a Plan seat, as its read credential cookie
   } = {},
 ): Request {
   const headers = new Headers(
@@ -219,6 +226,7 @@ function request(
   );
   if (options.bearer) headers.set("authorization", `Bearer ${options.bearer}`);
   if (options.key) headers.set("idempotency-key", options.key);
+  if (options.readAs) headers.set("cookie", `${AUTH_READ_COOKIE}=${encodeURIComponent(defined(mintAuthReadCredential(options.readAs) ?? undefined))}`);
   return new Request(`http://localhost${path}`, {
     method: options.method ?? (options.body || options.form ? "POST" : "GET"),
     headers,
@@ -506,8 +514,7 @@ beforeAll(async () => {
       ('${CAROL_PROFILE}', '${CAROL}', 'carolpm'),
       ('${DAVE_PROFILE}', '${DAVE}', 'davepm');
 
-    -- Every account is an adult on file, so a price lane's onboarding gate and
-    -- the Social 18+ gate are never what refuses a cell below.
+    -- Price and contribution checks use the accounts' adult dates of birth.
     insert into public.private_account_identities (user_id, date_of_birth) values
       ('${ALICE}', '1990-01-01'),
       ('${BOB}', '1991-02-02'),
@@ -676,7 +683,7 @@ describe("private Plan: read", () => {
 
   it("the host's member capability is what opens the member state", async () => {
     const response = await defined(handlers.readPlan)(
-      request(`/api/plans/${PLAN_ID}`, { bearer: HOST_TOKEN }),
+      request(`/api/plans/${PLAN_ID}`, { bearer: HOST_TOKEN, readAs: ALICE }),
       context({ id: PLAN_ID }),
     );
     expect(response.status).toBe(200);
@@ -783,7 +790,7 @@ describe("private Plan: write", () => {
     expect(truth(`select usual_drink is null from public.plan_crew_members where id = '${HOST_MEMBER_ID}'`)).toBe("true");
 
     const saved = await defined(handlers.usualDrink)(
-      request(`/api/plans/${PLAN_ID}/usual-drink`, { bearer: HOST_TOKEN, body: { usualDrink: "wine" } }),
+      request(`/api/plans/${PLAN_ID}/usual-drink`, { bearer: HOST_TOKEN, readAs: ALICE, body: { usualDrink: "wine" } }),
       context({ id: PLAN_ID }),
     );
     expect(saved.status, await saved.text()).toBe(200);
@@ -812,7 +819,7 @@ describe("private Plan: write", () => {
     const replaced = await defined(handlers.updatePlan)(
       request(`/api/plans/${PLAN_ID}`, {
         method: "PATCH",
-        bearer: HOST_TOKEN,
+        bearer: HOST_TOKEN, readAs: ALICE,
         body: { stops: REORDERED_ROUTE, expectedRouteRevision: revisionBefore },
       }),
       context({ id: PLAN_ID }),
@@ -855,7 +862,7 @@ describe("invite capability", () => {
   it("an invite token is not a member token: as a bearer it reads the preview and edits nothing", async () => {
     const created = await defined(handlers.createInvite)(
       request(`/api/plans/${PLAN_ID}/invites`, {
-        bearer: HOST_TOKEN,
+        bearer: HOST_TOKEN, readAs: ALICE,
         key: "matrix-invite-1",
         body: { expiresInMinutes: 30 },
       }),
@@ -903,7 +910,7 @@ describe("invite capability", () => {
     )).toBe("1");
 
     const member = await defined(handlers.readPlan)(
-      request(`/api/plans/${PLAN_ID}`, { bearer: guestToken }),
+      request(`/api/plans/${PLAN_ID}`, { bearer: guestToken, readAs: BOB }),
       context({ id: PLAN_ID }),
     );
     expect(member.status).toBe(200);
@@ -938,7 +945,7 @@ describe("invite capability", () => {
       select 1`);
 
     const readPals = (bearer?: string) => defined(handlers.crewPals)(
-      request(`/api/plans/${PLAN_ID}/pals`, bearer ? { bearer } : {}),
+      request(`/api/plans/${PLAN_ID}/pals`, bearer ? { bearer, readAs: bearer === guestToken ? BOB : bearer === HOST_TOKEN ? ALICE : undefined } : {}),
       context({ id: PLAN_ID }),
     );
 
@@ -976,7 +983,7 @@ describe("invite capability", () => {
     expect(await readJson(await readPals(HOST_TOKEN))).toEqual({ visibility: "member", pals: [] });
   });
 
-  it("the invite is spent: a second redemption is refused, and one account holds one seat", async () => {
+  it("refuses a spent invite and reuses the account's seat for a fresh invite", async () => {
     const replay = await defined(handlers.join)(
       request(`/api/plans/${PLAN_ID}/join`, {
         key: "matrix-join-replay",
@@ -988,7 +995,7 @@ describe("invite capability", () => {
 
     const fresh = await defined(handlers.createInvite)(
       request(`/api/plans/${PLAN_ID}/invites`, {
-        bearer: HOST_TOKEN,
+        bearer: HOST_TOKEN, readAs: ALICE,
         key: "matrix-invite-2",
         body: { expiresInMinutes: 30 },
       }),
@@ -1003,7 +1010,7 @@ describe("invite capability", () => {
       }),
       context({ id: PLAN_ID }),
     );
-    expect(secondSeat.status).toBe(409);
+    expect(secondSeat.status).toBe(200);
     expect(truth(
       `select count(*) from public.plan_crew_members where plan_id = '${PLAN_ID}' and user_id = '${BOB}'`,
     )).toBe("1");
@@ -1011,7 +1018,7 @@ describe("invite capability", () => {
 
   it("a guest capability may not rotate the invite link", async () => {
     const rotated = await defined(handlers.rotateInvite)(
-      request(`/api/plans/${PLAN_ID}/invite-rotate`, { bearer: guestToken, body: {} }),
+      request(`/api/plans/${PLAN_ID}/invite-rotate`, { bearer: guestToken, readAs: BOB, body: {} }),
       context({ id: PLAN_ID }),
     );
     expect(rotated.status).toBe(403);
@@ -1254,37 +1261,13 @@ describe("private Night Memory, Moment and its object", () => {
   });
 
   it("Plan recap replay excludes a contributor's unconsented Moment", async () => {
-    const { planStore } = await import("@/lib/planStore");
-    const { pendingPlanRecapFromCompletion } = await import("@/lib/planRecap");
     const memoryStore = await import("@/lib/nightMemoryStore");
     const { POST } = await import("@/app/api/plans/[id]/recap/route");
-    const store = planStore();
-    const created = await store.create({
-      title: "Private recap replay",
-      creatorName: "Alice",
-      startTime: "2026-10-28T19:00:00.000Z",
-      stops: ROUTE.map((stop, index) => ({ ...stop, venueName: `Pub ${index + 1}` })),
-    });
-    if (!created.ok) throw new Error("Plan fixture failed");
-    const planId = created.plan.plan.id;
-    const arrived = await store.addAction(planId, created.memberToken, {
-      type: "arrived", stopPosition: 0, idempotencyKey: "recap-replay-arrival",
-    });
-    expect(arrived.ok).toBe(true);
-    const completed = await store.complete(planId, created.memberToken, {
-      expectedRouteRevision: 1,
-      ending: "get_home",
-      endingSelection: {
-        kind: "get_home",
-        optionId: "transport:nearest-station",
-        evidenceSnapshot: { label: "Nearest station", confidence: "unknown" },
-      },
-    });
-    if (!completed.ok) throw new Error("Completion fixture failed");
-    const recap = pendingPlanRecapFromCompletion(completed.completion, "Private recap replay");
+    const completed = await completedPlanRecap({ title: "Private recap replay", stops: ROUTE.map((stop, index) => ({ ...stop, venueName: `Pub ${index + 1}` })) });
+    const { planId, recap } = completed;
     const save = () => POST(request(`/api/plans/${planId}/recap`, {
       bearer: BEARER_ALICE,
-      body: { memberToken: created.memberToken, recap },
+      body: { memberToken: completed.memberToken, recap },
     }), { params: Promise.resolve({ id: planId }) });
     const [initial, concurrentRetry] = await Promise.all([save(), save()]);
     expect(initial.status).toBe(201);
@@ -1326,6 +1309,15 @@ describe("private Night Memory, Moment and its object", () => {
     expect(contributorView?.moments).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: contributed.id, caption: secret, consent: "pending" }),
     ]));
+  });
+
+  it("Bob holding Alice's host seat cannot save her finished Plan as his Night Memory", async () => {
+    const { POST } = await import("@/app/api/plans/[id]/recap/route");
+    const { planId, memberToken, recap, completion } = await completedPlanRecap({ owner: ALICE, title: "Alice's own night", stops: ROUTE.map((stop, index) => ({ ...stop, venueName: `Pub ${index + 1}` })) });
+    const response = await POST(request(`/api/plans/${planId}/recap`, { bearer: BEARER_BOB, body: { memberToken, recap } }), { params: Promise.resolve({ id: planId }) });
+    expect(response.status).toBe(403);
+    expectNoDisclosure(await readJson(response), ["Alice's own night", "Pub 1"]);
+    expect(truth(`select count(*) from public.night_memories where plan_completion_id='${completion.id}'`)).toBe("0");
   });
 
   it("only the owner may describe a photo Moment", async () => {
@@ -3153,29 +3145,12 @@ describe("saves: two lanes, two promises", () => {
   });
 });
 
-describe("price alerts", () => {
-  it("keeps preferences private at the route and table", async () => {
-    const route = await import("@/app/api/price-alert/route");
-    const { encodeWebPushSubscription } = await import("@/lib/webPushSubscription");
-    const token = encodeWebPushSubscription({ endpoint: "https://updates.push.services.mozilla.com/wpush/v2/matrix", expirationTime: null, keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) } });
-    expect(token).not.toBeNull();
-    const created = await route.POST(request("/api/price-alert", { bearer: BEARER_ALICE, body: { area: "camden", thresholdPence: 500, token } }));
-    expect(created.status).toBe(200);
-    const other = await route.GET(request("/api/price-alert", { bearer: BEARER_DAVE }));
-    expect(await other.json()).toEqual({ enabled: false });
-    const mine = await route.GET(request("/api/price-alert", { bearer: BEARER_ALICE }));
-    expect(await mine.json()).toEqual({ enabled: true, area: "camden", thresholdPence: 500, status: "pending" });
-    for (const [role, sub] of [["anon", null], ["authenticated", ALICE], ["authenticated", DAVE]] as const) {
-      for (const table of ["price_alert_preferences", "price_alert_claims"]) {
-        const read = attemptAsRole(role, sub, `select count(*) from public.${table}`);
-        expect(read.ok).toBe(false);
-        expect(read.err).toMatch(/permission denied/i);
-      }
-    }
-    expect((await route.POST(request("/api/price-alert", { bearer: BEARER_DAVE, body: { enabled: false, userId: ALICE } }))).status).toBe(200);
-    expect(truth(`select count(*) from public.price_alert_preferences where user_id = '${ALICE}'`)).toBe("1");
-    await route.POST(request("/api/price-alert", { bearer: BEARER_ALICE, body: { enabled: false } }));
-  });
+describe("push alert preferences", () => {
+  const doors = { request, truth, attemptAsRole };
+  const alice = { id: ALICE, bearer: BEARER_ALICE, sessionBearer: ACTORS.SESSION_BEARER_ALICE };
+  const dave = { id: DAVE, bearer: BEARER_DAVE, sessionBearer: ACTORS.SESSION_BEARER_DAVE };
+  it("keeps price alert preferences private at the route and table", () => assertPriceAlertPreferencesPrivate(doors, alice, dave));
+  it("keeps the Plan alert opt-out to its own account at the route", () => assertPlanAlertSettingsPrivate(doors, alice, dave));
 });
 
 describe("nearby Been proof", () => {
@@ -3676,6 +3651,15 @@ describe("Open crawl: Open it up (0208)", () => {
     expect(truth(`select count(*) from public.social_crews where plan_id = '${OPEN_PLAN_ID}'`)).toBe("0");
   });
 
+  it("another account holding Alice's host seat is refused at the route and at the table, and nothing moves", async () => {
+    const response = await defined(handlers.openCrew)(crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { bearer: BEARER_DAVE, body: goodBody }), context({ id: OPEN_PLAN_ID }));
+    expect(response.status).toBe(404);
+    expectNoDisclosure(await readJson(response), ["Alice open crawl", "Venue Two"]);
+    expect(truth(`select public.open_social_crew_with_plan_atomic('${DAVE_ACCOUNT}', '${OPEN_PLAN_ID}', '${hashPlanMemberToken(OPEN_HOST_SEAT)}',
+      6, 'venue-xjf3n0', 'Three old boozers.', 'pm-open-crawl-dave', repeat('a', 64)) ->> 'code'`)).toBe("not_found");
+    expect(unopened()).toBe("true");
+  });
+
   it("the host seat without an account is refused, and nothing moves", async () => {
     const response = await defined(handlers.openCrew)(
       crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { body: goodBody }),
@@ -3697,20 +3681,21 @@ describe("Open crawl: Open it up (0208)", () => {
     expect(unopened()).toBe("true");
   });
 
-  it("the host with her account opens it, and the crew carries the plan and its three facts", async () => {
-    const response = await defined(handlers.openCrew)(
-      crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { bearer: BEARER_ALICE, body: goodBody }),
-      context({ id: OPEN_PLAN_ID }),
-    );
-    expect(response.status, await response.clone().text()).toBe(201);
-    expect(
-      truth(
-        `select visibility || ':' || capacity || ':' || meeting_venue_id from public.social_crews where plan_id = '${OPEN_PLAN_ID}'`,
-      ),
-    ).toBe("open:6:venue-xjf3n0");
-    expect(
-      truth(`select social_owner_account_id = '${ALICE_ACCOUNT}' from public.plans where id = '${OPEN_PLAN_ID}'`),
-    ).toBe("true");
+  describe("without an age answer", () => {
+    const identity = (statement: string) => void (skipReason || truth(statement));
+    beforeEach(() => identity(`delete from public.private_account_identities where user_id = '${ALICE}'`));
+    afterEach(() => identity(`insert into public.private_account_identities (user_id, date_of_birth) values ('${ALICE}', '1990-01-01')`));
+    it("lets the signed-in host open the Plan with its capacity and meeting pub", async () => {
+      const response = await defined(handlers.openCrew)(crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { bearer: BEARER_ALICE, body: goodBody }), context({ id: OPEN_PLAN_ID }));
+      expect(response.status, await response.clone().text()).toBe(201);
+      expect(truth(`select c.visibility || ':' || c.capacity || ':' || c.meeting_venue_id || ':' || (p.social_owner_account_id = '${ALICE_ACCOUNT}') from public.social_crews c join public.plans p on p.id = c.plan_id where c.plan_id = '${OPEN_PLAN_ID}'`)).toBe("open:6:venue-xjf3n0:true");
+    });
+    it("lets a signed-in account with a handle publish a text post", async () => {
+      const body = { kind: "standard", visibility: "public", body: "See you at the first pub.", commentPolicy: "open", hashtags: [] };
+      const response = await (await import("@/app/api/social/posts/route")).POST(request("/api/social/posts", { bearer: BEARER_ALICE, key: "permission-matrix-post-without-age", body }));
+      expect(response.status, await response.clone().text()).toBe(201);
+      await expect(response.json()).resolves.toMatchObject({ post: { body: body.body, author: { handle: "alicepm" }, moderationState: "approved" } });
+    });
   });
 
   it("at the table: no browser role reads or writes the open crawl facts", () => {
@@ -3848,8 +3833,8 @@ describe("account deletion", () => {
     expect(response.status, await response.clone().text()).toBe(200);
     expect(deletion.calls).toEqual([BOB]);
 
-    // 0078: the profile is tombstoned while the auth row is still there to name it.
-    expect(truth(`select tombstoned_at is not null from public.profiles where id = '${BOB_PROFILE}'`)).toBe("true");
+    // 0306: the profile row is deleted with the auth row.
+    expect(truth(`select count(*) from public.profiles where id = '${BOB_PROFILE}'`)).toBe("0");
     expect(truth(`select count(*) from auth.users where id = '${BOB}'`)).toBe("0");
     expect(truth(`select count(*) from public.night_memories where owner_id = '${BOB}'`)).toBe("0");
 
@@ -3892,10 +3877,10 @@ describe("the whole public schema: row level security is never off", () => {
   });
 });
 
-describe("payday pint consent records", () => {
-  it("denies browser roles access to records and confirmation", () => {
+describe("payday pint consent records and the price snapshot archive (0307)", () => {
+  it("denies browser roles access to records, the archive and confirmation", () => {
     for (const [role, sub] of [["anon", null], ["authenticated", ALICE], ["authenticated", BOB]] as const) {
-      for (const table of ["payday_pint_pending", "payday_pint_subscribers"]) {
+      for (const table of ["payday_pint_pending", "payday_pint_subscribers", "price_snapshots", "price_snapshot_rows"]) {
         expect(attemptAsRole(role, sub, `select * from public.${table}`).ok).toBe(false);
         expect(attemptAsRole(role, sub, `delete from public.${table}`).ok).toBe(false);
       }

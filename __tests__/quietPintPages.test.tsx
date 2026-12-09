@@ -14,19 +14,17 @@ vi.mock("@/app/today/todayDaytime.server", () => ({
 }));
 vi.mock("@/lib/tflDisruption", () => ({ fetchLineStatuses: async () => [], disruptionForPatch: () => null }));
 vi.mock("@/lib/mapEagerVenueIndex.server", () => ({ loadMapSelectableVenueIds: async () => new Set() }));
-vi.mock("@/lib/hypedPubs.server", () => ({ loadHypedPubs: async () => ({ rows: [] }) }));
 vi.mock("@/lib/spoonsValue.server", () => ({ readSpoonsValue: async () => ({ byVenueId: new Map() }) }));
 vi.mock("@/lib/todayListings.server", () => ({
   loadTodayWhatsOnAnswer: async () => ({ body: null }), loadTodayOutAnswer: async () => ({ body: null }),
 }));
-vi.mock("@/lib/tonightOperatorFacts.server", () => ({ loadTonightOperatorFacts: async () => [] }));
 vi.mock("@/lib/cheapestHunt.server", () => ({ loadLondonHuntPints: async () => [] }));
 vi.mock("@/lib/wetherspoonsMatch.server", () => ({ matchedWetherspoonsVenueIds: async () => new Set() }));
 vi.mock("@/app/today/TodayClient", () => ({ default: () => null }));
-vi.mock("@/app/tonight/TonightClient", () => ({ default: () => null }));
+vi.mock("@/lib/socialAccountState.server", () => ({ readSocialAccountState: async () => "ready" }));
+
 
 import TodayPage from "@/app/today/page";
-import TonightPage from "@/app/tonight/page";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -46,8 +44,9 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); });
 
 describe("the quiet-pub prices passed to the public pages", () => {
-  it.each([["Today", TodayPage], ["Tonight", TonightPage]] as const)("%s prefers the qualified cheaper pint and retains other rows and prices", async (_, page) => {
-    const document = await page();
+  const todayClient = async () => await TodayPage();
+  it("Today prefers the qualified cheaper pint and retains other rows and prices", async () => {
+    const document = await todayClient();
     const quiet = document.props.quietPint;
     expect(quiet?.rows.map((row: { id: string }) => row.id)).toEqual(["z-cheap", "b-dear", "a-half", "c-unpriced"]);
     expect(quiet?.rows[0]).toMatchObject({ priceGbp: 4.2, priceLabel: "£4.20" });

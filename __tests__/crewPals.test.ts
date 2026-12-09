@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/supabase", async (importOriginal) => {
@@ -27,7 +28,7 @@ import {
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
 async function palFor(ownerId: string, name: string, controls: { crewVisible?: boolean; hidden?: boolean } = {}) {
-  const created = await createPubPalResult(ownerId, { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name, hidden: controls.hidden === true });
+  const created = await createPubPalResult(ownerId, { ...DEFAULT_PAL_DRAFT, name, hidden: controls.hidden === true });
   if (!created.ok) throw new Error("pal");
   if (controls.crewVisible) await updatePubPalResult(ownerId, { crewVisible: true });
 }

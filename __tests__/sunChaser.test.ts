@@ -16,6 +16,7 @@ import {
   sunHeadline,
   sunSkyNote,
   sunStateAt,
+  SUN_ESTIMATE_CAVEAT,
   type LngLat,
   type SunBuilding,
 } from "@/lib/sunChaser";
@@ -214,6 +215,10 @@ describe("timeline and words", () => {
     expect(sunSkyNote("sun", true, sky, readAt + SKY_READING_MAX_AGE_MS)).toBe("Sunny spot, but rain at 07:00 (Open-Meteo reading).");
     expect(sunSkyNote("sun", true, sky, readAt + SKY_READING_MAX_AGE_MS + 60_000)).toBeNull();
     expect(sunSkyNote("sun", true, { condition: "Rain", observedAtMs: Number.NaN }, readAt)).toBeNull();
+  });
+
+  it("names itself an estimate and not a weather report", () => {
+    expect(SUN_ESTIMATE_CAVEAT).toBe("Estimate from building heights and sun angle, not a weather report.");
   });
 });
 

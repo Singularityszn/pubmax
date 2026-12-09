@@ -14,6 +14,7 @@ import {
 } from "@/lib/donutClusterGeometry";
 import { CLUSTER_COUNT_BADGE_FILTER, CLUSTER_PRICE_NONE } from "./filters";
 import { formatPinPriceLabel } from "./geojson";
+import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 import { readTokens } from "./tokens";
 import { CLUSTER_FILTER, CLUSTER_MAX_ZOOM } from "./buildScene";
 import type { useMapCamera } from "./useMapCamera";
@@ -66,7 +67,7 @@ export function readCounts(props: GeoJSON.GeoJsonProperties): DonutCounts {
 
 // Exported for unit tests — the SVG-rebuild perf guard: markers only re-render
 // their donut when this returns false, so position-only updates stay cheap.
-export function countsEqual(a: DonutCounts, b: DonutCounts): boolean {
+function countsEqual(a: DonutCounts, b: DonutCounts): boolean {
   return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
 }
 
@@ -344,8 +345,10 @@ export function createDonutClusterSync(
     map.off("sourcedata", onSourceData);
     map.off("style.load", onStyleLoad);
   };
+  // The £20 lens rewrites the GL cluster figure, so the GL layers draw while it is on.
+  const glOnly = () => Boolean(glOnlyQuery?.matches) || twentyBuysOn();
   const followRenderer = () => {
-    if (glOnlyQuery?.matches) {
+    if (glOnly()) {
       unwire();
       deactivate();
     } else if (!unsubscribeFairPint) {
@@ -356,12 +359,14 @@ export function createDonutClusterSync(
   // Mobile Safari is especially sensitive to DOM markers being reconciled
   // while vector-source tiles settle. While the query matches, the permanent
   // MapLibre cluster/count layers are the only renderer and no listener runs.
-  if (!glOnlyQuery?.matches) wire();
+  if (!glOnly()) wire();
   glOnlyQuery?.addEventListener("change", followRenderer);
+  const unsubscribeTwentyBuys = subscribeTwentyBuys(followRenderer);
 
   return {
     destroy: () => {
       glOnlyQuery?.removeEventListener("change", followRenderer);
+      unsubscribeTwentyBuys();
       unwire();
       clearMarkers();
     },

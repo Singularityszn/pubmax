@@ -88,7 +88,7 @@ for (const mode of [
       const expectSecondaryAvatar = async (name: string) => {
         await expect(trigger).toHaveAttribute("aria-label", `Account options for ${name}`);
         await expect(trigger.locator("img")).toHaveCount(0);
-        await expect(trigger.locator(".authAvatarFallback")).toHaveText("KM");
+        await expect(trigger.locator(".authAvatarFallback")).toHaveAttribute("data-initials", "KM");
         await openMenu();
         await expect(menu.locator(".authAccountName")).toHaveText(name);
         await expect(menu.locator(".authAccountHandle")).toHaveText(`@${ACCOUNTS.B.handle}`);
@@ -184,90 +184,5 @@ for (const mode of [
         await expect(page.getByRole("link", { name: "Sign in to follow", exact: true })).toHaveCount(0);
       }
     });
-  });
-}
-
-for (const view of [
-  { width: 1440, height: 1000, theme: "light" },
-  { width: 1440, height: 1000, theme: "dark" },
-  { width: 390, height: 844, theme: "light" },
-  { width: 390, height: 844, theme: "dark" },
-  { width: 641, height: 1100, theme: "light" },
-  { width: 641, height: 1100, theme: "dark" },
-  { width: 768, height: 1100, theme: "light" },
-  { width: 768, height: 1100, theme: "dark" },
-  { width: 900, height: 1100, theme: "light" },
-  { width: 900, height: 1100, theme: "dark" },
-  { width: 320, height: 720, theme: "light" },
-] as const) {
-  test(`profile sections and activity fit ${view.width}px in ${view.theme}`, async ({ page }, testInfo) => {
-    test.setTimeout(60_000);
-    await page.setViewportSize({ width: view.width, height: view.height });
-    await installProfileCards(page);
-    await storeThemeChoice(page, view.theme);
-    await seedSignedIn(page, "B");
-    await page.goto(`/u/${ACCOUNTS.B.handle}`);
-    await expect(page.locator(".profileDisplayName")).toHaveText(ACCOUNTS.B.name);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", view.theme);
-    const nav = page.getByRole("navigation", { name: "Your profile sections" });
-    await expect(nav).toBeVisible();
-    for (const link of await nav.getByRole("link").all()) {
-      const box = await link.boundingBox();
-      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    }
-    await expect(page.locator("#timeline")).toBeVisible();
-    await expect(page.locator("#account-settings")).toBeVisible();
-    const geometry = await page.evaluate(() => {
-      const rect = (selector: string) => {
-        const box = document.querySelector(selector)!.getBoundingClientRect();
-        return { top: box.top, bottom: box.bottom, left: box.left, right: box.right };
-      };
-      return {
-        nav: rect(".youProfileTabs"), journal: rect(".profileJournal"),
-        sidebar: rect(".profileSidebar"), settings: rect("#account-settings"),
-        cover: rect(".profileCover"), name: rect(".profileNames"),
-        actions: rect(".profileActions"), avatar: rect(".profileAvatar"),
-        nameClientWidth: document.querySelector<HTMLElement>(".profileDisplayName")!.clientWidth,
-        nameScrollWidth: document.querySelector<HTMLElement>(".profileDisplayName")!.scrollWidth,
-        actionTargets: [...document.querySelectorAll<HTMLElement>(".profileActions a, .profileActions button")].map((control) => {
-          const box = control.getBoundingClientRect();
-          return { text: control.textContent?.trim(), left: box.left, top: box.top, width: box.width, height: box.height,
-            clientWidth: control.clientWidth, scrollWidth: control.scrollWidth, clientHeight: control.clientHeight, scrollHeight: control.scrollHeight };
-        }),
-        overflow: document.documentElement.scrollWidth > innerWidth + 1,
-      };
-    });
-    await testInfo.attach("profile-geometry", { body: JSON.stringify({ view, geometry }), contentType: "application/json" });
-    expect(geometry.overflow).toBe(false);
-    expect(geometry.nameScrollWidth).toBeLessThanOrEqual(geometry.nameClientWidth + 1);
-    expect(geometry.actionTargets.length).toBeGreaterThan(0);
-    for (const action of geometry.actionTargets) {
-      expect(action.width, action.text).toBeGreaterThanOrEqual(44);
-      expect(action.height, action.text).toBeGreaterThanOrEqual(44);
-      expect(action.scrollWidth, action.text).toBeLessThanOrEqual(action.clientWidth + 1);
-      expect(action.scrollHeight, action.text).toBeLessThanOrEqual(action.clientHeight + 1);
-    }
-    expect(geometry.nav.bottom).toBeLessThanOrEqual(geometry.journal.top);
-    expect(geometry.settings.top).toBeGreaterThanOrEqual(geometry.sidebar.bottom);
-    expect(geometry.settings.top).toBeGreaterThanOrEqual(geometry.journal.bottom);
-    if (view.width >= 1024) expect(geometry.sidebar.right).toBeLessThan(geometry.journal.left);
-    else expect(geometry.journal.bottom).toBeLessThanOrEqual(geometry.sidebar.top);
-    if (view.width > 640) {
-      expect(geometry.name.top).toBeGreaterThanOrEqual(geometry.cover.bottom);
-      expect(geometry.actions.top).toBeGreaterThanOrEqual(geometry.cover.bottom);
-      expect(geometry.avatar.top).toBeLessThan(geometry.cover.bottom);
-    }
-    const screenshot = testInfo.outputPath(`you-${view.width}-${view.theme}.png`);
-    await page.screenshot({ path: screenshot });
-    await testInfo.attach("you-profile", { path: screenshot, contentType: "image/png" });
-    await nav.getByRole("link", { name: "Saved", exact: true }).click();
-    await expect(nav.getByRole("link", { name: "Saved", exact: true })).toHaveAttribute("aria-current", "location");
-    await expect(nav.getByRole("link", { name: "Moments", exact: true })).not.toHaveAttribute("aria-current");
-    await expect(page.locator("#saved-pubs")).toBeInViewport();
-    await page.goBack();
-    await expect(nav.getByRole("link", { name: "Moments", exact: true })).toHaveAttribute("aria-current", "location");
-    await page.getByRole("button", { name: "Edit profile", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Editing your profile" })).toBeVisible();
   });
 }

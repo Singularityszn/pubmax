@@ -44,7 +44,6 @@ vi.mock("@/lib/londonFoodIndex.server", async (importOriginal) => {
 
 import { GET, POST } from "@/app/api/price-submit/route";
 import { __resetCommunityPrices, readCommunityPrices } from "@/lib/communityPriceStore";
-import { __resetMemoryAdultSelfAssertions } from "@/lib/adultSelfAssertionStore";
 import { __resetMemoryIdentityHandles } from "@/lib/identityHandleStore";
 import {
   FOOD_PLACE_PRICE_REFUSAL,
@@ -109,13 +108,11 @@ beforeEach(async () => {
   __resetMemoryIdentityHandles();
   __resetMemoryProfiles();
   __resetMemoryPrivateIdentities();
-  __resetMemoryAdultSelfAssertions();
   __resetPintDrops();
   authState.userId = "user-lucia";
   const onboarding = await memoryPrivateIdentityStore.completeOnboarding({
     userId: "user-lucia",
     handle: "lucia_goat",
-    dateOfBirth: "1990-01-01",
   });
   expect(onboarding).toMatchObject({ ok: true });
 });

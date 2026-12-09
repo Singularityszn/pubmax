@@ -11,16 +11,16 @@ export default function MapOpeningSearch({ version }: { version: string }) {
       <div className="mapOpeningSearch" suppressHydrationWarning>
         <button
           className={`${buttonVariants({ variant: "secondary" })} mapOpeningSearchTrigger`}
-          aria-label="Search London pubs"
           type="button"
           popoverTarget={SEARCH_PANEL}
+          aria-label="Search pubs or areas"
         >
           <Search size={20} aria-hidden="true" />
-          Search pubs or areas
+          Search
         </button>
         <section className="mapOpeningSearchPanel" id={SEARCH_PANEL} popover="auto" role="dialog" aria-label="Search London pubs">
           <form role="search" className="mapOpeningSearchForm">
-            <label className="houseSearchField flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] border border-[var(--color-border)] px-3 focus-within:ring-2 focus-within:ring-[var(--brass)]">
+            <label className="houseSearchField flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] border border-[var(--color-border-input)] px-3 focus-within:ring-2 focus-within:ring-[var(--color-focus)]">
               <Search size={16} aria-hidden="true" />
               <input
                 type="search"

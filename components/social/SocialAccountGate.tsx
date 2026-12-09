@@ -1,0 +1,164 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useViewerSession } from "@/components/auth/useViewerSession";
+import SiteNav from "@/components/nav/SiteNav";
+import Screen from "@/components/ui/screen";
+import SocialSignInGate from "@/components/social/SocialSignInGate";
+import { safeSocialReturnTo, socialHandleClaimHref } from "@/lib/accountClaimReturnTo";
+import { browserResumePersistence } from "@/lib/authResumePersistence";
+import { sendsSocialPage, type SocialAccountState } from "@/lib/socialAccountState";
+
+const SURFACES = {
+  social: { name: "Social", nav: "social" },
+  tonight: { name: "Tonight", nav: "tonight" },
+  today: { name: "Tonight", nav: "today" },
+} as const;
+
+const RELOADED_AT_KEY = "pubmax:account-gate-reloaded-at";
+const RELOAD_GUARD_MS = 15_000;
+
+function storage(kind: "localStorage" | "sessionStorage"): Storage | null {
+  try {
+    return window[kind];
+  } catch {
+    return null;
+  }
+}
+
+/** One reload per guard window, so a cookie the server never sees cannot loop. */
+function reloadOnce(): boolean {
+  try {
+    const tab = storage("sessionStorage");
+    if (!tab) throw new Error("Storage unavailable");
+    if (Date.now() - Number(tab.getItem(RELOADED_AT_KEY)) < RELOAD_GUARD_MS) return false;
+    tab.setItem(RELOADED_AT_KEY, String(Date.now()));
+  } catch {
+    try {
+      const state = window.history.state;
+      if (Date.now() - Number(state?.[RELOADED_AT_KEY]) < RELOAD_GUARD_MS) return false;
+      window.history.replaceState({ ...state, [RELOADED_AT_KEY]: Date.now() }, "");
+    } catch {
+      return false;
+    }
+  }
+  window.location.reload();
+  return true;
+}
+
+/**
+ * Switching accounts does not reload the page, so a suspended answer holds
+ * only for the account the browser first showed. Another account reads as one
+ * the server has not seen yet.
+ */
+function useAnswerForThisAccount(server: SocialAccountState | undefined, userId: string | null) {
+  const [suspendedUser, setSuspendedUser] = useState<string | null>(null);
+  if (server !== "suspended" || !userId) return server;
+  if (suspendedUser === null) setSuspendedUser(userId);
+  return suspendedUser === null || suspendedUser === userId ? server : "signed_out";
+}
+
+/**
+ * `server` is the server's answer, and it paints first. Without one, the page
+ * waits for the browser. The browser's own answer wins once it has one,
+ * because the router cache can hold a page from before a sign-in or a
+ * sign-out. When the server sent no page to an account that can have it, the
+ * new session is persisted to its cookie and the page is loaded again.
+ */
+export default function SocialAccountGate({
+  children,
+  returnTo,
+  surface = "social",
+  server: sentAnswer,
+}: {
+  children?: ReactNode;
+  returnTo: string;
+  surface?: keyof typeof SURFACES;
+  server?: SocialAccountState;
+}) {
+  const { name, nav } = SURFACES[surface];
+  const { signedOut, signedIn } = useViewerSession();
+  const { session, handle, identityResolved, identityUnavailable, retryIdentity } = useAuth();
+  const server = useAnswerForThisAccount(sentAnswer, session?.user.id ?? null);
+  const ready = signedIn && identityResolved && Boolean(handle);
+  const pageSent = server === undefined || sendsSocialPage(server);
+  const staleServer = ready && (server === "signed_out" || server === "needs_handle");
+  const [stuck, setStuck] = useState(false);
+
+  useEffect(() => {
+    if (server !== "ready") return;
+    try {
+      storage("sessionStorage")?.removeItem(RELOADED_AT_KEY);
+    } catch {}
+    try {
+      const state = window.history.state;
+      if (state?.[RELOADED_AT_KEY]) {
+        const rest = { ...state };
+        delete rest[RELOADED_AT_KEY];
+        window.history.replaceState(rest, "");
+      }
+    } catch {}
+  }, [server]);
+
+  useEffect(() => {
+    if (!staleServer || !session) return;
+    let live = true;
+    void browserResumePersistence.persist(session, storage("localStorage")).then((stored) => {
+      if (live && (!stored || !reloadOnce())) setStuck(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [staleServer, session]);
+
+  let screen: SocialAccountState | "checking" =
+    server === undefined ? "checking" : sendsSocialPage(server) ? "ready" : server;
+  if (signedOut) screen = "signed_out";
+  else if (server === "suspended") screen = "suspended";
+  else if (signedIn && identityUnavailable) screen = "unavailable";
+  else if (signedIn && identityResolved && !handle) screen = "needs_handle";
+  else if (ready) screen = pageSent ? "ready" : staleServer && !stuck ? "checking" : "unavailable";
+  else if (screen === "checking" || (signedIn && server === "signed_out")) {
+    screen = identityUnavailable ? "unavailable" : "checking";
+  }
+  if (screen === "ready") return children;
+
+  const destination = encodeURIComponent(safeSocialReturnTo(returnTo) ?? "/social");
+  if (screen === "signed_out" && surface === "social") {
+    return (
+      <>
+        <SiteNav active={nav} showSignIn={false} />
+        <SocialSignInGate signInHref={`/login?mode=signin&from=${destination}`} />
+      </>
+    );
+  }
+  const explore = <Link prefetch={false} href="/map">Explore</Link>;
+  let title = "Checking your account…";
+  let lede: string | undefined;
+  let primary;
+  if (screen === "signed_out") {
+    title = `Sign in to use ${name}`;
+    lede = "Choose a handle after you sign in to join in.";
+    primary = <Link prefetch={false} href={`/login?mode=signin&from=${destination}`}>Sign in</Link>;
+  } else if (screen === "needs_handle") {
+    title = "Create your handle";
+    lede = `Choose the name people will see on ${name}.`;
+    primary = <Link<string> href={socialHandleClaimHref(returnTo)}>Create handle</Link>;
+  } else if (screen === "suspended") {
+    title = "This account is suspended.";
+  } else if (screen === "unavailable") {
+    title = "We couldn't check your account.";
+    const retry = identityUnavailable ? retryIdentity : () => window.location.reload();
+    primary = <button type="button" onClick={retry}>Retry</button>;
+  }
+
+  return (
+    <>
+      <SiteNav active={nav} showSignIn={screen !== "signed_out"} />
+      <Screen as="main" id="main" title={title} lede={lede} primary={primary} primaryShape="pill" secondary={explore} />
+    </>
+  );
+}

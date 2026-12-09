@@ -62,7 +62,9 @@ export function sheetChrome(sheet: HTMLElement | null | undefined): {
   const footer = sheet?.querySelector<HTMLElement>(":scope > .mobileSharedSheetFooter");
   if (!sheet || !body) return { chromePx: 0, barsPx: null, leadPx: 0 };
   const { paddingTop, paddingBottom } = getComputedStyle(body);
-  let bars = sheet.offsetHeight - sheet.clientHeight;
+  const own = getComputedStyle(sheet);
+  // The sheet's own padding is the home-indicator inset, and it cannot shrink.
+  let bars = sheet.offsetHeight - sheet.clientHeight + (Number.parseFloat(own.paddingTop) || 0) + (Number.parseFloat(own.paddingBottom) || 0);
   for (const child of sheet.children) {
     if (child !== body) bars += (child as HTMLElement).offsetHeight;
   }

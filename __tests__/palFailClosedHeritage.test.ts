@@ -23,10 +23,6 @@ const response: AskResponseBody = {
 const now = Date.parse(dataset.now);
 const knownCase = dataset.cases.find((entry) => entry.venueName === "The Clachan")!;
 function expectations(entry: typeof dataset.cases[number]): PalEvalAnswerExpectations {
-  // These duplicate records have no canonical alias that resolves the name.
-  if (entry.id === "heritage-millers-well") {
-    return { expectedTools: ["venue_heritage"], expectEmpty: true, answerIncludes: ["cannot tell which pub"] };
-  }
   return { heritageAnswer: { venueId: entry.venueId, venueName: entry.venueName, facts: entry.facts } };
 }
 async function ask(entry: typeof dataset.cases[number]): Promise<AskResponseBody> {

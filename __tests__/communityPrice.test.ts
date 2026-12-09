@@ -3,16 +3,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   agreesWithinTolerance,
+  bestCorroboratedRow,
   communityReachNote,
-  communityStampLabel,
   COMMUNITY_PRICE_CORROBORATION_THRESHOLD,
-  COMMUNITY_PRICE_MAX_AGE_MS,
   COMMUNITY_PRICE_MAX_GBP,
   COMMUNITY_PRICE_MIN_GBP,
   drivesMap,
   formatPriceDay,
   isCorroborated,
-  isWithinMaxAge,
   mapCandidateOf,
   paintsMap,
   submitCategoryLabel,
@@ -21,7 +19,6 @@ import {
   type CommunityPrice,
 } from "@/lib/communityPrice";
 import {
-  CATEGORY_META,
   isMapLensDrinkCategory,
   MAP_LENS_DRINK_CATEGORIES,
 } from "@/lib/drinks";
@@ -157,13 +154,8 @@ describe("price day stamps", () => {
     expect(formatPriceDay(Date.parse("2026-10-25T00:30:00Z"), lateOnFallBack)).toBe("today");
   });
 
-  it("pairs the day with its source for the restamp caption", () => {
-    expect(communityStampLabel(now, now)).toBe("Price reported 25 Jul · community");
-  });
-
   it("is honest-empty for a non-finite timestamp", () => {
     expect(formatPriceDay(Number.NaN, now)).toBe("");
-    expect(communityStampLabel(Number.NaN, now)).toBe("community");
   });
 });
 
@@ -222,19 +214,11 @@ describe("community price map gates", () => {
     expect(isCorroborated({})).toBe(false);
   });
 
-  it("holds the map for 30 days, then hands it back", () => {
-    expect(COMMUNITY_PRICE_MAX_AGE_MS).toBe(30 * 86_400_000);
-    expect(isWithinMaxAge({ submittedAt: now }, now)).toBe(true);
-    expect(isWithinMaxAge({ submittedAt: now - COMMUNITY_PRICE_MAX_AGE_MS }, now)).toBe(true);
-    expect(isWithinMaxAge({ submittedAt: now - COMMUNITY_PRICE_MAX_AGE_MS - 1 }, now)).toBe(false);
-    expect(isWithinMaxAge({ submittedAt: now - 31 * 86_400_000 }, now)).toBe(false);
-    expect(isWithinMaxAge({ submittedAt: Number.NaN }, now)).toBe(false);
-  });
-
-  it("only drives the map when BOTH gates pass", () => {
-    expect(drivesMap({ corroborations: 2, submittedAt: now }, now)).toBe(true);
-    expect(drivesMap({ corroborations: 1, submittedAt: now }, now)).toBe(false);
-    expect(drivesMap({ corroborations: 9, submittedAt: now - 31 * 86_400_000 }, now)).toBe(false);
+  it("drives the map when corroborated, whatever its date", () => {
+    expect(drivesMap({ corroborations: 2, submittedAt: now })).toBe(true);
+    expect(drivesMap({ corroborations: 1, submittedAt: now })).toBe(false);
+    expect(drivesMap({ corroborations: 9, submittedAt: now - 400 * 86_400_000 })).toBe(true);
+    expect(drivesMap({ corroborations: 9, submittedAt: Number.NaN })).toBe(true);
   });
 });
 
@@ -285,15 +269,15 @@ describe("paintsMap", () => {
   }
 
   it("claims the map for a corroborated, current pint with no newer drop", () => {
-    expect(paintsMap(beer(), null, now)).toBe(true);
-    expect(paintsMap(beer(), undefined, now)).toBe(true);
+    expect(paintsMap(beer(), null)).toBe(true);
+    expect(paintsMap(beer(), undefined)).toBe(true);
   });
 
   it("never claims the map for a non-beer figure, however corroborated", () => {
     // Pins and list rows are pint-priced; no amount of confirmation moves a
     // pin for a wine or cocktail figure.
-    expect(paintsMap(beer({ drinkCategory: "wine" }), null, now)).toBe(false);
-    expect(paintsMap(beer({ drinkCategory: "cocktail", corroborations: 9 }), null, now)).toBe(
+    expect(paintsMap(beer({ drinkCategory: "wine" }), null)).toBe(false);
+    expect(paintsMap(beer({ drinkCategory: "cocktail", corroborations: 9 }), null)).toBe(
       false,
     );
   });
@@ -301,8 +285,8 @@ describe("paintsMap", () => {
   it("does not claim the map while a newer Pint Drop outranks the figure", () => {
     // Same reading as mergeCommunityPriceSignals: only a drop we KNOW is
     // newer outranks; an unknown drop age yields to the dated submission.
-    expect(paintsMap(beer(), now + 1, now)).toBe(false);
-    expect(paintsMap(beer(), now - 1, now)).toBe(true);
+    expect(paintsMap(beer(), now + 1)).toBe(false);
+    expect(paintsMap(beer(), now - 1)).toBe(true);
   });
 
   it("does not claim the map when another figure is the category's candidate", () => {
@@ -312,36 +296,27 @@ describe("paintsMap", () => {
       mapCandidate: { priceGbp: 4.2, submittedAt: now - 1, corroborations: 2 },
     });
     // The map is painting the corroborated £4.20, not this £9.00.
-    expect(paintsMap(contradiction, null, now)).toBe(false);
+    expect(paintsMap(contradiction, null)).toBe(false);
   });
 
-  it("applies both map gates to the figure itself", () => {
-    expect(paintsMap(beer({ corroborations: 1 }), null, now)).toBe(false);
-    expect(paintsMap(beer({ submittedAt: now - 31 * 86_400_000 }), null, now)).toBe(false);
+  it("paints a corroborated figure whatever its date", () => {
+    expect(paintsMap(beer({ corroborations: 1 }), null)).toBe(false);
+    expect(paintsMap(beer({ submittedAt: now - 400 * 86_400_000 }), null)).toBe(true);
+    expect(paintsMap(beer({ submittedAt: Number.NaN }), null)).toBe(true);
   });
 
   it("claims the map for a lone account report only where it replaces an estimate", () => {
     const account = beer({ corroborations: 1, accountVerified: true });
-    expect(paintsMap(account, null, now, true)).toBe(true);
-    expect(paintsMap(account, null, now, false)).toBe(false);
-    expect(paintsMap(beer({ corroborations: 1 }), null, now, true)).toBe(false);
+    expect(paintsMap(account, null, true)).toBe(true);
+    expect(paintsMap(account, null, false)).toBe(false);
+    expect(paintsMap(beer({ corroborations: 1 }), null, true)).toBe(false);
   });
 });
 
 describe("communityReachNote", () => {
-  it("promises the default pint map only for beer", () => {
-    expect(communityReachNote("beer")).toMatch(/moves the map/i);
-  });
-
-  it("promises a drink-lens colour for map-lens categories other than beer", () => {
+  it("adds no reach sentence for a map-lens drink on a curated pin", () => {
     for (const category of MAP_LENS_DRINK_CATEGORIES) {
-      if (category === "beer") continue;
-      const note = communityReachNote(category);
-      const lens = CATEGORY_META[category].label.toLocaleLowerCase("en-GB");
-      expect(note).toMatch(/colours the map/i);
-      expect(note).toContain(`${lens} lens`);
-      expect(note).not.toMatch(/moves the map/i);
-      expect(note).not.toMatch(/pub's page/i);
+      expect(communityReachNote(category, "paint")).toBe("");
     }
   });
 
@@ -395,4 +370,31 @@ describe("generated submitted prices", () => {
       },
     ), { seed: 20261203, numRuns: 1000 });
   });
+});
+
+
+it("ranks a price with an invalid or future date last, and never drops it", () => {
+  const rows = [
+    { drinkCategory: "beer" as const, priceGbp: 7, submittedAt: Number.NaN, actor: "a" },
+    { drinkCategory: "beer" as const, priceGbp: 7, submittedAt: Date.now() + 86_400_000, actor: "b" },
+  ];
+  expect(bestCorroboratedRow(rows)).toMatchObject({ row: { priceGbp: 7 }, corroborations: 2 });
+});
+
+it("chooses the newest independently corroborated price over an older majority", () => {
+  const rows = [5, 5, 5, 7, 7].map((priceGbp, index) => ({
+    drinkCategory: "beer" as const, priceGbp, submittedAt: index + 1, actor: `person-${index}`,
+  }));
+  expect(bestCorroboratedRow(rows)?.row.priceGbp).toBe(7);
+});
+
+
+it("selects the latest corroborated price across a large history", () => {
+  const rows = Array.from({ length: 20_000 }, (_, index) => ({
+    drinkCategory: "beer" as const,
+    priceGbp: index < 19_998 ? 5 : 7,
+    submittedAt: index + 1,
+    actor: `person-${index}`,
+  }));
+  expect(bestCorroboratedRow(rows)).toMatchObject({ row: { priceGbp: 7 }, corroborations: 2 });
 });

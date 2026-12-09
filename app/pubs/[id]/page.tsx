@@ -36,7 +36,6 @@ import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
-import { listedPriceExpired } from "@/lib/priceTier";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
@@ -52,7 +51,7 @@ import BoardSection from "./BoardSection";
 import PriceRecordSection from "./PriceRecordSection";
 import PubPriceAction from "./PubPriceAction";
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import { formatPrice, venueAmenityStatus, venueContacts, type Venue } from "@/lib/venues";
+import { formatPrice, venueAmenityStatus, type Venue } from "@/lib/venues";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 
 import "./pubPage.css";
@@ -147,7 +146,7 @@ function DrinkPricesSection({ prices }: {
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
       ) : rows.length === 0 ? (
-        <p>No published drink prices in this record yet.</p>
+        <p>No drink prices here yet.</p>
       ) : (
         <ul className="pubPage__pints">
           {rows.map((row, index) => (
@@ -156,11 +155,7 @@ function DrinkPricesSection({ prices }: {
                 <span>{row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category)}</span>
                 {row.servingSize && row.servingSize !== "unknown" ? <p>{row.servingSize}</p> : null}
               </div>
-              {row.standing === "listed" && listedPriceExpired(row.observedAt) ? (
-                <p className="pubPage__note" data-price-age="old">Old price {formatPrice(row.priceGbp)}.</p>
-              ) : (
-                <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
-              )}
+              <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
             </li>
           ))}
         </ul>
@@ -277,7 +272,6 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   redirectMergedVenueId("/pubs", id, venue.id);
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
   const listed = await getListedBuilding(venue.id);
-  const contacts = venueContacts(venue);
   const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
   const amenities = AMENITIES.filter(({ key }) => status[key] === "known-true");
@@ -293,8 +287,8 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const isPub = isPubVenueKind(venue.kind);
   const mapHref = venueMapUrl(venue.id);
 
-  const visitLink = (className?: string) => contacts.bookingHref ? (
-    <a className={className} href={contacts.bookingHref} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
+  const visitLink = (className?: string) => venue.bookingLink ? (
+    <a className={className} href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
       Book a table
     </a>
   ) : (
@@ -332,7 +326,6 @@ export default async function PubPage({ params, searchParams }: PageProps) {
                     <span>Cheapest pint</span>
                     {listedPint.pintName ? <strong>{pintDisplayName(listedPint.pintName)}</strong> : null}
                   </p>
-
                 </div>
               ) : null}
               {band || listed || venue.address ? (
@@ -355,7 +348,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
 
         <div className="pubPage__actions pubPage__actions--details">
           {isPub ? <PubPriceAction secondary>{visitLink("pubPage__action pubPage__action--visit")}</PubPriceAction> : null}
-          {contacts.bookingHref ? (
+          {venue.bookingLink ? (
             <Link<string> className="pubPage__action pubPage__action--visit" href={mapHref} prefetch={false}>Open on the map</Link>
           ) : null}
           <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
@@ -364,9 +357,8 @@ export default async function PubPage({ params, searchParams }: PageProps) {
               Shortlist
             </Link>
           ) : null}
-          {contacts.phoneHref ? <a className="pubPage__action" href={contacts.phoneHref}>Call</a> : null}
-          {contacts.websiteHref ? (
-            <a className="pubPage__action" href={contacts.websiteHref} target="_blank" rel="noopener noreferrer">Website</a>
+          {venue.website ? (
+            <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
           ) : null}
           {venue.menuUrl ? (
             <a className="pubPage__action" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>

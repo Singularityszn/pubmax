@@ -5,27 +5,18 @@ import { outWindowNoun } from "@/lib/outListings";
 import { historicCountLine } from "@/lib/pageFilters";
 
 // Copy findings from the signed-out QA sweep (F28): lines that contradicted the
-// screen around them and a range over nothing. The offline page's face and dash
-// are measured in the browser (e2e/qa-sweep-css.spec.ts).
+// screen around them and a range over nothing.
 
 describe("the absence line beside a price nobody logged", () => {
   it("keeps the plain line when no other price is shown", () => {
     expect(drinkLensEmptyVenueNote("beer", "ready")).toBe("No beer price logged here yet.");
   });
 
-  it("says no drinker has logged one when a listed price is on screen", () => {
-    const note = drinkLensEmptyVenueNote("beer", "ready", true);
-    expect(note).toBe("No beer price logged by a drinker here yet.");
-    expect(note).not.toBe("No beer price logged here yet.");
-  });
-
-  it("leaves the unread and failed lines alone", () => {
-    expect(drinkLensEmptyVenueNote("beer", "degraded", true)).toBe(
-      drinkLensEmptyVenueNote("beer", "degraded"),
+  it("distinguishes a failed read from loading", () => {
+    expect(drinkLensEmptyVenueNote("beer", "degraded")).toBe(
+      "We could not read this pub's beer prices just now.",
     );
-    expect(drinkLensEmptyVenueNote("beer", "loading", true)).toBe(
-      drinkLensEmptyVenueNote("beer", "loading"),
-    );
+    expect(drinkLensEmptyVenueNote("beer", "loading")).toBe("Loading…");
   });
 });
 

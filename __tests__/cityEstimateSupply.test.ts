@@ -55,7 +55,7 @@ describe("the estimate basis a city would need", () => {
       expect(["regional_baseline", "chain_menu", "nearby", "locality", "postcode_area", "nearest_region", "uk_median"], row.venueId).toContain(basisKind);
       expect(basisKey.length, row.venueId).toBeGreaterThan(0);
       if (basisKind === "regional_baseline") expect(boroughCodes.has(defined(basisKey)), row.venueId).toBe(true);
-      if (basisKind === "nearby") expect(basisKey, row.venueId).toBe("2");
+      if (basisKind === "nearby") expect(["0.8", "2"], row.venueId).toContain(basisKey);
       if (basisKind === "postcode_area") expect(basisKey, row.venueId).toMatch(/^[A-Z]{1,2}$/);
       if (basisKind === "nearest_region") expect(basisKey, row.venueId).toMatch(/^[A-Z]{1,2}$/);
       if (basisKind === "uk_median") expect(basisKey, row.venueId).toBe("UK");
@@ -69,15 +69,15 @@ describe("the estimate basis a city would need", () => {
     expect(unpriced.filter((pub) => !estimatedPubs.has(pub.id))).toEqual([]);
   });
 
-  it("gives every unowned pub a figure in the published base shards", () => {
-    const manifest = readJson("public/data/uk_base/manifest.json") as { urlPrefix: string; shards: { id: string }[] };
+  it("gives every unowned pub a listed price or estimate in the published base shards", () => {
+    const manifest = readJson("public/data/uk_base/manifest.json") as { urlPrefix: string; estimateComputedAt?: string; shards: { id: string }[] };
     let pubs = 0;
     for (const shard of manifest.shards) {
       const body = readJson(`public${manifest.urlPrefix}${shard.id}.json`);
-      for (const pub of parseUkBaseShard(body)) {
+      for (const pub of parseUkBaseShard(body, manifest.estimateComputedAt)) {
         if (pub.curatedVenueId || pub.kind === "bar") continue;
         pubs++;
-        expect(pub.estimate, pub.id).toBeDefined();
+        expect(pub.listedPint ?? pub.estimate, pub.id).toBeDefined();
       }
     }
     expect(pubs).toBeGreaterThan(30_000);
@@ -115,7 +115,7 @@ describe("what a city's price capability may claim", () => {
     for (const city of listEnabledCities()) {
       if (city.id === "london") continue;
       expect(getCityCapabilityProfile(city.id).prices.explanation, city.id).toBe(
-        "Price coverage varies by place and source.",
+        "Price coverage varies by place.",
       );
     }
   });

@@ -60,7 +60,7 @@ The [Pint Drop guide](../../README.md#features) owns the recovery steps and loca
 
 `RoundStarter` retains its key after failure while the handle, title and ordered seed-stop IDs remain unchanged. It clears the attempt on success or an identity-owner change. Reloading the starter does not preserve the attempt.
 
-Regression coverage: `__tests__/pintDrops.test.ts`, `__tests__/pintDropsStore.test.ts`, `__tests__/optimisticSpillPost.test.ts`, `__tests__/feedPintDropRetry.test.tsx`, `__tests__/socialLondonLanePage.test.tsx`, `__tests__/pintDropPreviewLifetime.test.tsx`, `__tests__/roundStarterRetry.test.tsx`, `__tests__/roundsRoute.test.ts` and `__tests__/roundsReceiptStore.test.ts`.
+Regression coverage: `__tests__/pintDrops.test.ts`, `__tests__/pintDropsStore.test.ts`, `__tests__/optimisticSpillPost.test.ts`, `__tests__/feedPintDropRetry.test.tsx`, `__tests__/pintDropPreviewLifetime.test.tsx`, `__tests__/roundStarterRetry.test.tsx`, `__tests__/roundsRoute.test.ts` and `__tests__/roundsReceiptStore.test.ts`.
 
 <a id="an-api-error-is-one-envelope-and-every-mutating-route-is-rate-limited"></a>
 

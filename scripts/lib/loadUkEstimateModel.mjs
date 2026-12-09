@@ -2,8 +2,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { tsImport } from "tsx/esm/api";
 import { comparablePint } from "../../lib/comparablePint.mjs";
+import { setsAreaEstimates } from "../../lib/areaEstimateSamples.mjs";
 import { cityVenueIdForPub } from "../../lib/cityVenueId.mjs";
 import { CITIES } from "../fetch_city_osm_pubs.mjs";
+import { isManagedChainPub } from "./chainPubClassifier.mjs";
 import { buildUkEstimateModel } from "./ukEstimateModel.mjs";
 import { mergeOsmTwins } from "./ukBaseOsmTwins.mjs";
 
@@ -32,7 +34,10 @@ async function indexEstimateVenues(read, london, uk) {
   }
   for (const row of london.rows ?? []) {
     const osm = osmForVenue.get(row.id);
-    venues.set(row.id, { id: row.id, osmId: osm?.osmId, lat: row.lat, lng: row.lng, locality: osm?.locality ?? row.borough, postcode: osm?.postcode });
+    venues.set(row.id, {
+      id: row.id, osmId: osm?.osmId, lat: row.lat, lng: row.lng, locality: osm?.locality ?? row.borough, postcode: osm?.postcode,
+      name: row.sourceName ?? row.name, website: osm?.website, operator: osm?.operator, brewery: osm?.brewery,
+    });
   }
   for (const city of Object.values(CITIES).filter((entry) => entry.enabled)) {
     const pack = await read(`data/cities/${city.id}/osm_pubs.json`);
@@ -40,7 +45,10 @@ async function indexEstimateVenues(read, london, uk) {
       if (pub.kind && pub.kind !== "pub") continue;
       const id = cityVenueIdForPub(city.id, pub);
       const ukPub = ukByOsmId.get(pub.osmId);
-      if (id) venues.set(id, { ...pub, locality: pub.locality ?? ukPub?.locality, postcode: pub.postcode ?? ukPub?.postcode, id });
+      if (id) venues.set(id, {
+        ...pub, locality: pub.locality ?? ukPub?.locality, postcode: pub.postcode ?? ukPub?.postcode,
+        website: pub.website ?? ukPub?.website, operator: pub.operator ?? ukPub?.operator, brewery: pub.brewery ?? ukPub?.brewery, id,
+      });
     }
   }
   return venues;
@@ -67,7 +75,7 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
   const venues = await indexEstimateVenues(read, london, uk);
   const rowsByVenue = new Map();
   for (const row of parseUkPriceBundleRows(bundleRows)) {
-    if (row.standing !== "listed" || row.category !== "beer" || !venues.has(row.venueId)) continue;
+    if (row.standing !== "listed" || row.category !== "beer" || !setsAreaEstimates(row.publisher) || !venues.has(row.venueId)) continue;
     const rows = rowsByVenue.get(row.venueId) ?? [];
     rows.push(row);
     rowsByVenue.set(row.venueId, rows);
@@ -79,18 +87,20 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
     if (!listed || priceStandingFor({ listed }, now).standing !== "listed") continue;
     sampledIds.add(id);
     const venue = venues.get(id);
-    samples.push({ ...venue, id: sampleId(venue, id), priceGbp: listed.priceGbp, observedAt: listed.observedAt });
+    samples.push({
+      ...venue, id: sampleId(venue, id), priceGbp: listed.priceGbp, observedAt: listed.observedAt,
+      chain: isManagedChainPub(venue, listed.sourceUrl),
+    });
   }
   for (const row of london.rows ?? []) {
-    if (sampledIds.has(row.id)) continue;
-    const price = comparablePint(row, now);
+    if (sampledIds.has(row.id) || !setsAreaEstimates(row.priceSource)) continue;
+    const price = comparablePint(row);
     if (price !== null) {
       const venue = venues.get(row.id);
-      samples.push({ ...venue, id: sampleId(venue, row.id), priceGbp: price, observedAt: row.priceObservedAt });
+      samples.push({ ...venue, id: sampleId(venue, row.id), priceGbp: price, observedAt: row.priceObservedAt, chain: isManagedChainPub(venue) });
     }
   }
-  samples.sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt) || a.priceGbp - b.priceGbp);
-  const estimateFromPrices = buildUkEstimateModel(samples);
+  const estimateFromPrices = buildUkEstimateModel(samples, now);
   const estimateFor = (pub) => {
     const estimate = estimateFromPrices(pub);
     return estimate ? { ...estimate, computedAt } : null;

@@ -162,7 +162,6 @@ describe("every source is a decision with evidence", () => {
 
   it("keeps Context.dev on FIRST-PARTY venue-events pages only", () => {
     const pages = contextDevEventSources();
-    expect(pages.some((source) => source.id === "fullers-event-finder-events")).toBe(false);
     expect(pages.every((source) => source.firstParty)).toBe(true);
     expect(allowedHarvestSources("venue-events").some((source) => source.id === "common-social-posts")).toBe(true);
     expect(pages.some((source) => source.id === "common-social-posts")).toBe(false);
@@ -174,10 +173,14 @@ describe("a venue's own site is harvestable; a refused host wearing its name is 
     expect(isHarvestableOperatorUrl("https://www.arnosarms.co.uk/")).toBe(true);
   });
 
+  it("accepts a Fuller's pub site under the 3 Dec 2026 public pub data ruling", () => {
+    expect(isHarvestableOperatorUrl("https://www.dovehammersmith.co.uk/")).toBe(true);
+    expect(isHarvestableOperatorUrl("https://www.fullers.co.uk/event-finder")).toBe(true);
+  });
+
   it("refuses a host the policy already refused", () => {
     expect(isHarvestableOperatorUrl("https://www.skiddle.com/whats-on/London/")).toBe(false);
     expect(isHarvestableOperatorUrl("https://dice.fm/browse/london")).toBe(false);
-    expect(isHarvestableOperatorUrl("https://www.fullers.co.uk/pubs/the-dove")).toBe(false);
     expect(isHarvestableOperatorUrl("https://www.slugandlettuce.co.uk/bars/soho/menus")).toBe(false);
   });
 
@@ -192,8 +195,6 @@ describe("a venue's own site is harvestable; a refused host wearing its name is 
     "crafted-social.co.uk",
     "greatukpubs.co.uk",
     "craftunionpubs.com",
-    "the-counting-house.com",
-    "castleealing.co.uk",
     "socialpubandkitchen.co.uk",
   ])("refuses own-site reads and redirect landings on %s under the captain's estate ruling", (host) => {
     for (const prefix of ["", "www.", "menus."]) {
@@ -227,7 +228,7 @@ describe("a venue's own site is harvestable; a refused host wearing its name is 
         "https://www.nicholsonspubs.co.uk/restaurants/london/the-crown/drinks",
         "mitchells-butlers-menu-prices",
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 });
 

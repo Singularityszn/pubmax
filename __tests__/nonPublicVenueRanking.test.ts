@@ -67,9 +67,9 @@ describe("isNonPublicVenueName", () => {
 describe("every cheapest-pint ranking reads the one rule", () => {
   it("Tonight's cheapest listed pints skip a students' union bar", () => {
     const rows = tonightCheapPints([
-      { id: "tuns", name: THREE_TUNS, primaryBorough: "Westminster", cheapestPrice: 2.95 },
-      { id: "edward", name: "The Prince Edward", primaryBorough: "Westminster", cheapestPrice: 3.5 },
-    ]);
+      { id: "tuns", name: THREE_TUNS, primaryBorough: "Westminster", cheapestPrice: 2.95, observedAt: "2026-01-01" },
+      { id: "edward", name: "The Prince Edward", primaryBorough: "Westminster", cheapestPrice: 3.5, observedAt: "2026-01-01" },
+    ], undefined, "2026-12-06");
     expect(rows.map((row) => row.venueId)).toEqual(["edward"]);
   });
 

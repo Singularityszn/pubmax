@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import DrinkCoverage, { type MapDrinkCoverage } from "@/components/map/DrinkCoverage";
+import TwentyBuysChip from "@/components/map/twentyBuys/TwentyBuysChip";
 
 import { GlassWater, X } from "lucide-react";
 
@@ -20,6 +21,7 @@ import {
   type CategoryPriceIndexStatus,
 } from "@/lib/mapExperienceLens";
 import { useFinePointer } from "@/lib/useFinePointer";
+import { MORE_DRINK_PINT_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips";
 
 import "./drinkLanePicker.css";
 
@@ -28,21 +30,10 @@ type TapHandlesProps = {
   onChange: (lane: DrinkCategory) => void;
 };
 
-/**
- * The narrowest panel the tap handles get: every lane at the 44px floor with
- * its gap, plus room for the handles to swell. Below it the chips wrap, because
- * a lane behind a horizontal scroll is a lane nobody finds.
- */
 const TAP_ROW_MIN_WIDTH = MAP_DRINK_LANES.length * 52 + 120;
 
 let tapHandlesModule: Promise<{ default: ComponentType<TapHandlesProps> }> | null = null;
 
-/**
- * Fetch the desktop tap handles (and framer-motion with them) ahead of the
- * panel: the toolbar's drink button calls this on hover and focus, so the
- * panel that opens a moment later already has them. A failed fetch is
- * forgotten, so the next intent tries again, and the chips stand in meanwhile.
- */
 export function preloadDrinkLaneTapHandles(): Promise<{ default: ComponentType<TapHandlesProps> }> {
   tapHandlesModule ??= import("@/components/map/DrinkLaneTapHandles").catch((error: unknown) => {
     tapHandlesModule = null;
@@ -50,6 +41,28 @@ export function preloadDrinkLaneTapHandles(): Promise<{ default: ComponentType<T
   });
   return tapHandlesModule;
 }
+
+const HOME_PAGE_DRINK_LANE_ORDER: readonly DrinkCategory[] = [
+  "beer",
+  "wine",
+  "cocktail",
+  "alcohol-free",
+  "coffee",
+];
+
+const DRINK_LANES_BY_CATEGORY = new Map(
+  MAP_DRINK_LANES.map((lane) => [lane.category, lane]),
+);
+
+const HOME_PAGE_ORDERED_DRINK_LANES = [
+  ...HOME_PAGE_DRINK_LANE_ORDER.flatMap((category) => {
+    const lane = DRINK_LANES_BY_CATEGORY.get(category);
+    return lane ? [lane] : [];
+  }),
+  ...MAP_DRINK_LANES.filter(
+    (lane) => !HOME_PAGE_DRINK_LANE_ORDER.includes(lane.category),
+  ),
+];
 
 /**
  * The drink the map is under, as a control the reader can see.
@@ -68,7 +81,10 @@ export default function DrinkLanePicker({
   status = "ready",
   coverage,
   variant = "panel",
+  twentyBuys = true,
   onChange,
+  activeMapChip = null,
+  onMapChipChange,
   onClose,
 }: {
   lane: DrinkCategory;
@@ -76,15 +92,18 @@ export default function DrinkLanePicker({
   status?: CategoryPriceIndexStatus;
   coverage?: MapDrinkCoverage;
   variant?: "panel" | "sheet";
+  /** False in a view where a price is not a drink (food, no alcohol), so the £20 lens has nothing to count. */
+  twentyBuys?: boolean;
   onChange: (lane: DrinkCategory) => void;
+  activeMapChip?: MapDrinkChipId | null;
+  onMapChipChange?: (id: MapDrinkChipId) => void;
   onClose?: () => void;
 }) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const finePointer = useFinePointer();
   const [roomy, setRoomy] = useState(false);
   const [TapHandles, setTapHandles] = useState<ComponentType<TapHandlesProps> | null>(null);
-  // The desktop panel is measured before it paints, so a wide panel never
-  // flashes the chips at a reader whose handles are already loaded.
+
   useLayoutEffect(() => {
     if (variant === "sheet") return;
     const node = sectionRef.current;
@@ -96,22 +115,22 @@ export default function DrinkLanePicker({
     observer.observe(node);
     return () => observer.disconnect();
   }, [variant]);
-  // Taps want a pointer that can hover, because a handle shows its word on
-  // hover: a finger on a tablet keeps the chips, which print every word.
+
   const wantsTaps = variant === "panel" && finePointer && roomy;
   useEffect(() => {
     if (!wantsTaps || TapHandles) return;
-    let live = true;
-    preloadDrinkLaneTapHandles()
-      .then((module) => {
-        if (live) setTapHandles(() => module.default);
+    let alive = true;
+    void preloadDrinkLaneTapHandles()
+      .then((mod) => {
+        if (alive) setTapHandles(() => mod.default);
       })
       .catch(() => {});
     return () => {
-      live = false;
+      alive = false;
     };
   }, [wantsTaps, TapHandles]);
-  const active = MAP_DRINK_LANES.find((option) => option.category === lane);
+
+  const active = HOME_PAGE_ORDERED_DRINK_LANES.find((option) => option.category === lane);
   // A lane still loading, or one we could not read, must not be worded as a
   // settled map. The default pint lane has no cross-venue index to report on.
   const note = active?.isDefault
@@ -150,7 +169,7 @@ export default function DrinkLanePicker({
           role="group"
           aria-label="Drink prices shown on the map"
         >
-          {MAP_DRINK_LANES.map((option) => {
+          {HOME_PAGE_ORDERED_DRINK_LANES.map((option) => {
             const selected = option.category === lane;
             return (
               <button
@@ -170,14 +189,22 @@ export default function DrinkLanePicker({
           })}
         </div>
       )}
-      {/* What the chosen lane can and cannot do. The pint lane keeps the map it
-          always had; every other lane colours pins only where drinkers have
-          logged and confirmed that drink, so its silence is honest rather than
-          a claim that a pub sells none. */}
+      {variant === "sheet" && onMapChipChange ? (
+        <div className="drinkLanePickerMapChips" role="group" aria-label="Pint styles">
+          {MORE_DRINK_PINT_CHIPS.map((chip) => (
+            <button key={chip.id} type="button" aria-pressed={activeMapChip === chip.id}
+              className={activeMapChip === chip.id ? "drinkLanePickerMapChip isSelected" : "drinkLanePickerMapChip"}
+              onClick={() => onMapChipChange(chip.id)}>
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {twentyBuys ? <TwentyBuysChip drink={lane} /> : null}
       <p className="drinkLanePickerNote">
         {active?.isDefault
           ? "Pin colours follow the cheapest pint on record."
-          : `Pin colours follow confirmed ${active?.noun ?? "drink"} prices that drinkers logged. Pubs without one stay unknown.`}
+          : `Pin colours follow ${active?.noun ?? "drink"} prices. Pubs without a price stay grey.`}
       </p>
       {coverage ? <DrinkCoverage category={lane} coverage={coverage} /> : null}
       {!coverage && note ? (

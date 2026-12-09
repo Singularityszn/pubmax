@@ -23,7 +23,6 @@ import gazetteer from "@/public/data/london_localities.json";
 import { defined } from "@/__tests__/helpers/defined";
 
 // Minimal Venue factory — only the fields the suggest models read matter.
-// Mirrors the house pattern in __tests__/areaButton.test.ts.
 function venue(overrides: Partial<Venue> & { id: string }): Venue {
   return {
     name: `Pub ${overrides.id}`,
@@ -345,8 +344,6 @@ describe("buildMapSearchSuggestions — the as-you-type popup model", () => {
       priceLabel: "£25.00",
       anchor: {
         label: "Signature cocktail",
-        observedLabel: "Jul 2025",
-        sourceLabel: "example.com",
         sourceUrl: "https://www.example.com/cocktails",
       },
     });
@@ -356,8 +353,6 @@ describe("buildMapSearchSuggestions — the as-you-type popup model", () => {
       priceLabel: "£15.00",
       anchor: {
         label: "Large lamb doner",
-        observedLabel: "Jun 2025",
-        sourceLabel: "menu.example.org",
         sourceUrl: "https://menu.example.org/doner",
       },
     });

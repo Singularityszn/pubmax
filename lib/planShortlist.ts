@@ -2,7 +2,6 @@ import type { MatchFixture } from "@/lib/sport/matchDay";
 import { DAY_MS } from "@/lib/dayMs";
 import { planScheduledEndMs } from "@/lib/inviteExpiry";
 import { PLAN_TITLE_MAX } from "@/lib/plan";
-import { listedPriceExpiresAt } from "@/lib/priceTier";
 import { cleanText } from "@/lib/textClean";
 import type { VenueListedPint } from "@/lib/venueListedPint";
 
@@ -51,11 +50,8 @@ type ShortlistMutationResult =
   | { status: "saved" | "unchanged"; shortlist: PlanShortlist }
   | { status: "invalid" | "closed" | "expired" | "full" };
 
-export function shortlistOptionView(option: ShortlistOption, now: number = Date.now()): ShortlistOption {
-  const price = option.listedPint;
-  const expiresAt = listedPriceExpiresAt(price?.observedOn);
-  if (price?.publisher && price.observedOn && expiresAt !== null && expiresAt >= now
-      && Date.parse(price.observedOn) <= now) return option;
+export function shortlistOptionView(option: ShortlistOption): ShortlistOption {
+  if (option.listedPint?.publisher) return option;
   return {
     ...option,
     listedPint: null,

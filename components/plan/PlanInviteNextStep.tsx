@@ -19,9 +19,11 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 // control below used to leave this href pointing at the retired token.
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 
+import PlanChatSend from "@/components/plan/PlanChatSend";
 import PlanHostInviteLink, {
   INVITE_TOKEN_MISSING_LINE,
   INVITE_TOKEN_UNAVAILABLE_LINE,
@@ -44,6 +46,9 @@ import {
   readPlanCapabilitySnapshot,
   restorePlanCapability,
 } from "@/lib/planSessionCapability";
+import { finishPlanActionShare } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
+import { useAuth } from "@/components/auth/authContext";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { siteOrigin } from "@/lib/siteUrl";
 
@@ -76,11 +81,14 @@ export default function PlanInviteNextStep({
   initialVibeSlug,
   showSavedLink,
 }: PlanInviteNextStepProps) {
-  const requireAccount = usePlanActionAccount();
   const { signedIn } = useViewerSession();
+  const recoveringOwner = usePlanActionRecovery();
+  const { user } = useAuth();
+  const userId = user?.id;
   const [slug, setSlug] = useState(initialVibeSlug);
   const [moreOpen, setMoreOpen] = useState(false);
   const [shareError, setShareError] = useState("");
+  const { requireAccount, dialog } = usePlanActionSignIn("send", setShareError);
   const [sessionCheckedPlanId, setSessionCheckedPlanId] = useState<string | null>(null);
   const inviteEvent = planInviteTokenEvent(planId);
   const { state: inviteState, token: inviteToken } = parsePlanInviteTokenSnapshot(
@@ -141,13 +149,13 @@ export default function PlanInviteNextStep({
   // The one link: the public invite page. Bare /plan/{id} cannot join.
   const relativeUrl = planInviteSharePath(inviteToken) ?? `/plan/${planId}`;
 
-  const openWhatsApp = useCallback(() => {
+  const openWhatsApp = useCallback((resume = false) => {
     if (!requireAccount()) return;
     if (!inviteToken) return;
     setShareError("");
     const absolute = toAbsoluteUrl(relativeUrl);
     try {
-      const opened = openExternalTab(whatsappShareHref(text, absolute));
+      const opened = openExternalTab(whatsappShareHref(text, absolute), resume ? "_self" : undefined);
       if (!opened) {
         setShareError(
           offlineOrMessage("Could not open WhatsApp. Try again.")
@@ -155,12 +163,13 @@ export default function PlanInviteNextStep({
         return;
       }
       trackEvent("plan_invite_sent", { channel: "whatsapp" });
+      finishPlanActionShare(safeSessionStorage(), userId, planId);
     } catch {
       setShareError(
         offlineOrMessage("Could not open WhatsApp. Try again.")
       );
     }
-  }, [inviteToken, relativeUrl, text, requireAccount]);
+  }, [inviteToken, relativeUrl, text, requireAccount, userId, planId]);
 
   // A reader with no crew session is not the host: the WhatsApp slot, the
   // link tools and the "more" controls are theirs alone. One notice, printed
@@ -178,6 +187,8 @@ export default function PlanInviteNextStep({
 
   return (
     <div className="planInviteNext" id="share">
+      {dialog}
+      <ResumePlanAction ready={Boolean(inviteToken && memberToken)} onReturn={() => openWhatsApp(true)} />
       {showSavedLink && signedIn && role === "host" ? (
         <Link<string> className="planInviteNext__more" href={MY_CRAWLS_PATH} prefetch={false}>
           Plan saved. My crawls
@@ -207,6 +218,9 @@ export default function PlanInviteNextStep({
                 : "Preparing your WhatsApp invite…"}
         </p>
       )}
+      {signedIn && role === "host" ? (
+        <PlanChatSend planId={planId} inviteUrl={inviteToken ? toAbsoluteUrl(relativeUrl) : null} />
+      ) : null}
       {shareError ? (
         <p className="planInviteNext__error" role="status">
           {shareError}
@@ -229,6 +243,7 @@ export default function PlanInviteNextStep({
           text={text}
           initialVibeSlug={slug}
           inviteToken={inviteToken}
+          allowRecovery={recoveringOwner}
         />
       ) : null}
     </div>

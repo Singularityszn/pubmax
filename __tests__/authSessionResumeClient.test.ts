@@ -202,6 +202,26 @@ describe("persisting the resume cookie", () => {
     expect(operations).toEqual(["persist", "delete"]);
   });
 
+  it("sends one shared cookie clear at a time and saves only after it lands", async () => {
+    const persistence = createResumePersistence() as ReturnType<typeof createResumePersistence> & { clearCookie: () => Promise<boolean> };
+    let finishClear!: () => void;
+    const clearing = new Promise<void>((resolve) => { finishClear = resolve; });
+    const operations: string[] = [];
+    vi.stubGlobal("fetch", async (_input: RequestInfo | URL, init?: RequestInit) => {
+      operations.push(init?.method ?? "GET");
+      if (init?.method === "DELETE") await clearing;
+      return Response.json({ status: "stored" });
+    });
+    const first = persistence.clearCookie();
+    const second = persistence.clearCookie();
+    const saved = persistence.persist({ ...SESSION, user: { id: "reader" } }, null);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(operations).toEqual(["DELETE"]);
+    finishClear();
+    await expect(Promise.all([first, second, saved])).resolves.toEqual([true, true, true]);
+    expect(operations).toEqual(["DELETE", "POST"]);
+  });
+
   it("reports a stored cookie", async () => {
     const request = vi.fn(async () => new Response("{}", { status: 200 }));
     await expect(persistSessionForResume(SESSION, request)).resolves.toBe(

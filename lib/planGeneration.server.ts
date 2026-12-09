@@ -190,7 +190,7 @@ export async function runAnchoredGeneration<T extends ScoredPlanCandidate & { se
 		);
 	}
 	if (anchor.venueIds && (candidates.length !== anchor.venueIds.length
-		|| context.stopCount !== anchor.venueIds.length)) {
+		|| context.stopCount !== anchor.venueIds.length || selection.outcome === "anchor-only")) {
 		return anchorConflict("ANCHOR_ROUTE_CONFLICT", "Some listed pubs cannot join this crawl. Review the list and try again.");
 	}
 	if (selection.outcome === "anchor-only") {
@@ -555,9 +555,9 @@ export async function preparePlanGeneration(
 		current.push(row);
 		priceRowsByVenue.set(row.venueId, current);
 	}
-	const naLensPrices = trustedNoAlcoholLensPrices(priceRowsByVenue, requestNow);
+	const naLensPrices = trustedNoAlcoholLensPrices(priceRowsByVenue);
 	const drinkLensPrices = requestedCategory
-		? trustedDrinkLensPrices(priceRowsByVenue, requestedCategory, requestNow)
+		? trustedDrinkLensPrices(priceRowsByVenue, requestedCategory)
 		: undefined;
 	const drinkPriceCoverageNote = requestedCategory
 		? drinkLensCoverageNote(

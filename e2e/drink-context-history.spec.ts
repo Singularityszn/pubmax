@@ -90,7 +90,7 @@ test("1440px canonical Bristol contribution resets an empty query into a cocktai
   await expect(page.locator(".logIntentNearbyBtn").first()).toContainText("Cocktail price unknown");
   const nearbyCocktail = page.locator(".logIntentNearbyBtn").first();
   // A picker re-sort between press and release drops the tap, so only a
-  // dropped tap is retried (e2e/design-review-followups.spec.ts).
+  // dropped tap is retried.
   await expect(async () => {
     if (await nearbyCocktail.isVisible()) await nearbyCocktail.click({ timeout: 2_000 });
     await expect(page.getByRole("textbox", { name: /Price of a cocktail at/ })).toBeVisible({ timeout: 2_000 });
@@ -103,7 +103,7 @@ test("1440px canonical Bristol contribution resets an empty query into a cocktai
 test("390px Drink retains Wine through Back Forward Home and reload", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/map/manchester");
-  const drinkButton = page.getByRole("button", { name: /^Drink shown on the map:/ });
+  const drinkButton = page.getByRole("button", { name: /Drink shown on the map:/ });
   const drinkSheet = page.locator('.mobileSheetPortal[data-sheet-kind="drink"]');
   await expect(async () => {
     await drinkButton.click();
@@ -124,7 +124,7 @@ test("390px Drink retains Wine through Back Forward Home and reload", async ({ p
   expect(new URL(page.url()).pathname).toBe("/map/manchester");
   expect(new URL(page.url()).searchParams.get("drink")).toBe("wine");
   await page.reload();
-  await expect(drinkButton).toContainText("Wine");
+  await expect(drinkButton).toHaveAccessibleName(/Drink shown on the map: Wine$/);
   await page.screenshot({ path: testInfo.outputPath("mobile-wine-reload.png") });
 });
 
@@ -152,7 +152,7 @@ test("390px price venue survives repeated ForwardBack without adding history ent
   await expect(nearby).toContainText("Wine price unknown");
   const price = page.getByRole("textbox", { name: /Price of a wine at/ });
   // A picker re-sort between press and release drops the tap, so only a
-  // dropped tap is retried (e2e/design-review-followups.spec.ts).
+  // dropped tap is retried.
   await expect(async () => {
     if (await nearby.isVisible()) await nearby.click({ timeout: 2_000 });
     await expect(price).toBeVisible({ timeout: 2_000 });

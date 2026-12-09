@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { DELETED_USER_LABEL, isDeletedUserHandle } from "@/lib/deletedUser";
 import { handleMonogram } from "@/lib/messageTimeline";
 
 /**
@@ -29,7 +30,8 @@ export default function MessageAvatar({
   size?: number;
 }): React.JSX.Element {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const showPhoto = Boolean(avatarUrl) && failedUrl !== avatarUrl;
+  const deleted = isDeletedUserHandle(handle);
+  const showPhoto = !deleted && Boolean(avatarUrl) && failedUrl !== avatarUrl;
   return (
     <span
       className="messageAvatar"
@@ -46,7 +48,7 @@ export default function MessageAvatar({
           onError={() => setFailedUrl(avatarUrl)}
         />
       ) : (
-        handleMonogram(label?.trim() || handle)
+        handleMonogram(deleted ? DELETED_USER_LABEL : label?.trim() || handle)
       )}
     </span>
   );

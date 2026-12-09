@@ -3,6 +3,7 @@ import "server-only";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { SocialPostDTO } from "@/lib/socialPosts";
+import type { SlimVenue } from "@/lib/venuesSlim";
 
 export type SocialVenueResolution =
   | { ok: true; venueId: string; venueName: string }
@@ -25,10 +26,26 @@ export async function projectSocialVenueName(
 ): Promise<SocialPostDTO> {
   if (!post.venueProjected || !post.venueId) return { ...post, venueName: null };
   if (known?.venueId === post.venueId) return { ...post, venueName: known.venueName };
-  const resolved = await resolveSocialVenueId(post.venueId);
-  return { ...post, venueName: resolved.ok ? resolved.venueName : null };
+  const [projected] = await projectSocialVenueNames([post]);
+  return projected ?? post;
 }
 
 export async function projectSocialVenueNames(posts: SocialPostDTO[]): Promise<SocialPostDTO[]> {
-  return Promise.all(posts.map((post) => projectSocialVenueName(post)));
+  const ids = new Set(posts.flatMap((post) => post.venueProjected && post.venueId ? [post.venueId] : []));
+  const venues = new Map(await Promise.all([...ids].map(async (id) => [id, await lookupCanonicalVenue(id)] as const)));
+  const uniquePubs = new Map<string, SlimVenue>();
+  for (const lookup of venues.values()) {
+    if (lookup.status === "found" && isPubVenueKind(lookup.venue.kind) && lookup.slimVenue) {
+      uniquePubs.set(lookup.canonicalId, lookup.slimVenue);
+    }
+  }
+  const prices = uniquePubs.size > 0
+    ? await (await import("@/lib/venuePintDisplay.server")).readVenuePintDisplays([...uniquePubs.values()])
+    : null;
+  return posts.map((post) => {
+    const venue = post.venueProjected && post.venueId ? venues.get(post.venueId) : null;
+    if (venue?.status !== "found" || !isPubVenueKind(venue.venue.kind)) return { ...post, venueName: null };
+    const pintPrice = prices?.get(venue.canonicalId);
+    return { ...post, venueName: venue.venue.name, ...(pintPrice ? { pintPrice } : {}) };
+  });
 }

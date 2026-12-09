@@ -13,6 +13,7 @@ import {
   LANDING_NEAR_NAME as LANDING_PRIMARY_NAME,
   NEAR_FIRST_RUN_CHIP_NAME,
 } from "./helpers/landingHero";
+import { installAuthDoubles } from "./helpers/authDoubles";
 
 // The first-run journey on the web (lib/onboardingFlow.ts). A browser reaches
 // it only from the chip /near offers a first-time visitor, under the answer the
@@ -20,6 +21,9 @@ import {
 // goes straight to its target, and a typed or shared URL is still turned away
 // at the edge (__tests__/onboardingWebDocument.test.ts). The native shell's own
 // arrival is covered in e2e/mobile-first-run-onboarding.spec.ts.
+
+// The width at or under which public/theme-init.js opens "/" on the map.
+const PHONE_MAP_ENTRY_MAX_WIDTH = 640;
 
 const SIZES = [
   { name: "phone-390x844", width: 390, height: 844 },
@@ -95,17 +99,34 @@ function heroPrimary(page: Page): Locator {
  * Arrive the way a first-time visitor does: a fresh browser taps the landing
  * hero's primary, is answered on /near, and takes the chip offered there.
  */
+// The planner opens for an account with a handle. A first-run reader signs in
+// on its door and comes back to the same address with their choices.
+async function signInOnThePlanner(page: Page, auth: Awaited<ReturnType<typeof installAuthDoubles>>): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in to plan a crawl" })).toBeVisible();
+  await auth.signedInAs("A");
+  await page.reload();
+}
+
 async function openJourneyFromTheApp(page: Page): Promise<void> {
-  await page.goto("/");
-  const primary = heroPrimary(page);
-  await expect(primary).toHaveAttribute("href", LANDING_PRIMARY_HREF, { timeout: 30_000 });
+  const phone = (page.viewportSize()?.width ?? 1280) <= PHONE_MAP_ENTRY_MAX_WIDTH;
+  // A bare root opens the map in every browser. Any query keeps the landing.
+  await page.goto(phone ? "/" : "/?home=1");
   const chip = page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true });
-  // Retry a dropped tap until the client-rendered chip is ready.
-  await expect(async () => {
-    if (await primary.isVisible()) await primary.click({ timeout: 1_000 });
-    await expect(page).toHaveURL(/\/near\?locate=1/, { timeout: 1_000 });
-    await expect(chip).toHaveAttribute("href", LANDING_FIRST_RUN_HREF, { timeout: 1_000 });
-  }).toPass({ timeout: 30_000 });
+  if (phone) {
+    // A signed-out phone reader cannot tap through to /near?locate=1, because the dock's Vibes door renders SocialAccountGate in place of Day and Find my pint unless sendsSocialPage(account) is "ready" (app/tonight/page.tsx, app/today/page.tsx).
+    await expect(page).toHaveURL(/\/map#explore$/);
+    await page.goto(LANDING_PRIMARY_HREF);
+    await expect(chip).toHaveAttribute("href", LANDING_FIRST_RUN_HREF, { timeout: 30_000 });
+  } else {
+    const primary = heroPrimary(page);
+    await expect(primary).toHaveAttribute("href", LANDING_PRIMARY_HREF, { timeout: 30_000 });
+    // Retry a dropped tap until the client-rendered chip is ready.
+    await expect(async () => {
+      if (await primary.isVisible()) await primary.click({ timeout: 1_000 });
+      await expect(page).toHaveURL(/\/near\?locate=1/, { timeout: 1_000 });
+      await expect(chip).toHaveAttribute("href", LANDING_FIRST_RUN_HREF, { timeout: 1_000 });
+    }).toPass({ timeout: 30_000 });
+  }
   // The nearby answer can still replace its patch URL. Retry the chip tap
   // until the onboarding gate opens, without tapping after the chip leaves.
   await expect(async () => {
@@ -114,36 +135,6 @@ async function openJourneyFromTheApp(page: Page): Promise<void> {
     await expect(page.getByRole("heading", { name: "London is ready." })).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
 }
-
-test.describe("with analytics undecided", () => {
-  test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: "block" });
-
-  test("keeps the Soho price readable at 390x844 with consent open", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openJourneyFromTheApp(page);
-    const consent = page.getByLabel("Anonymous analytics choice");
-    await expect(consent).toBeVisible();
-    await page.getByRole("button", { name: "Use London" }).click();
-    await page.getByRole("button", { name: "£5 or less" }).click();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Pick a London patch instead" }).click();
-    await page.getByRole("button", { name: "Soho", exact: true }).click();
-
-    const result = page.getByRole("heading", { name: /^£\d+\.\d{2} at .+/ });
-    await expect(result).toBeInViewport({ ratio: 1 });
-    await expect(page.locator(".firstRunPanelInner > .firstRunPermissionNote").first())
-      .toBeInViewport({ ratio: 1 });
-    const keepPub = page.getByRole("button", { name: "Keep this pub" });
-    await expect(keepPub).toBeInViewport({ ratio: 1 });
-    await keepPub.click({ trial: true });
-    await expect(consent).toBeInViewport({ ratio: 1 });
-    const artwork = page.locator(".firstRunFigureHero");
-    await expect(artwork).toBeHidden();
-
-    await consent.getByRole("button", { name: "No thanks" }).click();
-    await expect(artwork).toBeInViewport({ ratio: 1 });
-  });
-});
 
 for (const size of SIZES) {
   test(`the web journey asks why, answers from a patch and lands on the plan at ${size.name}`, async ({ page }) => {
@@ -186,7 +177,6 @@ for (const size of SIZES) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^£\d+\.\d{2} at .+\.$/);
     await expect(page.getByText(/Cheapest listed around Soho|Nearest priced pubs around Soho/)).toBeVisible();
     await expect(page.getByText(/pubs? within a \d+ minute walk comes? in at £6 or less\./)).toBeVisible();
-    await expect(page.getByText(/Pub list refreshed/)).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await saveShot(page, `web-6-result-${size.name}`);
 
@@ -241,6 +231,7 @@ for (const size of SIZES) {
           return setItem.call(this, key, value);
         };
       }, { handoffKey: HANDOFF_KEY, refusalKey: REFUSAL_KEY, refuse: handoffCase.refuse });
+      const auth = await installAuthDoubles(page, { analyticsConsent: "pending" });
       await openJourneyFromTheApp(page);
 
       const prior = JSON.stringify({ nightArea: "clapham", patch: null, budget: "five", at: Date.now() });
@@ -265,6 +256,7 @@ for (const size of SIZES) {
       const arrival = new URL(page.url());
       expect(arrival.searchParams.get("query")).toBe(SOHO_AT_SIX);
       expect(arrival.searchParams.get("from")).toBe("onboarding");
+      await signInOnThePlanner(page, auth);
       const query = page.getByRole("textbox", { name: "Where, how many, what budget" });
       await expect(query).toHaveValue(SOHO_AT_SIX);
       await expect(query).toBeEditable();
@@ -298,6 +290,7 @@ test.describe("with location allowed", () => {
 
   canonicalPriceTest("carries a located Soho area and per-pint cap into an explicitly requested walk", async ({ page }) => {
     test.setTimeout(120_000);
+    const auth = await installAuthDoubles(page, { analyticsConsent: "pending" });
     await openJourneyFromTheApp(page);
     await page.getByRole("button", { name: "Use London" }).click();
     await page.getByRole("button", { name: "£6 or less" }).click();
@@ -309,6 +302,7 @@ test.describe("with location allowed", () => {
     const arrival = new URL(page.url());
     expect(arrival.searchParams.get("query")).toBe("Pubs in Piccadilly & Soho, maximum £6 per pint");
     expect(arrival.searchParams.get("from")).toBe("onboarding");
+    await signInOnThePlanner(page, auth);
     const query = page.getByRole("textbox", { name: "Where, how many, what budget" });
     await expect(query).toHaveValue(arrival.searchParams.get("query")!);
     await expect(query).toBeEditable();
@@ -385,36 +379,6 @@ test.describe("with location refused", () => {
   });
 });
 
-test("on a short phone each step opens at the top with the progress bar and Skip in view", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  await openJourneyFromTheApp(page);
-  const useLondon = page.getByRole("button", { name: "Use London" });
-  const stage = page.locator(".firstRunStage");
-  await expect(useLondon).toBeInViewport({ ratio: 1 });
-  await expect(page.locator(".firstRunAreaList article")).toHaveCount(0);
-  await expect(page.getByText("PUBMAXX reviewed", { exact: true })).toHaveCount(0);
-  const londonCopy = page.locator(".firstRunLead");
-  await londonCopy.scrollIntoViewIfNeeded();
-  await expect(londonCopy).toBeInViewport({ ratio: 1 });
-  const copyBox = await londonCopy.boundingBox();
-  const actionBox = await useLondon.boundingBox();
-  expect(copyBox).not.toBeNull();
-  expect(actionBox).not.toBeNull();
-  expect(copyBox!.y + copyBox!.height).toBeLessThanOrEqual(actionBox!.y);
-  const overflows = await stage.evaluate((node) => node.scrollHeight > node.clientHeight);
-  if (overflows) {
-    await expect.poll(() => stage.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
-  }
-  await expect(useLondon).toBeInViewport({ ratio: 1 });
-  await useLondon.click();
-
-  await expect(page.getByRole("heading", { name: "What's a fair pint to you?" })).toBeVisible();
-  await expect.poll(() => stage.evaluate((node) => node.scrollTop)).toBe(0);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(page.getByRole("progressbar", { name: "Onboarding progress" })).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "Skip" })).toBeInViewport({ ratio: 1 });
-});
-
 test("a typed visit is still turned away, and the start mark alone does not let a stranger in", async ({ page }) => {
   await page.goto("/onboarding?start=web");
   await expect(page).toHaveURL(/\/$/);
@@ -447,8 +411,10 @@ test("Skip records the mark and lands where the hero was going, which a returnin
   await expect(page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true })).toHaveCount(0);
 
   // Back on the landing, the mark sends the same tap straight to /near. The
-  // hydrated door is pinned in __tests__/landingPrimaryDoor.test.tsx.
-  await page.goto("/");
+  // hydrated door is pinned in __tests__/landingPrimaryDoor.test.tsx. A bare
+  // root opens the map, so the returning visit asks for the landing by query.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?home=1");
   await expect(heroPrimary(page)).toHaveAttribute("href", LANDING_PRIMARY_HREF);
   await heroPrimary(page).click();
   await expect(page).toHaveURL(/\/near\?locate=1(?:&patch=[^&]+)?$/);

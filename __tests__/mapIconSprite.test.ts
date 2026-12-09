@@ -35,9 +35,9 @@ import {
 const ROOT = process.cwd();
 const THEMES = ["light", "dark"] as const;
 const SHEETS = ["main", "landmarks"] as const;
-const PRE_SPLIT_ICON_PIXEL_HASHES = {
-  light: "026500e39b30f6c2b7454d79a7cf54849c313a9845e1807d95d34ea35ad8680e",
-  dark: "097b727ee1bb807744b26dfdb00287cbb67be348b4eebe0b89e6e2fff86d1446",
+const ICON_PIXEL_HASHES = {
+  light: "8232c9ac0587447b0538d165661408acd5840bbdb2c053126e4faf869a1afcdc",
+  dark: "db5f6b6732d3d7f485fdc83401bc911255b86c25bbeeeba9849675137e494d3b",
 };
 const specsFor = (sheet: typeof SHEETS[number]) =>
   MAP_ICON_SPECS.filter((spec) => (spec.ns === "lm") === (sheet === "landmarks"));
@@ -64,13 +64,13 @@ describe("map icon sprite fence", () => {
     ).toBe(mapIconSpriteFingerprint(ROOT));
   });
 
-  it("splits all 84 icons into 71 opening icons and 13 landmarks at 2x", () => {
+  it("splits all 56 icons into 43 opening icons and 13 landmarks at 2x", () => {
     expect(manifest.pixelRatio).toBe(2);
     for (const sheet of SHEETS) {
       const entry = manifest.sheets[sheet];
       const icons = entry.icons as Record<string, { x: number; y: number; width: number; height: number }>;
       const specs = specsFor(sheet);
-      expect(Object.keys(icons)).toHaveLength(sheet === "main" ? 71 : 13);
+      expect(Object.keys(icons)).toHaveLength(sheet === "main" ? 43 : 13);
       expect(Object.keys(icons).sort()).toEqual(specs.map((spec) => iconId(spec.ns, spec.key)).sort());
       for (const spec of specs) {
         const at = icons[iconId(spec.ns, spec.key)]!;
@@ -102,7 +102,7 @@ describe("map icon sprite fence", () => {
     }
   });
 
-  it("decodes both sheets without changing any pre-split icon pixel", async () => {
+  it("decodes both sheets without changing any icon pixel", async () => {
     for (const theme of THEMES) {
       const images = new Map<string, SpriteImage>();
       for (const sheet of SHEETS) {
@@ -124,7 +124,7 @@ describe("map icon sprite fence", () => {
           images.set(id, { width: at.width, height: at.height, data });
         }
       }
-      expect(iconPixelHash(images)).toBe(PRE_SPLIT_ICON_PIXEL_HASHES[theme]);
+      expect(iconPixelHash(images)).toBe(ICON_PIXEL_HASHES[theme]);
       expect(png(theme).length).toBeLessThan((theme === "light" ? 70900 : 79101) - 12000);
     }
   });
@@ -181,7 +181,7 @@ describe("iconTokensMatch", () => {
 
   it("accepts another browser's rounding of a computed colour", () => {
     expect(
-      iconTokensMatch(drawn, { ...live, pillSurface: "rgb(255, 252, 249)", ink: "#18171A" }),
+      iconTokensMatch(drawn, { ...live, pillSurface: "rgb(254, 255, 255)", ink: "#141A18" }),
     ).toBe(true);
   });
 
@@ -270,13 +270,13 @@ describe("scene icon registration", () => {
     window.dispatchEvent(new Event("pubmax:pins-visible"));
   }
 
-  it("loads only the main sheet before visible pins, then loads landmarks once", async () => {
+  it("loads no sheet before visible pins, then each sheet once", async () => {
     const fetch = serveSprites();
     const { registerSceneIconImages, preloadMapIconSprite, resolveMissingMapIcon } = await loaded();
     const map = fakeMap();
     const live = manifest.sheets.main.themes.light.tokens as IconTokens;
     expect(registerSceneIconImages(map as never, "light", live)).toBe("drawn");
-    expect(map.images.size).toBe(71);
+    expect(map.images.size).toBe(43);
     expect([...map.images.values()].every((entry) => (entry.image as { drawn?: boolean }).drawn)).toBe(true);
     expect(map.hasImage("lm:clock-tower")).toBe(false);
     // Drawing an icon reads a canvas back from the GPU. While its sheet is on
@@ -290,16 +290,14 @@ describe("scene icon registration", () => {
     );
     expect(resolveMissingMapIcon(map as never, "unrelated:missing", "light")).toBe(false);
 
-    await vi.waitFor(() => {
-      expect(registerSceneIconImages(fakeMap() as never, "light", live)).toBe("sprite");
-    });
+    // The worker module the pins wait for shares the wire with these sheets.
     preloadMapIconSprite("light");
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual([manifest.sheets.main.themes.light.url]);
+    expect(fetch).not.toHaveBeenCalled();
     revealPins();
     await vi.waitFor(() => {
       const ready = fakeMap();
-      registerSceneIconImages(ready as never, "light", live);
-      expect(ready.images.size).toBe(84);
+      expect(registerSceneIconImages(ready as never, "light", live)).toBe("sprite");
+      expect(ready.images.size).toBe(56);
     });
     revealPins();
     preloadMapIconSprite("light");
@@ -315,6 +313,36 @@ describe("scene icon registration", () => {
     const ready = fakeMap();
     expect(resolveMissingMapIcon(ready as never, "lm:clock-tower", "light")).toBe(true);
     expect(ready.images.get("lm:clock-tower")?.image).toMatchObject({ width: 60, height: 60 });
+  });
+
+  it("keeps a new reader's main sheet waiting after this page's first pin data", async () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal("window", Object.assign(new EventTarget(), {
+      localStorage: {
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => stored.set(key, value),
+      },
+    }));
+    const fetch = serveSprites();
+    const { markPubmaxTiming } = await import("@/lib/performanceMarks");
+    const { preloadMapIconSprite } = await loaded();
+
+    markPubmaxTiming("pubmax:first-pins");
+    preloadMapIconSprite("light");
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("loads the main sheet at once for a reader whose cache already holds it", async () => {
+    vi.stubGlobal("window", Object.assign(new EventTarget(), {
+      localStorage: { getItem: (key: string) => (key === "pubmax:first-pins-seen:v1" ? "1" : null) },
+    }));
+    const fetch = serveSprites();
+    const { preloadMapIconSprite } = await loaded();
+
+    preloadMapIconSprite("light");
+
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([manifest.sheets.main.themes.light.url]);
   });
 
   it.each(THEMES.flatMap((theme) =>
@@ -355,14 +383,14 @@ describe("scene icon registration", () => {
       preloadMapIconSprite(theme);
       await vi.waitFor(() => {
         expect(registerSceneIconImages(map as never, theme, live)).toBe("sprite");
-        expect(map.images.size).toBe(84);
+        expect(map.images.size).toBe(56);
         for (const spec of MAP_ICON_SPECS) {
           const entry = map.images.get(iconId(spec.ns, spec.key));
           expect(entry?.options).toEqual(mapIconImageOptions(spec));
           expect(entry?.image).toMatchObject({ width: spec.size * 2, height: (spec.height ?? spec.size) * 2 });
         }
         const images = new Map([...map.images].map(([id, entry]) => [id, entry.image as SpriteImage]));
-        expect(iconPixelHash(images)).toBe(PRE_SPLIT_ICON_PIXEL_HASHES[theme]);
+        expect(iconPixelHash(images)).toBe(ICON_PIXEL_HASHES[theme]);
       });
     }
     expect(fetch).toHaveBeenCalledTimes(4);
@@ -404,11 +432,11 @@ describe("scene icon registration", () => {
     await vi.waitFor(() => {
       const ready = fakeMap();
       registerSceneIconImages(ready as never, "dark", live);
-      expect(ready.images.size).toBe(84);
+      expect(ready.images.size).toBe(56);
     });
     const map = fakeMap();
     expect(registerSceneIconImages(map as never, "dark", { ...live, ink: "#fdfaf2" })).toBe("drawn");
-    expect(map.images.size).toBe(71);
+    expect(map.images.size).toBe(43);
     expect([...map.images.values()].every((entry) => (entry.image as { drawn?: boolean }).drawn)).toBe(true);
   });
 });

@@ -8,13 +8,10 @@ import JsonLd from "@/components/seo/JsonLd";
 import EmptyState from "@/components/ui/empty-state";
 import Screen from "@/components/ui/screen";
 import {
-  SPOONS_VALUE_FIGURE_LABEL,
   SPOONS_VALUE_MAP_HREF,
   SPOONS_VALUE_NOT_AFFILIATED_LINE,
-  SPOONS_VALUE_NOT_OUR_FIGURE_LINE,
   SPOONS_VALUE_PAGE_TITLE,
   SPOONS_VALUE_ROUTE,
-  spoonsValueCreditLine,
   spoonsValueLede,
   spoonsValueCuts,
   toTableRow,
@@ -30,9 +27,7 @@ import "./spoons-value.css";
 const SITE_URL = "https://pubmaxxing.com";
 
 // A PUBLIC READING SURFACE, gated exactly as a price surface is: that is, not
-// at all. lib/adultGate.ts governs CONTRIBUTING (a price, a photo, a Social
-// post), and this page takes nothing from anybody. It reports each published
-// round cost on its source date, without claiming a complete current menu.
+// at all. This page takes nothing from anybody.
 export const metadata: Metadata = {
   title: SPOONS_VALUE_PAGE_TITLE,
   description:
@@ -44,15 +39,17 @@ export const metadata: Metadata = {
       "Every UK Wetherspoon ranked by what a tenner actually buys, with the round beside each pub.",
     type: "website",
     url: SPOONS_VALUE_ROUTE,
+    images: [{ url: "/og.png?v=20260715-coral", width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
   },
   twitter: {
     card: "summary_large_image",
+    images: ["/og.png?v=20260715-coral"],
     title: SPOONS_VALUE_PAGE_TITLE,
     description: "Every UK Wetherspoon ranked by what a tenner actually buys.",
   },
 };
 
-export default async function SpoonsValuePage() {
+export default async function SpoonsValuePage({ searchParams }: { searchParams?: Promise<{ cut?: string; q?: string }> } = {}) {
   // Per-request CSP nonce (proxy.ts) for the JSON-LD block, as every other
   // JsonLd call site passes: see components/seo/JsonLd.tsx for why a data
   // block takes one.
@@ -77,12 +74,14 @@ export default async function SpoonsValuePage() {
   const { pack, modalMilliunits } = read;
   const rows = pack.rows.map(toTableRow);
   const cuts = spoonsValueCuts(rows);
+  const params = await searchParams;
+  const cut = cuts.find((option) => option.id === params?.cut)?.id ?? "all";
+  const query = typeof params?.q === "string" ? params.q : "";
   const best = rows[0];
   const worst = rows.at(-1);
   const pinned = rows.filter((row) => row.venueId).length;
 
-  // A Dataset rather than an Article: the page IS the table, and the credit
-  // block names who did the reading behind it.
+  // A Dataset rather than an Article: the page IS the table.
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Dataset",
@@ -119,11 +118,6 @@ export default async function SpoonsValuePage() {
               See it on the map
             </Link>
           }
-          secondary={
-            <a href={pack.provenance.sourceUrl} rel="noopener noreferrer" target="_blank">
-              Read the original report
-            </a>
-          }
         >
           {best && worst ? (
             <p className="spoonsLede">
@@ -132,33 +126,18 @@ export default async function SpoonsValuePage() {
           ) : null}
 
           <p className="spoonsSourceNote">
-            Prices may have changed.
-            {" "}<Link<string> prefetch={false} href={SPOONS_VALUE_MAP_HREF}>Open the Spoons map</Link>
+            <Link<string> prefetch={false} href={SPOONS_VALUE_MAP_HREF}>Open the Spoons map</Link>
           </p>
-          <SpoonsValueTable rows={rows} cuts={cuts} />
+          <SpoonsValueTable rows={rows} cuts={cuts} cut={cut} query={query} />
 
           <SpoonsValueHistogram rows={rows} />
 
-          <section className="spoonsCredit" aria-label="Where these figures come from">
-            <h2 className="spoonsCreditTitle">Where these figures come from</h2>
-            <p>
-              {`${SPOONS_VALUE_NOT_OUR_FIGURE_LINE} `}
-              <a href={pack.provenance.sourceUrl} rel="noopener noreferrer" target="_blank">
-                {spoonsValueCreditLine(pack.provenance)}
-              </a>
-              {`, published ${pack.provenance.publishedAt}. ${SPOONS_VALUE_NOT_AFFILIATED_LINE}`}
+          <div className="spoonsCredit">
+            <p>{`${pinned} of these pubs open on our map.`}</p>
+            <p className="spoonsCreditLine">
+              {SPOONS_VALUE_NOT_AFFILIATED_LINE}
             </p>
-            <p>
-              {`We re-costed every round and re-added every ${SPOONS_VALUE_FIGURE_LABEL.toLowerCase()} figure before publishing it, and all ${pack.count} held. `}
-              {`${pinned} of them open on our map.`}
-            </p>
-            <p>
-              Wetherspoon publishes no drink prices on its website, so we hold none of
-              our own for these pubs. That&rsquo;s why we credit this ranking rather
-              than measure it here, and why nothing on it touches a pint price, a pin colour
-              or the Pint Index.
-            </p>
-          </section>
+          </div>
         </Screen>
       </main>
     </>

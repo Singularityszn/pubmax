@@ -8,10 +8,10 @@
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import {
   isCorroborated,
-  isWithinMaxAge,
   SUBMITTABLE_DRINK_CATEGORIES,
   type CommunityPrice,
 } from "@/lib/communityPrice";
+import { isRecentReport } from "@/lib/priceAskWindow";
 import { isMapLensDrinkCategory, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 // Type-only, so this browser-safe module pulls no drop-lane runtime behind it.
 import type { PintTrustState } from "@/lib/pintTrust";
@@ -130,8 +130,8 @@ function candidateForVenue(
   const stale: CommunityPrice[] = [];
   for (const price of byCategory.values()) {
     if (actorCovered.has(price.drinkCategory)) continue;
-    if (isWithinMaxAge(price, now) && isCorroborated(price)) continue;
-    if (isWithinMaxAge(price, now)) provisional.push(price);
+    if (isRecentReport(price, now) && isCorroborated(price)) continue;
+    if (isRecentReport(price, now)) provisional.push(price);
     else stale.push(price);
   }
 
@@ -222,23 +222,12 @@ function beerReceiptFromTrust(trust: PintTrustState): MissionReceipt {
   switch (trust) {
     case "confirmed":
     case "corroborated":
-      return { outcome: "trusted", line: "Price is trusted now." };
+      return { outcome: "trusted", line: "Price saved." };
     case "logged-once":
-      return {
-        outcome: "needs_check",
-        line: "Another independent check is still needed.",
-      };
     case "disputed":
-      // A split pub is not a pub nothing speaks for, and it is not one report
-      // short either: two drinkers have spoken and they differ. The receipt
-      // says which thing would settle it (captain 7 Sept 2026).
-      return {
-        outcome: "needs_check",
-        line: "Drinkers here report different prices. A second drinker reporting the same figure confirms it.",
-      };
+      return { outcome: "needs_check", line: "Price saved." };
     default:
-      // `aged-out` and `none` are both "nothing here speaks for tonight yet",
-      // and neither may be worded as a check that is nearly done.
+      // `unchecked` and `none` may not be worded as a check that is nearly done.
       return { outcome: "logged", line: "Logged." };
   }
 }
@@ -266,16 +255,16 @@ export function missionReceiptFromReadback(input: {
       ? beerReceiptFromTrust(input.pintTrust)
       : { outcome: "logged", line: "Logged." };
   }
-  if (isWithinMaxAge(price, now) && isCorroborated(price)) {
+  if (isRecentReport(price, now) && isCorroborated(price)) {
     if (!isMapLensDrinkCategory(price.drinkCategory)) {
       return { outcome: "logged", line: "Logged." };
     }
-    return { outcome: "trusted", line: "Price is trusted now." };
+    return { outcome: "trusted", line: "Price saved." };
   }
-  if (isWithinMaxAge(price, now) && !isCorroborated(price)) {
+  if (isRecentReport(price, now) && !isCorroborated(price)) {
     return {
       outcome: "needs_check",
-      line: "Another independent check is still needed.",
+      line: "Price saved.",
     };
   }
   return { outcome: "logged", line: "Logged." };
@@ -339,7 +328,7 @@ export function missionHeading(input: {
   const name = input.venueName.trim() || "this pub";
   if (input.reason === "missing") return `Log a price at ${name}`;
   const drink = missionDrinkNoun(missionNamedCategory(input));
-  if (input.reason === "stale") return `The ${drink}price at ${name} is out of date`;
+  if (input.reason === "stale") return `Log the ${drink}price at ${name}`;
   return `Check the ${drink}price at ${name}`;
 }
 

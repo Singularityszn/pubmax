@@ -8,15 +8,17 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { constants, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
+import { defined } from "@/__tests__/helpers/defined";
 
 import type { RobotsChecker } from "@/lib/harvest/robots";
 
 import { readCapturedSectionPrices, readEvidence } from "../scripts/harvest/uk-prices/record-later-publications.mjs";
 import type { CapturedPriceOmission } from "../scripts/harvest/uk-prices/record-later-publications.mjs";
+import { CITIES } from "../scripts/fetch_city_osm_pubs.mjs";
 
 const ROWS = [{ priceGbp: 6.5 }];
 const PAGE = "<html><body><p>Neck Oil IPA pint £6.50</p></body></html>";
@@ -290,7 +292,20 @@ describe("saved publication replay ledger preservation", () => {
         sourceUrl: row.sourceUrl, reader: "test capture", rows: [row],
         evidence: "Cocktails Negroni £12 Negroni £14 Jungle Bird £13 Crisps, nuts £3",
       }),
-      "public/data/uk_prices/rows.json": "[]",
+      "public/data/uk_prices/rows.json": JSON.stringify([
+        { ...row, drinkLabel: "Old Fashioned", lane: "site-harvest" },
+        { ...row, lane: "site-harvest" },
+      ]),
+      "data/osm/uk/uk_osm_pubs.json": JSON.stringify({ pubs: [] }),
+      "data/osm/uk/uk_osm_unnamed_pubs.json": JSON.stringify({ pubs: [] }),
+      "data/osm/uk/uk_osm_venues_drink.json": JSON.stringify({ venues: [] }),
+      "public/data/venues_slim.json": JSON.stringify({ rows: [] }),
+      "data/generated/venue_details.jsonl": "",
+      ...Object.fromEntries(Object.values(CITIES).filter((city) => city.enabled)
+        .flatMap((city) => [
+          [`public/data/cities/${city.id}/venues_slim.json`, JSON.stringify({ rows: [] })],
+          [`data/cities/${city.id}/osm_pubs.json`, JSON.stringify({ pubs: [] })],
+        ])),
       "candidates.jsonl": JSON.stringify({ sourceUrl: row.sourceUrl, drinkLabel: "Jungle Bird" }),
     };
     for (const [file, text] of Object.entries(files)) {
@@ -305,8 +320,52 @@ describe("saved publication replay ledger preservation", () => {
       cwd: root, encoding: "utf8",
       env: { ...process.env, TSX_TSCONFIG_PATH: join(process.cwd(), "tsconfig.json") },
     });
-    return { root, files, replay };
+    const runScript = (script: string, epoch?: string) => spawnSync(process.execPath, [
+      "--import", join(process.cwd(), "node_modules/tsx/dist/loader.mjs"),
+      join(process.cwd(), script),
+    ], { cwd: root, encoding: "utf8", env: { ...process.env, ...(epoch === undefined ? {} : { SOURCE_DATE_EPOCH: epoch }), TSX_TSCONFIG_PATH: join(process.cwd(), "tsconfig.json") } });
+    return { root, files, replay, runScript };
   }
+
+  it("rebuilds identical price files at a fixed source date", () => {
+    const { root, runScript } = fixture(false);
+    try {
+      const paths = ["rows.json", "manifest.json", "listed_coverage.json"];
+      const first = runScript("scripts/build_uk_price_bundle.mjs", "1796391885");
+      expect(first.status).toBe(0);
+      const outputs = paths.map((file) => readFileSync(join(root, "public/data/uk_prices", file)));
+      expect(JSON.parse(defined(outputs[1]).toString()).generatedAt).toBe("2026-12-04T13:44:45.000Z");
+      const second = runScript("scripts/build_uk_price_bundle.mjs", "1796391885");
+      expect(second.status).toBe(0);
+      expect(paths.map((file) => readFileSync(join(root, "public/data/uk_prices", file)))).toEqual(outputs);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("validation preserves committed data without clock or revision overrides", () => {
+    const root = mkdtempSync(join(process.cwd(), ".reproducible-packs-"));
+    try {
+      for (const directory of ["scripts", "lib", "data", "public"]) {
+        cpSync(join(process.cwd(), directory), join(root, directory), { recursive: true, mode: constants.COPYFILE_FICLONE });
+      }
+      for (const file of ["package.json", "tsconfig.json"]) cpSync(join(process.cwd(), file), join(root, file));
+      symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"), "dir");
+      const tracked = spawnSync("git", ["ls-files", "-z", "public/data"], { encoding: "utf8" });
+      expect(tracked.status).toBe(0);
+      const files = tracked.stdout.split("\0").filter(Boolean);
+      expect(files.length).toBeGreaterThan(0);
+      const hashes = () => files.map((file) => createHash("sha256").update(readFileSync(join(root, file))).digest("hex"));
+      const before = hashes();
+      const env = { ...process.env };
+      for (const key of ["SOURCE_DATE_EPOCH", "NEXT_PUBLIC_SW_VERSION", "DEPLOYMENT_VERSION", "VERCEL_DEPLOYMENT_ID", "VERCEL_GIT_COMMIT_SHA", "GITHUB_SHA", "PUBMAX_VERIFY_COMMITTED_DATA"]) delete env[key];
+      const result = spawnSync("npm", ["run", "validate-data"], { cwd: root, encoding: "utf8", env });
+      expect(result.status, result.stderr).toBe(0);
+      expect(hashes()).toEqual(before);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 
   it.each([false, true])("refuses an unrecorded crawl tail before any write (dry run: %s)", (dryRun) => {
     const { root, files, replay } = fixture(true);
@@ -322,9 +381,61 @@ describe("saved publication replay ledger preservation", () => {
     }
   });
 
-  it("preserves recorded rows and adds a named drink when the ledger ends at the publication", () => {
-    const { root, replay } = fixture(false);
+  it.each(["2026-11-21T12:00:00.000Z", "2026-11-23T12:00:00.000Z"])(
+    "reconciles a competing region row observed at %s", (observedAt) => {
+      const { root, replay, runScript } = fixture(false);
+      try {
+        const region = { venueId: "venue-test", category: "cocktail", drinkLabel: "Negroni", priceGbp: 15,
+          sourceUrl: "https://region.example/menu", observedAt };
+        writeFileSync(join(root, "data/uk_prices/london_scrape.jsonl"), `${JSON.stringify(region)}\n`);
+        expect(replay().status).toBe(0);
+        const build = runScript("scripts/build_uk_price_bundle.mjs");
+        expect(build.status, build.stderr).toBe(0);
+        const audit = runScript("scripts/harvest/uk-prices/record-later-publications.mjs");
+        expect(audit.status, audit.stderr).toBe(0);
+        const bundle = JSON.parse(readFileSync(join(root, "public/data/uk_prices/rows.json"), "utf8"));
+        expect(bundle.find((row: { drinkLabel: string }) => row.drinkLabel === "Negroni").priceGbp)
+          .toBe(observedAt.startsWith("2026-11-23") ? 15 : 12);
+        if (observedAt.startsWith("2026-11-23")) {
+          const reportPath = join(root, "data/uk_prices/site_harvest_reconciliation.json");
+          const recorded = readFileSync(reportPath, "utf8");
+          writeFileSync(join(root, "data/uk_prices/london_scrape.jsonl"), `${JSON.stringify({ ...region, priceGbp: 16 })}\n`);
+          const stale = runScript("scripts/harvest/uk-prices/record-later-publications.mjs");
+          expect(stale.status).toBe(1);
+          expect(readFileSync(reportPath, "utf8")).toBe(recorded);
+        }
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it("refuses divergent live rows without changing either ledger", () => {
+    const { root, files, replay } = fixture(false);
     try {
+      const livePath = join(root, "data-harvest/uk_prices/rows.jsonl");
+      const live = `${files["data/uk_prices/site_harvest.jsonl"]}{"drinkLabel":"newer"}\n`;
+      mkdirSync(dirname(livePath), { recursive: true });
+      writeFileSync(livePath, live);
+      const result = replay();
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("live and published ledgers differ");
+      expect(readFileSync(livePath, "utf8")).toBe(live);
+      for (const [file, text] of Object.entries(files)) {
+        expect(readFileSync(join(root, file), "utf8")).toBe(text);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it.each([false, true])("preserves replay rows through rebuild and audit (live ledger: %s)", (live) => {
+    const { root, files, replay, runScript } = fixture(false);
+    try {
+      if (live) {
+        mkdirSync(join(root, "data-harvest/uk_prices"), { recursive: true });
+        writeFileSync(join(root, "data-harvest/uk_prices/rows.jsonl"), files["data/uk_prices/site_harvest.jsonl"]);
+      }
       const result = replay();
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
@@ -334,12 +445,97 @@ describe("saved publication replay ledger preservation", () => {
       expect(ledger[2]).toMatchObject({ category: "cocktail", priceGbp: 13 });
       const report = JSON.parse(readFileSync(join(root, "data/uk_prices/site_harvest_reconciliation.json"), "utf8"));
       expect(report.laterPublications[0].currentLedger.rowCount).toBe(3);
+      expect(report.bundleReconciliations).toBeUndefined();
+      expect(runScript("scripts/harvest/uk-prices/record-later-publications.mjs").status).toBe(1);
+      const build = runScript("scripts/build_uk_price_bundle.mjs");
+      expect(build.stderr).toBe("");
+      expect(build.status).toBe(0);
+      const audit = runScript("scripts/harvest/uk-prices/record-later-publications.mjs");
+      expect(audit.stderr).toBe("");
+      expect(audit.status).toBe(0);
+      const audited = JSON.parse(readFileSync(join(root, "data/uk_prices/site_harvest_reconciliation.json"), "utf8"));
+      expect(audited.bundleReconciliations.at(-1).currentLedger).toEqual(report.laterPublications[0].currentLedger);
+      const bundle = JSON.parse(readFileSync(join(root, "public/data/uk_prices/rows.json"), "utf8"));
+      expect(bundle).toEqual(expect.arrayContaining([expect.objectContaining({ drinkLabel: "Jungle Bird", priceGbp: 13 })]));
       const saved = JSON.parse(readFileSync(join(root, "data/uk_prices/later_publications/menu.json"), "utf8"));
       expect(saved.pricedFigureOmissions).toEqual([
         { priceGbp: 3, verbatim: "£3", section: "Cocktails", reason: "no-clean-title-before-price" },
         { drinkLabel: "Negroni", priceGbp: 12, section: null, reason: "already-published" },
         { drinkLabel: "Negroni", priceGbp: 14, section: null, reason: "conflicting-price" },
       ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("bundle reconciliation without new ledger rows", () => {
+  it("appends one bundle audit without changing the publication history", () => {
+    const root = mkdtempSync(join(process.cwd(), ".bundle-audit-"));
+    const row = { venueId: "venue-test", category: "beer", drinkLabel: "Lager", priceGbp: 5, sourceUrl: "https://thelamb.example/menu", observedAt: "2026-11-22T12:00:00.000Z" };
+    const published = { ...row, name: null, lane: "site-harvest", standing: "listed", publisher: null, basis: null, sampleSize: null, drinkSubtype: "beer-lager" };
+    const ledger = `${JSON.stringify(row)}\n`;
+    const publication = { sourceUrl: row.sourceUrl, currentLedger: { rowCount: 1, sha256: createHash("sha256").update(ledger).digest("hex") }, currentBundle: { rowCount: 1, siteHarvestRows: 1 } };
+    const files: Record<string, string> = {
+      "data/uk_prices/site_harvest.jsonl": ledger,
+      "data/uk_prices/site_harvest_reconciliation.json": JSON.stringify({ laterPublications: [publication] }),
+      "public/data/uk_prices/rows.json": JSON.stringify([published]),
+    };
+    for (const [file, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), text);
+    }
+    const run = (...args: string[]) => spawnSync(process.execPath, ["--import", join(process.cwd(), "node_modules/tsx/dist/loader.mjs"), join(process.cwd(), "scripts/harvest/uk-prices/record-later-publications.mjs"), ...args], { cwd: root, encoding: "utf8", env: { ...process.env, TSX_TSCONFIG_PATH: join(process.cwd(), "tsconfig.json") } });
+    try {
+      expect(run("--dry-run").status).toBe(0);
+      expect(readFileSync(join(root, "data/uk_prices/site_harvest_reconciliation.json"), "utf8")).toBe(files["data/uk_prices/site_harvest_reconciliation.json"]);
+      expect(run().status).toBe(0);
+      const reportPath = join(root, "data/uk_prices/site_harvest_reconciliation.json");
+      const report = JSON.parse(readFileSync(reportPath, "utf8"));
+      expect(report.laterPublications).toEqual([publication]);
+      expect(report.bundleReconciliations).toHaveLength(1);
+      expect(report.bundleReconciliations[0]).toMatchObject({ afterLaterPublications: 1, currentBundle: { rowCount: 1, siteHarvestRows: 1 } });
+      expect(readFileSync(join(root, "data/uk_prices/site_harvest.jsonl"), "utf8")).toBe(ledger);
+      expect(run().status).toBe(0);
+      expect(JSON.parse(readFileSync(reportPath, "utf8")).bundleReconciliations).toHaveLength(1);
+      const recorded = readFileSync(reportPath, "utf8");
+      for (const mutation of [
+        { sourceUrl: "https://other.example/menu" }, { venueId: "venue-other" },
+        { category: "wine" }, { drinkLabel: "Stout" }, { servingSize: "pint" },
+        { drinkSubtype: "beer-stout" }, { lat: 51.5 }, { lng: -0.1 }, { name: "Changed" },
+      ]) {
+        writeFileSync(join(root, "public/data/uk_prices/rows.json"), JSON.stringify([{ ...published, ...mutation }]));
+        const refused = run();
+        expect(refused.status).toBe(1);
+        expect(refused.stderr).toContain("without a matching ledger identity");
+        expect(readFileSync(reportPath, "utf8")).toBe(recorded);
+      }
+      writeFileSync(join(root, "public/data/uk_prices/rows.json"), JSON.stringify([published, published]));
+      expect(run().status).toBe(1);
+      expect(readFileSync(reportPath, "utf8")).toBe(recorded);
+      const newer = { ...row, priceGbp: 6, observedAt: "2026-11-23T12:00:00.000Z" };
+      const updatedLedger = `${ledger}${JSON.stringify(newer)}\n`;
+      writeFileSync(join(root, "data/uk_prices/site_harvest.jsonl"), updatedLedger);
+      const updatedReport = JSON.parse(recorded);
+      updatedReport.laterPublications[0].currentLedger = { rowCount: 2, sha256: createHash("sha256").update(updatedLedger).digest("hex") };
+      writeFileSync(reportPath, JSON.stringify(updatedReport));
+      writeFileSync(join(root, "public/data/uk_prices/rows.json"), JSON.stringify([published]));
+      expect(run().status).toBe(1);
+      const additional = { ...row, drinkLabel: "Stout", priceGbp: 6 };
+      const expandedLedger = `${ledger}${JSON.stringify(additional)}\n`;
+      writeFileSync(join(root, "data/uk_prices/site_harvest.jsonl"), expandedLedger);
+      updatedReport.laterPublications[0].currentLedger = { rowCount: 2, sha256: createHash("sha256").update(expandedLedger).digest("hex") };
+      writeFileSync(reportPath, JSON.stringify(updatedReport));
+      const beforeMissingAudit = readFileSync(reportPath, "utf8");
+      const missing = run();
+      expect(missing.status).toBe(1);
+      expect(missing.stderr).toContain("missing a selected ledger identity");
+      expect(readFileSync(reportPath, "utf8")).toBe(beforeMissingAudit);
+      writeFileSync(join(root, "data/uk_prices/site_harvest.jsonl"), ledger);
+      writeFileSync(reportPath, recorded);
+      writeFileSync(join(root, "public/data/uk_prices/rows.json"), JSON.stringify([published, { lane: "estimate", priceGbp: 6 }]));
+      expect(run().status).toBe(0);
+      expect(JSON.parse(readFileSync(reportPath, "utf8")).bundleReconciliations).toHaveLength(2);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

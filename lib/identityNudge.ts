@@ -11,26 +11,23 @@
 //                signed-out capture can only ever be a local draft — that is
 //                exactly the moment to say "own your memories".)
 //
-// Unlike the native push gate (lib/nativePushPrompt.ts, PR #299), which never
+// Unlike the push gate (lib/webPushPrompt.ts), which never
 // re-offers within the same action sequence, this gate is TIME-based: a
 // "not now" dismissal is remembered and the gate stays shut for N days, then
 // re-opens on the next qualifying action. It never fires once signed in and
 // never fires for a web crawler / SSR render (both would be pure noise and
 // could pollute prerendered HTML). Browsing, map, and prices are untouched.
 //
-// Storage mirrors the lib/firstRunTour.ts / lib/nativePushPrompt.ts idiom:
+// Storage mirrors the lib/firstRunTour.ts / lib/webPushPrompt.ts idiom:
 // localStorage-backed, SSR-safe, same-tab CHANGE_EVENT for useSyncExternalStore,
 // no-ops when storage is unavailable (private mode / disabled).
 //
-// ── Ordering vs the native push prompt (PR #299) ─────────────────────────────
-// In the native shell BOTH this identity nudge and the push pre-permission
+// ── Ordering vs the push prompt ──────────────────────────────────────────────
+// In an installed PWA BOTH this identity nudge and the push pre-permission
 // prompt can be armed by the same plan success. Identity wins first: the push
 // prompt must defer to the NEXT qualifying action whenever an identity nudge is
-// pending for a signed-out user. The push wiring consults isIdentityNudgePending()
-// (below) before it bumps its own action sequence; when #299 lands, the plan
-// success path records the identity nudge first, then only records the push
-// action if `!isIdentityNudgePending()`. On the web the push gate is inert
-// (native-only), so there is no conflict there.
+// pending for a signed-out user. The plan success path records the identity
+// nudge first, then only records the push action if `!isIdentityNudgePending()`.
 
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { safePlanReturnTo } from "@/lib/accountClaimReturnTo";
@@ -46,7 +43,7 @@ const PENDING_PLAN_RETURN_TO_KEY = "pubmax:identityNudge:planReturnTo:v1";
 
 /** How long a "not now" keeps the gate shut before the next qualifying action can re-open it. */
 const IDENTITY_NUDGE_COOLDOWN_DAYS = 7;
-export const IDENTITY_NUDGE_COOLDOWN_MS = IDENTITY_NUDGE_COOLDOWN_DAYS * DAY_MS;
+const IDENTITY_NUDGE_COOLDOWN_MS = IDENTITY_NUDGE_COOLDOWN_DAYS * DAY_MS;
 
 /**
  * TTL on an armed-but-unshown trigger. A pending flag older than this has gone
@@ -56,7 +53,7 @@ export const IDENTITY_NUDGE_COOLDOWN_MS = IDENTITY_NUDGE_COOLDOWN_DAYS * DAY_MS;
  * restart). Expired reads self-clear (see readPending), so the nudge only ever
  * follows a genuinely recent action.
  */
-export const IDENTITY_NUDGE_PENDING_TTL_MS = 20 * 60 * 1000;
+const IDENTITY_NUDGE_PENDING_TTL_MS = 20 * 60 * 1000;
 
 /**
  * First-paint grace (consumed by components/identity/IdentityNudge.tsx): the
@@ -130,13 +127,13 @@ function notify(): void {
 }
 
 /** True for a web crawler / prerender agent — never nudge those. SSR-safe. */
-export function isWebCrawler(): boolean {
+function isWebCrawler(): boolean {
   if (typeof navigator === "undefined") return false;
   const ua = navigator.userAgent;
   return typeof ua === "string" && CRAWLER_UA.test(ua);
 }
 
-export type IdentityNudgeGateState = {
+type IdentityNudgeGateState = {
   /** A qualifying action is waiting to be offered ("plan" | "moment"), or none. */
   pendingTrigger: IdentityNudgeTrigger | null;
   /** The user already has an account/session — never nudge. */
@@ -156,7 +153,7 @@ export type IdentityNudgeGateState = {
  * nudge only when a qualifying action is pending, the user is signed out, this
  * is not a crawler/SSR path, and any prior "not now" is older than the cooldown.
  */
-export function shouldOfferIdentityNudge(state: IdentityNudgeGateState): boolean {
+function shouldOfferIdentityNudge(state: IdentityNudgeGateState): boolean {
   if (state.signedIn) return false;
   if (state.isCrawler) return false;
   if (state.pendingTrigger === null) return false;
@@ -302,20 +299,6 @@ export function markIdentityNudgeDismissed(): void {
 export function markIdentityNudgeAccepted(): void {
   if (!hasStorage()) return;
   try {
-    window.localStorage.removeItem(PENDING_KEY);
-    window.localStorage.removeItem(PENDING_AT_KEY);
-    window.localStorage.removeItem(PENDING_PLAN_RETURN_TO_KEY);
-    notify();
-  } catch {
-    // ignore
-  }
-}
-
-/** Clear all nudge state — handy for local testing. */
-export function resetIdentityNudge(): void {
-  if (!hasStorage()) return;
-  try {
-    window.localStorage.removeItem(DISMISSED_AT_KEY);
     window.localStorage.removeItem(PENDING_KEY);
     window.localStorage.removeItem(PENDING_AT_KEY);
     window.localStorage.removeItem(PENDING_PLAN_RETURN_TO_KEY);

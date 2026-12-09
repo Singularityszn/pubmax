@@ -12,7 +12,7 @@ import { formatGbp } from "@/lib/formatGbp";
 import styles from "./PriceBadge.module.css";
 
 type PriceBadgeVariant = "baseline" | "current" | "cheap" | "increase" | "neutral";
-type PriceBadgeSize = "default" | "display";
+type PriceBadgeSize = "default" | "compact" | "display";
 
 type PriceBadgeProps = {
   children?: ReactNode;
@@ -31,7 +31,6 @@ type PriceBadgeProps = {
    * numbers had no way to say so.
    */
   title?: string;
-  aging?: boolean;
   className?: string;
   style?: CSSProperties;
 };
@@ -42,14 +41,12 @@ export default function PriceBadge({
   size = "default",
   band = null,
   title,
-  aging = false,
   className,
   style,
 }: PriceBadgeProps) {
   const classes = [
     "priceBadge",
     `priceBadge--${variant}`,
-    aging && "priceBadge--aging",
     priceBandClass(band),
     // `.price-plaque` is the whole shape and face. The `.ink-stamp` pair left
     // with the bevel and the tilt (captain 6 Sep 2026): every declaration they
@@ -57,6 +54,7 @@ export default function PriceBadge({
     // inset shadows and the lean, which were the defect.
     "price-plaque",
     styles.badge,
+    size === "compact" && styles.compact,
     size === "display" && styles.display,
     className,
   ]
@@ -65,7 +63,6 @@ export default function PriceBadge({
   return (
     <span className={classes} style={style} title={title}>
       {children}
-      {aging ? <span className="sr-only"> · may have changed</span> : null}
     </span>
   );
 }
@@ -81,7 +78,6 @@ export function PintPriceBadge({
   venueId = null,
   label,
   size,
-  aging,
   className,
 }: {
   priceGbp: number;
@@ -90,7 +86,6 @@ export function PintPriceBadge({
   /** The printed figure when the caller already formatted it ("£4.80"). */
   label?: string;
   size?: PriceBadgeSize;
-  aging?: boolean;
   className?: string;
 }) {
   const area = priceBandAreaForVenue(venueId);
@@ -99,7 +94,6 @@ export function PintPriceBadge({
     <PriceBadge
       variant="current"
       size={size}
-      aging={aging}
       band={band}
       title={band ? priceBandNote(band, area) : undefined}
       className={className}

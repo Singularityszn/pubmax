@@ -242,7 +242,7 @@ describe("London restaurant drinks evidence", () => {
 
   it("retains recorded own-site evidence when later terms refuse another harvest", () => {
     // The captain retained stored rows while refusing new estate reads.
-    const website = "https://www.theleatherexchange.co.uk/";
+    const website = "https://www.socialpubandkitchen.co.uk/";
     const evidence = [{ ...row().evidence[0], url: website }];
     expect(validateRestaurantDrinksPack({ rows: [row({ website, evidence })] }, {
       inGreaterLondon, exclusions: { rows: [] },

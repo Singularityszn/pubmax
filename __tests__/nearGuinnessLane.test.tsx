@@ -10,7 +10,6 @@ import {
   NEAR_GUINNESS_HREF,
   NEAR_GUINNESS_WALK_MINUTES,
   nearGuinnessLine,
-  nearGuinnessListedMonth,
   type NearGuinnessPrice,
   type PricedPoint,
 } from "@/lib/nearMeAnswer";
@@ -83,10 +82,10 @@ describe("cheapestGuinnessNearby", () => {
   });
 
   it("qualifies the Guinness row without borrowing the anchor evidence", () => {
-    expect(cheapestGuinnessNearby(here.lat, here.lng, [near], [["near", 5, "2026-10-02", "Pub menu"]])?.priceGbp).toBe(5);
-    for (const row of [["near", 5, "2026-10-02", null], ["near", 5, null, "Pub menu"], ["near", 5, "2999-01-01", "Pub menu"]] as NearGuinnessPrice[]) {
-      expect(cheapestGuinnessNearby(here.lat, here.lng, [near], [row])).toBeNull();
+    for (const row of [["near", 5, "2026-10-02", "Pub menu"], ["near", 5, null, "Pub menu"], ["near", 5, "2999-01-01", "Pub menu"]] as NearGuinnessPrice[]) {
+      expect(cheapestGuinnessNearby(here.lat, here.lng, [near], [row])?.priceGbp).toBe(5);
     }
+    expect(cheapestGuinnessNearby(here.lat, here.lng, [near], [["near", 5, "2026-10-02", null]])).toBeNull();
   });
 
   it("returns nothing when no Guinness is listed within 15 minutes", () => {
@@ -96,17 +95,16 @@ describe("cheapestGuinnessNearby", () => {
 });
 
 describe("nearGuinnessLine", () => {
-  it("names the pub, the price and the month it was listed", () => {
+  it("names the pub and price without the listing month", () => {
     expect(
       nearGuinnessLine({ id: "a", name: "The Harp", priceGbp: 5.2, observedOn: "2026-09-14", walkMinutes: 6 }),
-    ).toBe("Cheapest Guinness within 15 minutes: The Harp, £5.20, listed September 2026");
+    ).toBe("Cheapest Guinness within 15 minutes: The Harp, £5.20");
   });
 
-  it("says the listing date is not recorded rather than inventing one", () => {
-    expect(nearGuinnessListedMonth(null)).toBeNull();
+  it("does not show a missing listing date", () => {
     expect(
       nearGuinnessLine({ id: "a", name: "The Harp", priceGbp: 5.2, observedOn: null, walkMinutes: 6 }),
-    ).toBe("Cheapest Guinness within 15 minutes: The Harp, £5.20, listing date not recorded");
+    ).toBe("Cheapest Guinness within 15 minutes: The Harp, £5.20");
   });
 
   it("renders as a link to /drink/guinness, and renders nothing without an answer", () => {
@@ -117,7 +115,7 @@ describe("nearGuinnessLine", () => {
     );
     expect(NEAR_GUINNESS_HREF).toBe("/drink/guinness");
     expect(html).toContain('href="/drink/guinness"');
-    expect(html).toContain("The Harp, £5.20, listed September 2026");
+    expect(html).toContain("The Harp, £5.20");
     expect(renderToStaticMarkup(<NearGuinnessLine answer={null} />)).toBe("");
   });
 });
@@ -150,8 +148,12 @@ describe("nearGuinnessPrices (the server half)", () => {
       listed("future", { scraped_at_values: "2999-01-01" }),
     ];
     const rows = nearGuinnessPrices([...controls, ...candidates]);
-    expect(rows).toHaveLength(21);
-    expect(rows.filter(([id]) => !id.startsWith("control-"))).toEqual([["own-row", 5, "2026-01-01", "example.com"]]);
+    expect(rows).toHaveLength(23);
+    expect(rows.filter(([id]) => !id.startsWith("control-"))).toEqual([
+      ["own-row", 5, "2026-01-01", "example.com"],
+      ["missing-day", 5, null, "example.com"],
+      ["future", 5, null, "example.com"],
+    ]);
   });
 
   it("hands over nothing when the drink page does not publish", () => {

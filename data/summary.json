@@ -497,7 +497,7 @@
   "pub_locations_map_rows": 1197,
   "canonical_enriched_rows_missing_coordinates": 0,
   "pint_prices_app_dataset_rows": 3084,
-  "pint_prices_app_dataset_columns": 51,
+  "pint_prices_app_dataset_columns": 49,
   "app_dataset_rows_with_coordinates": 3084,
   "app_dataset_clean_canonical_rows": 2085,
   "app_dataset_rows_with_visible_borough": 2085,

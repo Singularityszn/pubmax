@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import MessageThread from "@/components/messages/MessageThread";
 import SiteNav from "@/components/nav/SiteNav";
 import MessageAuthWarmup from "@/components/messages/MessageAuthWarmup";
+import { gatedSocialPage } from "@/components/social/gatedSocialPage";
 
 import MessagesInboxClient from "../MessagesInboxClient";
 
@@ -31,7 +32,8 @@ export default async function MessageThreadPage({
   params: Promise<{ id: string }>;
 }): Promise<React.JSX.Element> {
   const { id } = await params;
-  return (
+  return gatedSocialPage(
+    `/messages/${encodeURIComponent(id)}`,
     <div className="lp messagesPage">
       <MessageAuthWarmup />
       <SiteNav />
@@ -45,6 +47,6 @@ export default async function MessageThreadPage({
           </section>
         </div>
       </main>
-    </div>
+    </div>,
   );
 }

@@ -200,8 +200,8 @@ describe("Plan generation temporal evidence", () => {
     vi.restoreAllMocks();
   });
 
-  // WebMCP sends only a query. The historical morning fallback is Daytime.
-  it("keeps the current-clock fallback for the query-only WebMCP caller", async () => {
+  // A caller that sends only a query falls back to Daytime in the morning.
+  it("keeps the current-clock fallback for a query-only caller", async () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-05T09:00:00.000Z"));
     const { response, body } = await generate({ query: "Quiet in Clapham for 4, not pricey" });
     expect(response.status, JSON.stringify(body)).toBe(200);

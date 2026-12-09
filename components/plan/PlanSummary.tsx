@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 
 import { planMemberMountFor, usePlanMapAccountKey, usePlanMapScope, useRegisterPlanMapRoute, type PlanMemberMount } from "@/components/nav/PlanMapNavigation";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
@@ -17,36 +18,46 @@ import InvitePrivacyPreview from "@/components/plan/InvitePrivacyPreview";
 import RoundStarter from "@/components/round/RoundStarter";
 import { planViewModel } from "@/components/plan/planPresentation";
 import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/plan/PlanComposer";
-import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability } from "@/lib/planSessionCapability";
+import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { clearPlanMemberProjectionRead, readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { setActivePlanRole } from "@/lib/activePlan";
 import { isPlanPreviewProjection, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
-import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 
 import type { InvitePrivacyPreviewDTO } from "@/lib/invitePrivacyPreview";
 import type { VibeTally } from "@/lib/vibeTally";
 import {
-  isPlanStopCount,
   normalizePlanStopCount,
   PLAN_STOP_COUNT_RANGE_SENTENCE,
 } from "@/lib/planStopCount";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import PlanEditModal from "@/components/plan/PlanEditModal";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { tryGetNightArea } from "@/lib/nightAreas";
 import { discardBody } from "@/lib/responseBody";
 import {
+  canBeginPlanRouteEdit,
   livePendingRoute,
   orderedRouteStops,
   ROUTE_CONFLICT_RESEEDED_LINE,
   ROUTE_CONFLICT_UNREAD_LINE,
   ROUTE_SAVED_LINE,
   routeRevisionsMatch,
+  routeHasChanged,
   routeSaveOutcome,
   seedRouteDraft,
+  stopWithNextAlternative,
+  validRouteDraft,
 } from "@/lib/planRouteEditor";
-import type { EditableStop, PendingRoute, RouteAlternative, RouteEditorNotice, RouteRevision } from "@/lib/planRouteEditor";
+import type { EditableStop, PendingRoute, RouteEditorNotice, RouteRevision } from "@/lib/planRouteEditor";
+
+import { clearPendingRoute, cleanStops, parsePendingRoute, pendingRouteKey, readPendingRoute, routeRevisionFromPlanState, writePendingRoute } from "@/components/plan/planSummaryRouteStorage";
+export { PLAN_PENDING_ROUTE_PREFIX, parsePendingRoute } from "@/components/plan/planSummaryRouteStorage";
+
+export { canBeginPlanRouteEdit, routeHasChanged } from "@/lib/planRouteEditor";
+
+const PlanSavedStopEditor = dynamic(() => import("@/components/plan/PlanSavedStopEditor"));
 
 /** Map the §4.10 preview onto the existing preview component's DTO. */
 function toInvitePreview(preview: PlanPrivacyPreviewDTO): InvitePrivacyPreviewDTO {
@@ -58,149 +69,6 @@ function toInvitePreview(preview: PlanPrivacyPreviewDTO): InvitePrivacyPreviewDT
     vibeLabel: preview.vibeLabel,
     accessibilitySummary: preview.accessibilitySummary,
   };
-}
-
-type PendingRouteV1 = PendingRoute & { version: 1; savedAt: string };
-
-export const PLAN_PENDING_ROUTE_PREFIX = "pubmaxx:plan-pending-route:v1:";
-
-function pendingRouteKey(planId: string): string {
-  return `${PLAN_PENDING_ROUTE_PREFIX}${planId}`;
-}
-
-function cleanRevision(value: unknown): RouteRevision | null {
-  if (typeof value === "string" && value.trim()) return value.trim();
-  if (typeof value === "number" && Number.isInteger(value) && value >= 0) return value;
-  return null;
-}
-
-function routeRevisionFromPlanState(value: unknown): RouteRevision | null {
-  if (!value || typeof value !== "object") return null;
-  const row = value as { routeRevision?: unknown; revision?: unknown; plan?: unknown };
-  const direct = cleanRevision(row.routeRevision ?? row.revision);
-  if (direct !== null) return direct;
-  if (row.plan && typeof row.plan === "object") {
-    const plan = row.plan as { routeRevision?: unknown; revision?: unknown };
-    return cleanRevision(plan.routeRevision ?? plan.revision);
-  }
-  return null;
-}
-
-function cleanAlternative(value: unknown): RouteAlternative | null {
-  if (!value || typeof value !== "object") return null;
-  const row = value as { venueId?: unknown; venueName?: unknown; name?: unknown; selectedDrinkPriceEvidence?: unknown };
-  const venueId = typeof row.venueId === "string" ? row.venueId.trim() : "";
-  const venueName = typeof row.venueName === "string"
-    ? row.venueName.trim()
-    : typeof row.name === "string" ? row.name.trim() : "";
-  const evidence = cleanSelectedDrinkPriceEvidence(row.selectedDrinkPriceEvidence);
-  return venueId && venueName ? { venueId, venueName, ...(evidence ? { selectedDrinkPriceEvidence: evidence } : {}) } : null;
-}
-
-function cleanStops(value: unknown): EditableStop[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((candidate, index) => {
-    if (!candidate || typeof candidate !== "object") return [];
-    const row = candidate as {
-      venueId?: unknown;
-      venueName?: unknown;
-      position?: unknown;
-      alternatives?: unknown;
-      selectedDrinkPriceEvidence?: unknown;
-    };
-    const venueId = typeof row.venueId === "string" ? row.venueId.trim() : "";
-    const venueName = typeof row.venueName === "string" ? row.venueName.trim() : "";
-    if (!venueId || !venueName) return [];
-    const alternatives = Array.isArray(row.alternatives)
-      ? row.alternatives.flatMap((alternative) => {
-        const cleaned = cleanAlternative(alternative);
-        return cleaned ? [cleaned] : [];
-      })
-      : [];
-    const selectedDrinkPriceEvidence = cleanSelectedDrinkPriceEvidence(row.selectedDrinkPriceEvidence);
-    return [{
-      venueId,
-      venueName,
-      position: typeof row.position === "number" ? row.position : index,
-      ...(selectedDrinkPriceEvidence ? { selectedDrinkPriceEvidence } : {}),
-      alternatives,
-    }];
-  });
-}
-
-export function parsePendingRoute(raw: string | null): PendingRoute | null {
-  if (!raw || raw.length > 20_000) return null;
-  try {
-    const value = JSON.parse(raw) as Partial<PendingRouteV1>;
-    if (value.version !== undefined && value.version !== 1) return null;
-    const stops = cleanStops(value.stops);
-    if (!stops.length) return null;
-    return {
-      stops,
-      expectedRouteRevision: cleanRevision(value.expectedRouteRevision),
-      groundingProof: typeof value.groundingProof === "string" && value.groundingProof.length <= 8_000
-        ? value.groundingProof
-        : null,
-      operationKey: typeof value.operationKey === "string" && value.operationKey.trim().length >= 8 && value.operationKey.trim().length <= 120
-        ? value.operationKey.trim()
-        : null,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function readPendingRoute(planId: string): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(pendingRouteKey(planId));
-  } catch {
-    return null;
-  }
-}
-
-function announcePendingRouteChange(planId: string): void {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new Event(`pubmax:pending-route:${planId}`));
-}
-
-function writePendingRoute(planId: string, pending: PendingRoute): void {
-  try {
-    localStorage.setItem(pendingRouteKey(planId), JSON.stringify({ ...pending, version: 1, savedAt: new Date().toISOString() } satisfies PendingRouteV1));
-    announcePendingRouteChange(planId);
-  } catch {
-    // The editor remains usable in a storage-restricted browser.
-  }
-}
-
-function clearPendingRoute(planId: string): void {
-  try {
-    localStorage.removeItem(pendingRouteKey(planId));
-    announcePendingRouteChange(planId);
-  } catch {
-    // Best effort only; a failed clear cannot publish a route.
-  }
-}
-
-export function routeHasChanged(before: ReadonlyArray<{ venueId: string }>, after: ReadonlyArray<{ venueId: string }>): boolean {
-  return before.length !== after.length || before.some((stop, index) => stop.venueId !== after[index]?.venueId);
-}
-
-export function canBeginPlanRouteEdit(input: {
-  hasMemberToken: boolean;
-  collaborationAuthorized: boolean;
-  isHost: boolean;
-  anchoredPlan: boolean;
-}): boolean {
-  return input.hasMemberToken
-    && input.collaborationAuthorized
-    && (input.isHost || !input.anchoredPlan);
-}
-
-function validRouteDraft(stops: ReadonlyArray<EditableStop>): boolean {
-  return isPlanStopCount(stops.length)
-    && stops.every((stop) => stop.venueId.trim() && stop.venueName.trim())
-    && new Set(stops.map((stop) => stop.venueId)).size === stops.length;
 }
 
 /**
@@ -227,16 +95,8 @@ type RouteGenerationAuthority = {
   operationKey: string;
 };
 
-function routeGenerationAuthority(value: unknown): RouteGenerationAuthority | null {
-  if (!value || typeof value !== "object") return null;
-  const row = value as { groundingProof?: unknown; operationKey?: unknown };
-  const groundingProof = typeof row.groundingProof === "string" && row.groundingProof.length <= 8_000
-    ? row.groundingProof
-    : "";
-  const operationKey = typeof row.operationKey === "string" ? row.operationKey.trim() : "";
-  return groundingProof && operationKey.length >= 8 && operationKey.length <= 120
-    ? { groundingProof, operationKey }
-    : null;
+function pendingRouteAuthority(pending: PendingRoute | null): RouteGenerationAuthority | null {
+  return pending?.groundingProof && pending.operationKey ? { groundingProof: pending.groundingProof, operationKey: pending.operationKey } : null;
 }
 
 export function planSummaryGenerationBody(state: PlanState): Record<string, unknown> {
@@ -270,26 +130,6 @@ export function planSummaryRouteUpdateBody(input: {
     })),
     expectedRouteRevision: input.expectedRouteRevision,
     ...(input.authority ?? {}),
-  };
-}
-
-function stopWithNextAlternative(stop: EditableStop, excludedVenueIds: ReadonlySet<string>): EditableStop {
-  const alternatives = stop.alternatives ?? [];
-  const nextIndex = alternatives.findIndex((alternative) => !excludedVenueIds.has(alternative.venueId));
-  if (nextIndex < 0) return stop;
-  const next = alternatives[nextIndex];
-  const remaining = alternatives.filter((_, index) => index !== nextIndex);
-  if (!next) return stop;
-  return {
-    ...stop,
-    venueId: next.venueId,
-    venueName: next.venueName,
-    selectedDrinkPriceEvidence: next.selectedDrinkPriceEvidence,
-    alternatives: [
-      ...remaining,
-      { venueId: stop.venueId, venueName: stop.venueName, ...(stop.selectedDrinkPriceEvidence
-        ? { selectedDrinkPriceEvidence: stop.selectedDrinkPriceEvidence } : {}) },
-    ],
   };
 }
 
@@ -339,13 +179,14 @@ export default function PlanSummary({
   const { identityResolved } = useAuth();
   // The session lane, gated the way PlanCrew gates its own: asking before
   // identity has resolved cannot spend the recovery write, so it would be a
-  // question that could never come back a member.
-  const sessionAsked = useRef(false);
+  // question that could never come back a member. An account change drops the
+  // Plan's authority, so each account asks once.
+  const sessionAsked = useRef<string | null>(null);
   useEffect(() => {
-    if (!identityResolved || sessionAsked.current) return;
-    sessionAsked.current = true;
+    if (!identityResolved || sessionAsked.current === accountKey) return;
+    sessionAsked.current = accountKey;
     void restorePlanCapability(planId).catch(() => undefined);
-  }, [identityResolved, planId]);
+  }, [accountKey, identityResolved, planId]);
   const readPlan = useCallback((isActive: () => boolean) => {
     // A previous account or capability cannot lend its pending read to this one.
     if (lastReadScope.current !== readScope) {
@@ -383,10 +224,10 @@ export default function PlanSummary({
     );
   }
 
-  return <PlanSummaryMember key={`${planId}:${memberMount?.mountKey ?? ""}`} planId={planId} state={state} scope={memberScope} />;
+  return <PlanSummaryMember key={`${planId}:${memberMount?.mountKey ?? ""}`} planId={planId} state={state} scope={memberScope} onAdoptCanonical={setState} />;
 }
 
-function PlanSummaryMember({ planId, state, scope }: { planId: string; state: PlanState; scope: string }) {
+function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId: string; state: PlanState; scope: string; onAdoptCanonical: (state: PlanState) => void }) {
   const { user, accountRevision } = useAuth();
   const requireAccount = usePlanActionAccount();
   const ownerKey = `${user?.id ?? "guest"}:${accountRevision}`;
@@ -417,19 +258,23 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
     () => null,
   );
   const [savedRevision, setSavedRevision] = useState<RouteRevision | null>(routeRevisionFromPlanState(state));
+  const [refreshingRoute, setRefreshingRoute] = useState(false);
+  const routeRefreshBlocked = useRef(false);
+  const routeRefreshVersion = useRef(0);
   const storedPending = useMemo(() => parsePendingRoute(pendingRaw), [pendingRaw]);
   // A draft older than the stored route is never shown: the server would
   // refuse it with 409, and a route on screen that cannot be saved reads as
   // the route that will be (D02). It is cleared below, once, when found.
   const pending = livePendingRoute(storedPending, savedRevision);
   useEffect(() => {
-    if (pendingRaw !== null && !pending) clearPendingRoute(planId);
-  }, [pendingRaw, pending, planId]);
+    if (!refreshingRoute && !routeRefreshBlocked.current && pendingRaw !== null && !pending) clearPendingRoute(planId);
+  }, [pendingRaw, pending, planId, refreshingRoute]);
   const initialStops = orderedRouteStops(cleanStops(view.stops));
   const [canonicalStops, setCanonicalStops] = useState<EditableStop[]>(initialStops);
   useRegisterPlanMapRoute(planId, scope, buildCrawlMapHref(canonicalStops.map((stop) => stop.venueId)));
   const [localStops, setLocalStops] = useState<EditableStop[]>(initialStops);
   const [editing, setEditing] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const [saving, setSaving] = useState(false);
   // The rendered `saving` flag lags the click that set it, and a second tap
   // inside that lag used to send a second PATCH (M03). The ref is claimed
@@ -448,12 +293,50 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
   const closeEditor = () => {
     restoreEditFocus.current = true;
     setEditing(false);
+    setShowSuggestions(false);
   };
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [localAuthority, setLocalAuthority] = useState<RouteGenerationAuthority | null>(null);
+  const [notice, setNotice] = useState<RouteEditorNotice>(null);
+  useEffect(() => {
+    let active = true;
+    let request = 0;
+    function onStorage(event: StorageEvent) {
+      if (event.storageArea === window.localStorage && (event.key === pendingRouteKey(planId) || event.key === null) && event.newValue === null && readPendingRoute(planId) === null) {
+        const currentRequest = ++request;
+        routeRefreshVersion.current += 1;
+        const refreshVersion = routeRefreshVersion.current;
+        routeRefreshBlocked.current = true;
+        setRefreshingRoute(true);
+        setLocalStops(canonicalStops);
+        setLocalAuthority(null);
+        void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: memberToken ? { authorization: `Bearer ${memberToken}` } : {} }).then(async (response) => {
+          if (!response.ok) { discardBody(response); throw new Error(); }
+          const canonical = canonicalStateFromBody(await response.json());
+          const revision = routeRevisionFromPlanState(canonical);
+          if (!canonical || revision === null) throw new Error();
+          if (!active || currentRequest !== request || refreshVersion !== routeRefreshVersion.current) return;
+          const stops = orderedRouteStops(cleanStops(canonical.stops));
+          const draft = livePendingRoute(parsePendingRoute(readPendingRoute(planId)), revision);
+          onAdoptCanonical(canonical);
+          setSavedRevision(revision);
+          setCanonicalStops(stops);
+          setLocalStops(draft?.stops ?? stops);
+          setLocalAuthority(pendingRouteAuthority(draft));
+          routeRefreshBlocked.current = false;
+          setRefreshingRoute(false);
+          setNotice(null);
+        }).catch(() => {
+          if (!active || currentRequest !== request || refreshVersion !== routeRefreshVersion.current) return;
+          setNotice({ tone: "error", text: "Could not refresh the saved route. Refresh the plan before editing." });
+        });
+      }
+    }
+    window.addEventListener("storage", onStorage);
+    return () => { active = false; window.removeEventListener("storage", onStorage); };
+  }, [planId, canonicalStops, onAdoptCanonical, memberToken]);
   // Exactly one line under the editor at a time: a status when something
   // landed, an error when it did not.
-  const [notice, setNotice] = useState<RouteEditorNotice>(null);
 
   // F-30: a member read that lands AFTER the mount is the read #1521 was
   // written to add, and its route was dropped on the floor, because the stops
@@ -476,6 +359,10 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
   // alone.
   const incomingRevision = routeRevisionFromPlanState(state);
   const [adoptedFromRevision, setAdoptedFromRevision] = useState<RouteRevision | null>(incomingRevision);
+  useLayoutEffect(() => {
+    routeRefreshVersion.current += 1;
+    routeRefreshBlocked.current = false;
+  }, [adoptedFromRevision]);
   if (
     !editing
     && incomingRevision !== null
@@ -483,6 +370,7 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
   ) {
     setAdoptedFromRevision(incomingRevision);
     if (!routeRevisionsMatch(incomingRevision, savedRevision)) {
+      setRefreshingRoute(false);
       setSavedRevision(incomingRevision);
       setCanonicalStops(initialStops);
       setLocalStops(initialStops);
@@ -493,12 +381,11 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
   const announce = (text: string) => setNotice({ tone: "status", text });
   const refuse = (text: string) => setNotice({ tone: "error", text });
   const draftStops = pending?.stops ?? localStops;
-  const pendingAuthority = pending?.groundingProof && pending.operationKey
-    ? { groundingProof: pending.groundingProof, operationKey: pending.operationKey }
-    : null;
+  const pendingAuthority = pendingRouteAuthority(pending);
   const routeAuthority = pendingAuthority ?? localAuthority;
   const anchoredPlan = Boolean(state.plan.anchorVenueId && state.plan.anchorSource);
   const isHost = Boolean(memberToken && role === "host");
+  const canEditByHand = isHost;
   const canCollaborate = Boolean(memberToken && collaborationAuthorized);
   const canBeginEditing = canBeginPlanRouteEdit({
     hasMemberToken: Boolean(memberToken),
@@ -522,17 +409,22 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
   const canSaveDraft = validRouteDraft(draftStops)
     && hasRouteChanged
     && routeRevision !== null
-    && (!anchoredPlan || routeAuthority !== null);
+    && (!anchoredPlan || draftStops[0]?.venueId === state.plan.anchorVenueId);
   const canonicalRouteStops = canonicalStops.map((stop, index) => ({
     venueId: stop.venueId,
     venueName: stop.venueName,
     position: typeof stop.position === "number" ? stop.position : index,
     ...(stop.selectedDrinkPriceEvidence ? { selectedDrinkPriceEvidence: stop.selectedDrinkPriceEvidence } : {}),
   }));
+  const listedPints = new Map(state.stops.flatMap((stop) => stop.listedPint ? [[stop.venueId, stop.listedPint] as const] : []));
   const currentPlanState: PlanState = { ...state, plan: { ...state.plan, routeRevision: Number(routeRevision) }, stops: canonicalRouteStops };
 
   function adoptCanonical(canonical: PlanState): void {
     const savedStops = orderedRouteStops(cleanStops(canonical.stops));
+    routeRefreshVersion.current += 1;
+    routeRefreshBlocked.current = false;
+    setRefreshingRoute(false);
+    onAdoptCanonical(canonical);
     setSavedRevision(routeRevisionFromPlanState(canonical) ?? routeRevision);
     setCanonicalStops(savedStops);
     setLocalStops(savedStops);
@@ -540,14 +432,15 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
     clearPendingRoute(planId);
   }
 
-  async function beginEditing() {
-    if (previewInFlight.current) return;
+  async function beginEditing(suggest = false) {
+    if (previewInFlight.current || routeRefreshBlocked.current) return;
     if (!memberToken) {
       refuse("Join the crew before proposing a route change.");
       return;
     }
     setEditing(true);
     setNotice(null);
+    if (canEditByHand && !suggest) return;
     if (pending && (!anchoredPlan || pendingAuthority)) {
       announce(`Recovered unsaved route changes. Nothing changes until ${isHost ? "you save" : "the host accepts a proposal"}.`);
       return;
@@ -560,6 +453,7 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
     }
     previewInFlight.current = true;
     setLoadingPreview(true);
+    const refreshVersion = routeRefreshVersion.current;
     const requestedStopCount = normalizePlanStopCount(state.context.stopCount);
     announce(anchoredPlan
       ? `Planning a fresh ${requestedStopCount}-stop route, with a backup for each stop…`
@@ -571,6 +465,7 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
         body: JSON.stringify(planSummaryGenerationBody(state)),
       });
       const body = await response.json();
+      if (routeRefreshBlocked.current || refreshVersion !== routeRefreshVersion.current) return;
       if (!response.ok) throw new Error(errorMessageFrom(body, "Could not find a replacement route."));
       const generated = routeStopsFromGenerated(body.stops, body.alternatives).map((stop, index) => ({
         venueId: stop.venueId,
@@ -581,32 +476,15 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
       }));
       const rejection = refreshedRouteRejection(body, generated, requestedStopCount);
       if (rejection) throw new Error(rejection);
-      if (!anchoredPlan) {
-        // The STORED route is the draft, in its stored order; the fresh
-        // generation only supplies the swap candidates (D02).
-        setLocalStops(seedRouteDraft(canonicalStops, generated));
-        setLocalAuthority(null);
-        announce(`Your saved route, with a backup for each stop. Swap one, then ${isHost ? "save it" : "send it to the host"}.`);
-        return;
-      }
-      if (state.plan.anchorVenueId && generated[0]?.venueId !== state.plan.anchorVenueId) {
+      if (anchoredPlan && generated[0]?.venueId !== state.plan.anchorVenueId) {
         throw new Error("The refreshed route did not keep Stop 1. Nothing changed.");
       }
-      const authority = routeGenerationAuthority(body);
-      if (!authority) {
-        throw new Error("The refreshed route could not be verified. Nothing changed.");
-      }
-      setLocalStops(generated);
-      setLocalAuthority(authority);
-      writePendingRoute(planId, {
-        stops: generated,
-        expectedRouteRevision: routeRevision,
-        groundingProof: authority.groundingProof,
-        operationKey: authority.operationKey,
-      });
-      announce(`Fresh route preview ready with Stop 1 kept. ${isHost ? "Save it" : "Send it to the host"} when it looks right.`);
+      setLocalStops(seedRouteDraft(canonicalStops, generated));
+      setLocalAuthority(null);
+      if (canEditByHand) setShowSuggestions(true);
+      announce(`Your saved route, with a backup for each stop. Swap one, then ${isHost ? "save it" : "send it to the host"}.`);
     } catch (caught) {
-      setEditing(false);
+      if (!canEditByHand) setEditing(false);
       refuse(`${caught instanceof Error ? caught.message : "Could not find a replacement route."} The current route is unchanged.`);
     } finally {
       previewInFlight.current = false;
@@ -614,8 +492,29 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
     }
   }
 
+  function storeDraftStops(stops: EditableStop[], authority: RouteGenerationAuthority | null) {
+    if (!routeHasChanged(canonicalVenueIds, stops)) {
+      clearPendingRoute(planId);
+      return;
+    }
+    writePendingRoute(planId, {
+      stops,
+      expectedRouteRevision: routeRevision,
+      groundingProof: authority?.groundingProof ?? null,
+      operationKey: authority?.operationKey ?? null,
+    });
+  }
+
+  function updateManualStops(stops: EditableStop[], status: string) {
+    if (routeRefreshBlocked.current) return;
+    setLocalStops(stops);
+    setLocalAuthority(null);
+    storeDraftStops(stops, null);
+    announce(status);
+  }
+
   function swapStop(index: number) {
-    if (!memberToken) return;
+    if (!memberToken || routeRefreshBlocked.current || (anchoredPlan && index === 0)) return;
     const current = draftStops[index];
     if (!current?.alternatives?.length) return;
     const usedByOtherStops = new Set(draftStops.filter((_, stopIndex) => stopIndex !== index).map((stop) => stop.venueId));
@@ -628,19 +527,14 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
     const nextAuthority = anchoredPlan ? null : routeAuthority;
     setLocalStops(nextStops);
     setLocalAuthority(nextAuthority);
-    writePendingRoute(planId, {
-      stops: nextStops,
-      expectedRouteRevision: routeRevision,
-      groundingProof: nextAuthority?.groundingProof ?? null,
-      operationKey: nextAuthority?.operationKey ?? null,
-    });
+    storeDraftStops(nextStops, nextAuthority);
     setEditing(true);
     announce(`Stop ${index + 1} swapped to ${nextStops[index]?.venueName}. ${isHost ? "Save the route" : "Explain the proposal below"} when it looks right.`);
   }
 
   async function reseedFromCanonical(): Promise<boolean> {
     try {
-      const response = await fetch(`/api/plans/${planId}`, { cache: "no-store" });
+      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: memberToken ? { authorization: `Bearer ${memberToken}` } : {} });
       if (!response.ok) {
         discardBody(response);
         return false;
@@ -655,7 +549,7 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
   }
 
   async function saveRoute() {
-    if (saveInFlight.current) return;
+    if (saveInFlight.current || routeRefreshBlocked.current) return;
     if (!requireAccount()) return;
     if (!memberToken || !isHost) {
       refuse("Only the plan creator can save route changes.");
@@ -673,17 +567,17 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
     setSaving(true);
     announce("Saving the route…");
     try {
-      const response = await fetch(`/api/plans/${planId}`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}`, {
         method: "PATCH",
         headers: {
           "content-type": "application/json",
           authorization: `Bearer ${memberToken}`,
         },
-        body: JSON.stringify(planSummaryRouteUpdateBody({
-          stops: draftStops,
-          expectedRouteRevision: routeRevision,
-          authority: routeAuthority,
-        })),
+        body: JSON.stringify({
+          ...planSummaryRouteUpdateBody({ stops: draftStops, expectedRouteRevision: routeRevision, authority: routeAuthority }),
+          ...(canEditByHand && state.context && draftStops.length !== canonicalStops.length
+            ? { context: { ...state.context, stopCount: draftStops.length } } : {}),
+        }),
       });
       const body = await response.json().catch(() => null);
       const outcome = routeSaveOutcome(response.status, response.ok);
@@ -725,10 +619,15 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
   function renderEditor() {
     if (!canBeginEditing || !(editing || pending)) return null;
     return (
-      <div className="planSummary__editor" aria-labelledby="plan-route-editor-title" aria-busy={saving || loadingPreview}>
+      <div className="planSummary__editor" aria-labelledby="plan-route-editor-title" aria-busy={saving || loadingPreview || refreshingRoute}>
         <h3 id="plan-route-editor-title">Route preview</h3>
-        <p>{anchoredPlan ? "Review the new route. Stop 1 stays put." : "Swap a stop to try a different pub."} {isHost ? "Nothing changes for the crew until you save." : "The route stays unchanged until the host accepts your proposal."}</p>
-        <ol className="planSummary__editStops">
+        <p>{anchoredPlan ? "Review the new route. Stop 1 stays put." : canEditByHand && !showSuggestions ? null : "Swap a stop to try a different pub."} {isHost ? "Nothing changes for the crew until you save." : "The route stays unchanged until the host accepts your proposal."}</p>
+        {canEditByHand && !showSuggestions ? (
+          <PlanSavedStopEditor lockedFirstVenueId={state.plan.anchorVenueId} stops={draftStops} disabled={saving || loadingPreview || refreshingRoute}
+            cityId={state.context?.nightArea ? tryGetNightArea(state.context.nightArea)?.cityId : undefined}
+            allowPintPrices={!state.context || planUsesPintPrices(state.context)}
+            onChange={updateManualStops} />
+        ) : <ol className="planSummary__editStops">
           {draftStops.map((stop, index) => (
             <li key={`${stop.position}-${stop.venueId}`}>
               <span className="planSummary__editMarker" aria-hidden="true">{index + 1}</span>
@@ -736,12 +635,12 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
                 <strong>{stop.venueName}</strong>
                 {stop.alternatives?.length ? <small>{stop.alternatives.length} backup{stop.alternatives.length === 1 ? "" : "s"} ready</small> : null}
               </span>
-              {!anchoredPlan ? (
+              {(!anchoredPlan || index > 0) ? (
                 <button
                   type="button"
                   className="planSummary__swap"
                   onClick={() => swapStop(index)}
-                  disabled={!stop.alternatives?.length || saving}
+                  disabled={!stop.alternatives?.length || saving || refreshingRoute}
                   aria-label={stop.alternatives?.length ? `Swap stop ${index + 1}, currently ${stop.venueName}` : `No alternatives for stop ${index + 1}`}
                 >
                   Swap
@@ -749,15 +648,20 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
               ) : null}
             </li>
           ))}
-        </ol>
+        </ol>}
         {isHost ? (
           <div className="planSummary__editorActions">
-            <button type="button" className="planSummary__save" onClick={() => void saveRoute()} disabled={saving || !canSaveDraft} aria-disabled={saving || !canSaveDraft}>
+            <button type="button" className="planSummary__save" onClick={() => void saveRoute()} disabled={saving || refreshingRoute || !canSaveDraft} aria-disabled={saving || refreshingRoute || !canSaveDraft}>
               {saving ? "Saving…" : canSaveDraft ? "Save route changes" : "Choose a route change"}
             </button>
-            <button type="button" className="planSummary__cancel" onClick={() => { clearPendingRoute(planId); setLocalStops(canonicalStops); setLocalAuthority(null); closeEditor(); announce(hasRouteChanged ? "Unsaved route changes discarded." : "Your saved route is unchanged."); }} disabled={saving}>
+            <button type="button" className="planSummary__cancel" onClick={() => { clearPendingRoute(planId); setLocalStops(canonicalStops); setLocalAuthority(null); closeEditor(); announce(hasRouteChanged ? "Unsaved route changes discarded." : "Your saved route is unchanged."); }} disabled={saving || refreshingRoute}>
               {hasRouteChanged ? "Discard changes" : "Close editor"}
             </button>
+            {canEditByHand && showSuggestions ? (
+              <button type="button" className="planSummary__cancel" disabled={saving || refreshingRoute} onClick={() => setShowSuggestions(false)}>Edit stops by hand</button>
+            ) : canEditByHand && state.context && !hasRouteChanged ? (
+              <button type="button" className="planSummary__cancel" disabled={saving || loadingPreview || refreshingRoute} onClick={() => void beginEditing(true)}>Suggest swaps</button>
+            ) : null}
           </div>
         ) : <p className="planSummary__editorNote">Explain the change in Crew decisions. Only the host can make it the plan&apos;s route.</p>}
       </div>
@@ -780,10 +684,11 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
         <div className="planSummary__headingRow">
           <h2 id="plan-stops-title">The route</h2>
           {canBeginEditing ? (
-            <button ref={editControl} type="button" className="planSummary__edit" onClick={() => void beginEditing()} aria-expanded={editing} disabled={loadingPreview || saving}>
+            <button ref={editControl} type="button" className="planSummary__edit" onClick={() => void beginEditing()} aria-expanded={editing} disabled={loadingPreview || saving || refreshingRoute}>
               {loadingPreview ? "Finding alternatives…" : editing ? "Editing" : isHost ? "Edit route" : "Propose swap"}
             </button>
           ) : null}
+          {isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={adoptCanonical} /> : null}
         </div>
       </div>
       {renderEditor()}
@@ -796,6 +701,9 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
             startTime={state.plan.startTime}
             stops={canonicalRouteStops}
             visitedPositions={planVisitedRevealPositions(currentPlanState)}
+            drink={state.context}
+            listedPints={listedPints}
+            receiptTitle={state.plan.title}
           />
           <PlanNightClues planId={planId} ownerKey={ownerKey} stops={canonicalRouteStops} />
           <PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(currentPlanState)} />

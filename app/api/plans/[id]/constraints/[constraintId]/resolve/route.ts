@@ -6,7 +6,7 @@ import { publicApiError } from "@/lib/apiError";
 import { isPlanId } from "@/lib/plan";
 import { collaborationErrorResponse, collaborationIdempotencyKey } from "@/lib/planCollaborationHttp";
 import { planCollaborationStore, type PlanConstraintEvidence } from "@/lib/planCollaborationStore";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 
 type Context = { params: Promise<{ id: string; constraintId: string }> };
 
@@ -21,7 +21,9 @@ export async function POST(request: Request, context: Context): Promise<Response
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
   const evidence = body.evidence && typeof body.evidence === "object" ? body.evidence as PlanConstraintEvidence : {} as PlanConstraintEvidence;
-  const result = await planCollaborationStore().resolveConstraint(id, planMemberCapability(request, body.memberToken), constraintId, { evidence, idempotencyKey: collaborationIdempotencyKey(request, body) });
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
+  const result = await planCollaborationStore().resolveConstraint(id, seat.token, constraintId, { evidence, idempotencyKey: collaborationIdempotencyKey(request, body) });
   if (!result.ok) return collaborationErrorResponse(result.error);
   return jsonNoStore(result);
 }

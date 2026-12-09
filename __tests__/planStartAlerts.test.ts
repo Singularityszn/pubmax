@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PushProvider } from "@/lib/pushProvider";
+vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 const planEffects = vi.hoisted(() => ({
   after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
   send: vi.fn<PushProvider["send"]>(async tokens => tokens.map(token => ({ token, status: "sent" }))),
@@ -39,11 +41,11 @@ describe("Plan start alerts", () => {
   it("alerts eligible crew on each start move, skips a repeat, and caps a Plan at five an hour", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
-    const host = __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    const host = __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
     const muting = __seedMemoryOwnedProfile("muting_guest", "muting-guest-user");
     const blocked = __seedMemoryOwnedProfile("blocked_guest", "blocked-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     for (const profile of [guest, muting, blocked]) {
       expect((await memoryPlanStore.join(id, profile.handle, { userId: profile.userId! })).ok).toBe(true);
     }
@@ -69,7 +71,7 @@ describe("Plan start alerts", () => {
     };
     const sentBodies = () => planEffects.send.mock.calls.map(([tokens, payload]) => {
       expect(tokens).toEqual([guest.handle]);
-      expect(payload).toMatchObject({ title: "@plan_host", data: { url: "/plan" } });
+      expect(payload).toMatchObject({ title: "@plan_host", data: { url: `/plan/${id}` } });
       return payload.body;
     });
 
@@ -81,7 +83,8 @@ describe("Plan start alerts", () => {
     await finishPlanAlerts();
     const c = await update(["venue-3h52h", "venue-xjf3n0", "venue-1f5ygjb"]);
     await finishPlanAlerts();
-    expect(sentBodies()).toEqual([`Start moved to ${b}, 6:30 pm`, `Start moved to ${c}, 6:30 pm`]);
+    expect(b).not.toBe(c);
+    expect(sentBodies()).toEqual(["Changed the start", "Changed the start"]);
 
     deferPlanEditNotice(id);
     await finishPlanAlerts();
@@ -97,15 +100,15 @@ describe("Plan start alerts", () => {
       later.push(await update(venueIds));
       await finishPlanAlerts();
     }
-    expect(sentBodies().slice(2)).toEqual(later.slice(0, 3).map((name) => `Start moved to ${name}, 6:30 pm`));
+    expect(sentBodies().slice(2)).toEqual(later.slice(0, 3).map(() => "Changed the start"));
   });
 
   it("releases a start claim when no member has a push target", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
 
     for (const [index, venueId] of ["venue-1f5ygjb", "venue-3h52h", "venue-xjf3n0", "venue-16pnwmm", "venue-1f5ygjb"].entries()) {
@@ -129,9 +132,9 @@ describe("Plan start alerts", () => {
   it("releases a start claim when target lookup fails", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
     await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
     const targetSpy = vi.spyOn(memoryPushTokenStore, "planTargets").mockRejectedValueOnce(new Error("lookup failed"));
@@ -150,9 +153,9 @@ describe("Plan start alerts", () => {
   it("releases a rate-limited start so it can be sent later", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
     await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
     const venues = ["venue-1f5ygjb", "venue-3h52h", "venue-xjf3n0", "venue-16pnwmm", "venue-1f5ygjb", "venue-3h52h"];
@@ -174,9 +177,9 @@ describe("Plan start alerts", () => {
   it("drops a claimed start alert when the start changes before delivery", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
     await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
 
@@ -207,7 +210,7 @@ describe("Plan start alerts", () => {
       deferPlanEditNotice(id);
       await finishPlanAlerts();
       expect(planEffects.send).toHaveBeenCalledOnce();
-      expect(planEffects.send.mock.calls[0]![1].body).toBe("Start moved to Restored pub, 6:30 pm");
+      expect(planEffects.send.mock.calls[0]![1].body).toBe("Changed the start");
     } finally {
       targetSpy.mockRestore();
     }
@@ -216,9 +219,9 @@ describe("Plan start alerts", () => {
   it("alerts a start move between two pubs that share a name", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     expect((await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! })).ok).toBe(true);
     await memoryPushTokenStore.writePlanOwner(
       { token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0,
@@ -239,14 +242,14 @@ describe("Plan start alerts", () => {
     await moveStartTo("venue-1g0tt6c");
     await moveStartTo("venue-sd46gn");
     expect(planEffects.send.mock.calls.map(([, payload]) => payload.body)).toEqual([
-      "Start moved to The Red Lion, 6:30 pm",
-      "Start moved to The Red Lion, 6:30 pm",
+      "Changed the start",
+      "Changed the start",
     ]);
   });
 
   it.each([
     ["signed out", null],
-    ["without a handle", "plan-host-user"],
+    ["without a handle", "test-host"],
   ] as const)("alerts a guest without a handle when a host %s moves the start pub", async (_host, hostUserId) => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
@@ -267,6 +270,7 @@ describe("Plan start alerts", () => {
     expect(response.status).toBe(200);
     await finishPlanAlerts();
     expect(planEffects.send.mock.calls.map(([tokens]) => tokens)).toEqual([["plan-guest-user-web"]]);
+    expect(planEffects.send.mock.calls[0]![1]).toMatchObject({ title: "Friday near Bank", body: "Changed the start" });
   });
 
   it("alerts the crew once when the host confirms the shortlist pub and time", async () => {
@@ -279,9 +283,9 @@ describe("Plan start alerts", () => {
     }, { shortlist: { options: [{ ...venue, lat: 51.6, lng: -0.1, listedPint: null, reasons: [] }], requestHash: "shortlist-alert" } });
     if (!saved.ok) throw new Error("Could not create the shortlist");
     const id = saved.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     expect((await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! })).ok).toBe(true);
     await memoryPushTokenStore.writePlanOwner(
       { token: "plan-guest-web", platform: "web" }, guest.userId!, 1, "plan-guest-session", undefined, 0,

@@ -78,10 +78,10 @@ describe("public drink coverage", () => {
     const row: UkPriceBundleRow = { venueId: venues[1]!.id, name: "The Two", category: "beer",
       priceGbp: 5, lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu",
       publisher: "Pub menu", observedAt: "2026-10-01", basis: null, sampleSize: null, ...serving };
-    expect(listedDrinkCoverage(venues, [], new Map([[row.venueId, [row]]]), Date.parse("2026-10-23")))
+    expect(listedDrinkCoverage(venues, [], new Map([[row.venueId, [row]]])))
       .toMatchObject({ pricedPubs: priced, counts: { beer: priced } });
     const pint: UkPriceBundleRow = { ...row, drinkLabel: "Stout", servingSize: "pint", priceGbp: 6 };
-    expect(listedDrinkCoverage(venues, [], new Map([[row.venueId, [row, pint]]]), Date.parse("2026-10-23")))
+    expect(listedDrinkCoverage(venues, [], new Map([[row.venueId, [row, pint]]])))
       .toMatchObject({ pricedPubs: 2, counts: { beer: 2 } });
   });
   it("includes authoritative UK menu rows once without admitting estimates or other venue ids", () => {
@@ -94,8 +94,8 @@ describe("public drink coverage", () => {
       [venues[1]!.id, [row, { ...row, priceGbp: 4 }, { ...row, category: "wine", standing: "estimate" as const }]],
       ["unrelated-venue", [{ ...row, venueId: "unrelated-venue" }]],
     ]);
-    expect(listedDrinkCoverage(venues, [], bundle, Date.parse("2026-10-23"))).toMatchObject({ total: 2, counts: { coffee: 1, wine: 0 } });
-    expect(listedDrinkCoverage(venues, [], new Map([[venues[1]!.id, [{ ...row, category: "beer" }]]]), Date.parse("2026-10-23"))).toMatchObject({ pricedPubs: 2, counts: { beer: 2 } });
+    expect(listedDrinkCoverage(venues, [], bundle)).toMatchObject({ total: 2, counts: { coffee: 1, wine: 0 } });
+    expect(listedDrinkCoverage(venues, [], new Map([[venues[1]!.id, [{ ...row, category: "beer" }]]]))).toMatchObject({ pricedPubs: 2, counts: { beer: 2 } });
   });
   it("never counts a demo menu as public coverage", () => {
     expect(listedDrinkCoverage(venues, updates.map((row) => ({ ...row, lane: "demo" })))).toMatchObject({ counts: { coffee: 0 } });

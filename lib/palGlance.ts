@@ -97,15 +97,15 @@ export function cheapestGlanceLine(
       ? `, about ${card.walkMinutes} min on foot`
       : "";
   const area = card.scope === "walkable"
-    ? `Lowest listed price within 1 km of ${areaLabel}`
+    ? `Cheapest pint within 1 km of ${areaLabel}`
     : card.scope === "widened"
-      ? `Lowest listed price among nearby pubs around ${areaLabel}`
-      : `Listed price around ${areaLabel}`;
+      ? `Cheapest pint among nearby pubs around ${areaLabel}`
+      : `Pint price around ${areaLabel}`;
   return `${area}: ${formatPrice(card.cheapestPrice)} at ${card.name}${walk}.`;
 }
 
-export function cheapestGlanceReceipt(card: CheapestGlanceCard, now = Date.now()): string {
-  return listedPriceReceipt(card, now);
+export function cheapestGlanceReceipt(card: CheapestGlanceCard): string {
+  return listedPriceReceipt(card);
 }
 
 /** Every counted row owns its read date, including an older source lane. */

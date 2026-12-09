@@ -8,6 +8,14 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-nonce": "homepage-identity-nonce" }),
 }));
 vi.mock("next/font/google", () => ({
+  Bricolage_Grotesque: () => ({
+    variable: "display",
+    style: { fontFamily: "Display, Display Fallback" },
+  }),
+  Plus_Jakarta_Sans: () => ({
+    variable: "body",
+    style: { fontFamily: "Body, Body Fallback" },
+  }),
   Space_Grotesk: () => ({
     variable: "display",
     style: { fontFamily: "Display, Display Fallback" },
@@ -29,8 +37,7 @@ vi.mock("@/components/nav/SiteNav", () => ({
 }));
 vi.mock("@/lib/landingPubCard.server", () => ({
   loadLandingHeroData: async () => ({
-    card: null, archive: {}, rail: [], averages: null,
-    priceReadLine: null, collagePrices: {},
+    card: null, rail: [], averages: null, collagePrices: {},
   }),
 }));
 vi.mock("@/lib/landingAnswers.server", () => ({

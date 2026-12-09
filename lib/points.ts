@@ -50,6 +50,14 @@ const POINTS_EACH = {
 
 export type PointsLineKey = keyof typeof POINTS_EACH;
 
+/** The four ways to earn the Board leads with, at their real values. */
+export const BOARD_EARN_RULES = [
+  { key: "priceLogged", points: POINTS_EACH.priceLogged, label: "Log a price" },
+  { key: "priceChecked", points: POINTS_EACH.priceChecked, label: "Price checked" },
+  { key: "been", points: POINTS_EACH.been, label: "New pub proven" },
+  { key: "district", points: POINTS_EACH.district, label: "Postcode finished" },
+] as const satisfies readonly { key: PointsLineKey; points: number; label: string }[];
+
 /** One-time points for the account and what is on the profile now. */
 export const PROFILE_LINE_KEYS = [
   "account", "handle", "displayName", "profilePicture", "coverPicture",
@@ -128,7 +136,7 @@ export type PointsStanding = Pick<PointsBreakdown, "status" | "total" | "level">
 /** The total each level starts at. Level 1 starts at 0. */
 const LEVEL_FLOORS = [0, 50, 150, 300, 500, 800, 1200, 1700, 2400, 3200, 4200, 5500, 7000, 9000, 12000] as const;
 
-export function levelFor(total: number): { level: number; floor: number; next: number | null } {
+function levelFor(total: number): { level: number; floor: number; next: number | null } {
   const points = Number.isFinite(total) && total > 0 ? total : 0;
   let index = 0;
   while (index + 1 < LEVEL_FLOORS.length && points >= LEVEL_FLOORS[index + 1]!) index += 1;
@@ -182,7 +190,7 @@ const FULL_POSTCODE = /\b([a-z]{1,2})(\d{1,2})[a-z]?\s*\d[a-z]{2}\b/i;
  * folds into its district. Only a full postcode counts, so a stray "SW19" in a
  * name never places a pub.
  */
-export function londonPostcodeDistrict(text: string): string | null {
+function londonPostcodeDistrict(text: string): string | null {
   const match = FULL_POSTCODE.exec(text ?? "");
   if (!match) return null;
   const area = match[1]!.toUpperCase();

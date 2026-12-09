@@ -112,6 +112,7 @@ import {
   parsePlanCapabilitySnapshot,
   readPlanCapabilitySnapshot,
   restorePlanCapability,
+  fetchPlanSeat,
 } from "@/lib/planSessionCapability";
 import { loadSlimVenues } from "@/lib/venuesSlim";
 import type { LastPintDecisionKind } from "@/lib/tfl";
@@ -129,15 +130,14 @@ import { announcePalMoment } from "@/lib/palMoments";
 
 const SWIPE_DISMISS_PX = 72;
 
-export { rankKeepGoingExtensions } from "@/components/night/nightModeSheetModel";
 
 function readMemberToken(planId: string): string {
   return parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token;
 }
 
-export type PlanRouteRevision = string | number;
+type PlanRouteRevision = string | number;
 
-export function completionTelemetryFromBody(value: unknown): {
+function completionTelemetryFromBody(value: unknown): {
   ending: CrawlEnding;
   /**
    * Exactly the props the receipt was signed over, assembled here rather than
@@ -192,7 +192,7 @@ export function completionTelemetryFromBody(value: unknown): {
   };
 }
 
-export function routeRevisionFromPlan(
+function routeRevisionFromPlan(
   value: PlanState | null,
 ): PlanRouteRevision | null {
   if (!value) return null;
@@ -209,7 +209,7 @@ export function routeRevisionFromPlan(
   return null;
 }
 
-export function completePlanPayload(
+function completePlanPayload(
   ending: CrawlEnding,
   terminalVenueId: string,
   expectedRouteRevision: PlanRouteRevision,
@@ -237,7 +237,7 @@ function isLateFoodAnalyticsConfidence(
   return (LATE_FOOD_CONFIDENCES as readonly string[]).includes(value);
 }
 
-export function foodEndingSelection(
+function foodEndingSelection(
   terminal: LateFoodTerminal,
 ): Extract<EndingSelection, { kind: "food" }> {
   return {
@@ -254,7 +254,7 @@ export function foodEndingSelection(
   };
 }
 
-export function getHomeEndingSelection(
+function getHomeEndingSelection(
   stationName: string | null,
   leaveByIso: string | null,
 ): Extract<EndingSelection, { kind: "get_home" }> {
@@ -284,7 +284,7 @@ export function getHomeEndingSelection(
   };
 }
 
-export function keepGoingEndingSelection(
+function keepGoingEndingSelection(
   extension: KeepGoingExtension,
 ): Extract<EndingSelection, { kind: "keep_going" }> {
   return {
@@ -320,7 +320,7 @@ function canonicalPlanFromCompleteBody(
   return null;
 }
 
-export function recommendedEndingForPlan(
+function recommendedEndingForPlan(
   plan: PlanState | null,
   lateFoodCount: number,
 ): CrawlEnding {
@@ -332,7 +332,7 @@ export function recommendedEndingForPlan(
   return "get_home";
 }
 
-export function endingOptionsForSignals({
+function endingOptionsForSignals({
   lateFoodCount,
   stationName,
   leaveByIso,
@@ -372,7 +372,7 @@ export function endingOptionsForSignals({
   ];
 }
 
-export function confirmedEndingForPlan(
+function confirmedEndingForPlan(
   plan: PlanState | null,
   _confirmedChoice: CrawlEnding | null,
 ): CrawlEnding | null {
@@ -546,7 +546,7 @@ function NightModeSheet({
       .finally(() => {
         if (isActive()) setRouteFetchSettled(true);
       });
-    void fetch(`/api/plans/${id}/getin`, { cache: "no-store" })
+    void fetchPlanSeat(`/api/plans/${id}/getin`, { cache: "no-store" })
       .then((response) => {
         if (!response.ok) {
           discardBody(response);
@@ -619,7 +619,7 @@ function NightModeSheet({
         // same capability the ending POST does.
         const memberToken = readMemberToken(id);
         if (!memberToken) return;
-        const response = await fetch(`/api/plans/${id}/complete`, {
+        const response = await fetchPlanSeat(`/api/plans/${id}/complete`, {
           cache: "no-store",
           headers: { authorization: `Bearer ${memberToken}` },
           signal: controller.signal,
@@ -797,7 +797,7 @@ function NightModeSheet({
           );
           return;
         }
-        const response = await fetch(`/api/plans/${id}/complete`, {
+        const response = await fetchPlanSeat(`/api/plans/${id}/complete`, {
           method: "POST",
           headers: {
             "content-type": "application/json",
@@ -822,7 +822,7 @@ function NightModeSheet({
         }
         let canonical = canonicalPlanFromCompleteBody(body);
         if (!canonical) {
-          const refreshed = await fetch(`/api/plans/${id}`, {
+          const refreshed = await fetchPlanSeat(`/api/plans/${id}`, {
             cache: "no-store",
           });
           canonical = refreshed.ok
@@ -1488,7 +1488,7 @@ function GetHomeEndingConfirmation({
   );
 }
 
-export function KeepGoingPicker({
+function KeepGoingPicker({
   extensions,
   priceContext,
   saving,

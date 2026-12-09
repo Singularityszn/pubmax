@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { NextConfig } from "next";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
+import { prepareDestination } from "next/dist/shared/lib/router/utils/prepare-destination";
 import { describe, expect, it } from "vitest";
 
 // next.config.mjs is plain ESM with no declaration file: it is the file Next
@@ -26,7 +28,7 @@ const ACTIVE_MANIFEST = JSON.parse(
 // (#1425). It is a routing rule with no per-request input, so it is a
 // build-time rewrite now and the packs stay on the edge.
 describe("UK base generation compatibility", () => {
-  it("rewrites requests for the removed Llandudno generation to active shards", async () => {
+  it.each(["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c", "b327d17973dcb3bb", "600fed511fff5f62"])("rewrites requests for generation %s to active shards", async (generation) => {
     const activeGeneration =
       ACTIVE_MANIFEST.urlPrefix.match(/packs\/([a-f0-9]{16})\//)?.[1] ?? "";
     expect(activeGeneration).toMatch(/^[a-f0-9]{16}$/);
@@ -34,22 +36,24 @@ describe("UK base generation compatibility", () => {
     const rewrites = await nextConfig.rewrites!();
     if (Array.isArray(rewrites)) throw new Error("rewrites() lost its phases");
     const rule = (rewrites.beforeFiles ?? []).find((entry) =>
-      entry.source.startsWith("/data/uk_base/packs/e229e760f3e7a2fd/"),
+      entry.source.startsWith(`/data/uk_base/packs/${generation}/`),
     );
 
     expect(rule).toBeDefined();
-    expect(rule!.destination).toBe(
-      `/data/uk_base/packs/${activeGeneration}/:shard`,
-    );
-  });
-
-  it("takes only a shard filename, never a traversal", () => {
-    const source = "/data/uk_base/packs/e229e760f3e7a2fd/:shard(\\d+\\.\\d+_-?\\d+\\.\\d+\\.json)";
-    const shardPattern = /^\d+\.\d+_-?\d+\.\d+\.json$/;
-    expect(source).toContain(shardPattern.source.slice(1, -1));
-    expect(shardPattern.test("53.25_-4.00.json")).toBe(true);
-    expect(shardPattern.test("51.50_0.25.json")).toBe(true);
-    expect(shardPattern.test("../../../secret.json")).toBe(false);
-    expect(shardPattern.test("53.25_-4.00.json/../x")).toBe(false);
+    const match = getPathMatch(rule!.source);
+    for (const shard of ["53.25_-4.00.json", "51.50_0.25.json", "53.50_-2.25.json"]) {
+      const params = match(`/data/uk_base/packs/${generation}/${shard}`);
+      expect(params).toBeTruthy();
+      if (!params) throw new Error("Legacy shard did not match");
+      const result = prepareDestination({
+        destination: rule!.destination,
+        params,
+        query: {},
+        appendParamsToQuery: false,
+      });
+      expect(result.newUrl).toBe(`/data/uk_base/packs/${activeGeneration}/${shard}`);
+    }
+    expect(match(`/data/uk_base/packs/${generation}/../../../secret.json`)).toBe(false);
+    expect(match(`/data/uk_base/packs/${generation}/53.25_-4.00.json/../x`)).toBe(false);
   });
 });

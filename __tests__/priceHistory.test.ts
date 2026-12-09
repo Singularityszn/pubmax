@@ -35,7 +35,7 @@ import registry from "@/data/freshness_registry.json";
 import { validateCommunityPrice } from "@/lib/communityPrice";
 import { parseDrinkPriceUpdates } from "@/lib/drinkPriceUpdates";
 import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
-import { buildLandingAnchorRail, buildLandingArchiveIndex, buildLandingPubCard } from "@/lib/landingPubCard";
+import { buildLandingAnchorRail, buildLandingPubCard } from "@/lib/landingPubCard";
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import { buildLeagueTable, validatePintIndexSnapshot, type PintIndexSnapshot } from "@/lib/pintIndex";
 import {
@@ -459,22 +459,19 @@ describe("price archaeology: the venue sheet", () => {
 
 describe("price archaeology: the landing pick", () => {
   it("ranks by today's listed price, never by an archived one", () => {
-    expect(buildLandingPubCard(todayVenues(), todayHistory, { now: NOW, stations: STATIONS })).toMatchObject({
+    expect(buildLandingPubCard(todayVenues(), { now: NOW, stations: STATIONS })).toMatchObject({
       id: "venue-cheap",
       priceGbp: 3.2,
-      then: { priceGbp: 4.5, observedOn: "2016-01-01" },
     });
   });
 
   it("never stands an archived figure in for a missing price today", () => {
     const venues = todayVenues();
-    expect(buildLandingPubCard(venues.slice(2), todayHistory, { now: NOW, stations: STATIONS })).toBeNull();
-    const archive = buildLandingArchiveIndex(venues, todayHistory, NOW);
-    expect(Object.keys(archive).sort()).toEqual(["venue-cheap", "venue-dear"]);
-    const rail = buildLandingAnchorRail(venues, archive, STATIONS);
-    expect(rail.map((row) => [row.id, row.priceGbp, row.hasThen])).toEqual([
-      ["venue-cheap", 3.2, true],
-      ["venue-dear", 6.5, true],
+    expect(buildLandingPubCard(venues.slice(2), { now: NOW, stations: STATIONS })).toBeNull();
+    const rail = buildLandingAnchorRail(venues, STATIONS);
+    expect(rail.map((row) => [row.id, row.priceGbp])).toEqual([
+      ["venue-cheap", 3.2],
+      ["venue-dear", 6.5],
     ]);
   });
 });

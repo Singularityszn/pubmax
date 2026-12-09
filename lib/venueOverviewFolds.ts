@@ -4,9 +4,7 @@
 // folds, in this order, and only Price is open when the sheet opens.
 //
 // This table is the whole order and every word a fold summary says. A summary
-// states what is inside in pub words, never in plumbing words, and a test
-// (`__tests__/venueOverviewFolds.test.tsx`) pins the order, the labels and the
-// one open fold.
+// states what is inside in pub words, never in plumbing words.
 
 export type OverviewFoldKey = "price" | "tonight" | "journey" | "pub" | "record";
 

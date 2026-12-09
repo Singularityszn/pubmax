@@ -54,3 +54,13 @@ export function isValidBundleDrinkSubtypeForRow(
   const hit = findSubtype(drinkSubtype);
   return hit !== null && hit.category === category;
 }
+
+/** The printed name's fields, filed under the subtype the listing states when the name states none. */
+export function listingBundleDrinkFields(
+  row: { drinkLabel?: string | null; drinkSubtype?: unknown },
+  category: string,
+): { drinkLabel?: string; drinkSubtype?: string } {
+  const fields = bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, category);
+  const stated = typeof row.drinkSubtype === "string" && isValidBundleDrinkSubtypeForRow(category, row.drinkSubtype);
+  return fields.drinkLabel && !fields.drinkSubtype && stated ? { ...fields, drinkSubtype: row.drinkSubtype as string } : fields;
+}

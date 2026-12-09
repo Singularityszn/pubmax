@@ -25,7 +25,7 @@ describe("a pub's own website as a crawl input", () => {
       host: "tapeast.co.uk",
       origin: "https://tapeast.co.uk",
     });
-    expect(permittedPubSite("https://www.nicholsonspubs.co.uk/restaurants/london/theshipwandsworth")).toBeNull();
+    expect(permittedPubSite("https://www.tobycarvery.co.uk/restaurants/london/eltham")).toBeNull();
     expect(permittedPubSite("https://www.facebook.com/somepub")).toBeNull();
     expect(permittedPubSite("")).toBeNull();
     expect(THIRD_PARTY_SITE_HOSTS.test("instagram.com")).toBe(true);

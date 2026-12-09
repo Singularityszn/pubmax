@@ -4,6 +4,12 @@
 }
 
 @media (max-width: 640px) {
+  :root:has(.exploreMapDock) {
+    --mobile-map-bar-h: 44px;
+    --mobile-map-chip-row-h: 44px;
+    --map-corner-locate-size: 44px;
+  }
+
   :is(body, body:has(.analyticsConsentPrompt)) .appShell .mapStage:has(.exploreMapDock) {
     --explore-dock-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--analytics-consent-reserve, 0px) + 4px);
     --explore-dock-top: calc(var(--explore-dock-bottom) + var(--explore-dock-height, 120px));
@@ -21,83 +27,36 @@
     scroll-padding-bottom: calc(var(--explore-dock-top) + 18px);
   }
 
+  /* The foot of the map: the dock's one notice over the coral "Plan a pub
+     crawl" door, both floating on the pins above the tab pill (#3913). */
   .exploreMapDock:not([hidden]) {
     position: fixed;
     inset: auto 0 var(--explore-dock-bottom) 0;
     z-index: var(--z-map-toolbar);
     display: grid;
     gap: 8px;
-    padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--paper);
-    box-shadow: var(--topbar-shadow);
+    padding: 0 max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+    pointer-events: none;
   }
 
-  .exploreMapSearch {
-    display: flex;
-    min-width: 0;
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-sm);
-    background: var(--panel-raised);
-    color: var(--color-text-muted);
+  .exploreMapDock > * { pointer-events: auto; }
+
+  .exploreMapNotice:not(:empty) {
+    padding: 10px 12px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    /* Liquid glass (app/glass.css), which also owns the solid fallback. */
+    background: var(--glass-fill-dense);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
   }
 
-  .exploreMapSearch > button,
-  .exploreFilter,
-  .explorePinOpen,
-  .explorePinClose {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  .exploreMapSearch > button:first-child {
-    flex: 1;
-    min-width: 0;
-    padding: 0 12px;
-    text-align: start;
-  }
-
-  .exploreMapSearch span,
-  .exploreFilter > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .exploreMapSearch > .exploreMapClear,
-  .explorePinClose {
-    flex: 0 0 44px;
-    justify-content: center;
-  }
-
-  .exploreMapFilterRow {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .exploreMapFilters {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    align-items: center;
-    gap: 4px;
-    padding-inline-end: 16px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    mask-image: linear-gradient(to left, transparent, #000 16px);
-  }
-
-  .exploreFilter > span {
-    max-width: 52vw;
+  .exploreMapDock .explorePlanDoor {
+    width: 100%;
+    height: 48px;
+    min-height: 48px;
+    box-shadow: var(--glass-shadow);
   }
 
   .exploreMapDock .mobileMapNearMeAlert {
@@ -110,7 +69,9 @@
 
   .exploreMapNotice:empty { display: none; }
 
-  .exploreMapNotice :is(.ukPlaceArrival, .cityPubsOnlyNote) {
+
+
+  .exploreMapNotice .ukPlaceArrival {
     position: static;
     inset: auto;
     width: auto;
@@ -123,27 +84,276 @@
     backdrop-filter: none;
   }
 
+  .explorePinOpen,
+  .explorePinClose {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--control-height);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .explorePinClose {
+    flex: 0 0 var(--control-height);
+    justify-content: center;
+  }
+
   .exploreSearchTop {
     display: flex;
     justify-content: flex-end;
   }
 
-  .exploreFilter {
-    flex: 0 0 auto;
-    min-width: 44px;
+  /* THE TOP BAR (MapTopBar.tsx, #3913): the search pill, the Pal's door and
+     Sign in or the face, then the chip rows. Every piece wears the chrome's
+     glass (app/glass.css), and a chip that is on is ink. */
+  .mapTopBar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  /* A progressive veil keeps map marks legible through the glass chrome. */
+  .mapTopBar::before,
+  .exploreMapEdge::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    --map-veil-strong: color-mix(in srgb, var(--paper) 78%, transparent);
+    --map-veil-soft: color-mix(in srgb, var(--paper) 42%, transparent);
+    pointer-events: none;
+  }
+
+  .mapTopBar::before {
+    inset: calc(-1 * var(--mobile-map-top)) calc(-1 * var(--mobile-map-stack-right)) -28px calc(-1 * var(--mobile-map-stack-left));
+    background: linear-gradient(to bottom, var(--map-veil-strong), var(--map-veil-soft) 58%, transparent);
+  }
+
+  .exploreMapEdge::before {
+    inset: calc(100% - var(--explore-pin-height, 0px) - 28px) -100vw calc(-1 * (var(--explore-dock-top) + 10px)) -100vw;
+    background: linear-gradient(to top, var(--map-veil-strong), var(--map-veil-soft) 58%, transparent);
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .mapTopBar::before {
+      background: linear-gradient(to bottom, var(--paper) 0%, var(--paper) 78%, color-mix(in srgb, var(--paper) 0%, transparent) 100%);
+    }
+    .exploreMapEdge::before {
+      background: linear-gradient(to top, var(--paper) 0%, var(--paper) 78%, color-mix(in srgb, var(--paper) 0%, transparent) 100%);
+    }
+  }
+
+  .mapTopRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .mapTopRow > *,
+  .mapChipRow {
+    pointer-events: auto;
+  }
+
+  .mapTopSearch,
+  .mapTopRow .palPillDoor,
+  .mapChip,
+  .mapChipRow .exploreFilter {
+    border: 1px solid var(--glass-edge);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    color: var(--ink);
+  }
+
+  .mapTopSearch {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: var(--mobile-map-bar-h);
+    border-radius: var(--radius-pill);
+  }
+
+  .mapTopSearchTrigger,
+  .mapTopSearchClear {
+    display: inline-flex;
+    align-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .mapTopSearchTrigger {
+    flex: 1;
+    min-width: 0;
+    gap: 10px;
+    padding: 0 8px 0 16px;
+    font-size: var(--text-base);
+    text-align: start;
+  }
+
+  .mapTopSearchTrigger > span:not(.sr-only) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mapTopSearchClear {
+    flex: 0 0 44px;
     justify-content: center;
-    gap: 4px;
-    padding: 0 8px;
-    border: 1px solid var(--hairline-strong);
+  }
+
+  .mapTopRow .palPillDoor {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .mapTopRow .palPillDoorWord { display: none; }
+
+  .mapTopSignIn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .mapTopRow > .siteNavBell,
+  .mapTopRow > .mapTopAvatar {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 50%;
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    color: var(--ink);
+  }
+
+  .mapChipRow {
+    display: flex;
+    gap: 8px;
+    margin-inline: calc(-1 * var(--mobile-map-stack-left));
+    padding: 2px var(--mobile-map-stack-left) 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .mapChipRow::-webkit-scrollbar { display: none; }
+
+  .mapChip,
+  .mapChipRow .exploreFilter {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--mobile-map-chip-row-h);
+    min-width: var(--mobile-map-chip-row-h);
+    padding: 0 16px;
     border-radius: var(--radius-pill);
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
     white-space: nowrap;
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .mapChip::before,
+  .mapChipRow .exploreFilter::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 3px 0;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    pointer-events: none;
+  }
+
+  .mapChipRow .exploreFilter > span {
+    overflow: hidden;
+    max-width: 40vw;
+    text-overflow: ellipsis;
+  }
+
+  .mapChipRow .exploreFilter > .mobileMapActiveDrink {
+    color: inherit;
+    font-weight: 750;
+  }
+
+  .mapChip[aria-pressed="true"],
+  .mapChipRow .exploreFilter[aria-expanded="true"],
+  .mapChipRow .exploreFilter[aria-pressed="true"] {
+    color: var(--paper);
+  }
+
+  .mapChip[aria-pressed="true"]::before,
+  .mapChipRow .exploreFilter[aria-expanded="true"]::before,
+  .mapChipRow .exploreFilter[aria-pressed="true"]::before {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+
+  /* A lens is not a filter: it changes what every pin says. Its chip turns
+     amber while it is on, so the map shows that the lens is on. */
+  .mapChip[data-tone="lens"][aria-pressed="true"] {
+    color: var(--color-on-accent-strong);
+    font-weight: 650;
+  }
+
+  .mapChip[data-tone="lens"][aria-pressed="true"]::before {
+    border-color: transparent;
+    background: var(--price-band-average);
+  }
+
+  .mapChipBandDot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .mapChipBandDot[data-band="cheap"] { background: var(--price-band-cheap); }
+  .mapChipBandDot[data-band="average"] { background: var(--price-band-average); }
+  .mapChipBandDot[data-band="expensive"] { background: var(--price-band-expensive); }
+
+  .mapTopBar :is(button, a):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 
   .exploreMapEdge {
     position: fixed;
-    inset: auto max(16px, env(safe-area-inset-right)) calc(var(--explore-dock-top) + 10px) max(16px, env(safe-area-inset-left));
+    inset: auto max(16px, env(safe-area-inset-right)) var(--explore-dock-top) max(16px, env(safe-area-inset-left));
     z-index: var(--z-map-toolbar);
     display: grid;
     justify-items: end;
@@ -153,14 +363,28 @@
 
   .exploreMapEdge > * { pointer-events: auto; }
 
+  .exploreMapEdgeActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .exploreMapEdge .mobileMapLocateFab,
+  .exploreMapEdge .pintRouletteDice {
+    width: 44px;
+    height: 44px;
+  }
+
   .explorePinCard {
     grid-row: 2;
     display: flex;
     width: 100%;
-    background: var(--panel-raised);
-    border: 1px solid var(--hairline);
+    background: var(--glass-fill-dense);
+    border: 1px solid var(--glass-edge);
     border-radius: var(--radius-lg);
-    box-shadow: var(--topbar-shadow);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
   }
 
   .explorePinOpen {
@@ -187,8 +411,8 @@
     display: none;
   }
 
-  body:has(.appShell:is(.detail-open, .plan-open, .story-open)) :is(.exploreMapDock, .exploreMapEdge),
-  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) :is(.exploreMapDock, .exploreMapEdge) {
+  body:has(.appShell:is(.detail-open, .plan-open, .story-open)) :is(.exploreMapDock, .exploreMapEdge, .mapTopBar),
+  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) :is(.exploreMapDock, .exploreMapEdge, .mapTopBar) {
     visibility: hidden;
   }
 }

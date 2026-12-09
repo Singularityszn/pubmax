@@ -4,7 +4,6 @@ import { applyPlacesEnrichment } from "@/lib/venuePlacesEnrichment";
 
 import { useEffect, useMemo, useState } from "react";
 import { useBasePricePresence } from "@/components/map/pubmap/useBasePricePresence";
-import { sampledPintEstimateNote } from "@/lib/sampledPintEstimate";
 import { priceBand, priceBandAreaForVenue, priceBandNote } from "@/lib/priceBand";
 import { ExternalLink, MapPin, Sparkles, Share2 } from "lucide-react";
 import Link from "next/link";
@@ -45,7 +44,7 @@ import { formatPrice, type Venue } from "@/lib/venues";
 import { osmPubFactsFromRow, type OsmPubFacts } from "@/lib/osmPubFacts";
 import { type PlacesEnrichmentRecord } from "@/lib/placesEnrichment";
 import { slimVenueToPin } from "@/lib/slimPins";
-import { priceAgeFor, priceStandingFor, type ListedPriceInput } from "@/lib/priceTier";
+import { priceStandingFor, type ListedPriceInput } from "@/lib/priceTier";
 import VenueOsmDetails from "./VenueOsmDetails";
 import VenuePlacesDetails from "./VenuePlacesDetails";
 import {
@@ -132,15 +131,15 @@ function knownHereLead(placeNoun: string, venue: Venue): string {
     : `We know this ${placeNoun} is here, and that is all we know.`;
 }
 
-const LISTED_TAG = "Published price";
+const LISTED_TAG = "Price";
 
 /** The one tag above the pub's name, in the order the sheet's claims rank. */
 function sheetTag(hasCommunityPrice: boolean, hasListedPrice: boolean, readStatus: string, hasEstimate: boolean): string {
-  if (hasCommunityPrice) return "Community price";
+  if (hasCommunityPrice) return "Price";
   if (hasListedPrice) return LISTED_TAG;
-  if (hasEstimate) return "Estimated price";
+  if (hasEstimate) return "Price";
   if (readStatus === "ready") return "No regular price yet";
-  return readStatus === "degraded" ? "Prices unread" : "Checking community prices";
+  return readStatus === "degraded" ? "Prices unread" : "";
 }
 
 function sheetReadStatus(
@@ -155,11 +154,6 @@ function sheetReadStatus(
   return communityStatus === "ready" ? listedStatus : communityStatus;
 }
 
-/**
- * The listed pint this sheet shows: only in the plain beer view, never over a
- * drinker's own report, and only while the one standing decider still calls
- * it listed, so a figure past its age falls back to the empty sheet.
- */
 function visibleListedPint(
   listed: { id: string; price: ListedPriceInput | null } | null,
   pubId: string,
@@ -168,7 +162,8 @@ function visibleListedPint(
   drinkLensCategory: DrinkCategory | null,
 ): ListedPriceInput | null {
   if (!listed?.price || listed.id !== pubId || hasCommunityPrice || experienceLens !== "all" || drinkLensCategory) return null;
-  return priceStandingFor({ listed: listed.price }).standing === "listed" ? listed.price : null;
+  const decision = priceStandingFor({ listed: listed.price });
+  return decision.standing === "listed" ? listed.price : null;
 }
 
 /** The community reports the lens can show: none for food, the soft and alcohol-free drinks without alcohol, else the selected drink's. */
@@ -222,7 +217,7 @@ function NoPriceLead({
   if (pricesKnown && experienceLens === "food") {
     return (
       <p className="unverifiedPubLead">
-        No sourced food price recorded here.
+        No food price recorded here.
       </p>
     );
   }
@@ -245,14 +240,14 @@ function NoPriceLead({
 }
 
 function BaseListedPint({ listed, placeNoun, area }: { listed: ListedPriceInput; placeNoun: string; area: ReturnType<typeof priceBandAreaForVenue> }) {
+  const decision = priceStandingFor({ listed });
   return (
     <>
       <p className="unverifiedPubLead">
         We know this {placeNoun} from OpenStreetMap.
       </p>
       <div className="contributorPrice">
-
-        <TrustPill decision={priceStandingFor({ listed })} area={area} />
+        <TrustPill decision={decision} area={area} />
         <ListedPriceLine listed={listed} />
       </div>
     </>
@@ -353,6 +348,10 @@ function PublishedBaseMenu({ pub, drinks, open, onToggle }: {
   );
 }
 
+function canShowEstimate(pricesKnown: boolean, hasRows: boolean, hasListed: boolean, hasMenu: boolean, experienceLens: MapExperienceLens, drinkLensCategory: DrinkCategory | null, absent: boolean): boolean {
+  return pricesKnown && !hasRows && !hasListed && !hasMenu && experienceLens === "all" && !drinkLensCategory && absent;
+}
+
 export default function UnverifiedPubSheet({
   pub,
   communityPrices,
@@ -393,7 +392,7 @@ export default function UnverifiedPubSheet({
   const listedPrice = visibleListedPint(listed, pub.id, Boolean(communityPrice), experienceLens, drinkLensCategory);
   const menuDrinks = menuInView(menu, pub.id, experienceLens, drinkLensCategory);
   const hasMenu = menuDrinks.length > 0;
-  const estimate = pub.estimate && pricesKnown && !rows?.length && !listedPrice && !hasMenu && experienceLens === "all" && !drinkLensCategory && presence.get(pub.id) === "absent"
+  const estimate = pub.estimate && canShowEstimate(pricesKnown, Boolean(rows?.length), Boolean(listedPrice), hasMenu, experienceLens, drinkLensCategory, presence.get(pub.id) === "absent")
     ? { ...pub.estimate, basis: `${pub.estimate.basis}:${pub.estimate.detail}` } : null;
   const drinkLensNoun = drinkLensCategory
     ? drinkLensPriceNoun(drinkLensCategory)
@@ -402,14 +401,17 @@ export default function UnverifiedPubSheet({
   // OSM states a pub or a bar, and the sheet says which. Calling a bar a pub is
   // a claim a reader can check on the pavement outside.
   const placeNoun = pub.kind === "bar" ? "bar" : "pub";
+  const tag = sheetTag(Boolean(communityPrice), Boolean(listedPrice) || hasMenu, readStatus, Boolean(estimate));
 
   return (
     <div className="unverifiedPub">
-      <div className="unverifiedPubHead">
-        <span className="unverifiedPubTag">
-          <Sparkles size={14} aria-hidden="true" />
-          {sheetTag(Boolean(communityPrice), Boolean(listedPrice) || hasMenu, readStatus, Boolean(estimate))}
-        </span>
+      <div className="unverifiedPubHead" aria-busy={readStatus === "loading" || readStatus === "idle"}>
+        {tag ? (
+          <span className="unverifiedPubTag">
+            <Sparkles size={14} aria-hidden="true" />
+            {tag}
+          </span>
+        ) : null}
         <UnverifiedPubName pub={pub} />
         {detailVenue.address ? (
           <p className="unverifiedPubAddress">
@@ -446,7 +448,6 @@ export default function UnverifiedPubSheet({
             <PriceBadge
               variant="current"
               band={basePriceBand}
-              aging={priceAgeFor("drinker", communityPrice.submittedAt) === "aging"}
               // A national base pub names no city, so its band is cut from the
               // whole dataset and the sentence says so rather than implying
               // this pub's own town (review finding F-21).
@@ -465,7 +466,7 @@ export default function UnverifiedPubSheet({
         <BaseListedPint listed={listedPrice} placeNoun={placeNoun} area={baseBandArea} />
       ) : estimate ? (
         <div className="contributorPrice">
-          <TrustPill decision={priceStandingFor({ estimate })} area={baseBandArea} basisNote={sampledPintEstimateNote(estimate)} />
+          <TrustPill decision={priceStandingFor({ estimate })} area={baseBandArea} />
         </div>
       ) : hasMenu ? null : (
         <NoPriceLead
@@ -479,7 +480,7 @@ export default function UnverifiedPubSheet({
 
       <PublishedBaseMenu pub={pub} drinks={menuDrinks} open={menuOpen} onToggle={() => setOpenMenuId(menuOpen ? null : pub.id)} />
       <VenueDealPrices venueId={pub.id} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} />
-      <VenuePlacesDetails venue={detailVenue} links websiteLink />
+      <VenuePlacesDetails venue={detailVenue} websiteLink />
       <VenueOsmDetails facts={detailVenue.osmFacts} />
       {overlay ? <HarvestOverlayFields overlay={detailVenue.website ? { ...overlay, website: null } : overlay} /> : null}
 

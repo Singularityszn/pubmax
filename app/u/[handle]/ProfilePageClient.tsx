@@ -219,7 +219,7 @@ const YOU_SENTINEL = "you";
  * use. `from` returns the reader here once the session lands, so signing in
  * from the account page does not park them on the front page.
  */
-export const YOU_SIGN_IN_HREF = "/login?mode=signin&from=%2Fu%2Fyou";
+const YOU_SIGN_IN_HREF = "/login?mode=signin&from=%2Fu%2Fyou";
 
 export type ProfileSurface =
   | "missing"
@@ -1097,6 +1097,17 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     });
   }
 
+  // The camera on your face opens the editor at its photo field.
+  function openPhotoEditor() {
+    setSavedNotice(false);
+    setEditing(true);
+    window.requestAnimationFrame(() => {
+      const choose = document.querySelector<HTMLButtonElement>(".profileEditorAvatarUpload");
+      choose?.scrollIntoView({ block: "center" });
+      choose?.focus({ preventScroll: true });
+    });
+  }
+
   // "Edit profile" is reachable from the site nav, which can only carry a URL,
   // so ?edit=1 opens the editing surface on arrival. The parameter is spent
   // once after opening, so same-profile navigation works and Back cannot reopen it.
@@ -1144,7 +1155,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
           you at the table and you become each other's lot. */}
       {socialFriendsLaunchEnabled ? (
         <Link className="profileInviteLink" href={`/add/${encodeURIComponent(routeHandle)}`}>
-          Invite your lot
+          Invite your mates
         </Link>
       ) : null}
       <button
@@ -1635,6 +1646,8 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
                 followers={visibleSocialData.counts?.followers}
                 following={visibleSocialData.counts?.following}
                 posts={showProfilePosts && projection === "full" ? postCount : undefined}
+                points={isOwnProfile ? points.body?.total : undefined}
+                onChangePhoto={isOwnProfile && identityReadyForSurface && projection === "full" ? openPhotoEditor : undefined}
                 actions={headerActions}
                 verifiedContributor={stored?.handle === routeHandle && stored.visibility === "public" && stored.verifiedContributor}
                 showContributorShare={isOwnProfile && identityReadyForSurface}

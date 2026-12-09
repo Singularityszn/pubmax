@@ -139,13 +139,12 @@ const replacement = {
   venueIds: ["venue-one", "venue-two", "venue-three"], position: 2,
   replacementVenueId: "venue-four", drinkCategory: "beer", zeroProof: false, budgetPence: 2000,
 };
-it.each(["undated", "stale", "future", "unattributed", "missing", "modelled", "selected-drink"])("refuses a replacement ceiling with %s evidence", async (kind) => {
+it.each(["unattributed", "missing", "modelled", "selected-drink"])("refuses a replacement ceiling with %s evidence", async (kind) => {
   const client = await connect({ detail: async (id) => ({
     ...venue, id,
     prices: kind === "missing" ? [] : [{
       drink: "Lager", priceGbp: 5,
-      observedAt: kind === "undated" ? null : kind === "stale" ? "2020-01-01T12:00:00Z"
-        : kind === "future" ? "2099-01-01T12:00:00Z" : new Date().toISOString(),
+      observedAt: new Date().toISOString(),
       status: "estimate", ...(kind === "modelled" ? { basis: "regional model" } : {}),
       publisher: kind === "unattributed" ? null : { label: "Menu", url: "https://pub.example/menu" },
     }],
@@ -154,6 +153,19 @@ it.each(["undated", "stale", "future", "unattributed", "missing", "modelled", "s
     ...replacement, ...(kind === "selected-drink" ? { drinkCategory: "wine" } : {}),
   } });
   expect(result.isError).toBe(true);
+});
+it.each(["undated", "stale", "future"])("counts a %s attributable price toward a replacement ceiling", async (kind) => {
+  const client = await connect({ detail: async (id) => ({
+    ...venue, id,
+    prices: [{
+      drink: "Lager", priceGbp: 5,
+      observedAt: kind === "undated" ? null : kind === "stale" ? "2020-01-01T12:00:00Z" : "2099-01-01T12:00:00Z",
+      status: "recorded", publisher: { label: "Menu", url: "https://pub.example/menu" },
+    }],
+  }) });
+  const result = await client.callTool({ name: "pubmaxx_replace_stop", arguments: replacement });
+  expect(result.isError).not.toBe(true);
+  expect(result.structuredContent).toMatchObject({ budget: { knownPence: 1500, missingPrices: 0, limitPence: 2000 } });
 });
 it.each([1, 2, 3])("checks the ceiling evidence at stop %i", async (position) => {
   const client = await connect({ detail: async (id) => ({
@@ -221,12 +233,27 @@ it.each([0, 1, 2])("uses public evidence for generated stop %i and the ceiling",
   expect((await client.callTool({ name: "pubmaxx_plan_evening", arguments: { request: "Camden pubs", budgetPence: 1600 } })).isError).toBe(true);
 });
 
-it.each(["undated", "stale", "future", "unattributed", "missing", "modelled"])("refuses a generated ceiling with %s public evidence", async (kind) => {
+it.each(["undated", "stale", "future"])("counts %s attributable public evidence toward a generated ceiling", async (kind) => {
+  const ids = ["venue-one", "venue-two", "venue-three"];
+  const prices: PublicPub["prices"] = [{
+    drink: "Pint", priceGbp: 5, status: "recorded",
+    observedAt: kind === "undated" ? null : kind === "stale" ? "2020-01-01" : "2099-01-01",
+    publisher: { label: "Menu", url: "https://pub.example/menu" },
+  }];
+  const client = await connect({
+    detail: async (id) => ({ ...venue, id, prices }),
+    generate: async () => ({ grounded: true, stops: ids.map((venueId) => ({ venueId, estimatedPintPricePence: 500 })) }),
+  });
+  const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: { request: "Camden pubs", budgetPence: 2000 } });
+  expect(result.isError).not.toBe(true);
+  expect(result.structuredContent).toMatchObject({ budget: { knownPence: 1500, missingPrices: 0 } });
+});
+
+it.each(["unattributed", "missing", "modelled"])("refuses a generated ceiling with %s public evidence", async (kind) => {
   const ids = ["venue-one", "venue-two", "venue-three"];
   const prices: PublicPub["prices"] = kind === "missing" ? [] : [{
     drink: "Pint", priceGbp: 5, status: "estimate",
-    observedAt: kind === "undated" || kind === "modelled" ? null : kind === "stale" ? "2020-01-01"
-      : kind === "future" ? "2099-01-01" : new Date().toISOString(),
+    observedAt: kind === "modelled" ? null : new Date().toISOString(),
     ...(kind === "modelled" ? { basis: "regional model", computedAt: new Date().toISOString() } : {}),
     publisher: kind === "unattributed" ? null : { label: "Menu", url: "https://pub.example/menu" },
   }];

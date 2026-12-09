@@ -1,0 +1,95 @@
+"use client";
+
+import { X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+
+import PlanQuickAskBar from "@/components/plan/PlanQuickAskBar";
+import "./planCreateSheet.css";
+import PlanCoverSlot from "@/components/plan/PlanCoverSlot";
+import type { PendingPlanCover } from "@/components/plan/planCoverPreset";
+import { PLAN_EARLY_RECOVERY_PROBE, PLAN_EARLY_SUGGEST_ID } from "@/components/plan/planEarlyChoice";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/buttonVariants";
+import { IconButton } from "@/components/ui/icon-button";
+import { PLAN_CREATE_SAVING_LABEL, PLAN_CREATE_SAVE_LABEL, PLAN_HEADING } from "@/lib/planCopy";
+
+/**
+ * The one create sheet (issue #3913): the way out, the name of the screen and
+ * the save in its bar, then the prototype's order: what the crawl is called
+ * and when, then the pubs, then the one action.
+ */
+export default function PlanCreateSheet({ saveDisabled, isSaving, notice, details, children, foot, perHead, meetName, askDisabled, onAsk, onPendingCover }: {
+  askDisabled: boolean;
+  onAsk: (query: string) => void;
+  onPendingCover: (cover: PendingPlanCover | null) => void;
+  saveDisabled: boolean;
+  isSaving: boolean;
+  notice: ReactNode;
+  /** The name and the time. */
+  details: ReactNode;
+  /** The pub picker and the stops. */
+  children: ReactNode;
+  foot: ReactNode;
+  perHead: { amount: string; isPint: boolean } | null;
+  meetName: string | null;
+}) {
+  const router = useRouter();
+  function goBack() {
+    if (window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push("/map");
+  }
+
+  return (
+    <div className="planOwnCrawl__entry">
+      <header className="planOwnCrawl__heading">
+        <IconButton type="button" aria-label="Close and go back" onClick={goBack}><X size={20} aria-hidden="true" /></IconButton>
+        <h1>{PLAN_HEADING}</h1>
+        <span aria-hidden="true" />
+      </header>
+      {notice}
+      <div className="planCreateSheet__columns">
+        <div className="planCreateSheet__right">
+          <section className="planOwnCrawl__details" aria-label="Crawl details">{details}</section>
+          {meetName ? <p className="planCreateSheet__meet"><strong>Meet ·</strong> {meetName}</p> : null}
+          {children}
+          {perHead ? <div className="planCreateSheet__cost"><p>{perHead.amount} a head</p><p>{perHead.isPint ? "One pint per person at each stop." : "One drink per person at each stop."}</p></div> : null}
+          <PlanQuickAskBar disabled={askDisabled} onAsk={onAsk} />
+          {foot}
+          <div className="planComposer__lock">
+            <Button type="submit" shape="pill" disabled={saveDisabled}>{isSaving ? PLAN_CREATE_SAVING_LABEL : PLAN_CREATE_SAVE_LABEL}</Button>
+          </div>
+        </div>
+        <div className="planCreateSheet__left">
+          <PlanCoverSlot onPendingCover={onPendingCover} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The rarely used doors share one disclosure at the foot of the sheet. It sits
+ * outside the form because the import dialog holds a form of its own.
+ */
+export function PlanMoreDoor({ ask, live, children }: {
+  /** Opens the ask box. Absent once the crawl has a pub. */
+  ask?: () => void;
+  /** False until the composer hydrates: the ask then opens natively (planEarlyChoice.ts). */
+  live: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details className="planMore">
+      <summary>More</summary>
+      {ask ? <>
+        <button type="button" className={buttonVariants({ variant: "secondary", shape: "pill" })} suppressHydrationWarning popoverTarget={live ? undefined : PLAN_EARLY_SUGGEST_ID} popoverTargetAction="show" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); ask(); }}>Suggest pubs</button>
+        {live ? null : <script dangerouslySetInnerHTML={{ __html: PLAN_EARLY_RECOVERY_PROBE }} />}
+      </> : null}
+      {children}
+    </details>
+  );
+}

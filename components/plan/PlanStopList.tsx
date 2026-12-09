@@ -4,18 +4,19 @@ import Link from "next/link";
 import { ArrowLeftRight, Ellipsis, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import PlanAddMorePubs from "@/components/plan/PlanAddMorePubs";
+import { planStopPrice } from "@/components/plan/planStopPrice";
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import { useStopGestures } from "@/components/plan/useStopGestures";
-import { stopZoneEstimate, type StopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
+import { stopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
 import { categoryLabel } from "@/lib/drinks";
-import { formatPence } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
 import { UNRESOLVED_ACCEPTED_STOP_LABEL } from "@/lib/planComposerHandoff";
-import { matchingPlanPintPriceEvidence, planStopListedPintFallback } from "@/lib/planPintPrice";
-import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { priceStandingLabel } from "@/lib/priceTier";
 import { legMinutes } from "@/lib/routeLegs";
 import {
+  routePriceLabel,
+  routePriceTotals,
   walkLabel,
   walkMinutesBetween,
   type MeasuredLegMinutes,
@@ -23,50 +24,6 @@ import {
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { ZonePintIndex } from "@/lib/zones";
-
-type StopPrice = {
-  text: string;
-  bandClass: string;
-  pence: number;
-  estimated: boolean;
-  pint: boolean;
-};
-
-function stampFor(
-  stop: DraftStop,
-  venue: PlanVenueOption | undefined,
-  estimate: StopZoneEstimate,
-  allowPintPrices: boolean,
-): StopPrice | null {
-  const drink = stop.selectedDrinkPriceEvidence;
-  if (drink) return { text: formatPence(drink.pence), bandClass: "", pence: drink.pence, estimated: false, pint: false };
-  const pence = stop.estimatedPintPricePence;
-  if (typeof pence !== "number" || pence <= 0) {
-    if (estimate) return { ...estimate.stamp, pence: estimate.pence, estimated: true, pint: true };
-    const listed = allowPintPrices ? planStopListedPintFallback(stop, venue, false) : null;
-    return listed ? {
-      text: formatPence(listed.pence),
-      bandClass: priceBandClass(priceBand(listed.pence / 100, priceBandAreaForVenue(stop.venueId))),
-      pence: listed.pence,
-      estimated: false,
-      pint: true,
-    } : null;
-  }
-  const evidence = matchingPlanPintPriceEvidence(stop.venueId, pence, stop.priceKind, stop.pintPriceEvidence);
-  const pint = evidence?.serving === "pint";
-  const band = pint ? priceBand(pence / 100, priceBandAreaForVenue(stop.venueId)) : null;
-  const figure = formatPence(pence);
-  const estimated = stop.priceKind === "estimated";
-  return { text: estimated ? `est. ${figure}` : figure, bandClass: priceBandClass(band), pence, estimated, pint };
-}
-
-function crawlCost(prices: readonly (StopPrice | null)[]): string | null {
-  if (prices.length === 0 || prices.some((price) => price === null)) return null;
-  const total = prices.reduce((pence, price) => pence + (price?.pence ?? 0), 0);
-  const about = prices.some((price) => price?.estimated) ? "About " : "";
-  const drinks = prices.every((price) => price?.pint) ? "pints" : "drinks";
-  return `${about}${formatPence(total)} each for ${drinks}`;
-}
 
 /**
  * The keys a card answers and the sentence that says so. A card moves only
@@ -93,6 +50,7 @@ function stopKeyHints(
 }
 
 type FinderOption = { value: string; venue: PlanVenueOption };
+const NO_MISSING_PRICES: ReadonlySet<string> = new Set();
 
 function placeOf(venue: PlanVenueOption): string | undefined {
   return venue.address ?? venue.locality ?? venue.borough;
@@ -192,28 +150,34 @@ function StopFinder({
 
 export type PlanStopListProps = {
   stops: readonly DraftStop[];
-  publicPriceAbsent: ReadonlySet<string>;
-  areaName: string | null;
-  heldVenueId: string | null;
+  publicPriceAbsent?: ReadonlySet<string>;
+  areaName?: string | null;
+  heldVenueId?: string | null;
+  allowHeldStopEdits?: boolean;
   ownCrawl?: boolean;
+  onManualSwap?: (key: number) => void;
   measured: MeasuredLegMinutes;
   venues: readonly PlanVenueOption[];
   /** The fare-zone medians, or null when the plan is not priced in pints. */
   zoneIndex?: ZonePintIndex | null;
   allowPintPrices: boolean;
-  canAdd: boolean;
+  canAdd?: boolean;
   /** Counts up each time a new route arrives, so the cards cross-fade to it. */
   refreshKey: number;
   removable: boolean;
-  swapLabel: (stop: DraftStop, index: number) => string;
-  swapDisabled: (stop: DraftStop, index: number) => boolean;
-  removeLabel: (stop: DraftStop, index: number) => string;
-  removeDisabled: (stop: DraftStop, index: number) => boolean;
-  onSwap: (key: number) => void;
+  swapLabel?: (stop: DraftStop, index: number) => string;
+  swapDisabled?: (stop: DraftStop, index: number) => boolean;
+  removeLabel?: (stop: DraftStop, index: number) => string;
+  removeDisabled?: (stop: DraftStop, index: number) => boolean;
+  onSwap?: (key: number) => void;
   onRemove: (key: number) => void;
-  onPick: (key: number, venue: PlanVenueOption) => void;
+  onPick?: (key: number, venue: PlanVenueOption) => void;
   onReorder: (from: number, to: number) => void;
-  onAdd: () => void;
+  onAdd?: () => void;
+  /** Add more pubs: adds a chosen pub to the route. Replaces the blank stop button. */
+  onAddVenue?: (venue: PlanVenueOption) => void;
+  /** The night's London start, for the long route note. */
+  startInput?: string;
 };
 
 /**
@@ -224,26 +188,30 @@ export type PlanStopListProps = {
  */
 export default function PlanStopList({
   stops,
-  publicPriceAbsent,
-  areaName,
-  heldVenueId,
+  publicPriceAbsent = NO_MISSING_PRICES,
+  areaName = null,
+  heldVenueId = null,
+  allowHeldStopEdits = false,
   ownCrawl = false,
+  onManualSwap,
   measured,
   venues,
   zoneIndex = null,
   allowPintPrices,
-  canAdd,
+  canAdd = false,
   refreshKey,
   removable,
   swapLabel,
   swapDisabled,
   removeLabel,
-  removeDisabled,
+  removeDisabled = () => false,
   onSwap,
   onRemove,
   onPick,
   onReorder,
   onAdd,
+  onAddVenue,
+  startInput,
 }: PlanStopListProps) {
   const [revealedKey, setRevealedKey] = useState<number | null>(null);
   const [revealedOn, setRevealedOn] = useState(refreshKey);
@@ -252,7 +220,7 @@ export default function PlanStopList({
     setRevealedKey(null);
   }
   const keys = useMemo(() => stops.map((stop) => stop.key), [stops]);
-  const firstLocked = Boolean(heldVenueId) && stops[0]?.venueId === heldVenueId;
+  const firstLocked = !allowHeldStopEdits && Boolean(heldVenueId) && stops[0]?.venueId === heldVenueId;
   const isCard = (stop: DraftStop, index: number) => Boolean(
     stop.venueId.trim() && (stop.venueName.trim() || (index === 0 && stop.venueId === heldVenueId)),
   );
@@ -305,7 +273,7 @@ export default function PlanStopList({
   const prices = stops.map((stop) => {
     const venue = venueById.get(stop.venueId);
     const estimate = publicPriceAbsent.has(stop.venueId) ? stopZoneEstimate(stop, venue, zoneIndex) : null;
-    return stampFor(stop, venue, estimate, allowPintPrices);
+    return planStopPrice(stop, venue, estimate, allowPintPrices);
   });
   const legs = stops.slice(1).map((stop, previousIndex) => {
     const previous = stops[previousIndex]!;
@@ -316,7 +284,7 @@ export default function PlanStopList({
     return straight === null ? null : { minutes: straight, straight: true };
   });
   const walking = ownCrawl ? crawlWalkSummary(legs) : null;
-  const cost = ownCrawl ? crawlCost(prices) : null;
+  const cost = ownCrawl ? routePriceLabel(routePriceTotals(prices.map((price) => price?.pence))) : null;
 
   return (
     <div className="planStops">
@@ -407,27 +375,35 @@ export default function PlanStopList({
                         {shownStamp ? (
                           <strong className={`planStop__price ${shownStamp.bandClass}`.trim()}>{shownStamp.text}</strong>
                         ) : <small className="planStop__unpriced">{priceStandingLabel("none")}</small>}
-                        {ownCrawl ? (
-                          <button
+                        {ownCrawl ? <>
+                          {onManualSwap ? (
+                            <button className="planStop__clear" type="button" data-stop-action
+                              disabled={firstLocked && index === 0}
+                              onClick={() => onManualSwap(stop.key)} aria-label={`Swap ${stop.venueName}`}>
+                              <ArrowLeftRight size={20} aria-hidden="true" />
+                            </button>
+                          ) : null}
+                          {removable ? <button
                             className="planStop__clear"
                             type="button"
                             data-stop-action
+                            disabled={!canDelete}
                             onClick={(event) => remove(index, event.detail === 0)}
                             aria-label={`Remove ${stop.venueName}`}
                           >
                             <X size={20} aria-hidden="true" />
-                          </button>
-                        ) : <span className="planStop__actions">
+                          </button> : null}
+                        </> : <span className="planStop__actions">
                           <button
                             className="planStop__swap planComposer__swap"
                             type="button"
                             data-stop-action
                             onClick={() => {
                               if (!stop.venueName.trim()) focusAfter.current = stop.key;
-                              onSwap(stop.key);
+                              onSwap?.(stop.key);
                             }}
-                            disabled={swapDisabled(stop, index)}
-                            aria-label={swapLabel(stop, index)}
+                            disabled={swapDisabled?.(stop, index)}
+                            aria-label={swapLabel?.(stop, index)}
                             title={stop.alternatives.length > 0 ? `${stop.alternatives.length} other pubs` : undefined}
                           >
                             <ArrowLeftRight size={20} aria-hidden="true" />
@@ -458,7 +434,7 @@ export default function PlanStopList({
                     data-stop-action
                     onClick={(event) => remove(index, event.detail === 0)}
                     disabled={removeDisabled(stop, index)}
-                    aria-label={removeLabel(stop, index)}
+                    aria-label={removeLabel?.(stop, index)}
                   >
                     Remove
                   </button>
@@ -473,7 +449,7 @@ export default function PlanStopList({
                       byValue={byValue}
                       onPick={(venue) => {
                         focusAfter.current = stop.key;
-                        onPick(stop.key, venue);
+                        onPick?.(stop.key, venue);
                       }}
                     />
                     {removable ? (
@@ -483,7 +459,7 @@ export default function PlanStopList({
                       data-stop-action
                       onClick={(event) => remove(index, event.detail === 0)}
                       disabled={removeDisabled(stop, index)}
-                      aria-label={removeLabel(stop, index)}
+                      aria-label={removeLabel?.(stop, index)}
                     >
                       Remove
                     </button>
@@ -500,9 +476,23 @@ export default function PlanStopList({
           <option key={venue.id} value={value}>{value === venue.name ? placeOf(venue) : null}</option>
         ))}
       </datalist>
-      <button className="planComposer__add planStops__add" type="button" disabled={!canAdd} onClick={onAdd}>
-        Add another stop
-      </button></>}
+      {onAddVenue ? (
+        <PlanAddMorePubs
+          stops={stops.filter((stop, index) => isCard(stop, index))}
+          venueById={venueById}
+          pubs={venues}
+          measured={measured}
+          canAdd={canAdd}
+          allowPintPrices={allowPintPrices}
+          startInput={startInput}
+          onAdd={onAddVenue}
+          onAddByHand={onAdd}
+        />
+      ) : (
+        <button className="planComposer__add planStops__add" type="button" disabled={!canAdd} onClick={onAdd}>
+          Add another stop
+        </button>
+      )}</>}
     </div>
   );
 }

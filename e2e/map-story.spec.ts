@@ -28,14 +28,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function dismissOnboardingIfPresent(page: Page): Promise<void> {
-  const dismiss = page.getByRole("button", { name: "Dismiss / explore the map" });
-  if ((await dismiss.count()) > 0) {
-    await dismiss.click();
-    await expect(page.locator(".mapOnboarding")).toHaveCount(0);
-  }
-}
-
 // Mirrors lib/venues.ts venueGroupingKey + stableVenueIdFromKey (same tiny,
 // stable, public hash used by e2e/smoke.spec.ts) so we can deep-link straight
 // to a known seed pub's detail sheet without depending on canvas pin clicks.
@@ -66,52 +58,6 @@ const OLD_BELL_ID = "venue-1tu6vof";
 const DOVE_ID = "venue-1p5ftm3";
 const DOVE_PRICE_SOURCE =
   "https://www.pint-prices.com/pub/19%20Upper%20Mall,%20London%20W6%209TA/The%20Dove";
-
-// ---------------------------------------------------------------------------
-// Place stories live in MapLayersControl after Wave J declutter (was mid-map
-// .bandPicker / .bandActiveCard). Deep-link ?band= opens Layers with the
-// corridor chip active; bandOnboardingChip still surfaces corridor copy.
-test.describe("map / story bands (#15)", () => {
-  test("activating a band via URL opens Layers with the corridor chip active", async ({
-    page,
-  }) => {
-    const errors = watchPageErrors(page);
-
-    const response = await page.goto("/map?band=river-history");
-    expect(response?.status()).toBe(200);
-
-    const layers = page.getByRole("dialog", { name: "Map layers" });
-    await expect(layers).toBeVisible();
-
-    const activeChip = layers.locator(".mapLayersChip.isOn").filter({ hasText: "River history" });
-    await expect(activeChip).toHaveCount(1);
-
-    // G3 chip still carries corridor title + truncated copy for deep links.
-    const bandChip = page.locator(".bandOnboardingChip");
-    if ((await bandChip.count()) > 0) {
-      await expect(bandChip.locator("strong")).toHaveText(/River history/i);
-      const copy = (await bandChip.locator("span").first().innerText()).trim();
-      expect(copy.length).toBeGreaterThan(0);
-    }
-
-    expect(errors).toEqual([]);
-  });
-
-  test("tapping the active band chip again clears it (toggle off)", async ({ page }) => {
-    await page.goto("/map?band=river-history");
-    const layers = page.getByRole("dialog", { name: "Map layers" });
-    await expect(layers).toBeVisible();
-    await dismissOnboardingIfPresent(page);
-
-    const activeChip = layers.locator(".mapLayersChip.isOn").filter({ hasText: "River history" });
-    await expect(activeChip).toHaveCount(1);
-    await activeChip.click();
-
-    await expect(
-      layers.locator(".mapLayersChip.isOn").filter({ hasText: "River history" }),
-    ).toHaveCount(0);
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Venue sheet tabs (components/map/VenueInspector.tsx). Five tabs (Overview,
@@ -177,7 +123,7 @@ test.describe("map / venue sheet tabs", () => {
     await expect(page.getByRole("form", { name: "Pint Drop composer" })).toBeVisible();
   });
 
-  test("all five tabs render; each switches its panel; Prices shows the price block", async ({
+  test("all four tabs render; each switches its panel; Prices shows the price block", async ({
     page,
   }) => {
     const errors = watchPageErrors(page);
@@ -190,9 +136,8 @@ test.describe("map / venue sheet tabs", () => {
 
     const expectedTabs = [
       "Overview",
-      "Photos",
-      "Menu",
       "Prices",
+      "Menu",
       "Lore",
     ];
     const tabs = tablist.getByRole("tab");
@@ -215,7 +160,6 @@ test.describe("map / venue sheet tabs", () => {
     // the others are hidden (aria-selected flips, hidden attr flips).
     for (const [label, panelId] of [
       ["Overview", "venuePanel-overview"],
-      ["Photos", "venuePanel-photos"],
       ["Menu", "venuePanel-menu"],
       ["Lore", "venuePanel-story"],
     ] as const) {
@@ -237,13 +181,13 @@ test.describe("map / venue sheet tabs", () => {
     await expect(overviewTab).toHaveAttribute("aria-selected", "true");
     await overviewTab.focus();
 
-    // ArrowRight from Overview moves to Photos and moves focus
+    // ArrowRight from Overview moves to Prices and moves focus
     // with it (roving tabindex — VenueInspector's selectTab calls .focus()).
     await page.keyboard.press("ArrowRight");
-    const photosTab = tablist.getByRole("tab", { name: "Photos", exact: true });
-    await expect(photosTab).toHaveAttribute("aria-selected", "true");
-    await expect(photosTab).toBeFocused();
-    await expect(page.locator("#venuePanel-photos")).toBeVisible();
+    const pricesTab = tablist.getByRole("tab", { name: "Prices", exact: true });
+    await expect(pricesTab).toHaveAttribute("aria-selected", "true");
+    await expect(pricesTab).toBeFocused();
+    await expect(page.locator("#venuePanel-pints")).toBeVisible();
 
     // ArrowLeft moves back to Overview.
     await page.keyboard.press("ArrowLeft");

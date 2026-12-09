@@ -1,7 +1,7 @@
 // London pint prices move by fare zone, not pub by pub, so a pub with no
 // recorded price reads its zone's published median as an estimate. It is never
-// a recorded price: `priceStandingFigure` keeps the "est." on it and
-// `standingCarriesAuthority` keeps it out of every ranking and cheapest list.
+// a recorded price: `standingCarriesAuthority` keeps it out of every ranking
+// and cheapest list.
 // Only the published index (one with `computedAt`) estimates: a roll-up of the
 // map cells a client happened to load would move as the reader pans.
 
@@ -13,13 +13,12 @@ import {
 import { venueBundlePrices, venuePriceLane, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
-import { recordedPintVenueIdsFromSlimPayload, rowsFromSlimPayload } from "@/lib/slimPayload";
+import { chainPintVenueIdsFromSlimPayload, recordedPintVenueIdsFromSlimPayload, rowsFromSlimPayload } from "@/lib/slimPayload";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { isVenueKind, type Venue, type VenueKind } from "@/lib/venues";
 import {
   computeZonePintIndex,
   toZoneId,
-  zoneLabel,
   type ZoneId,
   type ZonePintIndex,
 } from "@/lib/zones";
@@ -51,6 +50,7 @@ function toSlimKind(value: unknown): VenueKind | undefined {
 export function zonePintIndexFromSlimPayload(payload: unknown, computedAt: string): ZonePintIndex {
   const rows = rowsFromSlimPayload(payload) ?? [];
   const recordedPintVenueIds = recordedPintVenueIdsFromSlimPayload(payload);
+  const chainIds = chainPintVenueIdsFromSlimPayload(payload);
   return {
     ...computeZonePintIndex(
       rows.map((item) => {
@@ -59,6 +59,8 @@ export function zonePintIndexFromSlimPayload(payload: unknown, computedAt: strin
           zone: toFinite(row.zone),
           cheapestPrice: isComparablePintServing(row) ? toFinite(row.cheapestPrice) : null,
           kind: toSlimKind(row.kind),
+          priceSource: typeof row.priceSource === "string" ? row.priceSource : undefined,
+          chain: typeof row.id === "string" && chainIds.has(row.id),
         };
       }),
     ),
@@ -67,13 +69,13 @@ export function zonePintIndexFromSlimPayload(payload: unknown, computedAt: strin
   };
 }
 
-export type ZonePriceEstimate = EstimatedPriceInput & {
+type ZonePriceEstimate = EstimatedPriceInput & {
   basis: typeof ZONE_MEDIAN_BASIS;
   zone: ZoneId;
 };
 
 /** The estimate for a pub in `zone`, or null when the zone publishes no median. */
-export function zonePriceEstimate(
+function zonePriceEstimate(
   zone: unknown,
   index: ZonePintIndex | null | undefined,
 ): ZonePriceEstimate | null {
@@ -93,8 +95,8 @@ export function zonePriceEstimate(
 /**
  * One London pub, one estimate. The zone estimate replaces the older borough
  * baseline the UK price bundle carries, so the pin, the list, the sheet and the
- * Ledger print one figure. A chain-menu estimate is the narrower claim and
- * stays. Recorded prices never pass through here: they outrank every estimate
+ * Ledger print one figure. A chain-menu estimate and a median of recorded
+ * prices nearby are narrower claims and stay. Recorded prices never pass through here: they outrank every estimate
  * in `venuePriceLane`.
  */
 export function withZoneEstimate<Bundle extends { estimate?: EstimatedPriceInput | null }>(
@@ -102,21 +104,9 @@ export function withZoneEstimate<Bundle extends { estimate?: EstimatedPriceInput
   zone: unknown,
   index: ZonePintIndex | null | undefined,
 ): Bundle {
-  if (bundle.estimate?.basis.startsWith("chain_menu")) return bundle;
+  if (bundle.estimate?.basis.startsWith("chain_menu") || bundle.estimate?.basis.startsWith("nearby:")) return bundle;
   const estimate = zonePriceEstimate(zone, index);
   return estimate ? { ...bundle, estimate } : bundle;
-}
-
-/** The sentence under an estimate, naming its zone and its sample. */
-export function zoneEstimateNote(estimate: ZonePriceEstimate): string {
-  return `Estimate: the middle of ${estimate.sampleSize} recorded pint prices in ${zoneLabel(estimate.zone)}.`;
-}
-
-/** The basis line for an estimate a surface holds, or null unless it is a zone estimate. */
-export function zoneEstimateBasisNote(estimate: EstimatedPriceInput | null | undefined): string | null {
-  if (estimate?.basis !== ZONE_MEDIAN_BASIS) return null;
-  const zone = toZoneId((estimate as ZonePriceEstimate).zone);
-  return zone === null ? null : zoneEstimateNote({ ...(estimate as ZonePriceEstimate), zone });
 }
 
 /**

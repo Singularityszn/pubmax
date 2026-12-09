@@ -51,7 +51,7 @@ export type PlanEntryStarter = {
  * to type. Two pub nights and one Culture Crawl, in one row, all from the closed
  * sets (the full lists still serve `?occasion=` links and Tonight).
  */
-export const DESCRIBE_FIRST_SHOWN_EXAMPLES: readonly { key: string; label: string; query: string; culture: boolean }[] = [
+const DESCRIBE_FIRST_SHOWN_EXAMPLES: readonly { key: string; label: string; query: string; culture: boolean }[] = [
   ...DESCRIBE_FIRST_CHIPS.slice(0, 2).map((query) => ({ key: query, label: query, query, culture: false })),
   ...CULTURE_CRAWL_CHIPS.slice(0, 1).map((chip) => ({ key: chip.id, label: chip.label, query: chip.query, culture: true })),
 ];
@@ -272,6 +272,7 @@ export default function PlanDescribeFirst({
       title={PLAN_HEADING}
       titleId="plan-describe-first-title"
       actionsAfterContent
+      primaryShape="pill"
       primary={
         <button
           type="button"

@@ -28,6 +28,7 @@ import {
   ORIENTATION_LEGEND_TITLE,
   orientationLegendRows,
 } from "@/lib/mapPriceLegend";
+import { isNativeApp } from "@/lib/nativePlatform";
 import { readMobileMapSession } from "@/lib/mobileShell";
 import { getCity } from "@/lib/cities";
 import { trackEvent } from "@/lib/analytics";
@@ -49,13 +50,13 @@ const STEPS: readonly TourStep[] = [
   {
     eyebrow: "The map",
     title: ORIENTATION_LEGEND_TITLE,
-    body: "Pin colour is the listed pint band. Grey means nobody has logged a price the map can trust yet.",
+    body: "Pin colour is the pint price band. Grey means there is no pint price on the map yet.",
     legend: true,
   },
   {
     eyebrow: "Log a pint",
     title: "Paid for a pint? Log it",
-    body: "Open a pub and log what you paid. A bill that matches your price puts a mark on the pin. At a pub with no other price, yours goes on the map. Where a price is listed, it shows once a second drinker agrees.",
+    body: "Open a pub and log what you paid. A bill that matches your price puts a mark on the pin. At a pub with no other price, yours goes on the map.",
   },
   {
     eyebrow: "Been here",
@@ -108,6 +109,7 @@ export default function FirstRunTour(): React.JSX.Element | null {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const finalizedRef = useRef(false);
+  const swipeStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
 
   // Flip the mount gate from an async microtask (never the sync effect body) per
   // react-hooks/set-state-in-effect — the repo convention (see app/feed/page.tsx).
@@ -120,7 +122,7 @@ export default function FirstRunTour(): React.JSX.Element | null {
   // identity / push) already holds it. See docs/PROMPT_ORCHESTRATION.md.
   const fairSuppressed = useSyncExternalStore(subscribeMapFirstVisitArrival, mapFirstVisitPromptsSuppressed, () => false);
   const active = !fairSuppressed &&
-    shouldShowFirstRunTour({ mounted, seen, pathname, explicitIntent }) &&
+    shouldShowFirstRunTour({ mounted, seen, pathname, explicitIntent, isNativeShell: isNativeApp() }) &&
     hasPromptBudget;
 
   // Claim the shared budget at the moment the tour actually shows, so an
@@ -152,13 +154,35 @@ export default function FirstRunTour(): React.JSX.Element | null {
     }
     setDir(1);
     setStep(step + 1);
-  }, [step, dismiss]);
+  }, [step, dismiss, setDir, setStep]);
 
   const goBack = useCallback(() => {
     if (step <= 0) return;
     setDir(-1);
     setStep(step - 1);
-  }, [step]);
+  }, [step, setDir, setStep]);
+
+  const onPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (
+      !e.isPrimary ||
+      (e.target instanceof Element && e.target.closest("button, a, input, select, textarea"))
+    ) {
+      swipeStartRef.current = null;
+      return;
+    }
+    swipeStartRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+  }, []);
+
+  const onPointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start || start.pointerId !== e.pointerId) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) < 42 || Math.abs(dx) <= Math.abs(dy)) return;
+    if (dx < 0 && step < LAST_STEP) goNext();
+    if (dx > 0 && step > 0) goBack();
+  }, [goBack, goNext, step]);
 
   // Remember the pre-open focus so we can restore it on dismiss.
   useEffect(() => {
@@ -244,6 +268,9 @@ export default function FirstRunTour(): React.JSX.Element | null {
         aria-labelledby={titleId}
         aria-describedby={bodyId}
         tabIndex={-1}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => { swipeStartRef.current = null; }}
       >
         <button
           type="button"
@@ -287,14 +314,20 @@ export default function FirstRunTour(): React.JSX.Element | null {
 
         <div
           className="tourDots"
-          role="img"
-          aria-label={`Step ${step + 1} of ${STEPS.length}`}
+          role="group"
+          aria-label={`Tour progress, step ${step + 1} of ${STEPS.length}`}
         >
           {STEPS.map((s, i) => (
-            <span
+            <button
               key={s.eyebrow}
+              type="button"
               className={`tourDot${i === step ? " isActive" : ""}`}
-              aria-hidden="true"
+              aria-label={`Go to step ${i + 1}: ${s.eyebrow}`}
+              aria-current={i === step ? "step" : undefined}
+              onClick={() => {
+                setDir(i >= step ? 1 : -1);
+                setStep(i);
+              }}
             />
           ))}
         </div>

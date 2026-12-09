@@ -89,7 +89,7 @@ html[data-map-preview="on"][data-map-preview-discs="off"] .mapOpeningPreview {
    PHONES ONLY: the picture covers a portrait viewport up to 440 x 960 CSS px
    (MAP_OPENING_SNAPSHOT_MAX_VIEWPORT). public/theme-init.js measures the
    screen before paint and sets data-map-ground="on" when it fits, because the
-   screen is only cut at named breakpoints (__tests__/breakpoints.test.ts);
+   screen is only cut at named breakpoints (lib/breakpoints.ts);
    portrait keeps a phone turned mid-opening from showing the picture's edge.
    __tests__/mapOpeningSnapshot.test.ts holds both to the numbers. A larger
    screen opens as it always did.

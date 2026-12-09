@@ -114,6 +114,16 @@ describe("isValidDrinkPriceUpdate", () => {
 });
 
 describe("parseDrinkPriceUpdates", () => {
+  it("retains uncertain dates and prefers a valid observation in either order", () => {
+    for (const observedAt of [undefined, "invalid", "2999-01-01"]) {
+      const uncertain = { ...makeUpdate(), priceGbp: 5, observedAt };
+      const valid = makeUpdate({ priceGbp: 8 });
+      expect(parseDrinkPriceUpdates([uncertain], NOW)[0]).toMatchObject({ priceGbp: 5, observedAt: observedAt ?? "" });
+      expect(parseDrinkPriceUpdates([uncertain, valid], NOW)[0]?.priceGbp).toBe(8);
+      expect(parseDrinkPriceUpdates([valid, uncertain], NOW)[0]?.priceGbp).toBe(8);
+      expect(parseDrinkPriceUpdates([{ ...uncertain, priceGbp: -1 }], NOW)).toEqual([]);
+    }
+  });
   it("drops bad rows and keeps good ones", () => {
     const parsed = parseDrinkPriceUpdates(
       [makeUpdate(), { garbage: true }, makeUpdate({ drinkName: "Lager", priceGbp: -3 })],
@@ -182,6 +192,16 @@ describe("parseDrinkPriceUpdates", () => {
 
 describe("mergeDrinkPriceUpdates precedence", () => {
   const keyFor = (row: DrinkMenuRow) => row.venueKey;
+
+  it.each(["", "invalid", "2999-01-01"])("ranks a valid community date above %s", (observedAt) => {
+    const row = makeRow({ priceGbp: 8, latestContributorAt: "2020-01-01" });
+    expect(mergeDrinkPriceUpdates([row], [makeUpdate({ priceGbp: 5, observedAt })], keyFor)[0]?.priceGbp).toBe(8);
+  });
+
+  it("ranks a valid listed date above a future community date", () => {
+    const row = makeRow({ priceGbp: 5, latestContributorAt: "2999-01-01" });
+    expect(mergeDrinkPriceUpdates([row], [makeUpdate({ priceGbp: 8, observedAt: "2020-01-01" })], keyFor)[0]?.priceGbp).toBe(8);
+  });
 
   it("a sourced update overrides the baseline price and stamps attribution", () => {
     const row = makeRow();
@@ -333,5 +353,72 @@ describe("drink menu materialisation from updates", () => {
     expect(menu.find((d) => d.name === "Doom Bar")!.id).toBe("drink-doom-bar");
     expect(menu.find((d) => d.name === "Lucky Saint 0.5%")!.alcoholType).toBe("low-no");
     expect(menu.some((d) => d.name === "Ignored")).toBe(false);
+  });
+
+  it("selects the newest price for equivalent serving labels", () => {
+    const older = makeUpdate({ drinkName: "House wine", category: "wine", servingSize: "175ml", priceGbp: 5, observedAt: "2020-01-01" });
+    const newer = makeUpdate({ drinkName: "House wine", category: "wine", servingSize: "175 ml", priceGbp: 8, observedAt: "2021-01-01" });
+    for (const updates of [[older, newer], [newer, older]]) {
+      expect(parseDrinkPriceUpdates(updates, NOW).map((row) => row.priceGbp)).toEqual([8]);
+      expect(applyDrinkPriceUpdatesToMenu(older.venueKey, [], updates).map((drink) => drink.priceGbp)).toEqual([8]);
+      const existing = makeDrink({ name: "House wine", category: "wine", servingSize: "175ml" });
+      expect(applyDrinkPriceUpdatesToMenu(older.venueKey, [existing], updates).map((drink) => drink.priceGbp)).toEqual([8]);
+      const row = makeRow({ drinkName: "House wine", category: "wine", servingSize: "175ml" });
+      expect(mergeDrinkPriceUpdates([row], updates, (item) => item.venueKey)[0]?.priceGbp).toBe(8);
+    }
+  });
+
+  it("selects the cheaper equal-date price in each menu path", () => {
+    for (const observedAt of ["2020-01-01", "", "invalid", "2999-01-01"]) {
+      const expensive = makeUpdate({ drinkName: "House wine", category: "wine", servingSize: "175ml", priceGbp: 8, observedAt });
+      const cheap = { ...expensive, priceGbp: 5 };
+      for (const updates of [[expensive, cheap], [cheap, expensive]]) {
+        expect(parseDrinkPriceUpdates(updates, NOW)[0]?.priceGbp).toBe(5);
+        expect(applyDrinkPriceUpdatesToMenu(expensive.venueKey, [], updates)[0]?.priceGbp).toBe(5);
+        const existing = makeDrink({ name: "House wine", category: "wine", servingSize: "175ml" });
+        expect(applyDrinkPriceUpdatesToMenu(expensive.venueKey, [existing], updates)[0]?.priceGbp).toBe(5);
+        const row = makeRow({ drinkName: "House wine", category: "wine", servingSize: "175ml" });
+        expect(mergeDrinkPriceUpdates([row], updates, (item) => item.venueKey)[0]?.priceGbp).toBe(5);
+      }
+    }
+  });
+
+  it("appends the newest price for a stated serving across reads", () => {
+    const venueKey = "the test arms|1 test street|51.50000|-0.10000";
+    const menu = applyDrinkPriceUpdatesToMenu(venueKey, [], [
+      makeUpdate({ drinkName: "Python Premium Lager", servingSize: "pint", priceGbp: 6.7, observedAt: "2026-07-02T00:00:00.000Z" }),
+      makeUpdate({ drinkName: "Python Premium Lager", servingSize: "pint", priceGbp: 6.5, observedAt: "2026-07-01T00:00:00.000Z" }),
+    ]);
+
+    expect(menu.map((drink) => [drink.name, drink.priceGbp, drink.provenance?.observedAt])).toEqual([
+      ["Python Premium Lager", 6.7, "2026-07-02T00:00:00.000Z"],
+    ]);
+  });
+
+  it("prefers valid observations over undated or future prices in both menu paths", () => {
+    const venueKey = "the test arms|1 test street|51.50000|-0.10000";
+    for (const date of ["", "invalid", "2099-01-01"]) {
+      const uncertain = makeUpdate({ servingSize: "pint", priceGbp: 5, observedAt: date });
+      const valid = makeUpdate({ servingSize: "pint", priceGbp: 8, observedAt: "2020-01-01" });
+      for (const updates of [[uncertain, valid], [valid, uncertain]]) {
+        for (const existing of [[], [makeDrink()]]) {
+          expect(applyDrinkPriceUpdatesToMenu(venueKey, existing, updates)[0]?.priceGbp).toBe(8);
+        }
+      }
+      expect(applyDrinkPriceUpdatesToMenu(venueKey, [], [uncertain])[0]?.priceGbp).toBe(5);
+    }
+  });
+
+  it("lists a drink once when two reads state the same serving at the same price", () => {
+    const venueKey = "the test arms|1 test street|51.50000|-0.10000";
+    const menu = applyDrinkPriceUpdatesToMenu(venueKey, [], [
+      makeUpdate({ drinkName: "0% Mojito", category: "alcohol-free", priceGbp: 11, observedAt: "2026-07-01T00:00:00.000Z" }),
+      makeUpdate({ drinkName: "0% Mojito", category: "alcohol-free", priceGbp: 11, observedAt: "2026-07-02T00:00:00.000Z" }),
+      makeUpdate({ drinkName: "Lucky Saint", category: "alcohol-free", priceGbp: 5.3, servingSize: "unknown" }),
+      makeUpdate({ drinkName: "Lucky Saint", category: "alcohol-free", priceGbp: 6.7, servingSize: "unknown" }),
+    ]);
+
+    expect(menu.map((d) => [d.name, d.priceGbp])).toEqual([["0% Mojito", 11], ["Lucky Saint", 5.3], ["Lucky Saint", 6.7]]);
+    expect(menu[0]!.provenance?.observedAt).toBe("2026-07-02T00:00:00.000Z");
   });
 });

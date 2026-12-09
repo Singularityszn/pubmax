@@ -7,6 +7,7 @@ const isLimitedMock = vi.hoisted(() => vi.fn(async () => false));
 // Mirrors __tests__/planInviteRsvpModerationRoute.test.ts's harness shape.
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -17,6 +18,11 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: isLimitedMock };
 });
+vi.mock("@/lib/authServer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/authServer")>();
+  const { testAccountVerification } = await import("./helpers/inviteRsvpAccount");
+  return { ...actual, verifyCallerAuth: testAccountVerification };
+});
 
 import { POST as CREATE } from "@/app/api/plans/route";
 import { GET as GET_PLAN } from "@/app/api/plans/[id]/route";
@@ -24,15 +30,20 @@ import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
 import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
 import { POST as ROTATE } from "@/app/api/plans/[id]/invite-rotate/route";
 import { POST as RSVP } from "@/app/api/invite/[token]/rsvp/route";
-import { POST as REACT } from "@/app/api/invite/[token]/reactions/route";
+import { GET as READ_REACTIONS, POST as REACT } from "@/app/api/invite/[token]/reactions/route";
 import { DELETE as REMOVE_RSVP, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
+import { GET as SESSION } from "@/app/api/plans/[id]/session/route";
+import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, planMemberIdentity, planStore } from "@/lib/planStore";
 import * as planStoreModule from "@/lib/planStore";
 import { __resetMemoryRsvps } from "@/lib/planInviteRsvpStore";
 import { GUEST_LIST_DISPLAY_CAP, RSVP_PLAN_CEILING } from "@/lib/planInvite";
 import { rsvpStore } from "@/lib/planInviteRsvpStore";
-import { hashActor } from "@/lib/supabase";
+import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
+import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
+import { readCredentialCookie } from "./helpers/planSeatAccount";
+import { accountWithHandle, signedInAs } from "./helpers/inviteRsvpAccount";
 
 const PLANS_URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -45,7 +56,17 @@ beforeEach(() => {
   __resetMemoryPlans();
   __resetMemoryRsvps();
   __resetPlanCollaboration();
+  __resetMemoryProfiles();
+  vi.restoreAllMocks();
 });
+
+async function reply(inviteToken: string, handle: string, status: string): Promise<Response> {
+  return RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+    method: "POST",
+    headers: await accountWithHandle(handle),
+    body: JSON.stringify({ status }),
+  }), tokenCtx(inviteToken));
+}
 
 async function createPlan() {
   const startTime = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
@@ -57,9 +78,9 @@ async function createPlan() {
   return (await response.json()) as { plan: { plan: { id: string } }; memberToken: string; role: string };
 }
 
-async function ownInviteToken(planId: string, memberToken: string): Promise<string> {
+async function ownInviteToken(planId: string, memberToken: string, hostUserId = "test-host"): Promise<string> {
   const response = await GET_PLAN(
-    new Request(`${PLANS_URL}/${planId}`, { headers: { authorization: `Bearer ${memberToken}` } }),
+    new Request(`${PLANS_URL}/${planId}`, { headers: { authorization: `Bearer ${memberToken}`, cookie: await readCredentialCookie(hostUserId) } }),
     ctx(planId),
   );
   const body = (await response.json()) as { inviteToken?: string | null };
@@ -67,23 +88,93 @@ async function ownInviteToken(planId: string, memberToken: string): Promise<stri
   return body.inviteToken as string;
 }
 
+describe("a stale seat cookie on a shared device", () => {
+  const readCredential = (userId: string) => `${AUTH_READ_COOKIE}=${encodeURIComponent(mintAuthReadCredential(userId)!)}`;
+
+  async function hostedBy(userId: string) {
+    const response = await CREATE(new Request(PLANS_URL, {
+      method: "POST",
+      headers: { "idempotency-key": `stale-seat-${crypto.randomUUID()}`, ...signedInAs(userId) },
+      body: JSON.stringify({ startTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(), stops: route }),
+    }));
+    expect(response.status).toBe(201);
+    const body = await response.json() as { plan: { plan: { id: string } }; memberToken: string };
+    const planId = body.plan.plan.id;
+    return { planId, cookie: response.headers.get("set-cookie")!.split(";")[0]!, inviteToken: await ownInviteToken(planId, body.memberToken, userId) };
+  }
+
+  async function guestSeat(inviteToken: string, handle: string) {
+    const going = await reply(inviteToken, handle, "going");
+    expect(going.status).toBe(200);
+    return going.headers.get("set-cookie")!.split(";")[0]!;
+  }
+
+  function session(planId: string, cookie: string) {
+    return SESSION(new Request(`${PLANS_URL}/${planId}/session`, { headers: { cookie } }), ctx(planId));
+  }
+
+  it("does not restore another account's host or guest seat to the signed-in account", async () => {
+    const plan = await hostedBy("user-a");
+    const guestCookie = await guestSeat(plan.inviteToken, "guest_a");
+
+    expect(await (await session(plan.planId, `${plan.cookie}; ${readCredential("user-a")}`)).json()).toMatchObject({ active: true, role: "host" });
+    expect(await (await session(plan.planId, `${plan.cookie}; ${readCredential("user-b")}`)).json()).toEqual({ active: false });
+    expect(await (await session(plan.planId, `${guestCookie}; ${readCredential("user-guest_a")}`)).json()).toMatchObject({ active: true, role: "guest" });
+    expect(await (await session(plan.planId, `${guestCookie}; ${readCredential("user-b")}`)).json()).toEqual({ active: false });
+  });
+
+  it("lets only the host account remove a reply with the host seat cookie", async () => {
+    const plan = await hostedBy("user-a");
+    await guestSeat(plan.inviteToken, "priya");
+    const rsvpId = (await rsvpStore().summarize(plan.planId)).guests[0]!.id;
+    const remove = (headers: Record<string, string>) => REMOVE_RSVP(new Request(`${PLANS_URL}/${plan.planId}/invite-rsvp`, {
+      method: "DELETE",
+      headers: { cookie: plan.cookie, ...headers },
+      body: JSON.stringify({ rsvpId }),
+    }), ctx(plan.planId));
+
+    const otherAccount = await remove(signedInAs("user-b"));
+    expect(otherAccount.status).toBe(403);
+    expect(await otherAccount.json()).toMatchObject({ code: "PLAN_INVITE_RSVP_FORBIDDEN" });
+    const signedOut = await remove({});
+    expect(signedOut.status).toBe(401);
+    expect(await signedOut.json()).toMatchObject({ code: "UNAUTHENTICATED" });
+    expect(await rsvpStore().summarize(plan.planId)).toMatchObject({ counts: { going: 1 } });
+
+    expect((await remove(signedInAs("user-a"))).status).toBe(200);
+    expect(await rsvpStore().summarize(plan.planId)).toMatchObject({ counts: { going: 0 } });
+  });
+
+  it("answers another account's seat cookie on a member reply as a revoked session", async () => {
+    const plan = await hostedBy("user-a");
+    const guestCookie = await guestSeat(plan.inviteToken, "guest_a");
+    for (const cookie of [plan.cookie, guestCookie]) {
+      const response = await UPDATE_RSVP(new Request(`${PLANS_URL}/${plan.planId}/invite-rsvp`, {
+        method: "POST",
+        headers: { cookie, ...(await accountWithHandle("guest_b")) },
+        body: JSON.stringify({ inviteToken: plan.inviteToken, status: "going" }),
+      }), ctx(plan.planId));
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ code: "PLAN_MEMBER_SESSION_REVOKED" });
+    }
+    expect(await rsvpStore().summarize(plan.planId)).toMatchObject({ counts: { going: 1 } });
+  });
+});
+
 describe("private invite declines", () => {
   it("records a decline without publishing the guest or holding a crew seat", async () => {
     const host = await createPlan();
     const planId = host.plan.plan.id;
     const invite = await ownInviteToken(planId, host.memberToken);
-    const guest = { displayName: "Example Guest", submitterId: "example-decline-device" };
-    const publicReply = (status: string) => RSVP(new Request(`http://localhost/api/invite/${invite}/rsvp`, {
-      method: "POST",
-      body: JSON.stringify({ ...guest, status }),
-    }), tokenCtx(invite));
+    const publicReply = (status: string) => reply(invite, "example_guest", status);
 
     const going = await publicReply("going");
     expect(going.status).toBe(200);
     const { memberToken } = await going.json() as { memberToken: string };
     const decline = await UPDATE_RSVP(new Request(`${PLANS_URL}/${planId}/invite-rsvp`, {
       method: "POST",
-      body: JSON.stringify({ ...guest, inviteToken: invite, memberToken, status: "declined" }),
+      headers: await accountWithHandle("example_guest"),
+      body: JSON.stringify({ inviteToken: invite, memberToken, status: "declined" }),
     }), ctx(planId));
 
     expect(decline.status).toBe(200);
@@ -100,7 +191,7 @@ describe("private invite declines", () => {
     expect(changed.status).toBe(200);
     expect(await changed.json()).toMatchObject({
       isUpdate: true,
-      summary: { counts: { going: 1, maybe: 0 }, guests: [{ displayName: "Example Guest" }] },
+      summary: { counts: { going: 1, maybe: 0 }, guests: [{ displayName: "@example_guest" }] },
     });
   });
 });
@@ -113,6 +204,7 @@ describe("POST /api/plans/[id]/invite-rotate", () => {
     const response = await ROTATE(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rotate`, {
         method: "POST",
+        headers: { cookie: await readCredentialCookie("test-host") },
         body: JSON.stringify({ memberToken: host.memberToken }),
       }),
       ctx(host.plan.plan.id),
@@ -125,23 +217,11 @@ describe("POST /api/plans/[id]/invite-rotate", () => {
     expect(body.inviteToken).not.toBe(oldToken);
 
     // Old token 404s once RSVP'd against — the classic invite resolve path.
-    const rsvpOnOld = await RSVP(
-      new Request(`http://localhost/api/invite/${oldToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({ displayName: "Late", status: "going", submitterId: "device-late" }),
-      }),
-      tokenCtx(oldToken),
-    );
+    const rsvpOnOld = await reply(oldToken, "late_guest", "going");
     expect(rsvpOnOld.status).toBe(404);
 
     // New token resolves fine.
-    const rsvpOnNew = await RSVP(
-      new Request(`http://localhost/api/invite/${body.inviteToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({ displayName: "OnTime", status: "going", submitterId: "device-ontime" }),
-      }),
-      tokenCtx(body.inviteToken),
-    );
+    const rsvpOnNew = await reply(body.inviteToken, "ontime_guest", "going");
     expect(rsvpOnNew.status).toBe(200);
   });
 
@@ -152,6 +232,7 @@ describe("POST /api/plans/[id]/invite-rotate", () => {
         method: "POST",
         headers: {
           authorization: `Bearer ${host.memberToken}`,
+          cookie: await readCredentialCookie("test-host"),
           "idempotency-key": "invite-hardening-guest-invite",
         },
         body: JSON.stringify({ expiresInMinutes: 30 }),
@@ -163,7 +244,7 @@ describe("POST /api/plans/[id]/invite-rotate", () => {
     const joined = await JOIN(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/join`, {
         method: "POST",
-        headers: { "idempotency-key": "invite-hardening-guest-join" },
+        headers: { ...await accountWithHandle("guest"), "idempotency-key": "invite-hardening-guest-join" },
         body: JSON.stringify({ name: "Guest", inviteToken: collabInvite.token }),
       }),
       ctx(host.plan.plan.id),
@@ -174,6 +255,7 @@ describe("POST /api/plans/[id]/invite-rotate", () => {
     const response = await ROTATE(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rotate`, {
         method: "POST",
+        headers: { cookie: await readCredentialCookie("user-guest") },
         body: JSON.stringify({ memberToken: guest.memberToken }),
       }),
       ctx(host.plan.plan.id),
@@ -206,11 +288,7 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const response = await RSVP(
       new Request("http://localhost/api/invite/not-a-real-invite/rsvp", {
         method: "POST",
-        body: JSON.stringify({
-          displayName: "Priya",
-          status: "going",
-          submitterId: "device-public-rate-limited",
-        }),
+        body: JSON.stringify({ status: "going" }),
       }),
       tokenCtx("not-a-real-invite"),
     );
@@ -223,12 +301,7 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const host = await createPlan();
     const planId = host.plan.plan.id;
     const inviteToken = await ownInviteToken(planId, host.memberToken);
-    const request = () => new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-      method: "POST",
-      body: JSON.stringify({ displayName: "Priya", status: "going", submitterId: "device-canonical-going" }),
-    });
-
-    const first = await RSVP(request(), tokenCtx(inviteToken));
+    const first = await reply(inviteToken, "priya", "going");
     expect(first.status).toBe(200);
     const firstBody = await first.json() as {
       memberToken?: string;
@@ -247,35 +320,25 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     expect(first.headers.get("set-cookie")).toContain("HttpOnly");
     expect(first.headers.get("set-cookie")).toContain(`Path=/api/plans/${planId}`);
 
-    const replay = await RSVP(request(), tokenCtx(inviteToken));
+    const replay = await reply(inviteToken, "priya", "going");
     expect(replay.status).toBe(200);
     const replayBody = await replay.json() as { memberToken?: string; isUpdate?: boolean };
     expect(replayBody).toMatchObject({ memberToken: firstBody.memberToken, isUpdate: true });
 
     const memberState = await planStore().get(planId);
-    expect(memberState?.crew.map((member) => member.name)).toEqual(["Host", "Priya"]);
+    expect(memberState?.crew.map((member) => member.name)).toEqual(["@test_host", "@priya"]);
   });
 
-  it("updates the same keyless Going membership when the guest changes name", async () => {
+  it("updates the same Going membership when the account's handle changes", async () => {
     const host = await createPlan();
     const planId = host.plan.plan.id;
     const inviteToken = await ownInviteToken(planId, host.memberToken);
-    const submit = (displayName: string) => RSVP(
-      new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({
-          displayName,
-          status: "going",
-          submitterId: "device-canonical-rename",
-        }),
-      }),
-      tokenCtx(inviteToken),
-    );
 
-    const first = await submit("Priya");
+    const first = await reply(inviteToken, "priya", "going");
     const firstBody = await first.json() as { memberToken?: string };
     const firstIdentity = await planMemberIdentity(planId, firstBody.memberToken);
-    const renamed = await submit("Priya Patel");
+    vi.spyOn(memoryProfileStore, "getHandleByUserId").mockResolvedValueOnce("priya_patel");
+    const renamed = await reply(inviteToken, "priya", "going");
     const renamedBody = await renamed.json() as { memberToken?: string };
     const renamedIdentity = await planMemberIdentity(planId, renamedBody.memberToken);
 
@@ -284,8 +347,8 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     expect(renamedBody.memberToken).toBe(firstBody.memberToken);
     expect(renamedIdentity?.memberId).toBe(firstIdentity?.memberId);
     expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual([
-      "Host",
-      "Priya Patel",
+      "@test_host",
+      "@priya_patel",
     ]);
   });
 
@@ -293,25 +356,19 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const host = await createPlan();
     const planId = host.plan.plan.id;
     const inviteToken = await ownInviteToken(planId, host.memberToken);
-    const submitterId = "device-ordinary-join-collision";
     const joined = await planStore().join(planId, "Collaborator", {
       collaborationAuthorized: true,
-      idempotencyKey: `invite-rsvp:${hashActor(submitterId)}`,
+      idempotencyKey: `invite-rsvp:${inviteRsvpSubmitterHash("user-priya")}`,
     });
     expect(joined.ok).toBe(true);
     if (!joined.ok) return;
 
-    const response = await RSVP(
-      new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({ displayName: "Priya", status: "going", submitterId }),
-      }),
-      tokenCtx(inviteToken),
-    );
+    const response = await reply(inviteToken, "priya", "going");
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "PLAN_INVITE_RSVP_FORBIDDEN", retryable: false });
     expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual([
-      "Host",
+      "@test_host",
       "Collaborator",
     ]);
     expect(await planMemberIdentity(planId, joined.memberToken)).toMatchObject({
@@ -324,28 +381,20 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const host = await createPlan();
     const planId = host.plan.plan.id;
     const inviteToken = await ownInviteToken(planId, host.memberToken);
-    const submitterId = "device-ordinary-same-name";
-    const idempotencyKey = `invite-rsvp:${hashActor(submitterId)}`;
-    const joined = await planStore().join(planId, "Priya", {
+    const idempotencyKey = `invite-rsvp:${inviteRsvpSubmitterHash("user-priya")}`;
+    const joined = await planStore().join(planId, "@priya", {
       collaborationAuthorized: false,
       idempotencyKey,
     });
     expect(joined.ok).toBe(true);
     if (!joined.ok) return;
 
-    const submit = (displayName: string) => RSVP(
-      new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({ displayName, status: "going", submitterId }),
-      }),
-      tokenCtx(inviteToken),
-    );
-
-    expect((await submit("Priya")).status).toBe(503);
-    expect((await submit("Priya Patel")).status).toBe(503);
+    expect((await reply(inviteToken, "priya", "going")).status).toBe(403);
+    vi.spyOn(memoryProfileStore, "getHandleByUserId").mockResolvedValueOnce("priya_patel");
+    expect((await reply(inviteToken, "priya", "going")).status).toBe(403);
     expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual([
-      "Host",
-      "Priya",
+      "@test_host",
+      "@priya",
     ]);
     expect(await planMemberIdentity(planId, joined.memberToken)).toMatchObject({
       role: "guest",
@@ -362,11 +411,10 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const response = await UPDATE_RSVP(
       new Request(`${PLANS_URL}/${planId}/invite-rsvp`, {
         method: "POST",
+        headers: await accountWithHandle("priya"),
         body: JSON.stringify({
           inviteToken: "temporarily-unavailable",
-          displayName: "Priya",
           status: "going",
-          submitterId: "device-unavailable-invite",
           memberToken: host.memberToken,
         }),
       }),
@@ -389,9 +437,7 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
         method: "POST",
         body: JSON.stringify({
           inviteToken: "not-a-real-invite",
-          displayName: "Priya",
           status: "going",
-          submitterId: "device-rate-limited",
           memberToken: host.memberToken,
         }),
       }),
@@ -407,14 +453,14 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const planId = host.plan.plan.id;
     const inviteToken = await ownInviteToken(planId, host.memberToken);
 
+    await memoryProfileStore.createOwned("test_host", "test-host");
     const going = await UPDATE_RSVP(
       new Request(`${PLANS_URL}/${planId}/invite-rsvp`, {
         method: "POST",
+        headers: signedInAs("test-host"),
         body: JSON.stringify({
           inviteToken,
-          displayName: "Host",
           status: "going",
-          submitterId: "host-rsvp-device",
           memberToken: host.memberToken,
         }),
       }),
@@ -423,7 +469,25 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
 
     expect(going.status).toBe(409);
     expect(await going.json()).toMatchObject({ code: "PLAN_HOST_CANNOT_RSVP" });
-    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["Host"]);
+    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["@test_host"]);
+    expect(await rsvpStore().summarize(planId)).toMatchObject({ counts: { going: 0, maybe: 0 } });
+  });
+
+  it.each(["going", "maybe"])("refuses the host account's own public invite reply of %s as a host refusal", async (status) => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const inviteToken = await ownInviteToken(planId, host.memberToken);
+    await memoryProfileStore.createOwned("test_host", "test-host");
+
+    const response = await RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+      method: "POST",
+      headers: signedInAs("test-host"),
+      body: JSON.stringify({ status }),
+    }), tokenCtx(inviteToken));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "PLAN_HOST_CANNOT_RSVP", retryable: false });
+    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["@test_host"]);
     expect(await rsvpStore().summarize(planId)).toMatchObject({ counts: { going: 0, maybe: 0 } });
   });
 
@@ -431,13 +495,7 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const host = await createPlan();
     const planId = host.plan.plan.id;
     const inviteToken = await ownInviteToken(planId, host.memberToken);
-    const joined = await RSVP(
-      new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({ displayName: "Priya", status: "going", submitterId: "linked-device" }),
-      }),
-      tokenCtx(inviteToken),
-    );
+    const joined = await reply(inviteToken, "priya", "going");
     const joinedBody = await joined.json() as { memberToken: string };
     const cookie = joined.headers.get("set-cookie")?.split(";")[0];
     expect(cookie).toBeTruthy();
@@ -445,13 +503,8 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const refused = await UPDATE_RSVP(
       new Request(`${PLANS_URL}/${planId}/invite-rsvp`, {
         method: "POST",
-        headers: { cookie: cookie! },
-        body: JSON.stringify({
-          inviteToken,
-          displayName: "Other",
-          status: "maybe",
-          submitterId: "different-device",
-        }),
+        headers: { cookie: cookie!, ...(await accountWithHandle("other_guest")) },
+        body: JSON.stringify({ inviteToken, status: "maybe" }),
       }),
       ctx(planId),
     );
@@ -462,13 +515,8 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const updated = await UPDATE_RSVP(
       new Request(`${PLANS_URL}/${planId}/invite-rsvp`, {
         method: "POST",
-        headers: { cookie: cookie! },
-        body: JSON.stringify({
-          inviteToken,
-          displayName: "Priya",
-          status: "maybe",
-          submitterId: "linked-device",
-        }),
+        headers: { cookie: cookie!, ...(await accountWithHandle("priya")) },
+        body: JSON.stringify({ inviteToken, status: "maybe" }),
       }),
       ctx(planId),
     );
@@ -477,37 +525,11 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     expect(await rsvpStore().summarize(planId)).toMatchObject({ counts: { going: 0, maybe: 1 } });
   });
 
-  it("keeps the public RSVP name while canonical crew identity uses its 40-character limit", async () => {
-    const host = await createPlan();
-    const planId = host.plan.plan.id;
-    const inviteToken = await ownInviteToken(planId, host.memberToken);
-    const displayName = "P".repeat(60);
-
-    const response = await RSVP(
-      new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({ displayName, status: "going", submitterId: "device-long-going-name" }),
-      }),
-      tokenCtx(inviteToken),
-    );
-
-    expect(response.status).toBe(200);
-    expect((await response.json()) as { summary: { guests: Array<{ displayName: string }> } })
-      .toMatchObject({ summary: { guests: [{ displayName }] } });
-    expect((await planStore().get(planId))?.crew[1]?.name).toBe("P".repeat(40));
-  });
-
   it("keeps a Maybe RSVP outside membership and revokes membership when Going changes to Maybe", async () => {
     const host = await createPlan();
     const planId = host.plan.plan.id;
     const inviteToken = await ownInviteToken(planId, host.memberToken);
-    const rsvp = async (status: "going" | "maybe") => RSVP(
-      new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({ displayName: "Priya", status, submitterId: "device-going-maybe" }),
-      }),
-      tokenCtx(inviteToken),
-    );
+    const rsvp = (status: "going" | "maybe") => reply(inviteToken, "priya", status);
 
     const going = await rsvp("going");
     expect(going.status).toBe(200);
@@ -518,7 +540,7 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     expect(maybe.status).toBe(200);
     expect(await maybe.json()).not.toHaveProperty("memberToken");
     expect(await planMemberIdentity(planId, goingBody.memberToken)).toBeNull();
-    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["Host"]);
+    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["@test_host"]);
   });
 
   it("refuses Going atomically when canonical crew is full while Maybe still lands", async () => {
@@ -526,44 +548,20 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const planId = host.plan.plan.id;
     const inviteToken = await ownInviteToken(planId, host.memberToken);
     for (let i = 0; i < 19; i++) {
-      const response = await RSVP(
-        new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-          method: "POST",
-          body: JSON.stringify({ displayName: `Crew ${i}`, status: "going", submitterId: `crew-device-${i}` }),
-        }),
-        tokenCtx(inviteToken),
-      );
+      const response = await reply(inviteToken, `crew_${i}`, "going");
       expect(response.status).toBe(200);
     }
 
-    const rejected = await RSVP(
-      new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({ displayName: "Full Guest", status: "going", submitterId: "crew-device-full" }),
-      }),
-      tokenCtx(inviteToken),
-    );
+    const rejected = await reply(inviteToken, "full_guest", "going");
     expect(rejected.status).toBe(409);
     expect(await rejected.json()).toMatchObject({ code: "PLAN_CREW_FULL" });
     expect(await rsvpStore().summarize(planId)).toMatchObject({ counts: { going: 19, maybe: 0 } });
 
-    const maybe = await RSVP(
-      new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({ displayName: "Full Guest", status: "maybe", submitterId: "crew-device-full" }),
-      }),
-      tokenCtx(inviteToken),
-    );
+    const maybe = await reply(inviteToken, "full_guest", "maybe");
     expect(maybe.status).toBe(200);
     expect(await rsvpStore().summarize(planId)).toMatchObject({ counts: { going: 19, maybe: 1 } });
 
-    const stillRejected = await RSVP(
-      new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({ displayName: "Full Guest", status: "going", submitterId: "crew-device-full" }),
-      }),
-      tokenCtx(inviteToken),
-    );
+    const stillRejected = await reply(inviteToken, "full_guest", "going");
     expect(stillRejected.status).toBe(409);
     expect(await rsvpStore().summarize(planId)).toMatchObject({ counts: { going: 19, maybe: 1 } });
   });
@@ -572,34 +570,31 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const host = await createPlan();
     const planId = host.plan.plan.id;
     const inviteToken = await ownInviteToken(planId, host.memberToken);
-    const request = () => new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-      method: "POST",
-      body: JSON.stringify({ displayName: "Priya", status: "going", submitterId: "device-remove-rejoin" }),
-    });
-    const joined = await RSVP(request(), tokenCtx(inviteToken));
+    const joined = await reply(inviteToken, "priya", "going");
     const joinedBody = await joined.json() as {
       memberToken: string;
       summary: { guests: Array<{ id: string; displayName: string }> };
     };
-    const rsvpId = joinedBody.summary.guests.find((guest) => guest.displayName === "Priya")?.id;
+    const rsvpId = joinedBody.summary.guests.find((guest) => guest.displayName === "@priya")?.id;
     expect(rsvpId).toBeTruthy();
 
     const removed = await REMOVE_RSVP(
       new Request(`${PLANS_URL}/${planId}/invite-rsvp`, {
         method: "DELETE",
+        headers: signedInAs("test-host"),
         body: JSON.stringify({ rsvpId, memberToken: host.memberToken }),
       }),
       ctx(planId),
     );
     expect(removed.status).toBe(200);
     expect(await planMemberIdentity(planId, joinedBody.memberToken)).toBeNull();
-    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["Host"]);
+    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["@test_host"]);
 
-    const rejoined = await RSVP(request(), tokenCtx(inviteToken));
+    const rejoined = await reply(inviteToken, "priya", "going");
     expect(rejoined.status).toBe(200);
     const rejoinedBody = await rejoined.json() as { memberToken: string; isUpdate: boolean };
     expect(rejoinedBody).toMatchObject({ memberToken: joinedBody.memberToken, isUpdate: false });
-    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["Host", "Priya"]);
+    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["@test_host", "@priya"]);
   });
 
   it("refuses a brand-new guest once the plan is at the RSVP ceiling, but still allows an existing guest to update", async () => {
@@ -607,33 +602,15 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
 
     for (let i = 0; i < RSVP_PLAN_CEILING; i++) {
-      const res = await RSVP(
-        new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-          method: "POST",
-          body: JSON.stringify({ displayName: `Guest ${i}`, status: "maybe", submitterId: `device-${i}` }),
-        }),
-        tokenCtx(inviteToken),
-      );
+      const res = await reply(inviteToken, `guest_${i}`, "maybe");
       expect(res.status).toBe(200);
     }
 
-    const overflow = await RSVP(
-      new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({ displayName: "Overflow", status: "maybe", submitterId: "device-overflow" }),
-      }),
-      tokenCtx(inviteToken),
-    );
+    const overflow = await reply(inviteToken, "overflow_guest", "maybe");
     expect(overflow.status).toBe(409);
     expect(await overflow.json()).toMatchObject({ error: "This guest list is full." });
 
-    const existingUpdates = await RSVP(
-      new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-        method: "POST",
-        body: JSON.stringify({ displayName: "Guest Zero", status: "maybe", submitterId: "device-0" }),
-      }),
-      tokenCtx(inviteToken),
-    );
+    const existingUpdates = await reply(inviteToken, "guest_0", "maybe");
     expect(existingUpdates.status).toBe(200);
   }, 20_000);
 });
@@ -645,13 +622,7 @@ describe("guest-list display truncation", () => {
 
     const total = GUEST_LIST_DISPLAY_CAP + 7;
     for (let i = 0; i < total; i++) {
-      await RSVP(
-        new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
-          method: "POST",
-          body: JSON.stringify({ displayName: `Guest ${i}`, status: "maybe", submitterId: `device-trunc-${i}` }),
-        }),
-        tokenCtx(inviteToken),
-      );
+      await reply(inviteToken, `guest_${i}`, "maybe");
     }
 
     const summary = await rsvpStore().summarize(host.plan.plan.id);
@@ -687,8 +658,10 @@ describe("public invite writes with generated bodies", () => {
     const host = await createPlan();
     const planId = host.plan.plan.id;
     const inviteToken = await ownInviteToken(planId, host.memberToken);
+    const headers = await accountWithHandle("guest");
     const reply = (status: unknown) => RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
       method: "POST",
+      headers,
       body: JSON.stringify({ displayName: "Guest", submitterId: "generated-status-device", status }),
     }), tokenCtx(inviteToken));
 
@@ -700,7 +673,29 @@ describe("public invite writes with generated bodies", () => {
 
     expect((await reply("going")).status).toBe(200);
     expect((await rsvpStore().summarize(planId)).guests).toEqual([
-      expect.objectContaining({ displayName: "Guest", status: "going" }),
+      expect.objectContaining({ displayName: "@guest", status: "going" }),
     ]);
   });
+});
+
+
+it("requires an account with a handle for reaction writes and personal reads", async () => {
+  const host = await createPlan();
+  const token = await ownInviteToken(host.plan.plan.id, host.memberToken);
+  const url = `http://localhost/api/invite/${token}/reactions`;
+  const post = (headers: Record<string, string>, submitterId: string) => REACT(new Request(url, {
+    method: "POST", headers, body: JSON.stringify({ reaction: "cheers", submitterId }),
+  }), tokenCtx(token));
+  const get = (headers: Record<string, string>) => READ_REACTIONS(new Request(url, { headers }), tokenCtx(token));
+  expect((await post({}, "device")).status).toBe(401);
+  expect((await get({})).status).toBe(401);
+  expect((await post(signedInAs("no-handle"), "device")).status).toBe(403);
+  expect((await get(signedInAs("no-handle"))).status).toBe(403);
+  const alice = await accountWithHandle("reaction_alice");
+  const bob = await accountWithHandle("reaction_bob");
+  expect((await post(alice, "first-device")).status).toBe(200);
+  expect((await (await get(alice)).json()).summary.mine).toContain("cheers");
+  expect((await (await get(bob)).json()).summary.mine).not.toContain("cheers");
+  expect((await post(alice, "second-device")).status).toBe(200);
+  expect((await (await get(alice)).json()).summary.mine).not.toContain("cheers");
 });

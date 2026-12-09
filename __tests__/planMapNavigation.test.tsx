@@ -111,6 +111,8 @@ const preview: PlanPrivacyPreviewDTO = { hostDisplayName: "Sam", areaName: "Soho
 function memberState(ids: string[]) {
   return { plan: { id: "saved", title: "Tonight", startTime: "2026-10-26T18:00:00.000Z", createdAt: "2026-10-26T08:00:00.000Z", routeRevision: 1 }, stops: ids.map((venueId, position) => ({ venueId, venueName: venueId, position })), crew: [], context: { nightArea: "soho", stopCount: 3 } };
 }
+const SESSION_URL = "/api/plans/saved/session";
+const activeHost = () => Response.json({ active: true, role: "host", collaborationAuthorized: true });
 async function renderSummary() {
   await act(async () => root.render(<PlanMapNavigationProvider><PlanSummary planId="saved" initialPreview={preview} /><MapLink /></PlanMapNavigationProvider>));
 }
@@ -137,18 +139,17 @@ it.each(["unavailable", "unresolved"])("registers a cookie member route only aft
 });
 
 it("does not reuse a delayed previous account read for the next account", async () => {
-  let resolveOld!: (response: Response) => void;
-  let resolveNew!: (response: Response) => void;
-  const fetcher = vi.fn()
-    .mockImplementationOnce(() => new Promise<Response>((resolve) => { resolveOld = resolve; }))
-    .mockImplementationOnce(() => new Promise<Response>((resolve) => { resolveNew = resolve; }));
-  vi.stubGlobal("fetch", fetcher);
+  const reads: Array<(response: Response) => void> = [];
+  vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => String(input) === SESSION_URL
+    ? Promise.resolve(activeHost())
+    : new Promise<Response>((resolve) => { reads.push(resolve); })));
   await renderSummary();
+  const [resolveOld] = reads;
   await act(async () => setProviderIdentity("supabase", "delayed-next-account"));
-  expect(fetcher).toHaveBeenCalledTimes(2);
-  await act(async () => resolveOld(Response.json(memberState(["old-a", "old-b", "old-c"]))));
+  expect(reads.length).toBeGreaterThan(1);
+  await act(async () => resolveOld!(Response.json(memberState(["old-a", "old-b", "old-c"]))));
   expect(href()).toBe("/map?city=london");
-  await act(async () => resolveNew(Response.json(memberState(["new-a", "new-b", "new-c"]))));
+  await act(async () => { for (const resolve of reads.slice(1)) resolve(Response.json(memberState(["new-a", "new-b", "new-c"]))); });
   expect(href()).toBe("/map?mode=build&pubs=new-a%2Cnew-b%2Cnew-c");
 });
 
@@ -161,6 +162,7 @@ it.each([1, null])("replaces the previous account's canonical stops even with ro
   const memberReads = [withRevision(previous), withRevision(next)];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+    if (url === SESSION_URL) return activeHost();
     if (/^\/api\/plans\/[^/?]+$/.test(url)) return Response.json(memberReads.shift() ?? withRevision(next));
     return Response.json({ error: "not_found" }, { status: 404 });
   }));
@@ -182,23 +184,23 @@ describe("the member view across the session answer", () => {
 
   it("mounts the route once when an unresolved session answers as the member", async () => {
     viewer.auth = { identityResolved: false, providerAuthState: "unresolved", user: null };
-    const fetcher = vi.fn<typeof fetch>(async () => Response.json(memberState(["third", "first", "second"])));
+    const fetcher = vi.fn<typeof fetch>(async (input) => String(input) === SESSION_URL ? activeHost() : Response.json(memberState(["third", "first", "second"])));
     vi.stubGlobal("fetch", fetcher);
     await renderSummary();
     const firstRoute = route();
     expect(firstRoute).not.toBeNull();
     await signIn("reloaded-host");
     await renderSummary();
-    expect(fetcher.mock.calls.filter(([input]) => String(input) === "/api/plans/saved")).toHaveLength(2);
+    expect(fetcher.mock.calls.filter(([input]) => String(input) === "/api/plans/saved").length).toBeGreaterThanOrEqual(2);
     expect(route()).toBe(firstRoute);
     expect(href()).toBe("/map?mode=build&pubs=third%2Cfirst%2Csecond");
   });
 
   it.each([["directly", []], ["through a sign-out", [null]]] as const)("mounts a fresh route when one account hands the device to another %s", async (_via, between) => {
-    const memberReads = [memberState(["old-a", "old-b", "old-c"]), memberState(["new-a", "new-b", "new-c"])];
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => String(input) === "/api/plans/saved"
-      ? Response.json(memberReads.shift() ?? memberState(["new-a", "new-b", "new-c"]))
-      : Response.json({ error: "not_found" }, { status: 404 })));
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => String(input) === SESSION_URL ? activeHost()
+      : String(input) === "/api/plans/saved"
+        ? Response.json(memberState(viewer.auth.user?.id === "account-a" ? ["old-a", "old-b", "old-c"] : ["new-a", "new-b", "new-c"]))
+        : Response.json({ error: "not_found" }, { status: 404 })));
     await signIn("account-a");
     await renderSummary();
     const accountARoute = route();

@@ -10,14 +10,16 @@ function memoryStorage(): Storage {
 afterEach(() => { delete (globalThis as { window?: unknown }).window; });
 
 describe("Pub Pal domain", () => {
-  it("requires an adult attestation and a name", () => {
+  it("requires a name and asks no age question", () => {
     expect(cleanPalDraft(DEFAULT_PAL_DRAFT)).toBeNull();
-    expect(cleanPalDraft({ ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Morrow" })).toMatchObject({ name: "Morrow", adultConfirmed: true });
+    const draft = cleanPalDraft({ ...DEFAULT_PAL_DRAFT, name: "Morrow" });
+    expect(draft).toMatchObject({ name: "Morrow" });
+    expect(draft).not.toHaveProperty("adultConfirmed");
   });
 
   it("rejects arbitrary species and voice identifiers", () => {
-    expect(cleanPalDraft({ ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Morrow", appearance: { ...DEFAULT_PAL_DRAFT.appearance, species: "dragon" } })).toBeNull();
-    expect(cleanPalDraft({ ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Morrow", voice: { ...DEFAULT_PAL_DRAFT.voice, id: "cloned-person" } })).toBeNull();
+    expect(cleanPalDraft({ ...DEFAULT_PAL_DRAFT, name: "Morrow", appearance: { ...DEFAULT_PAL_DRAFT.appearance, species: "dragon" } })).toBeNull();
+    expect(cleanPalDraft({ ...DEFAULT_PAL_DRAFT, name: "Morrow", voice: { ...DEFAULT_PAL_DRAFT.voice, id: "cloned-person" } })).toBeNull();
   });
 
   it("defines six Signal families and cosmetic-only unlock categories", () => {
@@ -49,7 +51,7 @@ describe("Pub Pal domain", () => {
     (globalThis as { window?: { localStorage: Storage } }).window = { localStorage: storage };
     writePalOnboardingDraft("user-1", {
       step: 2,
-      draft: { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Nova" },
+      draft: { ...DEFAULT_PAL_DRAFT, name: "Nova" },
       privacy: { proposeMemories: false, visible: true, muted: false },
     });
     expect(window.localStorage.getItem(palOnboardingDraftKey("user-1"))).toContain('"version":1');
@@ -57,7 +59,7 @@ describe("Pub Pal domain", () => {
     expect(readPalOnboardingDraft("user-2")).toBeNull();
     writePalOnboardingDraft("user-1", {
       step: 2,
-      draft: { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Nova" },
+      draft: { ...DEFAULT_PAL_DRAFT, name: "Nova" },
       privacy: { proposeMemories: false, visible: true, muted: false },
     });
     expect(setItem).toHaveBeenCalledTimes(1);
@@ -69,7 +71,7 @@ describe("Pub Pal domain", () => {
       version: 1,
       savedAt: new Date(0).toISOString(),
       step: 3,
-      draft: { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Nova" },
+      draft: { ...DEFAULT_PAL_DRAFT, name: "Nova" },
       privacy: { visible: true, muted: false },
     }));
     expect(readPalOnboardingDraft("user-1")?.privacy.proposeMemories).toBe(true);
@@ -85,24 +87,24 @@ describe("Pub Pal domain", () => {
     expect(stored).not.toMatch(/lat|lng|venue|planId|route/i);
   });
 
-  it("migrates the old shared draft but requires a fresh adult attestation", () => {
+  it("migrates the old shared draft from the first setup step", () => {
     (globalThis as { window?: { localStorage: Storage } }).window = { localStorage: memoryStorage() };
     window.localStorage.setItem(PAL_ONBOARDING_DRAFT_KEY, JSON.stringify({
       version: 1,
       savedAt: new Date(0).toISOString(),
       step: 4,
-      draft: { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Nova" },
+      draft: { ...DEFAULT_PAL_DRAFT, name: "Nova" },
       privacy: { proposeMemories: false, visible: false, muted: true },
     }));
     // The old key was shared by every browser user, so its privacy choices
     // were someone else's: the migrated draft starts from the defaults.
     expect(migrateLegacyPalOnboardingDraft("user-1")).toMatchObject({
-      step: 0,
-      draft: { name: "Nova", adultConfirmed: false },
+      step: 1,
+      draft: { name: "Nova" },
       privacy: { proposeMemories: true, visible: true, muted: false },
     });
     expect(window.localStorage.getItem(PAL_ONBOARDING_DRAFT_KEY)).toBeNull();
-    expect(readPalOnboardingDraft("user-1")).toMatchObject({ step: 0, draft: { adultConfirmed: false } });
+    expect(readPalOnboardingDraft("user-1")).toMatchObject({ step: 1, draft: { name: "Nova" } });
   });
 });
 

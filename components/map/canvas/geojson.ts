@@ -21,8 +21,8 @@ import { truncateStopName } from "@/lib/routeStopLabel";
 import { legDistances, straightLegs, type WalkLegDistance } from "@/lib/walkRoute";
 import type { VenueWhatsOnSummary } from "@/lib/whatsOnBadges";
 import { pintTrustPinStanding } from "@/lib/pintTrust";
+import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
 import {
-  priceAgeFor,
   priceStandingFigure,
   type PriceStanding,
   type PriceStandingDecision,
@@ -64,8 +64,7 @@ export function formatPinPriceLabel(
  * sayable figure wins, and a MODELLED figure speaks only where the pin would
  * otherwise be silent: an estimate never displaces a price the pub can stand
  * behind, and it never speaks under a lens, whose whole promise is a
- * corroborated price for one named category. `priceStandingFigure` formats it,
- * so the "est." cannot be lost on the way out of here.
+ * corroborated price for one named category. `priceStandingFigure` formats it.
  */
 function pinPriceTag(
   venueId: string,
@@ -120,12 +119,23 @@ function pinPriceStack(
   beerPrice: number | null,
 ): { price: number | null; sourcedPrice: number | null } {
   if (favoritePint) return { price: beerPrice, sourcedPrice: beerPrice };
-  const bandPrice =
-    signals?.latestContributorPrice ?? venue.cheapestPrice ?? null;
+  const lane = venuePriceLane(venue, signals?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue));
+  const selected = lane && (lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "contributor")
+    ? venuePriceLaneObservedGbp(lane) : null;
+  const bandPrice = selected ?? signals?.latestContributorPrice ?? venue.cheapestPrice ?? null;
   return {
     price: bandPrice ?? signals?.latestDemoPrice ?? null,
     sourcedPrice: hasPintPriceSemantics(venue) ? bandPrice : null,
   };
+}
+
+/**
+ * The colour bucket a pub's pin wears on the resting pint map: 0 cheap,
+ * 1 average, 2 expensive, 3 no price. The price band chips filter by it, so a
+ * chip keeps exactly the pins of its colour.
+ */
+export function pintPinBucket(venue: Venue, signals: VenueSignal | undefined): number {
+  return venue.priceBand ?? priceBucket(pinPriceStack(venue, signals, null, null).price, priceBandAreaForVenue(venue.id));
 }
 
 /**
@@ -181,6 +191,19 @@ function pinDrinkKind(
               : "pint";
 }
 
+/** The observed figure the tag prints, or null for a model, a round or no tag. */
+function pinFigureGbp(
+  tag: { label: string | null; estimated: boolean },
+  sourcedPrice: number | null,
+  lensPrice: MapLensPrice | null,
+  lensActive: boolean,
+  spoonsValue: SpoonsValuePinLane | null,
+): number | null {
+  if (spoonsValue || !tag.label || tag.estimated) return null;
+  if (lensActive) return lensPrice?.category ? lensPrice.priceGbp : null;
+  return sourcedPrice;
+}
+
 /**
  * The price a cluster may count this pub's toward "cheapest here", or null.
  *
@@ -196,34 +219,6 @@ function clusterPriceFor(
 ): number | null {
   if (lensActive || spoonsValue) return null;
   return formatPinPriceLabel(sourcedPrice) === null ? null : sourcedPrice;
-}
-
-/**
- * Whether the figure this pin PRINTS is past the window its standing claims
- * (owner decision 16 Oct 2026: an aging price must look aging, never fresh).
- *
- * Only the pin's own base figure is judged: a lens figure, a Spoons round and
- * a favourite-pint figure each carry their own contract and are not this
- * pub's printed pint. The figure's lane is the stack's own: a drinker's log
- * (`latestContributorPrice`) ages on the confirmation clock, the index's
- * published price on the listing clock, with its read day from the slim index
- * (`priceObservedAt`). Null when the pin prints no base figure, so the property
- * is absent rather than "fresh" on a silent pin.
- */
-export function pinPriceAging(args: {
-  venue: Pick<Venue, "priceObservedAt">;
-  signals: Pick<VenueSignal, "latestContributorPrice" | "latestContributorAt"> | undefined;
-  sourcedPrice: number | null;
-  ownsFigure: boolean;
-  now?: number;
-}): boolean | null {
-  if (!args.ownsFigure || formatPinPriceLabel(args.sourcedPrice) === null) return null;
-  const now = args.now ?? Date.now();
-  const age =
-    typeof args.signals?.latestContributorPrice === "number"
-      ? priceAgeFor("drinker", args.signals.latestContributorAt, now)
-      : priceAgeFor("published", args.venue.priceObservedAt, now);
-  return age === "aging";
 }
 
 function pinBucketAndTag(args: {
@@ -291,7 +286,7 @@ export function pubsToGeoJSON(
   // tonight). Feeds pin BADGES through the existing pin pipeline — a hero-kind
   // glyph property the badge layer paints. Absent map = no badges (default).
   whatsOnByVenue: Map<string, VenueWhatsOnSummary> | null = null,
-  // Venues with an in-window pint report that has NOT earned the map yet
+  // Venues with a pint report that has NOT earned the map yet
   // (components/map/communityPriceSignals.ts). Deliberately its own argument
   // rather than a VenueSignal field: it must be impossible for this to reach
   // the price stack above, which is what `bucket` and every downstream price
@@ -306,7 +301,7 @@ export function pubsToGeoJSON(
   // modelled rather than observed, so it must be impossible for it to reach the
   // price stack that `bucket` and every downstream price surface read. It can
   // do exactly two things here, both additive: stamp the `standing` property,
-  // and print a labelled `est. £X` tag on a pub that has no sayable price of
+  // and print the estimate's figure on a pub that has no sayable price of
   // its own. Absent map = today's behaviour, unchanged.
   priceStandings: ReadonlyMap<string, PriceStandingDecision> | null = null,
   // A non-null lane means the Spoons value lens owns the map. It is its own
@@ -319,6 +314,9 @@ export function pubsToGeoJSON(
   spoonsValue: SpoonsValuePinLane | null = null,
   // The clock price ages are read against. Injected so a test can hold a day.
   now: number = Date.now(),
+  // A search is a view: the pins it answers with stay bright and every other
+  // pin dims like a favourite pint's non-server. Null with no search.
+  searchMatchIds: ReadonlySet<string> | null = null,
 ): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
@@ -329,7 +327,7 @@ export function pubsToGeoJSON(
       // drinks arrive through the trusted category lens below.
       const beerEvidence = favoritePint ? favoritePintPriceEvidence(venue, favoritePint) : null;
       const beerPrice = beerEvidence?.priceGbp ?? null;
-      const serves = !favoritePint || beerPrice !== null;
+      const serves = (!favoritePint || beerPrice !== null) && (!searchMatchIds || searchMatchIds.has(venue.id));
       // Band price vs sayable price — the split is pinPriceStack's contract.
       const { price, sourcedPrice } = pinPriceStack(
         venue,
@@ -350,19 +348,7 @@ export function pubsToGeoJSON(
       });
       const drinkKind = pinDrinkKind(venue, drinkCategory, lensPrice);
       const clusterPrice = clusterPriceFor(sourcedPrice, lensActive, spoonsValue);
-      const aging = favoritePint && !lensActive && !spoonsValue && beerEvidence
-        ? priceAgeFor(
-            beerEvidence.publisher?.label === "Corroborated Pint Drop" ? "drinker" : "published",
-            beerEvidence.observedAt,
-            now,
-          ) === "aging"
-        : pinPriceAging({
-            venue,
-            signals,
-            sourcedPrice,
-            ownsFigure: !lensActive && !spoonsValue && !favoritePint,
-            now,
-          });
+      const figureGbp = pinFigureGbp(tag, sourcedPrice, lensActive ? lensPrice : null, lensActive, spoonsValue);
       const scraped = Boolean(
         venue.filterHints?.scraped ||
         venue.sourceDatasets?.some((source) =>
@@ -394,7 +380,7 @@ export function pubsToGeoJSON(
           // this is still the price bucket and never moves.
           icon: iconId(
             "drink",
-            venuePinIconKey(drinkKind, spoonsBucket ?? bucket, aging === true),
+            venuePinIconKey(drinkKind, spoonsBucket ?? bucket),
           ),
           // M7 pin entrance — a stable per-pub stagger bucket (hash of id, not
           // insertion order/coordinates) so the entrance cascade reads as a
@@ -427,6 +413,9 @@ export function pubsToGeoJSON(
           // seed. ABSENT, never 0 or null, so the reduce reads it as "this pub
           // says nothing" and a cluster of silent pubs shows its count instead.
           ...(clusterPrice === null ? {} : { clusterPrice }),
+          // The number behind the tag, for a view that restates it (the £20
+          // lens). ABSENT where the tag is a model, a Spoons round or silence.
+          ...(figureGbp === null ? {} : { figureGbp }),
           // The standing this pub's price holds. ABSENT rather than "none" when
           // nothing was passed, so ["has","standing"] separates "we were not
           // asked" from "we looked and there is nothing", the way `whatsOn`
@@ -437,10 +426,6 @@ export function pubsToGeoJSON(
           // cluster donut and the rendered state read to know the map is under
           // the lens, and it is never a price.
           ...(spoonsBucket === null ? {} : { spoonsBucket }),
-          // The printed figure is past its standing's window (`pinPriceAging`).
-          // ABSENT on a fresh or silent pin, so ["get","aging"] reads cleanly.
-          // It changes the pin's SHAPE (a dashed ring) and never its colour.
-          ...(aging ? { aging: true } : {}),
         },
         geometry: {
           type: "Point" as const,

@@ -1,8 +1,9 @@
 import { ReceiptText } from "lucide-react";
 import { categoryLabel } from "@/lib/drinks";
-import { promotedPriceItems, type RoundSpendDTO } from "@/lib/rounds";
+import type { RoundSpendDTO } from "@/lib/rounds";
 import { formatPrice } from "@/lib/venues";
 import { RoundSharePrice, type RoundPriceSharing } from "./RoundSharePrice";
+import { personLabel } from "@/lib/handleDisplay";
 
 function roundDateLabel(iso: string): string {
   const date = new Date(iso);
@@ -14,17 +15,6 @@ function roundDateLabel(iso: string): string {
     minute: "2-digit",
     hour12: false,
   }).format(date);
-}
-
-function provisionalPriceCaption(logged: number, lines: number): string {
-  if (logged === lines) {
-    return logged === 1
-      ? "This drink price stays provisional until another drinker backs it."
-      : "These drink prices stay provisional until another drinker backs them.";
-  }
-  return logged === 1
-    ? "One of these prices stays provisional until another drinker backs it."
-    : `${logged} of these prices stay provisional until another drinker backs them.`;
 }
 
 function diaryOnlyCaption(diaryOnly: number): string {
@@ -53,7 +43,6 @@ export function RoundSpendHistory({
       </h2>
       <ol>
         {[...spends].reverse().map((spend) => {
-          const logged = promotedPriceItems(spend.items);
           const legacyUnknown = spend.items.filter(
             (item) => item.promotionStatus === "legacy_unknown",
           ).length;
@@ -66,15 +55,15 @@ export function RoundSpendHistory({
               <div className="roundSpendSummary">
                 <div>
                   <strong>{spend.venueName}</strong>
-                  <span>paid by @{spend.payerHandle}</span>
+                  <span>paid by {personLabel(spend.payerHandle)}</span>
                 </div>
                 <strong className="roundSpendTotal">
                   {formatPrice(spend.totalPence / 100)}
                 </strong>
               </div>
               <p className="roundSpendStamp">
-                {roundDateLabel(spend.recordedAt)} · Logged in this Round by @
-                {spend.recordedByHandle}
+                {roundDateLabel(spend.recordedAt)} · Logged in this Round by{" "}
+                {personLabel(spend.recordedByHandle)}
               </p>
               {spend.items.length > 0 ? (
                 <>
@@ -101,11 +90,6 @@ export function RoundSpendHistory({
                       </li>
                     ))}
                   </ul>
-                  {logged.length > 0 ? (
-                    <p className="roundPriceTrust">
-                      {provisionalPriceCaption(logged.length, spend.items.length)}
-                    </p>
-                  ) : null}
                   {diaryOnly > 0 ? (
                     <p className="roundPriceTrust">{diaryOnlyCaption(diaryOnly)}</p>
                   ) : null}

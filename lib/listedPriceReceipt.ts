@@ -1,12 +1,7 @@
-import { formatObservedDate } from "@/lib/dataFreshness";
+import { DIRECTORY_PROVENANCE_LABEL } from "@/lib/palChat";
 
-/** A listed figure keeps its own publisher and read date, including unknowns. */
-export function listedPriceReceipt(evidence: {
-  priceSource?: string;
-  priceObservedAt?: string;
-}, now = Date.now()): string {
-  const source = evidence.priceSource?.trim() || "Publisher not recorded";
-  const read = evidence.priceObservedAt ? Date.parse(evidence.priceObservedAt) : Number.NaN;
-  const date = Number.isFinite(read) && read <= now ? formatObservedDate(new Date(read)) : null;
-  return `${source}. ${date ? `Source read ${date}` : "Source read date unknown"}.`;
+/** A listed figure names its publisher. A price shows no read date. */
+export function listedPriceReceipt(evidence: { priceSource?: string }): string {
+  const source = evidence.priceSource?.trim();
+  return source ? `${source}.` : DIRECTORY_PROVENANCE_LABEL;
 }

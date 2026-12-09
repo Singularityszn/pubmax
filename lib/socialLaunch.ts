@@ -13,20 +13,6 @@ export function isSocialFriendsLaunchEnabled(
   return value !== "0";
 }
 
-/** Search indexing follows the same launch flag the nav already reads. */
-export function socialDocumentRobots(friendsLaunchEnabled = true): {
-  index: boolean;
-  follow: boolean;
-} {
-  return friendsLaunchEnabled
-    ? { index: true, follow: true }
-    : { index: false, follow: true };
-}
-
-export function socialListedInSitemap(friendsLaunchEnabled = true): boolean {
-  return friendsLaunchEnabled;
-}
-
 const SOCIAL_LAUNCH_NAV_LABEL = "Social";
 const SOCIAL_PREVIEW_NAV_LABEL = "Social preview";
 
@@ -56,8 +42,8 @@ export function socialBoundaryCopy(
       return `${surface} is invite-only for now. It opens more widely soon.`;
     case "sign_in_required":
       return `Sign in to use ${surface}.`;
-    case "age_verification_required":
-      return `Adult check needed for ${surface}.`;
+    case "onboarding_required":
+      return `Choose a handle to use ${surface}.`;
     case "suspended":
       return `${surface} access is suspended.`;
     case "unavailable":
@@ -74,22 +60,13 @@ export function socialBoundaryCopy(
  * metadata only, route-level beta copy and no post text, photos, handles or
  * venue context. So this line describes the surface and shows none of it. It
  * sits under the sign-in primary rather than in the Screen's lede, because at
- * 320x568 and 32px type a lede pushes that primary off the first screen
- * (e2e/consent-after-first-answer.spec.ts).
- *
- * Since captain decision 7 (1 Nov 2026) a stranger reads the London lane in
- * this slot instead (`app/social/SocialLondonLane.tsx`), so this line shows
- * only while that lane is paused by the launch rollback or the freeze.
+ * 320x568 and 32px type a lede pushes that primary off the first screen.
  */
 export const SOCIAL_SIGNED_OUT_VALUE_LINE =
-  "See friends’ posts and plans. Invite only, 18+.";
+  "Nights your lot post land here, in the order they went up, with crews for a regular round.";
 
 export function socialInviteMessage(friendsLaunchEnabled = true): string {
   return `Use ${socialSurfaceName(friendsLaunchEnabled)}.`;
-}
-
-export function adultSelfAssertionLine(friendsLaunchEnabled = true): string {
-  return `${socialSurfaceName(friendsLaunchEnabled)} is for over-18s.`;
 }
 
 /** Body dataset written by root layout (`data-social-friends-launch`). */
@@ -106,16 +83,3 @@ export function subscribeSocialFriendsLaunchFromDocument(): () => void {
   // The flag is env-driven and only changes on a full navigation after deploy.
   return () => {};
 }
-
-/**
- * The adult gate moved to `lib/adultGate.ts`, which imports no Social module.
- * These re-exports keep the existing callers working; reach for the gate module
- * directly in new code.
- */
-export {
-  ADULT_SELF_ASSERTION_ACTION,
-  accountIsAdult,
-  isAdultDateOfBirth,
-  isRecordedAdultAssertion,
-  needsAdultSelfAssertion,
-} from "@/lib/adultGate";

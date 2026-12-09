@@ -87,20 +87,12 @@ describe("mergePriceChips", () => {
 });
 
 describe("buildSpillPreview", () => {
-  it("derives contributor provenance for a priced Spill", () => {
-    const model = buildSpillPreview({ ...BASE_INPUT, price: "5.50" });
-    expect(model.provenance).toBe("contributor");
-    expect(model.provenanceLabel).toBe("Contributor");
-    expect(model.priceLabel).toBe("£5.50");
+  it("stamps a priced Spill with its price and a price-less memory with none", () => {
+    expect(buildSpillPreview({ ...BASE_INPUT, price: "5.50" }).priceLabel).toBe("£5.50");
+    expect(buildSpillPreview({ ...BASE_INPUT, price: "" }).priceLabel).toBe(null);
   });
 
-  it("derives anecdote provenance for a price-less memory", () => {
-    const model = buildSpillPreview({ ...BASE_INPUT, price: "" });
-    expect(model.provenance).toBe("anecdote");
-    expect(model.priceLabel).toBe(null);
-  });
-
-  it("folds free-text 'with' names into the preview note, never a handle", () => {
+  it("previews handles as tags and keeps free-text names in the note", () => {
     const model = buildSpillPreview({
       ...BASE_INPUT,
       note: "Cracking night",
@@ -108,7 +100,7 @@ describe("buildSpillPreview", () => {
     });
     expect(model.note).toBe("Cracking night with Jo");
     expect(model.note).not.toContain("@sam");
-    expect(model.withLine).toBe("with 2 people");
+    expect(model.withLine).toBe("with @sam and @priya");
   });
 
   it("withholds the handle and initial when anonymous", () => {

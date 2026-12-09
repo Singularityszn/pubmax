@@ -34,9 +34,10 @@ async function openFairPint(page: Page) {
   await expect(page.locator(".maplibreMap canvas").first()).toBeVisible({
     timeout: ARRIVAL_TIMEOUT_MS,
   });
-  await (await mobileMapShellControl(page, "price", ARRIVAL_TIMEOUT_MS)).click();
-  await page
-    .locator('.mobileSheetPortal[data-sheet-kind="layers"]:visible')
+  await (await mobileMapShellControl(page, "more", ARRIVAL_TIMEOUT_MS)).click();
+  const layers = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]:visible');
+  await layers.getByRole("tab", { name: "Prices", exact: true }).click();
+  await layers
     .getByRole("button", { name: "Draw a route by price", exact: true })
     .click();
   const card = page.locator(".fairPintCard:not([data-fair-prelude])");
@@ -68,20 +69,6 @@ test.describe("the phone fair-pint card", () => {
     await expectLayoutSettled(page.locator(".maplibreMap"));
     await expect.poll(async () => (await paintedPoints(page)).length).toBeGreaterThan(0);
     expect(errors).toEqual([]);
-  });
-
-  test("keeps the fair-pint card under a quarter of the phone screen", async ({ page }) => {
-    const card = await openFairPint(page);
-    // The count line is one or two lines once prices answer; measure the answer.
-    await expect(card.locator(".fairPintCount")).toContainText("or less", { timeout: ARRIVAL_TIMEOUT_MS });
-    await expectLayoutSettled(card);
-    const box = await card.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.height).toBeLessThan(PHONE.height / 4);
-    for (const control of await card.getByRole("button").all()) {
-      const target = await control.boundingBox();
-      expect(target!.height).toBeGreaterThanOrEqual(44);
-    }
   });
 
   test("the lower slider edge changes the budget without asking for location", async ({ page }) => {

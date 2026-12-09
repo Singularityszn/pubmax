@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { appendFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/routeTeardown";
 import { createClient } from "@supabase/supabase-js";
 import { seedRealPlanHost, completeRealPlanHostOnboarding } from "./helpers/realPlanAuth";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
@@ -16,6 +16,12 @@ test.afterEach(async ({ page }, testInfo) => {
   if (process.env.PW_SHORTLIST_EVIDENCE && testInfo.status !== testInfo.expectedStatus) {
     await page.screenshot({ path: join(process.env.PW_SHORTLIST_EVIDENCE, `${testInfo.project.name}-${testInfo.line}-failure.png`), fullPage: true });
   }
+});
+
+let host: Awaited<ReturnType<typeof seedRealPlanHost>> | undefined;
+test.afterEach(async () => {
+  await host?.cleanup();
+  host = undefined;
 });
 
 // The independent contracts are the three-pub limit, one vote per browser,
@@ -48,6 +54,9 @@ test("pub entry limits selection to three and explains separate budgets at each 
   await page.emulateMedia({ reducedMotion: "reduce" });
   const response = await page.request.get("/api/plans/shortlist?area=piccadilly-soho&mood=balanced");
   const { options } = await response.json();
+  // The shortlist form opens for an account with a handle.
+  host = await seedRealPlanHost(page);
+  await completeRealPlanHostOnboarding(page);
   await page.goto(`/pubs/${options[0].venueId}`);
   await page.getByRole("link", { name: "Shortlist this pub" }).click();
   await expect(page.getByRole("heading", { name: "Shortlist pubs" })).toBeVisible();
@@ -95,6 +104,9 @@ test("expired evidence drops its budget claim and expired links reject reads and
   const context = await browser.newContext({ ...testInfo.project.use });
   try {
     const guest = await context.newPage();
+    const guestAccount = await seedRealPlanHost(guest);
+    try {
+    await completeRealPlanHostOnboarding(guest);
     await guest.goto(invite);
     await expect(guest.getByRole("link", { name: "Disposable menu" })).toHaveCount(2);
     await expect(guest.getByText("Listed pint meets the per-pint limit", { exact: true })).toHaveCount(2);
@@ -105,7 +117,9 @@ test("expired evidence drops its budget claim and expired links reject reads and
     await expect(guest.getByText("No current listed pint price", { exact: true })).toHaveCount(2);
     await expect(guest.getByText("No current listed pint to check against the limit", { exact: true })).toHaveCount(2);
     if (process.env.PW_SHORTLIST_EVIDENCE) await guest.screenshot({ path: join(process.env.PW_SHORTLIST_EVIDENCE, `${testInfo.project.name}-aged-price.png`) });
-    const vote = await guest.request.post(`/api/invite/${host.token}/vote`, { headers: { "x-invite-voter": crypto.randomUUID() }, data: { venueId: options[0].venueId } });
+    const voteResponse = guest.waitForResponse((response) => response.url().endsWith(`/api/invite/${host.token}/vote`) && response.request().method() === "POST");
+    await guest.getByRole("button", { name: `Vote for ${options[0].venueName}` }).click();
+    const vote = await voteResponse;
     expect(vote.status()).toBe(200);
     expect((await vote.json()).shortlist.options.every((option: { listedPint: unknown }) => option.listedPint === null)).toBe(true);
     const replay = await page.request.post("/api/plans", { headers: { "idempotency-key": key }, data: body });
@@ -116,9 +130,12 @@ test("expired evidence drops its budget claim and expired links reject reads and
     expect((await db.from("plan_shortlists").update({ expires_at: "2020-01-01T00:00:00Z" }).eq("plan_id", planId)).error).toBeNull();
     await guest.reload();
     await expect(guest.getByText(/invite link has expired/i)).toBeVisible();
-    const expired = await guest.request.post(`/api/invite/${host.token}/vote`, { headers: { "x-invite-voter": crypto.randomUUID() }, data: { venueId: options[0].venueId } });
+    const authorization = await vote.request().headerValue("authorization");
+    expect(authorization).toBeTruthy();
+    const expired = await guest.request.post(`/api/invite/${host.token}/vote`, { headers: { authorization: authorization! }, data: { venueId: options[0].venueId } });
     expect(expired.status()).toBe(410);
     if (process.env.PW_SHORTLIST_EVIDENCE) await guest.screenshot({ path: join(process.env.PW_SHORTLIST_EVIDENCE, `${testInfo.project.name}-expired.png`) });
+    } finally { await guestAccount.cleanup(); }
   } finally { await context.close(); }
 });
 
@@ -210,4 +227,59 @@ test("signed-in organiser recovers lost and rejected cached capability", async (
     if (process.env.PW_SHORTLIST_EVIDENCE) await page.screenshot({ path: join(process.env.PW_SHORTLIST_EVIDENCE, `${testInfo.project.name}-account-recovered.png`) });
     expect(hydrationErrors.map((error) => error.message)).toEqual([]);
   } finally { await account.cleanup(); }
+});
+
+test("a signed-in invite guest keeps the Plan session and the host can remove them", async ({ page, browser }, testInfo) => {
+  host = await seedRealPlanHost(page);
+  await completeRealPlanHostOnboarding(page);
+  const venues = ((await (await page.request.get("/data/venues_slim.json")).json()) as {
+    rows: Array<{ id: string; name: string }>;
+  }).rows.slice(0, 3);
+  const created = await page.request.post("/api/plans", {
+    headers: { "idempotency-key": crypto.randomUUID() },
+    data: {
+      title: "Invite session test",
+      startTime: new Date(Date.now() + 86400000).toISOString(),
+      creatorName: "Host",
+      stops: venues.map((venue) => ({ venueId: venue.id, venueName: venue.name })),
+    },
+  });
+  expect(created.ok()).toBe(true);
+  const planId = (await created.json()).plan.plan.id as string;
+  const state = await (await page.request.get(`/api/plans/${planId}`)).json();
+  const token = state.inviteToken as string;
+  expect(token).toBeTruthy();
+  await page.goto(`/plan/${planId}`);
+
+  const guestContext = await browser.newContext({ ...testInfo.project.use });
+  const guestPage = await guestContext.newPage();
+  const guest = await seedRealPlanHost(guestPage);
+  try {
+    await completeRealPlanHostOnboarding(guestPage);
+    const accountName = await guestPage.getByRole("button", { name: /^Account options for / }).getAttribute("aria-label");
+    const handle = accountName?.match(/@([a-z0-9_]+)/i)?.[1];
+    expect(handle).toBeTruthy();
+    await guestPage.goto(`/invite/${token}`);
+    await guestPage.getByRole("button", { name: "Cheers" }).click();
+    await expect(guestPage.getByRole("button", { name: "Cheers" })).toHaveAttribute("aria-pressed", "true");
+    await guestPage.getByRole("button", { name: "Going", exact: true }).click();
+    await guestPage.getByRole("button", { name: "RSVP", exact: true }).click();
+    await expect(guestPage.locator(".inviteRsvp__guest", { hasText: `@${handle}` })).toBeVisible();
+    await guestPage.reload();
+    const session = await guestPage.evaluate(async (id) => (await fetch(`/api/plans/${id}/session`)).json(), planId);
+    expect(session).toMatchObject({ active: true, role: "guest" });
+    await guestPage.getByRole("link", { name: "Open the plan", exact: true }).click();
+    await expect(guestPage.locator("#crew").getByText(`@${handle}`, { exact: true })).toBeVisible();
+    await guestPage.goto(`/invite/${token}`);
+    await guestPage.getByRole("link", { name: "Open these stops on the map" }).click();
+    await expect(guestPage).toHaveURL(/\/map\?/);
+    await page.goto(`/invite/${token}`);
+    await page.getByRole("button", { name: `Remove @${handle}` }).click();
+    await expect(page.locator(".inviteRsvp__guest", { hasText: `@${handle}` })).toHaveCount(0);
+    const removed = await guestPage.evaluate(async (id) => (await fetch(`/api/plans/${id}/session`)).json(), planId);
+    expect(removed.active).toBe(false);
+  } finally {
+    await guest.cleanup();
+    await guestContext.close();
+  }
 });

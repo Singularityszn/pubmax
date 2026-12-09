@@ -5,7 +5,7 @@ import { formatGbp, formatPence } from "@/lib/formatGbp";
 import { buildLogNearbyCandidates, type LogNearbyCandidate } from "@/lib/mapLogIntent";
 import { haversineKm } from "@/lib/haversine";
 import type { LondonVenue } from "@/lib/londonVenueShards";
-import { activeUkBaseListedPint, type UkBasePub } from "@/lib/ukBasePubs";
+import type { UkBasePub } from "@/lib/ukBasePubs";
 import { hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import {
   drinkLensCoverageNote,
@@ -15,13 +15,15 @@ import {
 } from "@/lib/mapExperienceLens";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
-import { comparableLensPrice, comparableVenuePint } from "@/lib/comparableVenuePint";
-import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
-import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
+import { comparableLensPrice, selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
+import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { measureNamedInDrinkText } from "@/lib/drinkMeasureText.mjs";
+import { priceStandingFor } from "@/lib/priceTier";
+import { type VenuePriceLane, venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { ZonePintIndex } from "@/lib/zones";
 
-type MapVenueListVenueSignals = ReadonlyMap<
+export type MapVenueListVenueSignals = ReadonlyMap<
   string,
   { latestContributorPrice: number | null; latestContributorAt?: number | null; pintTrust?: unknown }
 >;
@@ -168,37 +170,58 @@ function mapVenueListLensPrice(
   };
 }
 
+export function mapVenueListPintAnchor(venue: Venue, venueSignals: MapVenueListVenueSignals | null): CompactVenueAnchor | null {
+  return isObservedPintLane(mapVenuePintLane(venue, venueSignals, null)) ? null : compactVenueAnchor(venue);
+}
+
+/** The lanes whose own figure is the pub's pint, as the pin reads them (components/map/canvas/geojson.ts). */
+function isObservedPintLane(lane: VenuePriceLane | null): lane is Extract<VenuePriceLane, { lane: "contributor" | "listed" | "sourced" }> {
+  return lane?.lane === "contributor" || lane?.lane === "listed" || lane?.lane === "sourced";
+}
+
+function mapVenuePintLane(venue: Venue, signals: MapVenueListVenueSignals | null, zoneIndex: ZonePintIndex | null) {
+  const input = measureNamedInDrinkText(venue.anchorLabel) !== null ? { ...venue, anchorLabel: undefined } : venue;
+  return venuePriceLane(input, signals?.get(venue.id)?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue, zoneIndex));
+}
+
+/** The pint-default figure a row prints: the pin's own figure, then the pub's lane, then its zone estimate. */
+export function mapVenueListPintFigure(
+  venue: Venue,
+  venueSignals: MapVenueListVenueSignals | null,
+  zoneIndex: ZonePintIndex | null,
+  maxPrice: number = NO_PINT_PRICE_CAP,
+): number | null {
+  const price = mapVenueListPintPrice(venue, venueSignals);
+  const signal = venueSignals?.get(venue.id);
+  const lane = mapVenuePintLane(venue, venueSignals, zoneIndex);
+  if (isObservedPintLane(lane)) return venuePriceLaneObservedGbp(lane);
+  if (!isPubVenueKind(venue.kind)) return price;
+  if (price !== null || hasPintPriceCap(maxPrice)) return price;
+  if (lane && lane.lane !== "estimate") return venuePriceLaneObservedGbp(lane);
+  if (signal?.pintTrust && signal.pintTrust !== "none") return null;
+  return lane?.lane === "estimate" ? priceStandingFor({ estimate: lane.estimate }).priceGbp : null;
+}
+
 function mapVenueListPintPriceLabel(
   venue: Venue,
   venueSignals: MapVenueListVenueSignals | null,
   zoneIndex: ZonePintIndex | null,
   maxPrice: number,
 ): string {
-  const price = mapVenueListPintPrice(venue, venueSignals);
-  if (price === null && hasPintPriceCap(maxPrice)) return "No comparable pint price";
-  if (price !== null) return formatGbp(price);
-  if (!isPubVenueKind(venue.kind)) return "Price TBD";
-  // A pub with no recorded price reads its zone estimate, "est." and all.
-  const signal = venueSignals?.get(venue.id);
-  const lane = venuePriceLane(venue, signal?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue, zoneIndex));
-  if (lane && lane.lane !== "estimate") {
-    const recordedPrice = venuePriceLaneObservedGbp(lane);
-    return recordedPrice !== null ? formatGbp(recordedPrice) : "Price TBD";
-  }
-  if (signal?.pintTrust && signal.pintTrust !== "none") return "Price TBD";
-  return (lane?.lane === "estimate"
-    ? priceStandingFigure(priceStandingFor({ estimate: lane.estimate }))
-    : null) ?? "Price TBD";
+  const figure = mapVenueListPintFigure(venue, venueSignals, zoneIndex, maxPrice);
+  if (figure !== null) return formatGbp(figure);
+  return hasPintPriceCap(maxPrice) ? "No comparable pint price" : "Price TBD";
 }
 
 /**
- * The figure List view may rank on. The pint default needs comparable evidence.
- * An active drink lens keeps its own rules, with the same pint check for beer.
+ * The figure List view may rank on. An active drink lens keeps its own rules.
  */
-function mapVenueListSortPrice(
+export function mapVenueListSortPrice(
   venue: Venue,
   lensPrices: ReadonlyMap<string, MapLensPrice> | null,
   venueSignals: MapVenueListVenueSignals | null = null,
+  zoneIndex: ZonePintIndex | null = null,
+  maxPrice: number = NO_PINT_PRICE_CAP,
 ): number | null {
   if (lensPrices !== null) {
     const lensPrice = lensPrices.get(venue.id);
@@ -207,7 +230,16 @@ function mapVenueListSortPrice(
       ? price
       : null;
   }
-  return comparableVenuePint(venue, venueSignals?.get(venue.id), false);
+  const lane = mapVenuePintLane(venue, venueSignals, zoneIndex);
+  if (!isPubVenueKind(venue.kind) && (lane?.lane === "anchor" || (!lane && venue.anchorLabel))) return null;
+  if (lane?.lane === "estimate" && isPubVenueKind(venue.kind) && mapVenueListPintPrice(venue, venueSignals) === null) return null;
+  const listed = lane?.lane === "listed" ? lane.listed : null;
+  const comparable = lane?.lane === "contributor" || (listed
+    ? (listed.servingSize == null || isPintServingField(listed.servingSize)) &&
+      isComparablePintServing({ cheapestPint: listed.drinkLabel })
+    : (lane?.lane === "sourced" || measureNamedInDrinkText(venue.anchorLabel) === null) &&
+      isComparablePintServing(selectedVenuePintEvidence(venue)));
+  return comparable ? mapVenueListPintFigure(venue, venueSignals, zoneIndex, maxPrice) : null;
 }
 
 /**
@@ -251,9 +283,12 @@ export function buildMapVenueListModel(
           const item = venueById.get(row.id);
           if (!item) return row;
           // A pub's figure wears its band; an anchor is not a pint and wears none.
-          const pint = hasPintPriceSemantics(item) ? mapVenueListPintPrice(item, venueSignals) : null;
+          const pint = hasPintPriceSemantics(item) &&
+            (mapVenueListPintPrice(item, venueSignals) !== null || isObservedPintLane(mapVenuePintLane(item, venueSignals, zoneIndex)))
+            ? mapVenueListPintFigure(item, venueSignals, zoneIndex, maxPrice) : null;
           return {
             ...row,
+            anchor: mapVenueListPintAnchor(item, venueSignals),
             priceLabel: mapVenueListPintPriceLabel(item, venueSignals, zoneIndex, maxPrice),
             priceBand: priceBand(pint, priceBandAreaForVenue(item.id)),
           };
@@ -278,6 +313,8 @@ export function buildMapVenueListModel(
           venues,
           lensPrices,
           venueSignals,
+          zoneIndex,
+          maxPrice,
         )
       : labelledRows;
   const limitedRows = rows.slice(0, Math.max(0, Math.floor(limit)));
@@ -311,16 +348,18 @@ function sortMapVenueListRowsCheapest(
   venues: Venue[],
   lensPrices: ReadonlyMap<string, MapLensPrice> | null,
   venueSignals: MapVenueListVenueSignals | null,
+  zoneIndex: ZonePintIndex | null,
+  maxPrice: number,
 ): LogNearbyCandidate[] {
   const venueById = new Map(venues.map((venue) => [venue.id, venue]));
   return [...rows].sort((left, right) => {
     const leftVenue = venueById.get(left.id);
     const rightVenue = venueById.get(right.id);
     const leftPrice = leftVenue
-      ? mapVenueListSortPrice(leftVenue, lensPrices, venueSignals)
+      ? mapVenueListSortPrice(leftVenue, lensPrices, venueSignals, zoneIndex, maxPrice)
       : null;
     const rightPrice = rightVenue
-      ? mapVenueListSortPrice(rightVenue, lensPrices, venueSignals)
+      ? mapVenueListSortPrice(rightVenue, lensPrices, venueSignals, zoneIndex, maxPrice)
       : null;
     if (leftPrice !== null && rightPrice !== null) {
       return compareCheapest(left, leftPrice, right, rightPrice);
@@ -339,7 +378,7 @@ function sortMapVenueListRowsCheapest(
 
 /**
  * Whether an unranked row still prints a figure. Every figure this list can
- * render - a recorded price, a lens price, an "est. £X" zone estimate - carries
+ * render - a recorded price, a lens price, a zone estimate - carries
  * the £ sign; every no-price label ("Price TBD", "No X price logged") is words.
  * The label is the same string the reader sees, so the order can never disagree
  * with it.
@@ -372,10 +411,12 @@ export function mapVenueListCheapest(
   venues: readonly Venue[],
   lensPrices: ReadonlyMap<string, MapLensPrice> | null = null,
   venueSignals: MapVenueListVenueSignals | null = null,
+  zoneIndex: ZonePintIndex | null = null,
+  maxPrice: number = NO_PINT_PRICE_CAP,
 ): { venue: Venue; priceGbp: number } | null {
   let best: { venue: Venue; priceGbp: number } | null = null;
   for (const venue of venues) {
-    const priceGbp = mapVenueListSortPrice(venue, lensPrices, venueSignals);
+    const priceGbp = mapVenueListSortPrice(venue, lensPrices, venueSignals, zoneIndex, maxPrice);
     if (priceGbp === null) continue;
     if (best === null || compareCheapest(venue, priceGbp, best.venue, best.priceGbp) < 0) {
       best = { venue, priceGbp };
@@ -398,13 +439,12 @@ export function buildUkBasePubListModel(
   // An unnamed pub is a bare pin, not a row: a list of "Pub" repeated down a
   // street says nothing a reader can act on.
   const listed = pubs.filter((pub) => !pub.unnamed);
-  const now = Date.now();
   const rows = listed.map<UkBasePubListRow>((pub) => {
-    const pint = activeUkBaseListedPint(pub, now);
+    const pint = pub.listedPint;
     return {
       id: pub.id,
       name: pub.name,
-      priceLabel: pint ? formatPence(pint[0]) : `Other ${pub.kind === "bar" ? "bar" : "pub"} · price not checked`,
+      priceLabel: pint ? formatPence(pint[0]) : `Other ${pub.kind === "bar" ? "bar" : "pub"}`,
       ...(origin ? { distanceKm: haversineKm([origin.lng, origin.lat], [pub.lng, pub.lat]) } : {}),
       pub,
     };

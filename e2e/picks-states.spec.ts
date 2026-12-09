@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 // F04: the Today and Tonight pick sections have FOUR states, and a reader meets
 // the right one. One case per state, with BOTH feeds stubbed at the network
@@ -103,6 +104,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("Tonight picks states", () => {
+  // Vibes needs a claimed account.
+  test.beforeEach(async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+  });
+
   test("ready shows cards and says nothing about its own read", async ({ page }) => {
     await stubFeeds(page, READY_WHATS_ON);
     await page.goto("/tonight");
@@ -131,7 +138,7 @@ test.describe("Tonight picks states", () => {
     await expect(
       page.locator(QUIET_NIGHT_SENTENCE).filter({ hasText: "No confirmed events listed tonight." }),
     ).toBeVisible();
-    await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
+    await expect(page.getByTestId("tonight-cheap-pints")).toBeVisible();
     await expect(
       page.locator(QUIET_NIGHT_SENTENCE).filter({ hasText: QUIET_NIGHT_FRAGMENT }),
     ).toHaveCount(0);
@@ -240,6 +247,12 @@ test.describe("Tonight picks states", () => {
 });
 
 test.describe("Today carries no picks", () => {
+  // Vibes needs a claimed account.
+  test.beforeEach(async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+  });
+
   // Launch review, 30 Oct 2026 (design V1): tonight's picks live on /tonight
   // alone, so the day page names no picks state and hands the night to Tonight.
   test("the day page has no picks section and one way to tonight", async ({ page }) => {

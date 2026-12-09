@@ -8,11 +8,15 @@ import type { PlanConstraint, PlanConstraintKind, PlanInvite, PlanRouteProposal,
 import { discardBody } from "@/lib/responseBody";
 import { publishPlanCollaborationChange, subscribePlanCollaborationChange, type PlanCollaborationChangeKind } from "@/lib/planContinuity";
 import { trackEvent } from "@/lib/analytics";
-import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
+import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { formatInviteExpiry, invitePrivacyBlurb } from "@/lib/planInviteUi";
 import MatchGroupPrefs from "@/components/plan/MatchGroupPrefs";
 import SlidingDoors from "@/components/plan/SlidingDoors";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { useAuth } from "@/components/auth/authContext";
+import { finishPlanActionShare } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type CollaborationState = {
   memberId: string;
@@ -53,6 +57,7 @@ export default function PlanCollaborationPanel(props: Props) {
 
 function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, routeRevision, canPropose, onProposalCreated, planState, ownerKey }: Props) {
   const requireAccount = usePlanActionAccount();
+  const { user } = useAuth();
   const [state, setState] = useState<CollaborationState>({ memberId: "", invites: [], constraints: [], proposals: [], votes: [] });
   const [kind, setKind] = useState<PlanConstraintKind>("other");
   const [priority, setPriority] = useState<PlanConstraint["priority"]>("preference");
@@ -77,7 +82,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     const controller = new AbortController();
     refreshRequestRef.current = { generation, controller };
     try {
-      const response = await fetch(`/api/plans/${planId}/collaboration`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/collaboration`, {
         cache: "no-store",
         signal: controller.signal,
         headers: { authorization: `Bearer ${memberToken}` },
@@ -123,7 +128,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     if (!requireAccount()) return;
     setPending("invite"); setError(""); setStatus("");
     try {
-      const response = await fetch(`/api/plans/${planId}/invites`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/invites`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
         body: JSON.stringify({ expiresInMinutes: 1_440 }),
@@ -140,6 +145,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       try {
         if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
         await navigator.clipboard.writeText(url);
+        finishPlanActionShare(safeSessionStorage(), user?.id, planId);
         setStatus("Private one-use invite copied. It expires when the plan ends, or sooner.");
       } catch {
         setStatus(
@@ -160,7 +166,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
   async function revokeInvite(inviteId: string) {
     setPending("invite"); setError("");
     try {
-      const response = await fetch(`/api/plans/${planId}/invites/${inviteId}`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/invites/${inviteId}`, {
         method: "DELETE",
         headers: { authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
       });
@@ -185,7 +191,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     if (!constraintValue.trim()) return;
     setPending("constraint"); setError("");
     try {
-      const response = await fetch(`/api/plans/${planId}/constraints`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/constraints`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
         body: JSON.stringify({ kind, priority, value: constraintValue }),
@@ -205,7 +211,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     if (!proposalReason.trim() || !Number.isInteger(revision)) return;
     setPending("proposal"); setError("");
     try {
-      const response = await fetch(`/api/plans/${planId}/proposals`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/proposals`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
         body: JSON.stringify({ reason: proposalReason, expectedRouteRevision: revision, stops: draftStops, resolvedConstraintIds: [] }),
@@ -227,7 +233,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     if (sources.some((source) => !source.sourceUrl || !source.publisher)) return;
     setPending("resolution"); setError("");
     try {
-      const response = await fetch(`/api/plans/${planId}/constraints/${resolutionConstraintId}/resolve`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/constraints/${resolutionConstraintId}/resolve`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": operationKey() },
         body: JSON.stringify({ evidence: { proposalId: proposal.id, routeRevision: proposal.expectedRouteRevision, sources } }),
@@ -250,7 +256,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
     setPending(`${proposalId}:${operation}`); setError("");
     const decision = operation === "accepted" || operation === "rejected";
     try {
-      const response = await fetch(`/api/plans/${planId}/proposals/${proposalId}/${decision ? "decision" : "votes"}`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/proposals/${proposalId}/${decision ? "decision" : "votes"}`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}`, "idempotency-key": key },
         body: JSON.stringify(decision ? { decision: operation } : { value: operation }),
@@ -263,10 +269,9 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       setStatus(decision ? `Proposal ${operation}.` : "Your vote is in.");
       await refresh();
       if (operation === "accepted") {
-        // Confirming a route proposal is a first meaningful plan action
-        // inside the native shell — the contextual push pre-permission
-        // explainer's earliest opportunity. No-op on web/SSR.
-        recordPlanHighIntentAction();
+        // Confirming a route proposal is a first meaningful plan action, the
+        // installed-PWA push explainer's earliest opportunity.
+        recordWebPushHighIntentAction();
         window.location.reload();
       }
     } catch (caught) { setError(caught instanceof Error ? caught.message : decision ? "The route was not changed." : "Could not record your vote."); }

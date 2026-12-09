@@ -414,7 +414,7 @@ function main() {
     return;
   }
 
-  const venueIndex = loadCanonicalVenueIndex();
+  const venueIndex = loadCanonicalVenueIndex(ROOT);
   const { rows, diagnostics } = buildSportFixtureRowsWithDiagnostics({
     attributeRows,
     fixtures: SPORT_FIXTURES,

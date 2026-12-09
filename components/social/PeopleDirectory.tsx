@@ -302,17 +302,14 @@ export default function PeopleDirectory({
   const visibleFollowed = relationStateReady ? followed : new Set<string>();
   const visibleAlreadyFollowing = relationStateReady ? alreadyFollowing : 0;
 
-  // Nobody left to offer, and the reason is that this reader has followed them
-  // all. The invitation below the heading is spent too, so it goes with them.
-  const allFollowed =
-    status === "ready" && people.length === 0 && visibleAlreadyFollowing > 0;
+  const directoryEmpty = status === "ready" && people.length === 0;
 
   return (
     <section className="peopleDir" aria-labelledby="people-dir-title">
       <h2 id="people-dir-title" className="peopleDir__title">
         People on PUBMAXX
       </h2>
-      {allFollowed ? null : (
+      {directoryEmpty ? null : (
         <p className="peopleDir__body">
           Everyone here chose a public handle. Follow a few. They become your
           lot when they follow you back.
@@ -378,7 +375,7 @@ export default function PeopleDirectory({
                   <Link
                     className="peopleDir__button"
                     // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
-                    href={viewerSession.signedIn ? "/u/you" : "/login"}
+                    href={viewerSession.signedIn ? "/u/you" : "/login?mode=signin&from=%2Fsocial"}
                   >
                     {viewerSession.signedIn
                       ? "Claim a handle to follow"

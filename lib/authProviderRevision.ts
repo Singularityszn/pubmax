@@ -57,6 +57,7 @@ export type ProviderIdentityRevisionStore = {
   accountSignal: () => AbortSignal;
   answeredAccountSignal: () => AbortSignal;
   ownsSession: (provider: AuthProviderName, sessionUserId: string | null | undefined) => boolean;
+  captureAccount: () => { same: () => boolean };
   set: (provider: AuthProviderName, identity: string | null) => number;
   setAuthState: (provider: AuthProviderName, state: ProviderAuthState) => number;
   authState: (provider: AuthProviderName) => ProviderAuthState;
@@ -126,6 +127,13 @@ export function createProviderIdentityRevisionStore(): ProviderIdentityRevisionS
     answeredAccountSignal: () => answeredAccountController.signal,
     ownsSession: (provider, sessionUserId) =>
       typeof sessionUserId === "string" && sessionUserId.length > 0 && identities[provider] === sessionUserId,
+    // The ids stay in this closure. Callers learn only whether the account changed.
+    captureAccount() {
+      const capturedRevision = accountRevision;
+      return {
+        same: () => accountRevision === capturedRevision,
+      };
+    },
     set(provider, identity) {
       if (identities[provider] === identity) return revision;
       identities[provider] = identity;
@@ -151,6 +159,7 @@ const providerIdentityRevisionStore = createProviderIdentityRevisionStore();
 
 export const readProviderIdentityRevision = providerIdentityRevisionStore.read;
 export const readProviderAccountRevision = providerIdentityRevisionStore.accountRevision;
+export const captureProviderAccount = providerIdentityRevisionStore.captureAccount;
 export const readProviderAccountSignal = providerIdentityRevisionStore.accountSignal;
 /**
  * Aborts when an answered account changes: A to B, A to signed out, or signed

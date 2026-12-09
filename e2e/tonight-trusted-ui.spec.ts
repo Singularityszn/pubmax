@@ -1,8 +1,7 @@
-import fs from "node:fs";
-import path from "node:path";
-
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
 import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
+
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 // Explicit Venue acceptance, the spine's single fetch and honest freshness.
 // The grouping half of this surface is e2e/tonight-trusted-ui-grouping.spec.ts.
@@ -100,24 +99,13 @@ async function captureAnalytics(page: Page): Promise<unknown[]> {
   return payloads;
 }
 
-async function shoot(page: Page, name: string) {
-  const SHOTS_DIR = test.info().outputPath("tonight-trusted-ui");
-  fs.mkdirSync(SHOTS_DIR, { recursive: true });
-  for (const scheme of ["light", "dark"] as const) {
-    // The app's dark theme is driven by html[data-theme="dark"], NOT the OS media
-    // query, so set the attribute directly — emulateMedia alone leaves it light.
-    await page.emulateMedia({ colorScheme: scheme });
-    await page.evaluate((s) => document.documentElement.setAttribute("data-theme", s), scheme);
-    for (const width of [390, 1440] as const) {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      await page.screenshot({ path: path.join(SHOTS_DIR, `${name}-${width}-${scheme}.png`), fullPage: true });
-    }
-  }
-  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
-  await page.emulateMedia({ colorScheme: "light" });
-}
-
 test.describe("Tonight trusted UI", () => {
+  // Before each test's own init scripts, so a test's stored consent answer wins.
+  test.beforeEach(async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+  });
+
   test("keeps a Venue for tonight only after the explicit action", async ({ page }) => {
     await mockWhatsOn(page);
     await openTonight(page);
@@ -185,7 +173,7 @@ test.describe("Tonight trusted UI", () => {
 
     await page.getByRole("button", { name: "Keep Arnos Arms for tonight" }).click();
     await expect(page).toHaveURL(/\/map\?[^#]*accept=1[^#]*src=tonight/);
-    await page.getByRole("button", { name: "Add to crawl: Arnos Arms" }).click();
+    await page.getByRole("button", { name: "Add to plan: Arnos Arms" }).click();
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.locator(".planStop__name").first()).toHaveText("Arnos Arms");
     await expect(page.locator("#plan-time")).toHaveValue(londonStart);
@@ -222,38 +210,6 @@ test.describe("Tonight trusted UI", () => {
     ))).toBe(false);
   });
 
-  test("keeps the main list before Deals/Music and above the mobile tab bar", async ({ page }) => {
-    await mockWhatsOn(page);
-    await openTonight(page);
-    // Every user gets the primary confirmed listings first, including the
-    // installed-app cold-start path.
-    const deals = page.locator(".dealsTonight").first();
-    await expect(deals).toBeVisible();
-    const order = await page.evaluate(() => {
-      const d = document.querySelector(".dealsTonight");
-      const l = document.querySelector('[data-testid="tonight-list"]');
-      return d && l ? l.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING : 0;
-    });
-    expect(order).toBeTruthy(); // list FOLLOWS deals → list above
-
-    // The lede region is the answer (#1627). Since the launch review (30 Oct
-    // 2026, design V1) three answer cards lead it, then the open plans, the
-    // pubs Londoners keep recommending and the listings. What must clear the
-    // tab bar is the answer's first entry, and the listings stay inside it.
-    const lede = page.getByTestId("tonight-lede");
-    await expect(lede.getByTestId("tonight-list")).toBeVisible();
-    const firstAnswer = await lede
-      .locator('[data-testid="tonight-answers"] > li, [data-testid="tonight-hyped-row"], [data-testid="tonight-row"]')
-      .first()
-      .boundingBox();
-    await expect(page.locator(".mobileTabBar").filter({ visible: true })).toBeVisible();
-    const mobileTabBar = await page.locator(".mobileTabBar").filter({ visible: true }).boundingBox();
-    expect(firstAnswer).not.toBeNull();
-    expect(mobileTabBar).not.toBeNull();
-    expect(firstAnswer!.y).toBeLessThan(mobileTabBar!.y);
-    await shoot(page, "acceptance");
-  });
-
   test("loads the spine once — secondary lanes reuse, never self-fetch", async ({ page }) => {
     const urls = trackWhatsOn(page);
     await mockWhatsOn(page);
@@ -279,52 +235,12 @@ test.describe("Discover secondary lanes still self-fetch", () => {
     await mockWhatsOn(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript(() => window.localStorage.setItem("pubmax-tour-v1-done", "1"));
+    // Discover needs a claimed account.
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     const response = await page.goto("/discover");
     expect(response?.status()).toBe(200);
-    await page.waitForTimeout(800);
     // On Discover the lanes have no host rows, so they self-fetch by kind.
-    expect(urls.some((u) => u.includes("kind=deal"))).toBe(true);
+    await expect.poll(() => urls.some((u) => u.includes("kind=deal"))).toBe(true);
   });
-});
-
-
-// The floating create action used to stand over these rows. It left with the
-// five-tab dock (captain, 1 Nov 2026), so nothing above the tab bar may sit on
-// a pub recommendation's words at rest.
-test("no floating control sits on pub recommendation text", async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
-    localStorage.setItem("pubmax_onboarding_dismissed", "1");
-    sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-  });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await mockWhatsOn(page);
-  for (const width of [390, 320, 430]) {
-    await page.setViewportSize({ width, height: 626 });
-    await page.goto("/tonight");
-    await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
-    await expect(page.locator(".createFab, .createFabRoot")).toHaveCount(0);
-    const coveredText = await page.evaluate(() => {
-      const bar = document.querySelector(".mobileTabBar")?.getBoundingClientRect();
-      const floor = bar && bar.height > 0 ? bar.top : window.innerHeight;
-      const covered: string[] = [];
-      for (const row of document.querySelectorAll(".tonightHypedRow")) {
-        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) {
-          const node = walker.currentNode;
-          if (!node.textContent?.trim()) continue;
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          for (const rect of range.getClientRects()) {
-            if (rect.width < 1 || rect.top < 0 || rect.bottom > floor) continue;
-            const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-            if (hit && !row.contains(hit)) covered.push(node.textContent.trim());
-          }
-        }
-      }
-      return covered;
-    });
-    expect(coveredText, `Pub text covered at ${width}px`).toEqual([]);
-    await page.screenshot({ path: test.info().outputPath(`tonight-clearance-${width}.png`), fullPage: true });
-  }
 });

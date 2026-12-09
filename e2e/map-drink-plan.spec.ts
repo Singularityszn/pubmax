@@ -32,7 +32,8 @@ for (const drink of ["beer", "wine", "gin"] as const) {
     await expect(route.locator(".routeList > li")).toHaveCount(2);
     if (drink === "beer") {
       await expect(route.getByRole("radio", { name: "Pint", exact: true })).toHaveAttribute("aria-checked", "true");
-      await expect(route.locator(".routeList")).toContainText("AMSTEL");
+      await expect(route.locator(".routeList > li > button p").filter({ hasText: "£6.15" })).toHaveText("£6.15");
+      await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
       await expect(route.locator(".routeMetrics")).toContainText("£6.15");
       await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
       await expect(route.locator(".routeMetrics")).not.toContainText("estimated round");
@@ -73,7 +74,8 @@ for (const drink of ["beer", "wine", "gin"] as const) {
     await expect(route.locator(".routeList > li").nth(1)).toContainText("The Sir Christopher Hatton");
     if (drink === "beer") {
       await expect(route.getByRole("radio", { name: "Pint", exact: true })).toHaveAttribute("aria-checked", "true");
-      await expect(route.locator(".routeList")).toContainText("AMSTEL");
+      await expect(route.locator(".routeList > li > button p").filter({ hasText: "£6.15" })).toHaveText("£6.15");
+      await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
       await expect(route.locator(".routeMetrics")).toContainText("£6.15");
       await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
       await expect(route.locator(".routeMetrics")).not.toContainText("estimated round");
@@ -375,7 +377,7 @@ for (const scenario of [
     await route.locator(".routeHeader").scrollIntoViewIfNeeded();
     await testInfo.attach("soft-drink-plan", { body: await page.screenshot(), contentType: "image/png" });
     await page.getByRole("button", { name: "Close planner", exact: true }).click();
-    await page.getByRole("button", { name: "Drink shown on the map: Soft drinks. Choose another drink", exact: true }).click();
+    await page.getByRole("button", { name: "More drinks. Drink shown on the map: Soft drinks", exact: true }).click();
     const drinkSheet = page.locator('.mobileSheetPortal[data-sheet-kind="drink"]');
     await expect(drinkSheet.getByRole("button", { name: "Soft drinks", exact: true })).toHaveAttribute("aria-pressed", "true");
 
@@ -444,7 +446,7 @@ test("generated Soft drinks shares ordered stops and exports its drink", async (
   expect(copied.searchParams.get("drink")).toBe("soft-drink");
   expect(copied.searchParams.get("pubs")).toBe(stops);
   expect(copied.searchParams.get("mode")).toBe("build");
-  await expect(page.getByRole("button", { name: "Drink shown on the map: Soft drinks. Choose another drink", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "More drinks. Drink shown on the map: Soft drinks", exact: true })).toHaveCount(1);
   await testInfo.attach("soft-drink-reopened", { body: await page.screenshot(), contentType: "image/png" });
 });
 

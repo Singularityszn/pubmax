@@ -17,7 +17,7 @@ import PubMaxingShell from "@/components/PubMaxingShell";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-it("keeps the map and coverage note distinct while the city changes", async () => {
+it("keeps one map per city while the city changes", async () => {
   mapBoundary.mounts = 0;
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
     queueMicrotask(() => callback(performance.now()));
@@ -35,7 +35,6 @@ it("keeps the map and coverage note distinct while the city changes", async () =
     await act(async () => { await vi.dynamicImportSettled(); });
     const london = host.querySelector(".mapStage");
     expect(london).not.toBeNull();
-    expect(host.querySelector('[role="note"]')).toBeNull();
     await act(async () => root.render(createElement(PubMaxingShell, { cityId: "london" })));
     expect(host.querySelector(".mapStage")).toBe(london);
     expect(mapBoundary.mounts).toBe(1);
@@ -45,8 +44,6 @@ it("keeps the map and coverage note distinct while the city changes", async () =
     expect(host.querySelector(".mapStage")).not.toBe(london);
     expect(mapBoundary.mounts).toBe(2);
     expect(host.querySelector(".mapStage")?.textContent).toContain("manchester");
-    expect(host.querySelectorAll('[role="note"]')).toHaveLength(1);
-    expect(host.querySelector('[role="note"]')?.textContent).toBe("Few prices here yet. Tell us your city.");
     expect(errors.mock.calls.filter(args => String(args[0]).includes("same key"))).toEqual([]);
   } finally {
     await act(async () => root.unmount());

@@ -4,15 +4,12 @@ import { cache } from "react";
 
 import { PLAN_STOP_MAX, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
-import {
-  formatPlanInviteSpendBand,
-  planInviteSpendBandFromListedPrices,
-  type PlanInviteSpendBand,
-} from "@/lib/shareArtifacts";
+import { formatGbp } from "@/lib/formatGbp";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueListedPint, type VenueListedPint } from "@/lib/venueListedPint";
 
-type InviteStop = {
+export type InviteStop = {
   venueId: string;
   venueName: string;
   position: number;
@@ -20,6 +17,27 @@ type InviteStop = {
   coordinates: [number, number] | null;
   address: string | null;
 };
+
+export function inviteUsesPintPrices(state: PlanState): boolean {
+  return planUsesPintPrices({
+    drinkCategory: state.context?.drinkCategory ?? state.plan.drinkCategory ?? null,
+    zeroProof: state.context?.zeroProof ?? false,
+  });
+}
+
+export function inviteCostPerHead(state: PlanState, stops: readonly InviteStop[]): string | null {
+  const usesPintPrices = inviteUsesPintPrices(state);
+  const stateStops = new Map(state.stops.map((stop) => [stop.venueId, stop]));
+  const drinkCategory = state.context?.drinkCategory ?? state.plan.drinkCategory ?? null;
+  const prices = stops.map((stop) => {
+    if (usesPintPrices) return stop.listedPint?.priceGbp ?? null;
+    const evidence = stateStops.get(stop.venueId)?.selectedDrinkPriceEvidence;
+    return evidence?.category === drinkCategory ? evidence.pence / 100 : null;
+  });
+  return prices.length > 0 && prices.every((price) => price !== null)
+    ? `${formatGbp(prices.reduce<number>((total, price) => total + (price ?? 0), 0))} a head`
+    : null;
+}
 
 export const loadInviteStops = cache(async (stops: PlanStopDTO[]): Promise<InviteStop[]> => {
   const ordered = [...stops].sort((a, b) => a.position - b.position).slice(0, PLAN_STOP_MAX);
@@ -39,17 +57,12 @@ export const loadInviteStops = cache(async (stops: PlanStopDTO[]): Promise<Invit
   });
 });
 
-export function inviteSpendBand(stops: readonly InviteStop[]): PlanInviteSpendBand | null {
-  return planInviteSpendBandFromListedPrices(stops.map((stop) => stop.listedPint?.priceGbp));
-}
-
-// Only call after the current classic invite token resolves. The bare Plan
-// remains redacted. The link preview names only the meeting pub and the price band.
+// Call only after the invite token resolves. Metadata and the share image use
+// the meeting pub, with the image adding only the known per-head cost.
 export async function buildPlanInviteLinkPreview(state: PlanState) {
   const stops = await loadInviteStops(state.stops);
-  const title = stops[0]?.venueName || "You’re invited";
+  const metadataTitle = stops[0]?.venueName || "You’re invited";
   const start = formatPlanStartLabel(state.plan.startTime);
-  const band = inviteSpendBand(stops);
-  const details = band ? formatPlanInviteSpendBand(band) : null;
-  return { title, start, details, description: [start, details].filter(Boolean).join(" · ") };
+  const details = inviteCostPerHead(state, stops);
+  return { metadataTitle, start, details, description: [start, details].filter(Boolean).join(" · ") };
 }

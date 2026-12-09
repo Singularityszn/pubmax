@@ -2,20 +2,22 @@ import { providerOwnsSession } from "@/lib/authProviderRevision";
 import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSession";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { clearDeliveredNativeMessagePush } from "@/lib/nativePush";
 import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import type { PushPlatform } from "@/lib/pushTokenStore";
+import {
+  isPlanPushAttempt, parsePlanPushBinding, planPushCanReplace, planPushDelivers, planPushSessionKey, serialisePlanPushBinding,
+  SIGNED_OUT_PLAN_PUSH_SESSION, transitionPlanPushBinding, transitionPlanPushSession,
+  type PlanPushBinding as Binding, type PlanPushBindingEvent, type PlanPushSession, type PlanPushSessionEvent,
+} from "@/lib/planPushLifecycle";
 
 const BINDING_KEY = "pubmax:plan-push-binding";
 const BINDING_EVENT = "pubmax:plan-push-binding-change";
 const SEQUENCE_KEY = "pubmax:plan-push-sequence";
 const GENERATIONS_KEY = "pubmax:plan-push-generations";
 const SESSION_KEY_PREFIX = "pubmax:plan-push-session:";
-let sessionUser: string | null = null;
-let sessionKey: string | null = null;
-let currentSessionId: string | null = null;
-let sessionGenerations: Map<string, number> | null = null;
-type Binding = { token: string; platform: PushPlatform; userId: string; sessionId: string; enabled: boolean; registered?: boolean; sequence: number };
+let session: PlanPushSession = SIGNED_OUT_PLAN_PUSH_SESSION;
 let currentBinding: Binding | null = null;
 let lastSequence = 0;
 function notifyBindingChange(): void {
@@ -58,37 +60,48 @@ function rememberGeneration(token: string, generation: number): void {
   generations.set(token, generation);
   storage().setItem(GENERATIONS_KEY, JSON.stringify(Object.fromEntries(generations)));
 }
-function rememberSessionGeneration(token: string, generation: number): void {
-  if (!sessionGenerations || !sessionKey) throw new Error("Account session is not ready. Try again.");
-  sessionGenerations.set(token, generation);
+function sessionScope(): { userId: string | null; sessionId: string | null } {
+  return session.phase === "signed-out" ? { userId: null, sessionId: null } : session;
+}
+function sessionIs(userId: string, sessionId: string): boolean {
+  return session.phase === "ready" && session.userId === userId && session.sessionId === sessionId;
+}
+function dispatchSession(event: PlanPushSessionEvent): boolean {
+  const next = transitionPlanPushSession(session, event);
+  if (next === session) return false;
+  session = next;
+  return true;
+}
+/** Records a confirmed generation for its own session. Returns false when the session changed while the request ran. */
+function rememberSessionGeneration(userId: string, sessionId: string, token: string, generation: number): boolean {
+  if (!dispatchSession({ type: "generation-confirmed", userId, sessionId, token, generation }) || session.phase !== "ready") return false;
   const tabStorage = safeSessionStorage();
   if (!tabStorage) throw new Error("Plan alerts need device storage.");
-  tabStorage.setItem(`${SESSION_KEY_PREFIX}${sessionKey}`, JSON.stringify([...sessionGenerations]));
+  tabStorage.setItem(`${SESSION_KEY_PREFIX}${planPushSessionKey(userId, sessionId)}`, JSON.stringify([...session.generations]));
+  return true;
 }
-/** Pin server-issued generations for this auth session, including reloads. */
-export function startPlanPushSession(userId: string | null, sessionId: string | null = null): void {
-  const key = userId && sessionId ? `${userId}:${sessionId}` : null;
-  if (sessionKey === key) return;
-  sessionKey = key;
-  sessionUser = userId;
-  currentSessionId = sessionId;
-  notifyBindingChange();
-  sessionGenerations = null;
-  if (!key) return;
+function loadSessionGenerations(key: string | null): Map<string, number> | null {
+  if (!key) return null;
   try {
     const tabStorage = safeSessionStorage();
-    if (!tabStorage) return;
+    if (!tabStorage) return null;
     const saved = tabStorage.getItem(`${SESSION_KEY_PREFIX}${key}`);
     if (saved) {
       const rows: unknown = JSON.parse(saved);
-      if (!Array.isArray(rows) || !rows.every(row => Array.isArray(row) && typeof row[0] === "string" && Number.isSafeInteger(row[1]) && row[1] >= 0)) return;
-      sessionGenerations = new Map(rows as Array<[string, number]>);
-    } else {
-      const generations = readGenerations();
-      tabStorage.setItem(`${SESSION_KEY_PREFIX}${key}`, JSON.stringify([...generations]));
-      sessionGenerations = generations;
+      if (!Array.isArray(rows) || !rows.every(row => Array.isArray(row) && typeof row[0] === "string" && Number.isSafeInteger(row[1]) && row[1] >= 0)) return null;
+      return new Map(rows as Array<[string, number]>);
     }
-  } catch { sessionGenerations = null; }
+    const generations = readGenerations();
+    tabStorage.setItem(`${SESSION_KEY_PREFIX}${key}`, JSON.stringify([...generations]));
+    return generations;
+  } catch { return null; }
+}
+/** Pin server-issued generations for this auth session, including reloads. */
+export function startPlanPushSession(userId: string | null, sessionId: string | null = null): void {
+  const key = planPushSessionKey(userId, sessionId);
+  const current = sessionScope();
+  if (planPushSessionKey(current.userId, current.sessionId) === key) return;
+  if (dispatchSession({ type: "session-changed", userId, sessionId, generations: loadSessionGenerations(key) })) notifyBindingChange();
 }
 function readBinding(): Binding | null {
   let raw: string | null;
@@ -101,22 +114,20 @@ function readBinding(): Binding | null {
     currentBinding = null;
     return null;
   }
-  const value: unknown = JSON.parse(raw);
-  if (!value || typeof value !== "object") throw new Error("Plan alerts need device storage.");
-  const row = value as Record<string, unknown>;
-  if (typeof row.token !== "string" || typeof row.userId !== "string" || typeof row.sessionId !== "string" || !["web", "ios", "android"].includes(String(row.platform)) || typeof row.enabled !== "boolean" || (row.registered !== undefined && typeof row.registered !== "boolean") || !Number.isSafeInteger(row.sequence) || (row.sequence as number) < 1) throw new Error("Plan alerts need device storage.");
-  currentBinding = row as Binding;
+  const binding = parsePlanPushBinding(JSON.parse(raw));
+  if (!binding) throw new Error("Plan alerts need device storage.");
+  currentBinding = binding;
   return currentBinding;
 }
-function writeBinding(binding: Binding): void {
-  storage().setItem(BINDING_KEY, JSON.stringify(binding));
-  currentBinding = binding;
+/** Applies one event to a binding snapshot and stores the result. Returns false when the event was refused. */
+function dispatchBinding(from: Binding | null, event: PlanPushBindingEvent): boolean {
+  const next = transitionPlanPushBinding(from, event);
+  if (next === from) return false;
+  if (next) storage().setItem(BINDING_KEY, serialisePlanPushBinding(next));
+  else storage().removeItem(BINDING_KEY);
+  currentBinding = next;
   notifyBindingChange();
-}
-function clearBinding(): void {
-  storage().removeItem(BINDING_KEY);
-  currentBinding = null;
-  notifyBindingChange();
+  return true;
 }
 export function forgetDeletedAccountPlanPush(userId: string): void {
   try {
@@ -125,7 +136,7 @@ export function forgetDeletedAccountPlanPush(userId: string): void {
     const generations = readGenerations();
     generations.delete(binding.token);
     storage().setItem(GENERATIONS_KEY, JSON.stringify(Object.fromEntries(generations)));
-    clearBinding();
+    dispatchBinding(binding, { type: "account-deleted", userId });
   } catch {
     currentBinding = null;
     notifyBindingChange();
@@ -140,28 +151,25 @@ function nextSequence(): number {
   return lastSequence;
 }
 export function planPushEnabled(userId: string): boolean {
-  try { const binding = readBinding(); return binding?.userId === userId && binding.sessionId === currentSessionId && binding.enabled; } catch { return false; }
+  try { return planPushDelivers(readBinding(), userId, sessionScope().sessionId); } catch { return false; }
 }
 async function detachForReplacement(binding: Binding, userId: string, signal?: AbortSignal): Promise<boolean> {
   const removal = releasePlanPush(userId);
   const sequence = lastSequence;
   await removal;
-  return !signal?.aborted && departures === 0 && sessionUser === userId && currentSessionId === binding.sessionId && !!sessionGenerations && providerOwnsSession("supabase", userId) && deviceAccountOwner(storage()) === userId && Number(storage().getItem(SEQUENCE_KEY)) === sequence;
-}
-function canUseBinding(binding: Binding, userId: string, sessionId: string, token: string): boolean {
-  return binding.userId === userId && binding.sessionId === sessionId && (binding.token === token || !binding.enabled);
+  return !signal?.aborted && departures === 0 && sessionIs(userId, binding.sessionId) && providerOwnsSession("supabase", userId) && deviceAccountOwner(storage()) === userId && Number(storage().getItem(SEQUENCE_KEY)) === sequence;
 }
 export async function enablePlanPush(token: string, platform: PushPlatform, userId: string, signal?: AbortSignal): Promise<boolean> {
   if (signal?.aborted) return false;
   if (departures > 0 || !providerOwnsSession("supabase", userId) || deviceAccountOwner(storage()) !== userId) throw new Error("Account is changing. Try again.");
-  if (sessionUser !== userId || !currentSessionId || !sessionGenerations) throw new Error("Account session is not ready. Try again.");
+  if (session.phase !== "ready" || session.userId !== userId) throw new Error("Account session is not ready. Try again.");
+  const { sessionId } = session;
   const current = readBinding();
-  if (current && !canUseBinding(current, userId, currentSessionId, token)) throw new Error("Remove the previous Plan alerts first.");
+  if (current && !planPushCanReplace(current, userId, sessionId, token)) throw new Error("Remove the previous Plan alerts first.");
   if (current && current.token !== token && !await detachForReplacement(current, userId, signal)) return false;
-  const generation = sessionGenerations?.get(token) ?? 0;
+  const generation = session.phase === "ready" ? session.generations.get(token) ?? 0 : 0;
   const sequence = nextSequence();
-  const binding: Binding = { token, platform, userId, sessionId: currentSessionId, enabled: current?.enabled ?? false, registered: false, sequence };
-  writeBinding(binding);
+  dispatchBinding(current, { type: "registration-started", token, platform, userId, sessionId, sequence });
   try {
     const response = await authedActionFetch("/api/push-tokens", {
       method: "POST", headers: { "content-type": "application/json" },
@@ -176,25 +184,33 @@ export async function enablePlanPush(token: string, platform: PushPlatform, user
     const result = await response.json() as { generation?: unknown };
     if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 0) throw new Error("Could not confirm Plan alerts. Try again.");
     const latest = readBinding();
-    if (!latest || latest.token !== token || latest.userId !== userId || latest.sequence !== sequence || signal?.aborted) return false;
+    const attempt = { token, userId, sequence };
+    if (signal?.aborted || !isPlanPushAttempt(latest, attempt)) return false;
     rememberGeneration(token, result.generation as number);
-    rememberSessionGeneration(token, result.generation as number);
-    writeBinding({ ...binding, enabled: true, registered: true });
-    return true;
+    if (!rememberSessionGeneration(userId, sessionId, token, result.generation as number)) throw new Error("Account session is not ready. Try again.");
+    return dispatchBinding(latest, { type: "registration-confirmed", ...attempt });
   } finally {
     if (signal?.aborted) {
       const latest = readBinding();
-      if (latest?.token === token && latest.userId === userId && latest.sessionId === binding.sessionId && latest.sequence === sequence) await releasePlanPush(userId);
+      if (isPlanPushAttempt(latest, { token, userId, sequence }) && latest.sessionId === sessionId) await releasePlanPush(userId);
     }
   }
 }
 export async function releasePlanPush(expectedUserId?: string, incomingBearer?: string): Promise<void> {
   const binding = readBinding();
-  if (!binding || (expectedUserId && binding.userId !== expectedUserId)) return;
+  if (!binding || (expectedUserId && binding.userId !== expectedUserId)) {
+    return;
+  }
   const sequence = nextSequence();
-  writeBinding({ ...binding, sequence });
+  dispatchBinding(binding, { type: "release-started", sequence });
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(new DOMException("Plan alert removal timed out.", "TimeoutError")), 3000);
+  const tray = incomingBearer || departures > 0
+    ? Promise.race([
+      clearDeliveredNativeMessagePush(controller.signal),
+      new Promise<void>(resolve => controller.signal.addEventListener("abort", () => resolve(), { once: true })),
+    ]).catch(() => undefined)
+    : undefined;
   try {
     const init: RequestInit = {
       method: "PATCH", headers: { "content-type": "application/json", ...(incomingBearer ? { authorization: `Bearer ${incomingBearer}` } : {}) },
@@ -210,14 +226,16 @@ export async function releasePlanPush(expectedUserId?: string, incomingBearer?: 
     const result = await response.json() as { generation?: unknown };
     if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 1) throw new Error("Could not confirm Plan alert removal. Try again.");
     const latest = readBinding();
-    if (latest?.token === binding.token && latest.userId === binding.userId && latest.sequence === sequence) {
+    const attempt = { token: binding.token, userId: binding.userId, sequence };
+    if (isPlanPushAttempt(latest, attempt)) {
       rememberGeneration(binding.token, result.generation as number);
-      if (!incomingBearer && departures === 0 && sessionUser === binding.userId && currentSessionId === binding.sessionId && sessionGenerations && sessionKey) {
-        rememberSessionGeneration(binding.token, result.generation as number);
-        writeBinding({ ...binding, sequence, enabled: false });
-      } else clearBinding();
+      const keep = !incomingBearer && departures === 0 && rememberSessionGeneration(binding.userId, binding.sessionId, binding.token, result.generation as number);
+      dispatchBinding(latest, { type: "release-confirmed", keep, ...attempt });
     }
-  } finally { clearTimeout(timeout); }
+  } finally {
+    await tray;
+    clearTimeout(timeout);
+  }
 }
 
 /** Reconcile a device before a different account's session is installed. */
@@ -238,12 +256,13 @@ export async function preparePlanPushAccount(accessToken: string): Promise<void>
     if (!tabStorage) throw new Error("Account could not be confirmed.");
     try { await releasePlanPush(binding.userId, accessToken); }
     catch (error) {
+      const sessionUser = sessionScope().userId;
       if (!(error instanceof PlanPushOwnershipConflict) || !sessionUser || sessionUser === userId) throw error;
       await releasePlanPush(binding.userId);
     }
     const generations = readGenerations();
-    tabStorage.setItem(`${SESSION_KEY_PREFIX}${userId}:${incomingSession}`, JSON.stringify([...generations]));
-    if (sessionUser === userId && currentSessionId === incomingSession) sessionGenerations = generations;
+    tabStorage.setItem(`${SESSION_KEY_PREFIX}${planPushSessionKey(userId, incomingSession)}`, JSON.stringify([...generations]));
+    dispatchSession({ type: "generations-reset", userId, sessionId: incomingSession, generations });
   }
 }
 
@@ -257,15 +276,16 @@ export async function withPlanPushAccount<T>(accessToken: string, install: () =>
 
 export async function refreshPlanPush(token: string, platform: PushPlatform): Promise<boolean> {
   const binding = readBinding();
-  if (!binding?.enabled || binding.platform !== platform || binding.userId !== sessionUser || binding.sessionId !== currentSessionId || departures > 0) return false;
-  if (binding.token === token && binding.registered !== false) return true;
+  const owned = (from: Binding) => from.userId === sessionScope().userId && from.sessionId === sessionScope().sessionId && departures === 0;
+  if (!binding || binding.phase === "off" || binding.platform !== platform || !owned(binding)) return false;
+  if (binding.token === token && binding.phase === "on") return true;
   if (binding.token !== token) {
     const removal = releasePlanPush(binding.userId);
     const sequence = lastSequence;
     await removal;
     if (Number(storage().getItem(SEQUENCE_KEY)) !== sequence) return false;
   }
-  if (sessionUser !== binding.userId || currentSessionId !== binding.sessionId || departures > 0) return false;
-  if (binding.token !== token) writeBinding({ ...binding, token, registered: false });
+  if (!owned(binding)) return false;
+  if (binding.token !== token) dispatchBinding(binding, { type: "token-rotated", token });
   return enablePlanPush(token, platform, binding.userId);
 }

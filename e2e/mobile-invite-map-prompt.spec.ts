@@ -1,6 +1,10 @@
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
-import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { answerInviteRsvpAsAccount } from "./helpers/inviteRsvpDouble";
+import { expect, test } from "./helpers/ownClientIp";
 
 type Venue = {
   id: string;
@@ -58,6 +62,13 @@ async function createInvite(
   return { token: state.inviteToken as string, venues };
 }
 
+/** A reply is an account's: sign the guest in, and answer the writes the keyless server cannot verify. */
+async function signInGuest(page: Page): Promise<void> {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+  await answerInviteRsvpAsAccount(page);
+}
+
 async function captureAnalytics(page: Page): Promise<unknown[]> {
   const payloads: unknown[] = [];
   await page.route("**/api/events", async (route) => {
@@ -71,6 +82,7 @@ async function captureAnalytics(page: Page): Promise<unknown[]> {
 test("guest RSVP reveals one ordered map handoff that fits mobile", async ({ request, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark" });
+  await signInGuest(page);
   await page.addInitScript(() => {
     localStorage.setItem("pubmaxx:analytics-consent:v1", "granted");
   });
@@ -94,11 +106,10 @@ test("guest RSVP reveals one ordered map handoff that fits mobile", async ({ req
     });
   }
 
-  await page.locator(".inviteRsvp__nameInput").fill("Priya");
   await page.getByRole("button", { name: "Going", exact: true }).click();
   await page.getByRole("button", { name: "RSVP", exact: true }).click();
 
-  const guestRow = page.locator(".inviteRsvp__guest", { hasText: "Priya" });
+  const guestRow = page.locator(".inviteRsvp__guest", { hasText: "@karan" });
   await expect(guestRow).toBeVisible();
   await expect(page.locator(".inviteRsvp__count").first()).toHaveText("1");
 
@@ -146,7 +157,7 @@ test("guest RSVP reveals one ordered map handoff that fits mobile", async ({ req
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Maybe", exact: true }).click();
   await page.getByRole("button", { name: "RSVP", exact: true }).click();
-  await expect(page.locator(".inviteRsvp__guest", { hasText: "Priya" })).toContainText("Maybe");
+  await expect(guestRow).toContainText("Maybe");
   await expect(page.locator(".inviteRsvp__count").first()).toHaveText("0");
   await expect(page.locator(".inviteRsvp__count").nth(1)).toHaveText("1");
   await expect(page.getByText("RSVP saved.", { exact: true })).toBeVisible();
@@ -211,10 +222,10 @@ test("guest RSVP reveals one ordered map handoff that fits mobile", async ({ req
 
 test("Maybe RSVP reveals the canonical one-stop map handoff", async ({ request, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await signInGuest(page);
   const { token, venues } = await createInvite(request, 1);
 
   await page.goto(`/invite/${token}`);
-  await page.locator(".inviteRsvp__nameInput").fill("Sam");
   await page.getByRole("button", { name: "Maybe", exact: true }).click();
   await page.getByRole("button", { name: "RSVP", exact: true }).click();
 
@@ -225,6 +236,7 @@ test("Maybe RSVP reveals the canonical one-stop map handoff", async ({ request, 
 
 test("failed guest RSVP stays on invite without a map handoff", async ({ request, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await signInGuest(page);
   const { token } = await createInvite(request);
 
   await page.route(/\/api\/invite\/[^/]+\/rsvp$/, async (route) => {
@@ -237,7 +249,6 @@ test("failed guest RSVP stays on invite without a map handoff", async ({ request
 
   await page.goto(`/invite/${token}`);
   await expect(page.locator(".invite__mapLink")).toHaveCount(1);
-  await page.locator(".inviteRsvp__nameInput").fill("Priya");
   await page.getByRole("button", { name: "Maybe", exact: true }).click();
   await page.getByRole("button", { name: "RSVP", exact: true }).click();
 
@@ -245,11 +256,12 @@ test("failed guest RSVP stays on invite without a map handoff", async ({ request
   // The refusal takes the saved emphasis, never the way to the stops.
   await expect(page.getByText("RSVP saved.", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open these stops on the map" })).toHaveCount(1);
-  await expect(page.locator(".inviteRsvp__guest", { hasText: "Priya" })).toHaveCount(0);
+  await expect(page.locator(".inviteRsvp__guest")).toHaveCount(0);
 });
 
 test("guest RSVP rejects a success response without a valid summary", async ({ request, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await signInGuest(page);
   const { token } = await createInvite(request);
 
   await page.route(/\/api\/invite\/[^/]+\/rsvp$/, async (route) => {
@@ -261,7 +273,6 @@ test("guest RSVP rejects a success response without a valid summary", async ({ r
   });
 
   await page.goto(`/invite/${token}`);
-  await page.locator(".inviteRsvp__nameInput").fill("Priya");
   await page.getByRole("button", { name: "Going", exact: true }).click();
   await page.getByRole("button", { name: "RSVP", exact: true }).click();
 
@@ -269,5 +280,5 @@ test("guest RSVP rejects a success response without a valid summary", async ({ r
   // The refusal takes the saved emphasis, never the way to the stops.
   await expect(page.getByText("RSVP saved.", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open these stops on the map" })).toHaveCount(1);
-  await expect(page.locator(".inviteRsvp__guest", { hasText: "Priya" })).toHaveCount(0);
+  await expect(page.locator(".inviteRsvp__guest")).toHaveCount(0);
 });

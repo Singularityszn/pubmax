@@ -10,10 +10,8 @@ Signed-in users submit community prices for drinks at pubs. The map uses these
 prices to colour pins, rank list rows, and fill cheapest-price buckets. A
 submission needs a trust policy before it can move the map.
 
-Two risks drive this policy. First, one bad actor could submit false prices
-and repaint pubs across the whole map. Second, a price can go stale. A pub
-changes its prices over time, so an old report is no longer evidence about
-tonight.
+One risk drives this policy: one bad actor could submit false prices and
+repaint pubs across the whole map.
 
 The policy must also protect a separate promise: a submission always appears
 on the pub's own price sheet, dated, from the moment a user submits it. The
@@ -28,17 +26,14 @@ value to 2. `isCorroborated` reads a price's stored `corroborations` count
 against this threshold. The count is derived at read time. The store never
 stores it and never accepts it from a client.
 
-**Max-age window.** A community price loses its hold on the map after 30
-days. The constant `COMMUNITY_PRICE_MAX_AGE_MS`
-(`lib/communityPrice.ts`, set to `30 * DAY_MS`) defines this window.
-`isWithinMaxAge` checks a price's `submittedAt` timestamp against this
-window. Past the window, the map falls back to the scraped baseline or a
-Pint Drop. The price sheet keeps the row. The observation was true. It is
-no longer evidence about tonight.
+**No max age.** A price does not age out (captain, 5 December 2026). A
+report's date only orders reports, so the newest corroborated report is the
+map's figure. A missing, invalid or future date ranks a report last and never
+hides it.
 
 **The `drivesMap` gate.** One function decides whether a price may move the
 map: `drivesMap` (`lib/communityPrice.ts`). It returns true only when a
-price is both corroborated and inside the max-age window. Every map
+price is corroborated. Every map
 surface that reads community prices calls this one gate. The price sheet
 does not call it, because the sheet's promise is different: it shows every
 submission, dated, and explains its standing next to it.
@@ -47,14 +42,14 @@ submission, dated, and explains its standing next to it.
 policy answers them apart.
 
 - VISIBILITY: the pub's own price sheet shows a submission immediately.
-  This is ungated. A first in-window pint report also marks its pin with a
+  This is ungated. A first pint report also marks its pin with a
   provisional badge. `provisionalCommunityPriceVenueIds`
   (`components/map/communityPriceSignals.ts`) computes this badge set. It
   is ungated too: a set of venue IDs, never a `VenueSignal`.
 - AUTHORITY: pin colour, list rows, and cheapest-price buckets require the
   `drivesMap` gate to pass. `mergeCommunityPriceSignals`
   (`components/map/communityPriceSignals.ts`) is the one function that
-  merges a corroborated, in-window price into the map's `VenueSignal` data.
+  merges a corroborated price into the map's `VenueSignal` data.
   It calls `drivesMap` before it merges anything.
 
 A UK base-layer pin can earn the same provisional mark through its own read
@@ -80,7 +75,7 @@ all at once. Restoring a row reverses all three together.
 **No-alcohol prices.** `lib/drinks.ts` owns the closed drink taxonomy. Every
 new category needs a matching database migration, because the taxonomy is
 mirrored by database CHECK constraints. Soft-drink and alcohol-free reports
-pass through the same corroboration and age gates as beer. They never gain
+pass through the same corroboration gate as beer. They never gain
 pint authority. `lib/mapExperienceLens.ts` keeps every non-pint category's
 `MapLensPrice` out of `VenueSignal`, out of cheapest-pint buckets, and out
 of the Pint Index.
@@ -99,10 +94,10 @@ drops `other`, because a pin cannot label a price "£6 Other".
 
 - One compromised or careless account cannot repaint the map alone. Every
   map-facing price needs a second, independent submitter.
-- A price cannot hold the map forever. After 30 days, the map returns to
-  its non-community baseline until a fresh submission earns the map again.
+- A corroborated price holds the map until a newer corroborated report
+  replaces it.
 - The pub's own price sheet stays complete and honest. It shows every
-  submission, corroborated or not, current or aged out.
+  submission, corroborated or not.
 - A first-time contributor still sees their pin change (the provisional
   mark), even before a second submitter agrees. This keeps the
   contribution loop alive without granting the first report map authority.
@@ -163,7 +158,7 @@ owns the current refusal when migration `0218` is missing, including prices subm
 
 **Status:** Accepted by the captain.
 
-**What changed.** At a pub that has only an estimate, the freshest in-window
+**What changed.** At a pub that has only an estimate, the newest
 pint report from a signed-in account now paints the pin alone, even without a
 bill. A paired Pint Drop without a bill remains unchecked, not receipt-verified.
 Everywhere else the corroboration threshold above still holds. `mapPintOf`

@@ -21,6 +21,7 @@ import { useAuth, type SignOutScope } from "@/components/auth/AuthProvider";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { hasSocialAuthProviders, type AuthStartResult } from "@/lib/authProviderAvailability";
 import { useDeviceAccounts } from "@/components/auth/useDeviceAccounts";
+import { usePlanActionLoginReturn } from "@/components/auth/usePlanActionLoginReturn";
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import HandlePasswordSignIn from "@/components/auth/HandlePasswordSignIn";
 import PhoneSignIn from "@/components/auth/PhoneSignIn";
@@ -260,10 +261,9 @@ function SignInSkeleton(): React.JSX.Element {
  *
  * With a primary it is the launch head (docs/design/LAUNCH_SCREENS.md): the
  * Screen primitive paints the ONE filled control. The kicker stays the brand,
- * because words painted beside the wordmark name the BRAND
- * (__tests__/brandNaming.test.ts renders this head on its own).
+ * because words painted beside the wordmark name the BRAND.
  */
-export function PageHead({
+function PageHead({
   title,
   lead,
   primary,
@@ -504,6 +504,7 @@ export default function LoginPage({
     resumeSignIn,
     handle: accountHandle,
   } = useAuth();
+  usePlanActionLoginReturn(user, from);
   // ONE live read of the remembered-account lane on this page.
   const deviceAccounts = useDeviceAccounts();
   const [busy, setBusy] = useState<"google" | "apple" | "microsoft" | "out" | null>(null);

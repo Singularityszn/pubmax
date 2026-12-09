@@ -41,7 +41,6 @@
 import { maskEmail } from "@/lib/authSessionResume";
 import type { DeliveryStatus } from "@/lib/deliveryStatus";
 import { isValidEmail } from "@/lib/emailAddress";
-import { isEmailProviderConfigured } from "@/lib/emailProviderConfigured.mjs";
 import { log } from "@/lib/log";
 
 /** The one Resend endpoint this seam calls. Fixed, so a key can never be
@@ -79,7 +78,7 @@ export type EmailMessage = {
  *  pruned/suppressed by the caller (hard bounce / malformed); `error` is
  *  retryable (rate limit, transient 5xx).
  *  Derived from the shared DeliveryStatus owner (lib/deliveryStatus.ts). */
-export type EmailDeliveryStatus = DeliveryStatus;
+type EmailDeliveryStatus = DeliveryStatus;
 
 type PerMessageResult = {
   to: string;
@@ -98,11 +97,9 @@ export interface EmailProvider {
 }
 
 /** The env keys the real Resend sender needs. Both must be present to go live.
- *  An API key with no verified From address cannot deliver. The boolean lives
- *  in lib/emailProviderConfigured.mjs so the digest script calls the same
- *  check without importing this TypeScript module. */
+ *  An API key with no verified From address cannot deliver. */
 export function isResendConfigured(): boolean {
-  return isEmailProviderConfigured();
+  return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 }
 
 /**

@@ -142,7 +142,7 @@ describe("cheapestDrinksNearby", () => {
 });
 
 describe("the pint and Guinness lanes", () => {
-  it("reads a pint only where the index names its publisher and its read day", () => {
+  it("reads a pint only where the index names its publisher, whatever its read day", () => {
     const rows = nearPintRows([
       near,
       point("no-source", 0.001, { priceSource: undefined }),
@@ -150,7 +150,10 @@ describe("the pint and Guinness lanes", () => {
       point("half", 0.001, { anchorLabel: "Half pint house lager" }),
       point("unpriced", 0.001, { cheapestPrice: null }),
     ]);
-    expect(rows).toEqual([["near", 5, "2026-10-02", "Pint Prices", null, "pint"]]);
+    expect(rows).toEqual([
+      ["near", 5, "2026-10-02", "Pint Prices", null, "pint"],
+      ["no-day", 5, null, "Pint Prices", null, "pint"],
+    ]);
   });
 
   it("reads the Guinness line's own rows as pints, with their publisher", () => {
@@ -258,6 +261,45 @@ describe("buildNearDrinkLanes (the server half)", () => {
       bundle({ category: "alcohol-free", drinkLabel: "Free Damm", priceGbp: 4, servingSize: "bottle" }),
     ]]]));
     expect(lanes["alcohol-free"].map((row) => row[4])).toEqual(["Lucky Saint", "Free Damm"]);
+  });
+
+  it("lists a drink once when the reviewed publish and the menu read state the same price", () => {
+    const reviewed = {
+      venueKey: "the crown|1 high st|51.50000|-0.12000",
+      drinkName: "0% Mojito",
+      category: "alcohol-free",
+      priceGbp: 11,
+      source: { label: "The Crown", url: "https://www.thecrown.co.uk/drinks", licence: "Published menu price facts" },
+      observedAt: "2026-10-16T12:00:00.000Z",
+      lane: "publisher",
+    } as DrinkPriceUpdate;
+    const unsizedWine = (drinkName: string, priceGbp: number) =>
+      ({ ...reviewed, drinkName, category: "wine", priceGbp }) as DrinkPriceUpdate;
+    const lanes = buildNearDrinkLanes([venue], [
+      reviewed,
+      unsizedWine("Xanadu Estate Chardonnay", 31),
+      unsizedWine("Malbec", 9.7),
+      unsizedWine("Pinot Noir", 30),
+    ], new Map([["venue-crown", [
+      bundle({ category: "alcohol-free", drinkLabel: "0% Mojito", priceGbp: 11 }),
+      bundle({ category: "alcohol-free", drinkLabel: "Lucky Saint", priceGbp: 5.3 }),
+      bundle({ category: "alcohol-free", drinkLabel: "Lucky Saint", priceGbp: 6.7 }),
+      bundle({ drinkLabel: "Xanadu Estate Chardonnay", priceGbp: 31, servingSize: "bottle" }),
+      bundle({ drinkLabel: "Malbec", priceGbp: 9.7, servingSize: "175ml" }),
+      bundle({ drinkLabel: "Pinot Noir", priceGbp: 52, servingSize: "bottle" }),
+    ]]]));
+    expect(lanes["alcohol-free"].map((row) => [row[4], row[1], row[2]])).toEqual([
+      ["0% Mojito", 11, "2026-10-17"],
+      ["Lucky Saint", 5.3, "2026-10-17"],
+      ["Lucky Saint", 6.7, "2026-10-17"],
+    ]);
+    expect(lanes.wine.map((row) => [row[4], row[1], row[5]])).toEqual([
+      ["Malbec", 9.7, "175ml"],
+      ["Malbec", 9.7, null],
+      ["Pinot Noir", 30, null],
+      ["Xanadu Estate Chardonnay", 31, "bottle"],
+      ["Pinot Noir", 52, "bottle"],
+    ]);
   });
 
   it("retains Coke candidates and compares only the same stated measure", () => {

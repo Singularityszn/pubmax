@@ -5,7 +5,6 @@ import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import {
   MAP_SPLIT_LIST_NO_PRICE,
   buildMapSplitListGroups,
-  mapSplitListDay,
   mapSplitListFacts,
   mapSplitListMembershipKey,
   mapSplitListPrice,
@@ -54,7 +53,7 @@ describe("inspection return lifecycle", () => {
 });
 
 // The list beside the map (components/map/MapSplitList.tsx) and its pure half.
-// A fixed clock, because every caption here is dated and a listing ages.
+// A fixed clock, because a listing ages.
 const NOW = new Date("2026-11-01T12:00:00.000Z");
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -103,7 +102,7 @@ function input(overrides: Partial<MapSplitListInput>): MapSplitListInput {
 }
 
 describe("which venues the list shows", () => {
-  it("shows the selected Guinness price and its own evidence beside the map", () => {
+  it("shows the selected Guinness price beside the map, named by its drink alone", () => {
     const lager = { ...listedRow(2.43, "2026-10-01"), pint_name: "Bud Light" };
     const guinness = { ...listedRow(3.32, "2026-10-28"), pint_name: "Guinness", pub_url: "https://www.pint-prices.com/pub/example" };
     const prices = [lager, guinness] as Venue["prices"];
@@ -117,7 +116,7 @@ describe("which venues the list shows", () => {
 
     expect(rows[0]).toMatchObject({
       id: "both",
-      price: { figure: "£3.32", caption: "Guinness", day: null, rankGbp: 3.32 },
+      price: { figure: "£3.32", caption: "Guinness", rankGbp: 3.32 },
     });
     expect(rows[1]).toMatchObject({
       id: "lager",
@@ -132,6 +131,12 @@ describe("which venues the list shows", () => {
     expect(mapSplitListPrice(pint, undefined).rankGbp).toBe(5);
     const groups = buildMapSplitListGroups(input({ venues: [half, pint] }));
     expect(groups.venues.map((row) => row.id)).toEqual(["pint", "half"]);
+  });
+  it("ranks an old recorded pint by its displayed price", () => {
+    const old = venue({ id: "old", cheapestPrice: 4, priceSource: "Pub menu", priceObservedAt: "2020-01-01" });
+    const current = venue({ id: "current", cheapestPrice: 5, priceSource: "Pub menu", priceObservedAt: "2026-07-01" });
+    expect(mapSplitListPrice(old, undefined)).toMatchObject({ figure: "£4.00", rankGbp: 4 });
+    expect(buildMapSplitListGroups(input({ venues: [current, old] })).venues.map((row) => row.id)).toEqual(["old", "current"]);
   });
   it("lists only the venues the map projects inside its own view", () => {
     // The canvas publishes membership through projectedItemIdsInViewport, and
@@ -195,7 +200,7 @@ describe("which venues the list shows", () => {
 });
 
 describe("a row's price is the venue sheet's own reading", () => {
-  it("prints the peek chip's figure and caption for a pub the sheet has read", () => {
+  it("prints the peek chip's figure for a pub the sheet has read, with no source or read day", () => {
     const pub = venue({
       id: "venue-listed",
       cheapestPrice: 5.2,
@@ -204,35 +209,21 @@ describe("a row's price is the venue sheet's own reading", () => {
     const chip = peekPriceChip(venuePriceLane(pub, null, null), {});
     const price = mapSplitListPrice(pub, undefined);
     expect(price.figure).toBe(chip?.figure);
-    expect(price.caption).toBe("Listed");
-    // The caption already says the day, so it is not said twice.
-    expect(price.day).toBeNull();
+    expect(price.caption).toBe("");
     expect(price.observed).toBe(true);
     expect(price.rankGbp).toBe(5.2);
   });
 
-  it("words a slim pin's figure by the publisher and read day the index holds, never 'publisher not recorded'", () => {
-    const pub = venue({
-      id: "venue-slim",
-      cheapestPrice: 4.85,
-      priceSource: "greeneking.co.uk",
-      priceObservedAt: "2026-10-20",
-    });
-    const price = mapSplitListPrice(pub, undefined);
+  it.each([
+    ["a named publisher", { priceSource: "Pint Prices", priceObservedAt: "2026-10-20" }],
+    ["no named publisher", {}],
+  ])("prints a slim pin's figure alone when the index holds %s", (_name, evidence) => {
+    const price = mapSplitListPrice(venue({ id: "venue-slim", cheapestPrice: 4.85, ...evidence }), undefined);
     expect(price.figure).toBe("£4.85");
-    expect(price.caption).toBe("On record");
-    expect(price.caption).not.toMatch(/not recorded/);
-    expect(price.aging).toBe(false);
-    expect(price.rankGbp).toBe(4.85);
+    expect(price.caption).toBe("");
   });
 
-  it("says a slim pin with no named publisher is unrecorded, and ages a figure with no read day", () => {
-    const price = mapSplitListPrice(venue({ id: "venue-bare", cheapestPrice: 5 }), undefined);
-    expect(price.caption).toBe("On record");
-    expect(price.aging).toBe(true);
-  });
-
-  it("dates a drinker's report that waits for a second drinker, and keeps it off the cheapest lead", () => {
+  it("prints a drinker's report that waits for a second drinker without a day, and keeps it off the cheapest lead", () => {
     const signal = {
       hasPintDrops: true,
       latestContributorPrice: null,
@@ -242,8 +233,7 @@ describe("a row's price is the venue sheet's own reading", () => {
     } as VenueSignal;
     const price = mapSplitListPrice(venue({ id: "venue-drop", cheapestPrice: 5.5 }), signal);
     expect(price.figure).toBe("£3.90");
-    expect(price.caption).toBe("Logged once, needs a second drinker");
-    expect(price.day).toBe("30 Oct");
+    expect(price.caption).toBe("");
     expect(price.trust).toBe("logged-once");
     expect(price.rankGbp).toBeNull();
   });
@@ -264,17 +254,10 @@ describe("a row's price is the venue sheet's own reading", () => {
     };
     const lens = { prices: new Map([["venue-lens", lensPrice]]), noun: "Wine", status: "ready" as const };
     const priced = mapSplitListPrice(venue({ id: "venue-lens", cheapestPrice: 5 }), undefined, lens);
-    expect(priced).toMatchObject({ figure: "£6.40", caption: "House wine", day: "28 Oct", bandGbp: null, rankGbp: 6.4 });
+    expect(priced).toMatchObject({ figure: "£6.40", caption: "House wine", bandGbp: null, rankGbp: 6.4 });
     const unknown = mapSplitListPrice(venue({ id: "venue-other", cheapestPrice: 5 }), undefined, lens);
     expect(unknown.figure).toBeNull();
     expect(unknown.caption).toBe("no wine price logged");
-  });
-
-  it("formats a day the way every trust caption does", () => {
-    expect(mapSplitListDay("2026-10-12")).toBe("12 Oct");
-    expect(mapSplitListDay(Date.parse("2026-09-03T08:00:00.000Z"))).toBe("3 Sept");
-    expect(mapSplitListDay(null)).toBeNull();
-    expect(mapSplitListDay("not a day")).toBeNull();
   });
 });
 
@@ -337,8 +320,8 @@ describe("the list's order", () => {
       input({
         venues: [cheap],
         basePubs: [
-          { id: "b-far", name: "Base far", priceLabel: "Other pub · price not checked", pub: pub("b-far", -0.2) },
-          { id: "b-near", name: "Base near", priceLabel: "Other pub · price not checked", pub: pub("b-near", -0.131) },
+          { id: "b-far", name: "Base far", priceLabel: "Other pub", pub: pub("b-far", -0.2) },
+          { id: "b-near", name: "Base near", priceLabel: "Other pub", pub: pub("b-near", -0.131) },
         ],
         restaurants: [
           { id: "r1", name: "Kitchen", priceLabel: "Restaurant · no listed price", lng: -0.13, lat: 51.513 },
@@ -346,7 +329,7 @@ describe("the list's order", () => {
       }),
     );
     expect(groups.basePubs.map((row) => row.id)).toEqual(["b-near", "b-far"]);
-    expect(groups.basePubs[0]).toMatchObject({ group: "base", price: null, unpricedLabel: "Other pub · price not checked" });
+    expect(groups.basePubs[0]).toMatchObject({ group: "base", price: null, unpricedLabel: "Other pub" });
     expect(groups.restaurants[0]).toMatchObject({ group: "restaurant", lng: -0.13 });
     expect(groups.total).toBe(4);
   });

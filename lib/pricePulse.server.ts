@@ -23,7 +23,7 @@ async function confirmedPriceFor(venueId: string, now: number): Promise<PulseCon
     const candidates = await pintDropsStore().listConfirmationCandidates(venueId);
     const reading = pintTrustFor(candidates, now);
     if (reading.state !== "confirmed" || !reading.confirmedPrice) return null;
-    const decision = priceStandingFor({ confirmed: reading.confirmedPrice }, now);
+    const decision = priceStandingFor({ confirmed: reading.confirmedPrice });
     return decision.standing === "confirmed" ? (decision as PulseConfirmedPrice) : null;
   } catch (err) {
     log("warn", "price_pulse.confirmed_read_failed", {

@@ -74,7 +74,6 @@ vi.mock("@/lib/pubPalStore", () => ({
       id: "pal-1",
       ownerId: harness.userId,
       name: "Ripley",
-      adultAttestedAt: "2026-08-08T00:00:00.000Z",
       appearance: { species: "fox", signalAffinity: "gin", material: "hologram", accessory: "none" },
       personality: { playfulness: 62, energy: 54, storytelling: 58, relationship: "sidekick" },
       voice: { id: "ember", pace: 50, warmth: 64, energy: 52 },

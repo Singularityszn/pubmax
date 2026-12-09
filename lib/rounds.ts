@@ -6,6 +6,7 @@
 // uses the Round capability and self-asserted handles; drink lines reach community
 // price authority only through a separately authenticated account profile.
 
+import { isDeletedUserHandle } from "@/lib/deletedUser";
 import { normalizeHandle } from "@/lib/profiles";
 import { cleanText, readString } from "@/lib/textClean";
 import { validateCommunityPrice } from "@/lib/communityPrice";
@@ -97,6 +98,8 @@ export type RoundStopDTO = {
 export type RoundMemberDTO = {
   handle: string;
   joinedAt: string;
+  /** When the member's account was deleted. A spend logged after it gives them no share. */
+  departedAt?: string | null;
 };
 
 /**
@@ -166,12 +169,6 @@ export function firstPartyPriceItems(
   items: readonly NewRoundSpendItem[],
 ): NewRoundSpendItem[] {
   return items.filter((item) => item.source === "round");
-}
-
-export function promotedPriceItems(
-  items: readonly RoundSpendItemDTO[],
-): RoundSpendItemDTO[] {
-  return items.filter((item) => item.promotionStatus === "promoted");
 }
 
 export type RoundSpendDTO = {
@@ -313,7 +310,14 @@ export function cleanNewRoundSpend(input: {
   const recordedByHandle = normalizeHandle(readString(input.recordedByHandle) ?? "");
   const venueId = cleanText(input.venueId, VENUE_ID_MAX);
   const venueName = cleanText(input.venueName, VENUE_NAME_MAX);
-  if (!clientRef || !payerHandle || !recordedByHandle || !venueId || !venueName) {
+  if (
+    !clientRef ||
+    !payerHandle ||
+    isDeletedUserHandle(payerHandle) ||
+    !recordedByHandle ||
+    !venueId ||
+    !venueName
+  ) {
     return null;
   }
 
@@ -372,7 +376,7 @@ export type RoundTurn = {
   lastPayerHandle: string | null;
 };
 
-/** Current buyer follows the latest payer in stable member join order. */
+/** Current buyer is the next live member after the latest payer, in stable member join order. */
 export function roundTurn(
   members: readonly RoundMemberDTO[],
   spends: readonly RoundSpendDTO[],
@@ -381,13 +385,12 @@ export function roundTurn(
     return { currentHandle: null, lastPayerHandle: null };
   }
   const latest = spends.at(-1);
-  if (!latest) {
-    return { currentHandle: members[0]?.handle ?? null, lastPayerHandle: null };
-  }
-  const payerIndex = members.findIndex((member) => member.handle === latest.payerHandle);
-  const nextIndex = payerIndex >= 0 ? (payerIndex + 1) % members.length : 0;
+  const start = latest
+    ? members.findIndex((member) => member.handle === latest.payerHandle) + 1
+    : 0;
+  const rotation = [...members.slice(start), ...members.slice(0, start)];
   return {
-    currentHandle: members[nextIndex]?.handle ?? null,
-    lastPayerHandle: latest.payerHandle,
+    currentHandle: rotation.find((member) => !isDeletedUserHandle(member.handle))?.handle ?? null,
+    lastPayerHandle: latest?.payerHandle ?? null,
   };
 }

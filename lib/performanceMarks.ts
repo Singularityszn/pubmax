@@ -1,3 +1,5 @@
+import { warmHeldFaces } from "@/lib/faceHold";
+
 export type PubmaxPerformanceMark =
   | "pubmax:auth-provider-mounted"
   | "pubmax:auth-sdk-requested"
@@ -37,6 +39,26 @@ declare global {
   }
 }
 
+function readFirstPinsSeen(): boolean {
+  try {
+    return window.localStorage.getItem(FIRST_PINS_SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+let seenBeforeThisPage: boolean | undefined;
+
+/**
+ * Whether the reader saw pins on an earlier page, so the map's own files are
+ * likely cached. This page's first pins write the same key; the answer keeps
+ * what the key held before they did.
+ */
+export function firstPinsSeenBeforeThisPage(): boolean {
+  if (typeof window === "undefined") return false;
+  return seenBeforeThisPage ?? readFirstPinsSeen();
+}
+
 export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
   if (typeof performance !== "undefined" && typeof performance.mark === "function") {
     try {
@@ -53,11 +75,13 @@ export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
       // The field-timing reporter listens for this; a restricted event API
       // must never affect the pins themselves.
     }
+    if (name === PINS_VISIBLE_EVENT) warmHeldFaces();
     return;
   }
   if (name !== FIRST_PINS_EVENT) return;
   try {
     window.__pubmaxFirstPinsReady = true;
+    seenBeforeThisPage ??= readFirstPinsSeen();
     try {
       window.localStorage.setItem(FIRST_PINS_SEEN_KEY, "1");
     } catch {
@@ -68,4 +92,31 @@ export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
     // The first-pins signal is an enhancement gate. A restricted event API
     // must never affect map rendering or its timing mark.
   }
+}
+
+/**
+ * Runs `run` once, at the first idle moment after the pin layers first show.
+ * Code that no first pin needs loads here, so it never shares the network with
+ * the pins. Returns a cancel.
+ */
+// Where the browser has no idle callback (Safari), the panels wait this long so
+// they do not share the frame that shows the pins.
+const IDLE_FALLBACK_MS = 2000;
+
+export function afterPinsVisible(run: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  let idle: number | undefined;
+  let timer: number | undefined;
+  const schedule = () => {
+    if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(run, { timeout: 2000 });
+    else timer = window.setTimeout(run, IDLE_FALLBACK_MS);
+  };
+  const shown = typeof performance !== "undefined" && performance.getEntriesByName?.(PINS_VISIBLE_EVENT).length > 0;
+  if (shown) schedule();
+  else window.addEventListener(PINS_VISIBLE_EVENT, schedule, { once: true });
+  return () => {
+    window.removeEventListener(PINS_VISIBLE_EVENT, schedule);
+    if (idle !== undefined) window.cancelIdleCallback(idle);
+    if (timer !== undefined) window.clearTimeout(timer);
+  };
 }

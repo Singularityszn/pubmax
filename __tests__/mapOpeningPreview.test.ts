@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { Supercluster } from "@maplibre/geojson-vt";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CLUSTER_MAX_ZOOM, CLUSTER_RADIUS_PX } from "@/components/map/canvas/buildScene";
 import { CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE } from "@/components/map/canvas/filters";
@@ -159,6 +159,29 @@ describe("the build-time read", () => {
     const discs = await loadMapOpeningPreview();
     expect(discs.length).toBeGreaterThan(0);
     expect(discs).toEqual(openingPreviewDiscs(coreRows));
+  });
+});
+
+describe("the opening layers a per-request map holds", () => {
+  afterEach(() => {
+    vi.doUnmock("node:fs/promises");
+    vi.resetModules();
+  });
+
+  it("reads again after a failed read instead of holding an empty answer", async () => {
+    vi.resetModules();
+    const fs = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    let failing = true;
+    vi.doMock("node:fs/promises", () => ({
+      ...fs,
+      readFile: (...args: Parameters<typeof fs.readFile>) =>
+        failing ? Promise.reject(new Error("EIO")) : fs.readFile(...args),
+    }));
+    const { loadMapOpeningLayers } = await import("@/lib/mapOpeningPreview.server");
+
+    expect((await loadMapOpeningLayers()).discs).toEqual([]);
+    failing = false;
+    expect((await loadMapOpeningLayers()).discs).toEqual(openingPreviewDiscs(coreRows));
   });
 });
 

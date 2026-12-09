@@ -12,7 +12,7 @@ import {
   outListingsHealth,
 } from "@/lib/out/outStatus";
 import type { OutResponse } from "@/lib/out/types";
-import { canonicalOutVenueId } from "@/lib/out/venueId";
+import { canonicalOutVenueId, outRowHasPintBefore } from "@/lib/out/venueId";
 import type { MapSelectableVenueIds } from "@/lib/pricedLanding";
 import { tonightChainLaneOf, withoutTonightChainRows } from "@/lib/tonightChainLanes";
 import { tonightPrimaryRows } from "@/lib/tonightPrimary";
@@ -128,7 +128,7 @@ export function isTonightCheckedRow(row: WhatsOnRow, now: number = Date.now()): 
   return now - observed <= maxAge;
 }
 
-/** Past-guarded, recently checked rows that belong on a pub surface, never a theatre dump. */
+/** Past-guarded, recently checked pub rows, or a theatre row with a pint before. */
 export function filterTonightPubSurfaceRows(
   rows: readonly WhatsOnRow[],
   now: number = Date.now(),
@@ -139,7 +139,7 @@ export function filterTonightPubSurfaceRows(
   // turn confirmed supply into an empty night.
   void selectable;
   return filterNotPast([...rows], now).filter(
-    (row) => tonightRowHasListedPub(row) && isTonightCheckedRow(row, now),
+    (row) => (tonightRowHasListedPub(row) || outRowHasPintBefore(row)) && isTonightCheckedRow(row, now),
   );
 }
 
@@ -153,12 +153,11 @@ export function tonightPubListingCount(
 
 /**
  * Out is a fallback lane for Tonight, not a second pub inventory. Hold its
- * rows until the What's-On spine has answered. An empty spine means there is
- * no confirmed pub listing to pair with a Ticketmaster theatre row; a failed
- * spine may still show Out rows while naming that failure beside them.
+ * rows until the What's-On spine has answered. Any answer, empty or failed,
+ * lets them land: a theatre listing pairs with its own pint, not the spine's.
  *
- * Only pub-matched Out rows may land: unmatched Ticketmaster theatre and arena
- * cards are not pub events and never reach the list.
+ * Only pub-matched or pint-paired Out rows may land. A theatre or arena with
+ * no priced pub a short walk away never reaches the list.
  */
 function tonightOutEventsForStatus(
   whatsOn: TonightWhatsOnStatus,
@@ -167,7 +166,7 @@ function tonightOutEventsForStatus(
   selectable: TonightSelectableVenueIds = undefined,
   pubOnly = true,
 ): WhatsOnRow[] {
-  if (whatsOn !== "ready" && whatsOn !== "error") return [];
+  if (whatsOn === "idle") return [];
   return pubOnly
     ? filterTonightPubSurfaceRows(outEvents, now, selectable)
     : filterNotPast([...outEvents], now);
@@ -419,7 +418,6 @@ export function tonightPicksState(input: {
 
 export const TONIGHT_WHATS_ON_FAILED_LINE =
   "Couldn't reach tonight's listings just now.";
-export const TONIGHT_LISTINGS_UNAVAILABLE_LINE = "Tonight's listings are unavailable right now.";
 export const TONIGHT_CACHED_LISTINGS_LINE = "Cached listings. Check with the pub before you travel.";
 export const TONIGHT_OUT_NOT_CONFIGURED_LINE = "Live listings not set up yet.";
 export const TONIGHT_VENUE_INDEX_FAILED_LINE =
@@ -532,19 +530,6 @@ export function tonightRetryLanes(
     whatsOn: retryable("whats-on"),
     out: retryable("out") || outVenueMatchUnavailable(out),
   };
-}
-
-/** A partial read with eligible listings still needs an outage message. */
-export function tonightLiveReadUnavailable(
-  whatsOn: TonightWhatsOnStatus,
-  out: TonightOutAnswer,
-  visibleCount: number,
-): boolean {
-  const retry = tonightRetryLanes(whatsOn, out);
-  return retry.whatsOn || retry.out || (
-    whatsOn !== "idle" && !out.pending && visibleCount === 0 &&
-    tonightListingsNoteLine(whatsOn, out) !== null
-  );
 }
 
 export const TONIGHT_QUIET_NIGHT_SENTENCE =

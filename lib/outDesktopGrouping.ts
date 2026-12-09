@@ -10,10 +10,10 @@ import { canonicalOutVenueId } from "@/lib/out/venueId";
 import { OUT_UNMATCHED_PLACES_SHOWN } from "@/lib/out/types";
 import type { OutVenueMatchStatus } from "@/lib/out/venueMatch";
 import { outWindowNoun, type OutDayWindow } from "@/lib/outListings";
-import type { WhatsOnRow } from "@/lib/whatsOn";
+import type { WhatsOnPintBefore, WhatsOnRow } from "@/lib/whatsOn";
 
 /** One listed Open Crew is enough to make discovery useful at London MVP. */
-export const OUT_OPEN_PLANS_MIN_SENDABLE = 1;
+const OUT_OPEN_PLANS_MIN_SENDABLE = 1;
 
 /**
  * What a row says when it has no confirmed pub link.
@@ -25,14 +25,17 @@ export const OUT_OPEN_PLANS_MIN_SENDABLE = 1;
  */
 export const OUT_LISTING_PUB_ABSENT_LINE = "We haven’t linked this place to a pub on our map.";
 
-export { OUT_UNMATCHED_PLACES_SHOWN } from "@/lib/out/types";
-
 export type OutListingGroup = OutListingDayGroup;
 
 export type OutListingPubPair =
   | {
       status: "matched";
       placeName: string;
+      mapHref: Route;
+    }
+  | {
+      status: "pintBefore";
+      pub: WhatsOnPintBefore;
       mapHref: Route;
     }
   | {
@@ -78,12 +81,15 @@ export function outListingPubPair(row: WhatsOnRow): OutListingPubPair {
       mapHref: `/map?sel=${encodeURIComponent(venueId)}`,
     };
   }
+  const pintBeforeId = canonicalOutVenueId(row.pintBefore?.venueId);
+  if (row.pintBefore && pintBeforeId) {
+    return {
+      status: "pintBefore",
+      pub: row.pintBefore,
+      mapHref: `/map?sel=${encodeURIComponent(pintBeforeId)}`,
+    };
+  }
   return { status: "absent", placeName, line: OUT_LISTING_PUB_ABSENT_LINE };
-}
-
-/** How many listings on screen carry no confirmed pub match. Reported, never hidden. */
-export function outListingUnmatchedCount(rows: readonly WhatsOnRow[]): number {
-  return rows.reduce((count, row) => (hasResolvedPub(row) ? count : count + 1), 0);
 }
 
 /**
@@ -175,11 +181,7 @@ export function outVenueMatchNotice(
 }
 
 /** A sendable open plan carries a resolved meeting point the card can render. */
-export function sendableOpenPlans(plans: readonly OutOpenPlan[]): OutOpenPlan[] {
+function sendableOpenPlans(plans: readonly OutOpenPlan[]): OutOpenPlan[] {
   return plans.filter((plan) => plan.meetingPoint !== null);
 }
 
-/** Hide the whole section rather than show an empty card when the market is thin. */
-export function outOpenPlansSectionVisible(plans: readonly OutOpenPlan[]): boolean {
-  return sendableOpenPlans(plans).length >= OUT_OPEN_PLANS_MIN_SENDABLE;
-}

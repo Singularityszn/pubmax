@@ -49,7 +49,6 @@ const SIZES_ROLLBACK = join(
 );
 import { pintTrustFor } from "@/lib/pintTrust";
 import {
-  agedPriceDrop,
   authoritativePriceDrop,
   confirmedPriceDrop,
   corroboratedPriceDrop,
@@ -68,7 +67,6 @@ import { defined } from "@/__tests__/helpers/defined";
 
 const NOW = Date.parse("2026-09-05T18:00:00.000Z");
 const RECENT = new Date(NOW - 60 * 60 * 1000).toISOString();
-const LONG_AGO = new Date(NOW - 400 * 24 * 60 * 60 * 1000).toISOString();
 
 function drop(over: Partial<SummaryDrop> & { priceGbp: number }): SummaryDrop {
   return {
@@ -284,7 +282,7 @@ describe.each(["half", "175ml"] as const)("every pint lane holds a non-pint out 
   const halfPeer = drop({ priceGbp: 2.6, measure, authorityKey: "b" });
 
   it("refuses to corroborate two agreeing halves", () => {
-    expect(corroboratedPriceDrop([half, halfPeer], NOW)).toBe(null);
+    expect(corroboratedPriceDrop([half, halfPeer])).toBe(null);
   });
 
   it("refuses to read a confirmation minted over a half", () => {
@@ -309,11 +307,6 @@ describe.each(["half", "175ml"] as const)("every pint lane holds a non-pint out 
     ).toBe(0);
   });
 
-  it("refuses to print a half as the pub's aged pint figure", () => {
-    const agedHalf = drop({ priceGbp: 2.6, measure, createdAt: LONG_AGO });
-    expect(agedPriceDrop([agedHalf], NOW)).toBe(null);
-  });
-
   it("keeps a half out of the cheapest price the map reads", () => {
     const venue = {
       id: "venue-1",
@@ -334,7 +327,7 @@ describe.each(["half", "175ml"] as const)("every pint lane holds a non-pint out 
   it("still lets two agreeing PINTS corroborate, so the gate narrows nothing else", () => {
     const a = drop({ priceGbp: 5.5, authorityKey: "a" });
     const b = drop({ priceGbp: 5.5, authorityKey: "b" });
-    expect(corroboratedPriceDrop([a, b], NOW)?.priceGbp).toBe(5.5);
+    expect(corroboratedPriceDrop([a, b])?.priceGbp).toBe(5.5);
     expect(pintTrustFor([a, b], NOW).state).toBe("corroborated");
   });
 });

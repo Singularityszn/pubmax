@@ -86,11 +86,11 @@ it("counts each stop's pubs and opens only the selected stop's list", () => {
 
   act(() => stopButton(first.id).click());
   expect(stopButton(first.id).getAttribute("aria-expanded")).toBe("true");
-  expect(pubNames()).toEqual(["The Punch0 m£6.80Pub menu · Read 1 Jan 2026", "The Nag0 mPrice TBD"]);
+  expect(pubNames()).toEqual(["The Punch0 m£6.80", "The Nag0 mPrice TBD"]);
 
   act(() => stopButton(second.id).click());
   expect(stopButton(first.id).getAttribute("aria-expanded")).toBe("false");
-  expect(pubNames()).toEqual(["The Crown0 m£6.45Pub menu · Read 1 Jan 2026"]);
+  expect(pubNames()).toEqual(["The Crown0 m£6.45"]);
 });
 
 it("opens the pub a walker taps and keeps the stop's list open", () => {
@@ -100,18 +100,17 @@ it("opens the pub a walker taps and keeps the stop's list open", () => {
   expect(pubNames()).toHaveLength(2);
 });
 
-it("names the source and read date beside a fully sourced walk price", () => {
+it("shows a fully sourced walk price as the figure alone", () => {
   act(() => stopButton(first.id).click());
   const row = host.querySelector<HTMLButtonElement>('[data-venue-id="venue-a"]')!;
-  expect(row.textContent).toContain("£6.80");
-  expect(row.textContent).toMatch(/Pub menu.*1 Jan 2026/);
+  expect(row.textContent).toBe("The Punch0 m£6.80");
 });
 
 it.each([
-  { priceSource: undefined, priceObservedAt: undefined, qualification: /Publisher not recorded.*may have changed/ },
-  { priceSource: "Pub menu", priceObservedAt: undefined, qualification: /Pub menu.*may have changed/ },
-  { priceSource: undefined, priceObservedAt: "2026-11-20", qualification: /Publisher not recorded.*read/ },
-])("qualifies a walk pub price with incomplete provenance ($priceSource, $priceObservedAt)", ({ priceSource, priceObservedAt, qualification }) => {
+  { priceSource: undefined, priceObservedAt: undefined, summary: "Pints from £6.45" },
+  { priceSource: "Pub menu", priceObservedAt: undefined, summary: "Pints from £1.10" },
+  { priceSource: undefined, priceObservedAt: "2026-11-20", summary: "Pints from £6.45" },
+])("shows a walk pub price with incomplete provenance as the figure alone ($priceSource, $priceObservedAt)", ({ priceSource, priceObservedAt, summary }) => {
   const unsourced = {
     ...pub("venue-unsourced", "The Unsourced Arms", first, 1.1),
     priceSource,
@@ -123,9 +122,8 @@ it.each([
   })));
 
   const row = host.querySelector<HTMLButtonElement>('[data-venue-id="venue-unsourced"]')!;
-  expect(row.textContent).toContain("£1.10");
-  expect(row.textContent).toMatch(qualification);
-  expect(host.querySelector(".curatedWalkSummary")!.textContent).toContain("Pints from £6.45");
+  expect(row.textContent).toBe("The Unsourced Arms0 m£1.10");
+  expect(host.querySelector(".curatedWalkSummary")!.textContent).toContain(summary);
 });
 
 it.each([

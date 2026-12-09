@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
-
 import { normalizeUkPriceBundleDrinkLabel } from "@/lib/bundleDrinkFields";
 import { defined } from "@/__tests__/helpers/defined";
+import { expectRegionHarvestRows, insertSortedIdentity, latestAuditedBundle, ledgerSiteHarvestRows, type BundleReconciliation } from "@/__tests__/helpers/siteHarvestBundleAudit";
 import {
   normalizeSiteHarvestLedgerRow,
   parseSiteHarvestLedgerText,
@@ -14,7 +13,7 @@ import {
 import { isHarvestableDrinkUpdateUrl } from "@/lib/harvest/sourcePolicy";
 import { pageNamesAnotherBranch } from "@/lib/harvest/ukPriceCrawl";
 import { isCategoryQuarantined, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
-
+import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 type RowIdentity = {
   sha256: string;
   host: string;
@@ -25,7 +24,6 @@ type RowIdentity = {
   sourceUrl: string | null;
   observedAt: string | null;
 };
-
 type Decision = {
   before: RowIdentity;
   after: RowIdentity | null;
@@ -37,7 +35,6 @@ type Decision = {
     candidateRows: RowIdentity[];
   };
 };
-
 type Reconciliation = {
   schemaVersion: number;
   sourceSnapshot: { sha256: string; rowCount: number };
@@ -113,6 +110,7 @@ type Reconciliation = {
     currentLedger: { sha256: string; rowCount: number; rowIdentitySetSha256: string };
     currentBundle: { rowCount: number; siteHarvestRows: number };
   }>;
+  bundleReconciliations?: BundleReconciliation[];
   /**
    * Bundle rows the builder stopped publishing under a recorded rule. Each
    * row stays in the ledger; the bundle counts are those after the withdrawal.
@@ -121,7 +119,7 @@ type Reconciliation = {
     decidedOn: string;
     rule: string;
     reason: "source-page-names-another-branch" | "insufficient-pint-evidence" | "truncated-menu-price"
-      | "category-contradicts-the-page" | "superseded-menu-quote" | "conditional-menu-price";
+      | "category-contradicts-the-page" | "superseded-menu-quote" | "conditional-menu-price" | "non-drink-menu-item";
     note: string;
     /** How many later publications were recorded when this was decided. */
     afterLaterPublications: number;
@@ -600,7 +598,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     ).toHaveLength(1);
   });
 
-  it("accounts for each later publication without replacing the historical ledger", () => {
+  it("accounts for each later publication without replacing the historical ledger", async () => {
     const lines = ledgerText.trimEnd().split("\n");
     // One row per line, so the rows parsed from a prefix of lines are that prefix of `rows`.
     expect(lines).toHaveLength(rows.length);
@@ -615,8 +613,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     const extendPrefix = (count: number) => {
       for (const { line, identity } of prefixEntries.slice(prefixCount, count)) {
         prefixHash.update(`${line}\n`);
-        const at = sortedPrefixIdentities.findIndex((known) => known > identity);
-        sortedPrefixIdentities.splice(at === -1 ? sortedPrefixIdentities.length : at, 0, identity);
+        insertSortedIdentity(sortedPrefixIdentities, identity);
         prefixCount += 1;
       }
     };
@@ -646,15 +643,17 @@ describe("site-harvest withdrawal reconciliation", () => {
     // A bundle withdrawal recorded after the last publication is the newest
     // record of the bundle.
     const withdrawal = reconciliation.bundleWithdrawals?.at(-1);
-    const latestBundle =
-      withdrawal && withdrawal.afterLaterPublications === reconciliation.laterPublications.length
-        ? withdrawal.currentBundle
-        : latest?.currentBundle;
-    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as Array<{ lane: string }>;
+    const priorBundle = withdrawal && withdrawal.afterLaterPublications === reconciliation.laterPublications.length
+      ? withdrawal.currentBundle : latest?.currentBundle;
+    const bundleText = readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8");
+    const bundleRows = JSON.parse(bundleText) as Array<{ lane: string; sourceUrl: string | null; observedAt: string }>;
+    await expectRegionHarvestRows(bundleRows);
+    const latestBundle = latestAuditedBundle(reconciliation.bundleReconciliations, reconciliation.laterPublications.length,
+      reconciliation.bundleWithdrawals?.length ?? 0, latest?.currentLedger, priorBundle, bundleText);
     // Only the site-harvest count is this audit's to hold. The modelled
     // estimates follow the base layer and the Guinndex lane is its own, so the
     // bundle's total moves without any site-harvest publication.
-    expect(latestBundle?.siteHarvestRows).toBe(bundleRows.filter((row) => row.lane === "site-harvest").length);
+    expect(latestBundle?.siteHarvestRows).toBe(ledgerSiteHarvestRows(bundleRows).length);
   });
 
   it("records the later Sydney source refresh without rewriting the withdrawal audit", () => {
@@ -717,7 +716,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     const historicalCounts =
       reconciliation.bundleWithdrawals?.at(-1)?.historicalBundle ?? publication.currentBundle;
     // As above, only the site-harvest count is held to the record.
-    expect(historicalCounts.siteHarvestRows).toBe(historicalBundle.filter((row) => row.lane === "site-harvest").length);
+    expect(historicalCounts.siteHarvestRows).toBe(ledgerSiteHarvestRows(historicalBundle).length);
   });
 
   it("withdraws a bundle row only under a recorded rule, and keeps it in the ledger", () => {
@@ -747,10 +746,10 @@ describe("site-harvest withdrawal reconciliation", () => {
         const drinkLabel = normalizeUkPriceBundleDrinkLabel(item.drinkLabel ?? item.drinkName) ?? undefined;
         if (withdrawal.reason === "source-page-names-another-branch") {
           expect(pageNamesAnotherBranch(identity.sourceUrl ?? "", { name: ledgerRow.name ?? null })).toBe(true);
+        } else if (withdrawal.reason === "non-drink-menu-item") {
+          expect(isNonDrinkMenuItem(ledgerRow.drinkLabel ?? ledgerRow.drinkName ?? "")).toBe(true);
         } else {
-          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote", "conditional-menu-price"]).toContain(
-            withdrawal.reason,
-          );
+          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote", "conditional-menu-price"]).toContain(withdrawal.reason);
           expect(isCategoryQuarantined({
             venueId: defined(ledgerRow.venueId),
             name: ledgerRow.name ?? null,

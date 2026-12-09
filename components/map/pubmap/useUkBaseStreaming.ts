@@ -7,7 +7,6 @@ import { PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM } from "@/components/map/canvas/buildS
 import { writeSourceData } from "@/components/map/canvas/sourceData";
 import type { SpoonsValuePinLane } from "@/lib/spoonsValue";
 import {
-  activeUkBaseListedPint,
   createUkBaseLoader,
   isUkBaseId,
   parseUkBaseEstimate,
@@ -269,7 +268,6 @@ export function useUkBaseStreaming({
   const showListedPints = !spoonsValue && !favoritePint && (!drinkCategory || drinkCategory === "beer");
   const loaderRef = useRef<UkBaseLoader | null>(null);
   const restoreIdRef = useRef<string | null>(restoreId);
-  const restoreHintRef = useRef<UkBaseRestoreHint>(restoreHint);
   const onRestorePubRef = useRef(onRestorePub);
   const onRestoreFailedRef = useRef(onRestoreFailed);
   useEffect(() => {
@@ -278,9 +276,6 @@ export function useUkBaseStreaming({
   useEffect(() => {
     onRestoreFailedRef.current = onRestoreFailed;
   }, [onRestoreFailed]);
-  useEffect(() => {
-    restoreHintRef.current = restoreHint;
-  }, [restoreHint]);
   const [published, setPublished] = useState<PublishedUkBaseStreamState>(
     () => ({ scopeKey, status: "loading", count: 0, pubs: [] }),
   );
@@ -290,7 +285,7 @@ export function useUkBaseStreaming({
     const evidence = new Map<string, string>();
     if (showEstimates && !suspended && !spoonsValue && published.scopeKey === scopeKey) {
       for (const pub of published.pubs) {
-        if (!pub.estimate || activeUkBaseListedPint(pub) || !published.visibleIds?.has(pub.id)) continue;
+        if (!pub.estimate || pub.listedPint || !published.visibleIds?.has(pub.id)) continue;
         ids.push(pub.id);
         evidence.set(pub.id, JSON.stringify([venueSignals?.get(pub.id) ?? null, Boolean(provisionalVenueIds?.has(pub.id))]));
       }
@@ -379,18 +374,20 @@ export function useUkBaseStreaming({
     publish([], suspended ? "suspended" : "loading");
   }, [publish, scopeKey, suspended]);
 
-  // Cold restore: resolve the shared link before (and without) the viewport
-  // stream. One-shot per restoreId; stream-path restore below is the fallback
-  // only while this is still pending.
+  // Restore: resolve the pub a link or a card named before (and without) the
+  // viewport stream. One-shot per request; stream-path restore below is the
+  // fallback only while this is still pending. A new hint is a new request, so
+  // a card can name the same pub twice.
   useEffect(() => {
     const wanted = restoreId;
     if (!wanted || !isUkBaseId(wanted)) return;
+    restoreIdRef.current = wanted;
     let cancelled = false;
     if (!loaderRef.current) loaderRef.current = createUkBaseLoader();
     void resolveUkBaseRestorePub(
       loaderRef.current,
       wanted,
-      restoreHintRef.current,
+      restoreHint,
     ).then(({ pub, failure }) => {
       if (cancelled) return;
       if (restoreIdRef.current !== wanted) return;
@@ -407,7 +404,7 @@ export function useUkBaseStreaming({
     return () => {
       cancelled = true;
     };
-  }, [restoreId]);
+  }, [restoreId, restoreHint]);
 
   useEffect(() => {
     const map = mapRef.current;

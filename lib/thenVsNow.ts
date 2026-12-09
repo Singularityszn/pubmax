@@ -1,9 +1,9 @@
 import { isFiniteNumber } from "@/lib/finiteNumber";
 import { lastOf } from "@/lib/tuple";
-import { isWithinMaxAge } from "@/lib/communityPrice";
+import { isRecentReport } from "@/lib/priceAskWindow";
 import type { Provenance } from "@/lib/curation";
 import type { OptimisticSpillState } from "@/lib/feed";
-import { AGED_PRICE_LINE, heldPriceWord, venueSourcedPrice } from "@/lib/venuePriceLane";
+import { heldPriceWord, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { heldPriceEvidence } from "@/lib/heldPriceEvidence";
 import { formatFreshness, hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
@@ -299,7 +299,7 @@ function communityPriceStamp(drop: VenuePriceStoryDrop, now: number): VenuePrice
   // Only the current log's empty era or explicit Tonight preset dates the
   // price. Other eras can describe a memory beside an unrelated price.
   const priceDateKnown = isDatedPriceLog(drop);
-  const isFresh = priceDateKnown && submittedAt !== null && isWithinMaxAge({ submittedAt }, now);
+  const isFresh = priceDateKnown && submittedAt !== null && isRecentReport({ submittedAt }, now);
   const freshness = submittedAt === null ? "Log date unknown" : formatFreshness(drop.createdAt, new Date(now));
   return {
     gbp: drop.priceGbp,
@@ -309,7 +309,7 @@ function communityPriceStamp(drop: VenuePriceStoryDrop, now: number): VenuePrice
       ? "Reported price"
       : submittedAt === null
       ? "Community report · log date unknown"
-      : isFresh ? "Community tonight" : [freshness, AGED_PRICE_LINE].join(" · "),
+      : isFresh ? "Community tonight" : freshness,
     evidence: {
       drink: drop.drink?.trim() || null,
       serving: reportedServing(drop),
@@ -398,7 +398,7 @@ function selectedPriceRecord(venue: Venue, drops: VenuePriceStoryDrop[], now: nu
       stamp: {
       gbp,
       provenance: venue.curation.provenance ?? "sourced",
-      label: heldPriceWord(heldPriceEvidence(venue, gbp, now), now),
+      label: heldPriceWord(heldPriceEvidence(venue, gbp)),
       evidence: {
         drink: selected.cheapestPint?.trim() || null,
         serving: selected.measure?.trim() || legacyServing,

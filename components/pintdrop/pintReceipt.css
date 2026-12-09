@@ -195,6 +195,10 @@
     animation: pintReceiptPrint 420ms var(--ease-out-strong) both;
   }
 
+  .pintReceipt--stub .pintReceipt__totalFigure {
+    animation: pintReceiptStamp 260ms var(--ease-out-strong) 420ms;
+  }
+
   .pintReceipt--full .pintReceipt__totalFigure {
     animation: pintReceiptPress 220ms var(--ease-out-strong) 520ms both;
   }
@@ -238,4 +242,10 @@
   to {
     opacity: 1;
   }
+}
+
+@keyframes pintReceiptStamp {
+  0% { transform: scale(1.12); }
+  62% { transform: scale(0.98); }
+  100% { transform: scale(1); }
 }

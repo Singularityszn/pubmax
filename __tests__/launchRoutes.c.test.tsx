@@ -81,7 +81,6 @@ vi.mock("@/components/auth/useViewerSession", () => ({
 vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
 vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
-vi.mock("@/components/out/EditorialRail", () => ({ default: () => null }));
 vi.mock("@/components/founding/FoundersWallLink", () => ({ default: () => null }));
 vi.mock("@/components/profile/HandleAvatar", () => ({ default: () => null }));
 vi.mock("@/components/pal/PalPortrait", () => ({ default: () => null }));
@@ -257,7 +256,7 @@ describe("launch routes (group c) carry one primary action", () => {
   });
 
   it("/pint-index carries one primary action", async () => {
-    const rendered = renderToStaticMarkup(await PintIndexPage());
+    const rendered = renderToStaticMarkup(await PintIndexPage({}));
     expect(primaryCount(rendered)).toBe(1);
     expect(rendered).toMatch(
       /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map<\/a>/,

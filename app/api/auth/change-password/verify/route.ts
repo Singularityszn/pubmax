@@ -53,7 +53,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     body = requireJsonObject(await request.json());
   } catch {
-    return invalidPassword();
+    return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
 
   const currentPassword =

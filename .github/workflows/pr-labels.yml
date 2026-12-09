@@ -1,0 +1,45 @@
+name: PR labels
+
+# Sets one size:XS..XXL label on every pull request, plus `data` when
+# generated data changes and `migration` when a Supabase migration changes.
+# docs/agents/pr-labels.md lists every label.
+#
+# GitHub blocks pull_request_target in public repositories by default, so the
+# job runs on pull_request. A fork pull request gets a read-only token there,
+# so the job skips forks. A label added with the job token starts no other
+# workflow.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+
+permissions: {}
+
+jobs:
+  label:
+    name: Label the pull request
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base)
+    concurrency:
+      group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout the labeller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci/pr-labels.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Set the size, data and migration labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/ci/pr-labels.mjs apply "$REPO" "$PR_NUMBER"

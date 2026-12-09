@@ -17,7 +17,7 @@ describe("mapPriceTrustBeats", () => {
     expect(beats.find((beat) => beat.id === "provisional")?.detail).toBe(
       COMMUNITY_PROVISIONAL_SHORT_NOTE,
     );
-    expect(beats.find((beat) => beat.id === "unknown")?.detail).toMatch(/trusted pint price/i);
+    expect(beats.find((beat) => beat.id === "unknown")?.detail).toMatch(/pint price/i);
   });
 
   it("keeps the unpriced sheet line honest about grey pins", () => {

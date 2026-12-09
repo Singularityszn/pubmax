@@ -5,7 +5,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { log } from "@/lib/log";
 import { cleanGroupTitle, type GroupDetailsChange } from "@/lib/messageGroupThread";
 import { notifyMessageRecipients } from "@/lib/messageNotifications.server";
-import { messageAdultRefusal, messageSuspendedRefusal } from "@/lib/messageSafety.server";
+import { messageSuspendedRefusal } from "@/lib/messageSafety.server";
 import { broadcastMessageSent, deferMessagesSignal } from "@/lib/messagesBroadcast.server";
 import { readClientMessageId, type messagesStore } from "@/lib/messagesStore";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
@@ -16,7 +16,6 @@ import {
   PROFILE_IMAGE_RATE_LIMIT,
   PROFILE_IMAGE_RATE_WINDOW_MS,
   promoteStagedProfileImage,
-  signProfileImageObject,
   stagePreparedProfileImage,
   type UploadedProfileImage,
 } from "@/lib/profileImageMedia.server";
@@ -24,7 +23,6 @@ import { defaultProfileImageRouteDeps } from "@/lib/profileImageRoute.server";
 import { defaultProfileImageServeDeps, profileImageResponse } from "@/lib/profileImageServe.server";
 import { profileImageServingKey } from "@/lib/profileImageSlots";
 import { hashActor } from "@/lib/supabase";
-import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 
 type GroupReader = {
   conversationId: string;
@@ -81,7 +79,7 @@ type DetailsRequest = GroupReader & {
 
 export async function changeGroupDetails(
   input: DetailsRequest,
-  { storage, moderation } = defaultProfileImageRouteDeps,
+  { storage } = defaultProfileImageRouteDeps,
 ): Promise<Response> {
   const { conversationId, handle, store, userId, body, photo } = input;
   const group = await groupForMember(input);
@@ -93,8 +91,6 @@ export async function changeGroupDetails(
   }
   const frozen = socialFreezeResponse();
   if (frozen) return frozen;
-  const adult = await messageAdultRefusal(userId);
-  if (adult) return adult;
   const suspended = await messageSuspendedRefusal(handle);
   if (suspended) return suspended;
 
@@ -110,15 +106,6 @@ export async function changeGroupDetails(
     try {
       const prepared = await prepareProfileImage(photo, "group-photo");
       upload = await stagePreparedProfileImage("group-photo", conversationId, prepared, storage);
-      const scan = await scanUploadedImage({
-        surface: "group-photo",
-        signedUrl: await signProfileImageObject(upload.stagingKey, storage),
-        adapter: moderation,
-      });
-      if (scan.verdict === "refused") {
-        await removeKeys(storage, [upload.stagingKey]);
-        return publicApiError("That photo did not pass our checks. Choose another.", "PHOTO_REFUSED", 400);
-      }
       await promoteStagedProfileImage(upload, storage);
       change = { photoGeneration: upload.generation };
     } catch (error) {

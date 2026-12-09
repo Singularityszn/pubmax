@@ -184,6 +184,21 @@ describe("getVenueIndex", () => {
     });
   });
 
+  it("retains Miller's Well's OSM facts after its venue IDs merge", async () => {
+    const result = await lookupCanonicalVenueWithOsm("venue-10paqy");
+    expect(result).toMatchObject({
+      status: "found",
+      venue: { osmIds: expect.arrayContaining(["node/333279289"]) },
+    });
+    if (result.status !== "found") throw new Error("merged venue missing");
+    expect(await osmFactsForOsmIds(venueOsmIds(result.venue))).toMatchObject({
+      osmId: "node/333279289",
+      wheelchair: "yes",
+      outdoorSeating: "yes",
+      realAle: "yes",
+    });
+  });
+
   it("retains every OSM identity owned by one curated venue", async () => {
     expect(await lookupCanonicalVenueWithOsm("venue-1ha28jc")).toMatchObject({
       status: "found",
@@ -314,6 +329,23 @@ describe("lookupCanonicalVenue", () => {
         locality: "Hatton Garden",
       },
     });
+  });
+
+  it("keeps the listed pint tuple, so a saved pint plan can price its stops", async () => {
+    vi.spyOn(fs, "readFile").mockResolvedValue(JSON.stringify([
+      {
+        id: "venue-pint",
+        name: "The Listed Arms",
+        borough: "Camden",
+        lat: 51.52,
+        lng: -0.14,
+        cheapestPrice: 5.2,
+        fairPint: [520, "https://example.com/menu", "2026-11-01"],
+      },
+    ]));
+
+    const lookup = await readCityVenueIndex({ id: "test", slimVenuesPath: "/data/test/venues_slim.json" });
+    expect(lookup?.get("venue-pint")?.slimVenue.fairPint).toEqual([520, "https://example.com/menu", "2026-11-01"]);
   });
 
   it("keeps base lookup available when OSM enrichment is unavailable", async () => {

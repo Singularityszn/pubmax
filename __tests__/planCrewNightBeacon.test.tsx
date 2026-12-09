@@ -16,8 +16,9 @@ const { trackEvent, authedActionFetch } = vi.hoisted(() => ({
 vi.mock("@/lib/analytics", () => ({ trackEvent }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch }));
 vi.mock("@/components/auth/AuthProvider", () => ({
-  useAuth: () => ({ identityResolved: true }),
+  useAuth: () => ({ user: { id: "guest-account" }, handle: "guest", identityResolved: true, identityUnavailable: false }),
 }));
+vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => ({ signedIn: true, signedOut: false }) }));
 vi.mock("@/lib/crewRealtime", () => ({ subscribeToPlanCrew: () => () => {} }));
 vi.mock("@/lib/authRedirect", () => ({ subscribeToAuthFragmentRestored: () => () => {} }));
 vi.mock("@/lib/identityNudge", () => ({
@@ -25,12 +26,13 @@ vi.mock("@/lib/identityNudge", () => ({
   recordPlanNudgeTrigger: () => {},
 }));
 vi.mock("@/lib/lastCrew", () => ({ rememberLastCrew: () => {} }));
-vi.mock("@/lib/nativePushPrompt", () => ({ recordPlanHighIntentAction: () => {} }));
+vi.mock("@/lib/webPushPrompt", () => ({ recordWebPushHighIntentAction: () => {} }));
 vi.mock("@/lib/planMutationKey", () => ({
   persistentPlanMutationKey: async () => "join-key",
   clearPersistentPlanMutationKey: () => {},
 }));
 vi.mock("@/lib/planSessionCapability", () => ({
+  fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
   parsePlanCapabilitySnapshot: () => ({ token: "", collaborationAuthorized: false, role: null }),
   planCapabilityEvent: (planId: string) => `pubmax:plan-capability:${planId}`,
   readPlanCapabilitySnapshot: () => "|0|",
@@ -78,13 +80,7 @@ function joinAnswer(crewSize: number, crewCommitted?: string) {
 
 async function submitJoin() {
   const form = container.querySelector("form.planCrew__join");
-  const input = container.querySelector<HTMLInputElement>("#join-name");
-  if (!form || !input) throw new Error("join form did not render");
-  await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-    setter?.call(input, "Guest");
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  if (!form) throw new Error("join form did not render");
   await act(async () => {
     form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await Promise.resolve();

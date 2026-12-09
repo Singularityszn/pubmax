@@ -67,6 +67,7 @@ vi.mock("@/components/wanted/WantedList", () => ({ default: () => null }));
 
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 import SocialPageClient from "@/app/social/SocialPageClient";
+import SocialAccountGate from "@/components/social/SocialAccountGate";
 import ProfilePageClient from "@/app/u/[handle]/ProfilePageClient";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
@@ -111,7 +112,7 @@ afterEach(async () => {
 async function mount(surface: "social" | "discover" | "you") {
   const content = surface === "you"
     ? createElement(ProfilePageClient, { params: Promise.resolve({ handle: "you" }) })
-    : createElement(SocialPageClient, {
+    : createElement(SocialAccountGate, { returnTo: "/social", server: "ready" }, createElement(SocialPageClient, {
         initialState: surface === "discover"
           ? { valid: true, tab: "discover", feed: null, area: null }
           : { valid: true, tab: "posts", feed: "following", area: null },
@@ -130,7 +131,7 @@ async function mount(surface: "social" | "discover" | "you") {
           }],
           priceRead: "ready",
         },
-      });
+      }));
   await act(async () => root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false },
     createElement(Probe), createElement(Suspense, { fallback: "Loading" }, content))));
 }
@@ -171,7 +172,7 @@ describe("account identity recovery", () => {
     sessionStatus = 200;
     await act(async () => retry());
     expect(actions.providerAuthState).toBe("signed-out");
-    if (surface !== "discover") expect(host.querySelector('main a[href^="/login"]')).not.toBeNull();
+    expect(host.querySelector('main a[href^="/login"]')).not.toBeNull();
   });
 
   it.each(["online", "Retry", "focus"] as const)("handles %s during a failed Social resume check", async (trigger) => {
@@ -214,11 +215,12 @@ describe("account identity recovery", () => {
     if (trigger === "online") {
       expect(accountAlert()).toBeNull();
       expect(signIn()).not.toBeNull();
+      expect(publicPrice()).toBeUndefined();
     } else {
       expect(accountAlert()).not.toBeNull();
       expect(signIn()).toBeNull();
+      expect(publicPrice()?.textContent).toContain("£5.20");
     }
-    expect(publicPrice()?.textContent).toContain("£5.20");
     expect(network.mock.calls.filter(([input]) => String(input) === "/api/auth/session"))
       .toHaveLength(trigger === "online" ? 3 : 2);
   });

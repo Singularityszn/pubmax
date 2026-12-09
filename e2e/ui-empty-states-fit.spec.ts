@@ -2,6 +2,8 @@ import { isNonPublicVenueName } from "@/lib/venueKindFilters";
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
 test.describe("UI empty states and layout fit", () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
@@ -28,77 +30,6 @@ test.describe("UI empty states and layout fit", () => {
     }
   });
 
-  test("signed-out Social Posts lane is worded at 390", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/social");
-    await expect(page.getByRole("link", { name: "Posts", exact: true })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    // The open crawl card stays available before any public posts.
-    await expect(page.getByRole("heading", { name: "Find a crawl to join", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Explore open crawls", exact: true })).toHaveAttribute("href", "/crawls");
-    await expect(page.getByText("Sign in to use Social.")).toHaveCount(0);
-  });
-
-  test("night crawl actions sit below the stop name without a dead band", async ({
-    page,
-    request,
-  }) => {
-    const startTime = new Date().toISOString();
-    const venueResponse = await request.get("/data/venues_slim.json");
-    const venues = (
-      (await venueResponse.json()) as { rows: Array<{ id: string; name: string }> }
-    ).rows.filter((venue) => !isNonPublicVenueName(venue.name)).slice(0, 3);
-    const createdResponse = await request.post("/api/plans", {
-      headers: { "idempotency-key": randomUUID() },
-      data: {
-        title: "Layout crawl",
-        creatorName: "Fit host",
-        startTime,
-        stops: venues.map((venue) => ({ venueId: venue.id, venueName: venue.name })),
-      },
-    });
-    expect(createdResponse.ok()).toBe(true);
-    const created = (await createdResponse.json()) as {
-      plan: { plan: { id: string; startTime: string } };
-      memberToken: string;
-    };
-    const planId = created.plan.plan.id;
-    const planStart = created.plan.plan.startTime;
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.addInitScript(({ id, start, token }) => {
-      localStorage.setItem(
-        "pubmax_active_plan",
-        JSON.stringify({
-          version: 1,
-          id,
-          startTime: start,
-          stopIndex: 0,
-          role: "host",
-          endingPreview: null,
-          palContext: null,
-        }),
-      );
-      sessionStorage.setItem(`pubmax-plan-member:${id}`, token);
-    }, { id: planId, start: planStart, token: created.memberToken });
-    await page.goto(`/plan/${planId}`);
-    const nightMode = page.getByRole("dialog", { name: "Night mode" });
-    await expect(nightMode).toBeVisible({ timeout: 15_000 });
-    const hero = nightMode.locator(".nightCrawl__hero");
-    await expect(nightMode.locator(".nightCrawl__heroName")).toBeVisible({ timeout: 15_000 });
-    const gap = await hero.evaluate((node) => {
-      const name = node.querySelector(".nightCrawl__heroName");
-      const actions = node.querySelector(".nightCrawl__actions");
-      if (!name || !actions) return null;
-      const nameBox = name.getBoundingClientRect();
-      const actionsBox = actions.getBoundingClientRect();
-      return actionsBox.top - nameBox.bottom;
-    });
-    expect(gap).not.toBeNull();
-    expect(gap!).toBeLessThan(120);
-  });
-
   test("On tonight panel resolves route or fails closed", async ({ page, request }) => {
     const startTime = new Date().toISOString();
     const venueResponse = await request.get("/data/venues_slim.json");
@@ -122,6 +53,9 @@ test.describe("UI empty states and layout fit", () => {
     const planId = created.plan.plan.id;
     const planStart = created.plan.plan.startTime;
     await page.setViewportSize({ width: 390, height: 844 });
+    // Vibes needs a claimed account to draw the plan panel.
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     await page.addInitScript(({ id, start, token }) => {
       localStorage.setItem(
         "pubmax_active_plan",

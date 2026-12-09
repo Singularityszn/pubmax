@@ -7,15 +7,9 @@
 // venue_photos row by id, city rows included.
 
 import { assertServerEnv } from "@/lib/serverEnv";
-import { accountIsAdult } from "@/lib/adultGate";
-import { adultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedFormData } from "@/lib/boundedRequest.server";
-import {
-  contributionAdultRefusal,
-  type ContributionAdultRefusal,
-} from "@/lib/contributionGateStatus";
 import { resolveContributionIdentity } from "@/lib/contributionIdentity.server";
 import {
   DRINK_WALL_CITY_CAP_PER_ACCOUNT,
@@ -26,20 +20,11 @@ import {
 import { log } from "@/lib/log";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
-import { privateIdentityStore } from "@/lib/privateIdentityStore";
-import {
-  isSocialFriendsLaunchEnabled,
-  needsAdultSelfAssertion,
-  SOCIAL_FRIENDS_LAUNCH_ENV,
-  socialSurfaceName,
-} from "@/lib/socialLaunch";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
-import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 import {
   discardStagedVenuePhoto,
   prepareVenuePhoto,
   promoteStagedVenuePhoto,
-  signVenuePhotoObject,
   stagePreparedWallPhoto,
   VENUE_PHOTO_MAX_BYTES,
   VenuePhotoError,
@@ -53,7 +38,6 @@ import {
   isDrinkWallCategory,
   isVenuePhotoVenueId,
   photoServePath,
-  VENUE_PHOTO_REFUSED_LINE,
   venuePhotoCapLine,
 } from "@/lib/venuePhotos";
 
@@ -89,14 +73,6 @@ async function parseUpload(
   }
 }
 
-function wallAgeRefusalLine(refusal: ContributionAdultRefusal): string {
-  if (refusal.status !== "adult_check_required") return refusal.error;
-  const surface = socialSurfaceName(
-    isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]),
-  );
-  return `Photo walls are for over-18s. Confirm your age on ${surface}.`;
-}
-
 function parseNearVenueIds(raw: string | null): string[] | null | undefined {
   if (raw === null) return undefined;
   const trimmed = raw.trim();
@@ -119,37 +95,6 @@ export async function POST(request: Request): Promise<Response> {
   const contributor = await resolveContributionIdentity(request);
   if (!contributor.ok) {
     return jsonNoStore(contributor.body, { status: contributor.httpStatus });
-  }
-
-  let adultRefusal: ContributionAdultRefusal | null = null;
-  try {
-    const [identity, assertedAt] = await Promise.all([
-      privateIdentityStore().read(contributor.accountId),
-      adultSelfAssertionStore().read(contributor.accountId),
-    ]);
-    const evidence = {
-      dateOfBirth: identity?.dateOfBirth ?? null,
-      adultSelfAssertedAt: assertedAt,
-    };
-    adultRefusal = contributionAdultRefusal({
-      isAdult: accountIsAdult(evidence),
-      needsSelfAssertion: needsAdultSelfAssertion(evidence),
-    });
-  } catch {
-    return publicApiError(
-      "We could not check your account just now. Try again.",
-      "IDENTITY_UNAVAILABLE",
-      503,
-      { retryable: true },
-    );
-  }
-  if (adultRefusal) {
-    return publicApiError(
-      wallAgeRefusalLine(adultRefusal),
-      "ADULT_REQUIRED",
-      403,
-      { compatibilityFields: { status: adultRefusal.status } },
-    );
   }
 
   const frozen = socialFreezeResponse();
@@ -207,24 +152,11 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const photoId = crypto.randomUUID();
-  const { storage, moderation } = venuePhotoRouteDeps();
+  const { storage } = venuePhotoRouteDeps();
   let staged: StagedVenuePhoto | null = null;
   try {
     const prepared = await prepareVenuePhoto(submitted.photo);
     staged = await stagePreparedWallPhoto(submission.venueId, photoId, prepared, storage);
-
-    const signedUrl = await signVenuePhotoObject(staged.stagingKey, storage);
-    const scan = await scanUploadedImage({
-      surface: "drink-wall",
-      signedUrl,
-      adapter: moderation,
-    });
-
-    if (scan.verdict === "refused") {
-      await discardStagedVenuePhoto(staged, storage);
-      staged = null;
-      return publicApiError(VENUE_PHOTO_REFUSED_LINE, "PHOTO_REFUSED", 400);
-    }
 
     const promoted = await promoteStagedVenuePhoto(staged, storage);
     staged = null;

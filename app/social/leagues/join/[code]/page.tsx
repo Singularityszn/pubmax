@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { gatedSocialPage } from "@/components/social/gatedSocialPage";
+import { leagueInvitePath, normalizeInviteCode } from "@/lib/leagueInvite";
 
 import JoinLeagueClient from "./JoinLeagueClient";
 
@@ -12,5 +14,9 @@ export const metadata: Metadata = {
 
 export default async function JoinLeaguePage({ params }: { params: Promise<{ code: string }> }): Promise<React.JSX.Element> {
   const { code } = await params;
-  return <JoinLeagueClient code={code} />;
+  const normalizedCode = normalizeInviteCode(code);
+  return gatedSocialPage(
+    normalizedCode ? leagueInvitePath(normalizedCode) : "/social/leagues",
+    <JoinLeagueClient code={code} />,
+  );
 }

@@ -1,12 +1,14 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -36,8 +38,12 @@ import {
 import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
-import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { accountClaimReturnToFromUrl, isCrewPagePath } from "@/lib/accountClaimReturnTo";
+import { parseSocialShellSearch } from "@/lib/socialShell";
+import { planActionDefersHandleClaim, subscribePlanAction } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { useFocusTrap } from "@/lib/useFocusTrap";
+import NewAccountSteps from "./NewAccountSteps";
 
 import "./accountOnboarding.css";
 
@@ -166,6 +172,7 @@ export function AccountOnboardingForm({
             >
               {busy ? "One moment…" : availability === "checking" ? "Checking…" : "Claim handle"}
             </button>
+            <Link prefetch={false} href="/map" className="accountOnboardingExplore">Explore</Link>
             {accountActions}
           </div>
         </form>
@@ -225,12 +232,20 @@ function AccountOnboardingForUser({
   auth: AccountAuthSnapshot;
   identityResolved: boolean;
 } & AccountOnboardingProps): React.JSX.Element | null {
-  const readingGuidelines = usePathname() === AUTH_ACCOUNT_BANNED_TERMS_PATH;
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const socialState = pathname === "/social" ? parseSocialShellSearch(searchParams.toString()) : null;
+  const gatedRoute = pathname === "/login" || pathname === "/signin" || pathname === "/u/you" || pathname === "/plan"
+    || /^\/(?:social|today|tonight|activity|messages)(?:\/|$)/.test(pathname ?? "")
+    || /^\/u\/[^/]+\/people\/(?:followers|following)$/.test(pathname ?? "");
+  const claimDeferred = pathname === AUTH_ACCOUNT_BANNED_TERMS_PATH || isCrewPagePath(pathname)
+    || (socialState?.valid === true && socialState.tab === "discover") || !gatedRoute;
   const { user, signOut, switchAccount } = useAuth();
   const deviceAccounts = useDeviceAccounts();
   const [status, setStatus] = useState<
-    "loading" | "needed" | "complete" | "unavailable"
+    "loading" | "needed" | "welcome" | "complete" | "unavailable"
   >("loading");
+  const [claimedHandle, setClaimedHandle] = useState("");
   const [statusError, setStatusError] = useState(
     "Account setup is unavailable right now.",
   );
@@ -243,6 +258,7 @@ function AccountOnboardingForUser({
   const [error, setError] = useState<string | null>(null);
   const active = useRef(true);
   const dialogRef = useRef<HTMLElement>(null);
+  const welcomeRef = useRef<HTMLElement>(null);
 
   const leaveAccount = useCallback(async (scope: SignOutScope) => {
     if (busy) return;
@@ -322,10 +338,7 @@ function AccountOnboardingForUser({
           });
           // An account that already owns a handle is owed NOTHING on arrival.
           // It used to be met by a blocking owned-identity dialog whenever the
-          // read came back incomplete, which any handle claimed through POST
-          // /api/identity/handle/claim always does: that route stores no date
-          // of birth, so `complete` is false for the life of the account.
-          // Mounted at the app root, the dialog then covered every tab, and
+          // read came back incomplete. Mounted at the app root, the dialog then covered every tab, and
           // only React state ever dismissed it. Renaming lives in profile
           // editing; a missing private detail is asked for there too. Arrival
           // stays quiet either way. __tests__/accountOnboarding.test.ts pins it.
@@ -351,12 +364,14 @@ function AccountOnboardingForUser({
 
   useReconnectRecovery(status === "unavailable", retryStatus);
 
-  const onboardingVisible = status === "needed" && !readingGuidelines;
-  useFocusTrap(onboardingVisible, dialogRef, "strict-modal");
+  const onboardingVisible = (status === "needed" || status === "welcome") && !claimDeferred;
+  // The claim and the steps after it are two dialogs, each with its own trap.
+  useFocusTrap(onboardingVisible && status === "needed", dialogRef, "strict-modal");
+  useFocusTrap(onboardingVisible && status === "welcome", welcomeRef, "strict-modal");
   useEffect(() => {
     if (!onboardingVisible) return;
-    dialogRef.current?.focus({ preventScroll: true });
-  }, [onboardingVisible]);
+    (status === "welcome" ? welcomeRef : dialogRef).current?.focus({ preventScroll: true });
+  }, [onboardingVisible, status]);
 
   useEffect(() => {
     if (availability !== "checking") return;
@@ -481,7 +496,9 @@ function AccountOnboardingForUser({
         if (parseFoundingMemberNumber(body.foundingMemberNumber) !== null) {
           trackEvent("founding_grant");
         }
-        finish();
+        // A new account meets its name, birthday and tips before it moves on.
+        setClaimedHandle(claimed);
+        setStatus("welcome");
       } catch {
         if (active.current) {
           setError(
@@ -508,7 +525,10 @@ function AccountOnboardingForUser({
       onDismiss={onDismissAuthBannedNotice}
     />
   ) : null;
-  if (readingGuidelines || status === "loading" || status === "complete") return bannedNotice;
+  if (claimDeferred || status === "loading" || status === "complete") return bannedNotice;
+  if (status === "welcome") {
+    return <NewAccountSteps dialogRef={welcomeRef} auth={auth} handle={claimedHandle} onDone={finish} />;
+  }
   if (status === "unavailable") {
     return (
       <>
@@ -562,6 +582,13 @@ export default function AccountOnboarding({
   onDismissAuthBannedNotice,
 }: AccountOnboardingProps = {}): React.JSX.Element | null {
   const { user, loading, session, identityResolved } = useAuth();
+  const subscribe = useCallback((onChange: () => void) =>
+    subscribePlanAction(safeSessionStorage(), user?.id ?? "", onChange), [user?.id]);
+  const planInProgress = useSyncExternalStore(
+    subscribe,
+    () => Boolean(user && planActionDefersHandleClaim(safeSessionStorage(), user.id)),
+    () => false,
+  );
   const sessionAccessToken = session?.access_token ?? null;
   const sessionUserId = session?.user.id ?? null;
   const auth = useMemo(
@@ -574,7 +601,7 @@ export default function AccountOnboarding({
     },
     [sessionAccessToken, sessionUserId, user?.id],
   );
-  if (loading || !user || !auth || typeof document === "undefined") {
+  if (loading || !user || !auth || typeof document === "undefined" || planInProgress) {
     return authBannedNotice ? <AuthAccountBannedNotice onDismiss={onDismissAuthBannedNotice} /> : null;
   }
   return createPortal(

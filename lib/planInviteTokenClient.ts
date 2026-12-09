@@ -17,6 +17,7 @@
 // merging them is how a surface promises a link it cannot produce.
 
 import { discardBody } from "@/lib/responseBody";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type PlanInviteTokenState = "unknown" | "ready" | "missing" | "unavailable";
 
@@ -83,7 +84,7 @@ export function refreshPlanInviteToken(planId: string): Promise<string | null> {
   if (pending) return pending;
   const request = (async () => {
     try {
-      const response = await fetch(`/api/plans/${planId}`, { cache: "no-store" });
+      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
       if (!response.ok) {
         discardBody(response);
         publish(planId, { state: "unavailable", token: null });

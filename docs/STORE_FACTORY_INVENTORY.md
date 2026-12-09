@@ -62,7 +62,6 @@ Categories:
 | weatherSnapshotStore | 183 | factory-ready | Same shape as walkRouteStore; cron-written weather cache. |
 | areaDemandStore | 172 | factory-ready | Same shape family (comment on walkRouteStore names it as a sibling). |
 | checkInStore | 185 | factory-ready | |
-| feedFreshnessStore | 131 | factory-ready | |
 | followStore | 279 | factory-ready | |
 | nightProfileStore | 159 | factory-ready | |
 | notificationsStore | 390 | factory-ready | |
@@ -86,10 +85,10 @@ Categories:
 | referralStore | 619 | factory-eligible, policy-heavy | |
 | roundsStore | 885 | factory-eligible, policy-heavy | |
 | socialInteractionStore | 1285 | factory-eligible, policy-heavy | |
-| socialPostExtraPhotoStore | 215 | factory-eligible, policy-heavy | Photos 2 to 4 with per-photo moderation (0185). |
+| socialPostExtraPhotoStore | 215 | factory-eligible, policy-heavy | See the [current store inventory](STORE_BACKEND_INVENTORY.md). |
 | socialPostReviewStore | 137 | factory-eligible, policy-heavy | Own-post, named-venue score policy (0182). |
 | socialPostStore | 928 | factory-eligible, policy-heavy | |
-| socialPostVideoStore | 297 | factory-eligible, policy-heavy | Upload intents and held-until-watched review (0183). |
+| socialPostVideoStore | 297 | factory-eligible, policy-heavy | See the [current store inventory](STORE_BACKEND_INVENTORY.md). |
 | socialPubRankingStore | 129 | factory-eligible, policy-heavy | Compared pub order (0186). |
 | venueOperatorsStore | 333 | factory-eligible, policy-heavy | |
 | visitReportsStore | 596 | factory-eligible, policy-heavy | |

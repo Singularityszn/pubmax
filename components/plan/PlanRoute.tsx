@@ -11,6 +11,7 @@ import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 // source of truth (lib/planGetIn) so the shapes cannot drift. Erased at build,
 // so no server code reaches the client bundle.
 import type { PlanGetInReportDTO, PlanGetInStopDTO } from "@/lib/planGetIn";
+import PlanReceipt from "@/components/plan/PlanReceipt";
 import PlanRouteMiniMap from "@/components/plan/PlanRouteMiniMap";
 import { MysteryStopTitle } from "@/components/plan/PlanNightPresentation";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
@@ -20,9 +21,14 @@ import { isValidWhatsOnRow, type WhatsOnKind, type WhatsOnRow } from "@/lib/what
 import { stopEventChips, type StopEventChip } from "@/lib/planWhatsOn";
 import { SourceCredit } from "@/components/out/SourceCredit";
 import { FootballDataCredit } from "@/components/out/FootballDataCredit";
-import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceDescription, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
+import type { NightContext } from "@/lib/nightPlanning";
+import { formatPence, routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
+import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
+import { NO_PRICE_YET, NO_PRICES_YET, planDrinkName, planStopDrinkPence, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 
 type RouteStop = { venueId: string; venueName: string; position: number; selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence };
+const NO_LISTED_PINTS: ReadonlyMap<string, PlanStopListedPint> = new Map();
 
 type StopSignal = PlanGetInStopDTO;
 type GetInReport = PlanGetInReportDTO;
@@ -52,11 +58,18 @@ export default function PlanRoute({
   startTime,
   stops,
   visitedPositions = [],
+  drink = null,
+  listedPints = NO_LISTED_PINTS,
+  receiptTitle,
 }: {
   planId: string;
   startTime: string;
   stops: RouteStop[];
   visitedPositions?: readonly number[];
+  drink?: Pick<NightContext, "drinkCategory" | "zeroProof"> | null;
+  listedPints?: ReadonlyMap<string, PlanStopListedPint>;
+  /** The plan's name: shows Get the receipt under the total. */
+  receiptTitle?: string;
 }) {
   const [report, setReport] = useState<GetInReport | null>(null);
   const [state, setState] = useState<FetchState>("loading");
@@ -64,7 +77,7 @@ export default function PlanRoute({
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/plans/${planId}/getin`, { cache: "no-store" })
+    fetchPlanSeat(`/api/plans/${planId}/getin`, { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error("unavailable"))))
       .then((body: GetInReport) => {
         if (!active) return;
@@ -113,6 +126,11 @@ export default function PlanRoute({
   // Keep the ordered walk when selecting one stop. A mixed-city list falls
   // back to individual venue links rather than implying a walk between cities.
   const walkRouteHref = buildCrawlMapHref(stops.map((stop) => stop.venueId));
+  const drinkName = planDrinkName(drink);
+  const prices = stops.map((stop) => planStopDrinkPence({
+    selectedDrinkPriceEvidence: cleanSelectedDrinkPriceEvidence(stop.selectedDrinkPriceEvidence),
+    listedPint: listedPints.get(stop.venueId),
+  }, drink));
 
   return (
     <div className="planRoute">
@@ -141,13 +159,15 @@ export default function PlanRoute({
         <ol className="planSummary__stops">
           {stops.map((stop, index) => {
             const signal = signals.get(stop.venueId);
-            const priceLine = selectedDrinkPriceDescription(cleanSelectedDrinkPriceEvidence(stop.selectedDrinkPriceEvidence) ?? undefined);
+            const pence = prices[index] ?? null;
             return (
               <li key={`${stop.position}-${stop.venueId}`} style={{ "--i": index } as CSSProperties}>
                 <span className="planSummary__marker">{index + 1}</span>
                 <div className="planRoute__body">
                   <MysteryStopTitle venueId={stop.venueId} name={stop.venueName} position={stop.position} alreadyVisited={visitedPositions.includes(stop.position)} />
-                  {priceLine ? <small className="planRoute__selectedDrinkPrice">{priceLine}</small> : null}
+                  <small className="planRoute__price" data-priced={pence !== null ? "true" : undefined}>
+                    {drinkName} · {pence !== null ? <b>{formatPence(pence)}</b> : NO_PRICE_YET}
+                  </small>
                   <StopEventBadge event={events.get(stop.venueId)} />
                   <Link<string> href={walkRouteHref
                     ? `${walkRouteHref}&sel=${encodeURIComponent(stop.venueId)}` as Route
@@ -158,6 +178,14 @@ export default function PlanRoute({
             );
           })}
         </ol>
+        {stops.length > 0 ? (
+          <p className="planRoute__total" data-testid="plan-route-total">
+            {drinkName} · {routePriceLabel(routePriceTotals(prices)) ?? NO_PRICES_YET}
+          </p>
+        ) : null}
+        {receiptTitle && stops.length > 0 ? (
+          <PlanReceipt title={receiptTitle} drinkName={drinkName} stops={stops} prices={prices} />
+        ) : null}
       </div>
     </div>
   );

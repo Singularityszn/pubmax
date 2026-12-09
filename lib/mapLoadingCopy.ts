@@ -27,8 +27,7 @@ export type MapLoadingStage = {
 
 /**
  * Whether the held frame stays up. Pin reveal is necessary and not sufficient:
- * above the phone breakpoint the canvas reveals on painted basemap tiles alone,
- * so a reveal that lands while the slim index is still in flight would lift the
+ * a reveal that lands while the slim index is still in flight would lift the
  * frame onto a pub-free map. The index has to have answered as well.
  *
  * A national overview is the exception. Pubs are absent until the reader zooms

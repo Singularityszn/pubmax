@@ -8,14 +8,20 @@ describe("opening map price evidence", () => {
       { price_gbp: 6, pint_name: "Ale", pub_url: "https://pub.example/menu", scraped_at_values: "2026-06-02" },
       { price_gbp: 6, pint_name: "Lager", pub_url: "https://other.example/menu", scraped_at_values: "2026-10-02" },
     ];
-    expect(openingPriceEvidence(6, rows, "same", "other", Date.parse("2026-11-20"))).toBeNull();
-    expect(openingPriceEvidence(6, rows, "same", "same", Date.parse("2026-11-20"))).toMatchObject({
-      drink: "Ale", source: "pub.example", date: "2026-06-02", aging: false,
+    expect(openingPriceEvidence(6, rows, "same", "other")).toBeNull();
+    expect(openingPriceEvidence(6, rows, "same", "same")).toMatchObject({
+      drink: "Ale", source: "pub.example", date: "2026-06-02",
     });
-    expect(openingPriceEvidence(5, rows, "same", "same", Date.parse("2026-11-20"))).toBeNull();
+    expect(openingPriceEvidence(5, rows, "same", "same")).toBeNull();
   });
-  it("refuses a row without its own name, source or date", () => {
+  it("refuses a row without its own name or source", () => {
     expect(openingPriceEvidence(6, [{ price_gbp: 6 }], "same", "same")).toBeNull();
+    expect(openingPriceEvidence(6, [{ price_gbp: 6, pub_url: "https://pub.example/menu" }], "same", "same")).toBeNull();
+    expect(openingPriceEvidence(6, [{ price_gbp: 6, pint_name: "Ale" }], "same", "same")).toBeNull();
+  });
+  it.each(["", "2026-02-30", "2999-01-01"])("keeps a named, sourced price whose read date is %j", (scraped_at_values) => {
+    expect(openingPriceEvidence(6, [{ price_gbp: 6, pint_name: "Ale", pub_url: "https://pub.example/menu", scraped_at_values }], "same", "same"))
+      .toEqual({ drink: "Ale", source: "pub.example", date: null });
   });
 });
 

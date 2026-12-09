@@ -16,7 +16,6 @@ export const SOCIAL_PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 const SOCIAL_PHOTO_MAX_DIMENSION = 12_000;
 const SOCIAL_PHOTO_MAX_PIXELS = 20_000_000;
 const SOCIAL_PHOTO_OUTPUT_DIMENSION = 1_200;
-const SOCIAL_MEDIA_SIGNED_TTL_SECONDS = 180;
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -45,7 +44,6 @@ export type ClaimedSocialPhotoCleanup = {
 export type SocialPhotoStorage = {
   upload(path: string, bytes: Buffer, contentType: string): Promise<void>;
   remove(paths: string[]): Promise<void>;
-  sign(path: string, ttlSeconds: number): Promise<string | null>;
 };
 
 export class SocialPhotoError extends Error {
@@ -140,13 +138,6 @@ const supabaseSocialPhotoStorage: SocialPhotoStorage = {
     const { error } = await requireSupabaseAdmin().storage.from(STORAGE_BUCKET).remove(paths);
     if (error) throw new SocialPhotoError("STORAGE_UNAVAILABLE", "Photo cleanup is unavailable.");
   },
-  async sign(path, ttlSeconds) {
-    if (!isSupabaseConfigured()) return null;
-    const { data, error } = await requireSupabaseAdmin()
-      .storage.from(STORAGE_BUCKET)
-      .createSignedUrl(path, ttlSeconds);
-    return error ? null : data.signedUrl;
-  },
 };
 
 export async function uploadPreparedSocialPhoto(
@@ -216,13 +207,6 @@ export async function reconcileSocialPhotoUpload(
   );
   if (finalizeError) throw new SocialPhotoError("STORAGE_UNAVAILABLE", "Photo cleanup is unavailable.");
   return finalized === true;
-}
-
-export async function signSocialPhotoObject(
-  objectKey: string,
-  storage: SocialPhotoStorage = supabaseSocialPhotoStorage,
-): Promise<string | null> {
-  return storage.sign(objectKey, SOCIAL_MEDIA_SIGNED_TTL_SECONDS);
 }
 
 export async function purgeDetachedSocialPhotos(limit = 50): Promise<number> {

@@ -2,7 +2,7 @@ import { parsePlanIntakeRequest, type PlanIntakeDraft } from "@/lib/planIntake";
 import { cleanPlanStopCountSource, isPlanStopCount, type PlanStopCount, type PlanStopCountSource } from "@/lib/planStopCount";
 import { cleanNightContextPatch, type NightContext } from "@/lib/nightPlanning";
 import { DAY_MS } from "@/lib/dayMs";
-import { CITIES, type CityId } from "@/lib/cities";
+import { CITIES, DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import { NIGHT_PATCHES } from "@/lib/nightPatches";
 import { PLANNING_INTENT_SOURCES, type PlanningIntentArea, type PlanningIntentSource } from "@/lib/planningIntent";
@@ -24,6 +24,7 @@ const PLAN_DRAFT_ORIGINS = [
 export type PlanDraftOrigin = (typeof PLAN_DRAFT_ORIGINS)[number];
 
 export type StoredPlanDraft = {
+  cityId?: CityId;
   title: string;
   creatorName: string;
   startTime: string;
@@ -39,6 +40,10 @@ export type StoredPlanDraft = {
   requestedStopCount?: PlanStopCount;
   requestedStopCountSource?: PlanStopCountSource;
   routeReference?: { savedAt: string; operationKey: string } | null;
+  /** A stop the drinker added from What's on, which a route refresh keeps. */
+  handPickedVenueId?: string;
+  /** The hand-picked pub came from Add more pubs, so a refresh keeps the drinker's order. */
+  handPickedSource?: "map-search";
   acceptedAnchor?: {
     venueId: string;
     source: PlanningIntentSource;
@@ -130,7 +135,7 @@ function parseAcceptedArea(area: unknown): PlanningIntentArea | undefined {
 function hasDraftKeys(value: Record<string, unknown>): boolean {
   const keys = Object.keys(value).filter((key) => key !== "requestedStopCount" && key !== "requestedStopCountSource"
     && key !== "routeReference" && key !== "explicitNightContext" && key !== "requestIntake"
-    && key !== "entryMode" && key !== "provisionalStop" && key !== "provisionalSavedAt");
+    && key !== "entryMode" && key !== "provisionalStop" && key !== "provisionalSavedAt" && key !== "handPickedVenueId" && key !== "handPickedSource" && key !== "cityId");
   return [DRAFT_KEYS, DRAFT_KEYS_WITH_ANCHOR].some((allowed) =>
     keys.length === allowed.length && keys.every((key) => (allowed as readonly string[]).includes(key)));
 }
@@ -191,6 +196,9 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
   const startTime = boundedText(value.startTime, 40);
   const conciergeQuery = boundedText(value.conciergeQuery, 500);
   if (title === null || creatorName === null || startTime === null || conciergeQuery === null) return null;
+  const cityId = value.cityId === undefined ? undefined
+    : typeof value.cityId === "string" && Object.hasOwn(CITIES, value.cityId) ? value.cityId as CityId : null;
+  if (cityId === null) return null;
   if (!Array.isArray(value.stops) || value.stops.length > 12) return null;
   // A request without stops may revoke a route, but cannot bind to one or hold a pub.
   if (value.stops.length === 0 && (value.acceptedAnchor !== undefined || parsePlanRouteReference(value.routeReference))) return null;
@@ -208,7 +216,12 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
   if (stops.some((stop) => stop === null)) return null;
   const provisional = parseProvisionalStop(value, stops, now);
   if (!provisional) return null;
-  const options = { ...parseRequestOptions(value, now), ...provisional };
+  const handPicked = stops.some((stop) => stop?.venueId === value.handPickedVenueId)
+    ? {
+      handPickedVenueId: value.handPickedVenueId as string,
+      ...(value.handPickedSource === "map-search" ? { handPickedSource: "map-search" as const } : {}),
+    } : {};
+  const options = { ...parseRequestOptions(value, now), ...provisional, ...handPicked };
   let acceptedAnchor: StoredPlanDraft["acceptedAnchor"];
   if (value.acceptedAnchor !== undefined) {
     const anchor = value.acceptedAnchor;
@@ -240,6 +253,7 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
     acceptedAnchor = { venueId, source, cityId, acceptedArea, startsAt, expiresAt };
   }
   return {
+    ...(cityId ? { cityId } : {}),
     title,
     creatorName,
     startTime,
@@ -247,6 +261,25 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
     stops: stops as StoredPlanDraft["stops"],
     ...options,
     ...(acceptedAnchor ? { acceptedAnchor } : {}),
+  };
+}
+
+export function appendMapPubToManualDraft(
+  draft: StoredPlanDraft,
+  pub: { venueId: string; venueName: string; cityId: CityId },
+): StoredPlanDraft {
+  const draftCityId = draft.cityId ?? draft.acceptedAnchor?.cityId ?? DEFAULT_CITY_ID;
+  if (draftCityId !== pub.cityId || !pub.venueId.trim()) return draft;
+  if (draft.stops.some((stop) => stop.venueId === pub.venueId)) return draft;
+  if (draft.stops.length >= 12) return draft;
+  const added = { key: draft.entryMode === "manual" ? draft.stops.length + 1 : 1, venueId: pub.venueId, venueName: pub.venueName };
+  return {
+    ...draft,
+    stops: draft.entryMode === "manual"
+      ? [...draft.stops, added]
+      : [added, ...draft.stops.map((stop, index) => ({ ...stop, key: index + 2 }))],
+    handPickedVenueId: pub.venueId,
+    handPickedSource: "map-search",
   };
 }
 

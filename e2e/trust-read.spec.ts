@@ -14,18 +14,22 @@ import {
 // shape /api/pint-drops answers, so the test needs no durable store and no
 // clock the server holds.
 //
-// Three states are driven through the SAME page and the SAME sheet, and for
+// Two states are driven through the SAME page and the SAME sheet, and for
 // each the fence is the regression that may never return: "No price yet" and
-// "No beer price logged here yet" while a visible public drop exists. The
-// chip is what is asserted, never the confirm action, because the action
-// lands in a sibling PR (second-drinker-write) and the two must merge in
-// either order: `[data-pint-trust]` is the element that action mounts against.
+// "No beer price logged here yet" while a visible public drop exists, or a
+// hedge beside the figure. The chip is what is asserted, never the confirm
+// action, because the action lands in a sibling PR (second-drinker-write) and
+// the two must merge in either order: `[data-pint-trust]` is the element that action mounts against.
 
 const VENUE_ID = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PROVISIONAL_LINE = "Logged once, needs a second drinker";
-const AGED_LINE = "Over 30 days old, needs a fresh drinker";
-const ABSENCES = ["No price yet", "No beer price logged here yet", "no beer price logged"];
+const ABSENCES = [
+  "No price yet",
+  "No beer price logged here yet",
+  "no beer price logged",
+  "needs a second drinker",
+  "needs a fresh drinker",
+];
 
 type DropRow = {
   id: string;
@@ -93,7 +97,6 @@ const FIXTURES = {
       }),
     ];
   },
-  "aged-out": () => [row({ createdAt: new Date(Date.now() - 90 * DAY_MS).toISOString() })],
 } as const;
 
 type TrustState = keyof typeof FIXTURES;
@@ -130,14 +133,8 @@ const chip = (page: Page, state: TrustState) =>
 
 const actionCardChip = (page: Page, state: TrustState) =>
   page.locator(
-    `.venueInspector .venueActionCard [data-pint-trust="${state}"][data-venue-id="${VENUE_ID}"]`,
+    `.venueInspector [data-venue-hero-price] [data-pint-trust="${state}"][data-venue-id="${VENUE_ID}"]`,
   );
-
-const EXPECTED_LINE: Record<TrustState, string> = {
-  "logged-once": PROVISIONAL_LINE,
-  confirmed: "Confirmed",
-  "aged-out": AGED_LINE,
-};
 
 for (const viewport of [
   { name: "phone", width: 390, height: 844 },
@@ -165,7 +162,6 @@ for (const viewport of [
         await expect(sheet).toBeVisible({ timeout: 60_000 });
         await expect(chip(page, state)).toBeVisible({ timeout: 30_000 });
         await expect(chip(page, state)).toContainText("£4.50");
-        await expect(chip(page, state)).toContainText(EXPECTED_LINE[state]);
 
         // The regression fence. Read the whole sheet, not one row, so a
         // second block wording an absence above or below the chip fails too.
@@ -176,10 +172,10 @@ for (const viewport of [
 
         if (viewport.name === "phone") {
           // The peek chip a phone shows over the sheet carries the same state.
-          const peek = page.locator(`.mobileVenuePeekSummary [data-pint-trust="${state}"]`);
+          const peek = page.locator(`[data-venue-hero-price] [data-pint-trust="${state}"]`);
           await expect(peek).toBeVisible({ timeout: 15_000 });
           await expect(peek).toContainText("£4.50");
-          await expect(page.locator(".mobileVenuePeekSummary")).not.toContainText("No price yet");
+          await expect(page.locator("[data-venue-hero-price]")).not.toContainText("No price yet");
         } else {
           // The action card at the top of the desktop sheet carries the same
           // state, so the two prices on one sheet can never disagree.

@@ -1,11 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { buildOutResponse } from "@/lib/out/loadOut";
 
 import {
+  OUT_PINT_BEFORE_MAX_WALK_MINUTES,
   OUT_VENUE_MATCH_PROXIMITY_METERS,
   attachOutVenues,
+  attachPintBefore,
   buildOutVenueMatchIndex,
   isOutVenueId,
   matchOutRowVenue,
+  type OutPricedPub,
 } from "@/lib/out/venueMatch";
 import type { VenueRef } from "@/lib/venueIndex";
 import type { WhatsOnRow } from "@/lib/whatsOn";
@@ -215,5 +222,100 @@ describe("isOutVenueId", () => {
 
     expect(isOutVenueId(guardedIndex, ` ${LEXINGTON.id} `)).toBe(true);
     expect(isOutVenueId(guardedIndex, "venue-missing")).toBe(false);
+  });
+});
+
+describe("attachPintBefore", () => {
+  // A Ticketmaster theatre is never a pub, so it keeps its listing and gains
+  // the nearest pub we hold a dated, sourced pint price for.
+  const theatre = liveRow({
+    id: "events-tm-theatre",
+    placeName: "Lyric Theatre Hammersmith",
+    kind: "event",
+    lat: 51.4929,
+    lng: -0.2268,
+  });
+  const near: OutPricedPub = {
+    venueId: "venue-near",
+    name: "The Near Arms",
+    lat: 51.4935,
+    lng: -0.2268,
+    priceGbp: 5.4,
+    priceSource: "Pint Prices",
+    priceObservedAt: "2026-11-09",
+  };
+  const nearer: OutPricedPub = { ...near, venueId: "venue-nearer", name: "The Nearer", lat: 51.4931 };
+  const far: OutPricedPub = { ...near, venueId: "venue-far", name: "Far Away", lat: 51.53 };
+
+  it("pairs an unmatched event with the nearest priced pub and its walk", () => {
+    const [paired] = attachPintBefore([theatre], [far, near, nearer]);
+    expect(defined(paired).pintBefore).toEqual({
+      venueId: "venue-nearer",
+      name: "The Nearer",
+      priceGbp: 5.4,
+      priceSource: "Pint Prices",
+      priceObservedAt: "2026-11-09",
+      walkMinutes: 1,
+    });
+    expect(theatre.pintBefore).toBeUndefined();
+  });
+
+  it("leaves an event out of reach when no priced pub is a short walk away", () => {
+    const [alone] = attachPintBefore([theatre], [far]);
+    expect(defined(alone).pintBefore).toBeUndefined();
+    expect(OUT_PINT_BEFORE_MAX_WALK_MINUTES).toBe(10);
+  });
+
+  it("never pairs a pub whose price has no source", () => {
+    const unsourced = { ...nearer, priceSource: " " };
+    const [paired] = attachPintBefore([theatre], [unsourced, near]);
+    expect(defined(paired).pintBefore?.venueId).toBe("venue-near");
+  });
+
+  it("pairs a held price whatever its age, and with a missing or bad date", () => {
+    for (const priceObservedAt of ["2019-04-29", "", "not-a-date"]) {
+      const [paired] = attachPintBefore([theatre], [{ ...nearer, priceObservedAt }, near]);
+      expect(defined(paired).pintBefore?.venueId).toBe(nearer.venueId);
+    }
+  });
+
+  it("never suggests a bar the public cannot walk into", () => {
+    const union = { ...nearer, name: "The Three Tuns - LSE Student Union" };
+    const [paired] = attachPintBefore([theatre], [union, near]);
+    expect(defined(paired).pintBefore?.venueId).toBe("venue-near");
+  });
+
+  it("leaves a pub-matched row and a row without coordinates alone", () => {
+    const matched = liveRow({ venueId: LEXINGTON.id });
+    const unlocated = liveRow({ id: "events-tm-nowhere", lat: undefined, lng: undefined });
+    const rows = attachPintBefore([matched, unlocated], [{ ...near, lat: 51.5326, lng: -0.1119 }]);
+    expect(rows[0]).toBe(matched);
+    expect(rows[1]).toBe(unlocated);
+  });
+});
+
+describe("buildOutResponse pairs a pint before", () => {
+  it("carries the nearest priced pub on an unmatched Ticketmaster event", async () => {
+    const theatre = liveRow({ id: "events-tm-soho", placeName: "Soho Theatre", kind: "event", lat: 51.5146, lng: -0.1314 });
+    const pub: OutPricedPub = {
+      venueId: "venue-dean-street",
+      name: "The Dean Street Arms",
+      lat: 51.5142,
+      lng: -0.1316,
+      priceGbp: 6.2,
+      priceSource: "Pint Prices",
+      priceObservedAt: "2026-08-10",
+    };
+    const body = await buildOutResponse(
+      { city: "london", day: "today" },
+      {
+        now: Date.parse("2026-08-16T12:00:00.000Z"),
+        loadBaseline: () => [theatre],
+        liveProviders: [],
+        loadVenueMatchIndex: async () => buildOutVenueMatchIndex([LEXINGTON], undefined, [pub]),
+      },
+    );
+    expect(defined(body.events[0]).venueId).toBeUndefined();
+    expect(defined(body.events[0]).pintBefore).toMatchObject({ venueId: "venue-dean-street", priceGbp: 6.2 });
   });
 });

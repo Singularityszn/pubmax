@@ -5,7 +5,7 @@ VAPID Web Push uses the existing `PushProvider` seam. The public registry in
 can share it, but the manual daily brief targets only web registrations.
 Private messages and [follower alerts](#follower-alerts) share the account-bound registry described under
 [Message alerts](#message-alerts). [Price alerts](#price-alerts) also keep their
-own account-bound subscriptions. Plan alerts use separate, device-bound consent.
+own account-bound subscriptions. [Plan alerts](#plan-alerts) have account and device controls.
 
 ## Owner activation
 
@@ -153,16 +153,17 @@ The [permission matrix](security/PERMISSION_MATRIX.md) owns access to that funct
 
 `lib/followWrite.server.ts` schedules `lib/followPush.server.ts` only after a new
 follow creates an Activity notification. A failed push does not fail the follow.
-Both accounts must pass the adult and public-availability checks.
+Both accounts must pass the public-availability check.
 The follow must still exist, with no block or recipient mute of the follower.
 Delivery excludes revoked sessions and selects at most 20 recipient bindings.
-Only valid browser subscriptions reach the web provider.
+Valid browser subscriptions reach the web provider. Tagged iOS and Android tokens reach the native providers.
 
 Delivery attempts are limited to one per actor-recipient pair per 24 hours and
 ten per actor per hour. A failed limit check prevents delivery.
 These limits apply before subscription lookup, so an attempt can consume its
 allowance without a deliverable subscription. Invalid subscriptions are removed.
-The payload uses generic text and routes to `/activity` without a private preview.
+The browser payload uses generic text and routes to `/activity` without a private preview.
+The native payload shows only the follower's name or handle and routes to their profile.
 
 ## Price alerts
 
@@ -221,61 +222,54 @@ The initial community dispatch uses `fireAndForgetPush()`, so its failure does
 not fail the Pint Drop write. Regression coverage is in `__tests__/priceAlert*.test.ts`
 and `__tests__/priceAlertPref.test.tsx`.
 
-## Night Signal broadcasts
-
-`GET /api/night-signals` reads the feed without notification writes.
-An operator starts delivery through the authenticated moderator route:
-
-```sh
-curl -sS -X POST -H "x-admin-token: $ADMIN_TOKEN" -H 'content-type: application/json' \
-  -d '{"action":"publish-snapshot"}' \
-  https://pubmaxxing.com/api/admin/night-signals
-```
-
-The action uses active highlights from the deployed snapshot. It does not
-publish candidate reviews or change the snapshot file. Empty highlights spend
-no claim. Migration 0271 adds the service-only version claim and outcome store,
-`night_signal_broadcasts`. Migration application requires the captain's separate instruction.
-
-`lib/nightSignalPublishJob.server.ts` owns delivery outcomes. A known refusal
-with no successful sends permits another operator attempt. Partial or uncertain
-delivery remains `unknown` and cannot be reclaimed automatically. Delivered
-versions cannot be reclaimed. Counts and outcomes remain attached to the version.
-The forward migration preserves legacy claims. Its rollback preserves versions
-that cannot safely retry in the legacy limiter before removing the outcome store.
-
 ## Plan alerts
 
-Plan alerts are off until a signed-in person enables them for this device. A
-proposal decision targets only active account-linked members with an enabled
-device and an active sign-in session. A first-stop edit, an accepted route
+Plan device bindings are off until a signed-in person enables them for the device.
+A proposal decision targets only active account-linked members with an enabled
+Plan device, an active sign-in session and no Plan alert opt-out. A first-stop edit, an accepted route
 proposal that changes the first stop, or confirmation of a changed start pub
 or time can alert the other members.
-Crew invitations and join requests use the same opt-in for web pushes to the
-invitee or host. These host-edit and Crew pushes
+Crew invitations and join requests use the same opt-in for pushes to the
+invitee's or host's browsers and phones. A phone alert shows only the person who acted. These host-edit and Crew pushes
 use the message block and mute rule when both profiles are available. A host
-edit push names the host when their profile is available, the start pub and
-the start time. A Plan skips a push whose start pub ID and start time repeat
+edit push names the host when their profile is available, or else the Plan.
+It leaves out the start pub and time, which show after the app opens. A Plan skips a push whose start pub ID and start time repeat
 the last claimed delivery attempt, so two pubs with the same name still alert.
 If no delivery is attempted, the claim is released. A Plan sends at most five in an hour. A Crew push names the
 person who acted. It goes only to a recipient who passes the Social check
-that Activity uses, so an account under 18 gets none. Each Crew sends at most one push to a person in five minutes.
-A Plan push opens Plans and a Crew push opens the Crew. Public push
-registrations do not receive these alerts.
+that Activity uses. Each Crew sends at most one push to a person in five minutes.
+A start-change push opens that Plan, another Plan push opens Plans, and a Crew
+push opens the Crew. Public push registrations do not receive these alerts.
+Host-edit, host RSVP and Crew pushes also reach a device bound for message
+alerts, unless the person turned Plan alerts off. Turning Plan alerts off
+stores the opt-out on the server, and turning them on clears it. Sign-out and
+account switches do not. A device in both registries gets one push. Migration
+0302 adds the opt-out. Without it, message-bound devices get none of these pushes,
+while Plan alert bindings remain available, and turning Plan alerts off returns
+an error instead of claiming success. The account switch and device registration
+are separate controls. Removing a Plan device binding does not remove its message binding.
 A device sends an ordered detach before sign-out or account switch.
 The database keeps an ordering floor and advances the device generation on detach.
 A session keeps the generation from its start, so a stale tab cannot restore its
 owner even if it issues a later request. Failed detach blocks the account transition until retry.
-A decision is claimed once before delivery. Migration 0278 is required and has
-a rollback. Applying it and deploying require separate captain instructions.
-A guest reply that becomes Going also alerts the host on web Plan alert devices
-only. The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
-Migration 0294 adds the reply status check and the host target read, and has
-a rollback. Without it, the reply saves and the host gets no alert.
-Migration 0282 stores the device binding. Migration 0298 adds the account target read for host-edit
-and Crew pushes, and stores the last host-edit push of each Plan. Both migrations have
-rollbacks. Applying a migration and deploying require separate captain
-instructions.
+A decision is claimed once before delivery.
+A guest reply that becomes Going also alerts the host on their Plan alert
+browsers and phones. A phone alert shows only the Plan name and opens the Plan.
+The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
+
+Each alert needs the migrations below. Each migration has a rollback. Applying a
+migration and deploying require separate captain instructions.
+
+| Alert | Migrations |
+| --- | --- |
+| Proposal decision | 0278 claims the decision. 0282 stores the device binding and reads its targets. 0298 adds the read that skips a member who turned Plan alerts off. Before 0298 the alert uses the 0282 read. If a member turned Plan alerts off, it sends nothing. |
+| Host edit and start change | 0282 stores the device binding. 0298 reads the permitted targets and stores the last host-edit push of each Plan. |
+| Host RSVP | 0294 adds the reply status check. 0298 reads the host's targets. Without both, the reply saves and the host gets no alert. |
+| Crew join request and invitation | 0298 reads the account's targets. |
+| Any of these on a message-bound device | 0293 reads the message-bound devices. 0302 adds the Plan alert opt-out. |
+
+Apply 0298 before 0302. The 0282 read does not know the opt-out, so with 0302
+alone a member who joins and opts out while a decision is sent can still get it.
 
 
 ## Step Out weekly nudge

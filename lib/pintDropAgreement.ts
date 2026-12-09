@@ -21,7 +21,7 @@
 // This is the Pint Drop lane's own bar, and it is the stricter one because a
 // Pint Drop names a drink, a measure and a receipt.
 //
-// Nothing here reads a clock or a window. The caller filters to the in-window
+// Nothing here reads a clock or a window. The caller filters to the
 // public pint rows it trusts and hands them over; `lib/venues.ts` is the one
 // caller that does that filtering.
 
@@ -166,37 +166,11 @@ export function pintPriceSplitOf(drops: readonly ReportedDrop[]): PintPriceSplit
   return { prices, reporters };
 }
 
-/**
- * The count words this product says out loud. Two and three are the counts a
- * split reaches in practice; past that the numeral is plainer than the word,
- * and "seventeen drinkers" would read as a boast rather than a fact.
- */
-const COUNT_WORDS = ["", "One", "Two", "Three", "Four", "Five"] as const;
-
-function countWord(count: number): string {
-  return COUNT_WORDS[count] ?? String(count);
-}
-
 /** "£4.50 and £4.70", or "£4.50, £4.70 and £5.00". */
 export function joinPriceFigures(prices: readonly number[]): string {
   const figures = prices.map((price) => formatGbp(price));
   if (figures.length <= 1) return figures[0] ?? "";
   return `${figures.slice(0, -1).join(", ")} and ${figures[figures.length - 1]}`;
-}
-
-/**
- * THE ONE LINE a split prints, wherever it prints: the Overview's price area,
- * the phone peek chip and the second drinker's door all say this.
- *
- * "Two drinkers, two prices: £4.50 and £4.70". Both counts are said because
- * they come apart: three drops holding two figures is three drinkers and two
- * prices, and printing one count for both would tell the reader something
- * nobody reported.
- */
-export function pintPriceSplitLine(split: PintPriceSplit): string {
-  const drinkers = `${countWord(split.reporters)} drinker${split.reporters === 1 ? "" : "s"}`;
-  const prices = `${countWord(split.prices.length).toLowerCase()} prices`;
-  return `${drinkers}, ${prices}: ${joinPriceFigures(split.prices)}`;
 }
 
 /** The range a compact chip prints when it has room for one string: "£4.50-£4.70". */

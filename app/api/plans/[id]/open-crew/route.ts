@@ -8,8 +8,9 @@
 // capability is read from the body or the cookie and never from that header.
 //
 // Two authorities, both required: the verified Social actor (who will own the
-// crew) and the plan's host seat. The database checks the seat again inside
-// open_social_crew_with_plan_atomic (0208), which is the one write.
+// crew) and the plan's host seat, claimed by that account or by nobody. The
+// database checks both again inside open_social_crew_with_plan_atomic (0208,
+// 0311), which is the one write.
 
 import { publicApiError } from "@/lib/apiError";
 import { OPEN_PLAN_PLACE_REFUSED_LINE } from "@/lib/openSocialCrew";
@@ -18,7 +19,8 @@ import { validateOpenCrawlInput } from "@/lib/openCrawl";
 import { isPlanId } from "@/lib/plan";
 import { planMemberCookieCapability } from "@/lib/planMemberCapability";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
-import { planMemberIdentityResult, planStateResult } from "@/lib/planStore";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
+import { planStateResult } from "@/lib/planStore";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import {
   socialCrewActor,
@@ -73,9 +75,9 @@ export async function POST(request: Request, context: Context): Promise<Response
   // the caller's: a refusal here is never an existence oracle.
   if (!state.plan) return socialCrewNotFoundResponse();
 
-  const identity = await planMemberIdentityResult(planId, memberToken);
-  if (!identity.ok) return socialCrewUnavailableResponse();
-  if (identity.identity?.role !== "host") return socialCrewNotFoundResponse();
+  const seat = await planSeatToken(request, planId, undefined, { token: memberToken, account: access.ok ? access.authUserId : null });
+  if ("response" in seat) return socialCrewUnavailableResponse();
+  if (seat.identity?.role !== "host") return socialCrewNotFoundResponse();
 
   const checked = validateOpenCrawlInput(input.body, state.plan.stops);
   if (!checked.ok) {

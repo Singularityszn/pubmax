@@ -1,0 +1,311 @@
+/* The steps after a new account claims its handle (NewAccountSteps.tsx): the
+   whole screen on a phone, a card in the middle of the screen from 641px. */
+
+.newAccountSteps {
+  display: flex;
+  flex-direction: column;
+  width: min(31rem, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow);
+}
+
+.newAccountSteps:focus {
+  outline: none;
+}
+
+.newAccountStep {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.newAccountStep h2 {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 740;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.newAccountStep > p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-snug);
+}
+
+.newAccountProgress {
+  width: 100%;
+  height: 4px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  appearance: none;
+  background: var(--hairline);
+  overflow: hidden;
+}
+
+.newAccountProgress::-webkit-progress-bar {
+  background: var(--hairline);
+}
+
+.newAccountProgress::-webkit-progress-value {
+  background: var(--color-text);
+}
+
+.newAccountProgress::-moz-progress-bar {
+  background: var(--color-text);
+}
+
+.newAccountInput,
+.newAccountBirthday input {
+  width: 100%;
+  min-height: 56px;
+  margin-top: var(--space-3);
+  padding: 0 var(--space-4);
+  border: 1.5px solid var(--hairline-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-lg);
+}
+
+.newAccountInput:focus-visible,
+.newAccountBirthday input:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
+.newAccountBirthday {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.newAccountBirthday label {
+  display: grid;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.newAccountBirthday input {
+  margin-top: var(--space-1);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.newAccountSrOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.newAccountError {
+  margin: 0;
+  color: var(--tint-ink-negative);
+  font-size: var(--text-sm);
+}
+
+.newAccountActions {
+  display: grid;
+  align-self: stretch;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-6);
+}
+
+.newAccountDone {
+  align-items: center;
+  text-align: center;
+}
+
+.newAccountBadge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 220px;
+  height: 220px;
+  margin-top: var(--space-4);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  box-shadow: 0 0 0 22px color-mix(in srgb, var(--color-accent) 9%, transparent);
+  animation: newAccountPop var(--duration-entrance) var(--ease-spring) both;
+}
+
+.newAccountBadgeCheck {
+  position: absolute;
+  right: 26px;
+  bottom: 26px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 4px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-positive);
+  color: var(--paper);
+}
+
+@keyframes newAccountPop {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .newAccountBadge {
+    animation: none;
+  }
+}
+
+.newAccountChecks {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+
+.newAccountChecks li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  font-weight: 600;
+}
+
+.newAccountChecks svg {
+  flex: none;
+  color: var(--color-positive);
+}
+
+.newAccountTipsHead,
+.newAccountTipsFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.newAccountTipsFoot {
+  margin-top: auto;
+  padding-top: var(--space-6);
+}
+
+.newAccountTipCount {
+  color: var(--color-text-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.newAccountTipArt {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-tint-river);
+}
+
+.newAccountTipPrices {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+}
+
+.newAccountTipPrices span,
+.newAccountTipLog {
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--paper);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+.newAccountTipPrices .is-cheap {
+  background: var(--price-band-cheap);
+  color: var(--ink-deep);
+}
+
+.newAccountTipPrices .is-average {
+  background: var(--price-band-average);
+  color: var(--ink-deep);
+}
+
+.newAccountTipPrices .is-expensive {
+  background: var(--price-band-expensive);
+  color: var(--ink-deep);
+}
+
+.newAccountTipLog {
+  background: var(--color-action-primary);
+  color: var(--color-on-primary);
+}
+
+.newAccountTipPal {
+  display: block;
+  width: 128px;
+  height: 128px;
+}
+
+.newAccountTipPal img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.newAccountDots {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.newAccountDots i {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--hairline-strong);
+}
+
+.newAccountDots i.is-on {
+  width: 24px;
+  background: var(--color-text);
+}
+
+@media (max-width: 640px) {
+  .accountOnboardingBackdrop:has(> .newAccountSteps) {
+    padding: 0;
+  }
+
+  .newAccountSteps {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    padding: max(var(--space-6), env(safe-area-inset-top, 0px)) var(--space-6)
+      max(var(--space-5), env(safe-area-inset-bottom, 0px));
+  }
+}

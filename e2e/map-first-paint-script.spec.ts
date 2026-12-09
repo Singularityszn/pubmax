@@ -36,7 +36,7 @@ test.describe("map first-paint script", () => {
   test("loads after client navigation to /map and starts the first-paint warm", async ({ page }) => {
     const warnings = watchScriptTagWarnings(page);
     await page.goto("/plan");
-    await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in to plan a crawl" })).toBeVisible();
 
     const initScriptResponse = page.waitForResponse((response) =>
       new URL(response.url()).pathname === "/map-first-paint-init.js",

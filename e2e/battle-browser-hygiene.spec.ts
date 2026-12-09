@@ -1,17 +1,28 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
-import { installAuthDoubles } from "./helpers/authDoubles";
+import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 
 test("published navigation links resolve through safe GET requests", async ({ page, request }, info) => {
   test.setTimeout(180_000);
   const links = new Set<string>();
-  for (const path of ["/", "/tonight", "/plan", "/credits"]) {
-    await page.goto(path, { waitUntil: "domcontentloaded" });
-    for (const href of await page.locator("a[href]").evaluateAll((anchors) => anchors.map((anchor) => (anchor as HTMLAnchorElement).href))) {
+  const collect = async (scope: Locator) => {
+    for (const href of await scope.locator("a[href]").evaluateAll((anchors) => anchors.map((anchor) => (anchor as HTMLAnchorElement).href))) {
       const url = new URL(href);
       if (url.origin === new URL(page.url()).origin) links.add(url.pathname + url.search);
     }
+  };
+  for (const path of ["/?home=1", "/plan", "/credits"]) {
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    await collect(page.locator("html"));
   }
+  // Vibes needs a claimed account. Only its own screen is read: the signed-in
+  // chrome links to the account's profile, which the keyless server does not store.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+  await page.goto("/tonight", { waitUntil: "domcontentloaded" });
+  const tonight = page.getByTestId("tonight-screen");
+  await expect(tonight).toBeVisible();
+  await collect(tonight);
   const receipts: Array<{ path: string; status: number }> = [];
   for (const path of [...links].sort()) {
     const response = await request.get(path, { maxRetries: 2 });
@@ -25,34 +36,6 @@ test("published navigation links resolve through safe GET requests", async ({ pa
 });
 
 for (const width of [1280, 390]) {
-  test(`Tonight explains a pub through the keyboard at ${width}px`, async ({ page }, info) => {
-    await page.setViewportSize({ width, height: 844 });
-    await page.goto("/tonight", { waitUntil: "domcontentloaded" });
-    // A real button, reachable by role on desktop and phone (live walk F20).
-    const toggle = page.getByRole("button", { name: "Why this pub" }).first();
-    await expect(toggle).toBeVisible();
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    const panel = page.locator(`[id="${await toggle.getAttribute("aria-controls")}"]`);
-    // The button is painted on the server, so an Enter before hydration is
-    // dropped. Retry the key press with its result (e2e/AGENTS.md), and press
-    // only while the state is still the old one, so a slow answer is never
-    // toggled back.
-    const pressEnterUntil = async (expanded: "true" | "false") => {
-      await expect(async () => {
-        if ((await toggle.getAttribute("aria-expanded")) !== expanded) {
-          await toggle.focus();
-          await page.keyboard.press("Enter");
-        }
-        await expect(toggle).toHaveAttribute("aria-expanded", expanded, { timeout: 1_000 });
-      }).toPass({ timeout: 20_000 });
-    };
-    await pressEnterUntil("true");
-    await expect(panel.locator("p").first()).toBeVisible();
-    await expect(panel.locator("p").first()).not.toBeEmpty();
-    await page.screenshot({ path: info.outputPath("tonight-why-keyboard.png"), fullPage: true });
-    await pressEnterUntil("false");
-    await expect(panel).toBeHidden();
-  });
 
   test(`analytics denial survives the Home, map and Tonight journey at ${width}px`, async ({ page }, info) => {
     test.setTimeout(120_000);
@@ -95,7 +78,7 @@ for (const width of [1280, 390]) {
 
   test(`a failed import preserves the private list for a retry at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 844 });
-    const auth = await installAuthDoubles(page);
+    await signInForPlanner(page);
     const submitted: unknown[] = [];
     await page.route("**/api/pub-list-import", async (route) => {
       if (route.request().method() === "GET") {
@@ -117,17 +100,8 @@ for (const width of [1280, 390]) {
     });
     await page.goto("/plan");
     const door = page.getByRole("button", { name: "Import pub list", exact: true });
-    await expect(async () => {
-      await door.click();
-      await expect(page.getByRole("dialog", { name: "Import a pub list" })).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 20_000 });
     const dialog = page.getByRole("dialog", { name: "Import a pub list" });
-    // Matching a pasted list is public. Only saving a night draft asks for an account.
-    await expect(dialog.getByLabel("Paste your pub list")).toBeVisible();
-    expect(submitted).toEqual([]);
-    await page.keyboard.press("Escape");
-    await auth.signedInAs("A");
-    await page.reload();
+    await page.locator("details.planMore > summary").click();
     await expect(async () => {
       await door.click();
       await expect(dialog.getByLabel("Paste your pub list")).toBeVisible({ timeout: 1000 });

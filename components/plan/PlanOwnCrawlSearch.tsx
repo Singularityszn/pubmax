@@ -1,5 +1,5 @@
 import { Plus, Search } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { isSearchablePlanQuery, searchPlanVenueOptions, type PlanVenueOption } from "@/lib/planVenueOptions";
@@ -11,6 +11,8 @@ export default function PlanOwnCrawlSearch({
   indexStatus,
   onRetry,
   onPick,
+  replacing,
+  onCancel,
 }: {
   pubs: readonly PlanVenueOption[];
   selected: ReadonlySet<string>;
@@ -18,17 +20,20 @@ export default function PlanOwnCrawlSearch({
   indexStatus: "reading" | "read" | "failed";
   onRetry: () => void;
   onPick: (pub: PlanVenueOption) => void;
+  replacing?: string;
+  onCancel?: () => void;
 }) {
+  const inputId = useId();
   const [query, setQuery] = useState("");
   const matches = searchPlanVenueOptions(pubs, query, selected, lastStop);
 
   return (
-    <section className="planOwnCrawl__search" aria-label="Add pubs">
-      <label htmlFor="plan-own-crawl-search">Find a pub</label>
+    <section className="planOwnCrawl__search" aria-label={replacing ? `Replace ${replacing}` : "Add pubs"}>
+      <label htmlFor={inputId}>{replacing ? "Find a replacement pub" : "Find a pub"}</label>
       <div className="planOwnCrawl__searchField">
         <Search size={20} aria-hidden="true" />
         <input
-          id="plan-own-crawl-search"
+          id={inputId}
           type="search"
           autoComplete="off"
           maxLength={120}
@@ -38,6 +43,7 @@ export default function PlanOwnCrawlSearch({
           onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
         />
       </div>
+      {onCancel ? <Button type="button" variant="secondary" onClick={onCancel}>Cancel swap</Button> : null}
       {indexStatus === "failed" ? (
         <div role="alert">
           <p>Couldn&rsquo;t load pubs.</p>
@@ -54,7 +60,7 @@ export default function PlanOwnCrawlSearch({
             <li key={pub.id}>
               <button
                 type="button"
-                aria-label={`Add ${pub.name}`}
+                aria-label={replacing ? `Swap to ${pub.name}` : `Add ${pub.name}`}
                 aria-describedby={pub.address || pub.locality || pub.borough ? `plan-pub-address-${pub.id}` : undefined}
                 onClick={() => { onPick(pub); setQuery(""); }}
               >

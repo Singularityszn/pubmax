@@ -290,13 +290,11 @@ async function newRound(handle = "ken"): Promise<RoundState> {
 async function authorizeContributor(
   userId: string,
   handle: string,
-  dateOfBirth = "1990-01-01",
 ): Promise<void> {
   authState.userId = userId;
   const onboarding = await memoryPrivateIdentityStore.completeOnboarding({
     userId,
     handle,
-    dateOfBirth,
   });
   expect(onboarding).toMatchObject({ ok: true });
 }
@@ -874,7 +872,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     });
   });
 
-  it("keeps a member's spend in the diary until they answer the age question", async () => {
+  it("keeps a handled member's spend in the diary with no age question", async () => {
     const { round } = await newRound("ken");
     await action(round.code, {
       action: "addStop",
@@ -899,15 +897,9 @@ describe("POST /api/rounds/[code] — actions", () => {
       { authorization: "Bearer valid" },
     );
 
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({
-      // A handle alone is not the whole gate: this account has answered
-      // neither age question, so the one tap is its way through.
-      status: "adult_check_required",
-      // The spend is already written, so the refusal must not read as a
-      // failure to keep it.
-      error: expect.stringMatching(/^Your round is kept/),
-    });
+    // A handle is the whole gate: this account has answered no age question
+    // and the spend is still kept as a private diary line.
+    expect(response.status).toBe(200);
     const state = (await (await get(round.code)).json()) as RoundState;
     expect(state.spends).toMatchObject([
       {
@@ -1114,7 +1106,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     const merged = mergeCommunityPriceSignals(
       baseline,
       new Map([["venue-1", defined(rows[0])]]),
-      defined(rows[0]).submittedAt,
     );
     expect(merged).toBe(baseline);
     expect(merged.get("venue-1")?.latestContributorPrice).toBeNull();
@@ -1628,8 +1619,8 @@ describe("POST /api/rounds/[code] — actions", () => {
     });
   });
 
-  it("keeps an under-18 account's Round line in the diary and out of the price store", async () => {
-    await authorizeContributor("user-young", "young_person", "2015-02-03");
+  it("keeps an unbilled Round line in the diary and out of the price store", async () => {
+    await authorizeContributor("user-young", "young_person");
     const { round } = await newRound("young_person");
     await action(round.code, {
       action: "addStop",
@@ -1656,8 +1647,8 @@ describe("POST /api/rounds/[code] — actions", () => {
     expect(await readCommunityPrices("venue-1")).toHaveLength(0);
   });
 
-  it("shares an adult account's Round line to the price store", async () => {
-    await authorizeContributor("user-grown", "grown_person", "1990-02-03");
+  it("shares a billed Round line to the price store", async () => {
+    await authorizeContributor("user-grown", "grown_person");
     const { round } = await newRound("grown_person");
     await action(round.code, {
       action: "addStop",

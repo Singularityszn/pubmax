@@ -1,17 +1,15 @@
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import type { PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { haversineKm } from "@/lib/haversine";
+import type { EstimatedPriceInput } from "@/lib/priceTier";
+import { isSampledPintEstimate } from "@/lib/sampledPintEstimate";
 import { isVenueKind, type VenueKind } from "@/lib/venues";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { normalizeSearchText } from "@/lib/textSlug";
 import { toZoneId } from "@/lib/zones";
 
-type PlanVenueListedPint = {
-  pence: number;
-  sourceUrl: string | null;
-  sourceLabel: string | null;
-  observedAt: string | null;
-};
+type PlanVenueListedPint = PlanStopListedPint;
 
 export type PlanVenueOption = {
   id: string;
@@ -24,12 +22,14 @@ export type PlanVenueOption = {
   /** Nearest-station fare zone, for the stop card's zone estimate. */
   zone?: number;
   hasRecordedPrice?: boolean;
+  /** The index's own estimate for a pub with no recorded price. */
+  estimate?: EstimatedPriceInput;
   /** The index's one exact listed pint observation, when it carries one. */
   listedPint?: PlanVenueListedPint;
 };
 
 /** A current listing arrives expanded (lib/slimPayload.ts): the fairPint tuple is its exact observation, with the publisher kept on the row. */
-function listedPintFromRow(row: Record<string, unknown>): PlanVenueListedPint | undefined {
+export function listedPintFromRow(row: Record<string, unknown>): PlanVenueListedPint | undefined {
   const fairPint = Array.isArray(row.fairPint) ? row.fairPint : null;
   const pence = fairPint?.[0];
   if (typeof pence !== "number" || !Number.isSafeInteger(pence) || pence <= 0) return undefined;
@@ -70,11 +70,13 @@ export function planVenueOptions(value: unknown): PlanVenueOption[] {
     const hasRecordedPrice = typeof price === "number" && Number.isFinite(price) && price > 0
       ? true : typeof row.hasRecordedPrice === "boolean" ? row.hasRecordedPrice : undefined;
     const listedPint = listedPintFromRow(row);
+    const estimate = isSampledPintEstimate(row.estimate) ? row.estimate : undefined;
     return [{
       id, name, ...(address ? { address } : {}), ...(borough ? { borough } : {}), ...coordinates,
       ...(locality ? { locality } : {}),
       ...(zone !== null ? { zone } : {}),
       ...(hasRecordedPrice !== undefined ? { hasRecordedPrice } : {}),
+      ...(estimate ? { estimate } : {}),
       ...(listedPint ? { listedPint } : {}),
     }];
   });

@@ -1,7 +1,7 @@
 import type { UkPriceRawCandidate } from "@/lib/harvest/ukPriceCrawl";
 
 /** State plus the longest single question must stay under the Jev 32k-token ceiling; headroom is intentional. */
-export const UK_PRICE_JUDGMENT_TOKEN_BUDGET = 28_000;
+const UK_PRICE_JUDGMENT_TOKEN_BUDGET = 28_000;
 
 /** Conservative sizing when the SDK does not expose a counter (Jev docs use ~4 chars per token). */
 const UK_PRICE_JUDGMENT_CHARS_PER_TOKEN = 4;
@@ -17,7 +17,7 @@ export type UkPriceJudgmentBatchContext = {
   pageUrl: string;
 };
 
-export function estimateUkPriceJudgmentBatchTokens(
+function estimateUkPriceJudgmentBatchTokens(
   ctx: UkPriceJudgmentBatchContext,
   candidates: ReadonlyArray<Pick<UkPriceRawCandidate, "snippet" | "priceText">>,
 ): number {
@@ -31,7 +31,7 @@ export function estimateUkPriceJudgmentBatchTokens(
 }
 
 /** Largest prefix of `candidates` that fits the token budget (always at least one when non-empty). */
-export function ukPriceJudgmentBatchSize(
+function ukPriceJudgmentBatchSize(
   ctx: UkPriceJudgmentBatchContext,
   candidates: ReadonlyArray<Pick<UkPriceRawCandidate, "snippet" | "priceText">>,
   tokenBudget = UK_PRICE_JUDGMENT_TOKEN_BUDGET,

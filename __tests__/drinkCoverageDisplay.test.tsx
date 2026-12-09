@@ -17,7 +17,7 @@ describe("map drink coverage copy", () => {
   it("renders the café count from the coverage record", () => {
     const html = renderToStaticMarkup(<DrinkCoverage category="coffee" coverage={{ count: 1, total: 20, status: "ready", coffeePilot: { count: 7, status: "ready" } }} />);
     expect(html).toContain("1 of 20 loaded pubs");
-    expect(html).toContain("7 cafés with listed prices");
+    expect(html).toContain("7 cafés with prices");
   });
   it("keeps the separate cafe count and its failed read explicit", () => {
     const html = renderToStaticMarkup(<DrinkCoverage category="coffee" coverage={{ count: 0, total: 20, status: "ready", coffeePilot: { count: 0, status: "failed" } }} />);

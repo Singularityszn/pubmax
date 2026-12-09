@@ -6,12 +6,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import DealsTonightLane from "@/components/discovery/DealsTonightLane";
-import TonightOnTonightSummary from "@/app/tonight/TonightOnTonightSummary";
 import {
   DEAL_ENDING_SOON_MS,
-  DEAL_LISTING_STALE_DAYS,
   dealEndsCaption,
-  dealListingAgeCaption,
   dealProximityAnchor,
   dealsEndingSoon,
   liveDeals,
@@ -211,31 +208,6 @@ describe("ends caption", () => {
   });
 });
 
-describe("listing age caption", () => {
-  it("stays quiet while the listing is still fresh", () => {
-    const fresh = deal({
-      id: "fresh",
-      observedAt: new Date(NOW - (DEAL_LISTING_STALE_DAYS - 1) * DAY).toISOString(),
-    });
-    expect(dealListingAgeCaption(fresh, NOW)).toBeNull();
-  });
-
-  it("says the listing's age and hands the reader the only real check", () => {
-    const stale = deal({ id: "stale", observedAt: new Date(NOW - 22 * DAY).toISOString() });
-    expect(dealListingAgeCaption(stale, NOW)).toBe("Listed 3 weeks ago - check at the bar");
-  });
-
-  it("counts in weeks at the threshold and in months once weeks stop reading", () => {
-    const twoWeeks = deal({ id: "two-weeks", observedAt: new Date(NOW - 14 * DAY).toISOString() });
-    const oneMonth = deal({ id: "one-month", observedAt: new Date(NOW - 62 * DAY).toISOString() });
-    const threeMonths = deal({ id: "three-months", observedAt: new Date(NOW - 95 * DAY).toISOString() });
-
-    expect(dealListingAgeCaption(twoWeeks, NOW)).toBe("Listed 2 weeks ago - check at the bar");
-    expect(dealListingAgeCaption(oneMonth, NOW)).toBe("Listed 2 months ago - check at the bar");
-    expect(dealListingAgeCaption(threeMonths, NOW)).toBe("Listed 3 months ago - check at the bar");
-  });
-});
-
 describe("live deals and ending soon", () => {
   it("drops a closed deal, because deal grace is zero", () => {
     const closed = deal({ id: "closed", endsAt: new Date(NOW - 1).toISOString() });
@@ -281,14 +253,16 @@ describe("DealsTonightLane", () => {
     expect(html).toContain('class="dealsTonightEnds">Ends 9:00 pm</span>');
   });
 
-  it("states a stale listing's age beside the card", () => {
+  it("keeps a deal visible without its source or age caption", () => {
     const html = renderToStaticMarkup(
       createElement(DealsTonightLane, {
         rows: [deal({ id: "stale", observedAt: new Date(NOW - 22 * DAY).toISOString() })],
         now: NOW,
       }),
     );
-    expect(html).toContain("Listed 3 weeks ago - check at the bar");
+    expect(html).toContain("Curry Club");
+    expect(html).not.toContain("check at the bar");
+    expect(html).not.toContain("J D Wetherspoon");
   });
 
   it("says nothing about age when the listing is fresh", () => {
@@ -368,57 +342,6 @@ describe("DealsTonightLane", () => {
     expect(order).toEqual(["Near soon deal", "Near late deal", "Far deal"]);
   });
 });
-
-describe("Tonight rail ending-soon row", () => {
-  function primaryDeal(overrides: Partial<WhatsOnRow> & { id: string }): WhatsOnRow {
-    return deal({
-      source: { label: "Independent pub listing", url: "https://example.com/listing" },
-      ...overrides,
-    });
-  }
-
-  function summary(rows: WhatsOnRow[]) {
-    return renderToStaticMarkup(
-      createElement(TonightOnTonightSummary, {
-        facets: laneKindFacets(rows),
-        rows,
-        totalCount: rows.length,
-        now: NOW,
-      }),
-    );
-  }
-
-  it("appears, with a real count, only when deals really are about to close", () => {
-    const html = summary([
-      primaryDeal({ id: "soon-a", endsAt: new Date(NOW + 45 * 60 * 1000).toISOString() }),
-      primaryDeal({ id: "soon-b", endsAt: new Date(NOW + 100 * 60 * 1000).toISOString() }),
-      primaryDeal({ id: "later", endsAt: new Date(NOW + 6 * HOUR).toISOString() }),
-    ]);
-    expect(html).toContain("Deals ending soon");
-    expect(html).toMatch(/Deals ending soon[\s\S]{0,60}>\s*2</);
-    expect(html).toContain('href="#tonight-list"');
-    // The count is the rows, never a saved-money figure.
-    expect(html).toContain("3 deals");
-  });
-
-  it("stays away when nothing closes inside the window", () => {
-    expect(summary([primaryDeal({ id: "later", endsAt: new Date(NOW + 6 * HOUR).toISOString() })])).not.toContain(
-      "Deals ending soon",
-    );
-  });
-
-  it("stays away when the only deal has already closed", () => {
-    const rows = [primaryDeal({ id: "closed", endsAt: new Date(NOW - 60_000).toISOString() })];
-    expect(summary(rows)).not.toContain("Deals ending soon");
-  });
-
-  it("stays away on a night with no deals at all", () => {
-    const quiz: WhatsOnRow = { ...primaryDeal({ id: "quiz" }), kind: "quiz", title: "Quiz night" };
-    expect(summary([quiz])).not.toContain("Deals ending soon");
-  });
-});
-
-// ── Honesty fences ──────────────────────────────────────────────────────────
 
 describe("deal surfaces claim only what a row can prove", () => {
   // A saving claim on a deal surface is refused by ESLint

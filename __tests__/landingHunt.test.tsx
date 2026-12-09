@@ -138,12 +138,6 @@ describe("Britain's cheapest pint, city by city", () => {
   ], new Set(["oxford"] as const));
   const html = renderToStaticMarkup(createElement(LandingHuntCities, { hunt }));
 
-  it("heads the list in its own words", () => {
-    expect(html).toContain(
-      '<h2 class="lpHuntCitiesTitle" id="lp-hunt-cities-title">Cheapest pint finds, city by city</h2>',
-    );
-  });
-
   it("prints a priced city's cheapest pint with its source and its day", () => {
     const birmingham = part(html, /<li class="lpHuntCityRow" data-city="birmingham">[\s\S]*?<\/li>/);
     expect(text(birmingham)).toBe(
@@ -162,7 +156,7 @@ describe("Britain's cheapest pint, city by city", () => {
 
   it("never calls a city empty when it holds prices that name no pint", () => {
     const oxford = part(html, /<li class="lpHuntCityRow" data-city="oxford">[\s\S]*?<\/li>/);
-    expect(text(oxford)).toBe("OxfordPrices listed, but none says which pint. Log yours.");
+    expect(text(oxford)).toBe("OxfordPrices listed. Log yours.");
     expect(oxford).toMatch(/<a [^>]*href="\/map\/oxford\?log=1"[^>]*>Log yours\.<\/a>/);
     expect(oxford).not.toContain("No prices yet");
     expect(oxford).not.toMatch(/£\d/);

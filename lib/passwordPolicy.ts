@@ -47,7 +47,7 @@ export const PASSWORD_CURRENT_WRONG_ERROR = "That is not your current password."
 
 export const CURRENT_PASSWORD_WRONG_CODE = "CURRENT_PASSWORD_WRONG";
 
-export const PASSWORD_UNCHANGED_ERROR =
+const PASSWORD_UNCHANGED_ERROR =
   "That is your current password. Pick a different one.";
 
 export const PASSWORD_CURRENT_MISSING_ERROR = "Enter your current password.";

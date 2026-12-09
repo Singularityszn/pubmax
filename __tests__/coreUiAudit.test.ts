@@ -76,11 +76,9 @@ vi.mock("@/components/out/useOutListings", () => ({
 }));
 vi.mock("@/app/tonight/TonightConditionsStrip", () => ({ default: () => null }));
 vi.mock("@/app/tonight/TonightGetHomeStrip", () => ({ default: () => null }));
-vi.mock("@/app/tonight/TonightShareButton", () => ({ default: () => null }));
 vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
 vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
-vi.mock("@/components/out/EditorialRail", () => ({ default: () => null }));
 vi.mock("@/app/discover/DiscoverPageClient", () => ({ DiscoverBody: () => null }));
 vi.mock("@/components/founding/FoundersWallLink", () => ({ default: () => null }));
 vi.mock("@/components/profile/HandleAvatar", () => ({ default: () => null }));
@@ -118,7 +116,7 @@ import TodayClient from "@/app/today/TodayClient";
 import TonightClient from "@/app/tonight/TonightClient";
 import PlanDescribeFirst from "@/components/plan/PlanDescribeFirst";
 import { PalMeetingScreen } from "@/components/pal/PalExperience";
-import SocialPageClient from "@/app/social/SocialPageClient";
+import SocialAccountGate from "@/components/social/SocialAccountGate";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 
 // docs/design/LAUNCH_SCREENS.md: every launch route carries ONE primary action,
@@ -153,9 +151,7 @@ const LAUNCH_SURFACES: ReadonlyArray<[string, () => string]> = [
     "/tonight",
     () =>
       renderToStaticMarkup(
-        createElement(TonightClient, {
-          quietPint: null,
-        }),
+        createElement(TonightClient),
       ),
   ],
   [
@@ -182,14 +178,7 @@ const LAUNCH_SURFACES: ReadonlyArray<[string, () => string]> = [
     "/social",
     () =>
       renderToStaticMarkup(
-        createElement(SocialPageClient, {
-          initialState: { valid: true, tab: "posts", feed: "following", area: null },
-          rivalry: [],
-          heritageCrawls: [],
-          friendsLaunchEnabled: true,
-          // A first visit meets the read-only London lane (captain decision 7).
-          londonLaneOpen: true,
-        }),
+        createElement(SocialAccountGate, { returnTo: "/social", server: "signed_out" }),
       ),
   ],
 ];

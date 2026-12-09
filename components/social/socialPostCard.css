@@ -1,0 +1,128 @@
+/* The parts of a post card that the prototype adds (components/social/SocialPostCard.tsx):
+   the score disc, the Cheers chip, and the open feed layout. */
+
+.socialPostScore {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border: 2px solid var(--pint);
+  border-radius: 50%;
+  background: var(--panel-raised);
+  color: var(--tint-ink-positive);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.socialPostMeta__price {
+  margin-inline-start: var(--space-1);
+  vertical-align: middle;
+}
+
+/* Cheers is a chip: the heart and the count. The button keeps a 44px target. */
+.socialPostActions__row .socialPostAction--cheer {
+  position: relative;
+  min-height: 34px;
+  margin-block: 5px;
+  margin-inline-start: 8px;
+  padding: 0 12px 0 10px;
+  border-radius: 17px;
+  background: var(--panel);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The name is for a screen reader. The heart says it to the eye. */
+.socialPostAction__name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.socialPostAction--cheer::after {
+  position: absolute;
+  inset: -5px 0;
+  content: "";
+}
+
+/* On the Social feed a post has no box. A hairline parts it from the next
+   post, and on a phone one photo runs to both screen edges. */
+.socialFeed .socialPostList {
+  gap: 0;
+}
+
+.socialFeed .socialPostCard {
+  padding: 18px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+
+.socialFeed .socialPostCard > :not(.socialPostVisual, .socialPostPhoto, .socialPostVideo, .socialPostCarousel) {
+  margin-inline: 0;
+}
+
+.socialFeed .socialPostCard > .socialPostVisual {
+  margin-block: 14px 0;
+}
+
+.socialFeed .socialPostPhoto img,
+.socialFeed .socialPostCarousel__track {
+  border-radius: 14px;
+}
+
+@media (max-width: 640px) {
+  .socialFeed .socialPostCard > .socialPostVisual {
+    margin-inline: calc(-1 * var(--page-gutter));
+  }
+
+  .socialFeed .socialPostPhoto img {
+    border-radius: 0;
+  }
+
+  .socialFeed .socialPostPhoto figcaption {
+    margin-inline: var(--page-gutter);
+  }
+}
+
+.socialPostVisual { position: relative; }
+.socialPostHeartBurst {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 72px;
+  height: 72px;
+  color: var(--color-on-inverse);
+  fill: var(--brass);
+  pointer-events: none;
+  animation: socialHeartBurst 650ms ease-out forwards;
+}
+@keyframes socialHeartBurst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); }
+  35% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  60% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .socialPostAction--cheer[aria-pressed="true"] svg { animation: socialCheerPress 350ms ease-out; }
+  @keyframes socialCheerPress {
+    50% { transform: scale(1.25); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .socialPostHeartBurst { animation: socialHeartFade 650ms ease-out forwards; transform: translate(-50%, -50%); }
+  @keyframes socialHeartFade { 0%, 100% { opacity: 0; } 30% { opacity: 1; } }
+}
+.socialPostCard > .socialPostVisual,
+:is(.profilePosts, .socialSharedPost) .socialPostCard > .socialPostVisual { margin-inline: 0; }
+@media (max-width: 640px) {
+  .socialFeed .socialPostCard > .socialPostVisual { margin-inline: calc(-1 * var(--page-gutter)); }
+}

@@ -3,21 +3,25 @@ import { redirect } from "next/navigation";
 
 import SiteNav from "@/components/nav/SiteNav";
 import SharedSocialPost from "@/components/social/SharedSocialPost";
+import SocialAccountGate from "@/components/social/SocialAccountGate";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import { buildCityRivalrySnapshot } from "@/lib/cityRivalry";
+import { curatedCrawls } from "@/lib/curatedCrawls";
 import { loadFeaturedOpenTable } from "@/lib/featuredOpenTable.server";
 import { FEATURED_OPEN_TABLE_SELECTION } from "@/lib/featuredOpenTableSelection";
 import { loadHeritageCrawls } from "@/lib/heritageCrawls";
-import { isSocialPostId, type SocialPostView } from "@/lib/socialPostPermalink";
-import { parseSocialShellSearch } from "@/lib/socialShell";
-import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV, socialDocumentRobots, socialSurfaceName } from "@/lib/socialLaunch";
-import { socialLondonLaneOpen } from "@/lib/socialLondonLane.server";
+import { loadLondonPintRanking } from "@/lib/londonPintRanking.server";
+import { isSocialPostId, socialPostPermalink, type SocialPostView } from "@/lib/socialPostPermalink";
+import { parseSocialShellSearch, socialShellHref } from "@/lib/socialShell";
+import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV, socialSurfaceName } from "@/lib/socialLaunch";
 import { loadSocialAlternatives } from "@/lib/socialAlternatives.server";
+import { sendsSocialPage } from "@/lib/socialAccountState";
+import { readSocialAccountState } from "@/lib/socialAccountState.server";
 
 import SocialPageClient from "./SocialPageClient";
 
 const SOCIAL_DESCRIPTION =
-  "Pub-night posts in the order they went up, plus public posts about pubs.";
+  "Sign in and choose a handle to read and share pub-night posts.";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -68,7 +72,7 @@ export async function generateMetadata(
     title: surface,
     description,
     alternates: { canonical: url },
-    robots: socialDocumentRobots(friendsLaunchEnabled),
+    robots: { index: discover, follow: discover },
     openGraph: {
       title: appPageTitle(surface),
       description,
@@ -88,20 +92,31 @@ export default async function SocialPage({
   const input = await searchParams;
   const selection = selectedPost(input);
   if (selection) {
-    return <><SiteNav active="social" /><SharedSocialPost {...selection} /></>;
+    const returnTo = socialPostPermalink(selection.postId, selection.view);
+    const account = await readSocialAccountState();
+    if (!sendsSocialPage(account)) return <SocialAccountGate returnTo={returnTo} server={account} />;
+    return (
+      <SocialAccountGate returnTo={returnTo} server={account}>
+        <SiteNav active="social" />
+        <SharedSocialPost {...selection} />
+      </SocialAccountGate>
+    );
   }
   const state = parseSocialShellSearch(toUrlSearchParams(input));
   if (!state.valid) redirect("/social");
 
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
-  // A stranger reads the London lane unless Social is rolled back or frozen.
-  const londonLaneOpen = socialLondonLaneOpen();
-
-  const [rivalry, heritageCrawls] =
-    friendsLaunchEnabled && state.tab === "discover"
-      ? await Promise.all([buildCityRivalrySnapshot(), loadHeritageCrawls()])
-      : [[], []];
-  const posts = friendsLaunchEnabled && state.tab === "posts";
+  const account = state.tab === "posts" ? await readSocialAccountState() : "ready";
+  const [rivalry, heritageCrawls, publicPints] = state.tab === "discover"
+    ? await Promise.all([buildCityRivalrySnapshot(), loadHeritageCrawls(), Promise.resolve([])])
+    : state.tab === "posts"
+      ? await Promise.all([
+        Promise.resolve([]),
+        loadHeritageCrawls().catch(() => []),
+        loadLondonPintRanking(8).catch(() => []),
+      ])
+      : [[], [], []];
+  const posts = friendsLaunchEnabled && state.tab === "posts" && sendsSocialPage(account);
   const [publicAlternatives, featuredOpenTable] = posts
     ? await Promise.all([
       loadSocialAlternatives(),
@@ -109,15 +124,20 @@ export default async function SocialPage({
     ])
     : [undefined, undefined];
 
-  return (
+  const page = (
     <SocialPageClient
       initialState={state}
       rivalry={rivalry}
       heritageCrawls={heritageCrawls}
       friendsLaunchEnabled={friendsLaunchEnabled}
-      londonLaneOpen={londonLaneOpen}
       publicAlternatives={publicAlternatives}
       featuredOpenTable={featuredOpenTable}
+      publicPints={publicPints}
+      publicCrawls={state.tab === "posts" ? [...curatedCrawls.slice(0, 4), ...heritageCrawls.slice(0, 2)] : []}
+      serverSignedOut={account === "signed_out"}
     />
   );
+  return friendsLaunchEnabled && state.tab === "posts" && account !== "signed_out" && !sendsSocialPage(account)
+    ? <SocialAccountGate returnTo={socialShellHref(state)} server={account}>{page}</SocialAccountGate>
+    : page;
 }

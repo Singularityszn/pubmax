@@ -31,13 +31,39 @@ export declare function addSiteHarvestRows(
 ): void;
 
 export declare function addListingSiteRows(
-  listingRows: ReadonlyArray<Record<string, unknown>>,
+  packs: ReadonlyArray<Record<string, unknown> | {
+    listing: { sourceId: string; publisher: string };
+    rows: ReadonlyArray<Record<string, unknown>>;
+  }>,
   options: {
     owners: ReadonlyMap<string, string>;
     servedRefs: ReadonlySet<string>;
     venueAliases?: Record<string, string>;
     baselineDays?: ReadonlyMap<string, string>;
+    listing?: { sourceId: string; publisher: string };
+    pubIdentities?: ReadonlyMap<string, BranchIdentity>;
+    leftDays?: ReadonlyMap<string, string>;
+    pinnedKeys?: ReadonlySet<string>;
+    now?: number;
     push: (row: UkPriceBundleRow) => void;
-    report: { droppedRefusedHost: number; droppedUnresolvedVenue: number; droppedOlderThanOnRecord: number };
+    report: {
+      droppedOtherBranch?: number;
+      droppedUnnamed?: number;
+      droppedRefusedHost: number;
+      droppedUnresolvedVenue: number;
+      droppedOlderThanOnRecord: number;
+      droppedBeforeOperatorChange?: number;
+      droppedReadDatedOnPriced?: number;
+      droppedReadDatedUnsourced?: number;
+    };
   },
 ): void;
+
+export declare function curatedBaselineDays(rows: ReadonlyArray<Record<string, unknown>> | null | undefined): Map<string, string>;
+
+/** True for a site-harvest bundle row a region scrape pack produced. */
+export declare function regionHarvestBundleRowTest(): (row: {
+  lane: string;
+  sourceUrl?: string | null;
+  observedAt?: string;
+}) => boolean;

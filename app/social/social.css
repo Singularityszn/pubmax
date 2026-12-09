@@ -14,6 +14,10 @@
   --shared-press-scale: 1;
 }
 
+/* The Feed's heading is for screen readers: the Social tabs above it already
+   name the page. The heading itself is clipped, not just its text, so it keeps
+   a box and takes no row in the head. */
+.socialPage .screenTitle:has(> .srOnly),
 .socialPage .srOnly,
 .socialComposer .srOnly {
   position: absolute;
@@ -40,8 +44,7 @@
 }
 
 /* At the large text scale the head is five lines of display type, and on a
-   320x568 phone Sign in finishes a few px above the tab bar
-   (e2e/consent-after-first-answer.spec.ts). The bar pays its own top gap now
+   320x568 phone Sign in finishes a few px above the tab bar. The bar pays its own top gap now
    (components/nav/siteNav.css), 10px this page used to go without, so at that
    scale the head gives the same 10px back from its own top padding. */
 html[data-text-scale="large"] .socialPage .screenHead {
@@ -80,48 +83,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
   display: grid;
   gap: 12px;
   min-width: 0;
-}
-
-.socialFeedNavigation {
-  display: grid;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.socialNightLinks {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-1) var(--space-5);
-}
-
-.socialNightLinks a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height);
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-/* On a phone the four links wrapped as three and one, and "Save a Moment"
-   sat alone at the right of a second line (design review, 6 Nov 2026). Two
-   even columns read as one block at every phone width. */
-@media (max-width: 640px) {
-  .socialNightLinks {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    justify-items: start;
-    gap: 0 var(--space-4);
-  }
-}
-
-.socialNightLinks a:focus-visible {
-  outline: 2px solid var(--river);
-  outline-offset: 3px;
 }
 
 .socialFeedColumn {
@@ -211,7 +172,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
 
 /* A segmented control (docs/DESIGN_SYSTEM.md "Edges"): ONE hairline around
    the group, no edge on any segment, and the selection is the fill. */
-.socialSwitcher,
 .socialLaneNav {
   display: grid;
   grid-auto-flow: column;
@@ -224,12 +184,10 @@ html[data-text-scale="large"] .socialPage .screenHead {
   background: transparent;
 }
 
-.socialSwitcher a,
 .socialLaneNav a {
   display: inline-flex;
   min-width: 0;
-  /* Each segment is a thumb's target on its own: the house 44px floor
-     (e2e/launch-phone-controls.spec.ts measures it on /social and /discover). */
+  /* Each segment is a thumb's target on its own: the house 44px floor. */
   min-height: var(--control-height);
   align-items: center;
   justify-content: center;
@@ -248,7 +206,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .socialSwitcher a,
   .socialLaneNav a {
     transition:
       color var(--duration-base) var(--ease-out),
@@ -259,7 +216,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
 /* A selection is not an action, so the tab you are on reads in ink, never a
    coral tint (docs/DESIGN_SYSTEM.md "Coral is spent twice"): the page's one
    coral is its Sign in or Post primary just above this switcher. */
-.socialSwitcher a[aria-current="page"],
 .socialLaneNav a[aria-current="page"] {
   background: var(--state-selected-surface);
   color: var(--state-selected-ink);
@@ -267,19 +223,15 @@ html[data-text-scale="large"] .socialPage .screenHead {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .socialSwitcher a:not([aria-current="page"]):hover,
   .socialLaneNav a:not([aria-current="page"]):hover {
     color: var(--color-text);
   }
 }
 
-.socialSwitcher a:focus-visible,
 .socialLaneNav a:focus-visible,
 .socialAreaField select:focus-visible,
 .socialButton:focus-visible,
-.socialPostPlace a:focus-visible,
-.socialPostSignIn a:focus-visible,
-.socialLondonMore:focus-visible {
+.socialPostPlace a:focus-visible {
   outline: 3px solid var(--river);
   outline-offset: -3px;
 }
@@ -350,15 +302,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
   gap: 12px;
   margin: 12px 0;
   color: var(--ink-soft);
-}
-
-.socialFeedEmpty--london {
-  min-height: 0;
-}
-
-.socialLondonEmptyNotice {
-  margin: 0 0 var(--space-4);
-  color: var(--color-text-muted);
 }
 
 .socialLondonEmpty {
@@ -470,7 +413,8 @@ html[data-text-scale="large"] .socialPage .screenHead {
 
 .socialPostMeta {
   flex-wrap: nowrap;
-  align-items: end;
+  align-items: center;
+  gap: 12px;
   min-height: 60px;
   color: var(--ink-soft);
   font-size: var(--text-sm);
@@ -478,8 +422,16 @@ html[data-text-scale="large"] .socialPage .screenHead {
 
 .socialPostMeta__who {
   display: grid;
+  flex: 1;
+  gap: 2px;
   min-width: 0;
-  line-height: 1.25;
+  line-height: 1.35;
+}
+
+.socialPostMeta__line {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
 }
 
 .socialPostMeta__place {
@@ -490,30 +442,23 @@ html[data-text-scale="large"] .socialPage .screenHead {
   white-space: nowrap;
 }
 
-.socialPostMeta__place a {
+.socialPostMeta__line > a {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .socialPostMeta__place a:hover {
+  .socialPostMeta__line > a:hover {
     text-decoration: underline;
   }
-}
-
-/* Face and handle sit together on the left and the time on the right. With
-   three flex children and space-between the handle used to float to the middle
-   of the card. */
-.socialPostMeta time {
-  margin-left: auto;
 }
 
 /* The author's face: a circle, photo or initial, the size the header gives it. */
 .socialPostAvatar {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   object-fit: cover;
 }
@@ -533,13 +478,12 @@ span.socialPostAvatar {
   color: var(--ink);
 }
 
-.socialPostMeta strong a {
-  display: inline-flex;
-  align-items: end;
-  min-height: 44px;
-  max-width: calc(100% + 2 * var(--space-1));
-  margin-inline: calc(-1 * var(--space-1));
-  padding-inline: var(--space-1);
+/* The handle and the pub sit in one sentence. Block padding keeps each link a
+   44px target without making the line taller. */
+.socialPostMeta__line a {
+  display: inline-block;
+  margin-block: -12px;
+  padding-block: 12px;
   color: inherit;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -554,11 +498,6 @@ span.socialPostAvatar {
   outline-offset: -2px;
 }
 
-.socialPostMeta__who > strong:only-child a {
-  align-items: center;
-  padding-top: var(--space-2);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .socialPostMeta strong a:hover {
     text-decoration: underline;
@@ -566,8 +505,9 @@ span.socialPostAvatar {
 }
 
 .socialPostBody {
-  margin-block: 8px 0;
-  line-height: 1.55;
+  margin-block: 12px 0;
+  font-size: 15px;
+  line-height: 1.45;
   white-space: pre-wrap;
 }
 
@@ -577,17 +517,18 @@ span.socialPostAvatar {
   line-height: var(--leading-normal);
 }
 
+/* The last line of a post: when, and who can see it. */
 .socialPostMeta__context {
-  display: grid;
-  flex-shrink: 0;
-  gap: var(--space-1);
-  margin-left: auto;
-  text-align: right;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  margin-block: 6px 0;
+  color: var(--ink-soft);
+  font-size: 13px;
 }
 
-.socialPostAudience {
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
+.socialPostMeta__context > * + *::before {
+  content: "· ";
 }
 
 .socialPostPhoto {
@@ -612,8 +553,7 @@ span.socialPostAvatar {
   margin-inline: 14px;
 }
 
-.socialPostPhoto figcaption,
-.socialPostEdited {
+.socialPostPhoto figcaption {
   margin: 8px 0 0;
   color: var(--ink-soft);
   font-size: var(--text-sm);
@@ -1160,55 +1100,6 @@ span.socialPostAvatar {
   justify-content: center;
 }
 
-/* THE LONDON LANE, read signed out. Where a reader's cheer and comment row
-   sits, one quiet line: a link in the action ink, never a filled control,
-   because the Screen's door is the page's one filled action. */
-.socialPostSignIn {
-  margin: 4px 0 0;
-  font-size: var(--text-sm);
-}
-
-.socialPostSignIn a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  color: var(--river);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .socialPostSignIn a:hover {
-    text-decoration: underline;
-  }
-}
-
-/* The lane's way to the next page is a bordered secondary, the EmptyState
-   action's shape, so the lane paints no second fill under the door. */
-.socialLondonMore {
-  display: flex;
-  width: min(100%, 220px);
-  min-height: 44px;
-  margin: 18px auto 0;
-  padding: 0 var(--space-4);
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border);
-  border-radius: var(--control-radius);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.socialLondonMore:disabled {
-  cursor: progress;
-  opacity: 0.72;
-}
-
 .socialSkeletons {
   display: grid;
   gap: 14px;
@@ -1447,11 +1338,6 @@ span.socialPostAvatar {
     grid-column: 1;
     grid-row: 1;
   }
-
-  .socialFeedNavigation {
-    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
-  }
-
 }
 
 @media (max-width: 640px) {
@@ -1474,7 +1360,6 @@ span.socialPostAvatar {
     gap: 14px;
   }
 
-  .socialSwitcher a,
   .socialLaneNav a {
     padding-inline: var(--space-2);
   }
@@ -1856,16 +1741,6 @@ span.socialPostAvatar {
   color: var(--ink);
   font: inherit;
   font-size: var(--text-base);
-}
-
-.socialPostReview {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin-block: 2px 0;
-  font-size: var(--text-sm);
-  font-weight: 700;
 }
 
 .socialReviewEditor {
@@ -2470,13 +2345,10 @@ span.socialPostAvatar {
 }
 
 .pubRanking__score {
-  min-width: 36px;
-  color: var(--ink);
-  font-family: var(--font-data);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+  display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center;
+  border: 1px solid var(--pint); border-radius: 50%; color: var(--tint-ink-positive);
+  font-family: var(--font-data); font-size: var(--text-sm); font-weight: 700;
+  font-variant-numeric: tabular-nums; text-align: right;
 }
 
 .pubRanking__rank {

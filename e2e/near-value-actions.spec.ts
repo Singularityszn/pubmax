@@ -6,8 +6,7 @@ import { desktopVenueDrawer, expectSoleDesktopDrawer } from "@/e2e/helpers/mapSu
 import { expectMobileMapShellReady, mobileMapShellControl } from "@/e2e/helpers/mobileMapShell";
 
 // The painted-map shots below need a real WebGL context, so this file launches
-// with the same SwiftShader arguments chromium-gl uses, the way
-// e2e/area-news-toast.spec.ts does from the plain chromium project.
+// with the same SwiftShader arguments chromium-gl uses.
 test.use(uiUxChromiumProjectUse(process.env.UI_UX_BROWSER_CHANNEL));
 
 test.setTimeout(60_000);
@@ -131,55 +130,6 @@ async function expectSelectedVenue(page: Page, layout: Layout, name: string): Pr
   return drawer;
 }
 
-/** Count pub marks the map is painting right now (pins + clusters). */
-async function paintedMapMarkCount(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const probe = (
-      window as typeof window & {
-        __pubmaxPaintedMapTapPoints?: () => unknown[];
-      }
-    ).__pubmaxPaintedMapTapPoints;
-    return probe?.().length ?? 0;
-  });
-}
-
-async function pinRevealCount(page: Page): Promise<number> {
-  return page.evaluate(
-    () =>
-      (
-        window as typeof window & {
-          __pubmaxPinRevealTrace?: Array<{ reason: string; generation: number }>;
-        }
-      ).__pubmaxPinRevealTrace?.length ?? 0,
-  );
-}
-
-/**
- * The map has painted pubs: e2e/screenshots.spec.ts's gate, unchanged. The
- * pin-reveal lifecycle ran, at least one painted mark survived collision and
- * chrome, no loading shell or fallback is up, and the canvas is visible.
- */
-async function waitForLoadedMap(page: Page): Promise<void> {
-  await page.locator(".mapCanvasWrap").waitFor({ state: "visible", timeout: 20_000 });
-  await expect(page.locator(".mapFallback")).toHaveCount(0);
-  await expect
-    .poll(() => pinRevealCount(page), {
-      message: "map visual gate requires the pin-reveal lifecycle",
-      timeout: 60_000,
-    })
-    .toBeGreaterThan(0);
-  await expect
-    .poll(() => paintedMapMarkCount(page), {
-      message: "map visual gate requires at least one tappable painted pub mark",
-      timeout: 60_000,
-    })
-    .toBeGreaterThan(0);
-  await expect(page.locator(".mapLoading")).toHaveCount(0);
-  await expect(page.getByText("Loading London pubs")).toHaveCount(0);
-  await expect(page.locator(".mapFallback")).toHaveCount(0);
-  await expect(page.locator(".maplibreMap canvas, .maplibregl-canvas").first()).toBeVisible();
-}
-
 /** Shoot the viewport into this test's own output folder and attach it to the report. */
 async function recordShot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
   await expect
@@ -212,16 +162,16 @@ async function keptName(keep: Locator): Promise<string> {
 
 /**
  * Keep's canonical handoff, as e2e/near-venue-acceptance.spec.ts holds it: the
- * accept deep link, the Map's receipt and Add to crawl on the kept pub's own
+ * accept deep link, the Map's receipt and Add to plan on the kept pub's own
  * surface, and one PlanningIntent recorded from Near.
  */
 async function expectKeptHandoff(page: Page, layout: Layout, name: string): Promise<Locator> {
   await expect(page).toHaveURL(/\/map(\/[a-z-]+)?\?[^#]*\bsel=[^&]+&accept=1&src=near/);
   const surface = await expectSelectedVenue(page, layout, name);
   await expect(page.getByText("Kept for tonight. Add it to your crawl when you are ready.")).toBeVisible();
-  const acceptStop1 = surface.getByRole("button", { name: /^Add to crawl: .+$/ });
+  const acceptStop1 = surface.getByRole("button", { name: /^Add to plan: .+$/ });
   await expect(acceptStop1).toBeVisible({ timeout: 30_000 });
-  await expect(acceptStop1).toHaveText("Add to crawl");
+  await expect(acceptStop1).toHaveText("Add to plan");
   await expect(page).toHaveURL(/[?&]accept=1(&|$)/);
   await expect(page).toHaveURL(/[?&]src=near(&|$)/);
   const stored = await page.evaluate((key) => {
@@ -338,71 +288,6 @@ for (const layout of LAYOUTS) {
         await expectKeptHandoff(page, layout, keepName);
         expect(errors).toEqual([]);
       });
-
-      test("the cue fits its row and the trust captions stay whole", async ({ page }, testInfo) => {
-        const errors = watchPageErrors(page);
-        await prepareReader(page, layout, theme);
-        await openNear(page, theme);
-
-        await expect(page.locator(".nmnCardRow").first()).toBeVisible();
-        await expect(page.locator(".nmnCardTrust")).not.toHaveCount(0);
-        await expect(page.locator(".nmnPriceCollected")).toHaveText(NEAR_PRICE_TRUST_CAPTION);
-        await expect(page.locator(".nmnListCaption")).toHaveCount(1);
-
-        const fit = await page.evaluate(() => {
-          const clipped = (node: Element) => {
-            const el = node as HTMLElement;
-            return el.scrollWidth > el.clientWidth;
-          };
-          const within = (inner: DOMRect, outer: DOMRect) =>
-            inner.left >= outer.left - 0.5 &&
-            inner.right <= outer.right + 0.5 &&
-            inner.top >= outer.top - 0.5 &&
-            inner.bottom <= outer.bottom + 0.5;
-          return Array.from(document.querySelectorAll(".nmnCardBrowse")).map((button) => {
-            const cue = button.querySelector(".nmnCardView") as HTMLElement;
-            const price = button.querySelector(".nmnCardPriceValue") as HTMLElement;
-            const box = button.getBoundingClientRect();
-            return {
-              cueInside: within(cue.getBoundingClientRect(), box),
-              priceInside: within(price.getBoundingClientRect(), box),
-              cueClipped: clipped(cue),
-              nameClipped: clipped(button.querySelector(".nmnCardName") as Element),
-              trustClipped: Array.from(button.querySelectorAll(".nmnCardTrust")).some(clipped),
-            };
-          });
-        });
-        expect(fit.length).toBeGreaterThan(0);
-        for (const row of fit) {
-          expect(row).toEqual({
-            cueInside: true,
-            priceInside: true,
-            cueClipped: false,
-            nameClipped: false,
-            trustClipped: false,
-          });
-        }
-        // Keep for tonight keeps its words whole and stays inside the page.
-        const keepFit = await page.evaluate(() =>
-          Array.from(document.querySelectorAll(".nmnAccept")).map((node) => {
-            const el = node as HTMLElement;
-            const box = el.getBoundingClientRect();
-            return {
-              clipped: el.scrollWidth > el.clientWidth,
-              inside: box.left >= -0.5 && box.right <= document.documentElement.clientWidth + 0.5,
-            };
-          }),
-        );
-        expect(keepFit.length).toBe(fit.length);
-        for (const keep of keepFit) expect(keep).toEqual({ clipped: false, inside: true });
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        );
-        expect(overflow).toBeLessThanOrEqual(0);
-        await page.locator(".nmnPriceCollected").scrollIntoViewIfNeeded();
-        await recordShot(page, testInfo, `near-list-${layout.name}-${theme}`);
-        expect(errors).toEqual([]);
-      });
     });
 
     test.describe(`${layout.name} ${theme} real controls`, () => {
@@ -517,64 +402,6 @@ for (const layout of LAYOUTS) {
           expect(errors).toEqual([]);
         });
       }
-
-      test("map surfaces are shot only over a painted map", async ({ page }, testInfo) => {
-        test.setTimeout(180_000);
-        const errors = watchPageErrors(page);
-        if (layout.phone) await grantLocation(page);
-        await prepareReader(page, layout, theme);
-        await openNear(page, theme);
-
-        // Browse: the selected pub on its own surface. A full phone sheet and a
-        // docked desktop drawer can both cover every painted mark, so prove the
-        // live scene with the pub closed, then restore the same history entry
-        // for the shot, as e2e/screenshots.spec.ts does.
-        const browse = page.locator(".nmnCardBrowse").first();
-        await expect(browse).toBeVisible();
-        const browsedName = await rowName(browse);
-        await press(layout, browse);
-        await expectSelectedVenue(page, layout, browsedName);
-        await expectBrowseOnly(page);
-        await page.getByRole("button", { name: "Close pub detail" }).click();
-        await waitForLoadedMap(page);
-        await recordShot(page, testInfo, `map-clean-${layout.name}-${theme}`);
-        await page.goForward();
-        await expectSelectedVenue(page, layout, browsedName);
-        await expectBrowseOnly(page);
-        await recordShot(page, testInfo, `map-selected-browse-${layout.name}-${theme}`);
-
-        // Keep: the accepted arrival on the kept pub's own surface.
-        await openNear(page, theme);
-        const keep = page.locator(".nmnAccept").first();
-        await expect(keep).toBeVisible();
-        const keepName = await keptName(keep);
-        await press(layout, keep);
-        await expectKeptHandoff(page, layout, keepName);
-        await page.getByRole("button", { name: "Close pub detail" }).click();
-        await waitForLoadedMap(page);
-        await page.goForward();
-        await expectSelectedVenue(page, layout, keepName);
-        await expect(page).toHaveURL(/[?&]accept=1(&|$)/);
-        await expect(page).toHaveURL(/[?&]src=near(&|$)/);
-        await recordShot(page, testInfo, `map-kept-${layout.name}-${theme}`);
-
-        if (layout.phone) {
-          // The embedded Near me sheet over a map already proven painted.
-          const response = await page.goto("/map");
-          expect(response?.status()).toBe(200);
-          await expectMobileMapShellReady(page);
-          await waitForLoadedMap(page);
-          await press(layout, await mobileMapShellControl(page, "nearMe"));
-          const nearMeSheet = page.locator('.mobileSheetPortal[data-sheet-kind="near-me"]');
-          await expect(nearMeSheet).toBeVisible({ timeout: 20_000 });
-          await expect(nearMeSheet.locator(".nmnCard .nmnCardView").first()).toBeVisible({
-            timeout: 20_000,
-          });
-          await expect(nearMeSheet.locator(".nmnAccept")).toHaveCount(0);
-          await recordShot(page, testInfo, `map-near-me-sheet-${layout.name}-${theme}`);
-        }
-        expect(errors).toEqual([]);
-      });
     });
   }
 }

@@ -263,11 +263,11 @@ async function tapRenderedCentre(
 }
 
 /**
- * What floats over the phone map at rest: the Explore dock, Near me and the
- * map credit (i).
+ * What floats over the phone map at rest: the top bar with its chip rows, the
+ * foot's "Plan a pub crawl" door, Near me and the map credit (i) (#3913).
  */
 for (const viewport of VIEWPORTS) {
-  test(`${viewport.width}px Explore fits a dock, a locate button and map credit`, async ({ page }) => {
+  test(`${viewport.width}px Explore fits a top bar, a plan door, a locate button and map credit`, async ({ page }) => {
     await seedAnsweredConsentAndPal(page);
     await openPhoneMap(page, viewport);
     const dock = page.getByRole("region", { name: "Explore controls" });
@@ -275,7 +275,32 @@ for (const viewport of VIEWPORTS) {
     const credit = page.locator(".maplibregl-ctrl-attrib-button");
     const tab = page.getByRole("navigation", { name: "Primary" });
     const canvas = page.locator(".maplibregl-canvas");
-    await expect(dock.getByRole("button")).toHaveCount(6);
+    await expect(dock.getByRole("button")).toHaveCount(1);
+    await expect(dock.getByRole("button", { name: "Plan a pub crawl", exact: true })).toBeVisible();
+    const topBar = page.locator(".mapTopBar");
+    const messages = topBar.getByRole("link", { name: /^Messages(?:, .+)?$/ });
+    const activity = topBar.getByRole("link", { name: /^(?:Activity|Activity: .+)$/ });
+    const profile = topBar.getByRole("link", { name: "You", exact: true });
+    const pal = topBar.getByRole("link", { name: /^Pub Pal(?:, .+)?$/ });
+    for (const accountDoor of [messages, activity, profile, pal]) {
+      await expect(accountDoor).toBeVisible();
+      const box = (await accountDoor.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    }
+    await expect(topBar.locator(".palPillDoorWord")).toBeHidden();
+    await expect(topBar.locator(".siteNavBell")).toHaveCount(2);
+    for (const chip of await topBar.locator(".mapChip, .exploreFilter").all()) {
+      const dimensions = await chip.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const pill = getComputedStyle(element, "::before");
+        return { height: rect.height, inset: pill.insetBlockStart };
+      });
+      expect(dimensions.height).toBeGreaterThanOrEqual(44);
+      expect(dimensions.inset).toBe("3px");
+    }
+    await expect(topBar.getByRole("group", { name: "Drink" }).getByRole("button")).toHaveText(["Pints", "Wine", "More drinks"]);
     await expect(page.locator(".palSummon, .mapArrivalCard, .fairPintCard").filter({ visible: true })).toHaveCount(0);
     const dockBox = (await dock.boundingBox())!;
     const tabBox = (await tab.boundingBox())!;
@@ -426,7 +451,6 @@ async function seedAnsweredConsentAndPal(page: Page, consentVisible = false): Pr
         id: "pal-e2e",
         ownerId,
         name: "Ada",
-        adultAttestedAt: now,
         appearance: {},
         personality: {},
         voice: {},
@@ -439,18 +463,15 @@ async function seedAnsweredConsentAndPal(page: Page, consentVisible = false): Pr
       }),
     );
   }, { visibleConsent: consentVisible, ownerId: ACCOUNTS.A.id });
-  // On the map the pill waits for the server's age rule (GET /api/pub-pal,
-  // under18). The auth doubles have no server session, so answer it for the
-  // same stored Pal, as the server does for an adult owner.
+  // The auth doubles have no server session, so answer GET /api/pub-pal for
+  // the same stored Pal, as the server does for its owner.
   await page.route("**/api/pub-pal", (route) => route.request().method() === "GET"
     ? route.fulfill({ json: {
         pal: {
-          id: "pal-e2e", ownerId: ACCOUNTS.A.id, name: "Ada", adultAttestedAt: "2026-01-01T00:00:00.000Z",
+          id: "pal-e2e", ownerId: ACCOUNTS.A.id, name: "Ada",
           appearance: {}, personality: {}, voice: {}, muted: false, hidden: false, proposalPreferences: {},
           masteryPoints: 0, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
         },
-        adultOnFile: true,
-        under18: false,
       } })
     : route.fallback());
   await seedSignedIn(page, "A");
@@ -527,35 +548,6 @@ for (const width of [641, 1440]) {
 // itself, past page.route().
 test.describe("story and credit placement", () => {
   test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: "block" });
-
-  test("320px story defers the price-coverage notice until dismissed", async ({ page }, testInfo) => {
-    await seedAnsweredConsentAndPal(page, true);
-    await installDeterministicMapBasemap(page);
-    await preparePhoneMap(page, VIEWPORTS[2], "reduce", "/map/glasgow?band=subcrawl");
-    const story = page.locator(".bandOnboardingChip");
-    const coverage = page.locator(".cityPubsOnlyNote");
-    await expect(story).toBeVisible();
-    await expect(coverage).toBeHidden();
-    await page.evaluate(() => document.fonts.ready);
-    const credit = page.locator(".appShell .mapStage .maplibregl-ctrl-attrib");
-    await credit.locator(".maplibregl-ctrl-attrib-button").click();
-    await expect(credit).toHaveClass(/maplibregl-compact-show/);
-    await expect.poll(() => credit.evaluate(element => element.getAnimations().length)).toBe(0);
-    await expect(coverage).toBeHidden();
-    await story.getByRole("button", { name: "Dismiss Place story intro" }).click();
-    await expect(story).toHaveCount(0);
-    await expect(coverage).toBeVisible();
-    await expect(coverage).toContainText("Few prices here yet.");
-    await expect(coverage.getByRole("link")).toBeVisible();
-    await expect(credit).toHaveClass(/maplibregl-compact-show/);
-    const geometry = await page.evaluate(() => ({
-      credit: document.querySelector(".maplibregl-ctrl-attrib")!.getBoundingClientRect().toJSON(),
-      coverage: document.querySelector(".cityPubsOnlyNote")!.getBoundingClientRect().toJSON(),
-    }));
-    await testInfo.attach("story-coverage-geometry", { body: JSON.stringify(geometry), contentType: "application/json" });
-    await testInfo.attach("story-coverage", { body: await page.screenshot(), contentType: "image/png" });
-    expect(overlaps(geometry.credit, geometry.coverage), "the credit covers the city's price-coverage notice").toBe(false);
-  });
 
   for (const viewport of VIEWPORTS) {
     for (const consentVisible of [false, true]) {
@@ -857,7 +849,7 @@ for (const viewport of VIEWPORTS) {
     const primary = page.getByRole("navigation", { name: "Primary" });
     await expect(primary.locator("a").first()).toHaveAttribute("href", "/map#explore");
     await expect(primary.locator("a").first()).toHaveAttribute("aria-label", "Explore");
-    await expect(primary.getByRole("link", { name: "Vibes", exact: true })).toHaveCount(1);
+    await expect(primary.getByRole("link", { name: "Tonight", exact: true })).toHaveCount(1);
     await expect(primary.locator('a[href="/social"]')).toHaveCount(1);
     await expect(primary.locator('a[href="/pal"]')).toHaveCount(0);
     await expect(primary.locator("a")).toHaveCount(PHONE_NAV_ITEMS.length);

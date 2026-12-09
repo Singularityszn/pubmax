@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  editableStopsFromStored,
   livePendingRoute,
   orderedRouteStops,
   routeRevisionsMatch,
@@ -15,6 +16,26 @@ const stored: EditableStop[] = [
   { venueId: "v-bread", venueName: "Bread & Roses", position: 1 },
   { venueId: "v-lotus", venueName: "Lotus Bar", position: 2 },
 ];
+
+describe("editableStopsFromStored", () => {
+  it("keeps valid selected drink-price evidence when hosts edit a stored route", () => {
+    const evidence = {
+      category: "wine",
+      pence: 720,
+      serving: null,
+      source: "community",
+      reportedAt: "2026-12-08T12:00:00.000Z",
+    } as const;
+
+    expect(editableStopsFromStored([
+      { venueId: "v-wine", venueName: "Wine House", position: 0, selectedDrinkPriceEvidence: evidence },
+      { venueId: "v-beer", venueName: "Beer House", position: 1 },
+    ])).toEqual([
+      { venueId: "v-wine", venueName: "Wine House", position: 0, selectedDrinkPriceEvidence: evidence },
+      { venueId: "v-beer", venueName: "Beer House", position: 1 },
+    ]);
+  });
+});
 
 describe("routeRevisionsMatch", () => {
   it("names one stored route across number and string spellings", () => {

@@ -23,12 +23,12 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); document.body.replaceChildren(); });
 
 it.each([
-  { menu: "drink", observedAt: "2026-11-01T12:00:00.000Z", aging: false },
-  { menu: "drink", observedAt: "2026-01-01T12:00:00.000Z", aging: true },
-  { menu: "drink", observedAt: null, aging: true },
-  { menu: "food", observedAt: "2026-11-01T12:00:00.000Z", aging: false },
-  { menu: "food", observedAt: "2026-01-01T12:00:00.000Z", aging: true },
-] as const)("preserves $menu price freshness ($observedAt) through menu answers and cards", async ({ menu, observedAt, aging }) => {
+  { menu: "drink", observedAt: "2026-11-01T12:00:00.000Z" },
+  { menu: "drink", observedAt: "2026-01-01T12:00:00.000Z" },
+  { menu: "drink", observedAt: null },
+  { menu: "food", observedAt: "2026-11-01T12:00:00.000Z" },
+  { menu: "food", observedAt: "2026-01-01T12:00:00.000Z" },
+] as const)("prints a $menu price read $observedAt plainly through menu answers and cards", async ({ menu, observedAt }) => {
   vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
   const lookup = await venueDetails.lookupVenueDetail("venue-17qpap6");
   if (lookup.status !== "found" || !lookup.venue.prices[0]) throw new Error("Expected the New Inn's recorded pint");
@@ -48,10 +48,10 @@ it.each([
   } });
   const { cards } = await publishedMenuCards(original.id, menu === "food" ? "Food menu at The New Inn" : "Beer prices at The New Inn", menu === "drink" ? "beer" : undefined);
   expect(cards).toHaveLength(1);
-  expect(cards[0]).toMatchObject({ price: 5, priceAging: aging, menuEvidence: { menu, observedAt } });
+  expect(cards[0]).toMatchObject({ price: 5, menuEvidence: { menu, observedAt } });
   const message = publishedMenuAnswer(cards);
   expect(message).toContain("£5.00");
-  expect(message.includes("Price may have changed.")).toBe(aging);
+  expect(message).not.toContain("Price may have changed.");
   expect(message).not.toMatch(/example\.com|2026-11-01|2026-01-01|Price observed/);
   const answer = palChatResultFromBody({ answer: message, cards });
   if (answer.status === "error") throw new Error("Expected the menu answer");
@@ -64,8 +64,7 @@ it.each([
     const host = document.createElement("div");
     host.innerHTML = renderToStaticMarkup(content);
     expect(host.textContent).toContain("£5.00");
-    expect(host.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(aging);
-    expect(host.textContent?.includes("may have changed")).toBe(aging);
+    expect(host.textContent?.includes("may have changed")).toBe(false);
     expect(host.textContent).not.toMatch(/example\.com|2026-11-01|2026-01-01/);
     expect(host.querySelector('a[href="https://example.com/menu"]')).toBeNull();
   }
@@ -164,14 +163,13 @@ it("mounts the accepted API answer with price, calories, explicit labels and sou
 });
 
 
-it.each([false, true])("keeps aging=%s through response normalization into typed chat", (priceAging) => {
-  const answer = palChatResultFromBody({ answer: "Wine at the Lamb", cards: [{ key: "wine", venueId: "venue-lamb", title: "Wine", place: "Camden", note: "", price: 4.7, priceAging,
+it("prints a typed chat price with no source, date or hedge", () => {
+  const answer = palChatResultFromBody({ answer: "Wine at the Lamb", cards: [{ key: "wine", venueId: "venue-lamb", title: "Wine", place: "Camden", note: "", price: 4.7,
     provenance: { kind: "community-price", label: "Evidence publisher, read 9 October 2026", url: "https://example.com/evidence" } }] });
   if (answer.status === "error") throw new Error("Expected a price card");
   const host = document.createElement("div");
   host.innerHTML = renderToStaticMarkup(createElement(AnswerCard, { card: answer.cards[0]!, onOpen: vi.fn(), locality: null }));
   expect(host.textContent).toContain("£4.70");
-  expect(host.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(priceAging);
-  expect(host.textContent?.includes("may have changed")).toBe(priceAging);
+  expect(host.textContent?.includes("may have changed")).toBe(false);
   expect(host.textContent).not.toMatch(/Evidence publisher|9 October 2026/);
 });

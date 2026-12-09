@@ -24,7 +24,6 @@
 
 import {
   drivesMap,
-  isWithinMaxAge,
   mapCandidateOf,
   type CommunityPrice,
 } from "@/lib/communityPrice";
@@ -161,11 +160,11 @@ export function foodPlacePriceRefusal(input: {
 /**
  * What a counter's community Coke Zero or Diet Coke price says right now.
  *
- * `agreed` is the corroborated in-window figure, the same test that lets a
+ * `agreed` is the corroborated figure, the same test that lets a
  * pub's price colour a pin (`drivesMap`), so a counter's figure is never
  * stronger here than it would be anywhere else. `logged-once` is one drinker's
- * in-window report: it is shown, dated and named as one voice, and it is never
- * ranked beside an agreed figure. Anything older, or nothing at all, is `none`.
+ * report: it is shown, dated and named as one voice, and it is never
+ * ranked beside an agreed figure. Nothing at all is `none`.
  */
 export type FoodPlacePriceStanding =
   | { kind: "agreed"; priceGbp: number; submittedAt: number; corroborations: number }
@@ -174,12 +173,11 @@ export type FoodPlacePriceStanding =
 
 export function foodPlacePriceStanding(
   rows: readonly CommunityPrice[] | undefined,
-  now: number = Date.now(),
 ): FoodPlacePriceStanding {
   const row = rows?.find((price) => price.drinkCategory === FOOD_PLACE_PRICE_CATEGORY);
   if (!row) return { kind: "none" };
   const candidate = mapCandidateOf(row);
-  if (drivesMap(candidate, now)) {
+  if (drivesMap(candidate)) {
     return {
       kind: "agreed",
       priceGbp: candidate.priceGbp,
@@ -187,10 +185,7 @@ export function foodPlacePriceStanding(
       corroborations: candidate.corroborations ?? 1,
     };
   }
-  if (isWithinMaxAge(row, now)) {
-    return { kind: "logged-once", priceGbp: row.priceGbp, submittedAt: row.submittedAt };
-  }
-  return { kind: "none" };
+  return { kind: "logged-once", priceGbp: row.priceGbp, submittedAt: row.submittedAt };
 }
 
 /** One London McDonald's as the Lucia 🐐 list prints it. */
@@ -200,18 +195,6 @@ export type LuciaMcDonaldsRow = {
   address: string;
   borough: string;
   standing: FoodPlacePriceStanding;
-};
-
-/**
- * Where the list's price read got to, on the same three-way scale as every
- * category index, plus `unavailable` when the food pack itself could not be
- * read. A `degraded` read may never be worded as "nobody has logged one".
- */
-type LuciaMcDonaldsStatus = "ready" | "partial" | "degraded" | "unavailable";
-
-export type LuciaMcDonaldsSection = {
-  status: LuciaMcDonaldsStatus;
-  rows: LuciaMcDonaldsRow[];
 };
 
 const STANDING_ORDER: Record<FoodPlacePriceStanding["kind"], number> = {
@@ -228,14 +211,13 @@ const STANDING_ORDER: Record<FoodPlacePriceStanding["kind"], number> = {
 export function luciaMcDonaldsRows(
   places: readonly LondonFoodPlace[],
   pricesByVenue: ReadonlyMap<string, readonly CommunityPrice[]>,
-  now: number = Date.now(),
 ): LuciaMcDonaldsRow[] {
   const rows = londonMcDonalds(places).map((place) => ({
     venueId: place.id,
     name: place.name,
     address: place.address,
     borough: place.borough,
-    standing: foodPlacePriceStanding(pricesByVenue.get(place.id), now),
+    standing: foodPlacePriceStanding(pricesByVenue.get(place.id)),
   }));
   return rows
     .map((row, position) => ({ row, position }))

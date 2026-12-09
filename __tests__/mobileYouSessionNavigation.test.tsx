@@ -151,14 +151,14 @@ describe("a tab hop on a slow network", () => {
 
   it("lights the tab being opened at once and still names the page the reader is on", async () => {
     await open(null);
-    expect(lit()).toBe("Vibes");
+    expect(lit()).toBe("Tonight");
 
     await open("/social");
     expect(lit()).toBe("Social");
-    expect(current()).toBe("Vibes");
+    expect(current()).toBe("Tonight");
 
     await open(null);
-    expect(lit()).toBe("Vibes");
+    expect(lit()).toBe("Tonight");
   });
 
   it("draws the held frame only when the hop outlasts its grace, and removes it when the hop ends", async () => {
@@ -211,12 +211,12 @@ describe("a tab hop on a slow network", () => {
     const navigation = await openSheetHop();
     expect(router.push).toHaveBeenCalledWith("/social");
     expect(lit()).toBe("Social");
-    expect(current()).toBe("Vibes");
+    expect(current()).toBe("Tonight");
     await outlastTheGrace();
     expect(heldFrame()).not.toBeNull();
 
     await act(async () => navigation.finish());
-    expect(lit()).toBe("Vibes");
+    expect(lit()).toBe("Tonight");
     expect(heldFrame()).toBeNull();
   });
 
@@ -225,19 +225,19 @@ describe("a tab hop on a slow network", () => {
     expect(lit()).toBe("Social");
 
     await act(async () => {
-      host.querySelector<HTMLAnchorElement>('a[aria-label="Vibes"]')!.click();
+      host.querySelector<HTMLAnchorElement>('a[aria-label="Tonight"]')!.click();
       hop.pendingHref = "/tonight";
       navigation.render();
     });
-    expect(lit()).toBe("Vibes");
+    expect(lit()).toBe("Tonight");
     await outlastTheGrace();
     expect(heldFrame()).not.toBeNull();
 
     await act(async () => navigation.finish());
-    expect(lit()).toBe("Vibes");
+    expect(lit()).toBe("Tonight");
     hop.pendingHref = null;
     await act(async () => navigation.render());
-    expect(lit()).toBe("Vibes");
+    expect(lit()).toBe("Tonight");
     expect(heldFrame()).toBeNull();
   });
 });

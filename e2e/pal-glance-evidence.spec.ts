@@ -49,7 +49,7 @@ for (const width of [390, 1440]) {
         await composer.fill("");
         await expect(ask).toBeDisabled();
         const tonight = page.getByRole("note", { name: "Tonight at a glance", exact: true });
-        const price = page.getByRole("note", { name: "Listed price nearby", exact: true });
+        const price = page.getByRole("note", { name: "Cheapest pint nearby", exact: true });
         await expect(tonight).toBeVisible();
         if (hasListings) {
           await expect(tonight.locator(".palGlanceLine")).toContainText("In our London listings tonight:");
@@ -66,17 +66,17 @@ for (const width of [390, 1440]) {
           await expect(tonight.locator(".palGlanceReceipt")).toContainText("Sources: J D Wetherspoon - Food & drink. Oldest listing observed 2 October 2026.");
         }
         await expect(tonight.getByRole("link", { name: "See listings and sources.", exact: true })).toHaveAttribute("href", "/tonight");
-        const venue = price.getByRole("link", { name: "Price source and venue details.", exact: true });
+        const venue = price.getByRole("link", { name: "Venue details.", exact: true });
         await expect(venue).toHaveAttribute("href", /^\/map\?sel=venue-[a-z0-9]+$/);
         const venueHref = (await venue.getAttribute("href"))!;
         const venueUrl = new URL(venueHref, page.url());
         const venueId = venueUrl.searchParams.get("sel")!;
         const expected = slimListedPrice(venueId);
         const qualifying = slimLondonRows()
-          .filter((row) => isPublicRankablePub(row) && comparablePint(row, glanceNow) !== null)
+          .filter((row) => isPublicRankablePub(row) && comparablePint(row) !== null)
           .map((row) => ({ row, km: haversineKm([CENTRAL_PATCH.lng, CENTRAL_PATCH.lat], [row.lng, row.lat]) }));
         const line = price.locator(".palGlanceLine");
-        await expect(line).toContainText(/Lowest listed price (within 1 km|among nearby pubs)/);
+        await expect(line).toContainText(/Cheapest pint (within 1 km|among nearby pubs)/);
         const scope = await line.innerText();
         const candidates = scope.includes("within 1 km")
           ? qualifying.filter(({ km }) => km <= WALKABLE_RADIUS_KM)
@@ -88,7 +88,7 @@ for (const width of [390, 1440]) {
         await expect(price).toContainText(`${expected.priceLabel} at ${expected.name}`);
         await expect(price).not.toContainText("The Three Tuns - LSE Student Union");
         await expect(price.locator(".palGlanceReceipt")).not.toContainText(expected.source);
-        await expect(price).toContainText("Serving size, offer and entry terms are not recorded.");
+        await expect(price).not.toContainText(/not recorded/i);
         await price.scrollIntoViewIfNeeded();
         const layout = await price.locator(".palGlanceReceipt").evaluate((element) => {
           const rect = element.getBoundingClientRect();
@@ -119,10 +119,8 @@ for (const width of [390, 1440]) {
           await expect(ask).toBeDisabled();
           const listingsLink = tonight.getByRole("link", { name: "See listings and sources.", exact: true });
           await listingsLink.scrollIntoViewIfNeeded();
-          await expect(async () => {
-            await listingsLink.click();
-            await expect(page).toHaveURL(/\/tonight$/, { timeout: 1_000 });
-          }).toPass({ timeout: 20_000 });
+          await listingsLink.click();
+          await expect(page).toHaveURL(/\/tonight$/, { timeout: 20_000 });
         }
       });
     }

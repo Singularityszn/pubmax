@@ -32,7 +32,7 @@ test("landing / serves, shows the hero and a direct map link without uncaught er
 }) => {
   const errors = watchPageErrors(page);
   await holdLondonAfternoon(page);
-  const response = await page.goto("/");
+  const response = await page.goto("/?home=1");
   expect(response?.status()).toBe(200);
 
   // Hero headline (stable id in components/landing/LandingPage.tsx). Assert the
@@ -61,8 +61,8 @@ test("landing hero headline renders the display face at a deliberate (>=600) wei
   // fails loudly. Also assert the display face is actually wired: the computed
   // family must name Space Grotesk (guards against --font-display losing its
   // next/font wiring or --serif being repointed at a fallback stack).
-  await page.goto("/");
-  const hero = page.locator("#hero-title");
+  await page.goto("/?home=1");
+  const hero = page.locator("#dp-hero-title, #hero-title").filter({ visible: true }).first();
   await expect(hero).toBeVisible();
   await page.evaluate(() => (document as unknown as { fonts: FontFaceSet }).fonts.ready);
   const { weight, family } = await hero.evaluate((el) => {
@@ -107,26 +107,10 @@ test("/feed redirects to Social and renders its reachable boundary state (issue 
 }) => {
   const errors = watchPageErrors(page);
   await dismissMapFirstRunTour(page);
-  await page.route("**/api/social/posts?lane=london**", (route) =>
-    route.fulfill({ json: { posts: [], nextCursor: null } }),
-  );
-  const laneResponse = page.waitForResponse("**/api/social/posts?lane=london**");
   const response = await page.goto("/feed");
   expect(response?.status()).toBe(200);
-
-  // PR #765 (5adfb689) retired /feed's London-tab + Feed-lanes filter group
-  // in favour of the unified Social shell. /feed now redirects to /social.
-  // Default Chromium has no signed-in account. The exact launch copy can move,
-  // but the reachable boundary must remain honest and actionable.
-  await expect(
-    page.getByRole("heading", { name: "Social", exact: true }),
-  ).toBeVisible();
-  // The first view offers a crawl before any public posts.
-  await expect(page.getByRole("heading", { name: "Find a crawl to join", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Explore open crawls", exact: true })).toHaveAttribute("href", "/crawls");
-  await expect(page.getByRole("heading", { name: "Latest pint prices we hold", exact: true })).toBeVisible();
-  await laneResponse;
-  await expect(page.locator(".socialLondonLane")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/social$/);
+  await expect(page.getByRole("heading", { name: "Your mates, their pints", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -161,12 +145,12 @@ test("/pubs lists scraped pubs with drink card art", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: /Chains/i })).toBeVisible();
   await expect(page.locator(".pubsCard").first()).toBeVisible();
   await expect(
-    page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Plan", exact: true }),
+    page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Tonight", exact: true }),
   ).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes", exact: true }),
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Tonight", exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -335,30 +319,23 @@ test("mobile venue sheet (GH #17): opens at the peek snap with the grab handle v
   const tabs = page.getByRole("tab");
   await expect(tabs.first()).toBeVisible();
 
-  const mobileNav = page.locator(".mobileTabBar").filter({ visible: true });
+  // The open sheet covers the tab bar.
   const tablist = page.getByRole("tablist", { name: "Venue detail sections" });
-  await expect(mobileNav).toBeVisible();
+  await expect(page.locator(".mobileTabBar")).toBeHidden();
   await expect(tablist).toBeVisible();
   await expect(
-    sheet.getByRole("group", { name: "Arnos Arms, price and actions", exact: true })
-      .getByText("£5.50", { exact: true }),
+    sheet.locator("[data-venue-hero-price]").getByText("£5.50", { exact: true }),
   ).toBeVisible();
 
   await closeButton.click({ trial: true });
-  const [navBox, closeBox, tabsBox, horizontalOverflow] = await Promise.all([
-    mobileNav.boundingBox(),
+  const [closeBox, tabsBox, horizontalOverflow] = await Promise.all([
     closeButton.boundingBox(),
     tablist.boundingBox(),
     page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
   ]);
-  expect(navBox).not.toBeNull();
   expect(closeBox).not.toBeNull();
   expect(tabsBox).not.toBeNull();
   expect(horizontalOverflow).toBeLessThanOrEqual(1);
-  expect(navBox!.x).toBeGreaterThanOrEqual(0);
-  expect(navBox!.x + navBox!.width).toBeLessThanOrEqual(390);
-  expect(closeBox!.y + closeBox!.height).toBeLessThan(navBox!.y);
-  expect(tabsBox!.y + tabsBox!.height).toBeLessThan(navBox!.y);
 
   const pricesTab = tablist.getByRole("tab", { name: "Prices", exact: true });
   await pricesTab.click();
@@ -428,7 +405,8 @@ test("mobile venue sheet reaches Train, holds no price action in the strip, and 
     await expect(storiesTab).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
   await expect(sheet).toHaveClass(/sheet-half/);
-  await expect(stickyActions).toBeInViewport();
+  // The group has no box of its own in the one-row footer, so measure its More button.
+  await expect(stickyActions.getByRole("button", { name: "More actions for Arnos Arms", exact: true })).toBeInViewport();
 
   // Prices owns the price action while this tab is open. Neither the
   // secondary strip nor the footer summary may duplicate that action.

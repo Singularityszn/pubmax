@@ -1,10 +1,6 @@
-import { mkdirSync } from "node:fs";
-import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 test.setTimeout(90_000);
-
-const SHOTS_DIR = "artifacts/screenshots/near-desk-mode";
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -100,26 +96,5 @@ test.describe("near desk mode", () => {
     await page.goto("/near");
     await expect(page.getByRole("radio", { name: "Work spots" })).toHaveAttribute("aria-checked", "true");
     expect(errors).toEqual([]);
-  });
-
-  test("captures light and dark desk answers at 390", async ({ page }) => {
-    mkdirSync(SHOTS_DIR, { recursive: true });
-    await prepareReturningVisitor(page);
-    await page.goto("/near?mode=desk&patch=soho");
-    await expect(page.getByRole("heading", { name: /Somewhere to sit around Soho/ })).toBeVisible();
-
-    await page.emulateMedia({ colorScheme: "light" });
-    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
-    await page.screenshot({
-      path: path.join(SHOTS_DIR, "desk-soho-390-light.png"),
-      fullPage: true,
-    });
-
-    await page.emulateMedia({ colorScheme: "dark" });
-    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
-    await page.screenshot({
-      path: path.join(SHOTS_DIR, "desk-soho-390-dark.png"),
-      fullPage: true,
-    });
   });
 });

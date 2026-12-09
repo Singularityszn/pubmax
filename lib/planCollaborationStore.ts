@@ -1,13 +1,12 @@
 import "server-only";
-
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { isPlanTerminal } from "@/lib/planTerminal";
 import { isPlanId, type PlanMemberRole, type PlanState, type PlanStopDTO } from "@/lib/plan";
-import { grantMemoryPlanCollaboration, hashPlanMemberToken, isMissingDatabaseFunction, isPlanIdempotencyKey, planIdempotencyDigest, planIdempotentUuid, planMemberIdentity, planMemberIdentityResult, planRequestDigest, planStateResult, planStore, reconcileMemoryPlanAccountJoin } from "@/lib/planStore";
+import { grantMemoryPlanCollaboration, hashPlanMemberToken, isMissingDatabaseFunction, isPlanIdempotencyKey, memoryAccountSeatCollaborates, planAccountMemberToken, planIdempotencyDigest, planIdempotentUuid, planMemberIdentity, planMemberIdentityResult, planRequestDigest, planStateResult, planStore, reconcileMemoryPlanAccountJoin } from "@/lib/planStore";
 import { cleanText } from "@/lib/textClean";
 import { selectStore } from "@/lib/storeBackend";
-import { requireSupabaseAdmin } from "@/lib/supabase";
+import { hashActor, requireSupabaseAdmin } from "@/lib/supabase";
 import { isVibeChipId, type VibeChipId } from "@/lib/vibeChips";
 import { EMPTY_VIBE_TALLY, tallyVibeVotes, type VibeTally } from "@/lib/vibeTally";
 import { inviteExpiresAtIso, isPastPlanScheduledEnd } from "@/lib/inviteExpiry";
@@ -393,19 +392,17 @@ const memoryStore: PlanCollaborationStore = {
     const ended = await rejectIfPlanEnded(planId, now);
     if (ended) return ended;
     if (invite.redeemedAt) return { ok: false, error: "replayed" };
-    invite.redeemedAt = now.toISOString();
+    // A seat that already collaborates gains nothing, so the one-use invite stays unused.
+    const burns = !(userId && memoryAccountSeatCollaborates(planId, userId));
+    if (burns) invite.redeemedAt = now.toISOString();
     const joined = await planStore().join(planId, name, {
       collaborationAuthorized: true,
       idempotencyKey: key,
       userId: userId || undefined,
     });
     if (!joined.ok) {
-      invite.redeemedAt = null;
-      return joined.error === "full"
-        ? { ok: false, error: "full" }
-        : joined.error === "account_conflict"
-          ? { ok: false, error: "account_conflict" }
-          : { ok: false, error: joined.error === "not_found" ? "not_found" : "error" };
+      if (burns) invite.redeemedAt = null;
+      return { ok: false, error: joined.error === "full" || joined.error === "account_conflict" || joined.error === "not_found" ? joined.error : "error" };
     }
     const result = { ...joined, collaborationAuthorized: true as const };
     memory.idempotency.set(requestKey, { requestHash, result });
@@ -675,7 +672,7 @@ const supabaseStore: PlanCollaborationStore = {
     const key = isPlanIdempotencyKey(options.idempotencyKey) ? options.idempotencyKey.trim() : randomUUID();
     const inviteTokenHash = inviteHash(rawToken.trim());
     const userId = typeof options.userId === "string" ? options.userId.trim() : "";
-    const memberToken = planIdempotencyDigest(`plan-invite-join-token:${planId}`, key);
+    const memberToken = userId ? planAccountMemberToken(planId, userId) : planIdempotencyDigest(`plan-invite-join-token:${planId}`, key);
     const admin = requireSupabaseAdmin();
     const redeemArgs = {
       p_plan_id: planId,
@@ -688,10 +685,11 @@ const supabaseStore: PlanCollaborationStore = {
       p_request_hash: planRequestDigest({ name, inviteHash: inviteTokenHash, ...(userId ? { userId } : {}) }),
     };
     const { data, error } = await admin.rpc(userId
-      ? "redeem_plan_invite_account_idempotent_atomic"
+      ? "redeem_plan_account_invite_seat_atomic"
       : "redeem_plan_invite_idempotent_atomic", {
       ...redeemArgs,
-      ...(userId ? { p_user_id: userId } : {}),
+      ...(userId ? { p_user_id: userId, p_submitter_hash: hashActor(`account:${userId}`),
+        p_previous_token_hash: hashPlanMemberToken(planIdempotencyDigest(`plan-invite-join-token:${planId}`, key)) } : {}),
     });
     if (error) return { ok: false, error: "error" };
     if (data !== "joined" && data !== "replayed") return { ok: false, error: data === "full" ? "full" : data === "expired" ? "expired" : data === "revoked" ? "revoked" : data === "capability_replayed" ? "replayed" : data === "conflict" ? "conflict" : data === "account_conflict" ? "account_conflict" : data === "not_found" ? "not_found" : "error" };

@@ -56,13 +56,13 @@ test("a town typed at the picker still opens its own arrival", async ({ page }) 
   );
 
   // Sheffield is nobody's city pack, so it lands on the base map at its own
-  // coordinates with the honest line about prices.
+  // coordinates without making a claim about price coverage.
   await field.fill("Sheffield");
   const sheffield = townList.locator("a").first();
   await expect(sheffield).toHaveAttribute(
     "href", await indexedArrivalHref(page.request, "Sheffield"),
   );
-  await expect(sheffield).toContainText("No prices logged here yet");
+  await expect(sheffield).not.toContainText(/no prices/i);
 });
 
 // DEFECT (UI test, 2026-09-12, 390x844): the ODbL credit the town answer owes
@@ -73,7 +73,6 @@ test("a town typed at the picker still opens its own arrival", async ({ page }) 
 // grows its line box into the tab bar's band. Rendered geometry is what
 // proves it, never the stylesheet's text.
 test("the town answer's licence credit is clear of the floating chrome", async ({ page }) => {
-  test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
 
   await page.goto("/places");

@@ -261,14 +261,14 @@ describe("StepOutNudgePref inside the native app", () => {
 });
 
 describe("StepOutNudgePref across an account change", () => {
-  it("does not show the previous account's age door to the next account", async () => {
+  it("does not show the previous account's handle door to the next account", async () => {
     setUserAgent(CHROME_DESKTOP);
     signedInAuth.user = { id: "user-1" };
     authedActionFetch.mockReset().mockImplementation(async () =>
       new Response(
         JSON.stringify({
-          status: "adult_check_required",
-          error: "Confirm you are 18 or over before contributing.",
+          status: "onboarding_required",
+          error: "Choose a public handle before contributing.",
         }),
         { status: 200 },
       ),

@@ -235,7 +235,7 @@ export async function readCanonicalSaved(): Promise<SavedPub[]> {
  * answers the same words for an id the dataset no longer carries
  * (lib/savedPubsStore.ts). A list never shows a raw id.
  */
-export const SAVED_VENUE_FALLBACK_NAME = "A London venue";
+const SAVED_VENUE_FALLBACK_NAME = "A London venue";
 
 // The public DTO shape the API returns (mirrors lib/savedPubsStore.ts SavedPubDTO).
 // Kept here (not imported) so this client module never pulls in the server-only
@@ -436,6 +436,8 @@ export async function toggleSaveDurable(
     }
     const body = await res.json();
     if (body?.status === "unavailable" || !Array.isArray(body?.saved)) return null;
+    // The account now holds the change, so a reader of it can read again.
+    for (const listener of savedPubsListeners) listener();
     return parseDTOs(body);
   } catch {
     return null;

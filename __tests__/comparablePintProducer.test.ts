@@ -74,8 +74,6 @@ describe("selected serving evidence in the published price packs", () => {
     { priceGbp: Number.NaN },
     { sourceUrl: "invalid" },
     { publisher: null },
-    { observedAt: "invalid" },
-    { observedAt: "2026-11-11T08:00:00Z" },
     { venueId: "another-pub" },
   ] satisfies Partial<UkPriceBundleRow>[])("leaves the pin unpriced for an ineligible listing: %j", (change) => {
     const row = unpriced();
@@ -91,6 +89,28 @@ describe("selected serving evidence in the published price packs", () => {
       const row = unpriced();
       applySlimListingPrices([row], rows, listingNow);
       expect(row).toMatchObject({ cheapestPrice: 6.45, priceSource: "Guinndex", priceObservedAt: "2026-11-07" });
+    }
+  });
+
+  it.each(["", "invalid", "2026-11-11T08:00:00Z"])("paints a listing whose date is missing, invalid or future: %j", (observedAt) => {
+    const row = unpriced();
+    applySlimListingPrices([row], [{ ...listing, observedAt }], listingNow);
+    expect(row).toMatchObject({ cheapestPrice: 6.45, cheapestPint: "Guinness", priceSource: "Guinndex" });
+    expect(row).not.toHaveProperty("priceObservedAt");
+  });
+
+  it("orders listings by parsed time with an undated listing last", () => {
+    const undated = { ...listing, priceGbp: 4.5, observedAt: "" };
+    const precise = { ...listing, priceGbp: 7.1, observedAt: "2026-11-07T18:27:36.900Z" };
+    for (const rows of [[undated, listing, precise], [precise, listing, undated]]) {
+      const row = unpriced();
+      applySlimListingPrices([row], rows, listingNow);
+      expect(row).toMatchObject({ cheapestPrice: 7.1, priceObservedAt: "2026-11-07" });
+    }
+    for (const rows of [[undated, { ...undated, priceGbp: 4.2 }], [{ ...undated, priceGbp: 4.2 }, undated]]) {
+      const row = unpriced();
+      applySlimListingPrices([row], rows, listingNow);
+      expect(row).toMatchObject({ cheapestPrice: 4.2 });
     }
   });
 
@@ -225,6 +245,6 @@ describe("slim bundle price availability", () => {
     expect(bundleSlimHints(null).recordedPintVenueIds).toBeNull();
     const published = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"));
     expect(bundleSlimHints(published).recordedPintVenueIds?.has("venue-10x17k9")).toBe(true);
-    expect(bundleSlimHints(published).recordedPintVenueIds?.has("venue-1embrnu")).toBe(false);
+    expect(bundleSlimHints(published).recordedPintVenueIds?.has("venue-1eycmcw")).toBe(false);
   });
 });

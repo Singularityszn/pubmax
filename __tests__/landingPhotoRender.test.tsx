@@ -11,7 +11,6 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/landingPubCard.server", () => ({
   loadLandingHeroData: async () => ({
     card: heroData.card,
-    archive: {},
     rail: [],
   }),
 }));
@@ -33,7 +32,6 @@ import BoroughScreen from "@/app/borough/BoroughScreen";
 import { boroughPlacePhoto } from "@/components/listing/placePhotoRules";
 import LandingHero from "@/components/landing/LandingHero";
 import { LANDING_PHOTOS, LONDON_PHOTO_ID, PUB_PHOTOS } from "@/lib/landingImagery";
-import type { LandingArchiveIndex } from "@/lib/landingHero";
 import type { LandingPubCardData } from "@/lib/landingPubCard";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -60,20 +58,12 @@ const card: LandingPubCardData = {
   publisher: { label: "pint-prices.com", url: "https://www.pint-prices.com/pub/x" },
   observedOn: "2026-07-03",
   standing: "listed",
-  then: {
-    priceGbp: 3.6,
-    observedOn: "2013-07-14",
-    source: { label: "beerintheevening.com", url: "https://www.beerintheevening.com/pubs/x" },
-  },
-  movementLine: "Up £2.90 in 13 years.",
   mapHref: `/map?sel=${anchorId}`,
 };
 
-const archive: LandingArchiveIndex = {};
-
 function hero(overrides: Partial<LandingPubCardData> = {}): string {
   return renderToStaticMarkup(
-    createElement(LandingHero, { card: { ...card, ...overrides }, archive, rail: [] }),
+    createElement(LandingHero, { card: { ...card, ...overrides }, rail: [], socialFriendsLaunchEnabled: true }),
   );
 }
 

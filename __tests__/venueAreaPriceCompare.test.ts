@@ -502,13 +502,10 @@ describe("VenueOverviewTab area-price compare mount", () => {
     );
   }
 
-  it("mounts VenueAreaPriceCompare under the price block for pubs", () => {
+  it("mounts VenueAreaPriceCompare for pubs", () => {
     expect(overviewSource).toContain('from "@/components/map/VenueAreaPriceCompare"');
     const start = overviewSource.indexOf("<VenueAreaPriceCompare");
     expect(start, "Overview must mount the area compare line").toBeGreaterThan(-1);
-    const thenStart = overviewSource.indexOf("<VenuePriceThen");
-    expect(thenStart).toBeGreaterThan(-1);
-    expect(start).toBeGreaterThan(thenStart);
     expect(overviewSource).toMatch(/priceGbp=\{overviewPintGbp\}/);
     expect(overviewSource).toContain("overviewDisplayablePintGbp");
     expect(overviewSource).toMatch(/isPubVenue\(venue\)/);

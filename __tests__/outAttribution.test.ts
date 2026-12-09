@@ -11,22 +11,20 @@ import { mergeCommunityPriceSignals } from "@/components/map/communityPriceSigna
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { trustedDrinkLensPrices } from "@/lib/mapExperienceLens";
 import { rankBoroughCheapest } from "@/lib/nearMeAnswer";
-import { createSkiddleProvider } from "@/lib/events/skiddle";
 import { OUT_CARD_SOURCES, outCardSource, outSourceAttribution } from "@/lib/out/attribution";
-import { skiddleLaneFenced } from "@/lib/whatson/eventNormalise.mjs";
 import type { Venue } from "@/lib/venues";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { summariseWhatsOnByVenue } from "@/lib/whatsOnBadges";
 
 function eventRow(overrides: Partial<WhatsOnRow> = {}): WhatsOnRow {
   return {
-    id: "events-sk-1",
+    id: "events-tm-1",
     placeName: "A Basement",
     kind: "event",
     startsAt: "2026-08-16T21:00:00.000Z",
     title: "Warehouse Night",
     priceGbp: 12,
-    source: { label: "Skiddle", url: "https://www.skiddle.com/whats-on/e/1" },
+    source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/event/1" },
     observedAt: "2026-08-16T09:00:00.000Z",
     confidence: "listed",
     sourceId: "1",
@@ -34,64 +32,27 @@ function eventRow(overrides: Partial<WhatsOnRow> = {}): WhatsOnRow {
   };
 }
 
-describe("Skiddle credit, and the fence standing in for the asset we do not hold", () => {
-  it("requires a logo whenever a Skiddle row is in the answer", () => {
+describe("Ticketmaster credit", () => {
+  it("credits Ticketmaster whenever a Ticketmaster row is in the answer", () => {
     const attribution = outSourceAttribution([eventRow()]);
-    expect(attribution).toEqual([
-      {
-        label: "Skiddle",
-        logoRequired: true,
-        url: "https://www.skiddle.com/",
-      },
-    ]);
+    expect(attribution).toEqual([{ label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/" }]);
   });
 
-  it("renders the Skiddle name and the event link whenever a Skiddle row is on screen", () => {
+  it("renders the publisher name and the event link, as text and never a drawn mark", () => {
     const html = renderToStaticMarkup(SourceCredit({ source: eventRow().source }));
-    expect(html).toContain("Skiddle");
-    expect(html).toContain("https://www.skiddle.com/whats-on/e/1");
-  });
-
-  it("draws no mark at all, rather than an imitation of somebody else's wordmark", () => {
-    const html = renderToStaticMarkup(SourceCredit({ source: eventRow().source }));
+    expect(html).toContain("https://www.ticketmaster.co.uk/event/1");
     expect(html).not.toMatch(/<svg|<img|<canvas/i);
-    // The name is text a reader can select, not a drawn lookalike.
-    expect(html).toMatch(/<span>via Skiddle<\/span>/);
-  });
-
-  it("holds the Skiddle lane shut while the official asset is absent, key or no key", () => {
-    // The obligation is real and undischarged, so the FENCE is what gates the
-    // lane - not the missing API key.
-    expect(skiddleLaneFenced()).toBe(true);
-
-    const original = process.env.SKIDDLE_API_KEY;
-    process.env.SKIDDLE_API_KEY = "a-real-key";
-    try {
-      expect(createSkiddleProvider().isConfigured()).toBe(false);
-    } finally {
-      if (original === undefined) delete process.env.SKIDDLE_API_KEY;
-      else process.env.SKIDDLE_API_KEY = original;
-    }
+    expect(html).toMatch(/<span>via Ticketmaster<\/span>/);
   });
 
   it("retains internal publisher evidence without optional card credits", () => {
     const commonSource = { label: "common", url: "https://www.common-social.com/post/abc" };
     expect(renderToStaticMarkup(SourceCredit({ source: commonSource }))).toBe("");
     expect(outSourceAttribution([eventRow({ source: commonSource })])).toEqual([
-      { label: "Common", logoRequired: false, url: "https://www.common-social.com/" },
+      { label: "Common", url: "https://www.common-social.com/" },
     ]);
     const venueSource = { label: "The Ivy House", url: "https://theivyhousenunhead.com/" };
     expect(renderToStaticMarkup(SourceCredit({ source: venueSource }))).toBe("");
-  });
-
-  it("does not require the Skiddle logo for a Ticketmaster-only list", () => {
-    const attribution = outSourceAttribution([
-      eventRow({
-        source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/event/1" },
-      }),
-    ]);
-    expect(attribution.some((item) => item.label === "Skiddle")).toBe(false);
-    expect(attribution[0]).toMatchObject({ label: "Ticketmaster", logoRequired: false });
   });
 });
 
@@ -105,7 +66,7 @@ describe("the out card", () => {
       createElement(OutCard, { row: eventRow({ venueId: "   " }) }),
     );
     expect(unmatched).toMatch(/<a[^>]*class="outCard"/);
-    expect(unmatched).toContain('href="https://www.skiddle.com/whats-on/e/1"');
+    expect(unmatched).toContain('href="https://www.ticketmaster.co.uk/event/1"');
     expect(unmatched).toContain('class="outSourceCredit"');
   });
 
@@ -114,7 +75,7 @@ describe("the out card", () => {
       createElement(OutCard, {
         row: eventRow({
           venueId: " venue-warehouse ",
-          source: { label: "Skiddle", url: "https://www.skiddle.com/" },
+          source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/" },
         }),
       }),
     );
@@ -130,7 +91,7 @@ describe("the out card", () => {
       createElement(OutCard, {
         row: eventRow({
           venueId: "   ",
-          source: { label: "Skiddle", url: "https://www.skiddle.com/" },
+          source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/" },
         }),
       }),
     );
@@ -149,7 +110,7 @@ describe("the out card", () => {
     // An anchor inside an anchor is invalid HTML the parser un-nests, so the
     // card anchor must CLOSE before the credit anchor opens.
     expect(html.indexOf("</a>")).toBeLessThan(creditAnchorAt);
-    expect(html).toContain("https://www.skiddle.com/whats-on/e/1");
+    expect(html).toContain("https://www.ticketmaster.co.uk/event/1");
   });
 
   it("prints a stated date with no clock time, and never invents one", () => {
@@ -271,7 +232,7 @@ describe("event ticket price stays off price lanes", () => {
         },
       ],
     ]);
-    const merged = mergeCommunityPriceSignals(signals, community, now);
+    const merged = mergeCommunityPriceSignals(signals, community);
     expect(merged.get("venue-logged")?.latestContributorPrice).toBe(5.2);
     expect(merged.get(TICKETED_VENUE_ID)?.latestContributorPrice).toBeNull();
     expect(JSON.stringify([...merged.values()])).not.toContain(String(row.priceGbp));
@@ -306,8 +267,8 @@ describe("event ticket price stays off price lanes", () => {
   });
 
   it("names the closed card-source set without ids or coords", () => {
-    expect(OUT_CARD_SOURCES).toEqual(["ticketmaster", "skiddle", "common", "venue"]);
-    expect(outCardSource("Skiddle")).toBe("skiddle");
+    expect(OUT_CARD_SOURCES).toEqual(["ticketmaster", "common", "venue"]);
+    expect(outCardSource("Skiddle")).toBe("venue");
     expect(outCardSource("Ticketmaster")).toBe("ticketmaster");
     expect(outCardSource("common")).toBe("common");
     expect(outCardSource("The Hope")).toBe("venue");

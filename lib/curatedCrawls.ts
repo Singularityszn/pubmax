@@ -47,6 +47,20 @@ export type CuratedCrawl = {
   placeStoryBandId?: string;
 };
 
+export function formatCrawlStyleLabel(style: CrawlStyle): string {
+  const labels: Record<CrawlStyle, string> = {
+    balanced: "Balanced",
+    cheapest: "Cheapest",
+    heritage: "Heritage",
+    writerTrail: "Writer trail",
+    beerGarden: "Beer garden",
+    sports: "Sports",
+    dateNight: "Date night",
+    noAlcoholFirst: "Alcohol-free first",
+  };
+  return labels[style];
+}
+
 export const curatedCrawls: CuratedCrawl[] = [
   {
     id: "victorian-soho",

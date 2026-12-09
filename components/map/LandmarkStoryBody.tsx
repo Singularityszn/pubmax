@@ -106,6 +106,7 @@ export default function LandmarkStoryBody({
             <Button
               type="button"
               variant="primary"
+              shape="pill"
               data-primary-action
               onClick={() => onStartCrawl(nearbyIds.slice(0, 3))}
             >
@@ -116,6 +117,7 @@ export default function LandmarkStoryBody({
             <Button
               type="button"
               variant="secondary"
+              shape="pill"
               onClick={() => onAskPubmaxxer(firstNearbyId)}
             >
               Ask Pub Pal

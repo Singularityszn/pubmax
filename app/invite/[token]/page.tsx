@@ -1,10 +1,12 @@
 import type { Metadata, Route } from "next";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import SiteNav from "@/components/nav/SiteNav";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import RouteThumbnail from "@/app/crawls/RouteThumbnail";
+import WalkFrame from "./WalkFrame";
 import InvitePageView from "@/components/plan/InvitePageView";
 import { PintPriceBadge } from "@/components/PriceBadge";
 
@@ -12,20 +14,22 @@ import PlanShortlistGuest from "@/components/plan/PlanShortlistGuest";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
 import PlanInviteCalendar from "@/components/plan/PlanInviteCalendar";
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
+import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { reactionStore, rsvpStore } from "@/lib/planInviteRsvpStore";
 import type { PlanDTO } from "@/lib/plan";
+import { readPlanCover } from "@/lib/planCoverStore";
 import { numberPlanStops } from "@/lib/planStopNumbers";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
 import type { ReactionSummary } from "@/lib/reactions";
-import { formatPlanInviteSpendBand } from "@/lib/shareArtifacts";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { planAlcoholOptionalInviteLine } from "@/lib/planAlcoholOptional";
 import { openCrawlCrewIdForPlan, unlistedCrawlCrewIdForPlan } from "@/lib/openCrawlInvite.server";
 import { crewPath, isCrewId } from "@/lib/socialCrewsUi";
 import {
   buildPlanInviteLinkPreview,
-  inviteSpendBand,
+  inviteCostPerHead,
+  inviteUsesPintPrices,
   loadInviteStops,
 } from "@/lib/planInvitePreview.server";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
@@ -41,10 +45,11 @@ import "@/components/plan/planShortlist.css";
 // (resolvePlanIdByInviteToken), never the plan's own guarded RLS row. Social
 // proof (RSVP + reactions) mounts as a client island below the static card.
 //
-// Handle-free RSVP write and host-only removal already live at
-// app/api/invite/[token]/rsvp/route.ts; this page only reads.
+// The RSVP write (a signed-in account with a handle) lives at
+// app/api/invite/[token]/rsvp/route.ts; this page only reads. Anyone with the
+// link sees the crawl and the guest list.
 //
-// Classic Plans keep their guest RSVP. A published crawl uses the Crew's
+// Classic Plans keep their RSVP. A published crawl uses the Crew's
 // admission flow. An unlisted crawl still needs the current invite token.
 
 const readInviteToken = cache(resolvePlanIdByInviteToken);
@@ -148,7 +153,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       openGraph: { title: "Group night invite", images: ["/og.png"] },
     };
   }
-  const { title, description } = await buildPlanInviteLinkPreview(state);
+  const preview = await buildPlanInviteLinkPreview(state);
+  const { description } = preview;
+  const title = preview.metadataTitle;
 
   // opengraph-image.tsx sits beside this route, so Next auto-attaches it.
   return {
@@ -233,9 +240,10 @@ export default async function PlanInvitePage({ params }: PageProps) {
       </>
     );
   }
-  const [stops, summaries] = await Promise.all([
+  const [stops, summaries, cover] = await Promise.all([
     loadInviteStops(state.stops),
     loadInitialSummaries(lookup.planId),
+    readPlanCover(lookup.planId, { inviteToken: token }),
   ]);
 
   const hostHandle = state.crew[0]?.name || "Your host";
@@ -252,7 +260,8 @@ export default async function PlanInvitePage({ params }: PageProps) {
     stop.coordinates ? [{ point: stop.coordinates, number: stop.number }] : [],
   );
   const routePoints = routeStops.map((entry) => entry.point);
-  const spendBand = inviteSpendBand(stops);
+  const usesPintPrices = inviteUsesPintPrices(state);
+  const costPerHead = inviteCostPerHead(state, stops);
   // Where to meet is the first stop in route order. The directions link names
   // the pub only, so it sends the guest's position nowhere.
   const meet = numbered[0] ?? null;
@@ -268,9 +277,17 @@ export default async function PlanInvitePage({ params }: PageProps) {
           </div>
           <p className="invite__eyebrow">Hosted by {hostHandle}</p>
           <h1 className="invite__title">{state.plan.title}</h1>
+          {cover.ok && cover.coverId ? <div
+            className="invite__cover"
+            role="img"
+            aria-label={`${state.plan.title} crawl cover`}
+            style={{ "--invite-cover-image": `url("/api/plans/${encodeURIComponent(lookup.planId)}/cover?invite=${encodeURIComponent(token)}")` } as CSSProperties}
+          /> : null}
           <p className="invite__start">{startLabel}</p>
+          {state.plan.note ? <p className="invite__softNote">{state.plan.note}</p> : null}
           {meet ? (
             <div className="invite__meet">
+              <InviteMeetingChange key={lookup.planId} planId={lookup.planId} venueId={meet.venueId} startTime={state.plan.startTime} />
               <p className="invite__meetName">Meet at {meet.venueName}</p>
               {meet.address ? <p className="invite__meetAddress">{meet.address}</p> : null}
               {meet.coordinates ? (
@@ -285,7 +302,8 @@ export default async function PlanInvitePage({ params }: PageProps) {
               ) : null}
             </div>
           ) : null}
-          {spendBand ? <p className="invite__spend">{formatPlanInviteSpendBand(spendBand)}</p> : null}
+          {costPerHead ? <p className="invite__spend">{costPerHead}</p> : null}
+          {costPerHead ? <p className="invite__softNote">{usesPintPrices ? "One pint per person at each stop." : "One drink per person at each stop."}</p> : null}
           {alcoholOptionalLine ? (
             <p className="invite__softNote">{alcoholOptionalLine}</p>
           ) : null}
@@ -312,11 +330,8 @@ export default async function PlanInvitePage({ params }: PageProps) {
             initialRsvp={summaries.rsvp}
             initialReactions={summaries.reactions}
             venueIds={stops.map((stop) => stop.venueId)}
+            anchorVenueId={state.plan.anchorVenueId}
           />
-          <p className="invite__softNote">
-            Join while signed in with a claimed handle, and you and the host
-            connect in your lot.
-          </p>
         </section>
 
         <div className="invite__route">
@@ -336,8 +351,9 @@ export default async function PlanInvitePage({ params }: PageProps) {
           </ol>
 
           {routePoints.length >= 2 ? (
-            <div className="invite__thumbFrame">
+            <WalkFrame>
               <RouteThumbnail
+                walk
                 className="invite__thumb"
                 points={routePoints}
                 stopNumbers={routeStops.map((entry) => entry.number)}
@@ -346,7 +362,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
               <p className="invite__thumbNote">
                 Straight lines between stops, not a walking route.
               </p>
-            </div>
+            </WalkFrame>
           ) : null}
         </div>
         <InvitePageView hasRsvps={summaries.rsvp.guests.length > 0} />

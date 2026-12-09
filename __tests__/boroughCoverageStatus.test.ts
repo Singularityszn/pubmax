@@ -13,7 +13,7 @@ import {
 } from "@/lib/boroughCoverageStatus";
 
 describe("boroughCoverageStatusCopy", () => {
-  it("names remaining corroborated pints without gamifying", () => {
+  it("names remaining pints without gamifying", () => {
     expect(
       boroughCoverageStatusCopy({
         slug: "camden",
@@ -23,7 +23,7 @@ describe("boroughCoverageStatusCopy", () => {
         target: 20,
         status: "ready",
       }),
-    ).toBe("Camden needs 12 more corroborated pints this month.");
+    ).toBe("Camden needs 12 more pints this month.");
   });
 
   it("uses singular pint when one remains", () => {
@@ -35,7 +35,7 @@ describe("boroughCoverageStatusCopy", () => {
         corroboratedPintCount: 19,
         status: "ready",
       }),
-    ).toBe("Camden needs 1 more corroborated pint this month.");
+    ).toBe("Camden needs 1 more pint this month.");
   });
 
   it("says the target is met without inventing a leaderboard", () => {
@@ -47,7 +47,7 @@ describe("boroughCoverageStatusCopy", () => {
         corroboratedPintCount: SEED_BOROUGH_MONTHLY_TARGET,
         status: "ready",
       }),
-    ).toBe("Camden has met its 20 corroborated pints for this month.");
+    ).toBe("Camden has met its 20 pints for this month.");
   });
 
   it("never treats a failed read as an empty borough", () => {
@@ -59,7 +59,7 @@ describe("boroughCoverageStatusCopy", () => {
         corroboratedPintCount: 0,
         status: "degraded",
       }),
-    ).toBe("Camden: we could not count corroborated pints just now.");
+    ).toBe("Camden: we could not count pints just now.");
   });
 
   it("marks truncated scans as a floor", () => {
@@ -98,7 +98,7 @@ describe("seed borough campaign", () => {
 
 describe("boroughCoverageSummary", () => {
   // The counts are real and per-borough. On 30 August 2026 they were also all
-  // zero, so the page printed "needs 20 more corroborated pints this month"
+  // zero, so the page printed "needs 20 more pints this month"
   // five times over. Five identical sentences carry one fact, not five.
   const row = (over: Partial<Parameters<typeof boroughCoverageStatusCopy>[0]> = {}) => ({
     slug: "westminster",
@@ -114,7 +114,7 @@ describe("boroughCoverageSummary", () => {
   it("says it once when every borough is saying the same thing", () => {
     expect(boroughCoverageSummary(allZero)).toEqual({
       kind: "shared",
-      line: "Every borough here needs 20 more corroborated pints this month.",
+      line: "Every borough here needs 20 more pints this month.",
     });
   });
 
@@ -129,7 +129,7 @@ describe("boroughCoverageSummary", () => {
     const degraded = allZero.map((borough) => ({ ...borough, status: "degraded" as const }));
     expect(boroughCoverageSummary(degraded)).toEqual({
       kind: "shared",
-      line: "We could not count corroborated pints just now.",
+      line: "We could not count pints just now.",
     });
   });
 
@@ -137,7 +137,7 @@ describe("boroughCoverageSummary", () => {
     const met = allZero.map((borough) => ({ ...borough, corroboratedPintCount: 20 }));
     expect(boroughCoverageSummary(met)).toEqual({
       kind: "shared",
-      line: "Every borough here has met its 20 corroborated pints for this month.",
+      line: "Every borough here has met its 20 pints for this month.",
     });
   });
 

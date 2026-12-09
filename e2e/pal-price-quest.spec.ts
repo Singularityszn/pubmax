@@ -18,10 +18,10 @@ async function seedQuest(page: Page, palOwner: string) {
   await installAuthDoubles(page);
   const now = "2026-01-01T12:00:00.000Z";
   const serverPal = {
-    id: PAL_ID, ownerId: ACCOUNTS.A.id, adultAttestedAt: now, ...DEFAULT_PAL_DRAFT, name: "Ripley",
+    id: PAL_ID, ownerId: ACCOUNTS.A.id, ...DEFAULT_PAL_DRAFT, name: "Ripley",
     muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
   };
-  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal, adultOnFile: true } }));
+  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal } }));
   await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pint-drops/stats?**", (route) => route.fulfill({
     json: { stats: { handle: ACCOUNTS.A.handle, pintsMapped: 0, total: 0, streak: { current: 0, best: 0 }, byBorough: [] } },
@@ -52,7 +52,7 @@ async function seedQuest(page: Page, palOwner: string) {
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.localStorage.setItem("pubmax_account_owner", ownerId);
     window.localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify({
-      id: palId, ownerId: storedOwner, name: "Ripley", adultAttestedAt: now, appearance, personality, voice,
+      id: palId, ownerId: storedOwner, name: "Ripley", appearance, personality, voice,
       muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
     }));
   }, { ownerId: ACCOUNTS.A.id, palOwner, palId: PAL_ID, ...DEFAULT_PAL_DRAFT });
@@ -110,34 +110,6 @@ test("the Pal asks today's price quest, stamps it once, and keeps the stamp in i
   await page.screenshot({ path: `${SHOTS}/stamp-book-390.png` });
 });
 
-test("the passport opens a page for each London area, newest first, each with its landmark", async ({ page }) => {
-  test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await seedQuest(page, ACCOUNTS.A.id);
-  await page.addInitScript(() => {
-    window.localStorage.setItem("pubmax:pal-quest-stamps:v1", JSON.stringify([
-      { day: "2026-10-30", venueId: "venue-1", venueName: "The Anchor", area: "Southwark" },
-      { day: "2026-10-29", venueId: "venue-2", venueName: "The Lamb", area: "Camden" },
-      { day: "2026-10-28", venueId: "venue-3", venueName: "The George Inn", area: "Southwark" },
-      { day: "2026-10-26", venueId: "venue-4", venueName: "The Red Lion", area: "Westminster" },
-      { day: "2026-10-20", venueId: "venue-5", venueName: "The Swan" },
-    ]));
-  });
-  await page.goto("/pal");
-  const book = page.getByTestId("pal-stamp-book");
-  await expect(book).toBeVisible({ timeout: 60_000 });
-  await expect(book.locator(".palPassportPage h3")).toHaveText(["Southwark", "Camden", "Westminster", "Around London"]);
-  await expect(book.locator(".palPassportPage").first().locator(".palStampPub")).toHaveText(["The Anchor", "The George Inn"]);
-  for (const mark of await book.locator(".palPassportMark").all()) {
-    expect((await mark.boundingBox())!.width).toBe(40);
-  }
-  await expect(book).not.toContainText(/\b\d+ (stamps?|pages?|areas?)\b|streak|level/i);
-  await book.scrollIntoViewIfNeeded();
-  await mkdir(SHOTS, { recursive: true });
-  await page.screenshot({ path: `${SHOTS}/passport-390.png`, fullPage: false });
-  await book.screenshot({ path: `${SHOTS}/passport-book-390.png` });
-});
-
 test("another account's stored Pal asks no quest, and the mission stays plain", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -175,7 +147,7 @@ test("two open /near tabs: the second stops asking once the first stamps the day
   await otherSlot.getByRole("textbox").fill("4.40");
   await attachBill(otherSlot);
   await otherSlot.getByRole("button", { name: "Log it" }).last().click();
-  await expect(otherSlot.getByRole("status").filter({ hasText: "Another independent check is still needed." })).toBeVisible({ timeout: 30_000 });
+  await expect(otherSlot.getByRole("status").filter({ hasText: "Price saved." })).toBeVisible({ timeout: 30_000 });
   await expect(second.getByTestId("pal-quest")).toHaveCount(0);
   const stamps = await second.evaluate(() => window.localStorage.getItem("pubmax:pal-quest-stamps:v1"));
   expect(JSON.parse(stamps!)).toHaveLength(1);

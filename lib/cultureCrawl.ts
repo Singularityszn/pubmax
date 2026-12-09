@@ -18,14 +18,8 @@ import { lngLatOf } from "@/lib/geo";
 import { haversineKm } from "@/lib/haversine";
 import { POI_CATEGORIES, POI_CATEGORY_META, type Poi, type PoiCategory } from "@/lib/pois";
 
-/** Closed ids for the shipped Culture Crawl chips. */
-export const CULTURE_CRAWL_CHIP_IDS = [
-  "gallery-pint",
-  "market-kebab",
-  "river-historic",
-  "sights-quiet",
-] as const;
-export type CultureCrawlChipId = (typeof CULTURE_CRAWL_CHIP_IDS)[number];
+import { type CultureCrawlChipId } from "@/lib/cultureCrawlIds";
+export { CULTURE_CRAWL_CHIP_IDS, isCultureCrawlChipId, type CultureCrawlChipId } from "@/lib/cultureCrawlIds";
 
 /**
  * Closed set of free-thing lanes a describe query may ask for. Declaration
@@ -172,9 +166,9 @@ export type CultureUnknownCost = (typeof CULTURE_UNKNOWN_COSTS)[number];
 
 const ALWAYS_UNKNOWN_COSTS: readonly CultureUnknownCost[] = ["admission", "food", "transport"];
 
-type CultureCostSource = { label: string; url: string; observedAt: string };
+type CultureCostSource = { label: string; url: string; observedAt: string | null };
 
-/** One recorded pint at a chosen stop, with the source and date it was read. */
+/** One recorded pint at a chosen stop, with its source. */
 type CultureKnownCost = {
   venueId: string;
   venueName: string;
@@ -201,10 +195,6 @@ export type CultureOpenerDTO = {
   /** Pub-side costs only. Absent when none were built or they were malformed. */
   costs?: CultureOutingCostsDTO;
 };
-
-export function isCultureCrawlChipId(value: unknown): value is CultureCrawlChipId {
-  return typeof value === "string" && (CULTURE_CRAWL_CHIP_IDS as readonly string[]).includes(value);
-}
 
 export function cultureCrawlChipQuery(id: CultureCrawlChipId): string {
   return CULTURE_CRAWL_CHIPS.find((chip) => chip.id === id)!.query;
@@ -285,11 +275,11 @@ function cleanCostSource(value: unknown): CultureCostSource | null {
   if (!isRecord(value)) return null;
   const { label, url, observedAt } = value;
   if (!isFilledString(label) || typeof url !== "string" || !/^https?:\/\//.test(url)) return null;
-  if (typeof observedAt !== "string" || !Number.isFinite(Date.parse(observedAt))) return null;
+  if (observedAt !== null && (typeof observedAt !== "string" || !Number.isFinite(Date.parse(observedAt)))) return null;
   return { label, url, observedAt };
 }
 
-/** A known cost needs a whole-pence price and a dated, linked source. */
+/** A known cost needs a whole-pence price and a linked source. */
 function cleanKnownCost(value: unknown): CultureKnownCost | null {
   if (!isRecord(value)) return null;
   const source = cleanCostSource(value.source);

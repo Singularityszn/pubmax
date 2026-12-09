@@ -9,10 +9,9 @@ import { socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import { enrichSocialPostAuthors, type SocialPostDTO } from "@/lib/socialPosts";
 
 // Photos 2 to 4 ride a post the viewer may read: approved, or the viewer's own.
-async function withExtraPhotos(posts: SocialPostDTO[], viewer: { profileId: string }): Promise<SocialPostDTO[]> {
-  const withFirst = posts.filter((post) => post.photo).map((post) => post.id);
-  if (withFirst.length === 0) return posts;
-  const extras = await socialPostExtraPhotoStore().forPosts(withFirst, viewer);
+export async function withExtraPhotos(posts: SocialPostDTO[], viewer: { profileId: string }): Promise<SocialPostDTO[]> {
+  if (posts.length === 0) return posts;
+  const extras = await socialPostExtraPhotoStore().forPosts(posts.map((post) => post.id), viewer);
   return extras.size === 0 ? posts : posts.map((post) => {
     const photos = extras.get(post.id);
     return photos ? { ...post, extraPhotos: photos } : post;
@@ -25,7 +24,7 @@ export async function projectSocialPostVideos(posts: SocialPostDTO[], viewer: { 
   const videos = await socialPostVideoStore().forPosts(posts.map((post) => post.id), viewer);
   return posts.flatMap((post) => {
     const video = videos.get(post.id);
-    return video ? [{ ...post, video }] : post.body || post.photo ? [post] : [];
+    return video ? [{ ...post, video }] : post.ownedByViewer || post.body || post.photo || post.extraPhotos?.some((photo) => photo.moderationState === "approved") ? [post] : [];
   });
 }
 
@@ -45,23 +44,19 @@ async function withReviews(posts: SocialPostDTO[]): Promise<SocialPostDTO[]> {
   });
 }
 
-/**
- * A photo's tags are the ones the tagged person approved for the post's current
- * audience, read for this viewer, or for nobody (null) on the signed-out lane.
- * ONE step for every read, so the consent rule has one owner.
- */
+/** Project tags that are visible to this viewer. */
 export async function withApprovedTags(posts: SocialPostDTO[], viewer: SocialPostActor | null): Promise<SocialPostDTO[]> {
-  const photoPostIds = posts.filter((post) => post.photo).map((post) => post.id);
-  if (photoPostIds.length === 0) return posts;
-  const tags = await socialPostConsentStore.approvedTags(viewer, photoPostIds);
-  return posts.map((post) => post.photo
-    ? { ...post, photo: { ...post.photo, tags: tags.get(post.id) ?? [] } }
-    : post);
+  if (posts.length === 0) return posts;
+  const tags = await socialPostConsentStore.approvedTags(viewer, posts.map((post) => post.id));
+  return posts.map((post) => {
+    const visibleTags = tags.get(post.id) ?? [];
+    return { ...post, tags: visibleTags, ...(post.photo ? { photo: { ...post.photo, tags: visibleTags } } : {}) };
+  });
 }
 
 /** Everything a page of posts carries beyond the row, the same for every read. */
 export async function projectSocialPostPage(posts: SocialPostDTO[], viewer: SocialPostActor): Promise<SocialPostDTO[]> {
-  return withExtraPhotos(await projectSocialPostVideos(await withReviews(await enrichSocialPostAuthors(
+  return projectSocialPostVideos(await withExtraPhotos(await withReviews(await enrichSocialPostAuthors(
     await projectSocialVenueNames(await withApprovedTags(posts, viewer)),
   )), viewer), viewer);
 }

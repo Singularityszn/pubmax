@@ -64,7 +64,7 @@ export default function FairPintCard({
   const geography = located ? "within 800 m" : "in view";
   const describeCount = (current: FairPintCounts, amount: string) =>
     offline
-      ? "You're offline. Prices on screen may be old."
+      ? "You're offline."
       : current.phase === "failed"
         ? "Could not load prices. Try again."
         : current.phase === "loading"
@@ -75,7 +75,7 @@ export default function FairPintCard({
   const line = describeCount(count, figure);
   const reason =
     draw.phase === "loading"
-      ? `Checking prices in ${area}…`
+      ? "Loading…"
       : draw.phase === "failed"
         ? `Could not load prices in ${area}.`
         : draw.count < 3

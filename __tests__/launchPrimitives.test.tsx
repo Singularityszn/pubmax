@@ -8,13 +8,11 @@ import Kicker from "@/components/ui/kicker";
 import Screen from "@/components/ui/screen";
 import TrustPill from "@/components/ui/trust-pill";
 import {
-  HOW_WE_ESTIMATE_HREF,
-  HOW_WE_ESTIMATE_LABEL,
   priceStandingFor,
   priceStandingLabel,
 } from "@/lib/priceTier";
 import { priceBand, priceBandClass } from "@/lib/priceBand";
-import { formatTrustDate, formatTrustDay, trustPillLabel } from "@/lib/trustPill";
+import { formatTrustDate, trustPillLabel } from "@/lib/trustPill";
 
 // The four launch primitives (issue #1354): Kicker, TrustPill, EmptyState,
 // Screen. These render each one and pin the structural promises the rest of
@@ -49,19 +47,17 @@ describe("TrustPill", () => {
     vi.useRealTimers();
   });
   const at = (ms: number) => new Date(ms).toISOString();
-  const render = (decision: Parameters<typeof TrustPill>[0]["decision"], basisNote?: string) =>
-    renderToStaticMarkup(createElement(TrustPill, { decision, basisNote }));
+  const render = (decision: Parameters<typeof TrustPill>[0]["decision"]) =>
+    renderToStaticMarkup(createElement(TrustPill, { decision }));
 
-  const confirmed = priceStandingFor({ confirmed: { priceGbp: 5.4, observedAt: at(day) } }, day);
+  const confirmed = priceStandingFor({ confirmed: { priceGbp: 5.4, observedAt: at(day) } });
   const listed = priceStandingFor(
     { listed: { priceGbp: 5.9, sourceUrl: "https://pub.example/menu", observedAt: at(day) } },
-    day,
   );
   const estimate = priceStandingFor(
     { estimate: { priceGbp: 6.6, basis: "regional_baseline", sampleSize: 120, computedAt: at(day) } },
-    day,
   );
-  const nothing = priceStandingFor({}, day);
+  const nothing = priceStandingFor({});
 
   it("prints the confirmed price without attribution", () => {
     const html = render(confirmed);
@@ -83,22 +79,17 @@ describe("TrustPill", () => {
     expect(html).toContain("£5.90");
     expect(html).not.toContain("Listed");
     expect(html).not.toContain("est.");
-    expect(html).not.toContain(HOW_WE_ESTIMATE_HREF);
+    expect(html).not.toContain("/how-we-estimate");
   });
 
-  it("never prints a modelled figure as a bare price, and always offers the method", () => {
+  it("prints a modelled figure plainly as the pub's price, with no hedge word or method link", () => {
     const html = render(estimate);
-    expect(html).toContain("est. £6.60");
-    expect(html).not.toMatch(/>\s*£6\.60\s*</);
-    expect(html).toContain(HOW_WE_ESTIMATE_HREF);
-    expect(html).toContain(HOW_WE_ESTIMATE_LABEL);
+    expect(html).toMatch(/>\s*£6\.60\s*</);
+    expect(html).not.toContain("est.");
+    expect(html).not.toContain(priceStandingLabel("estimate"));
+    expect(html).not.toContain("/how-we-estimate");
   });
 
-  it("names the sample behind an estimate when it is given one", () => {
-    expect(render(estimate, "Modelled from 120 published prices (prices nearby).")).toContain(
-      "Modelled from 120 published prices",
-    );
-  });
 
   it("dates only a confirmed price, because the other three have no confirmation day", () => {
     for (const decision of [listed, estimate, nothing]) {
@@ -121,19 +112,8 @@ describe("TrustPill", () => {
     expect(render(listed)).toContain(`trustPill ${priceBandClass(priceBand(listed.priceGbp))}`);
   });
 
-  it("formats the day in London time as the pill prints it", () => {
-    expect(formatTrustDay(day)).toBe("3 Sept");
-    expect(trustPillLabel("confirmed", day)).toBe("Confirmed 3 Sept");
+  it("prints the standing word and no day", () => {
     expect(trustPillLabel("confirmed")).toBe(priceStandingLabel("confirmed"));
-  });
-
-  it("prints the year once the day is not in this London year", () => {
-    const newYear = Date.UTC(2027, 0, 1, 0, 30);
-    expect(formatTrustDay(day, Date.UTC(2026, 11, 31, 23, 59))).toBe("3 Sept");
-    expect(formatTrustDay(day, newYear)).toBe("3 Sept 2026");
-    expect(formatTrustDay(Date.UTC(2026, 11, 31, 23, 30), newYear)).toBe("31 Dec 2026");
-    vi.setSystemTime(newYear);
-    expect(trustPillLabel("confirmed", day)).toBe("Confirmed 3 Sept 2026");
   });
 
   it("always prints the year on a frozen date", () => {

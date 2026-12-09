@@ -19,7 +19,7 @@ function emptyPoiHidden(): Record<PoiCategory, boolean> {
  * The shared offsets in lib/routeStopLabel.ts also keep the main map labels
  * clear of their numbered discs.
  */
-export const PREVIEW_STOP_NAME_ANCHOR_OFFSET = ROUTE_STOP_NAME_ANCHOR_OFFSET;
+const PREVIEW_STOP_NAME_ANCHOR_OFFSET = ROUTE_STOP_NAME_ANCHOR_OFFSET;
 
 /** Route line + numbered stops on the live basemap — same layers as PubMapCanvas. */
 export function syncPlanRoutePreviewScene(

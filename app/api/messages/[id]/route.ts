@@ -21,6 +21,7 @@
 // to print are resolved on the READ path, because a price frozen into a message
 // is an undated claim nobody can correct.
 
+import { isDeletedUserHandle } from "@/lib/deletedUser";
 import { MESSAGE_PHOTO_LIMIT, MESSAGE_PHOTO_WINDOW_MS } from "@/lib/messagePhotoBudget";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -28,7 +29,6 @@ import { boundedFormData, boundedJson, RequestBodyTooLargeError, requireJsonObje
 import { log } from "@/lib/log";
 import {
   isMessageVenueId,
-  MESSAGE_PHOTO_REFUSED_LINE,
   readMessageContactHandle,
   readMessageEventPlanId,
   type MessageAttachmentWrite,
@@ -54,7 +54,6 @@ import {
   MessagePhotoError,
   prepareMessagePhoto,
   promoteStagedMessagePhoto,
-  signMessagePhotoObject,
   stagePreparedMessagePhoto,
   type StagedMessagePhoto,
 } from "@/lib/messagePhotoMedia.server";
@@ -63,14 +62,13 @@ import { CHAT_DELETE_FAILED_LINE, MESSAGE_UNSEND_FAILED_LINE } from "@/lib/messa
 import { attachMessageAttachmentCards } from "@/lib/messageAttachmentCards.server";
 import { isMember, type ConversationMembership, type MessageDTO } from "@/lib/messages";
 import { MAX_MESSAGES, MessageReadUnavailableError, messagesStore } from "@/lib/messagesStore";
-import { messageAdultRefusal, messageBlockRefusal, messageSuspendedRefusal } from "@/lib/messageSafety.server";
+import { messageBlockRefusal, messageSuspendedRefusal } from "@/lib/messageSafety.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
 import { gateHandleAction } from "@/lib/profileOwnership";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
-import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 
 assertServerEnv();
 
@@ -332,9 +330,6 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
     });
   }
 
-  // Sending asks the one adult gate, like opening does.
-  const adultRefusal = await messageAdultRefusal(actor.userId);
-  if (adultRefusal) return adultRefusal;
   const suspended = await messageSuspendedRefusal(handle);
   if (suspended) return suspended;
 
@@ -385,6 +380,11 @@ async function directThreadBlockRefusal(
   const membership = await store.membership(conversationId);
   if (!membership || membership.kind !== "direct" || !membership.handles.includes(handle)) {
     return null;
+  }
+  // A deleted account reads nothing, so its direct thread takes no more words,
+  // with the answer a new thread to a deleted person gets.
+  if (membership.handles.some((member) => member !== handle && isDeletedUserHandle(member))) {
+    return publicApiError("We couldn't find that person.", "NOT_FOUND", 404);
   }
   return messageBlockRefusal(membership.handles);
 }
@@ -614,26 +614,11 @@ async function sendPhoto(
   }
 
   const messageId = crypto.randomUUID();
-  const { storage, moderation } = messagePhotoRouteDeps();
+  const { storage } = messagePhotoRouteDeps();
   let staged: StagedMessagePhoto | null = null;
   try {
     const prepared = await prepareMessagePhoto(photo);
     staged = await stagePreparedMessagePhoto(conversationId, messageId, prepared, storage);
-
-    const signedUrl = await signMessagePhotoObject(staged.stagingKey, storage);
-    const scan = await scanUploadedImage({
-      surface: "message-photo",
-      signedUrl,
-      adapter: moderation,
-    });
-
-    if (scan.verdict === "refused") {
-      // Refused bytes never reach the serving key, so nothing was ever one
-      // request away from being readable.
-      await discardStagedMessagePhoto(staged, storage);
-      staged = null;
-      return publicApiError(MESSAGE_PHOTO_REFUSED_LINE, "PHOTO_REFUSED", 400);
-    }
 
     const promoted = await promoteStagedMessagePhoto(staged, storage);
     staged = null;

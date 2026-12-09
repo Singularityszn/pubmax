@@ -11,6 +11,13 @@ import { siteOrigin } from "@/lib/siteUrl";
 /** Classic plans.invite_token (32 hex). Distinct from 64-hex collaboration invites. */
 export const CLASSIC_PLAN_INVITE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 
+/**
+ * The one-use invite a host creates in the collaboration panel: 32 random
+ * bytes in lowercase hex, the shape the join route redeems. Only the server
+ * decides whether a well-shaped token is real, unexpired and unused.
+ */
+export const ONE_USE_PLAN_INVITE_TOKEN_PATTERN = /^[0-9a-f]{64}$/;
+
 export function isClassicPlanInviteToken(raw: unknown): raw is string {
   if (typeof raw !== "string") return false;
   return CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(raw.trim().toLowerCase());

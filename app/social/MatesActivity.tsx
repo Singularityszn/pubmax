@@ -14,7 +14,6 @@ import { formatGbp } from "@/lib/formatGbp";
 import { MATES_BOARD_COPY } from "@/lib/matesBoard";
 import { CHALLENGE_COPY } from "@/lib/challenges";
 import {
-  matesActivityBillLine,
   parseMatesActivity,
   type MatesActivityPint,
   type MatesActivityItem,
@@ -31,19 +30,16 @@ type State =
   | { status: "ready"; items: MatesActivityItem[] }
   | { status: "error" };
 
-function PintRow({ item, now }: { item: MatesActivityPint; now: Date }) {
-  const bill = matesActivityBillLine(item);
+function PintRow({ item }: { item: MatesActivityPint }) {
   return (
     <RowListItem
       href={item.venueMapUrl as Route}
       title={item.venueName}
       meta={
         <>
-          @{item.handle}{item.verifiedContributor ? <> <VerifiedContributorMark /></> : null} logged {matesPriceDrink(item)}{" "}
-          <time dateTime={item.loggedAt}>{matesPriceDay(item.loggedAt, now)}</time>
+          @{item.handle}{item.verifiedContributor ? <> <VerifiedContributorMark /></> : null} · {matesPriceDrink(item)}
         </>
       }
-      detail={bill ? <p className="matesActivityBill">{bill}</p> : undefined}
       trailing={item.priceGbp !== null ? <PriceBadge variant="neutral">{formatGbp(item.priceGbp)}</PriceBadge> : undefined}
     />
   );
@@ -91,7 +87,7 @@ export default function MatesActivity() {
       <header>
         <h2 id="mates-activity-title">Your mates&apos; pints and challenges</h2>
         <p className="matesActivityLine">
-          Pints logged and challenges finished, newest first. Each price is as your mate logged it.
+          Pints logged and challenges finished, newest first.
         </p>
         <Link prefetch={false} href="/social/leaderboard" className="matesActivityBoard">
           {MATES_BOARD_COPY.door}
@@ -124,7 +120,7 @@ export default function MatesActivity() {
                   title={CHALLENGE_COPY.titles[item.challengeId]}
                   meta={<>@{item.handle} finished a challenge <time dateTime={item.loggedAt}>{matesPriceDay(item.loggedAt, now)}</time></>}
                 />
-              ) : <PintRow key={item.id} item={item} now={now} />
+              ) : <PintRow key={item.id} item={item} />
             ))}
           </RowList>
           {!showAll && state.items.length > FIRST_ROWS ? (

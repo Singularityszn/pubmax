@@ -91,13 +91,12 @@ import type { Route } from "next";
 import { CITIES, enabledCityContainingPoint, listEnabledCities, type CityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
-import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { isComparablePintServing, isPintServingField, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 import { answerEvidenceFor } from "@/lib/landingHero";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { listedPriceCohort } from "@/lib/pricedPubCount";
-import { listedPriceExpired, oldListedPriceLine, priceStandingFor } from "@/lib/priceTier";
 import {
   authoritativeBundleRows,
   BUNDLE_DEFAULT_CATEGORY,
@@ -105,6 +104,13 @@ import {
   type UkPriceBundleRow,
 } from "@/lib/ukPriceBundle";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import {
+  venueBundlePrices,
+  venuePriceLane,
+  venuePriceLaneObservedGbp,
+  venueSourcedPrice,
+  type VenueBundlePrices,
+} from "@/lib/venuePriceLane";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { Venue } from "@/lib/venues";
 
@@ -112,7 +118,7 @@ import type { Venue } from "@/lib/venues";
 export const HUNT_HERO_TITLE = "The cheapest pint we found across UK cities";
 
 /** The city-by-city section's heading. */
-export const HUNT_CITIES_TITLE = "Cheapest pint finds, city by city";
+export const HUNT_CITIES_TITLE = "Cheapest pints we found, by city";
 
 /** What a city on the map with no listed price says, and the door it opens. */
 export const HUNT_CITY_EMPTY_LINE = "No prices yet.";
@@ -123,17 +129,8 @@ export const HUNT_CITY_EMPTY_ACTION = "Log the first one.";
  * its pint, so none may stand as the city's cheapest (`huntRowNamesItsDrink`).
  * It is not "No prices yet", because that would be untrue of the city.
  */
-export const HUNT_CITY_UNNAMED_LINE = "Prices listed, but none says which pint.";
+export const HUNT_CITY_UNNAMED_LINE = "Prices listed.";
 export const HUNT_CITY_UNNAMED_ACTION = "Log yours.";
-
-/**
- * What a city says when every price it holds is past the listed window
- * (lib/priceTier.ts). It has prices, so it is not "No prices yet", and none is
- * current, so none may stand as the city's cheapest. Its cheapest old price is
- * printed with its month, through the owner's one wording.
- */
-export const HUNT_CITY_OLD_LINE = "Our only prices here are over six months old.";
-export const HUNT_CITY_OLD_ACTION = "Log a newer one.";
 
 export type HuntStanding = "listed" | "confirmed";
 
@@ -182,14 +179,19 @@ export type HuntPlaceResolver = (
 
 /** What the resolver reads, loaded by the server wiring. */
 export type HuntPlaceSources = {
-  /** Our London pub list, by venue id: the name a row may not state, and the address. */
-  londonPubs: ReadonlyMap<string, { name: string; address: string }>;
+  /** Our London pub list, by venue id: the name a row may not state, the address and the point. */
+  londonPubs: ReadonlyMap<string, { name: string; address: string; lat?: number; lng?: number }>;
   /** Every open national base pub, by venue id, with its own point and address. */
   basePubs: ReadonlyMap<string, { name: string; address: string; lat: number; lng: number }>;
+  /**
+   * Whether a point is inside one of London's 33 boroughs. London's map box
+   * also holds Borehamwood, Watford and Dartford, and a pub there is not "in
+   * London". Absent, the box alone answers.
+   */
+  inLondon?: HuntInLondon;
 };
 
-/** An expired listed price, worded by `oldListedPriceLine`, never a city's cheapest. */
-export type HuntOldPrice = { pubName: string; mapHref: Route; publisher: string; line: string; priceGbp: number };
+export type HuntInLondon = (lat: number, lng: number) => boolean;
 
 /** One row of the city-by-city list: the cheapest pint, or the honest empty line. */
 type HuntCityRow = {
@@ -202,8 +204,6 @@ type HuntCityRow = {
    * prices.
    */
   unnamedPricesHeld: boolean;
-  /** The city's cheapest expired listing, when that is all it holds (`citiesWithOldPints`). */
-  oldPrice: HuntOldPrice | null;
   /** The city's own price door, used when the city has no winner. */
   logHref: Route;
 };
@@ -222,9 +222,8 @@ export type CheapestHunt = {
 };
 
 function isoDay(value: string | null | undefined): string | null {
-  if (typeof value !== "string") return null;
-  const ms = Date.parse(value.length === 10 ? `${value}T12:00:00.000Z` : value);
-  return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : null;
+  const ms = pintObservationTime(value);
+  return ms === null ? null : new Date(ms).toISOString().slice(0, 10);
 }
 
 /**
@@ -367,17 +366,20 @@ function londonFigureRows(venue: Venue, priceGbp: number): Venue["prices"] {
  * not seen at the pub, is not a candidate: it does not compete with a dearer
  * row, so the hero never quotes a figure the pub's own sheet does not show.
  */
-export function londonHuntPints(venues: readonly Venue[], now: number = Date.now()): HuntPint[] {
+export function londonHuntPints(venues: readonly Venue[], inLondon: HuntInLondon = () => true): HuntPint[] {
   const pints: HuntPint[] = [];
   for (const venue of listedPriceCohort(venues)) {
-    if (!isPublicRankablePub(venue)) continue;
+    if (!isPublicRankablePub(venue) || !inLondon(venue.latitude, venue.longitude)) continue;
     const priceGbp = venue.cheapestPrice as number;
+    const bundle = venueBundlePrices(venue);
+    const displayed = huntPinGbp(venue, venueSourcedPrice(venue), bundle);
+    if (displayed !== priceGbp) continue;
     const rows = londonFigureRows(venue, priceGbp);
     if (rows.length === 0) continue;
     // The publisher and the day come from the corroborated row itself.
-    const evidence = answerEvidenceFor({ priceGbp, prices: rows }, now);
+    const evidence = answerEvidenceFor({ priceGbp, prices: rows });
     const observedOn = isoDay(evidence.observedOn);
-    if (evidence.standing !== "listed" || !evidence.publisher || !observedOn) continue;
+    if (!evidence.publisher || !observedOn || evidence.standing !== "listed") continue;
     const selected = rows.find((row) => namedLegacyPintPriceSource(row)?.url === evidence.publisher?.url);
     pints.push({
       venueId: venue.id,
@@ -397,17 +399,27 @@ export function londonHuntPints(venues: readonly Venue[], now: number = Date.now
   return pints;
 }
 
+/**
+ * The figure the pub's map pin prints, read through the map's own lane
+ * (`venuePriceLane`), or null when the pin shows no recorded price. A city's
+ * cheapest is only ever a figure the map shows for that pub.
+ */
+function huntPinGbp(
+  venue: Parameters<typeof venuePriceLane>[0],
+  sourcedPrice: Parameters<typeof venuePriceLane>[2],
+  bundle: VenueBundlePrices,
+): number | null {
+  const lane = venuePriceLane(venue, null, sourcedPrice, bundle);
+  return lane ? venuePriceLaneObservedGbp(lane) : null;
+}
+
 type BundleFigure = Pick<HuntPint, "priceGbp" | "publisher" | "observedOn" | "standing" | "drinkLabel" | "servingSize">;
 
-/** The figure a pub's own venue sheet quotes, or a confirmed one, if it may win. */
-function bundleFigures(rows: readonly UkPriceBundleRow[], now: number, expired = false): BundleFigure[] {
+function bundleFigures(rows: readonly UkPriceBundleRow[]): BundleFigure[] {
   const figures: BundleFigure[] = [];
   const listed = bundlePricesForCategory(rows, BUNDLE_DEFAULT_CATEGORY).listed;
   const listedDay = isoDay(listed?.observedAt);
-  const wanted = expired
-    ? listedPriceExpired(listed?.observedAt, now)
-    : listed !== null && priceStandingFor({ listed }, now).standing === "listed";
-  if (listed?.publisher && listedDay && wanted) {
+  if (listed?.publisher && listedDay) {
     figures.push({
       priceGbp: listed.priceGbp,
       drinkLabel: listed.drinkLabel?.trim() || null,
@@ -417,13 +429,11 @@ function bundleFigures(rows: readonly UkPriceBundleRow[], now: number, expired =
       standing: "listed",
     });
   }
-  for (const row of expired ? [] : rows) {
+  for (const row of rows) {
     if (row.standing !== "confirmed") continue;
     const publisher = row.publisher?.trim();
     const day = isoDay(row.observedAt);
     if (!publisher || !row.sourceUrl || !day) continue;
-    const confirmed = { priceGbp: row.priceGbp, observedAt: row.observedAt };
-    if (priceStandingFor({ confirmed }, now).standing !== "confirmed") continue;
     figures.push({
       priceGbp: row.priceGbp,
       drinkLabel: row.drinkLabel?.trim() || null,
@@ -445,9 +455,8 @@ function bundleFigures(rows: readonly UkPriceBundleRow[], now: number, expired =
 export function bundleHuntPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
-  now: number = Date.now(),
 ): HuntPint[] {
-  return bundlePubPints(byVenue, placeOf, now, true);
+  return bundlePubPints(byVenue, placeOf, true);
 }
 
 /**
@@ -458,36 +467,10 @@ export function bundleHuntPints(
 export function citiesWithUnnamedPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
-  now: number = Date.now(),
 ): Set<CityId> {
   const cities = new Set<CityId>();
-  for (const pint of bundlePubPints(byVenue, placeOf, now, false)) {
+  for (const pint of bundlePubPints(byVenue, placeOf, false)) {
     if (pint.cityId) cities.add(pint.cityId);
-  }
-  return cities;
-}
-
-/**
- * Each map city's cheapest listed pint that has EXPIRED (lib/priceTier.ts), so
- * a city whose only prices are old says so rather than "No prices
- * yet". It never feeds a winner.
- */
-export function citiesWithOldPints(
-  byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
-  placeOf: HuntPlaceResolver,
-  now: number = Date.now(),
-): Map<CityId, HuntOldPrice> {
-  const cities = new Map<CityId, HuntOldPrice>();
-  const pints = bundlePubPints(byVenue, placeOf, now, false, true).sort(compareHuntPints);
-  for (const pint of pints) {
-    if (!pint.cityId || cities.has(pint.cityId)) continue;
-    cities.set(pint.cityId, {
-      pubName: pint.pubName,
-      mapHref: pint.mapHref,
-      publisher: pint.publisher.label,
-      line: oldListedPriceLine({ priceGbp: pint.priceGbp, observedAt: pint.observedOn }, now),
-      priceGbp: pint.priceGbp,
-    });
   }
   return cities;
 }
@@ -495,9 +478,7 @@ export function citiesWithOldPints(
 function bundlePubPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
-  now: number,
   namedOnly: boolean,
-  expired = false,
 ): HuntPint[] {
   const pints: HuntPint[] = [];
   for (const [venueId, all] of byVenue) {
@@ -516,9 +497,11 @@ function bundlePubPints(
         (!namedOnly || huntRowNamesItsDrink(row)),
     );
     if (beer.length === 0) continue;
-    const figure = bundleFigures(beer, now, expired).sort(
-      (a, b) => a.priceGbp - b.priceGbp || b.observedOn.localeCompare(a.observedOn),
-    )[0];
+    const displayedListed = bundlePricesForCategory(pintRows, BUNDLE_DEFAULT_CATEGORY).listed;
+    const figures = bundleFigures(beer);
+    const figure = displayedListed
+      ? figures.find((candidate) => candidate.standing === "listed" && candidate.priceGbp === displayedListed.priceGbp && candidate.publisher.url === displayedListed.sourceUrl && candidate.observedOn === isoDay(displayedListed.observedAt))
+      : figures.sort((a, b) => a.priceGbp - b.priceGbp || b.observedOn.localeCompare(a.observedOn))[0];
     if (!figure) continue;
     // A base pub opens from its own point (`at=`, lib/mapSelectionHistory.ts),
     // the way the map's own share of a base pub does.
@@ -544,28 +527,34 @@ function bundlePubPints(
 /**
  * Where a bundle pub stands: always a city on the map, or nowhere. A curated
  * id names its own city; a national base pub is placed by its own point, and
- * only inside a map city. A base id on its own says nothing about where the
+ * only inside a map city, and for London only inside a London borough
+ * (`inLondon`). A London list pub outside every borough is not placed
+ * either. A base id on its own says nothing about where the
  * pub is (lib/cityVenueIds.ts), so a base pub with no point, or one outside
  * every map city, is not placed and makes no claim.
  */
 export function huntPlaceResolver(sources: HuntPlaceSources): HuntPlaceResolver {
+  const outsideLondon = (point: { lat: number; lng: number } | null) =>
+    point !== null && sources.inLondon?.(point.lat, point.lng) === false;
   return (venueId, rows) => {
+    const own = rows.find((row) => typeof row.lat === "number" && typeof row.lng === "number");
+    const rowPoint = own ? { lat: own.lat as number, lng: own.lng as number } : null;
     if (isNationalBaseVenueId(venueId)) {
-      const own = rows.find((row) => typeof row.lat === "number" && typeof row.lng === "number");
       const base = sources.basePubs.get(venueId);
       // The catalogue only holds open pubs, so a pub it does not know is not named.
       if (!base) return null;
-      const point = own ? { lat: own.lat as number, lng: own.lng as number } : { lat: base.lat, lng: base.lng };
+      const point = rowPoint ?? { lat: base.lat, lng: base.lng };
       const city = enabledCityContainingPoint(point.lat, point.lng);
-      return city
-        ? { cityId: city.id, placeName: city.displayName, pubName: base.name, address: base.address, point }
-        : null;
+      if (!city || (city.id === "london" && outsideLondon(point))) return null;
+      return { cityId: city.id, placeName: city.displayName, pubName: base.name, address: base.address, point };
     }
     const cityId = cityIdFromVenueId(venueId);
     if (cityId) {
       return { cityId, placeName: CITIES[cityId].displayName, pubName: null, address: null, point: null };
     }
     const london = sources.londonPubs.get(venueId);
+    const listed = typeof london?.lat === "number" && typeof london.lng === "number" ? { lat: london.lat, lng: london.lng } : null;
+    if (outsideLondon(listed ?? rowPoint)) return null;
     return {
       cityId: "london",
       placeName: CITIES.london.displayName,
@@ -625,19 +614,15 @@ export function buildCheapestHunt(
   pints: readonly HuntPint[],
   /** Cities holding a published pint price that names no pint (`citiesWithUnnamedPints`). */
   unnamedPriceCities: ReadonlySet<CityId> = new Set(),
-  /** Each city's cheapest expired listing (`citiesWithOldPints`). */
-  oldPriceCities: ReadonlyMap<CityId, HuntOldPrice> = new Map(),
 ): CheapestHunt {
   const perPub = cheapestPerPub(pints);
   const cities = listEnabledCities().map((city): HuntCityRow => {
     const pint = cityPintsOf(perPub, city.id)[0] ?? null;
-    const unnamedPricesHeld = pint === null && unnamedPriceCities.has(city.id);
     return {
       cityId: city.id,
       cityName: city.displayName,
       pint,
-      unnamedPricesHeld,
-      oldPrice: pint === null && !unnamedPricesHeld ? oldPriceCities.get(city.id) ?? null : null,
+      unnamedPricesHeld: pint === null && unnamedPriceCities.has(city.id),
       logHref: cityAwareMapPath(city.id, "log=1"),
     };
   });

@@ -225,7 +225,7 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
         </header>
         {mediaError || story.state === "rejected" ? <p className="storyViewer__mediaError">Story media is unavailable.</p> : null}
         <footer className="storyViewer__footer">
-          {story.state === "pending" ? <p role="status">In review. Only you can see this story.</p> : null}
+          {story.state === "pending" ? <p role="status">Only you can see this unpublished story.</p> : null}
           {story.venueName ? <p className="storyViewer__pub"><MapPin size={16} /> {story.venueName}</p> : null}
           {story.caption ? <p className="storyViewer__caption">{story.caption}</p> : null}
           {error ? <p role="alert">{error}</p> : null}

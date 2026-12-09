@@ -102,8 +102,9 @@
     },
     {
       "path": "/today",
-      "readySelector": "main",
-      "why": "The morning brief, composed on the server from bundled data. Its server figure is the loosest here because it is the one route that really composes something.",
+      "readySelector": "[data-testid=\"today-screen\"]",
+      "account": "claimed",
+      "why": "The morning brief, composed on the server from bundled data. Its server figure is the loosest here because it is the one route that really composes something. It is account-only, so it is measured signed in.",
       "serverRenderMs": 150,
       "jsDecodedKB": 1060,
       "requests": 52,
@@ -118,8 +119,9 @@
     },
     {
       "path": "/tonight",
-      "readySelector": "main",
-      "why": "The fastest route we have. It is the shape every other route is held against.",
+      "readySelector": "[data-testid=\"tonight-screen\"]",
+      "account": "claimed",
+      "why": "The fastest route we have. It is the shape every other route is held against. It is account-only, so it is measured signed in.",
       "serverRenderMs": 150,
       "jsDecodedKB": 1080,
       "requests": 56,
@@ -221,7 +223,8 @@
     {
       "path": "/social",
       "readySelector": "main.socialPage",
-      "why": "The Social tab, one of the five phone destinations.",
+      "account": "claimed",
+      "why": "The Social tab, one of the five phone destinations. It is account-only, so it is measured signed in.",
       "serverRenderMs": 150,
       "jsDecodedKB": 1130,
       "requests": 56,
@@ -281,7 +284,8 @@
     {
       "path": "/messages",
       "readySelector": "main.messagesMain",
-      "why": "Private threads. It carries the photo pipeline, so it is the social surface most able to grow.",
+      "account": "claimed",
+      "why": "Private threads. It carries the photo pipeline, so it is the social surface most able to grow. It is account-only, so it is measured signed in.",
       "serverRenderMs": 150,
       "jsDecodedKB": 970,
       "requests": 44,
@@ -290,7 +294,8 @@
     {
       "path": "/activity",
       "readySelector": "main.activity",
-      "why": "The per-viewer notification feed.",
+      "account": "claimed",
+      "why": "The per-viewer notification feed. It is account-only, so it is measured signed in.",
       "serverRenderMs": 150,
       "jsDecodedKB": 980,
       "requests": 45,

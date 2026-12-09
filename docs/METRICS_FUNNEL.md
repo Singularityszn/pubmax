@@ -300,8 +300,8 @@ second_session_rate = count(distinct ids with pint_index_viewed on day D
 
 The private invite redemption events in §2 say nothing about
 the separate public invite page itself (`/invite/[token]`, a Partiful-style
-card any guest with the link can open, RSVP on, and react to with no
-account). These events measure that page as its own funnel: copy/rotate on
+card any guest with the link can open). The [Plan guide](../README.md#plan-sign-in)
+owns account access. These events measure that page as its own funnel: copy/rotate on
 the host side, then view, RSVP, react and map-click on the guest side.
 
 **Events (all new):**
@@ -322,7 +322,7 @@ the host side, then view, RSVP, react and map-click on the guest side.
 - `invite_rsvp_submitted` — `{ status: "going" | "maybe", isUpdate: boolean
   }`. Fires in `components/plan/PlanInviteRsvp.tsx` (`submitRsvp`) after
   `POST /api/invite/[token]/rsvp` confirms. `isUpdate` reports whether this
-  device already held an RSVP for the Plan (a Going/Maybe change) versus a
+  account already held an RSVP for the Plan (a Going/Maybe change) versus a
   brand-new guest — sourced server-side from the existence check the write
   already makes (`PlanInviteRsvpStore.upsert`'s widened
   `{ summary, isUpdate }` return), not a second query.
@@ -356,12 +356,9 @@ is exactly what the registry's allow-list exists to prevent.
 **Privacy:** no raw device id, guest display name, or invite token ever
 rides in any of these six events — `submitterId`/`submitterHash` and the
 invite token stay server-side, matching the pattern below every other event
-in this rail. The "Open these stops on the map" link is pure navigation, not
-a new data practice: `/privacy` already discloses, under "If you use an
-invite link", that a guest can RSVP and react without an account and that
-PUBMAXX stores the display name, RSVP choice, reaction choices, and a
-salted device-id hash — a link to the map adds no new collection, so no
-privacy-page change was needed for this wave.
+in this rail. The "Open these stops on the map" link is pure navigation. The
+[invite write contract](WRITE_SURFACE_CERTIFICATION.md) describes identity
+and stored replies.
 
 ```
 invite_link_share_rate  = count(plan_invite_link_copied) / distinct hosts
@@ -485,9 +482,6 @@ closed rather than landing partial.
   behavior for all six new events (UUID inviteId accepted, non-UUID/free-text
   rejected; bounded numeric dayBucket accepted, `NaN`/negative rejected;
   no-prop events ignore any extra input).
-- `__tests__/dailyActivity.test.ts` — pure helpers: `dayBucketFromDate`,
-  `shouldRecordDailyActivity` (once-per-day dedupe), `parseStoredDayBucket`
-  (defensive parsing of a possibly-malformed stored value).
 - `__tests__/planCollaborationRoutes.test.ts` (pre-existing, unmodified)
   still passes with `upgradeMemberInvite`'s widened return type — it asserts
   via `toMatchObject`, so the added `inviteId` field is additive.
@@ -529,9 +523,6 @@ neither has a consenting browser we may speak for, so it may not become a
 PostHog event under ADR 0009. The durable count stays in `GET /api/freshness`
 (`communityPrices.corroboratedCategories`) and the Pint Index snapshot.
 
-Pin: `__tests__/analyticsTrackingPlan.test.ts`, which also fails the build when
-the registry grows an event the tracking plan does not name.
-
 ## Wave 0.5 loop metrics
 
 The closed registry also carries the complete Plan to Memory to Story loop.
@@ -553,8 +544,7 @@ user content.
 Account onboarding replaced `/api/identity/claim` and no surface has emitted
 either since, so "accepted for historical schema compatibility" was keeping a
 shape for events that will never arrive. The sanitizer now answers them the
-same null it answers any other invented name
-(`__tests__/analyticsEmitterFence.test.ts`).
+same null it answers any other invented name.
 
 `crewNight` on `plan_completed` is the server's own answer to whether the
 completed night's roster reached `CREW_NIGHT_MIN_PARTICIPANTS`, minted on the
@@ -565,10 +555,11 @@ Activation is the elapsed time from `plan_generated` to the first verified
 `plan_accepted` with `stops = 3`, `grounded = true`, `routeReady = true` for the
 same pseudonymous identity. `plan_saved` and `plan_draft_saved` remain separate
 signals and never enter this grounded-Route activation measure. The anchored
-one-Stop-to-three-Stop lifecycle is permanent: an anchor-only creation emits
+one-Stop-to-three-Stop lifecycle is permanent: a grounded anchor-only creation emits
 `plan_draft_saved` and never `plan_accepted`, and the verified three-Stop route
 (creation, or the grounded upgrade on `PATCH /api/plans/:id`) carries the
-server-owned acceptance token. Direct/manual unanchored Plans still emit no
+server-owned acceptance token. Ungrounded anchored creations and hand edits emit no
+grounded acceptance token. Direct/manual unanchored Plans still emit no
 `plan_accepted`: their creation response returns an empty
 `meaningfulCoreAction`, so the client condition fails closed.
 `grounded`, `anchored`, `routeReady`, and

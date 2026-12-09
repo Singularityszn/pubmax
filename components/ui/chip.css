@@ -9,9 +9,8 @@
    `button { font: inherit }` unlayered, and an unlayered declaration outranks
    every layered one whatever the order, so the Tailwind `text-sm font-bold`
    this primitive used to carry rendered as the inherited 16px at weight 400 on
-   every surface it was mounted on. __tests__/chipPrimitive.test.tsx holds this
-   file outside any layer and holds both number-square surfaces to one
-   component. */
+   every surface it was mounted on. This file stays outside any layer, and
+   both number-square surfaces use one component. */
 
 .uiChip {
   display: inline-flex;
@@ -30,15 +29,15 @@
   font-weight: var(--control-font-weight);
   line-height: 1.15;
   cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out);
 }
 
 /* THE PRESS IS NOT DECLARED HERE: app/globals.css owns one scale for every
    pressed control, and a control that wants its own says so through
    --shared-press-scale. Same rule as button.css. */
+
+.uiChip {
+  --shared-press-scale: 0.96;
+}
 
 @media (hover: hover) and (pointer: fine) {
   .uiChip:hover {

@@ -17,6 +17,8 @@
 // the real TS, so the mirror can never silently drift.
 
 import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { buildClock } from "./lib/buildClock.mjs";
+import { typeRelativePriceBands } from "./lib/typeRelativePriceBands.mjs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,7 +38,7 @@ import {
   spatialShardFile,
 } from "./lib/slimShards.mjs";
 import { loadStationZones, nearestStationZone } from "./lib/stationZones.mjs";
-import { isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
+import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
 import { nightOutPlaceRowValidationErrors } from "../lib/nightOutPlaceContract.mjs";
 import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay } from "../lib/legacyPriceEvidence.mjs";
 import { isComparablePintServing } from "../lib/comparablePint.mjs";
@@ -46,6 +48,7 @@ import { legacyOsmVenueKind } from "../lib/legacyOsmVenueKind.mjs";
 import { buildVenueFeatureHints } from "./lib/venueFeatureHints.mjs";
 import { readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
 import { UK_OSM_PUBS_FILE } from "../lib/ukOsmPubsFile.mjs";
+import { isManagedChainPub } from "./lib/chainPubClassifier.mjs";
 
 const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 const { LONDON_NEARBY_PRICES_FILE, londonNearbyPriceRows } = await tsImport("../lib/nearbyPricePack.ts", import.meta.url);
@@ -94,32 +97,6 @@ const LON_MAX = 0.3;
 
 function inLondon(lat, lng) {
   return lat >= LAT_MIN && lat <= LAT_MAX && lng >= LON_MIN && lng <= LON_MAX;
-}
-
-function typeRelativePriceBands(rows) {
-  const bands = new Map();
-  for (const kind of ["bar", "food", "restaurant"]) {
-    const ranked = rows
-      .filter((row) => row.kind === kind)
-      .slice()
-      .sort(
-        (a, b) => a.anchor.price - b.anchor.price || a.id.localeCompare(b.id),
-      );
-    const lowCutoff = ranked[Math.ceil(ranked.length / 3) - 1]?.anchor.price;
-    const midCutoff =
-      ranked[Math.ceil((ranked.length * 2) / 3) - 1]?.anchor.price;
-    for (const row of ranked) {
-      bands.set(
-        row.id,
-        row.anchor.price <= lowCutoff
-          ? 0
-          : row.anchor.price <= midCutoff
-            ? 1
-            : 2,
-      );
-    }
-  }
-  return bands;
 }
 
 function famousVenueFilterHints(row) {
@@ -198,7 +175,7 @@ function shippedFamousVenueIds(payload) {
  * data/famous_venues/removed.json, fails before a shorter index is written.
  * A shipped seed row whose anchor was removed is withheld, not a failure.
  */
-function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt }) {
+function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt, aliases = {} }) {
   let at = refreshAt;
   if (!at) {
     const stampedAt = Date.parse(lastSlim?.generatedAt);
@@ -221,13 +198,13 @@ function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt }) {
     }
   }
   const kept = assertCurrentFamousVenueRows(seedRows, builtAt);
-  const keptIds = new Set(kept.map((row) => row.id));
+  const keptIds = new Set(kept.map((row) => aliases[row.id] ?? row.id));
   const seedById = new Map(seedRows.map((row) => [row.id, row]));
   const allowedRemovals = new Set(removedIds);
   const lapsed = [];
   const removed = [];
   for (const id of shippedFamousVenueIds(lastSlim)) {
-    if (keptIds.has(id)) continue;
+    if (keptIds.has(aliases[id] ?? id)) continue;
     const seedRow = seedById.get(id);
     // A curator who removes a row's anchor withholds it on purpose.
     if (seedRow) {
@@ -840,6 +817,20 @@ export function bundleSlimHints(bundle) {
   return { softDrinkSubtypes, recordedPintVenueIds };
 }
 
+// An unpriced pub carries the median of recorded prices around it when the
+// bundle has one, so its pin shows a local figure ahead of the zone median.
+export function applySlimLocalEstimates(slim, bundle) {
+  if (!Array.isArray(bundle)) return;
+  const local = new Map();
+  for (const row of parseUkPriceBundleRows(bundle)) {
+    if (row.standing === "estimate" && row.category === "beer" && row.basis?.startsWith("nearby:")) local.set(row.venueId, row);
+  }
+  for (const venue of slim) {
+    const row = venue.cheapestPrice === null && venue.kind !== "bar" ? local.get(venue.id) : null;
+    if (row) venue.estimate = { priceGbp: row.priceGbp, basis: row.basis, sampleSize: row.sampleSize, computedAt: row.observedAt };
+  }
+}
+
 export function slimBundlePriceCoverage(slim, recordedPintVenueIds) {
   if (recordedPintVenueIds === null) return {};
   return {
@@ -848,6 +839,20 @@ export function slimBundlePriceCoverage(slim, recordedPintVenueIds) {
       .filter((venue) => venue.cheapestPrice === null && recordedPintVenueIds.has(venue.id))
       .map((venue) => venue.id),
   };
+}
+
+// The priced London pubs that belong to a managed chain, read from the OSM twin's
+// operator and website tags and the operator suffix a dataset filed on the name.
+// The zone index counts them at a lower weight (lib/chainPubWeight.mjs).
+export function slimChainPintVenueIds(slim, ukOsmPubs) {
+  const twins = new Map(ukOsmPubs.filter((pub) => pub.curatedRef?.id).map((pub) => [pub.curatedRef.id, pub]));
+  return slim
+    .filter((venue) => typeof venue.cheapestPrice === "number" && (!venue.kind || venue.kind === "pub"))
+    .filter((venue) => {
+      const osm = twins.get(venue.id);
+      return isManagedChainPub({ website: osm?.website, operator: osm?.operator, brewery: osm?.brewery, name: venue.sourceName ?? venue.name });
+    })
+    .map((venue) => venue.id);
 }
 
 function groupLondonRows(rows) {
@@ -904,7 +909,8 @@ export function priceDatasetDigestFor(slim, detailText, selectionSources) {
 }
 
 async function main() {
-  const priceNow = Date.now();
+  const now = buildClock();
+  const priceNow = now.getTime();
   const rawText = await readFile(RAW_PATH, "utf8");
   const rows = JSON.parse(rawText);
   if (!Array.isArray(rows)) {
@@ -945,11 +951,14 @@ async function main() {
   } catch (error) {
     if (error?.code !== "ENOENT") throw error;
   }
-  const { builtAt, rows: famousRows } = famousRowsForRebuild(famousSeedRows, {
+  const venueAliases = JSON.parse(await readFile(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases;
+  const { builtAt, rows: admittedFamousRows } = famousRowsForRebuild(famousSeedRows, {
     lastSlim,
     removedIds: JSON.parse(await readFile(FAMOUS_VENUE_REMOVED_PATH, "utf8")),
-    refreshAt: process.argv.includes("--refresh") ? new Date() : null,
+    refreshAt: process.argv.includes("--refresh") ? now : null,
+    aliases: venueAliases,
   });
+  const famousRows = canonicalFamousRows(admittedFamousRows, venueAliases);
   const famousPriceBands = typeRelativePriceBands(famousRows);
 
   const slim = [];
@@ -1065,13 +1074,15 @@ async function main() {
     );
   }
   applySlimListingPrices(slim, bundleRows ?? [], priceNow);
+  applySlimLocalEstimates(slim, bundleRows);
+  const ukOsmPubs = JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs;
   const featureHints = buildVenueFeatureHints(
     slim,
-    JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs,
+    ukOsmPubs,
     JSON.parse(await readFile(path.join(ROOT, "data/osm/facts/london_pub_facts.json"), "utf8")).rows,
     Object.values(readPlacesEnrichmentPacks(ROOT)).flatMap((pack) => pack.venues),
     JSON.parse(await readFile(path.join(ROOT, "data/amenities/london_pub_website_hours_dogs.json"), "utf8")).rows,
-    JSON.parse(await readFile(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases,
+    venueAliases,
   );
   for (const venue of slim) {
     // Omit the legacy false sport bit to fit dated source tuples within the
@@ -1098,6 +1109,7 @@ async function main() {
   const slimText = JSON.stringify({
     ...buildShardPayload(slim),
     ...bundlePriceCoverage,
+    chainPintVenueIds: slimChainPintVenueIds(slim, ukOsmPubs),
     d: priceDatasetDigest,
     generatedAt: builtAt.toISOString(),
   });
@@ -1115,7 +1127,7 @@ async function main() {
     return;
   }
   await writeFile(SLIM_PATH, slimText);
-  await writeFile(path.join(DATA_DIR, LONDON_NEARBY_PRICES_FILE), JSON.stringify({ ...buildShardPayload(londonNearbyPriceRows(slim, priceNow)), d: priceDatasetDigest }));
+  await writeFile(path.join(DATA_DIR, LONDON_NEARBY_PRICES_FILE), JSON.stringify({ ...buildShardPayload(londonNearbyPriceRows(slim)), d: priceDatasetDigest }));
 
   // --- spatially shard the slim index for the map's first paint --------------
   const cells = classifySpatialShards(slim, SPATIAL_GRID);
@@ -1165,19 +1177,11 @@ async function main() {
   const kb = (bytes) => (bytes / 1024).toFixed(1);
   const mb = (bytes) => (bytes / (1024 * 1024)).toFixed(2);
 
-  console.log(
-    `raw:   ${rows.length} price rows   ${mb(rawBytes)} MB (${rawBytes} bytes)`,
-  );
-  console.log(
-    `slim:  ${slim.length} venues       ${kb(slimBytes)} KB (${slimBytes} bytes)`,
-  );
-  console.log(
-    `saved: ${mb(rawBytes - slimBytes)} MB   (slim is ${(100 - (slimBytes / rawBytes) * 100).toFixed(1)}% smaller)`,
-  );
+  console.log(`raw:   ${rows.length} price rows   ${mb(rawBytes)} MB (${rawBytes} bytes)`);
+  console.log(`slim:  ${slim.length} venues       ${kb(slimBytes)} KB (${slimBytes} bytes)`);
+  console.log(`saved: ${mb(rawBytes - slimBytes)} MB   (slim is ${(100 - (slimBytes / rawBytes) * 100).toFixed(1)}% smaller)`);
   console.log(`wrote: ${path.relative(ROOT, SLIM_PATH)}`);
-  console.log(
-    `detail rows: ${slim.length} venues ${mb(detailBytes)} MB (${detailBytes} bytes)`,
-  );
+  console.log(`detail rows: ${slim.length} venues ${mb(detailBytes)} MB (${detailBytes} bytes)`);
   console.log(`wrote: ${path.relative(ROOT, DETAIL_ROWS_PATH)}`);
   console.log(`wrote: ${path.relative(ROOT, DETAIL_INDEX_PATH)}`);
 
@@ -1189,9 +1193,7 @@ async function main() {
     .sort((a, b) => a - b)
     .map((z) => `z${z}:${zoneCounts[z]}`)
     .join(" ");
-  console.log(
-    `zones: ${zoneSummary}${zoneUnknown ? ` unknown:${zoneUnknown}` : ""} (nearest-station)`,
-  );
+  console.log(`zones: ${zoneSummary}${zoneUnknown ? ` unknown:${zoneUnknown}` : ""} (nearest-station)`);
 
   console.log("");
   console.log(`shards: ${cells.size} spatial cell(s), one central compatibility core`);
@@ -1203,12 +1205,8 @@ async function main() {
       `  ${slug.padEnd(24)} ${String(count).padStart(4)} venues   ${kb(bytes)} KB`,
     );
   }
-  console.log(
-    `  core compatibility cell: ${coreId}`,
-  );
-  console.log(
-    `  TOTAL all shards:  ${kb(totalShardBytes)} KB / ${kb(TOTAL_BUDGET_BYTES)} KB budget`,
-  );
+  console.log(`  core compatibility cell: ${coreId}`);
+  console.log(`  TOTAL all shards:  ${kb(totalShardBytes)} KB / ${kb(TOTAL_BUDGET_BYTES)} KB budget`);
 
   if (coreBytes >= SHARD_BUDGET_BYTES) {
     throw new Error(
@@ -1233,6 +1231,7 @@ async function main() {
 export {
   assertCurrentFamousVenueRows,
   famousRowsForRebuild,
+  canonicalFamousRows,
   buildDrinkHints,
   buildCurationHints,
   typeRelativePriceBands,

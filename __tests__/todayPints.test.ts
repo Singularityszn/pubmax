@@ -15,8 +15,8 @@ import type { Venue } from "@/lib/venues";
 const SOHO = NIGHT_PATCHES.find((p) => p.id === "soho")!;
 const CAMDEN = NIGHT_PATCHES.find((p) => p.id === "camden")!;
 
-// Minimal Venue factory — only the fields the area models read matter. Mirrors
-// __tests__/areaButton.test.ts. Placed at the Soho patch heart by default so the
+// Minimal Venue factory - only the fields the area models read matter.
+// Placed at the Soho patch heart by default so the
 // venue sits inside the Piccadilly & Soho night area.
 function venue(overrides: Partial<Venue> & { id: string }): Venue {
   return {
@@ -90,9 +90,11 @@ describe("buildTodayPintsForPatch — the area's cheapest priced pints", () => {
     expect(buildTodayPintsForPatch(SOHO, [selected])?.rows[0]?.observedAt).toBe("2026-10-01T12:00:00.000Z");
   });
 
-  it("does not borrow a baseline date for an undated contributor", () => {
+  it("keeps an undated contributor price without borrowing a baseline date", () => {
     const selected = venue({ id: "undated", cheapestPrice: 5, latestContributorPrice: 3.1 });
-    expect(buildTodayPintsForPatch(SOHO, [selected])).toBeNull();
+    expect(buildTodayPintsForPatch(SOHO, [selected])?.rows).toEqual([
+      expect.objectContaining({ id: "undated", price: 3.1, priceLabel: "£3.10", observedAt: null }),
+    ]);
   });
 
   it("returns null (no module) when the area has no verified prices", () => {

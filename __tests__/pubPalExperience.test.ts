@@ -86,7 +86,7 @@ describe("Pub Pal first meeting and onboarding", () => {
     const personality = { relationship: "confidant" as const, playfulness: 12, energy: 34, storytelling: 56 };
     writePalOnboardingDraft(owner, {
       step: 3,
-      draft: { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Moss", personality },
+      draft: { ...DEFAULT_PAL_DRAFT, name: "Moss", personality },
       privacy: { proposeMemories: false, visible: true, muted: false },
     });
     root = createRoot(container);
@@ -110,11 +110,14 @@ describe("Pub Pal first meeting and onboarding", () => {
     expect(readPalOnboardingDraft(owner)?.draft.personality).toEqual(personality);
   });
 
-  it("lets a fresh visitor meet Pub Pal before making a Crawl Route", () => {
+  it("asks a signed-out visitor to sign in before any input", () => {
     const image = container.querySelector<HTMLImageElement>('img[alt="Pub Pal"]');
     expect(image?.src).toContain("/pal/circuit-robin-");
-    expect(buttonContaining("Meet your Pub Pal")).toBeTruthy();
-    expect(container.textContent).not.toContain("First, describe your night.");
+    expect(container.querySelector("h1")?.textContent).toBe("Sign in to ask Pal");
+    expect(container.querySelector("input, textarea, form")).toBeNull();
+    expect(container.textContent).not.toContain("Meet your Pub Pal");
+    const signIn = [...container.querySelectorAll<HTMLAnchorElement>("a")].find((link) => link.textContent === "Sign in");
+    expect(new URL(signIn!.href).searchParams.get("from")).toBe("/pal/chat");
   });
 
   it("resumes a returning guest at the saved setup step", async () => {
@@ -127,7 +130,6 @@ describe("Pub Pal first meeting and onboarding", () => {
       step: 2,
       draft: {
         ...DEFAULT_PAL_DRAFT,
-        adultConfirmed: true,
         name: "Moss",
       },
       privacy: {
@@ -143,7 +145,7 @@ describe("Pub Pal first meeting and onboarding", () => {
     });
     await settle();
 
-    expect(container.textContent).toContain("3 of 5");
+    expect(container.textContent).toContain("2 of 4");
     expect(container.textContent).toContain("Choose its look");
     expect(container.textContent).not.toContain("Meet your Pub Pal");
   });
@@ -173,63 +175,29 @@ describe("Pub Pal first meeting and onboarding", () => {
     });
     await settle();
 
-    expect(container.textContent).toContain("Before you start");
-    expect(container.textContent).toContain("1 of 5");
-  });
-
-  // A guest who sets up a Pal hears it needs an account on the first step, not
-  // after five, and the choices they make before signing in carry over.
-  it("asks a guest to sign in on the first setup step and keeps their choices through sign-in", async () => {
-    await act(async () => root?.unmount());
-    authState.current = { user: null, loading: false, configured: true, providerAuthState: "signed-out" };
-    root = createRoot(container);
-    await act(async () => root?.render(createElement(PalExperience)));
-    await settle();
-
-    await act(async () => buttonContaining("Meet your Pub Pal").click());
-    await settle();
-    expect(container.textContent).toContain("1 of 5");
-    expect(container.querySelector(".palAccountGate")?.textContent).toContain("Pub Pal needs an account");
-
-    await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
-    await act(async () => buttonContaining("Continue").click());
-    await act(async () => buttonContaining("Greyhound").click());
-    await act(async () => window.dispatchEvent(new Event("pagehide")));
-    expect(container.querySelector(".palAccountGate")).toBeNull();
-
-    const ownerId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-    transport.request.mockImplementation(async (input) => {
-      if (input === "/api/pub-pal") return Response.json({ pal: null, adultOnFile: false });
-      throw new Error(`Unexpected Pal request: ${String(input)}`);
-    });
-    authState.current = { user: { id: ownerId }, loading: false, configured: true };
-    await act(async () => root?.render(createElement(PalExperience)));
-    await settle();
-
-    expect(container.textContent).toContain("2 of 5");
-    expect(buttonContaining("Greyhound").getAttribute("aria-pressed")).toBe("true");
-    expect(readPalOnboardingDraft(ownerId)?.draft.appearance.species).toBe("greyhound");
+    expect(container.textContent).toContain("Choose your Pub Pal");
+    expect(container.textContent).toContain("1 of 4");
   });
 
   it("switches from the default robin to another rendered form", async () => {
+    await act(async () => root?.unmount());
+    authState.current = { user: { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" }, loading: false, configured: true };
+    transport.request.mockImplementation(async (input) => {
+      if (input === "/api/pub-pal") return Response.json({ pal: null });
+      if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
+      throw new Error(`Unexpected Pal request: ${String(input)}`);
+    });
+    root = createRoot(container);
+    await act(async () => root?.render(createElement(PalExperience)));
+    await settle();
     await act(async () => {
       buttonContaining("Meet your Pub Pal").click();
     });
-    const adultCheck = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
-    expect(adultCheck).not.toBeNull();
-
-    await act(async () => {
-      adultCheck!.click();
-    });
-    await act(async () => {
-      buttonContaining("Continue").click();
-    });
-
     const robin = buttonContaining("Circuit Robin");
     const greyhound = buttonContaining("Greyhound");
     expect(robin.getAttribute("aria-pressed")).toBe("true");
     expect(container.querySelector('img[alt="Pub Pal"]')).not.toBeNull();
-    // Chat first: a guest in setup keeps the written ask. Sending asks for sign-in.
+    // Chat first: setup keeps the written ask.
     expect(container.querySelector('a[href="/pal/chat"]')?.textContent).toBe("Ask in writing");
 
     await act(async () => {
@@ -260,7 +228,6 @@ describe("Pub Pal home appearance description", () => {
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       ownerId,
       name: "Moss",
-      adultAttestedAt: timestamp,
       appearance: { ...DEFAULT_PAL_DRAFT.appearance, signalAffinity },
       personality: DEFAULT_PAL_DRAFT.personality,
       voice: DEFAULT_PAL_DRAFT.voice,
@@ -293,7 +260,6 @@ describe("Pub Pal setup for a signed-in account", () => {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     ownerId,
     name: "Moss",
-    adultAttestedAt: timestamp,
     appearance: DEFAULT_PAL_DRAFT.appearance,
     personality: DEFAULT_PAL_DRAFT.personality,
     voice: DEFAULT_PAL_DRAFT.voice,
@@ -310,12 +276,12 @@ describe("Pub Pal setup for a signed-in account", () => {
     vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
   });
 
-  async function renderSignedIn(adultOnFile: boolean, under18?: boolean): Promise<void> {
+  async function renderSignedIn(): Promise<void> {
     await act(async () => root?.unmount());
     authState.current = { user: { id: ownerId }, loading: false, configured: true };
     transport.request.mockImplementation(async (input, init) => {
       if (input === "/api/pub-pal" && init?.method === "POST") return Response.json({ pal }, { status: 201 });
-      if (input === "/api/pub-pal") return Response.json({ pal: null, adultOnFile, ...(under18 === undefined ? {} : { under18 }) });
+      if (input === "/api/pub-pal") return Response.json({ pal: null });
       if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
       throw new Error(`Unexpected Pal request: ${String(input)}`);
     });
@@ -331,17 +297,8 @@ describe("Pub Pal setup for a signed-in account", () => {
   // The meeting screen is a form screen: the chat box's own send is its one primary (#3363).
   const chatBox = () => container.querySelector<HTMLButtonElement>('form[action="/pal/chat"] button[data-primary-action]');
 
-  it("puts the chat first for a signed-out visitor, with setup optional", () => {
-    expect(chatBox()).not.toBeNull();
-    expect(buttonContaining("Meet your Pub Pal").closest("[data-primary-action]")).toBeNull();
-  });
-
-  it.each([
-    ["an adult on file", true, false],
-    ["an account with no 18+ answer", false, false],
-    ["an account whose age answer is unknown", false, undefined],
-  ] as const)("puts the chat first for %s, before any age step or setup", async (_label, adultOnFile, under18) => {
-    await renderSignedIn(adultOnFile, under18);
+  it("puts the chat first for a signed-in account, before setup", async () => {
+    await renderSignedIn();
     expect(writtenAskDoor()?.textContent).toBe("Ask in writing");
     expect(container.textContent).not.toContain("Skip Pal");
 
@@ -350,31 +307,9 @@ describe("Pub Pal setup for a signed-in account", () => {
     expect(chatBox()).not.toBeNull();
   });
 
-  it("keeps an account known to be under 18 out of the chat", async () => {
-    await renderSignedIn(false, true);
+  it("starts setup at the Pal, and counts four steps, with no age question", async () => {
+    await renderSignedIn();
 
-    await act(async () => container.querySelector<HTMLInputElement>("input[type=checkbox]")!.click());
-    expect(writtenAskDoor()).toBeNull();
-    expect(container.textContent).toContain("Skip Pal");
-    await act(async () => buttonContaining("Back").click());
-    await settle();
-    expect(writtenAskDoor()).toBeNull();
-    expect(chatBox()).toBeNull();
-    expect(buttonContaining("Meet your Pub Pal").closest("[data-primary-action]")).not.toBeNull();
-  });
-
-  it("asks the 18+ question when the account has not answered it", async () => {
-    await renderSignedIn(false);
-
-    expect(container.textContent).toContain("1 of 5");
-    expect(container.textContent).toContain("Before you start");
-    expect(container.querySelector("input[type=checkbox]")).not.toBeNull();
-  });
-
-  it("starts at the Pal, and counts four steps, when the account already answered as an adult", async () => {
-    await renderSignedIn(true);
-
-    // We ask once: the account's own answer stands, so there is no second tap.
     expect(container.textContent).not.toContain("Before you start");
     expect(container.querySelector("input[type=checkbox]")).toBeNull();
     expect(container.textContent).toContain("1 of 4");
@@ -386,13 +321,13 @@ describe("Pub Pal setup for a signed-in account", () => {
     expect(container.textContent).toContain("Meet your Pub Pal");
   });
 
-  it("does not let browser Back restore the hidden 18+ step", async () => {
-    await renderSignedIn(true);
+  it("keeps browser Back inside the four setup steps", async () => {
+    await renderSignedIn();
     expect(container.textContent).toContain("Choose your Pub Pal");
 
     // Walk forward one step, then use the real browser Back twice. The first
     // lands on the first visible step, the second on the entry the wizard
-    // opened on. Neither may show the hidden step, and Back must not push a
+    // opened on. Neither may show an age step, and Back must not push a
     // replacement entry.
     await act(async () => {
       const name = container.querySelector<HTMLInputElement>("input[placeholder='Any name you like']")!;
@@ -416,8 +351,8 @@ describe("Pub Pal setup for a signed-in account", () => {
     expect(window.history.length).toBeLessThanOrEqual(entries);
   });
 
-  it("sends the confirmation with the Pal when the question was skipped", async () => {
-    await renderSignedIn(true);
+  it("creates the Pal without an age confirmation", async () => {
+    await renderSignedIn();
     await act(async () => {
       const name = container.querySelector<HTMLInputElement>("input[placeholder='Any name you like']")!;
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, "Moss");
@@ -431,11 +366,13 @@ describe("Pub Pal setup for a signed-in account", () => {
     await settle();
 
     const create = transport.request.mock.calls.find(([, init]) => init?.method === "POST");
-    expect(JSON.parse(String(create?.[1]?.body))).toMatchObject({ adultConfirmed: true, name: "Moss" });
+    const body = JSON.parse(String(create?.[1]?.body));
+    expect(body).toMatchObject({ name: "Moss" });
+    expect(body).not.toHaveProperty("adultConfirmed");
   });
 
   it("opens the new home screen at the top, on the Pal's name", async () => {
-    await renderSignedIn(true);
+    await renderSignedIn();
     const scrollTo = vi.mocked(window.scrollTo);
     await act(async () => {
       const name = container.querySelector<HTMLInputElement>("input[placeholder='Any name you like']")!;
@@ -481,7 +418,6 @@ describe("Pub Pal control saving", () => {
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       ownerId,
       name: "Moss",
-      adultAttestedAt: timestamp,
       appearance: DEFAULT_PAL_DRAFT.appearance,
       personality: DEFAULT_PAL_DRAFT.personality,
       voice: DEFAULT_PAL_DRAFT.voice,
@@ -520,7 +456,6 @@ describe("Pub Pal control saving", () => {
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       ownerId,
       name: "Moss",
-      adultAttestedAt: timestamp,
       appearance: DEFAULT_PAL_DRAFT.appearance,
       personality: DEFAULT_PAL_DRAFT.personality,
       voice: DEFAULT_PAL_DRAFT.voice,
@@ -537,7 +472,7 @@ describe("Pub Pal control saving", () => {
         pal = { ...pal, ...(JSON.parse(String(init.body)) as Partial<PubPal>) };
         return Response.json({ pal });
       }
-      if (input === "/api/pub-pal") return Response.json({ pal, adultOnFile: true });
+      if (input === "/api/pub-pal") return Response.json({ pal });
       if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
       throw new Error(`Unexpected Pal request: ${String(input)}`);
     });
@@ -567,7 +502,6 @@ describe("Pub Pal control saving", () => {
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       ownerId,
       name: "Moss",
-      adultAttestedAt: timestamp,
       appearance: DEFAULT_PAL_DRAFT.appearance,
       personality: DEFAULT_PAL_DRAFT.personality,
       voice: DEFAULT_PAL_DRAFT.voice,
@@ -584,7 +518,7 @@ describe("Pub Pal control saving", () => {
         pal = { ...pal, ...(JSON.parse(String(init.body)) as Partial<PubPal>) };
         return Response.json({ pal });
       }
-      if (input === "/api/pub-pal") return Response.json({ pal, adultOnFile: true });
+      if (input === "/api/pub-pal") return Response.json({ pal });
       if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
       throw new Error(`Unexpected Pal request: ${String(input)}`);
     });
@@ -614,7 +548,7 @@ describe("Pub Pal control saving", () => {
     const ownerId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     const timestamp = "2026-10-04T12:00:00.000Z";
     let pal: PubPal = {
-      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId, name: "Moss", adultAttestedAt: timestamp,
+      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId, name: "Moss",
       appearance: DEFAULT_PAL_DRAFT.appearance, personality: DEFAULT_PAL_DRAFT.personality, voice: DEFAULT_PAL_DRAFT.voice,
       muted: true, hidden: false, proposalPreferences: { memories: false, routes: true }, masteryPoints: 0,
       createdAt: timestamp, updatedAt: timestamp,
@@ -625,7 +559,7 @@ describe("Pub Pal control saving", () => {
         pal = { ...pal, ...(JSON.parse(String(init.body)) as Partial<PubPal>) };
         return Response.json({ pal });
       }
-      if (input === "/api/pub-pal") return Response.json({ pal, adultOnFile: true });
+      if (input === "/api/pub-pal") return Response.json({ pal });
       if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
       throw new Error(`Unexpected Pal request: ${String(input)}`);
     });
@@ -653,7 +587,6 @@ describe("Pub Pal shown to the crew", () => {
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       ownerId,
       name: "Moss",
-      adultAttestedAt: timestamp,
       appearance: DEFAULT_PAL_DRAFT.appearance,
       personality: DEFAULT_PAL_DRAFT.personality,
       voice: DEFAULT_PAL_DRAFT.voice,
@@ -673,7 +606,7 @@ describe("Pub Pal shown to the crew", () => {
         pal = { ...pal, ...patch };
         return Response.json({ pal });
       }
-      if (input === "/api/pub-pal") return Response.json({ pal, adultOnFile: true });
+      if (input === "/api/pub-pal") return Response.json({ pal });
       if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
       throw new Error(`Unexpected Pal request: ${String(input)}`);
     });
@@ -706,7 +639,6 @@ describe("Pub Pal when the browser refuses storage", () => {
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       ownerId,
       name: "Moss",
-      adultAttestedAt: timestamp,
       appearance: DEFAULT_PAL_DRAFT.appearance,
       personality: DEFAULT_PAL_DRAFT.personality,
       voice: DEFAULT_PAL_DRAFT.voice,
@@ -728,7 +660,7 @@ describe("Pub Pal when the browser refuses storage", () => {
         pal = { ...pal, ...(JSON.parse(String(init.body)) as Partial<PubPal>) };
         return Response.json({ pal });
       }
-      if (input === "/api/pub-pal") return Response.json({ pal, adultOnFile: true });
+      if (input === "/api/pub-pal") return Response.json({ pal });
       if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
       throw new Error(`Unexpected Pal request: ${String(input)}`);
     });

@@ -13,7 +13,7 @@
 // absent.
 
 import { requireJsonObject } from "@/lib/boundedRequest.server";
-import { isModerator } from "@/lib/adminAuth";
+import { isModerator, moderatorStaffRoleId } from "@/lib/adminAuth";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { isLimited } from "@/lib/pintDrops";
@@ -35,7 +35,7 @@ import {
   profileStore,
 } from "@/lib/profileStore";
 import { assertServerEnv } from "@/lib/serverEnv";
-import { clientIp, hashIp } from "@/lib/supabase";
+import { clientIp, hashIp, isSupabaseConfigured } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
 
 assertServerEnv();
@@ -61,18 +61,6 @@ async function listRotationCovers(
       if (!profile) return null;
       const mirror = profileImageState(profile, "cover");
       const mirrorMatches = Boolean(mirror.objectKey && mirror.generation === row.generation);
-      // A matching rotation row is only a duplicate after its profile mirror
-      // has entered the same moderation lane. Until then, keep it as a
-      // profile-level row so a rotation report cannot disappear before the
-      // mirror report syncs.
-      const mirrorAlreadyQueued =
-        mirrorMatches &&
-        (status === "hidden"
-          ? mirror.moderationState === "hidden"
-          : mirror.moderationState === "approved" &&
-            (mirror.reportCount ?? 0) > 0 &&
-            !mirror.moderatedAt);
-      if (mirrorAlreadyQueued) return null;
       const rotationOnly = !mirrorMatches;
       return toModeratorProfileCover(row, profile.handle, rotationOnly);
     }),
@@ -132,18 +120,39 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Unknown action.", "INVALID_REQUEST", 400);
   }
 
+  const category = readString(body.category);
+  if (action === "hide" && category !== "child_abuse_imagery" && category !== "terrorism") {
+    return publicApiError("Choose an illegal content category.", "INVALID_REQUEST", 400);
+  }
+
   try {
     const slot = requestedSlot(body.slot);
     const coverId = readString(body.coverId);
+    const staffRoleId = moderatorStaffRoleId(request);
+    if (action === "hide" && slot === "cover" && isSupabaseConfigured() && !staffRoleId) {
+      return publicApiError("Image moderation is unavailable right now.", "UNAVAILABLE", 503, { retryable: true });
+    }
+    if (action === "hide") {
+      const profile = await profileStore().getByHandle(handle);
+      if (!profile) return publicApiError("Profile image not found.", "NOT_FOUND", 404);
+      const image = coverId && slot === "cover"
+        ? await profileCoverPhotoStore().getById(coverId)
+        : profileImageState(profile, slot);
+      if (!image || ("profileId" in image && image.profileId !== profile.id)
+        || !image.reportCount || image.moderatedAt) {
+        return publicApiError("An open report is required.", "CONFLICT", 409);
+      }
+    }
     const ok =
       slot === "cover" && coverId
         ? await moderateProfileCoverPhotoAcrossStores(
             handle,
             coverId,
             action,
-            readString(body.note),
+            action === "hide" ? category : readString(body.note),
+            staffRoleId,
           )
-        : await moderateProfileImageAcrossStores(handle, slot, action, readString(body.note));
+        : await moderateProfileImageAcrossStores(handle, slot, action, action === "hide" ? category : readString(body.note), staffRoleId);
     if (!ok) return publicApiError("Profile image not found.", "NOT_FOUND", 404);
     return jsonNoStore({ ok: true }, { status: 200 });
   } catch {

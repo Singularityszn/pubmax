@@ -12,12 +12,14 @@ import SurfaceNav from "@/components/ui/surface-nav";
 import { homeActionLabel } from "@/lib/surfaceStack";
 import { sheetChrome, useSheetHeightDrag } from "@/components/mobile/useSheetHeightDrag";
 import { SheetFooterContext } from "@/components/mobile/sheetFooterContext";
+import { MapSheetBrowseContext } from "@/components/mobile/mapSheetBrowseContext";
+import { isNativeApp } from "@/lib/nativePlatform";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { mobileSheetFocusContained, mobileSheetIsModal } from "@/lib/mobileSheetA11y";
 import { publishMapSheetClearance, releaseMapSheetClearance } from "@/lib/mapSheetClearance";
 import type { MapSheetDetent, MapSheetKind } from "@/lib/mobileShell";
 
-type SharedSheetKind = MapSheetKind | "venue-list";
+type SharedSheetKind = MapSheetKind | "venue-list" | "roulette";
 
 // The module that paints `.mobileSheetPortal` and `.mobileSharedSheet` owns the
 // stylesheet naming them. PubMap renders this sheet itself (renderPhoneSheet)
@@ -156,7 +158,12 @@ export default function MobileSharedSheet({
 }) {
   const titleId = useId();
   const sheetRef = useRef<HTMLElement>(null);
+  const detentRef = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const nativePlanner = kind === "planner" && isNativeApp();
+  const plannerLauncher = useCallback(() => previousFocus.current, []);
+  // Keep the launcher until the planner closes, including while peek releases the trap.
+  const restoreSheetFocus = returnFocus ?? (nativePlanner ? plannerLauncher : undefined);
   const [footerEl, setFooterEl] = useState<HTMLElement | null>(null);
   const venueRevealSettleSequenceRef = useRef(venueRevealSettleSequence);
   const initialSnapRequestRef = useRef<MapSheetDetent | null>(null);
@@ -268,9 +275,9 @@ export default function MobileSharedSheet({
       cancelDrag();
       cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKey);
-      if (!returnFocus) previousFocus.current?.focus({ preventScroll: true });
+      if (!restoreSheetFocus) previousFocus.current?.focus({ preventScroll: true });
     };
-  }, [cancelDrag, initialSnap, kind, openAtSnap, requestEscape, returnFocus]);
+  }, [cancelDrag, initialSnap, kind, openAtSnap, requestEscape, restoreSheetFocus]);
 
   // How far the sheet's top edge sits above the viewport bottom, for chrome
   // that docks on it (the live voice bar). Layout height, not the rect: the
@@ -348,15 +355,21 @@ export default function MobileSharedSheet({
   // <body> and owns its own strict-modal trap over this sheet. A strict-modal
   // policy here inerted that dialog, so a new drinker could see the signup form
   // and type nothing into it.
-  const mapRemainsInteractive = mapInteractive && sheetSnap !== "full";
+  const plannerMapExposed = nativePlanner && sheetSnap === "peek";
+  const mapRemainsInteractive = plannerMapExposed || (mapInteractive && sheetSnap !== "full");
   const sheetModal = !mapRemainsInteractive && mobileSheetIsModal(sheetSnap);
   useFocusTrap(
     Boolean(kind) && !mapRemainsInteractive && mobileSheetFocusContained(sheetSnap),
     sheetRef,
     "map-surface",
     previousFocus,
-    kind ? returnFocus : undefined,
+    kind ? restoreSheetFocus : undefined,
   );
+
+  const browseMap = useCallback(() => setSheetSnap("peek"), [setSheetSnap]);
+  useEffect(() => {
+    if (plannerMapExposed) detentRef.current?.focus({ preventScroll: true });
+  }, [plannerMapExposed]);
 
   const presented = kind ? { kind, title, kicker, children } : visibleExit;
   if (!presented || typeof document === "undefined") return null;
@@ -387,6 +400,7 @@ export default function MobileSharedSheet({
     >
       <button
         className="mobileSheetScrim"
+        aria-hidden={plannerMapExposed || undefined}
         type="button"
         tabIndex={-1}
         onClick={requestClose}
@@ -422,6 +436,7 @@ export default function MobileSharedSheet({
           <button
             type="button"
             className="mobileSharedSheetDetent"
+            ref={detentRef}
             aria-label={sheetSnap === "full" ? "Collapse sheet" : "Expand sheet"}
             onClick={() => setSheetSnap(sheetSnap === "full" ? "half" : "full")}
             onKeyDown={(event) => {
@@ -450,8 +465,10 @@ export default function MobileSharedSheet({
               the way out the instant a sheet opened. */}
           <SurfaceNav backLabel={backLabel} onBack={onBack} homeLabel={closeButtonLabel} onHome={requestHome} />
         </header>
-        <div className="mobileSharedSheetBody">
-          <SheetFooterContext.Provider value={footerEl}>{presented.children}</SheetFooterContext.Provider>
+        <div className="mobileSharedSheetBody" inert={plannerMapExposed}>
+          <MapSheetBrowseContext.Provider value={kind === "planner" ? browseMap : null}>
+            <SheetFooterContext.Provider value={footerEl}>{presented.children}</SheetFooterContext.Provider>
+          </MapSheetBrowseContext.Provider>
         </div>
         {/* Footer slot: the venue command bar portals in here (SheetFooterContext)
             so it is a real flex child BELOW the scroll body — always visible, in

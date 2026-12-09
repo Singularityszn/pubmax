@@ -2,8 +2,10 @@ import { test, expect, type APIRequestContext, type Page } from "@playwright/tes
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 import { planMemberCookieName } from "@/lib/planMemberCapability";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // Design-QA artifacts for the Gate-Z baseline. The configured Playwright
 // projects own the desktop/mobile and light/dark matrix.
@@ -287,7 +289,7 @@ test.describe("screenshot baseline", () => {
 
       test("landing", async ({ page }) => {
         await setTheme(page, theme);
-        const response = await page.goto("/");
+        const response = await page.goto("/?home=1");
         expect(response?.status()).toBe(200);
         await page.waitForLoadState("networkidle").catch(() => {});
         await shot(page, `landing-${theme}-${viewportName}`);
@@ -340,6 +342,9 @@ test.describe("screenshot baseline", () => {
 
       test("tonight", async ({ page }) => {
         await setTheme(page, theme);
+        // Vibes needs a claimed account.
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
         const response = await page.goto("/tonight");
         expect(response?.status()).toBe(200);
         // Deterministic: the tonight screen mounts with this testid once it
@@ -352,6 +357,7 @@ test.describe("screenshot baseline", () => {
 
       test("plan", async ({ page }) => {
         await setTheme(page, theme);
+        await signInForPlanner(page);
         const response = await page.goto("/plan");
         expect(response?.status()).toBe(200);
         // Deterministic: the plan builder's h1 guards against shooting a
@@ -367,6 +373,7 @@ test.describe("screenshot baseline", () => {
         test.skip(isDesktop || viewportName !== "390", "390px mobile evidence only");
         await setTheme(page, theme);
         await mockGeolocation(page, { latitude: 51.527, longitude: -0.08 });
+        await signInForPlanner(page);
         const response = await page.goto("/plan");
         expect(response?.status()).toBe(200);
         // Open suggestions from the blank-start entry, then "Step by step"
@@ -388,6 +395,7 @@ test.describe("screenshot baseline", () => {
         test.skip(isDesktop || viewportName !== "390", "390px mobile evidence only");
         await setTheme(page, theme);
         await mockGeolocation(page, { latitude: 53.48, longitude: -2.24 });
+        await signInForPlanner(page);
         const response = await page.goto("/plan");
         expect(response?.status()).toBe(200);
         // Open suggestions from the blank-start entry, then "Step by step"
@@ -413,6 +421,9 @@ test.describe("screenshot baseline", () => {
       test("today title diversity", async ({ page }) => {
         test.skip(isDesktop || viewportName !== "390", "390px mobile evidence only");
         await setTheme(page, theme);
+        // Vibes needs a claimed account.
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
         const response = await page.goto("/today");
         expect(response?.status()).toBe(200);
         await page.getByTestId("today-screen").waitFor({ state: "visible", timeout: 15_000 });
@@ -455,6 +466,9 @@ test.describe("screenshot baseline", () => {
 
       test("active night", async ({ page, request }) => {
         await setTheme(page, theme);
+        // The night card is shot on Vibes, which needs a claimed account.
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
         const fixture = await createPlanFixture(request, "active");
         await page.addInitScript(
           ({ id, startTime, token }) => {

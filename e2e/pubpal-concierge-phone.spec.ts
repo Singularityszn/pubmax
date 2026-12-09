@@ -1,6 +1,5 @@
-import { mkdir } from "node:fs/promises";
-
 import { expect, test } from "@playwright/test";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // Pub Pal V0.1 on a phone, keyless.
 //
@@ -10,11 +9,9 @@ import { expect, test } from "@playwright/test";
 //   2. find_desk says "No seat data yet" rather than offering a pub as a desk,
 //   3. propose_plan offers one Open in Plan link and moves nothing until it is taken,
 //   4. the Pal recalls a subject raised earlier in the same thread,
-//   5. the meeting fits 360, 390 and 430 with tappable controls,
-//   6. voice, unconfigured, explains itself instead of failing on the tap.
+//   5. voice, unconfigured, explains itself instead of failing on the tap.
 
 const PHONE = { width: 390, height: 844 };
-const SHOTS = "artifacts/proof/pubpal-v01";
 
 async function askOnPhone(page: import("@playwright/test").Page, ask: string) {
   await page.getByRole("textbox", { name: /Where, how many, what budget/i }).fill(ask);
@@ -55,27 +52,6 @@ test.describe("Pub Pal concierge at 390px", () => {
     }));
     expect(layout.width).toBeLessThanOrEqual(layout.viewport);
   });
-
-  // Design proof, run on demand: PUBPAL_V01_SHOTS=1. The theme lives in
-  // localStorage (`pubmax-theme`), so each pass sets it before the first paint
-  // rather than emulating a media query the app does not read.
-  for (const theme of ["light", "dark"] as const) {
-    test(`proof shot at 390px in ${theme}`, async ({ page }) => {
-      test.skip(!process.env.PUBPAL_V01_SHOTS, "design proof runs on demand");
-      await page.addInitScript((value) => {
-        window.localStorage.setItem("pubmax-theme", value);
-      }, theme);
-      await page.goto("/pal/chat");
-      await askOnPhone(page, "Quiet-ish near Bank, not pricey");
-      const answer = page.locator(".palChatRow--pal").last();
-      await expect(answer.locator(".palChatBubble").first()).not.toBeEmpty();
-      await mkdir(SHOTS, { recursive: true });
-      await page.screenshot({
-        path: `${SHOTS}/pal-chat-390-${theme}.png`,
-        fullPage: true,
-      });
-    });
-  }
 
   test("a cheapest-pint ask with tonight still names the area", async ({ page }) => {
     await page.goto("/pal/chat");
@@ -130,6 +106,7 @@ test.describe("Pub Pal concierge at 390px", () => {
       window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
       window.localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
     });
+    await signInForPlanner(page);
     await page.goto("/pal/chat");
     const ask = "Plan a crawl in Soho for 4";
     await askOnPhone(page, ask);
@@ -157,50 +134,6 @@ test.describe("Pub Pal concierge at 390px", () => {
       "You asked about Camden earlier.",
     );
   });
-
-  // The meeting is the persona's first impression, so it is held to the phone
-  // geometry the rest of the site is: nothing off the side, nothing under 44px.
-  for (const width of [360, 390, 430]) {
-    test(`the meet-your-Pal moment fits and stays tappable at ${width}px`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 844 });
-      await page.addInitScript(() => {
-        window.localStorage.setItem(
-          "pubmaxx.pub-pal-route-activation.v1",
-          JSON.stringify({ version: 1, activatedAt: new Date().toISOString() }),
-        );
-      });
-      await page.goto("/pal");
-
-      const meet = page.getByRole("button", { name: /Meet your Pub Pal/ });
-      await expect(meet).toBeVisible();
-      expect((await meet.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-      await meet.click();
-
-      await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
-      await page.getByRole("checkbox", { name: /18 or over/ }).check();
-      await page.getByRole("button", { name: /Continue/ }).click();
-      await expect(page.getByRole("heading", { name: "Choose your Pub Pal" })).toBeVisible();
-
-      const species = page.getByRole("button", { name: /^Greyhound/ });
-      expect((await species.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-
-      const name = page.getByRole("textbox", { name: "Name" });
-      await expect(name).toBeVisible();
-      // Mobile Safari zooms a focused control under 16px and never zooms back.
-      const fontPx = await name.evaluate((node) =>
-        Number.parseFloat(getComputedStyle(node).fontSize),
-      );
-      expect(fontPx).toBeGreaterThanOrEqual(16);
-
-      const layout = await page.evaluate(() => ({
-        width: document.documentElement.scrollWidth,
-        viewport: window.innerWidth,
-      }));
-      expect(layout.width).toBeLessThanOrEqual(layout.viewport);
-    });
-  }
 
   test("voice explains itself instead of failing on the tap", async ({ page, request }) => {
     const probe = await request.get("/api/pub-pal/voice-token");

@@ -2,8 +2,9 @@ import type { SocialPostDTO, SocialPostVisibility } from "@/lib/socialPosts";
 
 export type SocialDesiredInteraction = "cheer" | "save" | "repost";
 export type SocialFeatureStatus = "submitted" | "planned" | "shipped" | "declined";
-export const SOCIAL_REPORT_REASONS = ["harassment", "hate", "threat", "doxxing", "spam", "other"] as const;
+export const SOCIAL_REPORT_REASONS = ["harassment", "hate", "threat", "doxxing", "spam", "other", "child_abuse_imagery", "terrorism"] as const;
 export type SocialReportReason = (typeof SOCIAL_REPORT_REASONS)[number];
+export const URGENT_SOCIAL_REPORT_REASONS: readonly SocialReportReason[] = ["threat", "doxxing", "child_abuse_imagery", "terrorism"];
 
 export const SOCIAL_REPORT_REASON_LABELS: Record<SocialReportReason, string> = {
   harassment: "Harassment",
@@ -12,19 +13,10 @@ export const SOCIAL_REPORT_REASON_LABELS: Record<SocialReportReason, string> = {
   doxxing: "Shares private details",
   spam: "Spam",
   other: "Something else",
+  child_abuse_imagery: "Child abuse imagery",
+  terrorism: "Terrorism",
 };
 type SocialModerationState = "pending" | "approved";
-
-/**
- * "needs_review" is the provider's word for a flagged comment or quote. No person reviews one, so a flagged one is
- * hidden at once instead of waiting in a held state. Migration 0236 holds the same rule in SQL.
- */
-export function interactionModerationOutcome(decision: "approved" | "needs_review"): {
-  moderationState: "approved";
-  hidden: boolean;
-} {
-  return { moderationState: "approved", hidden: decision !== "approved" };
-}
 
 export type SocialInteractionActor = {
   accountId: string;

@@ -1,0 +1,79 @@
+// The create sheet's area step: the pubs an area offers, cheapest listed pint
+// first, and the route a "Suggest a route" tap makes. Pure, so the cards, the
+// small map, the list and the tests agree.
+
+import type { NightArea } from "@/lib/nightAreas";
+import { nearestNeighbourOrder } from "@/lib/planAddMorePubs";
+import type { PlanVenueOption } from "@/lib/planVenueOptions";
+import { venueAreaClaim } from "@/lib/venueTruth";
+
+const SUGGESTED_STOP_COUNT = 3;
+
+export type PlanAreaPubs = {
+  /** Pubs with a listed pint. The card prints this count. */
+  pricedCount: number;
+  /** Listed pints first, cheapest first. Then the pubs nearest the centre. */
+  pubs: PlanVenueOption[];
+};
+
+/** Every area's pubs, keyed by area slug. A pub belongs to the one area that claims its place. */
+export function planAreaPubs(
+  pubs: readonly PlanVenueOption[],
+  areas: readonly NightArea[],
+): Map<string, PlanAreaPubs> {
+  const byArea = new Map<string, Array<{ pub: PlanVenueOption; km: number }>>();
+  for (const pub of pubs) {
+    if (pub.lat === undefined || pub.lng === undefined) continue;
+    const claim = venueAreaClaim({ latitude: pub.lat, longitude: pub.lng }, areas);
+    if (claim.relation === "unplaced") continue;
+    const rows = byArea.get(claim.area.slug) ?? [];
+    rows.push({ pub, km: claim.distanceKm });
+    byArea.set(claim.area.slug, rows);
+  }
+  return new Map(areas.map((area) => {
+    const rows = (byArea.get(area.slug) ?? []).sort((left, right) => {
+      const leftPence = left.pub.listedPint?.pence;
+      const rightPence = right.pub.listedPint?.pence;
+      if (leftPence !== undefined && rightPence !== undefined) {
+        return leftPence - rightPence || left.pub.name.localeCompare(right.pub.name);
+      }
+      if (leftPence !== undefined || rightPence !== undefined) return leftPence !== undefined ? -1 : 1;
+      return left.km - right.km || left.pub.name.localeCompare(right.pub.name);
+    });
+    return [area.slug, {
+      pricedCount: rows.filter((row) => row.pub.listedPint).length,
+      pubs: rows.map((row) => row.pub),
+    }];
+  }));
+}
+
+/** The area's three cheapest listed pints, walked from the cheapest to the nearest next. Empty when no pub has a listed pint. */
+export function planAreaSuggestedRoute(areaPubs: readonly PlanVenueOption[]): PlanVenueOption[] {
+  const cheapest = areaPubs.filter((pub) => pub.listedPint).slice(0, SUGGESTED_STOP_COUNT);
+  return nearestNeighbourOrder(cheapest, (pub) => pub);
+}
+
+/** Where each pub sits on the small map, as a share of its width and height. One scale both ways, so the shape is true. */
+export function planAreaMapPoints(
+  pubs: readonly PlanVenueOption[],
+  frame: { width: number; height: number; pad: number },
+): Map<string, { x: number; y: number }> {
+  const placed = pubs.flatMap((pub) => pub.lat === undefined || pub.lng === undefined ? [] : [{ id: pub.id, lat: pub.lat, lng: pub.lng }]);
+  if (placed.length === 0) return new Map();
+  const midLat = placed.reduce((sum, pub) => sum + pub.lat, 0) / placed.length;
+  const east = (lng: number) => lng * Math.cos((midLat * Math.PI) / 180);
+  const xs = placed.map((pub) => east(pub.lng));
+  const ys = placed.map((pub) => pub.lat);
+  const minX = Math.min(...xs);
+  const maxY = Math.max(...ys);
+  const spanX = Math.max(...xs) - minX;
+  const spanY = maxY - Math.min(...ys);
+  const innerWidth = frame.width - frame.pad * 2;
+  const innerHeight = frame.height - frame.pad * 2;
+  const scale = Math.min(spanX > 0 ? innerWidth / spanX : Infinity, spanY > 0 ? innerHeight / spanY : Infinity);
+  return new Map(placed.map((pub) => {
+    const x = Number.isFinite(scale) ? frame.pad + (innerWidth - spanX * scale) / 2 + (east(pub.lng) - minX) * scale : frame.width / 2;
+    const y = Number.isFinite(scale) ? frame.pad + (innerHeight - spanY * scale) / 2 + (maxY - pub.lat) * scale : frame.height / 2;
+    return [pub.id, { x: (x / frame.width) * 100, y: (y / frame.height) * 100 }];
+  }));
+}

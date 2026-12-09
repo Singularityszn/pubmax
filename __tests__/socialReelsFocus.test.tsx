@@ -75,7 +75,7 @@ it.each(["pending", "needs_review"] as const)("keeps held video gallery detail r
   try {
     await act(async () => { root.render(<SharedSocialPost postId={postId} view="gallery" />); });
     expect(host.textContent).toContain("My clip awaiting review");
-    expect(host.querySelector('[role="status"]')?.textContent).toMatch(/video.*review/i);
+    expect(host.querySelector('[role="status"]')?.textContent).toMatch(/video.*unpublished/i);
     expect(host.querySelector("video, img, [aria-label='Watch full screen']")).toBeNull();
     expect(host.querySelector('a[href="/social"]')).not.toBeNull();
   } finally {
@@ -247,46 +247,8 @@ it.each(["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "not-a-uuid"])("rejects a share
   }
 });
 
-it.each([true, false])("retries the original shared post only after adult assertion succeeds: %s", async (accepted) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  const fetch = vi.mocked(authedActionFetch);
-  fetch.mockClear();
-  fetch.mockResolvedValueOnce(Response.json({
-    code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", details: { gate: "adult_check_required" },
-  }, { status: 403 }));
-  const host = document.createElement("div");
-  document.body.appendChild(host);
-  const root = createRoot(host);
-  try {
-    await act(async () => { root.render(<SharedSocialPost postId="AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA" />); });
-    const dialog = document.querySelector('[role="dialog"]')!;
-    expect(dialog?.textContent).toContain("Confirm your age");
-    const assert = Array.from(dialog.querySelectorAll("button")).find((button) => button.textContent === "I'm 18 or over")!;
-    expect(assert).toBeDefined();
-    expect(host.textContent).not.toContain("A night at the Lamb");
-    fetch.mockResolvedValueOnce(new Response(null, { status: accepted ? 200 : 403 }));
-    await act(async () => { assert.click(); });
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
-      "/api/social/posts/AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA?view=shared",
-      "/api/identity/adult-assertion",
-      ...(accepted ? ["/api/social/posts/AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA?view=shared"] : []),
-    ]);
-    if (accepted) {
-      expect(host.textContent).toContain("A night at the Lamb");
-      expect(document.querySelector('[role="dialog"]')).toBeNull();
-    } else {
-      expect(dialog.querySelector('[role="alert"]')?.textContent).toContain("could not save");
-      expect(host.textContent).not.toContain("A night at the Lamb");
-    }
-  } finally {
-    await act(async () => root.unmount());
-    host.remove();
-  }
-});
-
 it.each([
-  { code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", details: { gate: "adult_check_failed" } },
-  { code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", details: { gate: "onboarding_required" } },
+  { code: "SOCIAL_ONBOARDING_REQUIRED", details: { gate: "onboarding_required" } },
   { code: "SOCIAL_ACCOUNT_SUSPENDED" },
 ])("keeps a refused shared post closed for $code $details", async (body) => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
