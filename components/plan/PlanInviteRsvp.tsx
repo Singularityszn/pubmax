@@ -11,6 +11,7 @@ import { trackEvent } from "@/lib/analytics";
 import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
 import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
 import { displayHandle } from "@/lib/handleDisplay";
+import { haptic } from "@/lib/nativeHaptics";
 import { planHandleClaimHref, planSignInHref, type PlanAccountGateState } from "@/lib/planAccountGate";
 import {
   inviteRsvpDeviceKey,
@@ -155,7 +156,7 @@ export async function postInviteRsvp(
     discardBody(response);
     return null;
   }
-  if (input.capability?.role !== "guest" || response.status !== 403) {
+  if (!input.capability || response.status !== 403) {
     return { response, capability: input.capability };
   }
   const error = await response.clone().json().catch(() => null) as { code?: unknown } | null;
@@ -251,6 +252,21 @@ export function inviteCrewCommittedReceipt(
   return { deliveryToken, participants, routeReady };
 }
 
+function hapticForReply(chosen: RsvpStatus): void {
+  if (chosen === "going") haptic("selection-kept");
+}
+
+function stampForReply(
+  chosen: RsvpStatus,
+  summary: PlanInviteRsvpSummary,
+  handle: string | null,
+  previous: { id: string; revision: number } | null,
+): { id: string; revision: number } | null {
+  if (chosen !== "going") return null;
+  const guest = summary.guests.find((entry) => handle && entry.displayName === displayHandle(handle));
+  return guest ? { id: guest.id, revision: (previous?.revision ?? 0) + 1 } : null;
+}
+
 function deviceStorage(): Storage | null {
   if (typeof window === "undefined") return null;
   try {
@@ -331,6 +347,7 @@ export default function PlanInviteRsvp({
   const [rsvpError, setRsvpError] = useState<string | null>(null);
   const [unsavedReply, setUnsavedReply] = useState<RsvpStatus | null>(null);
   const [rsvpPlanRecovery, setRsvpPlanRecovery] = useState(false);
+  const [stamp, setStamp] = useState<{ id: string; revision: number } | null>(null);
   const [committedStatus, setCommittedStatus] = useState<RsvpStatus | null>(null);
   const [pendingReaction, setPendingReaction] = useState<ReactionKey | null>(null);
   const [reactionError, setReactionError] = useState<string | null>(null);
@@ -393,7 +410,7 @@ export default function PlanInviteRsvp({
       setRemovingId(rsvpId);
       setRemoveError(null);
       try {
-        const res = await fetch(`/api/plans/${planId}/invite-rsvp`, {
+        const res = await accountRequest(`/api/plans/${planId}/invite-rsvp`, {
           method: "DELETE",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ rsvpId, memberToken }),
@@ -446,7 +463,7 @@ export default function PlanInviteRsvp({
         }
         const res = submitted.response;
         if (!res.ok) {
-          const failure = res.status === 403 ? await res.clone().json().catch(() => null) as { code?: unknown } | null : null;
+          const failure = res.status === 403 || res.status === 409 ? await res.clone().json().catch(() => null) as { code?: unknown } | null : null;
           const recoverOnPlan = submitted.capability?.role === "guest" && failure?.code === "PLAN_INVITE_RSVP_FORBIDDEN";
           setRsvpPlanRecovery(recoverOnPlan);
           discardBody(res);
@@ -461,7 +478,7 @@ export default function PlanInviteRsvp({
               ? "That's a lot of RSVPs. Give it a moment."
               : res.status === 404
                 ? "This invite link isn't valid."
-                : res.status === 409 && submitted.capability?.role === "host"
+                : res.status === 409 && (submitted.capability?.role === "host" || failure?.code === "PLAN_HOST_CANNOT_RSVP")
                   ? "Host is already in this Plan."
                   : res.status === 409
                   ? "This guest list is full."
@@ -483,6 +500,9 @@ export default function PlanInviteRsvp({
             setRsvpError("Couldn't save that RSVP.");
             return;
           }
+          hapticForReply(chosen);
+          const summary = data.summary;
+          setStamp((previous) => stampForReply(chosen, summary, handle, previous));
           setRsvp(data.summary);
           setCommittedStatus(chosen);
           markDeviceRsvpCommitted(planId, deviceStorage(), chosen);
@@ -510,7 +530,7 @@ export default function PlanInviteRsvp({
         setSubmittingRsvp(false);
       }
     },
-    [memberToken, planId, readAccount, role, submittingRsvp, token],
+    [handle, memberToken, planId, readAccount, role, submittingRsvp, token],
   );
 
   // Back from sign-in or the handle claim: finish the reply this device tapped,
@@ -619,6 +639,7 @@ export default function PlanInviteRsvp({
     setSeenAccountId(signedInAccountId);
     setStatus(null);
     setCommittedStatus(null);
+    setStamp(null);
     setRsvpError(null);
     setUnsavedReply(null);
   }
@@ -693,7 +714,7 @@ export default function PlanInviteRsvp({
           {rsvp.guests.map((guest) => (
             <li className="inviteRsvp__guest" key={guest.id}>
               <span className="inviteRsvp__guestName">{guest.displayName}</span>
-              <span className={`inviteRsvp__guestStatus inviteRsvp__guestStatus--${guest.status}`}>
+              <span key={stamp?.id === guest.id ? stamp.revision : "rest"} data-stamp={stamp?.id === guest.id ? "true" : undefined} className={`inviteRsvp__guestStatus inviteRsvp__guestStatus--${guest.status}`}>
                 {guest.status === "going" ? "Going" : "Maybe"}
               </span>
               {isHost ? (

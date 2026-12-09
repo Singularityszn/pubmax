@@ -129,6 +129,7 @@ describe("a seeded spin is repeatable", () => {
       const pick = spinPintRoulette(here.lat, here.lng, venues, [], { random: seededRouletteRandom(seed), excludeId: "c" });
       expect(pick?.id).not.toBe("c");
       expect(pick?.poolSize).toBe(5);
+      expect(pick?.drawPoolSize).toBe(4);
     }
     const only = spinPintRoulette(here.lat, here.lng, [venues[0]!], [], { random: () => 0.9, excludeId: "a" });
     expect(only?.id).toBe("a");
@@ -208,6 +209,7 @@ describe("the card", () => {
     walkMinutes: 7,
     factLine: "Grade II listed.",
     poolSize: 12,
+    drawPoolSize: 12,
   };
 
   it("prints the random price, walk and heritage line without price attribution", () => {
@@ -218,6 +220,7 @@ describe("the card", () => {
     expect(html).toContain("The Harp");
     expect(html).toContain("£4.80");
     expect(html).not.toContain("On record · Pint Prices · read 2 Oct");
+    expect(pintRoulettePoolLine({ ...pick, poolSize: 2, drawPoolSize: 1 }, 5)).toContain("the only other pub");
     expect(html).toContain("7 min walk");
     expect(html).toContain("Grade II listed.");
     expect(html).toContain("Spin again");
@@ -228,7 +231,7 @@ describe("the card", () => {
 
   it("names central London as the walk's start when the reader gave no location", () => {
     const html = renderToStaticMarkup(
-      <PintRouletteCard pick={{ ...pick, poolSize: 1, factLine: null }} origin={{ lat: 0, lng: 0, fromReader: false }} cap={null} onSpinAgain={() => {}} />,
+      <PintRouletteCard pick={{ ...pick, poolSize: 1, drawPoolSize: 1, factLine: null }} origin={{ lat: 0, lng: 0, fromReader: false }} cap={null} onSpinAgain={() => {}} />,
     );
     expect(html).toContain("7 min walk from central London");
     expect(html).toContain("Picked at random from the only pub with a listed pint within 15 minutes&#x27; walk.");
@@ -241,7 +244,7 @@ describe("the card", () => {
       "The wheel came up empty. No pub with a listed pint within 15 minutes' walk of you.",
     );
     expect(pintRouletteEmptyLine(6, false)).toContain("at £6.00 or less within 15 minutes' walk of central London");
-    expect(pintRoulettePoolLine({ ...pick, poolSize: 3 }, null)).toBe(
+    expect(pintRoulettePoolLine({ ...pick, poolSize: 3, drawPoolSize: 3 }, null)).toBe(
       "Picked at random from one of 3 pubs with a listed pint within 15 minutes' walk.",
     );
   });

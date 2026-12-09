@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useCallback, useMemo, useState, type ChangeEvent } from "react";
 
 import ShareBar from "@/components/share/ShareBar";
+import { formatGbp } from "@/lib/formatGbp";
 import {
-  formatTimeMachinePrice,
   ONLY_DATED_LINE,
   pubCountLabel,
   rowsForYear,
@@ -41,7 +41,7 @@ export default function TimeMachineClient({
   const lit = useMemo(() => {
     const out: Record<string, string> = {};
     for (const row of rowsForYear(data, year)) {
-      if (row.placed) out[row.venueId] = formatTimeMachinePrice(row.priceGbp);
+      if (row.placed) out[row.venueId] = formatGbp(row.priceGbp);
     }
     return out;
   }, [data, year]);
@@ -120,7 +120,7 @@ export default function TimeMachineClient({
                 ) : (
                   <span className="tmRowName">{row.name}</span>
                 )}
-                <span className="tmRowPrice">{formatTimeMachinePrice(row.priceGbp)}</span>
+                <span className="tmRowPrice">{formatGbp(row.priceGbp)}</span>
                 <span className="tmRowWhen">
                   {row.monthLabel}
                 </span>

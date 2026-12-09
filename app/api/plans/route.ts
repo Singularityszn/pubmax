@@ -1,5 +1,5 @@
 import { jsonNoStore } from "@/lib/apiResponses";
-import { planSaveAccount } from "@/lib/planInviteRsvpAccount.server";
+import { planSaveAccount, type InviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
 import { callerUserId } from "@/lib/authServer";
@@ -11,7 +11,7 @@ import { planStopResolver } from "@/lib/planRoute";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { claimPlanMembership } from "@/lib/planCrewIdentity";
-import { planMemberIdentity, planRequestDigest, planStore, replayPlanCreation } from "@/lib/planStore";
+import { planMemberIdentityResult, planRequestDigest, planStore, replayPlanCreation } from "@/lib/planStore";
 import {
   readPlanGroundingClaimsV2,
   verifyAnchoredPlanGroundingProofV2,
@@ -87,24 +87,32 @@ function createEventTokens(input: {
   };
 }
 
-async function claimSignedInPlanCreator(
+/**
+ * A saved Plan's host seat belongs to the verified account. A failed claim is a
+ * retryable refusal with no capability: the same request key replays the Plan
+ * and claims the seat again, so no Plan is handed out without its host.
+ */
+async function hostSession(
   request: Request,
+  host: InviteRsvpAccount,
   planId: string,
   memberToken: string,
-): Promise<void> {
-  try {
-    const hostUserId = await callerUserId(request);
-    if (!hostUserId) return;
-    const hostIdentity = await planMemberIdentity(planId, memberToken);
-    if (!hostIdentity?.memberId) return;
-    await claimPlanMembership(planId, hostIdentity.memberId, hostUserId);
-  } catch {
-    // Plan creation still succeeds. Account claim retries from ActivePlanMarker.
+  created: Response,
+): Promise<Response> {
+  const identity = await planMemberIdentityResult(planId, memberToken);
+  const claim = identity.ok && identity.identity
+    ? await claimPlanMembership(planId, identity.identity.memberId, host.userId)
+    : "error";
+  if (claim === "claimed" || claim === "already_claimed") return attachPlanMemberSession(created, request, planId, memberToken);
+  if (claim === "conflict") {
+    return publicApiError("That request key was already used for a different Plan.", "PLAN_IDEMPOTENCY_CONFLICT", 409);
   }
+  return publicApiError("Could not create the Plan.", "PLAN_CREATE_UNAVAILABLE", 503, { retryable: true });
 }
 
 async function createShortlist(
   request: Request,
+  host: InviteRsvpAccount,
   input: unknown,
   startTime: unknown,
   rawTitle: unknown,
@@ -150,7 +158,7 @@ async function createShortlist(
     const fixture = options[0]?.screening?.fixture;
     const context = { ...inferNightContext("evening").context, nightArea: filters.area.slug, budgetLimitPence: budget ?? null };
     created = await planStore().create(
-      { title: title === DEFAULT_PLAN_SHORTLIST_TITLE ? fixture?.title ?? title : title, creatorName: "Organiser", startTime: fixture?.kickoff ?? startTime, stops: options, context },
+      { title: title === DEFAULT_PLAN_SHORTLIST_TITLE ? fixture?.title ?? title : title, creatorName: host.displayName, startTime: fixture?.kickoff ?? startTime, stops: options, context },
       { idempotencyKey, shortlist: { options, requestHash } },
     );
   }
@@ -160,11 +168,7 @@ async function createShortlist(
     return publicApiError("Could not create the shortlist. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   const planId = created.plan.plan.id;
-  await claimSignedInPlanCreator(request, planId, created.memberToken);
-  return attachPlanMemberSession(
-    jsonNoStore({ planId, created: created.created }, { status: 201 }),
-    request, planId, created.memberToken,
-  );
+  return hostSession(request, host, planId, created.memberToken, jsonNoStore({ planId, created: created.created }, { status: 201 }));
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -188,11 +192,16 @@ export async function POST(request: Request): Promise<Response> {
   if (!idempotencyKey) return publicApiError(PLAN_IDEMPOTENCY_ERROR.error, PLAN_IDEMPOTENCY_ERROR.code, 400);
   const signingUnavailable = planSigningPreflightResponse();
   if (signingUnavailable) return signingUnavailable;
-  if ("shortlist" in body) return createShortlist(request, body.shortlist, body.startTime, body.title, idempotencyKey);
-  return createClassicPlan(request, body, idempotencyKey);
+  if ("shortlist" in body) return createShortlist(request, host.account, body.shortlist, body.startTime, body.title, idempotencyKey);
+  return createClassicPlan(request, host.account, body, idempotencyKey);
 }
 
-async function createClassicPlan(request: Request, body: Record<string, unknown>, idempotencyKey: string): Promise<Response> {
+async function createClassicPlan(
+  request: Request,
+  host: InviteRsvpAccount,
+  body: Record<string, unknown>,
+  idempotencyKey: string,
+): Promise<Response> {
   const rawCity = typeof body.cityId === "string" ? body.cityId : undefined;
   const cityId = rawCity ? parseCityId(rawCity) : DEFAULT_CITY_ID;
   if (!cityId) return publicApiError("Choose a listed city.", "CITY_INVALID", 400);
@@ -253,8 +262,8 @@ async function createClassicPlan(request: Request, body: Record<string, unknown>
     }
   }
   const result = await planStore().create(
-    { ...body, stops },
-    { idempotencyKey, idempotencyStops, ...(groundingProofDigest ? { groundingProofDigest } : {}), ...(anchor ? { anchor } : {}) },
+    { ...body, stops, creatorName: host.displayName },
+    { idempotencyKey, idempotencyStops, idempotencyCreator: host.userId, ...(groundingProofDigest ? { groundingProofDigest } : {}), ...(anchor ? { anchor } : {}) },
   );
   if (!result.ok) {
     return publicApiError(
@@ -292,11 +301,11 @@ async function createClassicPlan(request: Request, body: Record<string, unknown>
     if (unavailable) return unavailable;
     throw error;
   }
-  // Bind a signed-in creator to the host membership and Plan in one write.
-  // A public handle is not required to keep Plan ownership after signup.
-  await claimSignedInPlanCreator(request, result.plan.plan.id, result.memberToken);
-
-  return attachPlanMemberSession(
+  return hostSession(
+    request,
+    host,
+    result.plan.plan.id,
+    result.memberToken,
     jsonNoStore({
       plan: result.plan,
       memberToken: result.memberToken,
@@ -307,8 +316,5 @@ async function createClassicPlan(request: Request, body: Record<string, unknown>
       grounded,
       eventTokens,
     }, { status: 201 }),
-    request,
-    result.plan.plan.id,
-    result.memberToken,
   );
 }

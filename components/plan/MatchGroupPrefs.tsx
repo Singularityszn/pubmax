@@ -14,6 +14,7 @@ import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import type { PlanStopDTO } from "@/lib/plan";
 import { discardBody } from "@/lib/responseBody";
 import FairMeetingOrigins from "@/components/plan/FairMeetingOrigins";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type Props = {
   planId: string;
@@ -82,7 +83,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
     const controller = new AbortController();
     refreshRequestRef.current = { generation, controller };
     try {
-      const response = await fetch(`/api/plans/${planId}/group-prefs`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/group-prefs`, {
         cache: "no-store",
         signal: controller.signal,
         headers: { authorization: `Bearer ${memberToken}` },
@@ -143,7 +144,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
     writingRef.current = true;
     supersedeRefresh();
     try {
-      const response = await fetch(`/api/plans/${planId}/group-prefs`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/group-prefs`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -189,7 +190,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
     writingRef.current = true;
     supersedeRefresh();
     try {
-      const response = await fetch(`/api/plans/${planId}/group-prefs`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/group-prefs`, {
         method: "DELETE",
         headers: { authorization: `Bearer ${memberToken}` },
       });

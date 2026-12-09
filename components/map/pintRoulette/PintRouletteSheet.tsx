@@ -10,7 +10,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
-import { PINT_ROULETTE_WALK_MINUTES, type PintRouletteSession } from "@/lib/pintRoulette";
+import { PINT_ROULETTE_START, PINT_ROULETTE_WALK_MINUTES, type PintRouletteSession } from "@/lib/pintRoulette";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
@@ -106,10 +106,11 @@ export default function PintRouletteSheet({
                 Show me
               </Button>
               <Button type="button" variant="secondary" size="large" shape="pill" disabled={!landed || session.spinsLeft <= 0} onClick={onSpin}>
-                {session.spinsLeft > 0 ? `Spin again · ${session.spinsLeft} left` : "No spins left"}
+                Spin again
               </Button>
             </div>
-            <p className="pintRouletteNote">A priced pint{within}.</p>
+            <p className="pintRouletteNote">{landed ? (session.pick.drawPoolSize === 1 ? (session.pick.poolSize === 1 ? "The only pub. " : "The only other pub. ") : `One of ${session.pick.drawPoolSize} pubs. `) : ""}A priced pint{within}.</p>
+            {landed && session.spinsLeft === 0 ? <p className="pintRouletteNote">{PINT_ROULETTE_START.spinsLeft} spins per visit.</p> : null}
           </>
         )}
       </div>

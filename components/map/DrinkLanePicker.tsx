@@ -21,6 +21,7 @@ import {
   type CategoryPriceIndexStatus,
 } from "@/lib/mapExperienceLens";
 import { useFinePointer } from "@/lib/useFinePointer";
+import { MORE_DRINK_PINT_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips";
 
 import "./drinkLanePicker.css";
 
@@ -82,6 +83,8 @@ export default function DrinkLanePicker({
   variant = "panel",
   twentyBuys = true,
   onChange,
+  activeMapChip = null,
+  onMapChipChange,
   onClose,
 }: {
   lane: DrinkCategory;
@@ -92,6 +95,8 @@ export default function DrinkLanePicker({
   /** False in a view where a price is not a drink (food, no alcohol), so the £20 lens has nothing to count. */
   twentyBuys?: boolean;
   onChange: (lane: DrinkCategory) => void;
+  activeMapChip?: MapDrinkChipId | null;
+  onMapChipChange?: (id: MapDrinkChipId) => void;
   onClose?: () => void;
 }) {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -184,6 +189,17 @@ export default function DrinkLanePicker({
           })}
         </div>
       )}
+      {variant === "sheet" && onMapChipChange ? (
+        <div className="drinkLanePickerMapChips" role="group" aria-label="Pint styles">
+          {MORE_DRINK_PINT_CHIPS.map((chip) => (
+            <button key={chip.id} type="button" aria-pressed={activeMapChip === chip.id}
+              className={activeMapChip === chip.id ? "drinkLanePickerMapChip isSelected" : "drinkLanePickerMapChip"}
+              onClick={() => onMapChipChange(chip.id)}>
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {twentyBuys ? <TwentyBuysChip drink={lane} /> : null}
       <p className="drinkLanePickerNote">
         {active?.isDefault

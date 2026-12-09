@@ -17,7 +17,8 @@ import { planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
 import { canonicalPlanRoute, startStopChanged } from "@/lib/planRoute";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
-import { planInviteToken, planMemberIdentityResult, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
+import { planInviteToken, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
+import { checkPlanSeat, planRequestAccount, planSeatToken } from "@/lib/planSeatAccount.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { planAcceptedEventTokens } from "@/lib/verifiedAnalytics.server";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
@@ -105,8 +106,8 @@ async function safeVibeTally(id: string) {
 }
 
 /**
- * A member's own Plan invite token (Task: plan-invite-page). A real capability
- * that resolves to an active identity is enough, and it is asked separately
+ * A member's own Plan invite token (Task: plan-invite-page). A seat that acts
+ * for this request is enough, and it is asked separately
  * from resolvePlanProjection: whether a reader gets the full identity-bearing
  * PlanState (§4.10) is a different question from whether a genuine host or
  * guest may learn their own Plan's public invite link. The token itself is
@@ -114,15 +115,12 @@ async function safeVibeTally(id: string) {
  * token-scoped seam at app/invite/[token].
  */
 async function ownInviteToken(request: Request, id: string): Promise<string | null> {
-  const capabilityToken = planMemberCapability(request, undefined);
-  if (!capabilityToken) return null;
-  let identity: Awaited<ReturnType<typeof planMemberIdentityResult>>;
   try {
-    identity = await planMemberIdentityResult(id, capabilityToken);
+    const seat = await checkPlanSeat(id, planMemberCapability(request, undefined), planRequestAccount(request));
+    if (seat.status !== "seat") return null;
   } catch {
     return null;
   }
-  if (!identity.ok || !identity.identity) return null;
   const lookup = await planInviteToken(id);
   return lookup.ok ? lookup.inviteToken : null;
 }
@@ -184,6 +182,8 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (editDetails && expectedRouteRevision === undefined) return publicApiError("Refresh the route before saving crawl details.", "PLAN_ROUTE_REVISION_REQUIRED", 400);
   if (hasStops && (!canonicalStops || !isPlanStopCount(canonicalStops.length) || expectedRouteRevision === undefined || status)) return publicApiError(`Choose ${PLAN_STOP_COUNT_RANGE_SENTENCE} different listed stops and use the latest route version.`, "PLAN_ROUTE_INVALID", 400);
   if (!hasStops && !status && !nightContext && !editDetails) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
   let current: PlanState | null = null;
   if (canonicalStops || editDetails) {
     const read = await planStateResult(id);
@@ -209,7 +209,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   // route only with a valid V2 proof over the exact new order.
   const upgrade = checkAnchoredUpgrade(stops, body.groundingProof, body.operationKey);
   if ("done" in upgrade) return upgrade.done;
-  const result = await planStore().update(id, planMemberCapability(request, body.memberToken), {
+  const result = await planStore().update(id, seat.token, {
     ...(status ? { status } : {}),
     ...(nightContext ? { context: nightContext } : {}),
     ...(editDetails ? { editDetails } : {}),
