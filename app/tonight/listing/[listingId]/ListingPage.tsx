@@ -6,6 +6,7 @@ import LandingPhoto from "@/components/landing/LandingPhoto";
 import { landingPhotoFor } from "@/lib/landingImagery";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { vibesListingDisplayTitle } from "@/lib/vibesListingPresentation";
+import { listingOccurrence } from "@/lib/listingRsvp";
 import type { loadVibesListing } from "@/lib/vibesListing.server";
 import ListingActions, { ListingToolbar } from "./ListingActions";
 import ListingCover from "./ListingCover";
@@ -27,7 +28,7 @@ export default function ListingPage({ listing }: { listing: Listing }) {
       <h1 id="listing-title">{displayTitle}</h1>
       <p className="listingDate">{dateLine}</p>
     </header>
-    <ListingActions title={row.title} sourceHref={source.href} pubHref={venue ? `/pubs/${encodeURIComponent(venue.id)}` as Route : null} />
+    <ListingActions title={row.title} occurrence={listingOccurrence(row)} sourceHref={source.href} pubHref={venue ? `/pubs/${encodeURIComponent(venue.id)}` as Route : null} />
     <section className="listingBlock" aria-labelledby="listing-where">
       <h2 id="listing-where">Where</h2>
       <h3>{venue?.name ?? row.placeName}</h3>
