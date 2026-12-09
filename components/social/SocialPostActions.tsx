@@ -1,6 +1,8 @@
 "use client";
 
-import { Bookmark, Flag, Heart, MessageCircle, Share2 } from "lucide-react";
+import { Bookmark, CirclePlus, Flag, Heart, MessageCircle, Send } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -29,11 +31,14 @@ export default function SocialPostActions({
   reactionRef,
   commentsLocked = false,
   shareable = false,
+  planHref,
 }: {
   postId: string;
   reactionRef?: Ref<SocialPostReactionActions>;
   commentsLocked?: boolean;
   shareable?: boolean;
+  /** The tagged pub on the map, where its plan door is. */
+  planHref?: Route;
 }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [summaryError, setSummaryError] = useState(false);
@@ -160,7 +165,7 @@ export default function SocialPostActions({
         </button>
         <button
           type="button"
-          className="socialPostAction socialPostAction--comment socialPostAction--end"
+          className="socialPostAction socialPostAction--comment"
           aria-label="Comment"
           aria-expanded={commentsOpen}
           aria-controls={commentsId}
@@ -170,17 +175,22 @@ export default function SocialPostActions({
           }}
         >
           <MessageCircle size={20} aria-hidden="true" />
-          <span>Comment</span>
+          <span className="socialPostAction__name">Comment</span>
         </button>
         {shareable ? (
           <button type="button" className="socialPostAction" aria-label="Share post" aria-expanded={shareOpen}
             aria-controls={shareId} onClick={() => { setShareMounted(true); setShareOpen(!shareOpen); }}>
-            <Share2 size={20} aria-hidden="true" />
+            <Send size={20} aria-hidden="true" />
           </button>
+        ) : null}
+        {planHref ? (
+          <Link<string> prefetch={false} href={planHref} className="socialPostAction socialPostAction--end" aria-label="Plan a crawl with this pub">
+            <CirclePlus size={20} aria-hidden="true" />
+          </Link>
         ) : null}
         <button
           type="button"
-          className="socialPostAction"
+          className={planHref ? "socialPostAction" : "socialPostAction socialPostAction--end"}
           aria-pressed={summary?.saved ?? false}
           aria-label={summary?.saved ? "Saved" : "Save"}
           disabled={!summary || reactionPending}
