@@ -1,85 +1,25 @@
 import type { Metadata } from "next";
-
-import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
-import { loadLondonPintRanking } from "@/lib/londonPintRanking.server";
-import { loadTonightGoing } from "@/lib/tonightGoing.server";
 import { loadTodayOutAnswer, loadTodayWhatsOnAnswer } from "@/lib/todayListings.server";
-import { curatedCrawls } from "@/lib/curatedCrawls";
-import { loadHeritageCrawls } from "@/lib/heritageCrawls";
-import { TONIGHT_CHEAP_PINTS_LIMIT } from "@/lib/tonightCheapPints";
-import { formatConditionDate } from "@/lib/tonightConditions";
-import { tonightNightAreas } from "@/lib/tonightNightAreas.server";
-import { daylightForPoint } from "@/lib/weatherDaylight";
+import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import TonightClient from "./TonightClient";
 import { initialTonightOutAnswer } from "./initialOutAnswer";
 
-// The server composes the listing answer through the same readers as Today.
-// The browser revalidates it through the shared map and Out API readers.
-// Account-specific plans load in the browser, so this page stays out of search results.
 export const metadata: Metadata = {
-  title: "Tonight in London",
-  description: "Check sourced London pub listings for tonight on PUBMAXX, with map links when available.",
+  title: "Vibes in London",
+  description: "Your nights, your mates and what’s on at London pubs.",
   alternates: { canonical: "/tonight" },
   robots: { index: false, follow: false },
-  openGraph: {
-    title: "Tonight in London",
-    description: "Join your friends on PUBMAXX tonight.",
-    type: "website",
-    url: "/tonight",
-    images: [{ url: "/tonight/opengraph-image", width: 1200, height: 630, alt: "Tonight in London on PUBMAXX" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Tonight in London",
-    description: "Join your friends on PUBMAXX tonight.",
-    images: ["/tonight/opengraph-image"],
-  },
+  openGraph: { title: "Vibes in London", description: "Your next night with your mates on PUBMAXX.", type: "website", url: "/tonight", images: [{ url: "/tonight/opengraph-image", width: 1200, height: 630, alt: "Vibes in London on PUBMAXX" }] },
+  twitter: { card: "summary_large_image", title: "Vibes in London", description: "Your next night with your mates on PUBMAXX.", images: ["/tonight/opengraph-image"] },
 };
 
 export const runtime = "nodejs";
 
-/** Central London, where the header's sunset is measured. */
-const LONDON_CENTRE = { lat: 51.5074, lng: -0.1278 };
-
-const SUNSET_TIME = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/London",
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
-});
-
-export default async function TonightPage(
-  _props?: { searchParams?: Promise<Record<string, string | string[] | undefined>> },
-) {
-  void _props;
-  const now = new Date();
-  const [mapSelectableVenueIds, whatsOn, out, cheapPints, going, heritageCrawls] = await Promise.all([
-    loadMapSelectableVenueIds(),
-    loadTodayWhatsOnAnswer(now.getTime(), { pubOnly: true, limit: 60 }),
-    loadTodayOutAnswer(now.getTime()),
-    loadLondonPintRanking(TONIGHT_CHEAP_PINTS_LIMIT),
-    loadTonightGoing(now.getTime()),
-    loadHeritageCrawls().catch(() => []),
+export default async function TonightPage(props?: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const search = await props?.searchParams;
+  const now = new Date().getTime();
+  const [whatsOn, out, zoneIndex] = await Promise.all([
+    loadTodayWhatsOnAnswer(now, { pubOnly: true, limit: 60 }), loadTodayOutAnswer(now), loadZonePintIndex(),
   ]);
-  const sunset = daylightForPoint(LONDON_CENTRE.lat, LONDON_CENTRE.lng, now)?.sunsetAt ?? null;
-  const crawls = [...curatedCrawls.slice(0, 4), ...heritageCrawls.slice(0, 3)];
-
-  return (
-    <TonightClient
-      dateLabel={formatConditionDate(now)}
-      sunsetLabel={sunset ? SUNSET_TIME.format(sunset) : null}
-      nightAreas={tonightNightAreas()}
-      initialListings={{
-        whatsOn,
-        out: initialTonightOutAnswer(out, now.getTime()),
-        renderedAt: now.getTime(),
-      }}
-      mapSelectableVenueIds={
-        mapSelectableVenueIds ? [...mapSelectableVenueIds] : null
-      }
-      cheapPints={cheapPints}
-      going={going}
-      crawls={crawls}
-    />
-  );
+  return <TonightClient initialListings={{ whatsOn, out: initialTonightOutAnswer(out, now), renderedAt: now }} zoneIndex={zoneIndex} full={search?.nights === "all"} past={search?.period === "past"} />;
 }

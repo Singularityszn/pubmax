@@ -4,7 +4,7 @@ const site = "https://pubmaxxing.com";
 const routes = [
   { path: "/map", title: "London pub map", image: "/api/city-map-card?city=london" },
   { path: "/pal", title: "Plan your night with Pub Pal", image: "/pal/circuit-robin-512.png" },
-  { path: "/tonight", title: "Tonight in London", image: "/tonight/opengraph-image" },
+  { path: "/tonight", title: "Vibes in London", image: "/tonight/opengraph-image" },
 ];
 
 test("the sitemap advertises Pub Pal's public introduction once", async ({ request }) => {

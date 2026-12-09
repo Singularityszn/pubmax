@@ -28,7 +28,7 @@ type Order = { actionsAfterTitle: boolean; actionRows: number };
  * second, hidden copy of the page, which doubles every row a read counts.
  */
 async function expectOneTonight(page: Page): Promise<void> {
-  await expect(page.locator("#tonight-title").first()).toBeAttached({ timeout: 30_000 });
+  await expect(page.locator('[data-testid="tonight-screen"] h1').first()).toBeAttached({ timeout: 30_000 });
   await expectStreamedPageSettled(page);
 }
 
@@ -36,8 +36,8 @@ async function expectOneTonight(page: Page): Promise<void> {
 async function orderInDom(page: Page): Promise<Order> {
   await expectOneTonight(page);
   return page.evaluate(() => {
-    const title = document.querySelector("#tonight-title");
-    const rows = document.querySelectorAll(".screenActions");
+    const title = document.querySelector('[data-testid="tonight-screen"] h1');
+    const rows = document.querySelectorAll(".vibesPlanCard");
     const first = rows[0];
     return {
       actionsAfterTitle: Boolean(

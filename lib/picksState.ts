@@ -119,26 +119,6 @@ export function picksStateOffersRetry(state: PicksState): boolean {
 // ── Words ────────────────────────────────────────────────────────────────
 
 /**
- * The line over a section we could not read.
- *
- * It says what happened to US. It may never be swapped for the quiet-night
- * sentence, and the quiet-night sentence may never be printed beside it.
- */
-export const PICKS_UNAVAILABLE_LINE = "We could not reach tonight's listings just now.";
-
-/** Named on the control that asks the lane again. */
-export const PICKS_RETRY_LABEL = "Retry listings";
-
-/**
- * What a held answer says while the next read runs.
- *
- * The rows stay put and keep their own date, so this names the re-read and
- * nothing more. It is never printed over a first load, which holds no rows to
- * date and gets a skeleton.
- */
-export const PICKS_REFRESHING_LINE = "Checking again.";
-
-/**
  * The eyebrow over the two doors an empty section offers.
  *
  * It has to say in the label itself that what follows is not a listing, or a

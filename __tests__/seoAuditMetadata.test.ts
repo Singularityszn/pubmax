@@ -22,7 +22,7 @@ describe("the public discovery metadata", () => {
   });
 
   it("keeps Tonight out of search while providing a generic share image", () => {
-    expect(tonightMetadata.title).toBe("Tonight in London");
+    expect(tonightMetadata.title).toBe("Vibes in London");
     expect(tonightMetadata.alternates?.canonical).toBe("/tonight");
     expect(tonightMetadata.robots).toEqual({ index: false, follow: false });
     expect(tonightMetadata.openGraph).toMatchObject({
