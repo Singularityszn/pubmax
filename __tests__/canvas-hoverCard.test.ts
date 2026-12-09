@@ -158,7 +158,7 @@ describe("hoverCardCopy", () => {
     );
 
     expect(copy.priceSuffix).toBe("for whisky");
-    expect(copy.availabilityNote).toBe("No whisky price logged");
+    expect(copy.availabilityNote).toBe("No matching whisky price");
   });
 
   it("never settles an unread or truncated index as none logged here", () => {

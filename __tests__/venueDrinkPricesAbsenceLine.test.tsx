@@ -56,7 +56,7 @@ describe("VenueDrinkPrices absence line", () => {
   });
 
   it("keeps the plain line when no other price is shown", () => {
-    expect(render()).toContain("No beer price logged here yet.");
+    expect(render()).toContain("No matching beer price here yet.");
     expect(render(false)).not.toContain("by a drinker");
   });
 });

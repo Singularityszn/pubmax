@@ -9,7 +9,7 @@ import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { cheapestOtherDrinkPrice } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
-import { drinkLensUnknownRowLabel, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
+import { drinkLensUnknownRowLabel, drinkLensUnknownSentence, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import type { VenueActionCardWalk } from "@/lib/venueActionCard";
 import { formatPrice, type Venue } from "@/lib/venues";
@@ -34,7 +34,7 @@ export function VenueActionLensPrice({ venueId, price, noun, status, compact = f
     const other = lane ? cheapestOtherDrinkPrice(communityRows, lane) : null;
     return (
       <span className="venueActionLensAbsent" data-lens-price-absent="">
-        <strong>No {noun?.toLowerCase() ?? "drink"} price here</strong>
+        <strong>{drinkLensUnknownSentence(noun?.toLowerCase() ?? "drink", status)}</strong>
         {other ? (
           <small>
             {other.label} {formatPrice(other.price.priceGbp)}

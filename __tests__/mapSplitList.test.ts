@@ -257,7 +257,7 @@ describe("a row's price is the venue sheet's own reading", () => {
     expect(priced).toMatchObject({ figure: "£6.40", caption: "House wine", bandGbp: null, rankGbp: 6.4 });
     const unknown = mapSplitListPrice(venue({ id: "venue-other", cheapestPrice: 5 }), undefined, lens);
     expect(unknown.figure).toBeNull();
-    expect(unknown.caption).toBe("no wine price logged");
+    expect(unknown.caption).toBe("no matching wine price");
   });
 });
 
