@@ -169,7 +169,7 @@ for (const parameter of ['query', 'describe', 'occasion']) {
       // Restoring the provider session can cancel the request started before
       // identity resolved. R7 requires cancellation and an available retry.
       await expect.poll(async () => (await page.locator('.planStop').count() === 3)
-        || (await page.getByRole('button', { name: 'Make a plan', exact: true }).locator(':enabled').count()) > 0).toBe(true);
+        || (await page.getByRole('button', { name: 'Make a plan', exact: true }).and(page.locator(':enabled')).count()) > 0).toBe(true);
       if (await page.locator('.planStop').count() === 0) {
         await page.getByRole('button', { name: 'Make a plan', exact: true }).click();
       }
