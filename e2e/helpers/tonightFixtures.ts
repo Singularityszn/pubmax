@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
 export async function mockReadyEmptyOut(page: Page) {
   await page.route("**/api/out?**", (route) =>
@@ -17,29 +17,18 @@ export async function mockReadyEmptyOut(page: Page) {
   );
 }
 
-export async function mockTonightSpine(page: Page, rows: unknown[]) {
+export async function mockTonightSpine(page: Page, rows: unknown[], servedAt = new Date().toISOString()) {
   await page.route("**/api/whats-on?**", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        servedAt: new Date().toISOString(),
+        servedAt,
         rows,
         asOf: "2026-08-16T12:00:00.000Z",
         sourceObservedAt: "2026-08-16T12:00:00.000Z",
         sourceFreshnessKind: "dataset-generated",
       }),
     }),
-  );
-}
-
-export async function openQuietNight(page: Page) {
-  await mockTonightSpine(page, []);
-  await mockReadyEmptyOut(page);
-  await page.goto("/tonight");
-  await expect(page.getByTestId("listings-skeleton")).toHaveCount(0, { timeout: 10_000 });
-  await expect(page.getByTestId("tonight-screen")).toHaveAttribute(
-    "data-listings-status",
-    "empty",
   );
 }

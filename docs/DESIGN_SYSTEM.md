@@ -225,9 +225,10 @@ user-facing readiness and navigation feedback.
 **Chips.** `components/ui/chip.tsx` is the primitive and
 `components/ui/chip.css` paints it, outside every cascade layer for the reason
 the text button's sheet is: a chip is a control, so it reads the same
-`--control-*` row. Two variants and no third: `pill` is a word you tap and
-`number` the square a reader taps a figure on, which the planner's pub-stop
-count and the `/pubs` fare-zone picker both render.
+`--control-*` row. Three variants: `pill` is a word you tap. `number` is the square for a figure,
+used by the planner stop count and `/pubs` fare-zone picker. `category` is the
+rounded rectangle on Vibes, with an ink fill when selected. The `switch` tab
+variant owns the Upcoming / Past segment.
 
 **Motion.** `--duration-fast`, `--duration-base`, `--duration-slow`;
 `--ease-out` for colour, `--ease-out-strong` for entrances; `--press-scale` on

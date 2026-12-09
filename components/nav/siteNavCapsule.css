@@ -9,7 +9,7 @@
    is left. */
 @media (max-width: 640px) {
   :root {
-    --topbar-capsule-w: calc(4 * 44px + 90px + 4 * 2px + 2 * 3px + 2px);
+    --topbar-capsule-w: calc(5 * 44px + 4 * 2px + 2 * 3px + 2px);
     --topbar-brand-font: min(
       var(--text-lg),
       calc((100vw - 2 * var(--topbar-side) - var(--topbar-capsule-w) - var(--topbar-seam) - 6px) / 5)
@@ -35,10 +35,6 @@
     box-shadow: var(--glass-shadow);
     -webkit-backdrop-filter: var(--glass-filter);
     backdrop-filter: var(--glass-filter);
-  }
-
-  .siteNavBar:not(.siteNavBarFloating) .palPillDoor {
-    border: 1px solid var(--hairline-strong);
   }
 
   /* The face is a solid ink disc until a photo covers it. */
@@ -71,45 +67,5 @@
     display: block;
   }
 
-  html[data-text-scale="large"] {
-    --topbar-capsule-w: calc(5 * 44px + 4 * 2px + 2 * 3px + 2px);
-  }
-
-  html[data-text-scale="large"] .siteNavActions .palPillDoor {
-    justify-content: center;
-    width: 44px;
-    padding: 0;
-  }
-
-  html[data-text-scale="large"] .siteNavActions .palPillDoorWord {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 
-/* Below 361px, as at large text, the pill is the face alone. "Pal" stays in
-   the door's accessible name. */
-@media (max-width: 360px) {
-  :root {
-    --topbar-capsule-w: calc(5 * 44px + 4 * 2px + 2 * 3px + 2px);
-  }
-
-  .siteNavActions .palPillDoor {
-    justify-content: center;
-    width: 44px;
-    padding: 0;
-  }
-
-  .siteNavActions .palPillDoorWord {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}

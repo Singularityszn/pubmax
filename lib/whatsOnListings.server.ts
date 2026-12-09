@@ -21,6 +21,7 @@ import {
 } from "@/lib/whatsOn";
 
 export type LoadServedWhatsOnListingsOpts = {
+  listingId?: string;
   store?: WhatsOnListingStore;
   bundled: WhatsOnRow[];
   now: number;
@@ -52,6 +53,7 @@ export async function loadServedWhatsOnListingsWithFreshness(
 ): Promise<ServedWhatsOnListings> {
   const store = opts.store ?? whatsOnListingStore();
   const snap = await store.readAll({
+    ...(opts.listingId ? { listingId: opts.listingId } : {}),
     kind: opts.kind,
     lanes: opts.lanes,
     city: opts.city,
@@ -69,7 +71,7 @@ export async function loadServedWhatsOnListingsWithFreshness(
       : snap.rows;
   const lanes = opts.lanes;
   const bundled = opts.bundled.filter(
-    (row) => (!opts.kind || row.kind === opts.kind) && (!lanes || rowInLanes(row, lanes)),
+    (row) => (!opts.listingId || row.id === opts.listingId) && (!opts.kind || row.kind === opts.kind) && (!lanes || rowInLanes(row, lanes)),
   );
   const activeDurable = filterNotPast(durable, opts.now);
   const observedDurable =

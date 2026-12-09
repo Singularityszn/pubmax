@@ -1,4 +1,4 @@
-export const CHEAPEST_PINT_WINDOW_MONTHS = 12;
+const CHEAPEST_PINT_WINDOW_MONTHS = 12;
 
 /** Compare observation days with the inclusive window ending on this London day. */
 export function recentCheapestPintPrice(today: string) {

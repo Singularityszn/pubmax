@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { preferDurableWhatsOn } from "@/lib/whatsOnListings";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { defined } from "@/__tests__/helpers/defined";
+import { vibesListingDisplayTitle } from "@/lib/vibesListingPresentation";
 
 const NOW = Date.parse("2026-08-24T20:00:00.000Z");
 
@@ -23,6 +24,17 @@ function row(over: Partial<WhatsOnRow> = {}): WhatsOnRow {
 }
 
 describe("preferDurableWhatsOn", () => {
+  it("removes only an occurrence's matching date prefix from its display title", () => {
+    const at = "2026-12-09T17:45:00Z";
+    const title = "Wednesday 9th December: Slovan Bratislava vs Shakhtar";
+    expect(vibesListingDisplayTitle(title, at)).toBe("Slovan Bratislava vs Shakhtar");
+    expect(vibesListingDisplayTitle("Wed - Quiz night", at)).toBe("Quiz night");
+    expect(vibesListingDisplayTitle("9 Dec: Quiz night", at)).toBe("Quiz night");
+    expect(vibesListingDisplayTitle("Tuesday 9th December: Quiz night", at)).toBe("Tuesday 9th December: Quiz night");
+    expect(vibesListingDisplayTitle("Wednesday 10th December: Quiz night", at)).toBe("Wednesday 10th December: Quiz night");
+    expect(vibesListingDisplayTitle("Wednesday Club", at)).toBe("Wednesday Club");
+    expect(vibesListingDisplayTitle("9th December: Quiz night", "2026-12-09")).toBe("Quiz night");
+  });
   it("prefers a fresher durable row over the bundled twin", () => {
     const bundled = [row({ observedAt: "2026-08-22T04:38:00.000Z", title: "Stale jazz" })];
     const durable = [row({ observedAt: "2026-08-24T10:00:00.000Z", title: "Tonight jazz" })];
