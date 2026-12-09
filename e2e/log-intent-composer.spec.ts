@@ -216,9 +216,15 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
   await tapUntil(
     composer.getByRole("link", { name: "Sign in to post" }),
     "Sign in to post",
+    page.getByRole("dialog", { name: "Sign in to keep your prices", exact: true }),
+  );
+  await tapUntil(
+    page.getByRole("link", { name: "More ways to sign in", exact: true }),
+    "More ways to sign in",
     page.getByRole("heading", { name: "Sign in or create your account", exact: true }),
   );
   await expect(page).toHaveURL(/\/login\?/);
+  await expect(page.getByRole("button", { name: "Sign in with handle and password", exact: true })).toBeEnabled();
   if (door === "New here") {
     const tab = page.getByRole("tab", { name: "New here", exact: true });
     await tapUntil(tab, "New here", page.getByRole("heading", { name: "Make an account" }));
