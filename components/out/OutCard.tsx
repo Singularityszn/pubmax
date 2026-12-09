@@ -58,7 +58,7 @@ type OutCardBodyProps = {
   titleLevel?: OutCardTitleLevel;
 };
 
-export function OutCardBody({ row, onOpen, titleLevel = 2 }: OutCardBodyProps) {
+function OutCardBody({ row, onOpen, titleLevel = 2 }: OutCardBodyProps) {
   const from = ticketFromLine(row);
   const when = row.startsAt || row.startsDate ? formatWhen(row) : "";
   const TitleTag = titleLevel === 5 ? "h5" : titleLevel === 4 ? "h4" : "h2";

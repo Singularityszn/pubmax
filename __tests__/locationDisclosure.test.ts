@@ -26,7 +26,6 @@ const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
 /** Every surface that asks a reader for their location for transport. */
 const ASKING_SURFACES = [
   "app/today/TodayGetThereStrip.tsx",
-  "app/tonight/TonightClient.tsx",
 ] as const;
 
 const SURFACES = ["today-last-train", "tonight-walk-and-last-train"] as const;

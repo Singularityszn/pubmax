@@ -62,7 +62,7 @@ test("landing nav speaks the app's vocabulary and the footer keeps Social", asyn
 
   const nav = page.locator(".dpNavPill");
   await expect(nav.getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", "/map");
-  await expect(nav.getByRole("link", { name: "Tonight", exact: true })).toHaveAttribute("href", "/tonight");
+  await expect(nav.getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute("href", "/tonight");
   await expect(nav.locator('a[href^="/social"]')).toHaveCount(1);
   await expect(nav.locator('a[href^="/moment"]')).toHaveCount(0);
 

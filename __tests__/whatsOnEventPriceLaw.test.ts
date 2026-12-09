@@ -31,7 +31,6 @@ vi.mock("@/components/out/useOutListings", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/app/tonight/TonightConditionsStrip", () => ({ default: () => null }));
-vi.mock("@/app/tonight/TonightGetHomeStrip", () => ({ default: () => null }));
 vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
 vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
@@ -139,10 +138,10 @@ describe("the Tonight page renders no bare ticket price", () => {
     );
   }
 
-  it("prints a deal's figure and no figure at all for an event", () => {
+  it("prints neither a meal nor a ticket figure as the pub pint price", () => {
     const withDeal = renderTonight([dealRow()]);
     expect(withDeal).toContain("Two for one burgers");
-    expect(withDeal).toContain("£23.50");
+    expect(withDeal).not.toContain("£23.50");
 
     const withEvent = renderTonight([row()]);
     // Event rows are ticket-only listings. The primary Tonight spine excludes
