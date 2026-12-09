@@ -69,15 +69,19 @@ export async function readListingRsvps(userId: string, occurrences: ListingOccur
   });
 }
 
-export async function setListingRsvp(userId: string, occurrence: ListingOccurrence, status: ListingRsvpStatus): Promise<ListingRsvpSummary | null> {
+export async function canAnswerListing(occurrence: ListingOccurrence): Promise<boolean> {
   const key = listingOccurrenceKey(occurrence);
   const rows = await loadServedWhatsOnListings({
     bundled: loadBaselineWhatsOn(), now: Date.now(), listingId: occurrence.listingId, city: "all",
   });
-  if (!rows.some((row) => {
+  return rows.some((row) => {
     const identity = listingOccurrence(row);
     return identity !== null && listingOccurrenceKey(identity) === key;
-  })) return null;
-  await selectStore(memory, durable).set(userId, key, status);
+  });
+}
+
+export async function setListingRsvp(userId: string, occurrence: ListingOccurrence, status: ListingRsvpStatus): Promise<ListingRsvpSummary | null> {
+  if (!await canAnswerListing(occurrence)) return null;
+  await selectStore(memory, durable).set(userId, listingOccurrenceKey(occurrence), status);
   return (await readListingRsvps(userId, [occurrence]))[0] ?? null;
 }
