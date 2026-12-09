@@ -104,6 +104,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   const [currentCoverUrl, setCurrentCoverUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const coverRef = useRef<PendingCoverState>({ cover: null, retryPlanId: null });
+  const attemptRef = useRef(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -116,6 +117,8 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
 
   async function openEditor() {
     if (!memberToken || !isHost) return;
+    const attempt = ++attemptRef.current;
+    setSaving(false);
     setOpen(true);
     setSaved(false);
     setLoading(true);
@@ -135,6 +138,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         headers: { authorization: `Bearer ${memberToken}` },
       });
       const cover = coverResponse.ok ? await coverResponse.json().catch(() => null) as { available?: unknown; coverId?: unknown } | null : null;
+      if (attempt !== attemptRef.current) return;
       setState(body);
       setStops(editableStopsFromStored(body.stops));
       setDraft(draftFromState(body));
@@ -143,13 +147,15 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         ? `/api/plans/${planId}/cover?v=${encodeURIComponent(cover.coverId)}`
         : null);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not load the latest crawl.");
+      if (attempt === attemptRef.current) setNotice(error instanceof Error ? error.message : "Could not load the latest crawl.");
     } finally {
-      setLoading(false);
+      if (attempt === attemptRef.current) setLoading(false);
     }
   }
 
   function closeEditor() {
+    attemptRef.current++;
+    coverRef.current = { cover: null, retryPlanId: null };
     dialogRef.current?.close();
     setOpen(false);
     triggerRef.current?.focus();
@@ -163,6 +169,8 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
       setNotice("Choose a valid London date and time.");
       return;
     }
+    const attempt = attemptRef.current;
+    const pendingCover = { current: coverRef.current };
     setSaving(true);
     setNotice("Saving crawl changes…");
     try {
@@ -178,7 +186,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
       });
       const body = await readApiJson(response);
       if (!response.ok) {
-        setNotice(errorMessageFrom(body, "Could not save the crawl. Try again."));
+        if (attempt === attemptRef.current) setNotice(errorMessageFrom(body, "Could not save the crawl. Try again."));
         return;
       }
       const nextState: PlanState = isPlanState(body) ? body : {
@@ -186,24 +194,29 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         plan: { ...state.plan, title: draft.title, startTime, note: draft.note || null, drinkCategory: draft.drinkCategory || null },
         stops: stops as PlanStopDTO[],
       };
-      setState(nextState);
-      setStops(editableStopsFromStored(nextState.stops));
-      setDraft(draftFromState(nextState));
-      onSaved?.(nextState);
-      if (coverRef.current.cover) {
+      if (attempt === attemptRef.current) {
+        setState(nextState);
+        setStops(editableStopsFromStored(nextState.stops));
+        setDraft(draftFromState(nextState));
+        onSaved?.(nextState);
+      }
+      if (pendingCover.current.cover) {
         try {
-          await savePendingPlanCover(planId, coverRef);
+          await savePendingPlanCover(planId, pendingCover);
+          if (attempt === attemptRef.current) coverRef.current = pendingCover.current;
         } catch {
-          setNotice("Crawl details were saved, but the cover could not be saved. Try again.");
+          if (attempt === attemptRef.current) setNotice("Crawl details were saved, but the cover could not be saved. Try again.");
           return;
         }
       }
-      setNotice("Crawl changes saved. Your invite link is unchanged.");
-      setSaved(true);
+      if (attempt === attemptRef.current) {
+        setNotice("Crawl changes saved. Your invite link is unchanged.");
+        setSaved(true);
+      }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not save the crawl. Try again.");
+      if (attempt === attemptRef.current) setNotice(error instanceof Error ? error.message : "Could not save the crawl. Try again.");
     } finally {
-      setSaving(false);
+      if (attempt === attemptRef.current) setSaving(false);
     }
   }
 
