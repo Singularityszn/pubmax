@@ -254,7 +254,7 @@ for (const state of ['hidden','deleted'] as const) {
     await page.goto('/pal/chat');
     const companion=page.locator('.palChatCompanion');
     await expect(companion).toBeVisible();
-    await expect(page.locator('.siteNavPal')).toContainText('Ripley');
+    await expect(page.locator('.siteNavBar .palDoor')).toHaveAttribute('aria-label','Pub Pal, Ripley');
     await expect(companion.locator('[data-genome]')).toHaveCount(0);
     await shot(page,`chat-server-${state}`);
   });
