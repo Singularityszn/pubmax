@@ -8,6 +8,8 @@ import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { outRowSourceCredit } from "@/lib/out/attribution";
 import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
+import { listingOccurrence } from "@/lib/listingRsvp";
+import { canAnswerListing } from "@/lib/listingRsvpStore";
 
 export async function loadVibesListing(
   listingId: string,
@@ -33,8 +35,10 @@ export async function loadVibesListing(
   }
   const paired = index ? attachPintBefore([row], index.pricedPubs)[0] : row;
   const credit = outRowSourceCredit(row.source);
+  const rsvpOccurrence = listingOccurrence(row);
   return {
     row,
+    occurrence: rsvpOccurrence && await canAnswerListing(rsvpOccurrence) ? rsvpOccurrence : null,
     venue: venue ? {
       id: venue.id, name: venue.name, address: venue.address, imageUrl: venue.imageUrl,
       lat: venue.latitude, lng: venue.longitude,
