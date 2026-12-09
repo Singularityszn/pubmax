@@ -17,7 +17,7 @@ import WildNightPreviewGate, { MobileWildNightPreviewGate } from "@/components/w
 import IntentLink from "@/components/nav/IntentLink";
 import { navIcon } from "@/components/nav/navIcons";
 import MessagesLink from "@/components/nav/MessagesLink";
-import { PalPillButton, PalSiteNavButton } from "@/components/nav/PalNavButton";
+import { PalNavButton } from "@/components/nav/PalNavButton";
 import NotificationBell from "@/components/nav/NotificationBell";
 import SignInButton from "@/components/auth/SignInButton";
 import YouAvatarLink from "@/components/nav/YouAvatarLink";
@@ -134,9 +134,7 @@ function SiteNavActions({ className = "siteNavActions", showSignIn }: {
           Both are signed-in only: a stranger has no inbox and no activity, so
           the components render nothing until a session exists. */}
       <SiteNavInboxControls />
-      {/* palNav.css selects the desktop or phone form at each width. */}
-      <PalSiteNavButton pathname={pathname} />
-      <PalPillButton pathname={pathname} />
+      <PalNavButton pathname={pathname} />
       {/* Compact host: a single "Sign in" disclosure below the width where
           the two full provider buttons genuinely fit (auth.css ≥1680px), so
           they can never crowd the link row into clipped fragments. */}
@@ -161,7 +159,9 @@ function SiteNavActions({ className = "siteNavActions", showSignIn }: {
   );
 }
 
-export function SiteNavInboxControls() {
+export function SiteNavInboxControls({ desktopOnly = false }: { desktopOnly?: boolean }) {
+  const desktop = useSyncExternalStore(subscribeDesktopLanding, isDesktopLanding, () => false);
+  if (desktopOnly && !desktop) return null;
   return (
     <>
       <MessagesLink />

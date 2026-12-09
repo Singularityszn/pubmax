@@ -64,13 +64,6 @@
     gap: 10px;
   }
 
-  .dpNavPal {
-    color: var(--dp-ink);
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-  }
-
   .dpInboxActions {
     display: flex;
     align-items: center;

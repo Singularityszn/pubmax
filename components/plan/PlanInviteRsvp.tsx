@@ -354,6 +354,7 @@ export default function PlanInviteRsvp({
   const viewerId = useRef<string | null>(user?.id ?? null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const statusChoiceDisabled = account === "pending" || account === "unavailable";
   const signedInAccountId = user?.id ?? null;
   const [seenAccountId, setSeenAccountId] = useState(signedInAccountId);
 
@@ -658,6 +659,7 @@ export default function PlanInviteRsvp({
           <button
             type="button"
             className="inviteRsvp__statusButton"
+            disabled={statusChoiceDisabled}
             aria-pressed={status === "going"}
             onClick={() => setStatus("going")}
           >
@@ -666,6 +668,7 @@ export default function PlanInviteRsvp({
           <button
             type="button"
             className="inviteRsvp__statusButton"
+            disabled={statusChoiceDisabled}
             aria-pressed={status === "maybe"}
             onClick={() => setStatus("maybe")}
           >
@@ -674,6 +677,7 @@ export default function PlanInviteRsvp({
           <button
             type="button"
             className="inviteRsvp__statusButton"
+            disabled={statusChoiceDisabled}
             aria-pressed={status === "declined"}
             onClick={() => setStatus("declined")}
           >

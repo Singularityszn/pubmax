@@ -12,6 +12,10 @@ const MACOS_JOBS = {
   "prod-smoke.yml / smoke": "proved on macOS, one run per deploy",
 };
 const PINNED_LINUX = {
+  "ci.yml / law-pins": {
+    runner: "ubuntu-24.04",
+    reason: "the hosted Ubuntu 26.04 image had no usable Ubuntu apt indexes for Playwright's font dependencies",
+  },
   "ci.yml / rls-session": {
     runner: "ubuntu-24.04",
     reason: "installs postgresql-16 from the Ubuntu archive, which ubuntu-26.04 does not carry",

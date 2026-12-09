@@ -47,6 +47,8 @@ const config: KnipConfig = {
   // rather than an ignore: knip then traces what it imports, and stops judging
   // exports it reads through the sidecar. See declaredMjsPairs above.
   entry: [
+    // Standalone Vibes integration contract. The page is built in a separate PR.
+    "components/vibes/EventRsvpButton.tsx",
     ...declaredMjsPairs(["lib", "scripts"]),
     // The UK base builder loads this module through tsImport.
     "lib/ukBasePublishedPrices.ts",
@@ -66,6 +68,8 @@ const config: KnipConfig = {
     "scripts/perf-ab.mjs",
     // Selected by run-disposable-plan-auth.mjs --reliability.
     "playwright.reliability.config.ts",
+    // playwright.config.ts selects this globalSetup only for disposable email journeys.
+    "e2e/preparePlanAuthCompiler.ts",
     // Forked by e2e/web-first-run-journey.spec.ts for real fixture-clock HTTP.
     "scripts/e2e/canonical-price-server.ts",
     // Run by the nightly "Build the browser servers" job in e2e.yml.

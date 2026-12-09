@@ -1059,6 +1059,38 @@ export type Database = {
           },
         ];
       };
+      listing_rsvps: {
+        Row: {
+          user_id: string;
+          occurrence_key: string;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          occurrence_key: string;
+          status: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          occurrence_key?: string;
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "listing_rsvps_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       map_search_events: {
         Row: {
           id: number;
@@ -10428,6 +10460,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      listing_going_counts: {
+        Args: {
+          p_keys: string[] | null;
+        };
+        Returns: {
+          occurrence_key: string;
+          going_count: number;
+        }[];
+      };
       mark_social_notification_read: {
         Args: {
           p_viewer: string | null;
@@ -10992,6 +11033,19 @@ export type Database = {
           byte_size: number;
           created_at: string;
         }[];
+      };
+      read_listing_rsvps: {
+        Args: {
+          p_keys: string[] | null;
+          p_users: string[] | null;
+        };
+        Returns: Database["public"]["Tables"]["listing_rsvps"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "listing_rsvps";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       read_lot_social_pub_ranking: {
         Args: {

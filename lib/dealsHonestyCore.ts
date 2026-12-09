@@ -123,7 +123,7 @@ export function liveDeals(rows: readonly WhatsOnRow[], now: number = Date.now())
 }
 
 /** Only a sourced start and end can place a deal inside its advertised window. */
-export function dealWindowUrgency(row: WhatsOnRow, now: number = Date.now()) {
+function dealWindowUrgency(row: WhatsOnRow, now: number = Date.now()) {
   if (row.kind !== "deal" || !Number.isFinite(endsAtMs(row))) return null;
   return listingUrgency(row, new Date(now));
 }

@@ -68,7 +68,7 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
   const [openedOwner, setOpenedOwner] = useState<string | null>(null);
   if (state === "planner" && !opened) setOpened(true);
   if (state === "planner" && user?.id && openedOwner !== user.id) setOpenedOwner(user.id);
-  if (state === "planner" || (state === "pending" && opened) || ((state === "sign-in" || state === "unavailable") && opened && !!openedOwner && openedOwner === deviceOwner && (!user || user.id === openedOwner))) return <>{children}</>;
+  if (state === "planner" || (state === "pending" && opened) || (state === "unavailable" && opened && !!openedOwner && openedOwner === deviceOwner && (!user || user.id === openedOwner))) return <>{children}</>;
   if (quiet) return null;
   if (state === "pending") return <div className="planAccountGate" aria-busy="true" />;
   return (
@@ -108,7 +108,7 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
         />
       )}
     </div>
-    {state !== "sign-in" ? closed : null}
+    {closed}
     </>
   );
 }

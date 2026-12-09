@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { Plus, Check, X } from "lucide-react";
 import SignInButton from "@/components/auth/SignInButton";
+import { PalNavButton } from "@/components/nav/PalNavButton";
 import { PRIMARY_NAV_ITEMS, primaryNavLabel } from "@/components/nav/navigationModel";
 import { SiteNavInboxControls } from "@/components/nav/SiteNav";
 import { socialSurfaceName } from "@/lib/socialLaunch";
@@ -40,6 +42,7 @@ export default function DesktopPourHero({
   lanes?: readonly PourLane[];
   socialFriendsLaunchEnabled: boolean;
 }) {
+  const pathname = usePathname() || "/";
   const nowHref = useNowHref();
   const activeLanes = lanes.length > 0 ? lanes : POUR_LANES;
   const [laneId, setLaneId] = useState<PourLaneId>("beer");
@@ -176,9 +179,9 @@ export default function DesktopPourHero({
             ))}
           </nav>
           <div className="dpInboxActions">
-            <SiteNavInboxControls />
+            <SiteNavInboxControls desktopOnly />
           </div>
-          <Link href="/pal" prefetch={false} className="dpNavPal">Pub Pal</Link>
+          <PalNavButton pathname={pathname} />
           <SignInButton compact />
         </div>
       </header>

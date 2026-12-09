@@ -10,7 +10,7 @@
 // to the community photo before the fallback). Only a resolved photograph
 // receives a photo credit. See resolveVenueImage for the provenance policy.
 
-import { ImageOff } from "lucide-react";
+import { Camera, ImageOff } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -36,6 +36,7 @@ type VenueImageProps = {
   className?: string;
   /** Optional extra caption under the image (e.g. "the pint", "at the bar"). */
   caption?: string;
+  credit?: "label" | "icon";
   width?: number;
   height?: number;
   priority?: boolean;
@@ -61,6 +62,7 @@ export default function VenueImage({
   venueArea,
   className = "",
   caption,
+  credit = "label",
   width = 640,
   height = 360,
   priority = false,
@@ -114,7 +116,7 @@ export default function VenueImage({
     setFailedUrls((prev) => (prev.has(src) ? prev : new Set(prev).add(src)));
 
   return (
-    <figure className={`venueImage ${className}`.trim()}>
+    <figure className={`venueImage ${className}`.trim()} title={credit === "icon" ? provenanceLabel : undefined}>
       {fill ? (
         <Image
           src={src}
@@ -139,7 +141,7 @@ export default function VenueImage({
           onError={markFailed}
         />
       )}
-      <span className="venueImage__provenance">{provenanceLabel}</span>
+      {credit === "icon" ? <span className="venueImage__provenance venueImage__provenance--icon" role="img" aria-label={provenanceLabel}><Camera size={14} aria-hidden="true" /></span> : <span className="venueImage__provenance">{provenanceLabel}</span>}
       {caption ? <figcaption className="venueImage__caption">{caption}</figcaption> : null}
     </figure>
   );

@@ -4,7 +4,7 @@
     {
       "file": "e2e/a11y-core-journeys.spec.ts",
       "kind": "suiteTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/a11y-core-journeys.spec.ts",
@@ -818,16 +818,6 @@
     },
     {
       "file": "e2e/surface-back-and-home.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/tonight-trusted-ui.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/tonight.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },
