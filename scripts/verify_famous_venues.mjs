@@ -239,8 +239,8 @@ export function applyWebVerification(packs, entries, checks, verifiedDay, withho
   const finalChecks = checks.map((check) => check.outcome === "unverified" && withholdUnverified
     ? { ...check, verdict: "withhold", outcome: "withhold" }
     : check);
-  const correctedPacks = new Map([...packs].map(([file, pack]) => [file, pack.map((row) => entries.find((entry) => entry.file === file && entry.row.id === row.id)?.row ?? row)]));
-  const next = applyVerification(correctedPacks, finalChecks.map((check) => ({ ...check, outcome: check.outcome === "withhold" ? "closed" : check.outcome })), verifiedDay);
+  const correctedPacks = new Map([...packs].map(([file, pack]) => [file, pack.map((row) => finalChecks.some((check) => check.id === row.id && check.outcome === "confirmed") ? entries.find((entry) => entry.file === file && entry.row.id === row.id)?.row ?? row : row)]));
+  const next = applyVerification(correctedPacks, finalChecks, verifiedDay);
   const withheld = finalChecks.filter((check) => check.outcome === "withhold").map((check) => {
     const entry = entries.find((entry) => entry.row.id === check.id);
     if (!entry) throw new Error(`Missing original seed for ${check.id}`);

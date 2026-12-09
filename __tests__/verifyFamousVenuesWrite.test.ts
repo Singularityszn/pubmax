@@ -302,24 +302,27 @@ describe("second-pass web evidence", () => {
   it("merges a supported address correction by ID and rejects wrong packs and duplicate IDs", () => {
     const override = { id: "bar", seedFile: "bars.json", verdict: "confirmed", addressFix: { address: "Correct address", postcode: "W1A 1AA", evidenceUrl: "https://venue.test/address" }, evidence: [{ url: "https://venue.test/address" }] };
     const merged = mergeWebEvidence([entry], { rows: [override] });
-    expect(merged[0].row.address).toBe("Correct address, W1A 1AA");
-    expect(merged[0].originalRow).toEqual(venue);
-    expect(merged[0].record.verdict).toBe("confirmed");
+    expect(merged[0]?.row.address).toBe("Correct address, W1A 1AA");
+    expect(merged[0]?.originalRow).toEqual(venue);
+    expect(merged[0]?.record.verdict).toBe("confirmed");
+    const unchanged = applyWebVerification(new Map([["bars.json", [venue]]]), merged, [{ id: "bar", verdict: "unverified", outcome: "unverified", result: "anchor_source_unreachable" }], "2026-12-09");
+    expect(unchanged.packs.get("bars.json")).toEqual([venue]);
     expect(() => mergeWebEvidence([entry], { rows: [{ ...override, seedFile: "restaurants.json" }] })).toThrow("Invalid second-pass");
     expect(() => mergeWebEvidence([entry], { rows: [override, override] })).toThrow("Invalid second-pass");
     expect(() => mergeWebEvidence([entry], { rows: [{ ...override, evidence: [] }] })).toThrow("Unsupported address");
   });
 
   it("archives the full original and failed check without asserting closure", () => {
-    const checks = [{ id: "bar", verdict: "unverified", outcome: "unverified", result: "anchor_source_unreachable" }];
+    const check = { id: "bar", verdict: "unverified", outcome: "unverified", result: "anchor_source_unreachable" };
+    const checks = [check];
     const packs = new Map([["bars.json", [venue]]]);
     expect(applyWebVerification(packs, [entry], checks, "2026-12-09").packs.get("bars.json")).toEqual([venue]);
     const applied = applyWebVerification(packs, [entry], checks, "2026-12-09", true);
     expect(applied.packs.get("bars.json")).toEqual([]);
     expect(applied.removed).toEqual(["bar"]);
-    expect(applied.checks[0].outcome).toBe("withhold");
+    expect(applied.checks[0]?.outcome).toBe("withhold");
     expect(applied.withheld[0]).toMatchObject({ originalSeedRow: venue, previousCheck: { outcome: "unverified", result: "anchor_source_unreachable" } });
-    expect(applied.withheld[0].restorationRequirements).toHaveLength(3);
-    expect(applyWebVerification(packs, [entry], [{ ...checks[0], outcome: "withhold", verdict: "withhold" }], "2026-12-09").removed).toEqual(["bar"]);
+    expect(applied.withheld[0]?.restorationRequirements).toHaveLength(3);
+    expect(applyWebVerification(packs, [entry], [{ ...check, outcome: "withhold", verdict: "withhold" }], "2026-12-09").removed).toEqual(["bar"]);
   });
 });
