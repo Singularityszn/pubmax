@@ -257,9 +257,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "components/discovery/LeaderboardTable.tsx": [
     {"owner": "LeaderboardTable", "count": 2, "reason": "Renders qualified board output and historical comparisons."},
   ],
-  "components/landing/LandingHero.tsx": [
-    {"owner": "nearAnswer", "count": 2, "reason": "Prints a qualified Near card."},
-  ],
   "lib/ledgerPublishedPrice.ts": [
     {"owner": "ledgerPublishedPrice", "count": 3, "reason": "Resolves the selected venue publication and its evidence once for the hero and ledger without ranking venues."},
   ],

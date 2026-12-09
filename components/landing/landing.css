@@ -123,134 +123,13 @@ body:has(.lp) {
     padding-top: max(clamp(128px, 17vh, 168px), var(--lp-nav-clearance));
   }
   .lpHero .screenLede { max-width: 34ch; }
-  .lpHero .lpAnswerCard { justify-self: end; }
 }
 
-/* ── The one real pub ────────────────────────────────────────────────────── */
-
-.lpPubCard {
-  display: grid;
-  gap: var(--space-2);
-  width: min(100%, 30rem);
-  padding-block: var(--space-5);
-  border-block-start: 1px solid var(--color-border-soft);
-}
-
-/* ── The card on a photograph (captain 6 Sep 2026) ───────────────────────── */
-/* The picture is the card's BACKDROP, not a band above it: the landing's own
-   law is that the primary action sits above the fold at 390x844, so a band
-   would push it under.
-
-   A photo card is dark in BOTH themes on purpose. The contrast promise is made
-   against the PHOTOGRAPH rather than against the page, so there is one scrim,
-   one ink pair, and one arithmetic that proves them (lib/landingImagery.ts).
-   A theme-following scrim would be two
-   promises and only one of them could ever be proved.
-
-   The price stamp is deliberately untouched: a figure wears its BAND and no
-   other colour (lib/priceBand.ts), and the band paints its own surface, so it
-   is readable over any photograph by its own rule. */
-.lpPubCard--photo {
-  position: relative;
-  isolation: isolate;
-  padding-inline: var(--space-6);
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--ink-deep);
-}
-
-/* The credit the licence requires, as the card's own last line rather than a
-   box floated over the line above it. */
-.lpPubCard--photo .lpPhotoCredit {
-  margin-top: var(--space-2);
-}
-
-/* The photograph is positioned, so every static sibling would paint UNDER it.
-   Lift the card's own content into the layer above it. */
-.lpPubCard--photo > *:not(.landingPhoto) {
-  position: relative;
-  z-index: 1;
-}
-
-.lpPubCard--photo {
-  color: var(--landing-photo-ink);
-}
-
-.lpPubCard--photo .lpAnswerWalk,
-.lpPubCard--photo .lpPubPint,
-.lpPubCard--photo .lpNearLine {
-  color: var(--landing-photo-ink-soft);
-}
-.lpPubCard--photo .lpSaving { color: var(--landing-photo-ink); }
-
-.lpPubCard--photo .lpPubName a { color: var(--landing-photo-ink); }
-@media (hover: hover) and (pointer: fine) {
-  .lpPubCard--photo .lpPubName a:hover {
-    color: var(--landing-photo-ink);
-  }
-  .lpPubCard--photo a.lpPubPint:hover {
-    color: var(--landing-photo-ink);
-  }
-}
-
-.lpPubName {
-  margin: 0;
-  font: 700 var(--text-xl)/1.1 var(--font-display);
-  letter-spacing: var(--tracking-tight);
-}
-/* The pub's name is the card's one link, so it takes the 44px tap floor the
-   phone chrome measures against, without growing the line the eye reads. */
-.lpPubName a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; }
-@media (hover: hover) and (pointer: fine) {
-  .lpPubName a:hover {
-    color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-}
-
-.lpPubPrice {
-  margin: var(--space-1) 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-/* The stamp is the signature element; the landing sets it larger than a list
-   row because it is the one figure on the first screen. */
-.lpPubPrice .priceBadge { font-size: var(--text-lg); min-block-size: 2.4rem; padding-inline: .7rem; }
-.lpPubPint { color: var(--ink-soft); font-size: var(--text-base); }
-/* The near-you answer's saving against the doorstep pub (nearSavingLine,
-   lib/nearMeAnswer.ts), the same line /near prints. Full ink at body size, a
-   step above the rest of the card. Ink, never a band hue or coral: colour
-   on a price says its band, and coral is the primary's. */
-.lpSaving {
-  margin: var(--space-2) 0 0;
-  color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: 600;
-  line-height: var(--leading-normal);
-  text-wrap: pretty;
-}
-a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
-@media (hover: hover) and (pointer: fine) {
-  a.lpPubPint:hover {
-    color: var(--ink);
-  }
-}
-
-a.lpPubPint, .lpPhotoCredit a, .landingPhotoCredit a {
+.landingPhotoCredit a {
   display: inline-flex;
   align-items: center;
   min-width: 44px;
   min-height: 44px;
-}
-/* A link inside a credit sentence keeps its 44px box but reaches
-   past its line rather than growing it, as the hunt card's links do below: a
-   44px box on the baseline made the line 44px tall and dropped a wrapped
-   "2026." a full line under the rest. The pint link is a flex item beside
-   the price, not in a sentence, so it keeps its own row height. */
-.lpPhotoCredit a, .landingPhotoCredit a {
   margin-block: calc(-1 * var(--space-3));
   vertical-align: middle;
   color: inherit;
@@ -529,32 +408,13 @@ a.lpPubPint, .lpPhotoCredit a, .landingPhotoCredit a {
 
 @media (prefers-contrast: more) {
   .lpNav, .lpHuntCard, .lpHuntDearest { border: 1px solid currentColor; }
-  .lpPubCard { border-color: currentColor; }
 }
 
 /* CAP Code section 18 responsible floor (docs/CAP_COPY_AUDIT_2026-07-21.md,
    owner ruling #3). One quiet, permanent line: over-18s + Drinkaware. No
    banner, no nag; it just sits at the base of the marketing page. */
 
-/* ── The answer, the Near me control and the rail ───────────────────────── */
-
-.lpAnswerCard { width: 100%; }
-/* The hunt card above them takes the same measure, so its right edge lines
-   up with the card's and the rail's on a desktop. */
-@media (min-width: 960px) { .lpAnswerCard, .lpRail, .lpHero .lpHuntCard { width: min(100%, 32rem); } }
-
-.lpAnswerContext {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  min-width: 0;
-}
-.lpAnswerContext .lpNearLine { min-width: 0; overflow-wrap: anywhere; }
-.lpAnswerWalk { color: var(--muted); font-weight: 600; }
-
-.lpNearLine { margin: 0; color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--leading-normal); }
-.lpNearLine:empty { display: none; }
+@media (min-width: 960px) { .lpRail, .lpHero .lpHuntCard { width: min(100%, 32rem); } }
 
 /* The second quiet door on the hero row (#1488, Plan a crawl since 1 Nov
    2026). It takes the shared quiet-link weight from .screenSecondary; all it
@@ -596,18 +456,10 @@ a.lpPubPint, .lpPhotoCredit a, .landingPhotoCredit a {
 .lpRailPrice .priceBadge { font-size: var(--text-sm); }
 
 @media (max-width: 640px) {
-  .lpAnswerCard { width: 100%; }
-}
-
-@media (max-width: 640px) {
   .lpHero { padding-top: 80px; gap: var(--space-5); }
   .lpHero .screenTitle { font-size: clamp(2.125rem, 10vw, 2.75rem); line-height: .94; }
   .lpHero .lpHuntCard { width: 100%; gap: var(--space-1); padding: var(--space-3) var(--space-4); }
   .lpHero .lpHuntFigure .priceBadge { font-size: var(--text-base); min-block-size: 2.1rem; }
-  .lpHero .lpAnswerCard { gap: var(--space-1); padding-block: var(--space-4); }
-  .lpHero .lpPubCard--photo { padding-inline: var(--space-4); }
-  .lpHero .lpPubName { font-size: var(--text-lg); }
-  .lpHero .lpPubPrice .priceBadge { font-size: var(--text-base); min-block-size: 2.1rem; }
   .lpHero .lpRailLink { min-height: 52px; }
   .lpHero .screenActions { margin-top: 0; }
 }

@@ -191,29 +191,21 @@ test.describe("landing hierarchy", () => {
     const saving = /^.+ is £\d+\.\d{2} a pint less than .+, the nearest pub with a listed price \(£\d+\.\d{2}, (right here|\d+\.\d km)\)\.$/;
     await expect(page.getByTestId("near-saving-line")).toHaveText(saving, { timeout: 20_000 });
     await expect(page.getByTestId("near-saving-source")).toHaveCount(0);
-
-    await page.goBack();
-    await expect(page.getByTestId("landing-saving-line")).toHaveText(saving);
-    await expect(page.getByTestId("landing-saving-source")).toHaveCount(0);
   });
 
-  test("shows a sourced pub card and keeps the map door separate", async ({ page }) => {
+  test("leaves the automatic pub winner off the phone hero", async ({ page }) => {
     await openLanding(page, { width: 390, height: 844 });
-    const card = page.locator(".lpHero .lpPubCard");
-    await expect(card).toBeVisible();
-    await expect(card.locator(".lpPubName a")).toHaveAttribute("href", /\/map\?sel=/);
-    await expect(card.locator(".priceBadge").first()).toContainText(/£\d+\.\d\d/);
-    await expect(card.locator(".lpPubSource")).toHaveCount(0);
-    await expect(card.locator(".lpStanding")).toHaveCount(0);
-    await expect(card.getByText("Earlier prices", { exact: true })).toHaveCount(0);
-
-    const mapLink = page.locator(".lpHero .screenSecondary a").first();
-    await expect(mapLink).toHaveText(LANDING_MAP_NAME);
+    const hero = page.locator(".lpHero");
+    await expect(hero.locator(".lpPubCard, .lpAnswerCard")).toHaveCount(0);
+    await expect(hero).not.toContainText(/£\d/);
+    await expect(hero.getByRole("link", { name: LANDING_PRIMARY_NAME, exact: true }))
+      .toHaveAttribute("href", LANDING_PRIMARY_HREF);
+    const mapLink = hero.getByRole("link", { name: LANDING_MAP_NAME, exact: true });
     await expect(mapLink).toHaveAttribute("href", LANDING_MAP_HREF);
+    await expect(hero.getByRole("link", { name: LANDING_NEAR_NAME, exact: true }))
+      .toHaveAttribute("href", LANDING_NEAR_HREF);
 
-    // No location control inside the card (the primary is the near-you door),
-    // and exactly ONE door on the page carries the geolocation ask.
-    await expect(card.getByRole("button", { name: "Near me" })).toHaveCount(0);
+    // The nearby door asks for location only after the visitor chooses it.
     await expect(page.locator("a[href*='locate=1']")).toHaveCount(1);
   });
 
@@ -253,19 +245,6 @@ test.describe("landing hierarchy", () => {
     }).toPass({ timeout: 30_000 });
     await expect(priceInput).toHaveValue("");
     await expect(priceInput).toBeEditable();
-  });
-
-  test("the sourced pub opens its venue sheet without a price form", async ({ page }) => {
-    test.slow();
-    await openLanding(page, { width: 390, height: 844 });
-    const link = page.locator(".lpHero .lpPubName a");
-    const name = (await link.innerText()).trim();
-    const href = await link.getAttribute("href");
-    expect(href).toMatch(/^\/map\?sel=[^&]+$/);
-    await link.click();
-    await expect(page).toHaveURL(new URL(href!, page.url()).href);
-    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator(".spillPriceStep .priceStepper input")).toHaveCount(0);
   });
 
   // Both viewports, because a mobile-only check cannot see a hero that shrinks
@@ -327,16 +306,17 @@ test.describe("landing hierarchy", () => {
     });
   }
 
-  test("reads heading, primary, quiet row and pub card at 390px", async ({ page }) => {
+  test("reads heading, primary and quiet row at 390px", async ({ page }) => {
     await openLanding(page, { width: 390, height: 844 });
     await expect(page.locator(".lpHero .screenLede")).toHaveCount(0);
     const tops = await page.evaluate(() =>
-      ["#hero-title", ".lpHero [data-primary-action]", ".lpHero .screenSecondary", ".lpHero .lpPubCard"].map(
+      ["#hero-title", ".lpHero [data-primary-action]", ".lpHero .screenSecondary"].map(
         (selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? Number.NaN,
       ),
     );
     for (const top of tops) expect(Number.isFinite(top)).toBe(true);
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
+    await expect(page.locator(".lpHero .lpPubCard, .lpHero .lpAnswerCard")).toHaveCount(0);
     // Nothing spills sideways at the narrowest common width.
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

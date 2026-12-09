@@ -1,7 +1,7 @@
 import type { LandingPriceEvidence } from "@/lib/landingPriceEvidence";
-// Pure landing policy: no fs or React. The prerendered document cannot know
-// the reader's location, so it supplies an anchor pub.
-// README.md owns the homepage layout, actions and location behaviour.
+// Pure landing policy: no fs or React. The homepage offers actions but does
+// not choose a pub or read the reader's location.
+// README.md owns the visible layout, labels and location behaviour.
 
 import type { Route } from "next";
 import {
@@ -99,17 +99,6 @@ export function railHeading(scope: LandingAnswerScope): string {
     case "anchor":
       return `Cheapest listed in Zone ${LANDING_HERO_ZONE}`;
   }
-}
-
-/**
- * The anchor card's zone chip. The zone is the nearest station's, so the chip
- * names that station: the approximation is on the page, not in a footnote.
- */
-export function anchorZoneChip(station: { name: string; zone: number }): { text: string; label: string } {
-  return {
-    text: `Zone ${station.zone} · near ${station.name}`,
-    label: `Zone ${station.zone}, by its nearest station, ${station.name}`,
-  };
 }
 
 export const LANDING_NEAR_HREF = "/near?locate=1";

@@ -5,7 +5,6 @@ import LandingPage from "@/components/landing/LandingPage";
 import AppEntryRoute from "@/components/native/AppEntryRoute";
 import { loadCheapestHunt } from "@/lib/cheapestHunt.server";
 import { HISTORIC_PUB_COUNT } from "@/components/landing/londonMapGeometry";
-import { loadLandingHeroData } from "@/lib/landingPubCard.server";
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
 import { homeProductDescription } from "@/lib/siteProductCopy";
@@ -81,8 +80,7 @@ export const dynamic = "force-static";
 export const revalidate = 3600;
 
 export default async function Home() {
-  const [{ card, rail }, hunt, pourLanes] = await Promise.all([
-    loadLandingHeroData(),
+  const [hunt, pourLanes] = await Promise.all([
     loadCheapestHunt(),
     loadLandingPourLanes(),
   ]);
@@ -97,8 +95,6 @@ export default async function Home() {
       {/* The fallback opens Explore on a shell launch and honours deep links. */}
       <AppEntryRoute />
       <LandingPage
-        card={card}
-        rail={rail}
         pourLanes={pourLanes}
         socialFriendsLaunchEnabled={socialFriendsLaunchEnabled}
         huntCities={<LandingHuntCities hunt={hunt} />}

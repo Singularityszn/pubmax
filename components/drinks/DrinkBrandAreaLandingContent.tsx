@@ -76,7 +76,6 @@ export default function DrinkBrandAreaLandingContent({
         ) : null}
         <LandingPhoto
           resolved={landingPhotoFor({ areaSlug: landing.areaSlug })}
-          variant="band"
           sizes="(max-width: 1100px) 100vw, 1040px"
           priority
           className="drinkBrandDirectory__photo"

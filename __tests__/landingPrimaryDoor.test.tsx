@@ -31,11 +31,8 @@ import NearOnboardingChip, { NEAR_ONBOARDING_CHIP_LABEL } from "@/components/nea
 import FirstRunOnboardingGate from "@/components/onboarding/FirstRunOnboardingGate";
 import { hasSeenTour, markTourSeen } from "@/lib/firstRunTour";
 
-// THE FRONT DOOR (docs/rules/components-design-system-and-launch-primitives.md):
-// the landing's primary answers in one tap for EVERY visitor (owner decision
-// 16 Oct 2026). A first-time visitor is no longer sent through the first-run
-// setup first; /near offers it as a chip under the answer, and the setup's
-// Skip still lands on the near-me answer.
+// The primary plans a night. The quiet links leave pub and price discovery to
+// the map or the deliberate nearby request.
 
 let container: HTMLDivElement;
 let root: Root | null = null;
@@ -75,49 +72,39 @@ afterEach(async () => {
   window.history.replaceState(null, "", "/");
 });
 
-describe("the landing hero's public price door", () => {
-  it("offers the sourced pub and nearby link without asking the browser for location", async () => {
+describe("the landing hero's planning and discovery doors", () => {
+  it("offers Plan, map and nearby doors without asking for location before a tap", async () => {
     const query = vi.fn().mockResolvedValue({ state: "granted" });
     const getCurrentPosition = vi.fn();
     vi.stubGlobal("navigator", Object.create(navigator, {
       permissions: { value: { query } },
       geolocation: { value: { getCurrentPosition } },
     }));
-    await render(createElement(LandingHero, {
-      socialFriendsLaunchEnabled: true,
-      card: {
-        id: "venue-anchor", name: "The Anchor", area: "City of London", primaryBorough: "City of London",
-        station: { name: "Blackfriars", zone: 1 }, priceGbp: 5, pintName: "a pint of Pravha",
-        drinkHref: null, publisher: null, observedOn: null, standing: "none",
-        mapHref: "/map?sel=venue-anchor",
-      },
-      rail: [
-        { id: "venue-masque-haunt", name: "The Masque Haunt", area: "Islington", primaryBorough: "Islington", priceGbp: 2.99 },
-        { id: "venue-next", name: "The Next Pub", area: "City of London", primaryBorough: "City of London", priceGbp: 3.49 },
-      ],
-    }));
+    await render(createElement(LandingHero, { socialFriendsLaunchEnabled: true }));
 
-    expect(container.querySelector(".lpPubName a")?.getAttribute("href")).toBe("/map?sel=venue-anchor");
+    expect(container.querySelector(".screenPrimary a")?.getAttribute("href")).toBe("/plan");
+    expect(container.querySelector('.screenSecondary a[href="/map"]')?.textContent).toBe("Open the map");
     expect(nearHref()).toBe("/near?locate=1");
+    expect(container.querySelector(".lpPubCard")).toBeNull();
     expect(query).not.toHaveBeenCalled();
     expect(getCurrentPosition).not.toHaveBeenCalled();
   });
 
   it("answers a first-time visitor in one tap, with no first-run gate in front", async () => {
-    await render(createElement(LandingHero, { card: null, rail: [], socialFriendsLaunchEnabled: true }));
+    await render(createElement(LandingHero, { socialFriendsLaunchEnabled: true }));
 
     expect(nearHref()).toBe("/near?locate=1");
   });
 
   it("keeps /near for a returning visitor with the seen mark", async () => {
     markTourSeen();
-    await render(createElement(LandingHero, { card: null, rail: [], socialFriendsLaunchEnabled: true }));
+    await render(createElement(LandingHero, { socialFriendsLaunchEnabled: true }));
 
     expect(nearHref()).toBe("/near?locate=1");
   });
 
   it("does not move when the seen mark is recorded", async () => {
-    await render(createElement(LandingHero, { card: null, rail: [], socialFriendsLaunchEnabled: true }));
+    await render(createElement(LandingHero, { socialFriendsLaunchEnabled: true }));
     expect(nearHref()).toBe("/near?locate=1");
 
     await act(async () => {

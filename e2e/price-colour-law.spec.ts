@@ -13,9 +13,8 @@ import type { SlimVenue } from "@/lib/venuesSlim";
 // THE PRICE COLOUR LAW (captain, 5 Sept 2026, "I already told you"): RED means
 // expensive, YELLOW means affordable and average, GREEN means cheap, and a
 // price wears no other colour. lib/priceBand.ts is the one rule. This spec
-// holds three phone surfaces to it at 390x844: the landing answer card, the
-// venue sheet on the community-sheet fixture pub and the near-you rail on
-// /near?patch=soho.
+// holds the venue sheet on the community-sheet fixture pub and the near-you
+// rail on /near?patch=soho at 390x844.
 
 const VENUE_ID = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -104,21 +103,6 @@ test.beforeEach(async ({ page }) => {
   await storeThemeChoice(page, "light");
   await dismissFirstRunChrome(page);
 });
-
-for (const sample of COLOUR_CASES) {
-  test(`landing: ${sample.label} wears ${sample.band} on the answer`, async ({ page, context }) => {
-    await installColourPriceFixtures(page, Array(5).fill(sample.price));
-    await context.grantPermissions(["geolocation"]);
-    await context.setGeolocation({ latitude: 51.5136, longitude: -0.134 });
-    const response = await page.goto("/");
-    expect(response?.status()).toBe(200);
-
-    await expect(page.locator(".lpAnswerCard .lpPubName")).toHaveText("Colour Fixture 1");
-    const answer = page.locator(".lpAnswerCard .lpPubPrice .priceBadge");
-    await expect(answer).toHaveText(sample.label);
-    await expectBand(page, answer, sample.band);
-  });
-}
 
 test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
   test("the £6.50 estimate pill is red and prints the figure alone", async ({ page }) => {

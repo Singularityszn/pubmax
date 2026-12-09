@@ -1,9 +1,4 @@
-/* The landing photographs of London (components/landing/LandingPhoto.tsx).
-
-   A photo CARD is its own dark surface in both themes, because the contrast
-   promise is made against the photograph rather than against the page: a
-   theme-following scrim would be two promises and only one of them could be
-   proved. lib/landingImagery.ts owns the numbers. */
+/* Photo bands on drink brand-area pages. */
 
 .landingPhoto {
   position: absolute;
@@ -19,7 +14,7 @@
   height: 100%;
   object-fit: cover;
   /* The inline base64 placeholder is painted by the element itself, so the
-     card carries a picture from the first frame rather than a hole. */
+     band carries a picture from the first frame rather than a hole. */
   background-size: cover;
   background-position: center;
 }
@@ -27,20 +22,9 @@
 .landingPhoto__scrim {
   position: absolute;
   inset: 0;
-  /* The flat base is what the contrast contract is proved against; the second
-     stop only deepens the foot of the card, where the smallest type sits. */
-  background:
-    linear-gradient(
-      to top,
-      rgb(12 10 9 / 0.86) 0%,
-      rgb(12 10 9 / 0.72) 42%,
-      rgb(12 10 9 / 0.72) 100%
-    );
 }
 
-/* In FLOW by default (a photo card renders it as its own last line, so no
-   width has to guess how many lines it wraps to) and OVER the picture only on
-   a band, where the picture is a box of its own. */
+/* The credit sits over the photo band. */
 .landingPhotoCredit {
   margin: 0;
   color: var(--landing-photo-ink-soft);
