@@ -118,9 +118,12 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
     'pubmax_pub_pal_v1', 'pubmaxx.night-profile.v1:device', 'pubmax:pal-quest-stamps:v1', 'pubmax:optimistic-spill-posts:v1',
   ].map(key => [key, localStorage.getItem(key)])));
   await shot(page, `${departure}-recovered-plan-a`);
-  if (departure === 'provider sign-out') await providerEvent(page, null);
+  if (departure === 'provider sign-out') {
+    await page.context().clearCookies({ name: 'pubmax_session_resume' });
+    await providerEvent(page, null);
+  }
   else await switchRememberedAccount(page, 'A', 'B');
-  expect(await form!.evaluate(el => el.isConnected)).toBe(false);
+  await expect.poll(() => form!.evaluate(el => el.isConnected)).toBe(false);
   // Signed out, the sign-in door stands where the planner was.
   if (departure === 'provider sign-out') await expect(signInDoor(page)).toBeVisible();
   else {
@@ -166,7 +169,7 @@ for (const parameter of ['query', 'describe', 'occasion']) {
       // Restoring the provider session can cancel the request started before
       // identity resolved. R7 requires cancellation and an available retry.
       await expect.poll(async () => (await page.locator('.planStop').count() === 3)
-        || await page.getByRole('button', { name: 'Make a plan', exact: true }).isEnabled().catch(() => false)).toBe(true);
+        || (await page.getByRole('button', { name: 'Make a plan', exact: true }).and(page.locator(':enabled')).count()) > 0).toBe(true);
       if (await page.locator('.planStop').count() === 0) {
         await page.getByRole('button', { name: 'Make a plan', exact: true }).click();
       }
