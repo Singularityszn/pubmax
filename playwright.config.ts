@@ -28,8 +28,8 @@ const DISPOSABLE_PLAN_DB = process.env.PW_DISPOSABLE_PLAN_DB === "1";
 const DISPOSABLE_PLAN_SHORTLIST = DISPOSABLE_PLAN_DB && process.env.PW_DISPOSABLE_PLAN_SHORTLIST === "1";
 // Only the disposable runner serves next dev: it is how a real emailed link
 // reaches a local GoTrue (scripts/e2e/run-disposable-plan-auth.mjs). It runs
-// Turbopack. The Plan email lane prepares its measured cold account routes
-// over HTTP before the user journey; map/client execution remains cold.
+// Turbopack. The Plan email lane prepares measured cold server payloads over
+// HTTP. This can warm route/file caches; browser/client execution stays cold.
 const DISPOSABLE_DEV_SERVER = DISPOSABLE_PLAN_DB && process.env.PW_DEV_SERVER === "1";
 const DISPOSABLE_SUPABASE_URL = process.env.PW_DISPOSABLE_SUPABASE_URL;
 const DISPOSABLE_SERVICE_ROLE_KEY = process.env.PW_DISPOSABLE_SERVICE_ROLE_KEY;
