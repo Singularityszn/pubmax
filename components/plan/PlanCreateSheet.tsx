@@ -1,43 +1,71 @@
-import Link from "next/link";
-import { Check, X } from "lucide-react";
+"use client";
+
+import { X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
+import PlanQuickAskBar from "@/components/plan/PlanQuickAskBar";
+import "./planCreateSheet.css";
 import PlanCoverSlot from "@/components/plan/PlanCoverSlot";
+import type { PendingPlanCover } from "@/components/plan/planCoverPreset";
 import { PLAN_EARLY_RECOVERY_PROBE, PLAN_EARLY_SUGGEST_ID } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { IconButton } from "@/components/ui/icon-button";
-import { PLAN_HEADING } from "@/lib/planCopy";
+import { PLAN_CREATE_SAVING_LABEL, PLAN_CREATE_SAVE_LABEL, PLAN_HEADING } from "@/lib/planCopy";
 
 /**
  * The one create sheet (issue #3913): the way out, the name of the screen and
  * the save in its bar, then the prototype's order: what the crawl is called
  * and when, then the pubs, then the one action.
  */
-export default function PlanCreateSheet({ saveDisabled, saveLabel, notice, details, children, foot }: {
+export default function PlanCreateSheet({ saveDisabled, isSaving, notice, details, children, foot, perHead, meetName, askDisabled, onAsk, onPendingCover }: {
+  askDisabled: boolean;
+  onAsk: (query: string) => void;
+  onPendingCover: (cover: PendingPlanCover | null) => void;
   saveDisabled: boolean;
-  saveLabel: string;
+  isSaving: boolean;
   notice: ReactNode;
   /** The name and the time. */
   details: ReactNode;
   /** The pub picker and the stops. */
   children: ReactNode;
   foot: ReactNode;
+  perHead: { amount: string; isPint: boolean } | null;
+  meetName: string | null;
 }) {
+  const router = useRouter();
+  function goBack() {
+    if (window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push("/map");
+  }
+
   return (
     <div className="planOwnCrawl__entry">
       <header className="planOwnCrawl__heading">
-        <IconButton asChild aria-label="Close and go to Vibes"><Link href="/tonight" prefetch={false}><X size={20} aria-hidden="true" /></Link></IconButton>
+        <IconButton type="button" aria-label="Close and go back" onClick={goBack}><X size={20} aria-hidden="true" /></IconButton>
         <h1>{PLAN_HEADING}</h1>
-        <IconButton type="submit" variant="primary" aria-label="Save crawl now" disabled={saveDisabled}><Check size={20} aria-hidden="true" /></IconButton>
+        <span aria-hidden="true" />
       </header>
       {notice}
-      <PlanCoverSlot />
-      <section className="planOwnCrawl__details" aria-label="Crawl details">{details}</section>
-      {children}
-      {foot}
-      <div className="planComposer__lock">
-        <Button type="submit" shape="pill" disabled={saveDisabled}>{saveLabel}</Button>
+      <div className="planCreateSheet__columns">
+        <div className="planCreateSheet__right">
+          <section className="planOwnCrawl__details" aria-label="Crawl details">{details}</section>
+          {meetName ? <p className="planCreateSheet__meet"><strong>Meet ·</strong> {meetName}</p> : null}
+          {children}
+          {perHead ? <div className="planCreateSheet__cost"><p>{perHead.amount} a head</p><p>{perHead.isPint ? "One pint per person at each stop." : "One drink per person at each stop."}</p></div> : null}
+          <PlanQuickAskBar disabled={askDisabled} onAsk={onAsk} />
+          {foot}
+          <div className="planComposer__lock">
+            <Button type="submit" shape="pill" disabled={saveDisabled}>{isSaving ? PLAN_CREATE_SAVING_LABEL : PLAN_CREATE_SAVE_LABEL}</Button>
+          </div>
+        </div>
+        <div className="planCreateSheet__left">
+          <PlanCoverSlot onPendingCover={onPendingCover} />
+        </div>
       </div>
     </div>
   );

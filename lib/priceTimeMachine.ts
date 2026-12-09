@@ -12,6 +12,7 @@
 // price is carried forward, carried back or interpolated between two records,
 // and a year with no record at all is an empty year, not a guessed one.
 
+import { formatGbp } from "@/lib/formatGbp";
 import { formatObservedMonth, type PriceHistoryObservation } from "@/lib/priceHistory";
 
 /** Where a pub sits and what a reader calls it, from the app's own venue index. */
@@ -142,11 +143,6 @@ export function resolveTimeMachineYear(data: TimeMachineData, raw: unknown): num
   return year >= data.minYear && year <= data.maxYear ? year : data.maxYear;
 }
 
-/** "£3.10": a recorded price as the page prints it. */
-export function formatTimeMachinePrice(priceGbp: number): string {
-  return `£${priceGbp.toFixed(2)}`;
-}
-
 /** "14 pubs" or "1 pub". */
 export function pubCountLabel(count: number): string {
   return `${count.toLocaleString("en-GB")} ${count === 1 ? "pub" : "pubs"}`;
@@ -164,5 +160,5 @@ export function timeMachinePath(year: number): string {
 
 /** "The Moon on the Hill, £2.89 in April 2013": one example line on the share card. */
 export function timeMachineExampleLine(row: TimeMachineRow): string {
-  return `${row.name}, ${formatTimeMachinePrice(row.priceGbp)} in ${row.monthLabel}`;
+  return `${row.name}, ${formatGbp(row.priceGbp)} in ${row.monthLabel}`;
 }

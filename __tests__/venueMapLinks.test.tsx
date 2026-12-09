@@ -23,6 +23,7 @@ vi.mock("@/lib/nightModeHandoff", () => ({
   useNightModeEndingOwner: () => ({ expanded: true, open: vi.fn(), collapse: vi.fn() }),
 }));
 vi.mock("@/lib/planSessionCapability", () => ({
+  fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
   parsePlanCapabilitySnapshot: () => ({
     token: "member-token",
     collaborationAuthorized: true,

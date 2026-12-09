@@ -175,6 +175,30 @@ export function socialPubRankingSaveAnswer(status: number, body: unknown): Socia
 
 /** A window event: the Feed's Rank a pub card asks the ranking panel on the page to open its comparison. */
 export const RANK_A_PUB_EVENT = "pubmax:rank-a-pub";
+const RANK_AFTER_SIGN_IN_KEY = "pubmax:social-rank-after-sign-in";
+
+/** Save a guest's request to open the ranking flow after sign-in. */
+export function rememberSocialPubRankAfterSignIn(): void {
+  try {
+    window.sessionStorage.setItem(RANK_AFTER_SIGN_IN_KEY, "1");
+  } catch {}
+}
+
+/** Read whether a ranking request is waiting after sign-in. */
+export function hasSocialPubRankAfterSignIn(): boolean {
+  try {
+    return window.sessionStorage.getItem(RANK_AFTER_SIGN_IN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Clear a saved ranking request after sign-in. */
+export function clearSocialPubRankAfterSignIn(): void {
+  try {
+    window.sessionStorage.removeItem(RANK_AFTER_SIGN_IN_KEY);
+  } catch {}
+}
 
 let rankAPubAsked = false;
 

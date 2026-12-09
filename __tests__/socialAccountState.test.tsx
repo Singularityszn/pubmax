@@ -18,10 +18,11 @@ import { __resetMemoryProfiles, __seedMemoryOwnedProfile, profileStore } from "@
 const request = vi.hoisted(() => ({ cookie: "" }));
 const loads = vi.hoisted(() => ({
   pricedVenues: vi.fn(async () => []),
-  whatsOn: vi.fn(),
-  out: vi.fn(),
+  whatsOn: vi.fn(async () => ({ body: null })),
+  out: vi.fn(async () => ({ body: null })),
   rivalry: vi.fn(async () => []),
   heritage: vi.fn(async () => []),
+  pints: vi.fn(async () => []),
   alternatives: vi.fn(async () => undefined),
 }));
 
@@ -35,12 +36,15 @@ vi.mock("@/lib/todayListings.server", () => ({
 }));
 vi.mock("@/lib/cityRivalry", () => ({ buildCityRivalrySnapshot: loads.rivalry }));
 vi.mock("@/lib/heritageCrawls", () => ({ loadHeritageCrawls: loads.heritage }));
+vi.mock("@/lib/londonPintRanking.server", () => ({ loadLondonPintRanking: loads.pints }));
 vi.mock("@/lib/socialAlternatives.server", () => ({ loadSocialAlternatives: loads.alternatives }));
 
 import SocialAccountGate from "@/components/social/SocialAccountGate";
 import SocialPage from "@/app/social/page";
 import SocialPageClient from "@/app/social/SocialPageClient";
+import TodayClient from "@/app/today/TodayClient";
 import TodayPage from "@/app/today/page";
+import TonightClient from "@/app/tonight/TonightClient";
 import TonightPage from "@/app/tonight/page";
 import { readSocialAccountState } from "@/lib/socialAccountState.server";
 import ActivityPage from "@/app/activity/page";
@@ -195,56 +199,24 @@ describe("the server's account answer for Vibes and Social", () => {
 });
 
 describe("the account-only pages", () => {
-  it("keeps valid Tonight selections at the account gate", async () => {
-    const page = gate(await TonightPage({ searchParams: Promise.resolve({ day: "weekend", occasion: "coffee", mode: "last-orders", next: "https://evil.test" }) }));
-    expect(page.props.returnTo).toBe("/tonight?day=weekend&occasion=coffee&mode=last-orders");
+  it("keeps public Vibes and Today pages open to guests without an upfront sign-in gate", async () => {
+    const tonight = await TonightPage();
+    const today = await TodayPage();
+    expect(isValidElement(tonight)).toBe(true);
+    expect((tonight as ReactElement).type).toBe(TonightClient);
+    expect(isValidElement(today)).toBe(true);
+    expect((today as ReactElement).type).toBe(TodayClient);
   });
-  it.each(["social", "today", "tonight"])("withholds %s from a fabricated resume cookie", async (surface) => {
+
+  it("never treats a fabricated resume cookie as a signed-in Social viewer", async () => {
     request.cookie = `${AUTH_RESUME_COOKIE}=fabricated`;
-    const result = surface === "today" ? await TodayPage()
-      : surface === "tonight" ? await TonightPage()
-      : await SocialPage({ searchParams: Promise.resolve({}) });
-    const page = gate(result);
-
-    expect(page.props.server).toBe("signed_out");
-    expect(page.props.children).toBeUndefined();
-    expect(loads.pricedVenues).not.toHaveBeenCalled();
-    expect(loads.whatsOn).not.toHaveBeenCalled();
-    expect(loads.out).not.toHaveBeenCalled();
+    const result = await SocialPage({ searchParams: Promise.resolve({}) });
+    expect(isValidElement(result)).toBe(true);
+    const page = result as ReactElement<{ initialState?: { tab?: string } }>;
+    expect(page.type).toBe(SocialPageClient);
+    expect(page.props.initialState?.tab).toBe("posts");
     expect(loads.rivalry).not.toHaveBeenCalled();
-    expect(loads.heritage).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
-  });
-
-  it("sends a signed-out visitor the Vibes gate without reading tonight's listings", async () => {
-    const page = gate(await TonightPage());
-
-    expect(page.props.server).toBe("signed_out");
-    expect(page.props.children).toBeUndefined();
-    expect(loads.pricedVenues).not.toHaveBeenCalled();
-    expect(loads.whatsOn).not.toHaveBeenCalled();
-    expect(loads.out).not.toHaveBeenCalled();
-  });
-
-  it("sends a visitor without a handle the Vibes gate without reading tonight's listings", async () => {
-    request.cookie = signedInCookie();
-    const page = gate(await TonightPage());
-
-    expect(page.props.server).toBe("needs_handle");
-    expect(page.props.children).toBeUndefined();
-    expect(loads.whatsOn).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["signed out", "", "signed_out"],
-    ["without a handle", "claimed-cookie", "needs_handle"],
-  ])("sends a visitor %s the daytime Vibes gate without reading the day's prices", async (_, cookie, state) => {
-    if (cookie) request.cookie = signedInCookie();
-    const page = gate(await TodayPage());
-
-    expect(page.props.server).toBe(state);
-    expect(page.props.children).toBeUndefined();
-    expect(loads.pricedVenues).not.toHaveBeenCalled();
   });
 
   const GATED_SOCIAL_PAGES: ReadonlyArray<[string, () => unknown]> = [
@@ -274,13 +246,15 @@ describe("the account-only pages", () => {
     expect(page.props.children).toBeDefined();
   });
 
-  it("sends a signed-out visitor the Social gate without loading it", async () => {
-    const page = gate(await SocialPage({ searchParams: Promise.resolve({}) }));
+  it("renders the shared Social shell and public preview for a signed-out visitor", async () => {
+    const result = await SocialPage({ searchParams: Promise.resolve({}) });
 
-    expect(page.props.server).toBe("signed_out");
-    expect(page.props.children).toBeUndefined();
+    expect(isValidElement(result)).toBe(true);
+    const page = result as ReactElement<{ initialState?: { tab?: string }; publicPints?: readonly unknown[] }>;
+    expect(page.type).toBe(SocialPageClient);
+    expect(page.props.initialState?.tab).toBe("posts");
+    expect(page.props.publicPints).toEqual([]);
     expect(loads.rivalry).not.toHaveBeenCalled();
-    expect(loads.heritage).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
   });
 
@@ -294,11 +268,13 @@ describe("the account-only pages", () => {
     expect(loads.rivalry).toHaveBeenCalledOnce();
   });
 
-  it("keeps the emergency rollback page open without reading the session", async () => {
+  it("renders the Social hub cleanly when friends launch is off", async () => {
     vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
     const page = await SocialPage({ searchParams: Promise.resolve({}) });
 
     expect(isValidElement(page)).toBe(true);
-    expect((page as ReactElement).type).toBe(SocialPageClient);
+    const shared = page as ReactElement<{ friendsLaunchEnabled?: boolean }>;
+    expect(shared.type).toBe(SocialPageClient);
+    expect(shared.props.friendsLaunchEnabled).toBe(false);
   });
 });

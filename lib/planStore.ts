@@ -6,17 +6,19 @@ import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { memoryPlans, planMemory, type MemoryMember, type MemoryPlan, type StoredCompletion } from "@/lib/planMemory.server";
 import { cleanPlanUsualDrink } from "@/lib/planUsualDrink";
 import { clearMemoryPlanLiveLocation, memoryPlanLiveLocations, memoryPlanLiveLocationStops } from "@/lib/planLiveLocationMemory";
-import { cleanCrewName, CREW_MAX_MEMBERS, isCrewPresenceStatus, type CrewMemberDTO, type CrewPresenceStatus } from "@/lib/crew";
+import { cleanCrewName, CREW_MAX_MEMBERS, isCrewPresenceStatus } from "@/lib/crew";
 import { canTransitionPlannedNight, cleanCreatePlan, cleanEndingSelection, isPlanId, type CleanPlanInput, type CrawlEnding, type CreatePlanInput, type EndingSelection, type PlanActionDTO, type PlanAnchorMetadata, type PlanCompletionDTO, type PlanDTO, type PlanMemberRole, type PlannedNightStatus, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
-import type { NightContext } from "@/lib/nightPlanning";
+import type { NightContext, PlanEditDetails } from "@/lib/nightPlanning";
+import { contextWithPlanDetails, planWithStoredDetails, storedNightContext } from "@/lib/planEditMetadata";
+import { completionFromRow, memberFromRow, planFromRow, stopFromRow } from "@/lib/planRows";
 import { isMissingDatabaseFunction, selectStore } from "@/lib/storeBackend";
 export { isMissingDatabaseFunction } from "@/lib/storeBackend";
 import { hashActor, isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { isPlanStopCount } from "@/lib/planStopCount";
-import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { PLAN_SHORTLIST_TTL_MS, transitionShortlist, type ShortlistMutation, type ShortlistOption } from "@/lib/planShortlist";
 import { proposalPreservesNight } from "@/lib/slidingDoors";
+import type { Json } from "@/types/database";
 
 const PLANS = "plans";
 const STOPS = "plan_stops";
@@ -42,6 +44,8 @@ export type PlanCreateOptions = {
   groundingProofDigest?: string;
   /** Canonical submitted intent before mutable server price evidence is resolved. */
   idempotencyStops?: CleanPlanInput["stops"];
+  /** Who saves the Plan, in place of the creator name, which a handle rename changes between a retry and its first try. */
+  idempotencyCreator?: string;
   /** Grounded anchor metadata (§3.3). Present only for anchored generation. */
   anchor?: PlanAnchorMetadata;
   shortlist?: { options: ShortlistOption[]; requestHash: string };
@@ -71,7 +75,7 @@ export type PlanStore = {
   updatePresence(id: string, memberToken: unknown, status: unknown): Promise<PlanPresenceResult>;
   /** The caller's own usual drink for the round forecast (review item B6). Their seat only. */
   updateUsualDrink(id: string, memberToken: unknown, drink: unknown): Promise<PlanPresenceResult>;
-  update(id: string, memberToken: unknown, update: { status?: PlannedNightStatus; context?: NightContext; stops?: PlanStopDTO[]; expectedRouteRevision?: number; groundedUpgrade?: boolean }): Promise<PlanUpdateResult>;
+  update(id: string, memberToken: unknown, update: { status?: PlannedNightStatus; context?: NightContext; editDetails?: PlanEditDetails; stops?: PlanStopDTO[]; expectedRouteRevision?: number; groundedUpgrade?: boolean }): Promise<PlanUpdateResult>;
   addAction(id: string, memberToken: unknown, action: { type: PlanActionDTO["type"]; stopPosition?: number; ending?: CrawlEnding; idempotencyKey?: string; expectedRouteRevision?: number; venueId?: string }): Promise<PlanUpdateResult>;
   getCompletion(id: string): Promise<PlanCompletionDTO | null>;
   complete(id: string, memberToken: unknown, input: { expectedRouteRevision: number; ending: CrawlEnding; terminalVenueId?: string; endingSelection: EndingSelection }): Promise<PlanCompletionResult>;
@@ -132,12 +136,13 @@ function validatedCreateAnchor(
 function createRequestHash(clean: CleanPlanInput, options: PlanCreateOptions): string {
   if (options.shortlist) return options.shortlist.requestHash;
   const stableStops = options.idempotencyStops ?? clean.stops;
+  const creatorName = options.idempotencyCreator ?? clean.creatorName;
   const plan = clean.context
-    ? { ...clean, stops: stableStops }
+    ? { ...clean, creatorName, stops: stableStops }
     : {
         title: clean.title,
         startTime: clean.startTime,
-        creatorName: clean.creatorName,
+        creatorName,
         stops: stableStops,
       };
   if (!options.groundingProofDigest && !options.anchor) return planRequestDigest(plan);
@@ -146,51 +151,6 @@ function createRequestHash(clean: CleanPlanInput, options: PlanCreateOptions): s
     ...(options.groundingProofDigest ? { groundingProofDigest: options.groundingProofDigest } : {}),
     ...(options.anchor ? { anchor: options.anchor } : {}),
   });
-}
-
-function planFromRow(row: Record<string, unknown>): PlanDTO {
-  return {
-    id: String(row.id),
-    title: String(row.title ?? ""),
-    startTime: String(row.start_time),
-    createdAt: String(row.created_at),
-    routeRevision: Number(row.route_revision ?? 1),
-    status: (row.status as PlannedNightStatus) ?? "draft",
-    anchorVenueId: typeof row.anchor_venue_id === "string" ? row.anchor_venue_id : null,
-    anchorSource: typeof row.anchor_source === "string" ? row.anchor_source as PlanDTO["anchorSource"] : null,
-    outcome: typeof row.plan_outcome === "string" ? row.plan_outcome as PlanDTO["outcome"] : null,
-    routeReadyAt: typeof row.route_ready_at === "string" ? row.route_ready_at : null,
-  };
-}
-
-function completionFromRow(row: Record<string, unknown>): PlanCompletionDTO {
-  const snapshot = Array.isArray(row.route_snapshot) ? row.route_snapshot : [];
-  return {
-    id: String(row.id),
-    planId: String(row.plan_id),
-    ending: row.ending as CrawlEnding,
-    terminalVenueId: typeof row.terminal_venue_id === "string" ? row.terminal_venue_id : null,
-    endingSelection: cleanEndingSelection(row.ending_selection, row.ending as CrawlEnding),
-    finalPintDropId: typeof row.final_pint_drop_id === "string" ? row.final_pint_drop_id : null,
-    routeRevision: Number(row.route_revision ?? 1),
-    routeSnapshot: snapshot.map((stop) => stopFromRow({
-      venue_id: (stop as Record<string, unknown>).venueId,
-      venue_name: (stop as Record<string, unknown>).venueName,
-      position: (stop as Record<string, unknown>).position,
-      selected_drink_price_evidence: (stop as Record<string, unknown>).selectedDrinkPriceEvidence,
-    })).sort((a, b) => a.position - b.position),
-    qualifyingArrival:
-      typeof row.qualifying_arrival_action_id === "string"
-      && typeof row.qualifying_arrival_stop_position === "number"
-      && typeof row.qualifying_arrival_at === "string"
-        ? {
-            actionId: row.qualifying_arrival_action_id,
-            stopPosition: row.qualifying_arrival_stop_position,
-            arrivedAt: row.qualifying_arrival_at,
-          }
-        : null,
-    completedAt: String(row.completed_at),
-  };
 }
 
 function cleanReplacementStops(stops: PlanStopDTO[] | undefined): PlanStopDTO[] | null {
@@ -206,16 +166,6 @@ function routeRevisionOf(plan: PlanDTO): number {
     : 1;
 }
 
-function stopFromRow(row: Record<string, unknown>): PlanStopDTO {
-  const selectedDrinkPriceEvidence = cleanSelectedDrinkPriceEvidence(row.selected_drink_price_evidence);
-  return {
-    venueId: String(row.venue_id),
-    venueName: String(row.venue_name),
-    position: Number(row.position),
-    ...(selectedDrinkPriceEvidence ? { selectedDrinkPriceEvidence } : {}),
-  };
-}
-
 async function revalidatePlanStops(stops: PlanStopDTO[]): Promise<PlanStopDTO[]> {
   if (!stops.some((stop) => stop.selectedDrinkPriceEvidence)) return stops;
   const { revalidateSavedDrinkEvidence } = await import("@/lib/planSelectedDrinkPriceEvidence.server");
@@ -224,18 +174,6 @@ async function revalidatePlanStops(stops: PlanStopDTO[]): Promise<PlanStopDTO[]>
 
 async function revalidateCompletion(completion: PlanCompletionDTO): Promise<PlanCompletionDTO> {
   return { ...completion, routeSnapshot: await revalidatePlanStops(completion.routeSnapshot) };
-}
-
-function memberFromRow(row: Record<string, unknown>): CrewMemberDTO {
-  const usualDrink = cleanPlanUsualDrink(row.usual_drink);
-  return {
-    id: String(row.id),
-    name: String(row.name),
-    status: row.status as CrewPresenceStatus,
-    joinedAt: String(row.joined_at),
-    updatedAt: String(row.updated_at),
-    ...(usualDrink ? { usualDrink } : {}),
-  };
 }
 
 /**
@@ -298,13 +236,14 @@ async function readSupabasePlanState(
   if (stopsError || membersError || actionsError) {
     throw new Error(stopsError?.message ?? membersError?.message ?? actionsError?.message);
   }
+  const rawContext = (planRow as Record<string, unknown>).night_context;
   return {
-    plan: planFromRow(planRow as Record<string, unknown>),
+    plan: planWithStoredDetails(planFromRow(planRow as Record<string, unknown>), rawContext),
     stops: await revalidatePlanStops((stopRows ?? []).map((row) => stopFromRow(row as Record<string, unknown>))),
     crew: socialOwnerAccountId === null
       ? (memberRows ?? []).map((row) => memberFromRow(row as Record<string, unknown>))
       : [],
-    context: (planRow as Record<string, unknown>).night_context as NightContext | null ?? null,
+    context: storedNightContext(rawContext),
     actions: (actionRows ?? []).map((row) => ({
       id: String(row.id),
       type: row.type as PlanActionDTO["type"],
@@ -495,6 +434,24 @@ export const supabasePlanStore: PlanStore = {
   async update(id, rawToken, update) {
     if (!isPlanId(id) || typeof rawToken !== "string") return { ok: false, error: "invalid" };
     const admin = requireSupabaseAdmin();
+    if (update.editDetails) {
+      const identity = await planMemberIdentityResult(id, rawToken);
+      if (!identity.ok) return { ok: false, error: "error" };
+      if (identity.identity?.role !== "host") return { ok: false, error: "forbidden" };
+    }
+    const saveEditColumns = async () => {
+      if (!update.editDetails) return;
+      const { data, error } = await admin.from(PLANS)
+        .update({ title: update.editDetails.title, start_time: update.editDetails.startTime })
+        .eq("id", id).select("id").maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error("Plan was not found while saving crawl details.");
+    };
+    let persistedContext: Json | NightContext | null = update.context ?? null;
+    if (update.editDetails) {
+      const current = await this.get(id);
+      persistedContext = contextWithPlanDetails(update.context ?? current?.context ?? null, update.editDetails);
+    }
     if (update.stops) {
       const stops = cleanReplacementStops(update.stops);
       const expectedRouteRevision = update.expectedRouteRevision;
@@ -508,12 +465,13 @@ export const supabasePlanStore: PlanStore = {
             venueId, venueName,
             ...(selectedDrinkPriceEvidence ? { selectedDrinkPriceEvidence } : {}),
           })),
-          p_context: update.context ?? null,
+          p_context: persistedContext,
           // Anchored Plans upgrade to a grounded route only after proof verification.
           p_grounded_upgrade: update.groundedUpgrade === true,
         });
         if (error) throw new Error(error.message);
         if (data !== "ok") return { ok: false, error: data === "not_found" ? "not_found" : data === "forbidden" ? "forbidden" : data === "conflict" ? "conflict" : "invalid" };
+        await saveEditColumns();
         const plan = await this.get(id);
         return plan ? { ok: true, plan } : { ok: false, error: "error" };
       } catch (error) {
@@ -526,12 +484,13 @@ export const supabasePlanStore: PlanStore = {
         p_plan_id: id,
         p_token_hash: hashPlanMemberToken(rawToken),
         p_status: update.status ?? null,
-        p_context: update.context ?? null,
+        p_context: persistedContext,
       });
       if (error) throw new Error(error.message);
       if (data !== "ok") {
         return { ok: false, error: data === "not_found" ? "not_found" : data === "forbidden" ? "forbidden" : data === "invalid" ? "invalid" : "error" };
       }
+      await saveEditColumns();
       const plan = await this.get(id);
       return plan ? { ok: true, plan } : { ok: false, error: "error" };
     } catch (error) {
@@ -856,6 +815,12 @@ export const memoryPlanStore: PlanStore = {
         plan.plan.routeReadyAt ??= stamp();
       }
       if (update.context) plan.context = structuredClone(update.context);
+      if (update.editDetails) {
+        plan.plan.title = update.editDetails.title;
+        plan.plan.startTime = update.editDetails.startTime;
+        if (update.editDetails.note !== undefined) plan.plan.note = update.editDetails.note;
+        if (update.editDetails.drinkCategory !== undefined) plan.plan.drinkCategory = update.editDetails.drinkCategory;
+      }
       return { ok: true, plan: await publicValidatedState(plan) };
     }
     if (update.status && !canTransitionPlannedNight(plan.plan.status ?? "draft", update.status)) return { ok: false, error: "invalid" };
@@ -869,6 +834,12 @@ export const memoryPlanStore: PlanStore = {
           delete stop.selectedDrinkPriceEvidence;
         }
       }
+    }
+    if (update.editDetails) {
+      plan.plan.title = update.editDetails.title;
+      plan.plan.startTime = update.editDetails.startTime;
+      if (update.editDetails.note !== undefined) plan.plan.note = update.editDetails.note;
+      if (update.editDetails.drinkCategory !== undefined) plan.plan.drinkCategory = update.editDetails.drinkCategory;
     }
     return { ok: true, plan: await publicValidatedState(plan) };
   },
@@ -970,6 +941,8 @@ export const memoryPlanStore: PlanStore = {
 };
 
 export type PlanMemberIdentity = { memberId: string; role: PlanMemberRole; collaborationAuthorized: boolean };
+/** Server-only: a seat and the account that claimed it. The account never leaves the server. */
+export type PlanMemberSeat = { identity: PlanMemberIdentity; userId: string | null };
 export type PlanMemberIdentityResult = { ok: true; identity: PlanMemberIdentity | null } | { ok: false; error: "error" };
 export type LegacyPlanMemberIdentityResult = PlanMemberIdentityResult | { ok: false; error: "not_found" };
 export type PlanCompletionLookupResult = { ok: true; completion: PlanCompletionDTO | null } | { ok: false; error: "error" };
@@ -987,13 +960,13 @@ async function supabaseLegacyPlanExists(id: string): Promise<{ ok: true; exists:
   }
 }
 
-async function supabaseLegacyPlanMemberIdentityResult(id: string, rawToken: string): Promise<LegacyPlanMemberIdentityResult> {
+async function supabaseLegacyPlanMemberSeat(id: string, rawToken: string): Promise<{ ok: true; seat: PlanMemberSeat | null } | { ok: false; error: "error" | "not_found" }> {
   try {
     const boundary = await supabaseLegacyPlanExists(id);
     if (!boundary.ok) return boundary;
     if (!boundary.exists) return { ok: false, error: "not_found" };
     const { data, error } = await requireSupabaseAdmin().from(MEMBERS)
-      .select("id,token_hash,joined_at,can_collaborate")
+      .select("id,token_hash,joined_at,can_collaborate,user_id")
       .eq("plan_id", id)
       .is("membership_revoked_at", null)
       .order("joined_at").order("id");
@@ -1003,15 +976,23 @@ async function supabaseLegacyPlanMemberIdentityResult(id: string, rawToken: stri
     const member = rows[index];
     return {
       ok: true,
-      identity: !member ? null : {
-        memberId: String(member.id),
-        role: index === 0 ? "host" : "guest",
-        collaborationAuthorized: index === 0 || member.can_collaborate === true,
+      seat: !member ? null : {
+        identity: {
+          memberId: String(member.id),
+          role: index === 0 ? "host" : "guest",
+          collaborationAuthorized: index === 0 || member.can_collaborate === true,
+        },
+        userId: typeof member.user_id === "string" && member.user_id.trim() ? member.user_id.trim() : null,
       },
     };
   } catch {
     return { ok: false, error: "error" };
   }
+}
+
+async function supabaseLegacyPlanMemberIdentityResult(id: string, rawToken: string): Promise<LegacyPlanMemberIdentityResult> {
+  const result = await supabaseLegacyPlanMemberSeat(id, rawToken);
+  return result.ok ? { ok: true, identity: result.seat?.identity ?? null } : result;
 }
 
 async function supabasePlanMemberIdentityResult(id: string, rawToken: string): Promise<PlanMemberIdentityResult> {
@@ -1160,6 +1141,18 @@ export async function planMemberIdentityResult(id: string, rawToken: unknown): P
   if (!isPlanId(id) || typeof rawToken !== "string" || !rawToken.trim()) return { ok: true, identity: null };
   if (!isSupabaseConfigured()) return { ok: true, identity: await planMemberIdentity(id, rawToken) };
   return supabasePlanMemberIdentityResult(id, rawToken);
+}
+
+/** The live seat a capability names, with the account that claimed it, in one read. */
+export async function planMemberSeatResult(id: string, rawToken: unknown): Promise<{ ok: true; seat: PlanMemberSeat | null } | { ok: false }> {
+  if (!isPlanId(id) || typeof rawToken !== "string" || !rawToken.trim()) return { ok: true, seat: null };
+  if (isSupabaseConfigured()) {
+    const result = await supabaseLegacyPlanMemberSeat(id, rawToken);
+    return result.ok || result.error === "not_found" ? { ok: true, seat: result.ok ? result.seat : null } : { ok: false };
+  }
+  const identity = await planMemberIdentity(id, rawToken);
+  const userId = identity ? memoryPlans.get(id)?.crew.find((member) => member.id === identity.memberId)?.userId : null;
+  return { ok: true, seat: identity ? { identity, userId: userId || null } : null };
 }
 
 /** Resolves legacy member authority while preserving a missing or Crew-bound Plan as not found. */
@@ -1388,6 +1381,11 @@ export function memoryPlanCrewUserIds(
   return plan.crew
     .filter((member): member is MemoryMember & { userId: string } => Boolean(member.userId))
     .map((member) => ({ memberId: member.id, userId: member.userId }));
+}
+
+/** Whether an account's live memory seat already collaborates. */
+export function memoryAccountSeatCollaborates(planId: string, userId: string): boolean {
+  return memoryPlans.get(planId)?.crew.some((member) => member.userId === userId && member.collaborationAuthorized) ?? false;
 }
 
 export function __listMemoryPlanMemberUserIds(

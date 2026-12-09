@@ -278,7 +278,29 @@ for (const viewport of VIEWPORTS) {
     await expect(dock.getByRole("button")).toHaveCount(1);
     await expect(dock.getByRole("button", { name: "Plan a pub crawl", exact: true })).toBeVisible();
     const topBar = page.locator(".mapTopBar");
-    await expect(topBar.getByRole("group", { name: "Drink" }).getByRole("button")).toHaveText(["Lager", "Ale", "Guinness", "Cider", "Wine"]);
+    const messages = topBar.getByRole("link", { name: /^Messages(?:, .+)?$/ });
+    const activity = topBar.getByRole("link", { name: /^(?:Activity|Activity: .+)$/ });
+    const profile = topBar.getByRole("link", { name: "You", exact: true });
+    const pal = topBar.getByRole("link", { name: /^Pub Pal(?:, .+)?$/ });
+    for (const accountDoor of [messages, activity, profile, pal]) {
+      await expect(accountDoor).toBeVisible();
+      const box = (await accountDoor.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    }
+    await expect(topBar.locator(".palPillDoorWord")).toBeHidden();
+    await expect(topBar.locator(".siteNavBell")).toHaveCount(2);
+    for (const chip of await topBar.locator(".mapChip, .exploreFilter").all()) {
+      const dimensions = await chip.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const pill = getComputedStyle(element, "::before");
+        return { height: rect.height, inset: pill.insetBlockStart };
+      });
+      expect(dimensions.height).toBeGreaterThanOrEqual(44);
+      expect(dimensions.inset).toBe("3px");
+    }
+    await expect(topBar.getByRole("group", { name: "Drink" }).getByRole("button")).toHaveText(["Pints", "Wine", "More drinks"]);
     await expect(page.locator(".palSummon, .mapArrivalCard, .fairPintCard").filter({ visible: true })).toHaveCount(0);
     const dockBox = (await dock.boundingBox())!;
     const tabBox = (await tab.boundingBox())!;
@@ -827,7 +849,7 @@ for (const viewport of VIEWPORTS) {
     const primary = page.getByRole("navigation", { name: "Primary" });
     await expect(primary.locator("a").first()).toHaveAttribute("href", "/map#explore");
     await expect(primary.locator("a").first()).toHaveAttribute("aria-label", "Explore");
-    await expect(primary.getByRole("link", { name: "Vibes", exact: true })).toHaveCount(1);
+    await expect(primary.getByRole("link", { name: "Tonight", exact: true })).toHaveCount(1);
     await expect(primary.locator('a[href="/social"]')).toHaveCount(1);
     await expect(primary.locator('a[href="/pal"]')).toHaveCount(0);
     await expect(primary.locator("a")).toHaveCount(PHONE_NAV_ITEMS.length);

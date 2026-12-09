@@ -91,6 +91,7 @@ of these applied:
   changed logic and one Mermaid diagram of the flow. Other PRs keep the short body.
   `.github/PULL_REQUEST_TEMPLATE.md` has both.
 - Upload evidence to the PR. Never commit screenshots, proof sheets, plans or scratch notes.
+- On GitHub, mention the captain only as `@karanmrn` in PR titles, PR bodies, comments and commit messages. Write in-app handles without `@` or in inline code.
 - Check each review finding against the source. Fix real ones. Dismiss false ones with a reason. Stop when the
   checks are green on the latest commit.
 - No `Co-Authored-By` agent trailer and no session link. Merges happen only on the captain's word.
@@ -102,6 +103,26 @@ of these applied:
   or PR numbers. The PR is the history. Long rules live in `docs/rules/`. Read one only for the rule you change.
 - When a decision changes, rewrite or delete the old text. Do not append.
 - Talk to the captain in Simplified Technical English. Follow `.agents/skills/ste/SKILL.md`.
+
+## Rule and Enforcement Table
+
+| Rule | Enforcement |
+| --- | --- |
+| Price reads and authority follow policy | `price-read/reviewed` and `PRICE_AUTHORITY_FENCE_CONFIG` in ESLint; price accuracy also needs Review / judgment |
+| Never invent venue facts, hours or prices | Review / judgment; grounded answer and price tests cover selected paths |
+| Harvest URLs pass the source policy | `lib/harvest/sourcePolicy.ts`; Review / judgment for each caller |
+| Referrals grant recognition only | `__tests__/referralMarkLaw.test.ts` |
+| Keep performance ceilings and measure the first priced pin | `perf/AGENTS.md` and performance CI; Review / judgment for changes and approval |
+| Use design primitives and CSS tokens | `gate:css-hygiene` and `voice-honesty/copy` in ESLint; Review / judgment for other styling |
+| Keep UI copy honest and in the product voice | `voice-honesty/copy` in ESLint for selected literals; Review / judgment for other copy |
+| Keep source files within 800 lines | ESLint `max-lines` with `lib/lineCountBaseline.mjs`; CSS uses `gate:css-hygiene` with its baseline |
+| Keep migration prefixes and sequence numbers unique | `gate:unique-migrations`, with existing sequence pairs recorded in its baseline |
+| Keep code free of unused exports | `npm run deadcode` and `scripts/deadcode-gate.mjs` |
+| Check changed code and workflow files | `npm run verify:no-mistakes:changed` and `npm run lint:workflows`; CI runs broader checks |
+| Protect accounts, prices and persisted state | ESLint account, price, Pint Drop and status-writer fences; tests cover selected paths |
+| Never apply migrations or deploy without the captain | Review / judgment |
+| Keep scope, accessibility, design and onboarding clear | Review / judgment and the applicable tests |
+| Use one focused PR and merge only on the captain's word | Review / judgment; CI checks the latest commit |
 
 ## Where things live
 

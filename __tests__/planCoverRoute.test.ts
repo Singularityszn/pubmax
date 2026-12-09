@@ -16,12 +16,17 @@ vi.mock("@/lib/planStore", async (importOriginal) => {
     ...actual,
     planMemberIdentityResult: (id: string, token: unknown) =>
       state.admin ? Promise.resolve({ ok: true, identity: state.identity }) : actual.planMemberIdentityResult(id, token),
+    planMemberSeatResult: (id: string, token: unknown) =>
+      state.admin
+        ? Promise.resolve({ ok: true, seat: state.identity ? { identity: state.identity, userId: null } : null })
+        : actual.planMemberSeatResult(id, token),
   };
 });
 
 import { DELETE, GET, POST } from "@/app/api/plans/[id]/cover/route";
 import { __resetMemoryPlanCovers } from "@/lib/planCoverStore";
 import { __resetMemoryPlans, memoryPlanStore, planInviteToken } from "@/lib/planStore";
+import { readCredentialCookie } from "./helpers/planSeatAccount";
 
 beforeEach(() => {
   state.admin = null;
@@ -49,7 +54,10 @@ async function night() {
   if (!guest.ok) throw new Error("Could not join test Plan");
   const invite = await planInviteToken(id);
   const url = (planId: string, query = "") => `http://localhost/api/plans/${planId}/cover${query}`;
-  const auth = (token?: string): HeadersInit => (token ? { authorization: `Bearer ${token}` } : {});
+  const guestAccount = await readCredentialCookie("cover-guest-account");
+  const auth = (token?: string, signedOut = false): HeadersInit => (token
+    ? { authorization: `Bearer ${token}`, ...(token === guest.memberToken && !signedOut ? { cookie: guestAccount } : {}) }
+    : {});
   const context = (planId: string) => ({ params: Promise.resolve({ id: planId }) });
   return {
     id,
@@ -57,6 +65,7 @@ async function night() {
     guest: guest.memberToken,
     invite: invite.ok ? invite.inviteToken : null,
     meta: (token?: string, planId = id) => GET(new Request(url(planId, "?meta=1"), { headers: auth(token) }), context(planId)),
+    signedOutBytes: (token: string) => GET(new Request(url(id), { headers: auth(token, true) }), context(id)),
     bytes: (token?: string, query = "") => GET(new Request(url(id, query), { headers: auth(token) }), context(id)),
     async upload(token: string | undefined, file: File | string) {
       const form = new FormData();
@@ -99,7 +108,7 @@ it("answers a stranger and an unknown Plan alike, and reads for the current invi
   await n.upload(n.host, await photo());
   const unknown = "10000000-0000-4000-8000-0000000000ff";
 
-  const refusals = [await n.meta(), await n.meta("outsider"), await n.meta(undefined, unknown), await n.bytes(), await n.bytes("outsider")];
+  const refusals = [await n.meta(), await n.meta("outsider"), await n.meta(undefined, unknown), await n.bytes(), await n.bytes("outsider"), await n.signedOutBytes(n.guest)];
   const bodies = await Promise.all(refusals.map(async (response) => [response.status, await response.json()]));
   expect(new Set(bodies.map((body) => JSON.stringify(body))).size).toBe(1);
   expect(bodies[0]?.[0]).toBe(403);

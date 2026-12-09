@@ -239,7 +239,7 @@
 .matchGroupPrefs__chips,
 .matchGroupPrefs__actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .planCollab .matchGroupPrefs__chip { min-height: 36px; padding: 7px 10px; border-color: var(--line); background: var(--panel-raised); color: var(--ink-soft); font-size: var(--text-xs); }
-.planCollab .matchGroupPrefs__chip[aria-pressed="true"] { border-color: var(--state-selected-border); background: var(--state-selected-surface); color: var(--color-on-accent); }
+.planCollab .matchGroupPrefs__chip[aria-pressed="true"] { border-color: var(--state-selected-border); background: var(--state-selected-surface); color: var(--state-selected-ink); }
 .matchGroupPrefs__summary,
 .matchGroupPrefs__mustHaves { padding: 10px; border-radius: var(--radius); background: var(--panel-raised); color: var(--ink-soft); font-size: var(--text-xs); line-height: 1.45; }
 .matchGroupPrefs__mustHaves { border: 1px solid var(--line); }
@@ -707,13 +707,12 @@
   gap: var(--space-4);
 }
 
-/* The sheet's bar: the way out, the name of the screen, the save. It stays
-   at the top of the screen on the sheet material, as the dock does. */
+/* The builder bar centers its title between the close control and empty slot. */
 .planOwnCrawl__heading {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 3;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   margin-inline: calc(-1 * var(--space-2));
   padding: var(--space-2);

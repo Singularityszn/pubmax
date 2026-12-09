@@ -36,6 +36,7 @@ import {
 } from "@/lib/cityPreference";
 
 import { usePlanMapHref } from "@/components/nav/PlanMapNavigation";
+import SignInNavLink from "@/components/auth/SignInNavLink";
 
 // Shared app-wide top navigation, including the landing page.
 //
@@ -121,6 +122,9 @@ function SiteNavActions({ className = "siteNavActions", showSignIn }: {
   showSignIn: boolean;
 }) {
   const pathname = usePathname() ?? "";
+  const signInRoutes = ["/map", "/tonight", "/plan", "/social", "/pal"];
+  const signInRoute = signInRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  const showSignInFallback = signInRoute && pathname !== "/pal/chat";
 
   return (
     <div className={className}>
@@ -136,7 +140,19 @@ function SiteNavActions({ className = "siteNavActions", showSignIn }: {
       {/* Compact host: a single "Sign in" disclosure below the width where
           the two full provider buttons genuinely fit (auth.css ≥1680px), so
           they can never crowd the link row into clipped fragments. */}
-      {showSignIn ? <SignInButton compact /> : null}
+      {showSignIn || signInRoute ? (
+        <>
+          <SignInButton compact />
+          {showSignInFallback ? (
+            <SignInNavLink
+              fallbackPath={pathname || null}
+              className="authCompactTrigger siteNavSignInFallback"
+            >
+              Sign in
+            </SignInNavLink>
+          ) : null}
+        </>
+      ) : null}
       {/* A phone opens You from the face, as no bar carries a You tab. A
           wider screen keeps the account menu, whose trigger is the face. On
           the person's own page the account menu takes the slot back. */}

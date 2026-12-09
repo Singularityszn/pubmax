@@ -120,8 +120,10 @@ export type PintRoulettePick = {
   walkMinutes: number;
   /** The one dry line, or null when nothing is stored for this pub. */
   factLine: string | null;
-  /** How many pubs were on the wheel for this spin. */
+  /** Eligible pubs before excluding the previous pick. */
   poolSize: number;
+  /** Pubs that could be selected in this draw. */
+  drawPoolSize: number;
 };
 
 function cleanText(value: unknown): string {
@@ -220,6 +222,7 @@ export function spinPintRoulette(
     walkMinutes: chosen.walkMinutes,
     factLine: pintRouletteFactLine(fact, chosen.point.filterHints?.amenities?.beerGarden === true),
     poolSize: pool.length,
+    drawPoolSize: wheel.length,
   };
 }
 

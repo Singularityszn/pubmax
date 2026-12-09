@@ -17,15 +17,17 @@ export function ExploreFilter({
   children,
   onClick,
   expanded,
+  pressed,
   label,
 }: {
   children: ReactNode;
   onClick: () => void;
   expanded: boolean;
+  pressed?: boolean;
   label?: string;
 }) {
   return (
-    <button type="button" className="exploreFilter" aria-expanded={expanded} aria-label={label} onClick={onClick}>
+    <button type="button" className="exploreFilter" aria-expanded={expanded} aria-pressed={pressed} aria-label={label} onClick={onClick}>
       {children}
     </button>
   );
@@ -42,7 +44,7 @@ export default function ExploreMapDock({
   pin,
   onDismissPin,
   notice,
-  rest,
+  rouletteControl,
   plan,
 }: {
   searchOpen: boolean;
@@ -51,12 +53,11 @@ export default function ExploreMapDock({
   pin?: ExplorePin;
   onDismissPin: () => void;
   notice?: ReactNode;
-  /** The resting bottom card, in the pin card's berth while no pin is chosen. */
-  rest?: ReactNode;
+  /** Pint Roulette sits beside Locate on the resting map and above a selected pub card. */
+  rouletteControl?: ReactNode;
   /** The coral "Plan a pub crawl" door, the foot's one primary action. */
   plan?: PlanDoor;
 }) {
-  const hasRest = Boolean(rest);
   const dock = useRef<HTMLElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLDivElement>(null);
@@ -80,7 +81,7 @@ export default function ExploreMapDock({
       stage.style.removeProperty("--explore-pin-height");
       stage.style.removeProperty("--explore-edge-height");
     };
-  }, [pin?.name, searchOpen, hasRest]);
+  }, [pin?.name, searchOpen]);
 
   return (
     <>
@@ -100,18 +101,23 @@ export default function ExploreMapDock({
                 <X size={16} aria-hidden="true" />
               </button>
             </div>
-          ) : rest ? <div className="exploreRestCard" ref={card}>{rest}</div> : null}
-          <button type="button" className="mobileMapLocateFab" aria-label={locate.label}
-            aria-pressed={locate.pressed} disabled={locate.disabled} onClick={onLocate}>
-            <LocateFixed size={20} aria-hidden="true" />
-          </button>
+          ) : null}
+          <div className="exploreMapEdgeActions">
+            {rouletteControl}
+            <button type="button" className="mobileMapLocateFab" aria-label={locate.label}
+              aria-pressed={locate.pressed} disabled={locate.disabled} onClick={onLocate}>
+              <LocateFixed size={20} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       ) : null}
       <section ref={dock} className="exploreMapDock" aria-label="Explore controls" hidden={searchOpen}>
         <div className="exploreMapNotice">{notice}</div>
         {plan ? (
           <Button type="button" size="large" shape="pill" className="explorePlanDoor" aria-label={plan.label} onClick={plan.open}>
-            <Route size={22} aria-hidden="true" />
+            <span className="explorePlanRoundel" aria-hidden="true">
+              <Route size={17} aria-hidden="true" />
+            </span>
             {plan.text}
           </Button>
         ) : null}

@@ -1,0 +1,6 @@
+.palThinkingSteps {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

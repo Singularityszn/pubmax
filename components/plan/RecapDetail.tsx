@@ -15,6 +15,7 @@ import PalPostcard from "@/components/pal/PalPostcard";
 import RecapShareButton from "@/components/plan/RecapShareButton";
 import { Button } from "@/components/ui/button";
 import type { RecapView } from "@/lib/recapView";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type MemberRecap =
   | { visibility: "member"; completed: false; stopCount: number }
@@ -42,7 +43,7 @@ export default function RecapDetail({ planId }: { planId: string }) {
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/plans/${planId}/recap`, { cache: "no-store" })
+    fetchPlanSeat(`/api/plans/${planId}/recap`, { cache: "no-store" })
       .then(async (response) => {
         if (response.status === 404) return { kind: "missing" } as const;
         if (!response.ok) return { kind: "unavailable" } as const;

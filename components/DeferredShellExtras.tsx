@@ -59,6 +59,9 @@ const NativeSystemBars = nextDynamic(() => import("@/components/native/NativeSys
 const NativeDeepLinks = nextDynamic(() => import("@/components/native/NativeDeepLinks"), {
   ssr: false,
 });
+const LiveLocationLeftNotice = nextDynamic(() => import("@/components/plan/LiveLocationLeftNotice"), {
+  ssr: false,
+});
 const PlanMutationOutboxHost = nextDynamic(
   () => import("@/components/plan/PlanMutationOutboxHost"),
   { ssr: false },
@@ -113,6 +116,7 @@ export default function DeferredShellExtras() {
       <WebPushPrompt />
       <CheapPintPingPrompt />
       <CreatePasswordPrompt />
+      <LiveLocationLeftNotice />
       <NativeShellChrome />
       <NativeSystemBars />
       <NativeDeepLinks />

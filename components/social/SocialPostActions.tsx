@@ -3,6 +3,7 @@
 import { Bookmark, Flag, Heart, MessageCircle, Share2 } from "lucide-react";
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 
+import { Button } from "@/components/ui/button";
 import SocialPostComments from "@/components/social/SocialPostComments";
 import SocialPostShare from "@/components/social/SocialPostShare";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
@@ -200,10 +201,10 @@ export default function SocialPostActions({
       {summaryError ? (
         <div role="alert">
           <p>Reactions could not load.</p>
-          <button type="button" onClick={() => {
+          <Button type="button" variant="secondary" shape="pill" onClick={() => {
             setSummaryError(false);
             setSummaryAttempt((attempt) => attempt + 1);
-          }}>Retry reactions</button>
+          }}>Retry reactions</Button>
         </div>
       ) : null}
       {reportOpen ? (

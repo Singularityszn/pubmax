@@ -29,15 +29,15 @@
   font-weight: var(--control-font-weight);
   line-height: 1.15;
   cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out);
 }
 
 /* THE PRESS IS NOT DECLARED HERE: app/globals.css owns one scale for every
    pressed control, and a control that wants its own says so through
    --shared-press-scale. Same rule as button.css. */
+
+.uiChip {
+  --shared-press-scale: 0.96;
+}
 
 @media (hover: hover) and (pointer: fine) {
   .uiChip:hover {

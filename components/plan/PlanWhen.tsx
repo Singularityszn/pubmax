@@ -25,6 +25,7 @@ export default function PlanWhen({ startInput, live, stopCount, walkMinutes, dis
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [custom, setCustom] = useState(false);
   const panelId = useId();
   const shown = open || invalid;
   const chips = (label: string, choices: ReturnType<typeof planDayChoices>) => (
@@ -53,7 +54,8 @@ export default function PlanWhen({ startInput, live, stopCount, walkMinutes, dis
       <div id={panelId} className="planWhen__pick" hidden={!shown}>
         {live ? chips("Day", planDayChoices(startInput)) : null}
         {live ? chips("Time", planTimeChoices(startInput)) : null}
-        {children}
+        <button type="button" className="planWhen__custom" aria-expanded={custom || invalid} onClick={() => setCustom(!custom)}>Pick another time</button>
+        <div hidden={!custom && !invalid}>{children}</div>
       </div>
     </div>
   );

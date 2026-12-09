@@ -145,6 +145,23 @@ describe("DrinkLanePicker", () => {
     expect(sheet).not.toContain("What are you drinking?");
     expect(sheet).toContain("Pints");
   });
+
+  it("keeps pint style chips reachable in the More drinks sheet", () => {
+    const sheet = renderToStaticMarkup(
+      createElement(DrinkLanePicker, {
+        lane: "beer",
+        variant: "sheet",
+        activeMapChip: "lager",
+        onMapChipChange: vi.fn(),
+        onChange: vi.fn(),
+      }),
+    );
+    expect(sheet).toContain('aria-label="Pint styles"');
+    for (const label of ["Lager", "Ale", "Cider", "Guinness"]) {
+      expect(sheet).toContain(`>${label}</button>`);
+    }
+    expect(sheet).toMatch(/aria-pressed="true"[^>]*>Lager</);
+  });
 });
 
 describe("VenueDrinkPrices", () => {

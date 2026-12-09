@@ -2,24 +2,17 @@
 
 import { useSyncExternalStore } from "react";
 
+import { matchesMedia, subscribeMedia } from "./mediaQuery";
+
 /** The pointer can hover and aim: a mouse or a trackpad, not a finger. */
 export const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
 
 function subscribe(onChange: () => void): () => void {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return () => {};
-  }
-  const query = window.matchMedia(FINE_POINTER_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+  return subscribeMedia(FINE_POINTER_QUERY, onChange);
 }
 
 function read(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia(FINE_POINTER_QUERY).matches
-  );
+  return matchesMedia(FINE_POINTER_QUERY);
 }
 
 /**

@@ -42,6 +42,32 @@
   border-radius: var(--radius);
 }
 
+.drinkLanePickerMapChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.drinkLanePickerMapChip {
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--panel-raised);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.drinkLanePickerMapChip.isSelected {
+  border-color: var(--state-selected-border);
+  background: var(--state-selected-surface);
+  color: var(--state-selected-ink);
+}
+
 .drinkLanePickerOption {
   display: inline-flex;
   align-items: center;

@@ -4,6 +4,7 @@ import tsParser from "@typescript-eslint/parser";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 
+import { VOICE_HONESTY_FENCE_CONFIG } from "./lib/voiceHonestyLint.mjs";
 import { ENV_COVERAGE_FENCE_CONFIG } from "./lib/envCoverageLint.mjs";
 import { LINE_COUNT_BASELINE } from "./lib/lineCountBaseline.mjs";
 import { ACCOUNT_SURFACE_FENCE_CONFIG } from "./lib/accountSurfaceLint.mjs";
@@ -226,6 +227,7 @@ const eslintConfig = [
   },
   // The client router cache is only safe while no page reads the request's
   // credential and nothing calls router.refresh(). See lib/routerCacheFence.mjs.
+  ...VOICE_HONESTY_FENCE_CONFIG,
   ...ENV_COVERAGE_FENCE_CONFIG,
   ...ROUTER_CACHE_FENCE_CONFIG,
   ...AVATAR_EXCLUSION_FENCE_CONFIG,

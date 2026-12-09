@@ -7,10 +7,10 @@
   place-items: center;
   width: 50px;
   height: 50px;
-  border: 1px solid var(--line);
+  border: 2px solid var(--pint);
   border-radius: 50%;
   background: var(--panel-raised);
-  color: var(--ink);
+  color: var(--tint-ink-positive);
   font-family: var(--font-display);
   font-size: 17px;
   font-weight: 600;
@@ -67,11 +67,11 @@
   overflow: visible;
 }
 
-.socialFeed .socialPostCard > :not(.socialPostPhoto, .socialPostVideo, .socialPostCarousel) {
+.socialFeed .socialPostCard > :not(.socialPostVisual, .socialPostPhoto, .socialPostVideo, .socialPostCarousel) {
   margin-inline: 0;
 }
 
-.socialFeed .socialPostCard > :is(.socialPostPhoto, .socialPostCarousel) {
+.socialFeed .socialPostCard > .socialPostVisual {
   margin-block: 14px 0;
 }
 
@@ -81,7 +81,7 @@
 }
 
 @media (max-width: 640px) {
-  .socialFeed .socialPostCard > .socialPostPhoto {
+  .socialFeed .socialPostCard > .socialPostVisual {
     margin-inline: calc(-1 * var(--page-gutter));
   }
 
@@ -92,4 +92,37 @@
   .socialFeed .socialPostPhoto figcaption {
     margin-inline: var(--page-gutter);
   }
+}
+
+.socialPostVisual { position: relative; }
+.socialPostHeartBurst {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 72px;
+  height: 72px;
+  color: var(--color-on-inverse);
+  fill: var(--brass);
+  pointer-events: none;
+  animation: socialHeartBurst 650ms ease-out forwards;
+}
+@keyframes socialHeartBurst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); }
+  35% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  60% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .socialPostAction--cheer[aria-pressed="true"] svg { animation: socialCheerPress 350ms ease-out; }
+  @keyframes socialCheerPress {
+    50% { transform: scale(1.25); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .socialPostHeartBurst { animation: socialHeartFade 650ms ease-out forwards; transform: translate(-50%, -50%); }
+  @keyframes socialHeartFade { 0%, 100% { opacity: 0; } 30% { opacity: 1; } }
+}
+.socialPostCard > .socialPostVisual,
+:is(.profilePosts, .socialSharedPost) .socialPostCard > .socialPostVisual { margin-inline: 0; }
+@media (max-width: 640px) {
+  .socialFeed .socialPostCard > .socialPostVisual { margin-inline: calc(-1 * var(--page-gutter)); }
 }

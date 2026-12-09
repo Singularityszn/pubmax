@@ -62,7 +62,7 @@ test("landing hero headline renders the display face at a deliberate (>=600) wei
   // family must name Space Grotesk (guards against --font-display losing its
   // next/font wiring or --serif being repointed at a fallback stack).
   await page.goto("/?home=1");
-  const hero = page.locator("#hero-title");
+  const hero = page.locator("#dp-hero-title, #hero-title").filter({ visible: true }).first();
   await expect(hero).toBeVisible();
   await page.evaluate(() => (document as unknown as { fonts: FontFaceSet }).fonts.ready);
   const { weight, family } = await hero.evaluate((el) => {
@@ -145,12 +145,12 @@ test("/pubs lists scraped pubs with drink card art", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: /Chains/i })).toBeVisible();
   await expect(page.locator(".pubsCard").first()).toBeVisible();
   await expect(
-    page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Vibes", exact: true }),
+    page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Tonight", exact: true }),
   ).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes", exact: true }),
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Tonight", exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -1,18 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PushProvider } from "@/lib/pushProvider";
 
+vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 
 const planEffects = vi.hoisted(() => ({
   after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
   send: vi.fn<PushProvider["send"]>(async (tokens) => tokens.map((token) => ({ token, status: "sent" }))),
+  deferPlanEditNotice: vi.fn(),
 }));
 vi.mock("next/server", async (original) => ({ ...await original<typeof import("next/server")>(), after: planEffects.after }));
 vi.mock("@/lib/pushProvider", async (original) => ({
   ...await original<typeof import("@/lib/pushProvider")>(),
   selectPushProvider: () => ({ send: planEffects.send }),
 }));
+vi.mock("@/lib/planCrewAlerts.server", () => ({ deferPlanEditNotice: planEffects.deferPlanEditNotice }));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -44,6 +47,7 @@ import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { PLAN_MEMBER_SESSION_MAX_AGE_SECONDS } from "@/lib/planMemberCapability";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
+import { memoryPlans } from "@/lib/planMemory.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import type { PlanState } from "@/lib/plan";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
@@ -58,7 +62,10 @@ const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 async function createPlan(authorization?: string) {
   const response = await CREATE(new Request(URL, {
     method: "POST",
-    headers: { "idempotency-key": `plan-routes-${crypto.randomUUID()}`, ...(authorization ? { authorization } : {}) },
+    headers: {
+      "idempotency-key": `plan-routes-${crypto.randomUUID()}`,
+      ...(authorization ? { authorization, ...signedInAs(authorization.replace(/^Bearer /, "")) } : {}),
+    },
     body: JSON.stringify({
       title: "Friday near Bank",
       startTime: "2026-07-11T17:30:00.000Z",
@@ -86,6 +93,7 @@ beforeEach(() => {
   clearSocialMemoryBlocks();
   planEffects.after.mockClear();
   planEffects.send.mockClear();
+  planEffects.deferPlanEditNotice.mockClear();
 });
 
 describe("Plan public HTTP contract", () => {
@@ -224,6 +232,106 @@ describe("Plan public HTTP contract", () => {
     expect(result.plan.routeRevision).toBe(2);
   });
 
+  it("saves published crawl details through the existing update contract and keeps its invite token", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const headers = { authorization: `Bearer ${body.memberToken}` };
+    const beforeResponse = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
+    const before = await beforeResponse.json() as PlanState & { inviteToken: string };
+
+    const response = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({
+        expectedRouteRevision: 1,
+        planDetails: {
+          title: "Friday by the river",
+          startTime: "2026-12-11T19:00:00.000Z",
+          note: "Meet by the front door",
+          drinkCategory: "beer",
+        },
+      }),
+    }), ctx(id));
+
+    expect(response.status).toBe(200);
+    const after = await response.json() as PlanState;
+    expect(after.plan).toMatchObject({
+      title: "Friday by the river",
+      startTime: "2026-12-11T19:00:00.000Z",
+      note: "Meet by the front door",
+      drinkCategory: "beer",
+    });
+    expect(after.plan.routeRevision).toBe(1);
+    expect(planEffects.deferPlanEditNotice).toHaveBeenCalledWith(id);
+    const afterRead = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
+    expect((await afterRead.json()).inviteToken).toBe(before.inviteToken);
+  });
+
+  it("edits a Plan without NightContext twice without writing partial context", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const headers = { authorization: `Bearer ${body.memberToken}` };
+    const stored = memoryPlans.get(id);
+    expect(stored?.context).toBeNull();
+
+    for (const [title, startTime] of [
+      ["Friday near Bank", "2026-12-11T19:00:00.000Z"],
+      ["Friday by the river", "2026-12-11T19:30:00.000Z"],
+    ]) {
+      const response = await PATCH(new Request(`${URL}/${id}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ expectedRouteRevision: 1, planDetails: { title, startTime } }),
+      }), ctx(id));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ plan: { title, startTime } });
+      expect(memoryPlans.get(id)?.context).toBeNull();
+    }
+  });
+
+  it("does not send a start notice for equivalent timestamp formats", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const stored = memoryPlans.get(id);
+    expect(stored).toBeDefined();
+    if (!stored) return;
+    stored.plan.startTime = "2026-12-11T19:00:00+00:00";
+
+    const response = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${body.memberToken}` },
+      body: JSON.stringify({
+        expectedRouteRevision: 1,
+        planDetails: { title: "Friday by the river", startTime: "2026-12-11T19:00:00.000Z" },
+      }),
+    }), ctx(id));
+
+    expect(response.status).toBe(200);
+    expect(planEffects.deferPlanEditNotice).not.toHaveBeenCalled();
+  });
+
+  it("refuses crawl details from a stale route revision", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const headers = { authorization: `Bearer ${body.memberToken}` };
+    const route = [...body.plan.stops].reverse();
+    const changed = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH", headers,
+      body: JSON.stringify({ expectedRouteRevision: 1, stops: route }),
+    }), ctx(id));
+    expect(changed.status).toBe(200);
+
+    const stale = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH", headers,
+      body: JSON.stringify({
+        expectedRouteRevision: 1,
+        planDetails: { title: "Stale edit", startTime: "2026-12-11T19:00:00.000Z", note: null, drinkCategory: null },
+      }),
+    }), ctx(id));
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({ code: "PLAN_ROUTE_CONFLICT" });
+  });
+
   it("creates a Plan from a recovered draft that names the merged Horniman", async () => {
     const draft = parsePlanDraft(JSON.stringify({
       title: "Recovered night", creatorName: "Host", startTime: "2026-11-19T19:00:00.000Z",
@@ -324,7 +432,7 @@ describe("Plan public HTTP contract", () => {
     const preview = await response.json() as Record<string, unknown>;
     // No account, no capability: only the redacted preview — never the Route.
     expect(preview.visibility).toBe("preview");
-    expect(preview.hostDisplayName).toBe("Karan");
+    expect(preview.hostDisplayName).toBe("@test_host");
     expect(preview.stopCount).toBe(2);
     expect(preview.stops).toBeUndefined();
     expect(preview.crew).toBeUndefined();
@@ -343,7 +451,7 @@ describe("Plan public HTTP contract", () => {
     expect(response.status).toBe(200);
     const state = await response.json() as PlanState;
     expect(state.plan.title).toBe("Friday near Bank");
-    expect(state.crew.map((member) => member.name)).toEqual(["Karan"]);
+    expect(state.crew.map((member) => member.name)).toEqual(["@test_host"]);
   });
 
   it("rejects join without an invite token", async () => {
@@ -384,7 +492,7 @@ describe("Plan public HTTP contract", () => {
       role: string;
       collaborationAuthorized: boolean;
     };
-    expect(guest.plan.crew.map((member) => member.name)).toEqual(["Karan", "@priya"]);
+    expect(guest.plan.crew.map((member) => member.name)).toEqual(["@test_host", "@priya"]);
     expect(guest.memberToken).toMatch(/^[a-f0-9]{64}$/);
     expect(guest.role).toBe("guest");
     // One guest capability (launch review 3.5): the host's link is the door,
@@ -451,7 +559,7 @@ describe("Plan public HTTP contract", () => {
     }), ctx(body.plan.plan.id));
     expect(response.status).toBe(200);
     const joined = await response.json() as { plan: PlanState; memberToken: string; role: string };
-    expect(joined.plan.crew.map((member) => member.name)).toEqual(["Karan", "@luna"]);
+    expect(joined.plan.crew.map((member) => member.name)).toEqual(["@test_host", "@luna"]);
     expect(joined.memberToken).toMatch(/^[a-f0-9]{64}$/);
     expect(joined.role).toBe("guest");
     expect(JSON.stringify(joined.plan)).not.toContain(joined.memberToken);
@@ -510,7 +618,7 @@ describe("Plan public HTTP contract", () => {
       body: JSON.stringify({ memberToken: "wrong-body", status: "on_the_way" }),
     }), ctx(body.plan.plan.id));
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ crew: [{ name: "Karan", status: "on_the_way" }] });
+    expect(await response.json()).toMatchObject({ crew: [{ name: "@test_host", status: "on_the_way" }] });
   });
 
   it("uses the real presence cookie before the body when the bearer is only the marker", async () => {
@@ -523,7 +631,7 @@ describe("Plan public HTTP contract", () => {
       body: JSON.stringify({ memberToken: "wrong-body", status: "here" }),
     }), ctx(body.plan.plan.id));
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ crew: [{ name: "Karan", status: "here" }] });
+    expect(await response.json()).toMatchObject({ crew: [{ name: "@test_host", status: "here" }] });
   });
 
   it("keeps invalid status distinct when presence authority is valid", async () => {
@@ -563,7 +671,7 @@ describe("Plan public HTTP contract", () => {
         headers: { authorization: `Bearer ${body.memberToken}` },
       }), ctx(body.plan.plan.id));
       expect(read.status).toBe(200);
-      expect(await read.json()).toMatchObject({ crew: [{ name: "Karan", status: "here" }] });
+      expect(await read.json()).toMatchObject({ crew: [{ name: "@test_host", status: "here" }] });
     } finally {
       vi.unstubAllEnvs();
     }
@@ -583,7 +691,7 @@ describe("Plan public HTTP contract", () => {
     }), ctx(body.plan.plan.id));
     expect(response.status).toBe(200);
     const state = await response.json() as PlanState;
-    expect(state.crew[0]).toMatchObject({ name: "Karan", status: "here" });
+    expect(state.crew[0]).toMatchObject({ name: "@test_host", status: "here" });
   });
 
   it("lets the creator update Night Context and advance the Planned Night lifecycle", async () => {

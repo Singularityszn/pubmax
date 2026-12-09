@@ -1,6 +1,5 @@
-/* Tonight: one column in the prototype's order (issue #3913). The night's
-   chips, your plan or the door to one, the cheapest pints, getting home, then
-   what is on. Bottom room for the dock comes from the body
+/* Tonight: plans, what's on, and cheap pints. Getting home sits after them.
+   Bottom room for the dock comes from the body
    (--chrome-bottom-clearance, components/nav/mobileNav.css). */
 
 .tonightPage {
@@ -17,6 +16,10 @@
 
 .tonightSection {
   margin: 0 0 var(--space-8);
+}
+
+.tonightHomeUtility {
+  margin-top: var(--space-8);
 }
 
 .tonightSectionTitle {

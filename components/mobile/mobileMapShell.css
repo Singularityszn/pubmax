@@ -836,7 +836,7 @@ html:has(.appShell) {
   .mobilePalSummon img { display: block; border-radius: 50%; }
   .mobilePalSummon h3, .mobilePalSummon p { margin: 0; }
   .mobilePalSummon p { max-width: 32ch; color: var(--color-text-soft); }
-  .mobilePalSummon a { min-height: var(--control-height); display: inline-flex; align-items: center; padding: 0 var(--control-pad-x); border-radius: var(--control-radius); background: var(--color-accent); color: var(--color-on-accent); font-weight: var(--control-font-weight); text-decoration: none; }
+  .mobilePalSummon a { min-height: var(--control-height); display: inline-flex; align-items: center; padding: 0 var(--control-pad-x); border-radius: var(--control-radius); background: var(--color-action-primary); color: var(--color-on-primary); font-weight: var(--control-font-weight); text-decoration: none; }
   .mobilePalSummon small { display: flex; align-items: center; gap: 6px; max-width: 34ch; color: var(--color-text-muted); }
 
   /* THREE CELLS, THREE FLOORS. The figure's column is content-sized, and the

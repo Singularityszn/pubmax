@@ -3,6 +3,7 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
 import { verifyCallerAuth } from "@/lib/authServer";
+import { authReadSetCookie } from "@/lib/authReadCredential.server";
 import { isPlanId } from "@/lib/plan";
 import { crawlPlanSeatId } from "@/lib/openCrawlInvite.server";
 import {
@@ -15,6 +16,7 @@ import {
   planMemberCapability,
   planMemberCookieCapability,
 } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { planMemberIdentityResult } from "@/lib/planStore";
 import { PLAN_IDEMPOTENCY_ERROR, planMutationIdempotencyKey } from "@/lib/planMutationHttp";
 
@@ -26,15 +28,13 @@ const PLAN_ACCOUNT_RECOVERY_PER_IP_LIMIT = 200;
 export async function GET(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404, { details: { active: false } });
-  const token = planMemberCapability(request, undefined);
-  if (!token) return jsonNoStore({ active: false }, { status: 200 });
-  const result = await planMemberIdentityResult(id, token);
-  if (!result.ok) return publicApiError("Plan session temporarily unavailable.", "PLAN_SESSION_UNAVAILABLE", 503, { retryable: true });
-  if (!result.identity) return jsonNoStore({ active: false }, { status: 200 });
+  const seat = await planSeatToken(request, id, undefined, { read: true });
+  if ("response" in seat) return seat.response;
+  if (!seat.identity) return jsonNoStore({ active: false }, { status: 200 });
   return jsonNoStore({
     active: true,
-    role: result.identity.role,
-    collaborationAuthorized: result.identity.collaborationAuthorized,
+    role: seat.identity.role,
+    collaborationAuthorized: seat.identity.collaborationAuthorized,
   });
 }
 
@@ -48,13 +48,13 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404, { details: { active: false } });
   const token = planMemberCapability(request, undefined);
   if (!token) return publicApiError("That Plan link is not valid.", "PLAN_SESSION_REQUIRED", 401, { details: { active: false } });
-  const result = await planMemberIdentityResult(id, token);
-  if (!result.ok) return publicApiError("Plan session temporarily unavailable.", "PLAN_SESSION_UNAVAILABLE", 503, { retryable: true });
-  if (!result.identity) return publicApiError("That Plan link is no longer active.", "PLAN_SESSION_FORBIDDEN", 401, { details: { active: false } });
+  const seat = await planSeatToken(request, id, undefined, { token });
+  if ("response" in seat) return seat.response;
+  if (!seat.identity) return publicApiError("That Plan link is no longer active.", "PLAN_SESSION_FORBIDDEN", 401, { details: { active: false } });
   return attachPlanMemberSession(jsonNoStore({
     active: true,
-    role: result.identity.role,
-    collaborationAuthorized: result.identity.collaborationAuthorized,
+    role: seat.identity.role,
+    collaborationAuthorized: seat.identity.collaborationAuthorized,
   }), request, id, token);
 }
 
@@ -133,16 +133,15 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
       404,
     );
   }
-  return attachPlanMemberSession(
-    jsonNoStore({
-      active: true,
-      role: recovered.identity.role,
-      collaborationAuthorized: recovered.identity.collaborationAuthorized,
-    }),
-    request,
-    id,
-    memberToken,
-  );
+  // The seat is claimed, so its reads need the account too. GoTrue has just
+  // verified this bearer, and an expired read credential must not undo the recovery.
+  const response = jsonNoStore({
+    active: true,
+    role: recovered.identity.role,
+    collaborationAuthorized: recovered.identity.collaborationAuthorized,
+  });
+  response.headers.append("Set-Cookie", authReadSetCookie(auth.identity.id));
+  return attachPlanMemberSession(response, request, id, memberToken);
 }
 
 /** Bind a guest-created Plan to the account that now owns its member session. */

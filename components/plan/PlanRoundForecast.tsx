@@ -6,7 +6,7 @@ import type { CrewMemberDTO } from "@/lib/crew";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import { readPlanReportLine } from "@/lib/planReportLine";
 import { stopRound, stopRoundTotalLine, type RoundLine } from "@/lib/planRoundForecast";
-import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
+import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, fetchPlanSeat } from "@/lib/planSessionCapability";
 import {
   cleanPlanUsualDrink,
   PLAN_ROUND_BASIS_LINE,
@@ -139,7 +139,7 @@ export default function PlanRoundForecast({
     setPending(true);
     setError("");
     try {
-      const response = await fetch(`/api/plans/${planId}/usual-drink`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}/usual-drink`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         credentials: "same-origin",
