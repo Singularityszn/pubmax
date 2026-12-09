@@ -8,6 +8,10 @@ import { mobileMapShellControl } from "../helpers/mobileMapShell";
 import { installDeterministicMapBasemap } from "../helpers/mapNetworkFixtures";
 
 const uuid = expect.stringMatching(/^[a-f0-9-]{36}$/);
+// Playwright's API context pools route.fetch and direct requests across UI steps.
+// Close each connection before it can race Next's idle timeout during the next step.
+const transportHeaders = { connection: "close" };
+test.use({ extraHTTPHeaders: transportHeaders });
 
 type ContractResponse = Pick<APIResponse, "json" | "status" | "url" | "headers">;
 
@@ -61,7 +65,7 @@ async function capturedAction(page: Page, path: string, ownClientIp: string, per
 
 test("a host and guest complete the dogfood night with real local persistence", async ({ page, browser, ownClientIp }, info) => {
   const guestContext = await browser.newContext({ ...info.project.use, baseURL: info.project.use.baseURL,
-    extraHTTPHeaders: { "x-real-ip": ownClientIp } });
+    extraHTTPHeaders: { ...transportHeaders, "x-real-ip": ownClientIp } });
   const guest = await guestContext.newPage();
   const hostAccount = await seedRealPlanHost(page);
   const guestAccount = await seedRealPlanHost(guest);
@@ -131,7 +135,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
 
     await test.step("A signed-out visitor is asked to sign in before replying", async () => {
       const anonymous = await browser.newContext({ ...info.project.use, baseURL: info.project.use.baseURL, viewport: { width: 390, height: 844 },
-        extraHTTPHeaders: { "x-real-ip": ownClientIp } });
+        extraHTTPHeaders: { ...transportHeaders, "x-real-ip": ownClientIp } });
       try {
         const visitor = await anonymous.newPage();
         const writes: string[] = [];
