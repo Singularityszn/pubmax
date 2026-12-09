@@ -9,7 +9,7 @@
 // meets it, for each kind of link. The server still decides whether a
 // well-shaped token is real, unexpired and unused.
 
-import { act, createElement } from "react";
+import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -68,6 +68,7 @@ vi.mock("@/lib/authedFetch", () => ({
 }));
 
 import PlanCrew from "@/components/plan/PlanCrew";
+import InvitePrivacyPreview from "@/components/plan/InvitePrivacyPreview";
 import { clearPlanMemberProjectionRead } from "@/components/plan/usePlanMemberRead";
 import { DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
@@ -155,6 +156,33 @@ afterEach(() => {
 });
 
 describe("the crew panel and a guest's invite link", () => {
+  it.each([["classic", CLASSIC_TOKEN], ["one-use", ONE_USE_TOKEN]])("keeps a signed-out guest's %s invite when the preview opens the crew", async (_kind, token) => {
+    seams.account.userId = null;
+    seams.account.handle = null;
+    window.history.replaceState(null, "", `/plan/${PLAN}#invite=${token}`);
+    await act(async () => root.render(createElement(Fragment, null,
+      createElement(InvitePrivacyPreview, { preview: {
+        hostName: "Sam", areaName: null, startLabel: "19:00", stopCount: 3,
+        vibeLabel: null, accessibilitySummary: null,
+      } }),
+      createElement(PlanCrew, { planId: PLAN, hostName: "Sam" }),
+    )));
+    await settle();
+    expect(joinButton()?.textContent).toBe("Sign in to join");
+    const crew = host.querySelector<HTMLElement>("#crew")!;
+    const heading = host.querySelector<HTMLElement>("#plan-crew-title")!;
+    const scroll = vi.fn();
+    crew.scrollIntoView = scroll;
+    await act(async () => host.querySelector<HTMLAnchorElement>(".invitePreview__join")!.click());
+    await settle();
+
+    expect(window.location.hash).toBe(`#invite=${token}`);
+    expect(joinButton()?.textContent).toBe("Sign in to join");
+    expect(document.activeElement).toBe(heading);
+    expect(scroll).toHaveBeenCalledWith({ block: "start" });
+    expect(seams.joins).toEqual([]);
+  });
+
   it("drops a join when the account changes while its request key loads", async () => {
     setProviderIdentity("supabase", "account-a");
     let finishKey!: (value: string) => void;
