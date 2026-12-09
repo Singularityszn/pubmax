@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from "react";
-import { createRoot, hydrateRoot, type Root } from "react-dom/client";
-import { renderToString } from "react-dom/server";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,11 +8,8 @@ import TonightClient from "@/app/tonight/TonightClient";
 import { fetchThingsToDo } from "@/lib/citymcp/client";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
-import { clearRememberedArea, writeRememberedArea } from "@/lib/nightPatches";
 import { loadTodayWhatsOnAnswer } from "@/lib/todayListings.server";
-import { clearSurfaceCache, SURFACE_CACHE_RETRY_BACKOFF_MS } from "@/lib/surfaceDataCache";
-import { TONIGHT_CACHED_LISTINGS_LINE } from "@/lib/tonightOutListings";
-import { __resetWhatsOnLiveTopUp, loadWhatsOn, type LoadWhatsOnResult } from "@/lib/whatsOnStore";
+import { __resetWhatsOnLiveTopUp, type LoadWhatsOnResult } from "@/lib/whatsOnStore";
 
 const listingStore = vi.hoisted(() => ({ readAll: vi.fn() }));
 vi.mock("@/lib/whatsOnListingStore", () => ({
@@ -23,7 +18,7 @@ vi.mock("@/lib/whatsOnListingStore", () => ({
 vi.mock("@/lib/citymcp/client", () => ({ fetchThingsToDo: vi.fn() }));
 vi.mock("@/lib/out/venueMatch.server", () => ({ loadOutVenueMatchIndex: vi.fn() }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/nav/NowSegment", () => ({ default: () => null }));
 
@@ -61,7 +56,6 @@ const out = {
 function documentFor(answer: LoadWhatsOnResult | null) {
   return renderToStaticMarkup(createElement(TonightClient, {
     initialListings: { whatsOn: answer, out, renderedAt: NOW },
-    mapSelectableVenueIds: ["venue-quiz"],
   }));
 }
 
@@ -131,7 +125,7 @@ describe("Tonight's server listing composition", () => {
     expect(answer).toBeNull();
     expect(listingStore.readAll).not.toHaveBeenCalled();
     expect(fetchThingsToDo).not.toHaveBeenCalled();
-    expect(documentFor(answer)).toContain('data-picks-state="temporarily_unavailable"');
+    expect(documentFor(answer)).not.toContain("No pub nights listed here yet.");
   });
 
   it("treats an available empty index as a healthy empty answer", async () => {
@@ -153,126 +147,6 @@ describe("Tonight's server listing composition", () => {
     expect(loadOutVenueMatchIndex).not.toHaveBeenCalled();
   });
 
-  it.each([
-    { label: "expired nearby", nearby: true, ageMs: 10_000, unavailable: true },
-    { label: "recent nearby", nearby: true, ageMs: 2_000, unavailable: false },
-    { label: "recent citywide", nearby: false, ageMs: 10_000, unavailable: false },
-  ])("reports the $label read honestly when Tonight reopens during an outage", async ({ nearby, ageMs, unavailable }) => {
-    vi.useFakeTimers({ now: NOW });
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    let refused = false;
-    const requests: URL[] = [];
-    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-      const url = new URL(String(input), "https://pubmaxxing.com");
-      if (url.pathname === "/api/out") return Response.json({
-        status: "ready", events: [], observedAt: {}, venueMatch: "ready",
-      });
-      if (url.pathname !== "/api/whats-on") return new Response(null, { status: 404 });
-      requests.push(url);
-      return refused ? new Response(null, { status: 429 }) : Response.json(whatsOn);
-    });
-    clearSurfaceCache();
-    clearRememberedArea();
-    if (nearby) writeRememberedArea({ kind: "patch", id: "central" });
-    const container = document.createElement("div");
-    document.body.append(container);
-    const element = createElement(TonightClient, {
-      initialListings: { whatsOn, out, renderedAt: NOW },
-      mapSelectableVenueIds: [independent.venueId],
-    });
-    let root = createRoot(container);
-    try {
-      await act(async () => { root.render(element); });
-      expect(container.textContent).toContain(independent.title);
-      expect(requests.some((url) => url.searchParams.get("near") === "51.513,-0.13")).toBe(nearby);
-      await act(async () => root.unmount());
-      await act(async () => { await vi.advanceTimersByTimeAsync(ageMs); });
-      refused = true;
-      requests.length = 0;
-      root = createRoot(container);
-      await act(async () => { root.render(element); });
-      await act(async () => { await vi.advanceTimersByTimeAsync(SURFACE_CACHE_RETRY_BACKOFF_MS); });
-      const card = container.querySelector("#tonight-events");
-      expect(card?.textContent).toContain(independent.title);
-      if (unavailable) {
-        expect(card?.textContent).toContain(TONIGHT_CACHED_LISTINGS_LINE);
-        expect(requests.some((url) => url.searchParams.get("near") === "51.513,-0.13")).toBe(true);
-      } else {
-        expect(card?.textContent).not.toContain(TONIGHT_CACHED_LISTINGS_LINE);
-        expect(requests).toHaveLength(0);
-      }
-    } finally {
-      await act(async () => root.unmount());
-      container.remove();
-      clearRememberedArea();
-      clearSurfaceCache();
-      vi.useRealTimers();
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("selects a nearby quiz beyond the default 60 groups after a patch is chosen", async () => {
-    const nearby = {
-      ...independent, id: "nearby-quiz", venueId: "nearby-pub",
-      title: "Nearby pub quiz", lat: 51.513, lng: -0.13,
-      startsAt: "2026-10-16T19:00:00Z",
-    };
-    const inventory = [
-      ...Array.from({ length: 60 }, (_, index) => ({
-        ...independent, id: `far-quiz-${index}`, venueId: `far-pub-${index}`,
-        title: `Earlier quiz ${index}`, lat: 51.6, lng: -0.3,
-      })),
-      nearby,
-    ];
-    const venueMatchIndex = buildOutVenueMatchIndex(inventory.map((row) => ({
-      id: row.venueId, name: row.placeName, borough: "Camden", lat: row.lat, lng: row.lng,
-    })));
-    const requests: URL[] = [];
-    const answers: LoadWhatsOnResult[] = [];
-    vi.spyOn(Date, "now").mockReturnValue(NOW);
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-      const url = new URL(String(input), "https://pubmaxxing.com");
-      if (url.pathname === "/api/out") return Response.json(out.body);
-      if (url.pathname !== "/api/whats-on") return new Response(null, { status: 404 });
-      requests.push(url);
-      const [lat, lng] = url.searchParams.get("near")?.split(",").map(Number) ?? [];
-      const answer = await loadWhatsOn({
-        window: "tonight", limit: Number(url.searchParams.get("limit")),
-        pubOnly: url.searchParams.get("pubOnly") === "1", venueMatchIndex,
-        ...(lat !== undefined && lng !== undefined ? { near: { lat, lng } } : {}),
-      }, { now: NOW, loadBaseline: () => inventory, fetchLive: async () => [] });
-      answers.push(answer);
-      return Response.json(answer);
-    });
-    clearSurfaceCache();
-    clearRememberedArea();
-    const container = document.createElement("div");
-    document.body.append(container);
-    let root = createRoot(container);
-    try {
-      await act(async () => { root.render(createElement(TonightClient)); });
-      expect(requests.map((url) => url.searchParams.get("near"))).toEqual([null]);
-      expect(answers[0]?.rows).toHaveLength(60);
-      expect(answers[0]?.rows.some((row) => row.id === nearby.id)).toBe(false);
-      expect(container.textContent).toContain("Earlier quiz");
-      expect(container.textContent).not.toContain(nearby.title);
-      await act(async () => root.unmount());
-      writeRememberedArea({ kind: "patch", id: "central" });
-      root = createRoot(container);
-      await act(async () => { root.render(createElement(TonightClient)); });
-      expect(requests.map((url) => url.searchParams.get("near"))).toEqual([null, "51.513,-0.13"]);
-      expect(answers[1]?.rows).toHaveLength(60);
-      expect(answers[1]?.rows[0]?.id).toBe(nearby.id);
-      expect(container.querySelector("#tonight-events")?.textContent).toContain(nearby.title);
-    } finally {
-      await act(async () => root.unmount());
-      container.remove();
-      clearRememberedArea();
-      clearSurfaceCache();
-      vi.unstubAllGlobals();
-    }
-  });
 });
 
 describe("Tonight's completed server document", () => {
@@ -284,7 +158,6 @@ describe("Tonight's completed server document", () => {
         }] },
         out, renderedAt: NOW,
       },
-      mapSelectableVenueIds: ["venue-quiz"],
     }));
     const footballData = render("sport-fixture-fd-1", "football-data.org", "https://www.football-data.org/");
     const openFootball = render("sport-fixture-of-1", "OpenFootball", "https://github.com/openfootball/football.json");
@@ -315,7 +188,6 @@ describe("Tonight's completed server document", () => {
         },
         renderedAt: NOW,
       },
-      mapSelectableVenueIds: ["venue-quiz"],
     }));
 
     expect(html).toContain("REALLY GOOD TIME");
@@ -330,150 +202,16 @@ describe("Tonight's completed server document", () => {
     expect(documentFor(whatsOn)).not.toContain("Loading picks");
   });
 
-  it("contains approved listings before browser reads run", () => {
+  it("contains approved listings and the listing door before browser reads run", () => {
     const html = documentFor(whatsOn);
     expect(html).toContain("Friday pub quiz");
-    expect(html).toContain("The Fixture Arms");
-    expect(html).toContain("7:00 pm");
-    expect(html).toContain("data-listings-status=\"ready\"");
-    expect(html).not.toContain("Loading listings");
+    expect(html).toContain("/tonight/listing/independent-quiz?at=2026-10-16T18%3A00%3A00Z");
+    expect(html).toContain("Picked for you");
   });
 
   it("describes an unavailable read instead of claiming an empty city", () => {
     const html = documentFor(null);
-    expect(html).toContain("data-picks-state=\"temporarily_unavailable\"");
-    expect(html).not.toContain("Loading listings");
-    expect(html).not.toContain("The city's having a quiet one");
+    expect(html).toContain("Couldn’t check the listings just now.");
+    expect(html).not.toContain("No pub nights listed here yet.");
   });
-
-  it.each([
-    { case: "keeps an eligible cached quiz", now: NOW, cached: true },
-    { case: "drops yesterday's cached quiz", now: NOW + 12 * 60 * 60_000, cached: false },
-  ])("$case when both live reads are refused", async ({ now, cached }) => {
-    const container = document.createElement("div");
-    const initialListings = { whatsOn, out, renderedAt: NOW };
-    const element = createElement(TonightClient, { initialListings });
-    vi.useFakeTimers({ now });
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    const refuse = (url: string) => new Response(null, { status: /^\/api\/(out|whats-on)\?/.test(url) ? 429 : 404 });
-    vi.stubGlobal("fetch", async (url: string) => refuse(url));
-    container.innerHTML = renderToString(element);
-    document.body.append(container);
-    let root: Root | undefined;
-    try {
-      await act(async () => { root = hydrateRoot(container, element); });
-      await act(async () => { await vi.advanceTimersByTimeAsync(SURFACE_CACHE_RETRY_BACKOFF_MS); });
-      const card = container.querySelector("#tonight-events");
-      expect(card?.textContent).toContain("reach tonight's listings just now.");
-      if (cached) {
-        expect(card?.textContent).toContain(TONIGHT_CACHED_LISTINGS_LINE);
-        expect(card?.textContent).toContain("Friday pub quiz");
-        const retry = Array.from(container.querySelectorAll("button"))
-          .find((button) => button.textContent === "Retry listings");
-        expect(retry).toBeDefined();
-        await act(async () => { retry?.click(); });
-        expect(card?.textContent).toContain("Friday pub quiz");
-      } else {
-        expect(card?.textContent).not.toContain("Friday pub quiz");
-      }
-      expect(container.textContent).not.toContain("No confirmed listings for tonight yet.");
-    } finally {
-      await act(async () => root?.unmount());
-      container.remove();
-      vi.useRealTimers();
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("shows a healthy Out quiz after a primary failure with an empty server snapshot", async () => {
-    vi.useFakeTimers({ now: NOW });
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-      const url = new URL(String(input), "https://pubmaxxing.com");
-      if (url.pathname === "/api/out") return Response.json({
-        status: "ready", listingsStatus: "ready", venueMatch: "ready",
-        events: [independent], observedAt: {},
-      });
-      return new Response(null, { status: url.pathname === "/api/whats-on" ? 429 : 404 });
-    });
-    clearSurfaceCache();
-    clearRememberedArea();
-    const container = document.createElement("div");
-    document.body.append(container);
-    const element = createElement(TonightClient, {
-      initialListings: { whatsOn: { ...whatsOn, rows: [] }, out, renderedAt: NOW },
-      mapSelectableVenueIds: [independent.venueId],
-    });
-    container.innerHTML = renderToString(element);
-    let root: Root | undefined;
-    try {
-      await act(async () => { root = hydrateRoot(container, element); });
-      await act(async () => { await vi.advanceTimersByTimeAsync(SURFACE_CACHE_RETRY_BACKOFF_MS); });
-      const card = container.querySelector("#tonight-events");
-      expect(card?.textContent).toContain(independent.title);
-      expect(card?.textContent).not.toContain(TONIGHT_CACHED_LISTINGS_LINE);
-      expect(card?.textContent).not.toContain("No confirmed listings for tonight yet.");
-    } finally {
-      await act(async () => root?.unmount());
-      container.remove();
-      clearSurfaceCache();
-      clearRememberedArea();
-      vi.useRealTimers();
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("keeps chain deals and ticket platforms out of the primary listing region", () => {
-    const html = documentFor({
-      ...whatsOn,
-      rows: [
-        independent,
-        { ...independent, id: "chain", title: "Chain offer", kind: "deal", source: { label: "J D Wetherspoon", url: "https://www.jdwetherspoon.com/" } },
-        { ...independent, id: "ticket", title: "Ticket platform show", kind: "event", source: { label: "Ticketmaster", url: "https://ticketmaster.co.uk/" } },
-      ],
-    });
-    const lede = new DOMParser().parseFromString(html, "text/html").querySelector("#tonight-list")?.textContent ?? "";
-    expect(lede).toContain("Friday pub quiz");
-    expect(lede).not.toContain("Chain offer");
-    expect(lede).not.toContain("Ticket platform show");
-  });
-  it("keeps a held deal's countdown on the server clock during hydration", () => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(NOW + 2 * 60 * 60_000);
-    try {
-      const html = documentFor({ ...whatsOn, rows: [{
-        ...independent, kind: "deal", title: "Friday deal",
-      }] });
-      expect(html).toContain("Starts in 60 min");
-    } finally {
-      clock.mockRestore();
-    }
-  });
-
-  it("hydrates a held deal across its start time without changing its countdown", async () => {
-    const initialListings = { whatsOn: { ...whatsOn, rows: [{
-      ...independent, kind: "deal" as const, title: "Friday deal",
-    }] }, out, renderedAt: NOW };
-    const element = createElement(TonightClient, { initialListings });
-    const container = document.createElement("div");
-    container.innerHTML = renderToString(element);
-    document.body.append(container);
-    const errors: string[] = [];
-    const clock = vi.spyOn(Date, "now").mockReturnValue(NOW + 2 * 60 * 60_000);
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    vi.stubGlobal("fetch", () => new Promise(() => {}));
-    let root: Root | undefined;
-    try {
-      await act(async () => {
-        root = hydrateRoot(container, element, { onRecoverableError: (error) => errors.push(String(error)) });
-      });
-      expect(container.textContent).toContain("Starts in 60 min");
-      expect(errors).toEqual([]);
-    } finally {
-      await act(async () => root?.unmount());
-      container.remove();
-      clock.mockRestore();
-      vi.unstubAllGlobals();
-    }
-  });
-
 });

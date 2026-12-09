@@ -10,15 +10,15 @@ import {
   verifyAnchoredPlanGroundingProofV2,
   planGroundingRejectionError,
 } from "@/lib/planGrounding.server";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { ownPlanInviteToken } from "@/lib/planOwnInviteToken.server";
 import { deferPlanEditNotice } from "@/lib/planCrewAlerts.server";
 import { readOwnedNightReceipt, type OwnedNightReceiptRead } from "@/lib/nightReceipt.server";
 import { planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
 import { canonicalPlanRoute, startStopChanged } from "@/lib/planRoute";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
-import { planInviteToken, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
-import { checkPlanSeat, planRequestAccount, planSeatToken } from "@/lib/planSeatAccount.server";
+import { planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { planAcceptedEventTokens } from "@/lib/verifiedAnalytics.server";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
@@ -105,26 +105,6 @@ async function safeVibeTally(id: string) {
   }
 }
 
-/**
- * A member's own Plan invite token (Task: plan-invite-page). A seat that acts
- * for this request is enough, and it is asked separately
- * from resolvePlanProjection: whether a reader gets the full identity-bearing
- * PlanState (§4.10) is a different question from whether a genuine host or
- * guest may learn their own Plan's public invite link. The token itself is
- * never a public read; that stays behind resolvePlanIdByInviteToken's own
- * token-scoped seam at app/invite/[token].
- */
-async function ownInviteToken(request: Request, id: string): Promise<string | null> {
-  try {
-    const seat = await checkPlanSeat(id, planMemberCapability(request, undefined), planRequestAccount(request));
-    if (seat.status !== "seat") return null;
-  } catch {
-    return null;
-  }
-  const lookup = await planInviteToken(id);
-  return lookup.ok ? lookup.inviteToken : null;
-}
-
 /** Map the owner's receipt read onto the envelope. Every refusal is one answer. */
 function nightReceiptResponse(read: OwnedNightReceiptRead): Response {
   if (read.status === "unavailable") {
@@ -154,7 +134,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
     state: lookup.plan,
     vibeTally: await safeVibeTally(id),
   });
-  const inviteToken = await ownInviteToken(request, id);
+  const inviteToken = await ownPlanInviteToken(id, { request });
   if (projection.visibility !== "member") {
     return jsonNoStore(inviteToken ? { ...projection, inviteToken } : projection, { status: 200 });
   }
