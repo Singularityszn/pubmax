@@ -1025,7 +1025,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   are ignored. Every structured field is coerced to a fixed allowlist (unknown
   → null, mirrored by the DB CHECK constraints in migrations 0046 and 0058);
   the note is cleaned, capped at 140 chars, and **slop-filtered at write time**
-  (`lib/slopFilter`); `visitedAt` resolves to a London day key (a bare
+  (`lib/nightOutPlaceContract.mjs`); `visitedAt` resolves to a London day key (a bare
   `YYYY-MM-DD` is taken verbatim and must be a real calendar day; a full
   timestamp folds through the London "evening date", so pre-dawn hours belong to
   the night before), and a date later than today in London or older than
