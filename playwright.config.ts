@@ -315,6 +315,7 @@ export default defineConfig({
     ] : []),
     {
       name: "chromium",
+      grepInvert: DISPOSABLE_PLAN_DB ? undefined : /@disposable-plan-auth/,
       use: {
         ...devices["Desktop Chrome"],
         ...(process.env.UI_UX_BROWSER_CHANNEL ? UI_UX_BROWSER_USE : {}),
