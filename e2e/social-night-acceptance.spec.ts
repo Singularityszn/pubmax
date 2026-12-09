@@ -74,7 +74,7 @@ test("handle search shows loading and refusal, retries, and clears without follo
   await page.goto("/social");
   // The lane moves from the door to the rail once the session resolves. Type
   // after that move, so the held first request belongs to the field under test.
-  await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true })).toBeEnabled();
   const panel = page.getByRole("region", { name: "Find your lot", exact: true });
   const field = panel.getByRole("searchbox", { name: "Search handles" });
   await field.fill("al");
@@ -96,7 +96,7 @@ test("composer traps keyboard focus, names public audience, and restores scroll 
   await social(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/social");
-  const trigger = page.getByRole("button", { name: "Post", exact: true });
+  const trigger = page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true });
   await expect(trigger).toBeEnabled();
   await trigger.scrollIntoViewIfNeeded();
   const scroll = await page.evaluate(() => scrollY);
@@ -234,7 +234,7 @@ test("hiding the author keeps the public projection anonymous and removes pub fi
   const post = page.locator(".socialPostCard");
   await expect(post.getByText("a PUBMAXXER", { exact: true })).toBeVisible();
   await expect(post.locator('a[href^="/u/"]')).toHaveCount(0);
-  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New post", exact: true });
   await dialog.getByRole("combobox", { name: "Visibility", exact: true }).selectOption("private");
   await dialog.getByRole("checkbox", { name: "Hide my name on this post", exact: true }).check();

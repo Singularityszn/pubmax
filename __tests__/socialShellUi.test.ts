@@ -132,8 +132,6 @@ describe("verified Social post card", () => {
     expect(html).toContain(protectedPost.body);
     expect(html).toContain("Camden");
     expect(html).toContain("#quietpint");
-    expect(html).toContain('href="/map?sel=venue-a"');
-    expect(html).toContain("Open venue");
     // The pub's name opens its own page, like a location tag.
     expect(html).toContain('href="/pubs/venue-a"');
     expect(html).not.toContain("Open pub");
@@ -191,8 +189,7 @@ describe("verified Social post card", () => {
       }),
     );
 
-    expect(html).toContain("Open venue");
-    expect(html).toContain('href="/map?sel=venue-a"');
+    expect(html).toContain('href="/pubs/venue-a"');
   });
 });
 
