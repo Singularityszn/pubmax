@@ -153,7 +153,7 @@ import {
   composerLockErrorFromResponse,
   lockRefusal,
   ROUTE_NEEDS_REFRESH_STATUS,
-  releaseAcceptedPlanContext,
+  releaseAcceptedPlanContext, releasedAcceptanceStatus, replaceConflictingComposerRecords,
   resolveComposerHydration,
   seedProvisionalStop1,
   UNRESOLVED_ACCEPTED_STOP_LABEL,
@@ -1551,13 +1551,6 @@ export const PLAN_INTAKE_CONFLICT_READER =
   "The earlier route is still here. Start again or keep it.";
 export const PLAN_INTAKE_CONFLICT_NO_ROUTE =
   "That answer clashed with an earlier step. Start again from the first question.";
-function releasedAcceptanceStatus(input: {
-  venueName: string | null;
-}): string {
-  const pub = input.venueName?.trim() || "this pub";
-  return `Released ${pub}. Stop 1 is yours to change.`;
-}
-
 export function errorMessageFromBody(body: unknown, fallback: string): string {
   // Concierge / plan generate scarcity must stay the server's sentence. Never
   // replace a grounded 422 with a softer invented route or a generic shrug.
@@ -2152,6 +2145,7 @@ function PlanComposerForm({
   const [title, setTitle] = useState(draftFields.title);
   const creatorName = user && identityResolved && viewerHandle ? `@${viewerHandle}` : "";
   const pendingDraftSave = useRef(false);
+  const replacingStoredDrafts = useRef(protectStoredDrafts);
   // Counts the reader's area choices, so a response sent before a newer choice cannot undo it.
   const geographyChoice = useRef(0);
   const requestOwner = useRef(acceptedOwner);
@@ -2618,7 +2612,7 @@ function PlanComposerForm({
   const provisionalStop = provisionalRequest && !routeSorted && stops.length === 1 && Boolean(stops[0]?.venueId);
 
   useEffect(() => {
-    if (!canPersist || protectStoredDrafts || (routeSaveRevoked.current && routeSorted && !routeStale)) return;
+    if (!canPersist || (replacingStoredDrafts.current && !pendingDraftSave.current) || (routeSaveRevoked.current && routeSorted && !routeStale)) return;
     function showSaveFailure(failure: ComposerDraftSaveFailure) {
       let cancelled = false;
       void Promise.resolve().then(() => {
@@ -2671,7 +2665,7 @@ function PlanComposerForm({
     });
     if (retainedPreview && !retainedPreview.routeReference) return showSaveFailure("request");
     const savedRoute = retainedPreview ?? saveComposerRouteCopy(routeDraft, routeCopy, {
-      savedAt, successfulGeneration, actualMutation, preserveStoredDrafts, recoveredRouteDraft, recoveredPreviewToCopy, owner,
+      savedAt, successfulGeneration, actualMutation, preserveStoredDrafts: protectStoredDrafts ? replacingStoredDrafts.current : preserveStoredDrafts, recoveredRouteDraft, recoveredPreviewToCopy, owner,
     });
     const { routeChanged, hasRouteDetails, routeSaved, previewSaved, routeReference } = savedRoute;
     if (!ownsAcceptance(owner)) return showSaveFailure(hasRouteDetails && !routeSaved ? "route" : "request");
@@ -2715,6 +2709,10 @@ function PlanComposerForm({
       persistedAcceptedAnchor ? "planning-intent" : "manual", session, sessionSavedAt,
       { requireV1: retainedPreview !== null });
     if (!ownsAcceptance(owner)) return showSaveFailure("request");
+    if (replacingStoredDrafts.current) {
+      if (!writtenSession.v1 || !writtenSession.v2 || !replaceConflictingComposerRecords(owner, routeSaved)) return showSaveFailure("request");
+      replacingStoredDrafts.current = false;
+    }
     if (manualArrival.intent && sessionDraft.stops.some((stop) => stop.venueId === manualArrival.acceptedVenueId)
       && (writtenSession.v1 || writtenSession.v2)) {
       consumePlanManualArrivalIntent(manualArrival.intent, session);
@@ -3014,7 +3012,7 @@ function PlanComposerForm({
         generatedRelease.current = { operationKey: createOperationKey, provisionalSavedAt };
       }
     }
-    if (!protectStoredDrafts && ownsAcceptance(owner)) releaseAcceptedPlanContext({
+    if (!replacingStoredDrafts.current && ownsAcceptance(owner)) releaseAcceptedPlanContext({
       intent: currentIntent ? composerAcceptanceStorage(session, owner, "session") : null,
       planDraft: composerAcceptanceStorage(session, owner, "session"),
       routeDraft: ownsRoute ? composerAcceptanceStorage(safeLocalStorage(), owner, "local") : null,
@@ -3489,7 +3487,7 @@ function PlanComposerForm({
   }
 
   function clearConsumedComposerDrafts(owner: ComposerRequestOwner | null): void {
-    if (protectStoredDrafts) return;
+    if (replacingStoredDrafts.current) return;
     assertComposerOwnership(ownsAcceptance(owner));
     settleConsumedPlanningIntent(completeStops, owner);
     clearPersistedPlanDrafts({
