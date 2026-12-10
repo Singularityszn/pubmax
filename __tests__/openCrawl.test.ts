@@ -385,6 +385,31 @@ describe("POST /api/plans/[id]/open-crew", () => {
 // --- The store's two new calls ----------------------------------------------
 
 describe("SocialCrewStore open crawls", () => {
+  it("opens crawls before migration 0315 and only retries a missing extended function", async () => {
+    const { createSocialCrewStore } = await vi.importActual<typeof import("@/lib/socialCrewStore")>("@/lib/socialCrewStore");
+    const rpc = vi.fn(async (_name: string, args: Record<string, unknown>) => {
+      if ("p_tags" in args) throw { code: "PGRST202" };
+      return { ok: true, code: "created", crew_id: CREW_ID, member_id: "70000000-0000-4000-8000-000000000001" };
+    });
+    const store = createSocialCrewStore({ rpc, snapshot: vi.fn(), signingKey: () => Buffer.alloc(32) });
+    const input = { planId: PLAN_ID, hostCapability: "host-seat", capacity: 8, meetingVenueId: "venue-a", description: "Old boozers.", idempotencyKey: "open-crawl-key-0001" };
+
+    await expect(store.openWithPlan(ACTOR, input)).resolves.toMatchObject({ code: "created" });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc.mock.calls[0]?.[1]).not.toHaveProperty("p_tags");
+
+    rpc.mockClear();
+    await expect(store.openWithPlan(ACTOR, { ...input, tags: ["quiet"], newFacesWelcome: true })).resolves.toMatchObject({ code: "created" });
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc.mock.calls[0]?.[1]).toMatchObject({ p_tags: ["quiet"], p_new_faces_welcome: true });
+    expect(rpc.mock.calls[1]?.[1]).not.toHaveProperty("p_tags");
+
+    rpc.mockClear();
+    rpc.mockRejectedValueOnce({ code: "OTHER" });
+    await expect(store.openWithPlan(ACTOR, { ...input, tags: ["quiet"] })).rejects.toMatchObject({ code: "UNAVAILABLE" });
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
   it("writes through the one atomic RPC with a hashed seat, and reads the list strictly", async () => {
     const { createSocialCrewStore } = await vi.importActual<typeof import("@/lib/socialCrewStore")>("@/lib/socialCrewStore");
     const rpc = vi.fn(async () => ({ ok: true, code: "created", crew_id: CREW_ID, member_id: "70000000-0000-4000-8000-000000000001" }));

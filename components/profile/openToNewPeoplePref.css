@@ -1,5 +1,6 @@
 .accountHubGrid > .openToNewPeoplePref {
   align-self: start;
+  grid-column: 1 / -1;
 }
 
 .openToNewPeoplePref h3,

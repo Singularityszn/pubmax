@@ -33,11 +33,11 @@ describe("private newcomer preference", () => {
     state.get.mockRejectedValue(new Error("missing column"));
     expect((await newcomerCrawlFraming(request(), rows))[0]?.newFacesWelcome).toBe(false);
   });
-  it("hides rows when supplied credentials cannot establish an actor or a block check fails", async () => {
+  it("keeps public rows for unverified viewers and filters verified viewers", async () => {
     const filterOpenCrawls = vi.fn().mockResolvedValue(new Set());
     expect(await visibleOpenCrawls(request(), rows, { filterOpenCrawls })).toEqual([]);
     state.access.mockResolvedValue({ available: true, state: "signed-out" });
-    expect(await visibleOpenCrawls(request(), rows, { filterOpenCrawls })).toEqual([]);
+    expect(await visibleOpenCrawls(request(), rows, { filterOpenCrawls })).toEqual(rows);
     state.access.mockResolvedValue({ available: false });
     await expect(visibleOpenCrawls(request(), rows, { filterOpenCrawls })).rejects.toThrow();
   });

@@ -15,7 +15,7 @@ export async function visibleOpenCrawls<T extends { crewId: string }>(
   if (!rows.length || !hasCrawlDiscoveryIdentity(request)) return rows;
   const access = await resolveSocialAccess(request);
   if (!access.available) throw new Error("Crawl visibility unavailable");
-  if (access.state !== "verified") return [];
+  if (access.state !== "verified") return rows;
   const visible = await store.filterOpenCrawls(access.actor, rows.map((row) => row.crewId));
   return rows.filter((row) => visible.has(row.crewId));
 }

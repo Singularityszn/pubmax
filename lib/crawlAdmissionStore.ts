@@ -58,8 +58,10 @@ export function createCrawlAdmissionStore(
         p_capacity: input.capacity,
         p_meeting_venue_id: input.meetingVenueId.trim(),
         p_description: input.description.trim(),
-        p_tags: input.tags ?? [],
-        p_new_faces_welcome: input.newFacesWelcome === true,
+        ...((input.tags?.length || input.newFacesWelcome) ? {
+          p_tags: input.tags ?? [],
+          p_new_faces_welcome: input.newFacesWelcome === true,
+        } : {}),
       });
     },
 

@@ -5,7 +5,6 @@ import { useEffect, useId, useState, useSyncExternalStore, type FormEvent } from
 import Link from "next/link";
 import { useOpenToNewPeople } from "@/components/profile/useOpenToNewPeople";
 import OpenCrawlTagPicker from "@/components/social/OpenCrawlTagPicker";
-import { Chip } from "@/components/ui/chip";
 import type { OpenCrawlTag } from "@/lib/openCrawlTags";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
@@ -32,6 +31,7 @@ import {
 import { crewIdempotencyKey, crewPath, parseCrewMutation } from "@/lib/socialCrewsUi";
 
 import "./openItUp.css";
+import "@/components/profile/openToNewPeoplePref.css";
 
 // E1 "OPEN IT UP" (launch review 4.5). On a locked plan the host sees one
 // button. It asks three things (how many, where to meet, one line) and turns
@@ -170,9 +170,10 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
         <small className="openItUp__count">{description.length} of {OPEN_CRAWL_DESCRIPTION_MAX}</small>
       </label>
       <OpenCrawlTagPicker value={tags} onChange={setTags} disabled={working} />
-      <div><Chip variant="usual" aria-pressed={openToNewPeople && newFacesWelcome} disabled={working || !openToNewPeople} onClick={() => setNewFacesWelcome(value => !value)}>
-        New faces welcome
-      </Chip></div>
+      <button type="button" className="openToNewPeoplePref__switch" role="switch" aria-label="New faces welcome" aria-checked={openToNewPeople && newFacesWelcome} disabled={working || !openToNewPeople} onClick={() => setNewFacesWelcome(value => !value)}>
+        <span>New faces welcome</span>
+        <span className="openToNewPeoplePref__state" data-on={openToNewPeople && newFacesWelcome ? "" : undefined}>{openToNewPeople && newFacesWelcome ? "On" : "Off"}</span>
+      </button>
       {!openToNewPeople ? <p className="openItUp__note openItUp__line"><Link href="/u/you#open-to-new-people">Open Account settings</Link> to turn on Open to new people before welcoming new faces.</p> : null}
       <p className="openItUp__note">People who choose to meet new people can see this label. You still approve each request.</p>
       {problem ? <p className="openItUp__problem" role="alert">{problem}</p> : null}
