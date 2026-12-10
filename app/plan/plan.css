@@ -2471,8 +2471,7 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 .planMore > summary::-webkit-details-marker { display: none; }
 .planMore[open] > summary { margin-bottom: var(--space-2); }
 .planMore > .uiButton { display: flex; inline-size: fit-content; margin-block: var(--space-3); }
-/* Keep More in normal flow so it cannot cover intake fields. Its stacking
-   order keeps it above the action bar's paper at the form's end. */
+/* More draws over the lock bar's paper, which runs under the bottom nav. */
 @media (max-width: 640px) {
   .planMore { position: relative; z-index: var(--z-nav); }
 }
