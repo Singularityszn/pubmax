@@ -2,6 +2,9 @@
 // Returns ONLY the public projection fields - never email, DOB, userId, or
 // tombstone/ownership internals. Rate-limited; errors via publicApiError.
 
+import { callerUserId } from "@/lib/authServer";
+import { socialConnectionStore } from "@/lib/socialConnectionStore";
+import { discoveryBlocked, shownToStrangers } from "@/lib/peopleYouMayKnow.server";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { followStore, type FollowEdges } from "@/lib/followStore";
@@ -111,7 +114,8 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const url = new URL(request.url);
-  const q = normalizeHandle(url.searchParams.get("q") ?? "");
+  const raw = (url.searchParams.get("q") ?? "").trim().replace(/^@+/, "").toLowerCase();
+  const q = /^[a-z0-9._-]{2,100}$/.test(raw) ? raw : "";
   if (!q || q.length < MIN_PREFIX) {
     return publicApiError(
       "Type at least two characters of a handle.",
@@ -121,11 +125,27 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    const rows = await profileStore().searchClaimedByHandlePrefix(q, SEARCH_LIMIT);
+    const store = profileStore();
+    const rows = /^[a-z0-9_]+$/.test(q) ? await store.searchClaimedByHandlePrefix(q, SEARCH_LIMIT) : [];
+    const owners = await socialConnectionStore().findDiscoverableOwners(q);
+    for (const owner of owners) {
+      const handle = await store.getHandleByUserId(owner);
+      const profile = handle ? await store.getByHandle(handle) : null;
+      if (profile && !rows.some((row) => row.id === profile.id)) rows.push(profile);
+    }
+    const userId = await callerUserId(request);
+    const viewerHandle = userId ? await store.getHandleByUserId(userId) : null;
+    const viewerProfile = viewerHandle ? await store.getByHandle(viewerHandle) : null;
+    if (userId && !viewerProfile) return jsonNoStore({ matches: [] });
     const live = rows.filter(
-      (row) => Boolean(row.userId) && !isProfileTombstoned(row),
+      (row) => Boolean(row.userId) && shownToStrangers(row) && !isProfileTombstoned(row),
     );
-    const matches = (await filterProfilesWithdrawnFromPublic(live)).map(toPublicMatch);
+    const visible: ProfileRecord[] = [];
+    for (const row of await filterProfilesWithdrawnFromPublic(live)) {
+      if (viewerProfile && await discoveryBlocked(viewerProfile, row).catch(() => true)) continue;
+      visible.push(row);
+    }
+    const matches = visible.slice(0, SEARCH_LIMIT).map(toPublicMatch);
     const viewer = normalizeHandle(url.searchParams.get("viewer") ?? "");
     return jsonNoStore({ matches: await withRelations(matches, viewer) }, { status: 200 });
   } catch {

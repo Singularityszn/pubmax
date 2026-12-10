@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import { useAuth } from "@/components/auth/AuthProvider";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import {
@@ -54,7 +55,7 @@ function SocialConnectionActions({
  * remove in one tap, so this editor writes straight through to the public card
  * on /u/[handle] with nothing in between.
  */
-export default function SocialLinksEditor(): React.JSX.Element | null {
+function SocialLinksEditorBody(): React.JSX.Element | null {
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
   const [connections, setConnections] = useState<PublicSocialConnection[]>([]);
   const [providers, setProviders] = useState<Record<SocialProvider, SocialProviderCapabilities>>(
@@ -112,6 +113,20 @@ export default function SocialLinksEditor(): React.JSX.Element | null {
     } else {
       setNotice(errorMessageFrom(body, "That link could not be saved. Try again."));
     }
+    setBusy(false);
+  }
+
+  async function setDiscoverable(connection: PublicSocialConnection, discoverable: boolean) {
+    if (busy) return;
+    setBusy(true);
+    setNotice("");
+    const response = await authedActionFetch(`/api/social-connections/${connection.provider}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "set_discoverable", discoverable, username: connection.username }),
+    }, { requiresIdentity: true }).catch(() => null);
+    if (response?.ok) setLoadNonce((nonce) => nonce + 1);
+    else setNotice("Could not change handle search. Try again.");
     setBusy(false);
   }
 
@@ -194,6 +209,13 @@ export default function SocialLinksEditor(): React.JSX.Element | null {
                 >
                   {connection.username ?? connection.profileUrl}
                 </a>
+                {connection.provider !== "website" ? (
+                  <label>
+                    <input type="checkbox" checked={connection.discoverable === true} disabled={busy}
+                      onChange={(event) => void setDiscoverable(connection, event.target.checked)} />
+                    People can find me by this handle
+                  </label>
+                ) : null}
               </span>
               <button
                 type="button"
@@ -257,4 +279,9 @@ export default function SocialLinksEditor(): React.JSX.Element | null {
       ) : null}
     </section>
   );
+}
+
+export default function SocialLinksEditor() {
+  const { accountRevision } = useAuth();
+  return <SocialLinksEditorBody key={accountRevision} />;
 }

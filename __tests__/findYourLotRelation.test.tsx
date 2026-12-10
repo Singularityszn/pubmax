@@ -8,6 +8,11 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/components/ui/sheet", () => ({
+  Sheet: ({ kind, children }: { kind: string | null; children: React.ReactNode }) => kind ? children : null,
+}));
+vi.mock("@/components/social/StarterPacks", () => ({ default: () => null }));
+
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: { href: string; children: React.ReactNode }) =>
     createElement("a", { href, ...props }, children),
@@ -45,7 +50,7 @@ const MATCHES = [
 
 let host: HTMLDivElement;
 let root: Root | null;
-let search: ReturnType<typeof vi.fn>;
+let search: ReturnType<typeof vi.fn<(url: string, init: RequestInit) => Promise<Response>>>;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -83,7 +88,9 @@ beforeEach(async () => {
   search = vi.fn(async () => json({ matches: MATCHES }));
   vi.stubGlobal("fetch", search);
   follow.request.mockReset();
-  follow.request.mockResolvedValue(json({ following: true }));
+  follow.request.mockImplementation((href: string, init: RequestInit) =>
+    href.startsWith("/api/profiles/search") ? search(href, init) : Promise.resolve(json({ following: true })),
+  );
   follow.mayKnow.mockReset();
   follow.mayKnow.mockResolvedValue(json({ people: [] }));
   host = document.createElement("div");
@@ -92,6 +99,7 @@ beforeEach(async () => {
   await act(async () => {
     root?.render(createElement(FindYourLot));
   });
+  await act(async () => host.querySelector<HTMLButtonElement>("button")?.click());
 });
 
 afterEach(() => {
@@ -109,6 +117,7 @@ describe("FindYourLot relation", () => {
     act(() => root?.unmount());
     root = createRoot(host);
     await act(async () => root?.render(createElement(FindYourLot)));
+    await act(async () => host.querySelector<HTMLButtonElement>("button")?.click());
     await vi.waitFor(() => expect(rowFor("cat").textContent).toContain("Mates with @amy and @ben"));
     expect(follow.mayKnow).toHaveBeenCalledWith("/api/profiles/may-know", expect.anything(), { requiresIdentity: true });
     expect(buttonIn("cat").textContent).toBe("Follow back");
@@ -174,7 +183,7 @@ describe("FindYourLot relation", () => {
       await Promise.resolve();
     });
 
-    expect(follow.request).toHaveBeenCalledTimes(1);
+    expect(follow.request).toHaveBeenCalledWith("/api/profiles/sam_fan/follow", expect.objectContaining({ method: "POST" }), { requiresIdentity: true });
     await vi.waitFor(() => expect(buttonIn("sam_fan").textContent).toBe("Mates"));
     expect(buttonIn("sam_fan").disabled).toBe(true);
   });
@@ -213,7 +222,7 @@ describe("FindYourLot relation", () => {
 
     await act(async () => {
       releaseFirst(json({ matches: MATCHES }));
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await Promise.resolve();
     });
     expect(host.querySelectorAll("li.findLot__row")).toHaveLength(1);
     expect(buttonIn("samuel").textContent).toBe("Follow");

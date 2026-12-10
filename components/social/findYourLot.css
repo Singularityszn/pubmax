@@ -238,3 +238,9 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+.findLot__invite .confirmFollowQr {
+  width: min(100%, 14rem);
+  height: auto;
+  justify-self: center;
+}

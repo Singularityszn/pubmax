@@ -73,14 +73,15 @@ function defaultMayKnowDeps(): MayKnowDeps {
     follows: followStore(),
     withdrawn: withdrawnHandles,
     profile: (handle) => profileStore().getByHandle(handle),
-    async blocked(viewer, other) {
-      if (socialMemoryBlocked(viewer.id, other.id)) return true;
-      // The block lives in the Social tables, which a keyless build has none of.
-      if (!isSupabaseConfigured()) return false;
-      const relationship = await socialRelationshipBetweenProfiles(viewer.id, other.id);
-      return relationship === "blocked" || relationship === "unavailable";
-    },
+    blocked: discoveryBlocked,
   };
+}
+
+export async function discoveryBlocked(viewer: ProfileRecord, other: ProfileRecord): Promise<boolean> {
+  if (socialMemoryBlocked(viewer.id, other.id)) return true;
+  if (!isSupabaseConfigured()) return false;
+  const relationship = await socialRelationshipBetweenProfiles(viewer.id, other.id);
+  return relationship === "blocked" || relationship === "unavailable";
 }
 
 function card(profile: ProfileRecord): Pick<MayKnowPerson, "displayName" | "avatarUrl"> {
@@ -91,8 +92,8 @@ function card(profile: ProfileRecord): Pick<MayKnowPerson, "displayName" | "avat
   };
 }
 
-function shownToStrangers(profile: ProfileRecord | null): profile is ProfileRecord {
-  return Boolean(profile) && !isProfileTombstoned(profile) && !accountIsPrivate(profile?.visibility);
+export function shownToStrangers(profile: ProfileRecord | null): profile is ProfileRecord {
+  return Boolean(profile) && !isProfileTombstoned(profile) && !accountIsPrivate(profile?.visibility) && !isKnownTestHandle(profile?.handle ?? "");
 }
 
 export async function readPeopleYouMayKnow(

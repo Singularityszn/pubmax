@@ -1,0 +1,41 @@
+"use client";
+
+import { useState } from "react";
+import AddLinkQr from "./AddLinkQr";
+import { shareLinkViaSheet, xShareHref } from "@/lib/shareSheet";
+import { whatsappShareHref } from "@/lib/shareArtifacts";
+import { openExternalTab } from "@/lib/openExternalTab";
+
+/** The parent supplies the complete link, including a mutual invite token when available. */
+export default function AddLinkShare({ url }: { url: string }) {
+  const [notice, setNotice] = useState("");
+  const text = "Add me on PUBMAXX.";
+  async function share() {
+    const outcome = await shareLinkViaSheet({ title: "Add me on PUBMAXX", text, url });
+    setNotice(outcome === "failed" ? "Share is unavailable here. Copy your link below." : "");
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setNotice("Link copied.");
+    } catch {
+      setNotice("Could not copy. Select the link below to copy it.");
+    }
+  }
+  function intent(href: string) {
+    if (!openExternalTab(href)) setNotice("Could not open sharing. Copy your link below.");
+  }
+  return (
+    <section className="findLot__invite" aria-label="Your add link">
+      <button type="button" className="findLot__follow" onClick={() => void share()}>Share your add link</button>
+      <button type="button" className="findLot__ghost" onClick={() => intent(whatsappShareHref(text, url))}>WhatsApp</button>
+      <button type="button" className="findLot__ghost" onClick={() => intent(xShareHref(text, url))}>X</button>
+      <button type="button" className="findLot__ghost" onClick={() => void share()}>Share for Instagram</button>
+      <button type="button" className="findLot__ghost" onClick={() => void copy()}>Copy link</button>
+      <p className="findLot__muted">Share it in a chat, or copy it for your Instagram bio. They add you first. Follow back to become mates.</p>
+      <code className="findLot__inviteUrl">{url}</code>
+      <AddLinkQr url={url} />
+      {notice ? <p className="findLot__muted" role="status">{notice}</p> : null}
+    </section>
+  );
+}

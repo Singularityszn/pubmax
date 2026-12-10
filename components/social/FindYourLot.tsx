@@ -10,12 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import {
-  errorMessageFrom,
-  findYourLotInviteFailureMessage,
-  INVITE_LINK_FALLBACK_MESSAGE,
-  offlineOrMessage,
-} from "@/lib/apiErrorMessage";
+import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import {
   followActionLabel,
   followPendingLabel,
@@ -30,6 +25,9 @@ import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { MAY_KNOW_COPY, mayKnowLine } from "@/lib/peopleYouMayKnow";
 
+import { Sheet } from "@/components/ui/sheet";
+import AddLinkShare from "./AddLinkShare";
+import StarterPacks from "./StarterPacks";
 import { usePeopleYouMayKnow } from "./usePeopleYouMayKnow";
 
 import "./findYourLot.css";
@@ -50,7 +48,7 @@ function avatarInitial(handle: string): string {
   return clean ? clean.slice(0, 1).toUpperCase() : "?";
 }
 
-export default function FindYourLot({
+function FindYourLotBody({
   compact = false,
   query: heldQuery,
   onQueryChange,
@@ -79,9 +77,6 @@ export default function FindYourLot({
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [followByHandle, setFollowByHandle] = useState<Record<string, FollowState>>({});
   const [notice, setNotice] = useState("");
-  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
-  const [inviteBusy, setInviteBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [viewerStateKey, setViewerStateKey] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const accountRevisionRef = useRef(accountRevision);
@@ -100,10 +95,8 @@ export default function FindYourLot({
   useEffect(() => {
     void Promise.resolve().then(() => {
       setViewerStateKey(viewerKey);
-      setInviteUrl(null);
       setFollowByHandle({});
-      setInviteBusy(false);
-      setCopied(false);
+      setMatches([]);
       setNotice("");
     });
   }, [accountRevision, viewerKey]);
@@ -111,7 +104,7 @@ export default function FindYourLot({
   useEffect(() => {
     if (!socialFriendsLaunchEnabled) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    const q = normalizeHandle(query);
+    const q = query.trim().replace(/^@+/, "").toLowerCase();
     // Defer setState out of the effect body (react-hooks/set-state-in-effect).
     if (q.length < 2) {
       void Promise.resolve().then(() => {
@@ -136,9 +129,10 @@ export default function FindYourLot({
           // Naming the viewer lets the answer say who they already follow, so a
           // mate is never offered a Follow they have already pressed.
           const viewerQuery = viewer ? `&viewer=${encodeURIComponent(viewer)}` : "";
-          const response = await fetch(
+          const response = await authedActionFetch(
             `/api/profiles/search?q=${encodeURIComponent(q)}${viewerQuery}`,
             { cache: "no-store", signal: controller.signal },
+            { requiresIdentity: Boolean(viewer) },
           );
           if (controller.signal.aborted) {
             discardBody(response);
@@ -172,7 +166,7 @@ export default function FindYourLot({
       controller.abort();
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [query, searchAttempt, socialFriendsLaunchEnabled, viewer]);
+  }, [accountRevision, query, searchAttempt, socialFriendsLaunchEnabled, viewer]);
 
   async function follow(handle: string) {
     if (!socialFriendsLaunchEnabled || !viewer) {
@@ -206,62 +200,9 @@ export default function FindYourLot({
     }
   }
 
-  async function mintInviteLink() {
-    if (inviteBusy || !socialFriendsLaunchEnabled) return;
-    setInviteBusy(true);
-    setNotice("");
-    const requestRevision = accountRevision;
-    const requestViewer = viewer;
-    try {
-      const response = await authedActionFetch("/api/referrals/invite-link", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}",
-      }, { requiresIdentity: true });
-      const body = (await response.json().catch(() => null)) as
-        | { url?: string; error?: unknown }
-        | null;
-      if (!response.ok || typeof body?.url !== "string") {
-        throw new Error(
-          findYourLotInviteFailureMessage(
-            body,
-            typeof navigator === "undefined" || navigator.onLine,
-          ),
-        );
-      }
-      if (accountRevisionRef.current !== requestRevision || viewerRef.current !== requestViewer) return;
-      setInviteUrl(body.url);
-    } catch (error) {
-      if (accountRevisionRef.current !== requestRevision || viewerRef.current !== requestViewer) return;
-      setNotice(
-        offlineOrMessage(
-          error instanceof Error
-            ? error.message
-            : INVITE_LINK_FALLBACK_MESSAGE,
-        ),
-      );
-    } finally {
-      if (accountRevisionRef.current === requestRevision && viewerRef.current === requestViewer) {
-        setInviteBusy(false);
-      }
-    }
-  }
-
-  async function copyInvite() {
-    if (!inviteUrl) return;
-    try {
-      await navigator.clipboard.writeText(inviteUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2400);
-    } catch {
-      setNotice("Could not copy the link.");
-    }
-  }
-
   if (!socialFriendsLaunchEnabled) return null;
 
   const viewerStateReady = viewerStateKey === viewerKey;
-  const visibleInviteUrl = viewerStateReady ? inviteUrl : null;
   const visibleFollowByHandle = viewerStateReady ? followByHandle : {};
 
   function lotRow(match: SearchMatch, via?: readonly string[]) {
@@ -363,10 +304,10 @@ export default function FindYourLot({
             autoComplete="off"
             spellCheck={false}
             inputMode="search"
-            placeholder="Mate’s handle"
+            placeholder="PUBMAXX or linked social handle"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            maxLength={32}
+            maxLength={100}
           />
         </label>
         {query ? (
@@ -411,7 +352,7 @@ export default function FindYourLot({
         </p>
       ) : null}
 
-      {matches.length > 0 ? (
+      {viewerStateReady && matches.length > 0 ? (
         <ul className="findLot__list">
           {matches.map((match) => lotRow(match))}
         </ul>
@@ -440,34 +381,10 @@ export default function FindYourLot({
         </section>
       ) : null}
 
-      <div className="findLot__invite">
-        {visibleInviteUrl ? (
-          <>
-            <code className="findLot__inviteUrl">{visibleInviteUrl}</code>
-            <button type="button" className="findLot__follow" onClick={() => void copyInvite()}>
-              {copied ? "Copied" : "Copy invite link"}
-            </button>
-          </>
-        ) : viewer ? (
-          <button
-            type="button"
-            className="findLot__follow"
-            disabled={inviteBusy}
-            onClick={() => void mintInviteLink()}
-          >
-            {inviteBusy ? "Making link…" : "Get invite link"}
-          </button>
-        ) : viewerSession.signedIn ? (
-          <Link className="findLot__follow" href="/u/you">
-            Claim a handle to invite
-          </Link>
-        ) : null}
-        {shareSelf ? (
-          <Link className="findLot__ghost" href={`/add/${encodeURIComponent(viewer)}`}>
-            Share your add link
-          </Link>
-        ) : null}
-      </div>
+      {shareSelf ? <AddLinkShare key={viewerKey} url={shareSelf} /> : viewerSession.signedOut ? (
+        <Link className="findLot__follow" href="/login?from=%2Fsocial">Sign in to get your link</Link>
+      ) : viewerSession.signedIn ? <Link href="/u/you">Claim a handle to get your link</Link> : null}
+      <StarterPacks compact />
 
       {notice ? (
         <p className="findLot__error" role="alert">
@@ -475,5 +392,19 @@ export default function FindYourLot({
         </p>
       ) : null}
     </section>
+  );
+}
+
+export default function FindYourLot(props: Parameters<typeof FindYourLotBody>[0]) {
+  const [open, setOpen] = useState(false);
+  const enabled = useSocialFriendsLaunch();
+  if (!enabled) return null;
+  return (
+    <>
+      <button className="findLot__follow" type="button" onClick={() => setOpen(true)}>Get your mates on</button>
+      <Sheet kind={open ? "venue-list" : null} title="Get your mates on" onClose={() => setOpen(false)} initialSnap="full">
+        {open ? <FindYourLotBody {...props} /> : null}
+      </Sheet>
+    </>
   );
 }

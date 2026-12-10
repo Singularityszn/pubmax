@@ -234,3 +234,25 @@ describe("buildPlanInviteShareText opener", () => {
     expect(text.startsWith("A night out in Soho")).toBe(true);
   });
 });
+
+
+describe("friend link sharing", () => {
+  it("encodes the complete add URL in an X intent", async () => {
+    const { xShareHref } = await import("@/lib/shareSheet");
+    const url = "https://pubmaxxing.com/add/mate?t=" + "a".repeat(64);
+    const intent = new URL(xShareHref("Add me on PUBMAXX.", url));
+    expect(intent.origin + intent.pathname).toBe("https://x.com/intent/tweet");
+    expect(intent.searchParams.get("url")).toBe(url);
+    expect(intent.searchParams.get("text")).toBe("Add me on PUBMAXX.");
+  });
+  it("uses the native sheet first and leaves unavailable Instagram sharing for Copy link", async () => {
+    const { shareLinkViaSheet } = await import("@/lib/shareSheet");
+    const input = { title: "Add me", text: "Add me on PUBMAXX.", url: "https://pubmaxxing.com/add/mate" };
+    expect(await shareLinkViaSheet(input, { shareNatively: async () => "shared", nav: {} })).toBe("shared");
+    expect(await shareLinkViaSheet(input, { shareNatively: async () => "cancelled", nav: {} })).toBe("cancelled");
+    expect(await shareLinkViaSheet(input, { shareNatively: async () => "unavailable", nav: {} })).toBe("failed");
+    let sharedUrl = "";
+    expect(await shareLinkViaSheet(input, { shareNatively: async () => "unavailable", nav: { share: async (payload) => { sharedUrl = payload.url ?? ""; } } })).toBe("shared");
+    expect(sharedUrl).toBe(input.url);
+  });
+});
