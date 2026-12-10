@@ -1,0 +1,30 @@
+.form {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+}
+
+.form > h3,
+.form > small {
+  grid-column: 1 / -1;
+}
+
+.form > h3 {
+  margin: 0;
+}
+
+.form > label {
+  display: grid;
+  align-content: start;
+  gap: .35rem;
+}
+
+.form > button {
+  justify-self: start;
+}
+
+@media (max-width: 640px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

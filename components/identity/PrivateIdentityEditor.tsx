@@ -18,6 +18,8 @@ import {
 } from "@/lib/privateIdentity";
 import { loadPrivateIdentity } from "@/lib/privateIdentityClient";
 import { Button } from "@/components/ui/button";
+import { FieldInput, FieldSelect } from "@/components/ui/field";
+import styles from "./PrivateIdentityEditor.module.css";
 
 const GENDER_LABELS: Record<PrivateIdentityGender, string> = {
   woman: "Woman",
@@ -63,11 +65,11 @@ export function PrivateIdentityEditorForm({
   onSubmit,
 }: PrivateIdentityEditorFormProps): React.JSX.Element {
   return (
-    <form onSubmit={onSubmit}>
+    <form className={styles.form} onSubmit={onSubmit}>
       <h3>Private account details</h3>
       <label>
         Name
-        <input
+        <FieldInput
           value={fullName}
           maxLength={100}
           autoComplete="name"
@@ -84,7 +86,7 @@ export function PrivateIdentityEditorForm({
       {email ? (
         <label>
           Email
-          <input value={email} readOnly aria-describedby="private-email-note" />
+          <FieldInput value={email} readOnly aria-describedby="private-email-note" />
           <small id="private-email-note">
             Your sign-in address. Sign in with a new address to change it.
           </small>
@@ -92,11 +94,11 @@ export function PrivateIdentityEditorForm({
       ) : null}
       <label>
         Date of birth <small>Optional</small>
-        <input type="date" value={dateOfBirth} onChange={(event) => onDateOfBirthChange(event.target.value)} />
+        <FieldInput type="date" value={dateOfBirth} onChange={(event) => onDateOfBirthChange(event.target.value)} />
       </label>
       <label>
         Gender <small>Optional</small>
-        <select
+        <FieldSelect
           value={gender}
           onChange={(event) =>
             onGenderChange(event.target.value as "" | PrivateIdentityGender)
@@ -108,12 +110,12 @@ export function PrivateIdentityEditorForm({
               {GENDER_LABELS[value]}
             </option>
           ))}
-        </select>
+        </FieldSelect>
       </label>
       {gender === "self_described" ? (
         <label>
           Your words
-          <input
+          <FieldInput
             value={genderSelfDescribed}
             maxLength={MAX_GENDER_SELF_DESCRIBED}
             onChange={(event) =>
