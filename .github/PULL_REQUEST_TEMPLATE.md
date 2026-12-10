@@ -8,7 +8,7 @@
 
 ## Verification
 
-<!-- The proof that the change works: a repro command, a temporary test, a scenario run, a trace, or before/after captures, with the results. For UI: before/after images at the widths you checked. For motion: a short video. Upload them here, never commit them. "Tests pass" alone is not proof. On GitHub, mention the captain only as `@karanmrn`. Keep in-app handles untagged or in inline code. -->
+<!-- The proof that the change works: a repro command, a temporary test, a scenario run, a trace, or before/after captures, with the results. For UI: before/after images at the widths you checked. For motion: a short video. Upload them here, never commit them (`.agents/skills/verify-pubmax/SKILL.md`, step 5). "Tests pass" alone is not proof. On GitHub, mention the captain only as `@karanmrn`. Keep in-app handles untagged or in inline code. -->
 
 Tests kept: none
 
