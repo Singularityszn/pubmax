@@ -36,7 +36,7 @@ export default function DestinationAreaControls({ destination, rankedPubs, onCho
   return <div className="destinationActions">
     <Link<string> href={destinationPlanHref(destination)} className="areaSheetSeeAll">Plan around {destination.name}</Link>
     <Button type="button" variant="secondary" onClick={() => setSummon(true)}>Summon to {destination.name}</Button>
-    {onChooseArea ? <Button type="button" variant="secondary" onClick={onChooseArea}>Change destination</Button> : null}
+    {onChooseArea ? <Button type="button" variant="secondary" onClick={() => onChooseArea()}>Change destination</Button> : null}
     <button type="button" className="areaSheetSeeAll" onClick={() => clearMapChosenArea()}>Clear destination</button>
     {summon ? <SummonPicker destinationName={destination.name} rankedPubs={rankedPubs} onClose={() => setSummon(false)} /> : null}
   </div>;
