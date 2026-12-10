@@ -2575,9 +2575,9 @@ function PlanComposerForm({
   // in flight really disables it.
   const lockBusy = submitting || sorting;
 
-  // Defer the venue index until manual search or the stop editor needs it.
+  const venueIndexVisible = composerVisible || Boolean(building && destinationIntent?.kind === "area" && planIntake.answers.area && !hasDurableIntakeDraft);
   useEffect(() => {
-    if (!composerVisible) return;
+    if (!venueIndexVisible) return;
     let active = true;
     fetch(planComposerVenueIndexPath(acceptedCityId))
       .then((response) => {
@@ -2609,7 +2609,7 @@ function PlanComposerForm({
         if (active) setVenueIndexStatus("failed");
       });
     return () => { active = false; };
-  }, [composerVisible, acceptedCityId, hydratedHandoff, manualMapArrival, venueIndexRead]);
+  }, [venueIndexVisible, acceptedCityId, hydratedHandoff, manualMapArrival, venueIndexRead]);
 
   useEffect(() => {
     if (recoveredDraft) trackEvent("draft_recovered", { kind: "plan", surface: "plan" });
@@ -4060,7 +4060,7 @@ function PlanComposerForm({
           stops={stops}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops}
-          venues={venues} areaCityId={acceptedCityId}
+          venues={venues} areaCityId={acceptedCityId} initialArea={destinationIntent?.kind === "area" && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft ? planIntake.answers.area : null}
           measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}
