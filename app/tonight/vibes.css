@@ -140,3 +140,5 @@
   .vibesMatesTonight .vibesCover { width: 64px; height: 64px; }
   .vibesMatesTonight .vibesRowTitle { font-size: var(--text-sm); }
 }
+.vibesDestination { margin-top: var(--space-2); }
+.vibesDestinationChoices { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); max-height: 40dvh; overflow-y: auto; }
