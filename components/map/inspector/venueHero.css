@@ -235,10 +235,6 @@
     animation: none;
   }
 
-  .mobileSharedSheet:has(.venueHero) .venueAcceptanceReceipt {
-    margin-block-start: calc(var(--control-height) + var(--space-3));
-  }
-
   /* Once the photo has scrolled away, the head takes its surface back. */
   @supports (animation-timeline: scroll()) {
     .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader {
