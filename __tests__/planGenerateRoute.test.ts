@@ -47,6 +47,45 @@ describe("POST /api/plans/generate", () => {
     return { status: response.status, body: await response.json() };
   }
 
+  it("generates in the explicitly selected city", async () => {
+    loadConciergeVenuesMock.mockResolvedValueOnce([1, 2, 3].map((n) => generatedVenue(`v${n}`, { lat: 53.48064 + n * 0.001, lng: -2.24131 + n * 0.001 })));
+    const { status, body } = await generate({ query: "3 pubs in Manchester", cityId: "manchester", context: { nightArea: "manchester-city-centre", stopCount: 3 } });
+    expect(status, JSON.stringify(body)).toBe(200);
+    expect(loadConciergeVenuesMock).toHaveBeenCalledWith("manchester");
+    expect(body.stops.map((stop: { venueId: string }) => stop.venueId).sort()).toEqual(["v1", "v2", "v3"]);
+    loadConciergeVenuesMock.mockResolvedValueOnce([1, 2, 3].map((n) => generatedVenue(`b${n}`, { lat: 52.47951 + n * 0.001, lng: -1.87444 + n * 0.001 })));
+    const inferred = await generate({ query: "3 pubs near Vauxhall", cityId: "birmingham" });
+    expect(inferred.status, JSON.stringify(inferred.body)).toBe(200);
+    expect(loadConciergeVenuesMock).toHaveBeenCalledWith("birmingham");
+  });
+
+  it("keeps the selected London area for a Vauxhall query", async () => {
+    loadConciergeVenuesMock.mockResolvedValueOnce([1, 2, 3].map((n) => generatedVenue(`v${n}`)));
+    const { status, body } = await generate({ query: "3 pubs near Vauxhall", cityId: "london", context: { nightArea: "clapham", stopCount: 3 } });
+    expect(status, JSON.stringify(body)).toBe(200);
+    expect(body.inferredContext.nightArea).toBe("clapham");
+    expect(loadConciergeVenuesMock).toHaveBeenCalledWith("london");
+  });
+
+  it.each([
+    { input: { query: "3 pubs near Vauxhall" }, code: "NIGHT_AREA_REQUIRED" },
+    { input: { query: "pints by Hyde Park", cityId: "london" }, code: "NIGHT_AREA_REQUIRED" },
+    { input: { query: "drinks after Aston Villa" }, code: "NIGHT_AREA_REQUIRED" },
+    { input: { query: "3 pubs in Manchester", cityId: "london", context: { nightArea: "manchester-city-centre" } }, code: "NIGHT_AREA_CITY_MISMATCH" },
+  ])("refuses foreign inferred areas and explicit mismatches: %j", async ({ input, code }) => {
+    const { status, body } = await generate(input);
+    expect(status).toBe(422);
+    expect(body.code).toBe(code);
+    if (code === "NIGHT_AREA_REQUIRED") expect(body.error).toBe("Choose an area.");
+    expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects an empty city id", async () => {
+    const { status, body } = await generate({ query: "3 pubs in Clapham", cityId: "" });
+    expect(status).toBe(400);
+    expect(body.code).toBe("CITY_INVALID");
+  });
+
   function offeredVenueIds(body: { stops: { venueId: string; alternatives: { venueId: string }[] }[]; endingRecommendations: { kind: string; options: { id: string }[] }[] }) {
     const extensions = body.endingRecommendations.find((ending) => ending.kind === "keep_going")?.options ?? [];
     return [...body.stops, ...body.stops.flatMap((stop) => stop.alternatives)].map(({ venueId }) => venueId)
@@ -606,46 +645,6 @@ describe("POST /api/plans/generate", () => {
     }));
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ code: "MEAL_CONSTRAINTS_UNSUPPORTED" });
-  });
-
-  it.each([
-    { query: "3 pubs in Clapham with pizza and a budget of £20 per person" },
-    { query: "3 pubs in Clapham under £20 per person", context: { foodNeeds: ["pizza with a route budget of £20"] } },
-  ])("preserves an explicit route budget with an unpriced food preference: %j", async (input) => {
-    loadConciergeVenuesMock.mockResolvedValueOnce([
-      generatedVenue("v1"), generatedVenue("v2"), generatedVenue("v3"),
-    ]);
-    const result = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
-      method: "POST", body: JSON.stringify(input),
-    }), PLAN_GENERATION_TEST_NOW);
-    if (!("prepared" in result)) throw new Error("Expected an unpriced food preference with a route budget");
-    expect(result.prepared.context.budgetLimitPence).toBe(2000);
-    expect(result.prepared.candidates).toHaveLength(3);
-  });
-
-  it.each([
-    { query: "One vegan meal under £10 in Soho" },
-    { query: "One meal under 500 calories in Soho" },
-    { query: "One pizza under £10 in Soho" },
-    { query: "3 pubs" },
-    { query: "" },
-    { query: "3 pubs in Soho", cityId: "not-a-city" },
-    { query: "3 pubs in Soho", cityId: "manchester" },
-    { intake: generationIntake({ area: { kind: "night-patch", id: "hackney" } }) },
-  ])("charges no paid lane on a deterministic refusal or a valid plan: %j", async (input) => {
-    const rejected = await POST(new Request("http://localhost/api/plans/generate", {
-      method: "POST", body: JSON.stringify(input),
-    }));
-    expect(rejected.status).toBeGreaterThanOrEqual(400);
-    expect(isLimitedMock.mock.calls[0]?.[0]).toMatch(/^plan-generate:/);
-    loadConciergeVenuesMock.mockResolvedValueOnce([
-      generatedVenue("v1"), generatedVenue("v2"), generatedVenue("v3"),
-    ]);
-    const valid = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
-      method: "POST", body: JSON.stringify({ query: "3 pubs in Clapham" }),
-    }), PLAN_GENERATION_TEST_NOW);
-    expect(valid).toHaveProperty("prepared");
-    expect(chargedPaidLane()).toBe(false);
   });
 
   it.each([

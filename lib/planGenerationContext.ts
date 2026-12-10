@@ -8,6 +8,8 @@ import { focusForArea } from "@/lib/nightAreaFocus";
 import { PLAN_TIME_WINDOWS } from "@/lib/planIntake";
 import type { ParsedPlanGenerationIntake } from "@/lib/planGenerationIntake";
 import { DEFAULT_PLAN_STOP_COUNT } from "@/lib/planStopCount";
+import { getNightArea } from "@/lib/nightAreas";
+import type { CityId } from "@/lib/cities";
 
 type PlanContextSource = "query" | "context" | "intake" | "default";
 export type ReconciledPlanContext = {
@@ -16,6 +18,13 @@ export type ReconciledPlanContext = {
   reasons: ContextReason[];
   fieldSources: Partial<Record<keyof NightContext, PlanContextSource>>;
 };
+
+export function discardForeignInferredArea(reconciled: ReconciledPlanContext, cityId: CityId): void {
+  const { context, fieldSources } = reconciled;
+  if (context.nightArea && fieldSources.nightArea === "query" && getNightArea(context.nightArea).cityId !== cityId) {
+    context.nightArea = null;
+  }
+}
 
 function intakePatch(intake: ParsedPlanGenerationIntake): Partial<NightContext> {
   const skipped = new Set(intake.handoff.skipped);
