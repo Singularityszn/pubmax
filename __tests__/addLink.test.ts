@@ -456,3 +456,14 @@ describe("the add-link door marker", () => {
     );
   });
 });
+
+describe("mutual add continuation", () => {
+  it("preserves the capability through sign-in and account setup", () => {
+    const token = "a".repeat(64);
+    const doors = addLinkDoors("mate", token)!;
+    const from = fromParam(doors.createHref)!;
+    expect(from).toBe(`/add/mate?t=${token}&auto=1`);
+    expect(loginDestination("signup", from)).toContain(encodeURIComponent(from));
+    expect(addLinkReturnTo("mate", "invalid")).toBe("/add/mate?auto=1");
+  });
+});

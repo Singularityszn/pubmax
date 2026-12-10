@@ -14,6 +14,78 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      add_link_accepts: {
+        Row: {
+          token_hash: string;
+          user_id: string;
+        };
+        Insert: {
+          token_hash: string;
+          user_id: string;
+        };
+        Update: {
+          token_hash?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "add_link_accepts_token_hash_fkey";
+            columns: ["token_hash"];
+            isOneToOne: false;
+            referencedRelation: "add_link_invites";
+            referencedColumns: ["token_hash"];
+          },
+          {
+            foreignKeyName: "add_link_accepts_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      add_link_invites: {
+        Row: {
+          token_hash: string;
+          owner_id: string;
+          owner_user_id: string;
+          expires_at: string;
+          revoked: boolean;
+          accepts: number;
+        };
+        Insert: {
+          token_hash: string;
+          owner_id: string;
+          owner_user_id: string;
+          expires_at?: string;
+          revoked?: boolean;
+          accepts?: number;
+        };
+        Update: {
+          token_hash?: string;
+          owner_id?: string;
+          owner_user_id?: string;
+          expires_at?: string;
+          revoked?: boolean;
+          accepts?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "add_link_invites_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "add_link_invites_owner_user_id_fkey";
+            columns: ["owner_user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       adult_self_assertions: {
         Row: {
           user_id: string;
@@ -8889,6 +8961,13 @@ export type Database = {
         };
         Returns: boolean;
       };
+      _lock_add_link_pair: {
+        Args: {
+          p_first: string | null;
+          p_second: string | null;
+        };
+        Returns: undefined;
+      };
       _lock_live_author: {
         Args: {
           p_profile_id: string | null;
@@ -12460,6 +12539,15 @@ export type Database = {
           p_rsvp_ceiling: number | null;
         };
         Returns: Json;
+      };
+      write_add_link_invite: {
+        Args: {
+          p_user: string | null;
+          p_target: string | null;
+          p_action: string | null;
+          p_hash: string | null;
+        };
+        Returns: string;
       };
       write_social_crew_see_again: {
         Args: {

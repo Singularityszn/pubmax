@@ -113,13 +113,16 @@
 
 .confirmFollowUrl {
   display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 12px 14px;
   border: 1px dashed var(--feed-border);
   border-radius: var(--radius);
   background: var(--panel-raised);
   color: var(--ink);
   font-size: var(--text-sm);
-  word-break: break-all;
 }
 
 .confirmFollowQrFrame {
