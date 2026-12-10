@@ -23,7 +23,7 @@ import { stopEventChips, type StopEventChip } from "@/lib/planWhatsOn";
 import { SourceCredit } from "@/components/out/SourceCredit";
 import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import type { NightContext } from "@/lib/nightPlanning";
-import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import type { CityId } from "@/lib/cities";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { formatPence, routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
@@ -62,7 +62,7 @@ export default function PlanRoute({
   stops,
   visitedPositions = [],
   drink = null,
-  cityId = DEFAULT_CITY_ID,
+  cityId = null,
   listedPints = NO_LISTED_PINTS,
   receiptTitle,
 }: {
@@ -71,7 +71,7 @@ export default function PlanRoute({
   stops: RouteStop[];
   visitedPositions?: readonly number[];
   drink?: Pick<NightContext, "drinkCategory" | "zeroProof"> | null;
-  cityId?: CityId;
+  cityId?: CityId | null;
   listedPints?: ReadonlyMap<string, PlanStopListedPint>;
   /** The plan's name: shows Get the receipt under the total. */
   receiptTitle?: string;
@@ -132,7 +132,7 @@ export default function PlanRoute({
   // back to individual venue links rather than implying a walk between cities.
   const walkRouteHref = buildCrawlMapHref(stops.map((stop) => stop.venueId));
   const drinkName = planDrinkName(drink);
-  const estimatedPrices = usePlanRoutePriceEstimates(stops.map((stop) => ({
+  const priceEstimates = usePlanRoutePriceEstimates(stops.map((stop) => ({
     venueId: stop.venueId,
     hasSelectedDrinkPriceEvidence: Boolean(stop.selectedDrinkPriceEvidence),
     listedPint: listedPints.get(stop.venueId),
@@ -140,8 +140,9 @@ export default function PlanRoute({
   const prices = stops.map((stop) => planStopDrinkPence({
     selectedDrinkPriceEvidence: cleanSelectedDrinkPriceEvidence(stop.selectedDrinkPriceEvidence),
     listedPint: listedPints.get(stop.venueId),
-    estimatedPintPricePence: estimatedPrices.get(stop.venueId),
+    estimatedPintPricePence: priceEstimates.estimates.get(stop.venueId),
   }, drink));
+  const priceCheckPending = priceEstimates.loadingVenueIds.size > 0;
 
   return (
     <div className="planRoute">
@@ -177,7 +178,7 @@ export default function PlanRoute({
                 <div className="planRoute__body">
                   <MysteryStopTitle venueId={stop.venueId} name={stop.venueName} position={stop.position} alreadyVisited={visitedPositions.includes(stop.position)} />
                   <small className="planRoute__price" data-priced={pence !== null ? "true" : undefined}>
-                    {drinkName} · {pence !== null ? <b>{formatPence(pence)}</b> : NO_PRICE_YET}
+                    {drinkName} · {pence !== null ? <b>{formatPence(pence)}</b> : priceEstimates.loadingVenueIds.has(stop.venueId) ? <PriceLoading label="Checking price" /> : NO_PRICE_YET}
                   </small>
                   <StopEventBadge event={events.get(stop.venueId)} />
                   <Link<string> href={walkRouteHref
@@ -191,15 +192,19 @@ export default function PlanRoute({
         </ol>
         {stops.length > 0 ? (
           <p className="planRoute__total" data-testid="plan-route-total">
-            {drinkName} · {routePriceLabel(routePriceTotals(prices)) ?? NO_PRICES_YET}
+            {drinkName} · {priceCheckPending ? <PriceLoading label="Checking prices" /> : routePriceLabel(routePriceTotals(prices)) ?? NO_PRICES_YET}
           </p>
         ) : null}
-        {receiptTitle && stops.length > 0 ? (
+        {receiptTitle && stops.length > 0 && !priceCheckPending ? (
           <PlanReceipt title={receiptTitle} drinkName={drinkName} stops={stops} prices={prices} />
-        ) : null}
+        ) : receiptTitle && stops.length > 0 ? <span className="planRoute__signal--loading" role="status" aria-label="Preparing receipt" /> : null}
       </div>
     </div>
   );
+}
+
+function PriceLoading({ label }: { label: string }) {
+  return <span role="status" aria-label={label}><span className="planRoute__priceLoading" aria-hidden="true" /></span>;
 }
 
 function StopEventBadge({ event }: { event: StopEventChip | undefined }) {
