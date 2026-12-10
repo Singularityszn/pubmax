@@ -532,6 +532,9 @@ jobs:
       - name: Restore Playwright's browsers
         if: steps.scope.outputs.scope != 'docs'
         uses: ./.github/actions/pubmax-playwright-browsers
+      - name: Keep apt mirrors that resolve
+        if: steps.scope.outputs.scope != 'docs'
+        uses: ./.github/actions/pubmax-apt-mirrors
       - name: Install Chromium
         if: steps.scope.outputs.scope != 'docs'
         run: npx playwright install --with-deps chromium
@@ -607,6 +610,9 @@ jobs:
       - name: Restore Playwright's browsers
         if: steps.scope.outputs.scope != 'docs'
         uses: ./.github/actions/pubmax-playwright-browsers
+      - name: Keep apt mirrors that resolve
+        if: steps.scope.outputs.scope != 'docs'
+        uses: ./.github/actions/pubmax-apt-mirrors
       - name: Install Chromium
         if: steps.scope.outputs.scope != 'docs'
         run: npx playwright install --with-deps chromium
