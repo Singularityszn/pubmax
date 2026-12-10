@@ -4186,7 +4186,7 @@ function PlanComposerForm({
           aria-describedby={lockHint ? "plan-lock-hint" : undefined}
         >{submitting ? "Locking it in…" : "Lock it in"}</button>
         {lockHint ? <p id="plan-lock-hint" className={`planComposer__lockHint${lockValidation?.message === "Add your name." && error !== lockValidation.message ? " planComposer__lockHint--quiet" : ""}`}>{lockHint}</p> : null}
-        <p className="planComposer__trust">Anyone with the link can see the plan. Joining only asks for a name.</p>
+        <p className="planComposer__trust">Anyone with the link can see the plan. You need an account to join.</p>
       </div> : null}
         </>
       ) : null}
