@@ -36,6 +36,7 @@ import { fileURLToPath } from "node:url";
 
 import { haversineMeters } from "../lib/geo.mjs";
 import { CONTACT_EMAIL } from "../../lib/siteContact.mjs";
+import { openDataSourceUrl } from "../../lib/harvest/sourcePolicy.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -75,7 +76,8 @@ const OUT_MAP = join(ROOT, "public", "data", "spoonme", "map.json");
 // ---------------------------------------------------------------------------
 
 async function fetchReport() {
-  const res = await fetch(SPOONME_REPORT_URL, {
+  const res = await fetch(openDataSourceUrl("spoonme", "/report"), {
+    redirect: "error",
     headers: { "User-Agent": USER_AGENT, Accept: "text/html" },
   });
   if (!res.ok) throw new Error(`SpoonMe report answered ${res.status}`);
