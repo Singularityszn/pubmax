@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CITIES } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { discardBody } from "@/lib/responseBody";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import type { TonightPlace } from "@/lib/tonightDestination";
 
@@ -15,7 +16,10 @@ export function useTonightPlaces(venueIds: readonly string[], enabled: boolean) 
     const paths = Object.values(CITIES).filter((city) => cities.split(",").includes(city.id)).map((city) => city.slimVenuesPath);
     void Promise.allSettled(paths.map(async (path) => {
       const response = await fetch(path, { signal: controller.signal });
-      if (!response.ok) throw new Error("Could not read venue positions");
+      if (!response.ok) {
+        discardBody(response);
+        throw new Error("Could not read venue positions");
+      }
       return (rowsFromSlimPayload(await response.json()) ?? []).flatMap((value): TonightPlace[] => {
         if (!value || typeof value !== "object") return [];
         const row = value as Record<string, unknown>;
