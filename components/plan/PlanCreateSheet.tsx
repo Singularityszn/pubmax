@@ -61,7 +61,7 @@ export default function PlanCreateSheet({ saveDisabled, isSaving, notice, detail
           {foot}
         </div>
         <div className="planCreateSheet__left">
-          <PlanCoverSlot onPendingCover={onPendingCover} initialPendingCover={{ kind: "preset", index: 0 }} />
+          <PlanCoverSlot onPendingCover={onPendingCover} />
         </div>
         <div className="planCreateSheet__save planComposer__lock">
           <Button type="submit" shape="pill" disabled={saveDisabled}>{isSaving ? PLAN_CREATE_SAVING_LABEL : PLAN_CREATE_SAVE_LABEL}</Button>

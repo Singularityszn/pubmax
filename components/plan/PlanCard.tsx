@@ -10,6 +10,7 @@ import VenueImage from "@/components/media/VenueImage";
 import OpenItUp from "@/components/plan/OpenItUp";
 import { usePlanChatSent } from "@/components/plan/PlanChatSend";
 import PlanCoverPicker from "@/components/plan/PlanCoverPicker";
+import PlanCoverArtwork from "@/components/plan/PlanCoverArtwork";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
 import PlanRoundForecast from "@/components/plan/PlanRoundForecast";
 import { readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
@@ -22,6 +23,7 @@ import { planVisitedRevealPositions } from "@/lib/planPresentation";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
+import { directVenueImageUrl } from "@/lib/venueImages";
 
 // THE PLAN AS ONE CARD (PlanAstra 7.4; launch UX variations, V2 "Plan").
 //
@@ -76,7 +78,7 @@ function coverFromVenueBody(body: unknown): Cover | null {
   if (!venue || typeof venue !== "object") return null;
   const row = venue as { imageUrl?: unknown; kind?: unknown; latitude?: unknown; longitude?: unknown };
   return {
-    imageUrl: typeof row.imageUrl === "string" ? row.imageUrl.trim() : "",
+    imageUrl: typeof row.imageUrl === "string" ? directVenueImageUrl(row.imageUrl.trim()) : "",
     kind: typeof row.kind === "string" && row.kind ? row.kind : "pub",
     point: typeof row.latitude === "number" && Number.isFinite(row.latitude)
       && typeof row.longitude === "number" && Number.isFinite(row.longitude)
@@ -91,22 +93,24 @@ function coverFromVenueBody(body: unknown): Cover | null {
  * A pub with no photo, or a read that does not land, is the plain panel tinted
  * by the pub's kind, never a stranger's picture.
  */
-function usePlanCover(venueId: string | null): Cover | null {
-  const [cover, setCover] = useState<{ venueId: string; value: Cover } | null>(null);
+function usePlanCover(venueId: string | null): Cover | null | undefined {
+  const [cover, setCover] = useState<{ venueId: string; value: Cover | null } | null>(null);
   useEffect(() => {
     if (!venueId) return;
     const controller = new AbortController();
     void loadSurfaceJson<unknown>(
       `/api/venue/${encodeURIComponent(venueId)}`,
-      { signal: controller.signal, validate: (body) => coverFromVenueBody(body) !== null },
+      { signal: controller.signal, validate: () => true },
       (body) => {
         const value = coverFromVenueBody(body);
-        if (value) setCover({ venueId, value });
+        setCover({ venueId, value });
       },
-    ).catch(() => undefined);
+    ).catch(() => {
+      if (!controller.signal.aborted) setCover({ venueId, value: null });
+    });
     return () => controller.abort();
   }, [venueId]);
-  return cover && cover.venueId === venueId ? cover.value : null;
+  return cover && cover.venueId === venueId ? cover.value : undefined;
 }
 
 /** Is this plan's night on right now? The same pointer Night mode reads. */
@@ -177,7 +181,9 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   return (
     <section className="planCard" aria-labelledby="plan-card-title" data-testid="plan-card">
       <figure className="planCard__cover" data-kind={cover?.kind ?? "pub"}>
-        {hostCover ? null : cover?.imageUrl && firstStop ? (
+        {hostCover ? null : cover === undefined && firstStop ? (
+          <div className="planCard__placeholder" aria-hidden="true" data-testid="plan-card-placeholder" />
+        ) : cover?.imageUrl && firstStop ? (
           <VenueImage
             className="planCard__photo"
             sources={[{ url: cover.imageUrl, provenance: "chain" }]}
@@ -188,7 +194,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
             priority
           />
         ) : (
-          <div className="planCard__placeholder" aria-hidden="true" data-testid="plan-card-placeholder" />
+          <div className="planCard__placeholder" data-testid="plan-card-placeholder"><PlanCoverArtwork /></div>
         )}
         <PlanCoverPicker
           planId={planId}

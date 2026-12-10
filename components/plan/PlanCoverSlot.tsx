@@ -7,23 +7,11 @@ import { PLAN_COVER_PRESETS, type PendingPlanCover } from "@/components/plan/pla
 import { PROFILE_IMAGE_PICKER_ACCEPT } from "@/lib/profileImagePicker";
 import "./planCoverSlot.css";
 
-export default function PlanCoverSlot({ onPendingCover, initialPendingCover, disabled = false }: {
-  onPendingCover?: (cover: PendingPlanCover | null) => void;
-  initialPendingCover?: PendingPlanCover;
-  disabled?: boolean;
-}) {
+export default function PlanCoverSlot({ onPendingCover, disabled = false }: { onPendingCover?: (cover: PendingPlanCover | null) => void; disabled?: boolean }) {
   const [selected, setSelected] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const previewRef = useRef<string | null>(null);
-  const notifyPendingCover = useRef(onPendingCover);
-  const initialCoverSent = useRef(false);
-  useEffect(() => { notifyPendingCover.current = onPendingCover; }, [onPendingCover]);
-  useEffect(() => {
-    if (!initialPendingCover || initialCoverSent.current) return;
-    initialCoverSent.current = true;
-    notifyPendingCover.current?.(initialPendingCover);
-  }, [initialPendingCover]);
   useEffect(() => () => { if (previewRef.current) URL.revokeObjectURL(previewRef.current); }, []);
   function chooseFile(next: File | null) {
     if (disabled) return;

@@ -8,6 +8,7 @@ import { formatGbp } from "@/lib/formatGbp";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueListedPint, type VenueListedPint } from "@/lib/venueListedPint";
+import { directVenueImageUrl } from "@/lib/venueImages";
 
 export type InviteStop = {
   venueId: string;
@@ -16,6 +17,7 @@ export type InviteStop = {
   listedPint: VenueListedPint | null;
   coordinates: [number, number] | null;
   address: string | null;
+  imageUrl?: string | null;
 };
 
 export function inviteUsesPintPrices(state: PlanState): boolean {
@@ -53,6 +55,7 @@ export const loadInviteStops = cache(async (stops: PlanStopDTO[]): Promise<Invit
       listedPint: venue ? venueListedPint(venue) : null,
       coordinates: venue ? ([venue.longitude, venue.latitude] as [number, number]) : null,
       address: venue?.address.trim() || null,
+      imageUrl: venue ? directVenueImageUrl(venue.imageUrl) || null : null,
     };
   });
 });
@@ -64,5 +67,5 @@ export async function buildPlanInviteLinkPreview(state: PlanState) {
   const metadataTitle = stops[0]?.venueName || "You’re invited";
   const start = formatPlanStartLabel(state.plan.startTime);
   const details = inviteCostPerHead(state, stops);
-  return { metadataTitle, start, details, description: [start, details].filter(Boolean).join(" · ") };
+  return { metadataTitle, start, details, description: [start, details].filter(Boolean).join(" · "), firstStopImageUrl: stops[0]?.imageUrl ?? null };
 }

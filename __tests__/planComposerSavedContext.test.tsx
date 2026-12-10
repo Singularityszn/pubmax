@@ -8,7 +8,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/components/plan/planCoverPreset", async (importOriginal) => (await import("./helpers/planCoverTestMock")).planCoverPresetWithoutUpload(await importOriginal()));
 
 const saveAccess = vi.hoisted(() => ({ allowed: false }));
 const navigate = vi.hoisted(() => vi.fn());
