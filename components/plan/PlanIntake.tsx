@@ -257,7 +257,7 @@ export default function PlanIntake({
       </header>
 
       {destination && draft.currentStep === "area" ? (
-        <p role="status">
+        <p className="planIntake__locationStatus" role="status">
           {destinationSupported
             ? `You're heading to ${destination.name}. Check or change the area below.`
             : `You're heading to ${destination.name}. Choose a supported Plan area below, or plan pub by pub.`}

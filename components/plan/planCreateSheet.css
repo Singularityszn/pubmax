@@ -48,11 +48,10 @@
 .planCreateOverlay .planOwnCrawl__heading h1 { font-weight: 600; }
 .planCreateOverlay .planComposer.planOwnCrawl .planOwnCrawl__details .planComposer__field--wide > input {
   min-height: 0;
-  padding: var(--space-1) 0;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  border-radius: 0;
-  background: transparent;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-lg);
+  background: var(--control-secondary-surface);
   font-family: var(--font-display);
   font-size: clamp(1.65rem, 4.5vw, 2.15rem);
   font-weight: 700;
