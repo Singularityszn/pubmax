@@ -39,6 +39,7 @@ export type CitySwitcherProps = {
   locationBusy?: boolean;
   /** Open the map's current-area sheet from the city menu. */
   onOpenArea?: () => void;
+  onOpenDestination?: () => void;
   onClose?: () => void;
   /** Soften the trigger label when the camera is outside the priced city box. */
   outsideCurated?: boolean;
@@ -179,6 +180,7 @@ function CitySwitcherTrigger({
   onUseMyLocation,
   locationBusy = false,
   onOpenArea,
+  onOpenDestination,
   outsideCurated = false,
 }: CitySwitcherProps) {
   const destination = useDestinationIntent();
@@ -237,7 +239,7 @@ function CitySwitcherTrigger({
         aria-expanded={destination ? undefined : open}
         aria-controls={destination ? undefined : listId}
         aria-label={destination ? `Destination: ${destination.name}. Change destination` : `Map area: ${namedArea ?? current.displayName}. Change city`}
-        onClick={() => destination && onOpenArea ? onOpenArea() : setOpen((value) => !value)}
+        onClick={() => destination && onOpenDestination ? onOpenDestination() : setOpen((value) => !value)}
       >
         <span className="citySwitcherLabel citySwitcherLabelFull">
           {namedArea ?? current.displayName}

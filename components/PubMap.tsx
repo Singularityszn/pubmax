@@ -4423,8 +4423,7 @@ export default function PubMap({
     | ({ kind: "place" } & AreaSheetPlaceFocus)
     | null
   >(null);
-  // Deferred open of the Area sheet so its pubs appear AS the fly settles, not
-  // mid-flight. Cleared on any manual overlay change / new select / unmount.
+  // Open the phone area sheet after the fly. Clear the timer on a new action.
   const areaSheetOpenTimer = useRef<number | null>(null);
   const clearAreaSheetTimer = useCallback(() => {
     if (areaSheetOpenTimer.current !== null) {
@@ -4446,12 +4445,10 @@ export default function PubMap({
       searchQueryCameraOwnedRef.current = null;
       setFilters((current) => ({ ...current, query: "" }));
       setSearchAreaNewsArea(option.areaNewsArea || null);
-      // 1. Fly the camera to the chosen place.
       moveMapCameraTo({
         center: journey.camera.center,
         zoom: journey.camera.zoom,
       });
-      // 2. Resolve what the sheet shows on arrival.
       const target = journey.target;
       const areaUrl = new URL(window.location.href);
       areaUrl.searchParams.delete("q");
@@ -4477,18 +4474,17 @@ export default function PubMap({
       //    below (changeMapOverlay would clear the pending target + timer).
       clearLogIntent();
       setMapOverlay("none");
-      // 4. Open the pubs display as the camera settles (reduced-motion jumps,
-      //    so the sheet opens on the next tick instead of trailing the fly).
+      // Open the phone sheet as the camera settles.
       clearAreaSheetTimer();
       const reduced =
         typeof window !== "undefined" &&
         window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
       areaSheetOpenTimer.current = window.setTimeout(() => {
         areaSheetOpenTimer.current = null;
-        setMapOverlay("area");
+        if (mobileViewport) setMapOverlay("area");
       }, areaSheetOpenDelay(reduced));
     },
-    [cityId, clearAreaSheetTimer, clearLogIntent, moveMapCameraTo, setFilters],
+    [cityId, clearAreaSheetTimer, clearLogIntent, mobileViewport, moveMapCameraTo, setFilters],
   );
   const selectNamedAreaArrival = useCallback((area: NightArea) => {
     const option = areaElsewhereOptions(cityId).find((option) => option.slug === area.slug);
@@ -5728,6 +5724,29 @@ export default function PubMap({
     );
   }
 
+  function renderAreaSheet() { return (
+      <AreaSheet
+        cityId={cityId}
+        area={searchAreaTarget ? (searchAreaTarget.kind === "area" ? searchAreaTarget.area : null) : centreArea}
+        placeFocus={searchAreaTarget?.kind === "place" ? searchAreaTarget : null}
+        venues={pubVenues} zoneIndex={zoneIndex}
+        lensPrices={drinkLensPrices}
+        drinkCategory={mapDrinkLensCategory}
+        lensStatus={drinkIndexStatus}
+        distanceFrom={areaSheetDistanceFrom}
+        onSelectVenue={selectVenue}
+        onFlyToArea={flyToArea}
+        /* The map's one Near me path. On success it opens the near-me
+           sheet over this one; on failure nearbyError lands in the
+           sheet, because the alert under the chip is behind it. */
+        onUseMyLocation={showNearbyMap}
+        locationBusy={nearbyLoading}
+        locationNote={nearbyError}
+        baseLed={baseLedChrome}
+        onClose={() => changeMapOverlay("none")} onChooseArea={openChooseArea}
+      />
+  ); }
+
   /* What sits over the settled map: the first-visit arrival card, the desktop
      choose-area dialog, and the curated onboarding overlay. */
   function renderMapStageFooter() {
@@ -5735,11 +5754,12 @@ export default function PubMap({
       <>
       {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, ids, rows) => { mergeSlimVenues(rows); activateGeneratedPlan(area, ids); }} onCommit={(maxPrice) => setFilters((held) => ({ ...held, maxPrice }))} /> : showMapArrivalCard ? <MapArrivalCard onUseLocation={useLocationFromArrivalCard} onChooseArea={() => openChooseArea(null, true)} /> : null}
       <ChooseAreaDesktopDialog
-        open={!mobileViewport && mapOverlay === "choose-area"}
+        open={!mobileViewport && (mapOverlay === "choose-area" || mapOverlay === "area")}
+        area={mapOverlay === "area"}
         opening={chooseAreaOpening}
         onClose={() => changeMapOverlay("none")}
       >
-        {chooseAreaSheet}
+        {mapOverlay === "area" ? renderAreaSheet() : chooseAreaSheet}
       </ChooseAreaDesktopDialog>
 
       {/* §4.5 onboarding overlay: a dismissible "Start with a story" card that
@@ -5925,28 +5945,7 @@ export default function PubMap({
         chooseAreaContent={chooseAreaSheet}
         chooseAreaOpening={chooseAreaOpening}
         sheetsEnabled={mobileViewport}
-        areaContent={
-          <AreaSheet
-            cityId={cityId}
-            area={searchAreaTarget ? (searchAreaTarget.kind === "area" ? searchAreaTarget.area : null) : centreArea}
-            placeFocus={searchAreaTarget?.kind === "place" ? searchAreaTarget : null}
-            venues={pubVenues} zoneIndex={zoneIndex}
-            lensPrices={drinkLensPrices}
-            drinkCategory={mapDrinkLensCategory}
-            lensStatus={drinkIndexStatus}
-            distanceFrom={areaSheetDistanceFrom}
-            onSelectVenue={selectVenue}
-            onFlyToArea={flyToArea}
-            /* The map's one Near me path. On success it opens the near-me
-               sheet over this one; on failure nearbyError lands in the
-               sheet, because the alert under the chip is behind it. */
-            onUseMyLocation={showNearbyMap}
-            locationBusy={nearbyLoading}
-            locationNote={nearbyError}
-            baseLed={baseLedChrome}
-            onClose={() => changeMapOverlay("none")} onChooseArea={openChooseArea}
-          />
-        }
+        areaContent={renderAreaSheet()}
       />
       ) : null}
       </>
@@ -6348,6 +6347,7 @@ export default function PubMap({
         cityId={cityId}
         onUseMyLocation={showNearbyMap}
         onOpenChooseArea={() => openChooseArea()}
+        onOpenDestination={() => changeMapOverlay("area")}
         locationBusy={nearbyLoading}
         experienceLens={experienceLens}
         experienceSummary={experienceSummary}

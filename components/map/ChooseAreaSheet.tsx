@@ -184,10 +184,12 @@ const FOCUSABLE = [
 export function ChooseAreaDesktopDialog({
   open,
   opening = false,
+  area = false,
   onClose,
   children,
 }: {
   open: boolean;
+  area?: boolean;
   /** The arrival card opened this dialog as the opening flow's area step. */
   opening?: boolean;
   onClose: () => void;
@@ -195,7 +197,7 @@ export function ChooseAreaDesktopDialog({
 }) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useDismissOnEscape(open, onClose, dialogRef);
+  useDismissOnEscape(open, onClose, dialogRef, false, false, true);
 
   useEffect(() => {
     if (!open) return;
@@ -206,6 +208,10 @@ export function ChooseAreaDesktopDialog({
       if (previous && document.contains(previous)) previous.focus();
     };
   }, [open]);
+
+  useEffect(() => {
+    if (open) dialogRef.current?.focus();
+  }, [area, open]);
 
   if (!open) return null;
 
@@ -236,7 +242,7 @@ export function ChooseAreaDesktopDialog({
       <button
         type="button"
         className="chooseAreaDesktopScrim"
-        aria-label="Close choose area"
+        aria-label={area ? "Close area" : "Close choose area"}
         onClick={onClose}
       />
       <div
@@ -255,13 +261,13 @@ export function ChooseAreaDesktopDialog({
               id="choose-area-desktop-title"
               className="chooseAreaSectionTitle chooseAreaDesktopTitle"
             >
-              {opening ? CHOOSE_AREA_OPENING_HEADING.title : MAP_SHEET_TITLES["choose-area"]}
+              {area ? MAP_SHEET_TITLES.area : opening ? CHOOSE_AREA_OPENING_HEADING.title : MAP_SHEET_TITLES["choose-area"]}
             </h2>
           </div>
           <button
             type="button"
             className="chooseAreaDesktopClose"
-            aria-label="Close choose area"
+            aria-label={area ? "Close area" : "Close choose area"}
             onClick={onClose}
           >
             <X size={16} aria-hidden="true" />
