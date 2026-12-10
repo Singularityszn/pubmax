@@ -19,7 +19,7 @@ describe.skipIf(postgresSkipReason())("Night Profile city areas migration", () =
   });
   afterAll(async () => pg?.stop());
 
-  it("accepts new city areas and restores the old checks only when existing data fits", async () => {
+  it("preserves newer rows on rollback while enforcing old checks on writes", async () => {
     const insert = (city: string, area: string) => `insert into public.night_profiles(owner_id, city_id, night_area) values ('${owner}', '${city}', '${area}')`;
     expect((await pg.attempt(insert("manchester", "manchester-city-centre"))).ok).toBe(false);
     pg.applyFile(join(directory, migration));
@@ -28,10 +28,10 @@ describe.skipIf(postgresSkipReason())("Night Profile city areas migration", () =
     expect((await pg.attempt("update public.night_profiles set night_area = 'bad slug'")).ok).toBe(false);
     expect((await pg.attempt("update public.night_profiles set city_id = 'bad city'")).ok).toBe(false);
     const rollback = join(directory, "rollback", migration.replace(/\.sql$/, "_rollback.sql"));
-    expect(() => pg.applyFile(rollback)).toThrow();
-    expect(pg.sql("select night_area from public.night_profiles")).toBe("manchester-city-centre");
-    pg.sql("update public.night_profiles set city_id = 'london', night_area = 'camden'");
     pg.applyFile(rollback);
+    expect(pg.sql("select night_area from public.night_profiles")).toBe("manchester-city-centre");
+    expect((await pg.attempt("update public.night_profiles set budget = 'value'")).ok).toBe(false);
+    pg.sql("update public.night_profiles set city_id = 'london', night_area = 'camden'");
     expect((await pg.attempt("update public.night_profiles set night_area = 'manchester-city-centre'")).ok).toBe(false);
     expect((await pg.attempt("update public.night_profiles set city_id = 'birmingham'")).ok).toBe(false);
   });
