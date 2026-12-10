@@ -54,7 +54,7 @@ vi.mock("@/lib/profileStore", async (importOriginal) => {
   return {
     ...actual,
     profileStore: () => ({
-      searchClaimedByHandlePrefix: async () => searchState.rows,
+      searchClaimedByHandlePrefix: async (q: string, limit: number) => searchState.rows.filter((row) => row.handle.startsWith(q)).slice(0, limit),
       getHandleByUserId: async (id: string) => searchState.rows.find((row) => row.userId === id)?.handle ?? null,
       getById: async (id: string) => searchState.rows.find((row) => row.id === id) ?? null,
       getByHandle: async (handle: string) => searchState.rows.find((row) => row.handle === handle) ?? null,
@@ -300,6 +300,19 @@ describe("opted-in social handle lookup", () => {
       expect((await (await search("night.owl")).json()).matches).toEqual([]);
     } finally { failed.mockRestore(); }
   });
+  it("ranks an exact opted-in social username before handle prefixes, before the limit", async () => {
+    searchState.rows = [
+      ...Array.from({ length: 8 }, (_, n) => ({ id: `prefix-${n}`, userId: `prefix-user-${n}`, handle: `mate${n}` })),
+      { id: "exact-profile", userId: "exact-user", handle: "zed" },
+    ];
+    await socialConnectionStore().saveManual("exact-user", { provider: "instagram", username: "mate", profileUrl: "https://instagram.com/mate/" });
+    await socialConnectionStore().setDiscoverable("exact-user", "instagram", true, "mate");
+    const { matches } = await (await search("mate")).json();
+    expect(matches).toHaveLength(8);
+    expect(matches[0]).toEqual({ id: "exact-profile", handle: "zed" });
+    expect(matches.slice(1).map((match: { handle: string }) => match.handle)).toEqual(["mate0", "mate1", "mate2", "mate3", "mate4", "mate5", "mate6"]);
+  });
+
   it("resets consent when a link is replaced or removed", async () => {
     await linked();
     const store = socialConnectionStore();

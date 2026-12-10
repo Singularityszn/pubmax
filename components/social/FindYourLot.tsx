@@ -25,7 +25,8 @@ import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { MAY_KNOW_COPY, mayKnowLine } from "@/lib/peopleYouMayKnow";
 
-import { Sheet } from "@/components/ui/sheet";
+import SurfaceNav from "@/components/ui/surface-nav";
+import StoryDialog from "./StoryDialog";
 import FriendHubInvite from "./FriendHubInvite";
 import StarterPacks from "./StarterPacks";
 import { usePeopleYouMayKnow } from "./usePeopleYouMayKnow";
@@ -396,9 +397,15 @@ export default function FindYourLot(props: Parameters<typeof FindYourLotBody>[0]
   return (
     <>
       <button className="findLot__follow" type="button" onClick={() => setOpen(true)}>Get your mates on</button>
-      <Sheet kind={open ? "venue-list" : null} title="Get your mates on" onClose={() => setOpen(false)} initialSnap="full">
-        {open ? <FindYourLotBody {...props} /> : null}
-      </Sheet>
+      {open ? (
+        <StoryDialog label="Get your mates on" className="friendHubSheet" onClose={() => setOpen(false)}>
+          <header className="friendHubSheet__header">
+            <h2>Get your mates on</h2>
+            <SurfaceNav backLabel={null} homeLabel="Close friend hub" onHome={() => setOpen(false)} />
+          </header>
+          <FindYourLotBody {...props} />
+        </StoryDialog>
+      ) : null}
     </>
   );
 }

@@ -8,8 +8,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/components/ui/sheet", () => ({
-  Sheet: ({ kind, children }: { kind: string | null; children: React.ReactNode }) => kind ? children : null,
+vi.mock("@/components/social/StoryDialog", () => ({
+  default: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("@/components/social/StarterPacks", () => ({ default: () => null }));
 
@@ -294,11 +294,18 @@ it("shares the public add URL inside a native shell", async () => {
   expect(host.querySelector("code")?.textContent).toBe("https://pubmaxxing.com/add/alice");
 });
 
-it("does not claim revocation when the server refuses it", async () => {
+it("keeps the shown mutual link when the server refuses revoke-all", async () => {
+  const token = "b".repeat(64);
+  follow.request.mockResolvedValueOnce(json({ token, maxAccepts: 25, expiresAt: "2099-01-01" }));
+  const consent = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("create mutual link"));
+  if (!consent) throw new Error("Consent button missing.");
+  await act(async () => consent.click());
+  expect(host.querySelector("code")?.textContent).toContain(`?t=${token}`);
   follow.request.mockResolvedValueOnce(json({ error: { message: "Unavailable" } }, 503));
   const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke all mutual links");
   if (!revokeAll) throw new Error("Revoke-all button missing.");
   await act(async () => revokeAll.click());
   expect(host.textContent).not.toContain("All mutual links revoked");
   expect(host.querySelector('[role="status"]')?.textContent).toBeTruthy();
+  expect(host.querySelector("code")?.textContent).toContain(`?t=${token}`);
 });

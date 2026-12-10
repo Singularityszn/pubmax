@@ -1,9 +1,5 @@
 import "server-only";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/types/database";
-
-
 import {
   type SocialAccountKind,
   type SocialOAuthProvider,
@@ -13,20 +9,9 @@ import {
 import { requireSupabaseAdmin } from "@/lib/supabase";
 import { selectStore } from "@/lib/storeBackend";
 
-type SocialTable = Database["public"]["Tables"]["external_social_accounts"];
-type DiscoveryDatabase = Database & { public: { Tables: { external_social_accounts: {
-  Row: SocialTable["Row"] & { discoverable: boolean };
-  Insert: SocialTable["Insert"] & { discoverable?: boolean };
-  Update: SocialTable["Update"] & { discoverable?: boolean };
-} } } };
-
-// Migration 0314 is authored but cannot be applied or used to regenerate the
-// catalog without approval. Limit the forward schema boundary to this table.
 function discoveryTable() {
-  const client = requireSupabaseAdmin() as unknown as SupabaseClient<DiscoveryDatabase>;
-  return client.from("external_social_accounts");
+  return requireSupabaseAdmin().from("external_social_accounts");
 }
-
 
 export type OAuthConnectionInput = {
   provider: SocialOAuthProvider;

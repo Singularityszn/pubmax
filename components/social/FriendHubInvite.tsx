@@ -2,7 +2,9 @@
 
 import { isNativeApp } from "@/lib/nativePlatform";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
-import { useState } from "react";
+import { useEffect, useReducer } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { initialFriendHubInvite, transitionFriendHubInvite } from "@/lib/friendHubInvite";
 import { addLinkPath } from "@/lib/addLink";
 import { parseAddLinkToken } from "@/lib/addLinkToken";
 import { authedActionFetch } from "@/lib/authedFetch";
@@ -10,17 +12,22 @@ import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import AddLinkShare from "./AddLinkShare";
 
 export default function FriendHubInvite({ handle }: { handle: string }) {
-  const [token, setToken] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
+  const { accountRevision } = useAuth();
+  const [state, dispatch] = useReducer(transitionFriendHubInvite, accountRevision, initialFriendHubInvite);
+  useEffect(() => dispatch({ type: "account_changed", accountRevision }), [accountRevision]);
+  const current = state.accountRevision === accountRevision ? state : initialFriendHubInvite(accountRevision);
+  const { token } = current;
+  const busy = current.phase === "working";
+  const notice = current.phase === "ready" ? current.notice : "";
   const path = addLinkPath(handle, token);
   if (!path) return null;
   const url = typeof window === "undefined" ? path : new URL(path, isNativeApp() ? PRODUCTION_SITE_ORIGIN : window.location.origin).href;
 
   async function manageInvite(revokeAll = false) {
     if (busy) return;
-    setBusy(true);
-    setNotice("");
+    const requestId = crypto.randomUUID();
+    const action = revokeAll ? "revoke_all_invites" : token ? "revoke_invite" : "create_invite";
+    dispatch({ type: "start", accountRevision, requestId, action });
     try {
       const response = await authedActionFetch(`/api/profiles/${encodeURIComponent(handle)}/follow`, {
         method: "POST",
@@ -29,18 +36,11 @@ export default function FriendHubInvite({ handle }: { handle: string }) {
       }, { requiresIdentity: true });
       const body = await response.json() as { token?: unknown; error?: unknown };
       if (!response.ok) throw new Error(errorMessageFrom(body, "Could not change your link."));
-      if (revokeAll || token) {
-        setToken(null);
-        setNotice(revokeAll ? "All mutual links revoked. Your ordinary add link still works." : "Mutual link revoked. Your ordinary add link still works.");
-      } else {
-        const created = parseAddLinkToken(body.token);
-        if (!created) throw new Error("Could not create your mutual link. Your ordinary link still works.");
-        setToken(created);
-      }
+      const created = action === "create_invite" ? parseAddLinkToken(body.token) : null;
+      if (action === "create_invite" && !created) throw new Error("Could not create your mutual link. Your ordinary link still works.");
+      dispatch({ type: "succeeded", accountRevision, requestId, token: created });
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not change your link.");
-    } finally {
-      setBusy(false);
+      dispatch({ type: "failed", accountRevision, requestId, message: error instanceof Error ? error.message : "Could not change your link." });
     }
   }
 

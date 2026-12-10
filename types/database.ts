@@ -861,6 +861,7 @@ export type Database = {
           consent_version: string;
           fetched_at: string | null;
           upstream_revocation_state: string;
+          discoverable: boolean;
         };
         Insert: {
           id?: string;
@@ -881,6 +882,7 @@ export type Database = {
           consent_version?: string;
           fetched_at?: string | null;
           upstream_revocation_state?: string;
+          discoverable?: boolean;
         };
         Update: {
           id?: string;
@@ -901,6 +903,7 @@ export type Database = {
           consent_version?: string;
           fetched_at?: string | null;
           upstream_revocation_state?: string;
+          discoverable?: boolean;
         };
         Relationships: [
           {
