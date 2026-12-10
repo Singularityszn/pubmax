@@ -128,13 +128,13 @@ function DeviceNightProfileReadout({
 function NightProfileControls({
   profile,
   disabled = false,
-  saveLabel,
+  saveLabel, saveMessage,
   onChange,
   onSave,
 }: {
   profile: NightProfileInput;
   disabled?: boolean;
-  saveLabel: string;
+  saveLabel: string; saveMessage?: string;
   onChange: (profile: NightProfileInput) => void;
   onSave?: () => void;
 }): React.JSX.Element {
@@ -171,6 +171,7 @@ function NightProfileControls({
         <label>Briefings<select disabled={disabled} value={profile.briefingPreferences.muteAll ? "muted" : "on"} onChange={(event) => update({ ...profile, briefingPreferences: { ...profile.briefingPreferences, muteAll: event.target.value === "muted" } })}><option value="on">On</option><option value="muted">Muted</option></select></label>
       </div>
       {onSave ? <Button variant="secondary" className="accountHubNightProfileSave" type="button" disabled={disabled} onClick={onSave}>{saveLabel}</Button> : <p className="accountHubNightProfileSaved" role="status">{saveLabel}</p>}
+      {saveMessage ? <p role="status" className="accountHubMessage">{saveMessage}</p> : null}
     </section>
   );
 }
@@ -397,6 +398,7 @@ export default function PubmaxxAccountHub() {
   const [accountNightProfile, setAccountNightProfile] = useState<NightProfile | null>(null);
   const [nightProfileLoaded, setNightProfileLoaded] = useState(false);
   const [nightProfileError, setNightProfileError] = useState(false);
+  const [nightProfileSaveMessage, setNightProfileSaveMessage] = useState("");
   // Bumping re-runs the signed-in account loads: the silent post-sign-in retry
   // and the visible Try again affordance both go through here.
   const [accountLoadNonce, setAccountLoadNonce] = useState(0);
@@ -473,6 +475,7 @@ export default function PubmaxxAccountHub() {
       if (!controller.signal.aborted) {
         setNightProfileLoaded(false);
         setNightProfileError(false);
+        setNightProfileSaveMessage("");
         setAccountNightProfile(null);
         setMergeDeferred(false);
         setPlanRecapMergeLoaded(false);
@@ -675,6 +678,7 @@ export default function PubmaxxAccountHub() {
 
   async function saveAccountNightProfile() {
     if (!nightProfileDraft || !nightProfileLoaded) return;
+    setNightProfileSaveMessage("");
     const response = await authedActionFetch("/api/me/night-profile", {
       method: "PUT",
       headers: { "content-type": "application/json" },
@@ -693,14 +697,14 @@ export default function PubmaxxAccountHub() {
         setAccountNightProfile(body.details.currentProfile);
         setNightProfileDraft(nightProfileInput(body.details.currentProfile));
       }
-      setMessage(errorMessageFrom(body, "Your Night Profile could not be saved."));
+      setNightProfileSaveMessage(errorMessageFrom(body, "Your Night Profile could not be saved."));
       return;
     }
     const input = nightProfileInput(body.profile);
     setAccountNightProfile(body.profile);
     setNightProfileDraft(input);
     setDeviceNightProfile(mirrorAccountNightProfileToDevice(body.profile));
-    setMessage("Night Profile saved to your account.");
+    setNightProfileSaveMessage("Night Profile saved to your account.");
   }
 
   // Fetch the personal invite link and show it in the card. Sharing and
@@ -877,7 +881,7 @@ export default function PubmaxxAccountHub() {
       ) : null}
       <NightProfileControls
         profile={nightProfileDraft ?? DEFAULT_NIGHT_PROFILE_INPUT}
-        disabled={!nightProfileLoaded}
+        disabled={!nightProfileLoaded} saveMessage={nightProfileSaveMessage}
         saveLabel={
           nightProfileLoaded
             ? "Save Night Profile"
