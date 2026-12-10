@@ -628,6 +628,9 @@ html[data-theme="dark"] .inviteRsvp__mapPrompt .invite__mapLink {
   background-size: cover;
 }
 
+.invite__cover--photo { background-image: none; }
+.invite__cover--art { background: none; }
+
 .invite__timeline {
   position: relative;
   gap: 0;

@@ -2594,7 +2594,6 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 .planCard__cover[data-kind="library"],
 .planCard__cover[data-kind="other"] { --plan-cover-tint: var(--river); }
 
-.planCard__photo,
 .planCard__placeholder {
   position: absolute;
   inset: 0;
@@ -2608,15 +2607,16 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 
 .planCard__firstStop {
   position: absolute;
-  left: var(--space-3);
+  right: var(--space-3);
   bottom: var(--space-3);
-  max-width: calc(100% - var(--space-6));
+  max-width: 58%;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--paper);
   color: var(--color-text);
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
+  text-align: right;
   overflow-wrap: anywhere;
 }
 
