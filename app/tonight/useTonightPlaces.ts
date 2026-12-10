@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CITIES } from "@/lib/cities";
+import { CITIES, type CityId } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { discardBody } from "@/lib/responseBody";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import type { TonightPlace } from "@/lib/tonightDestination";
 
-export function useTonightPlaces(venueIds: readonly string[], enabled: boolean) {
-  const cities = [...new Set(venueIds.map((id) => cityIdFromVenueId(id) ?? (isNationalBaseVenueId(id) ? null : "london")).filter((id) => id !== null))].sort().join(",");
+export function useTonightPlaces(venueIds: readonly string[], enabled: boolean, destinationCity: CityId | null = null) {
+  const cities = [...new Set([...venueIds.map((id) => cityIdFromVenueId(id) ?? (isNationalBaseVenueId(id) ? null : "london")), destinationCity].filter((id) => id !== null))].sort().join(",");
   const [held, setHeld] = useState<{ cities: string; rows: TonightPlace[] } | null>(null);
   useEffect(() => {
     if (!enabled || !cities) return;
@@ -32,5 +32,5 @@ export function useTonightPlaces(venueIds: readonly string[], enabled: boolean) 
     });
     return () => controller.abort();
   }, [cities, enabled]);
-  return held?.cities === cities ? held.rows : [];
+  return { rows: held?.cities === cities ? held.rows : [], loading: enabled && Boolean(cities) && held?.cities !== cities };
 }

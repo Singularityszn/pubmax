@@ -66,8 +66,7 @@ it.each(["llandudno", "durham"] as const)("keeps the chosen %s city on Tonight",
   function Reader() { current = useTonightDestinationIntent(); return null; }
   const root = createRoot(document.createElement("div"));
   act(() => root.render(createElement(Reader)));
-  expect(current).toMatchObject({ kind: "city", cityId });
-  expect(current).toMatchObject({ name: cityId === "llandudno" ? "Llandudno" : "Durham" });
+  expect(current).toBe(cityId);
   act(() => root.unmount());
   clearMapChosenArea();
   window.history.replaceState(null, "", "/");
@@ -75,12 +74,14 @@ it.each(["llandudno", "durham"] as const)("keeps the chosen %s city on Tonight",
 
 it("uses the city in the Vibes handoff URL", () => {
   window.history.replaceState(null, "", "/tonight?city=llandudno");
+  writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "clapham", label: "Clapham", center: [-0.138, 51.461] }, localStorage);
   let current: ReturnType<typeof useTonightDestinationIntent> = null;
   function Reader() { current = useTonightDestinationIntent(); return null; }
   const root = createRoot(document.createElement("div"));
   act(() => root.render(createElement(Reader)));
-  expect(current).toMatchObject({ kind: "city", cityId: "llandudno", name: "Llandudno" });
+  expect(current).toBe("llandudno");
   act(() => root.unmount());
+  clearMapChosenArea();
   window.history.replaceState(null, "", "/");
 });
 

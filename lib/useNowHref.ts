@@ -8,15 +8,15 @@ import { DESTINATION_INTENT_EVENT, destinationIntentSearch, readDestinationInten
 import { DEFAULT_CITY_ID, parseCityId } from "@/lib/cities";
 
 function snapshot(pathname: string): string {
+  const routeCity = pathname.startsWith("/map/") ? parseCityId(pathname.split("/")[2]) : null;
   const slug = new URLSearchParams(window.location.search).get("to");
   if (slug) return `?${new URLSearchParams({ to: slug })}`;
   const mapArea = readMapChosenArea();
-  if (mapArea?.kind === "near-me") return "";
+  if (mapArea?.kind === "near-me") return routeCity && routeCity !== DEFAULT_CITY_ID ? `?${new URLSearchParams({ city: routeCity })}` : "";
+  if (routeCity && mapArea && mapArea.cityId !== routeCity) return `?${new URLSearchParams({ city: routeCity })}`;
   if (mapArea?.kind === "night-area") return `?${new URLSearchParams({ to: mapArea.slug })}`;
-  const routeCity = mapArea?.kind === "city"
-    ? mapArea.cityId
-    : pathname.startsWith("/map/") ? parseCityId(pathname.split("/")[2]) : null;
-  if (routeCity && routeCity !== DEFAULT_CITY_ID) return `?${new URLSearchParams({ city: routeCity })}`;
+  const selectedCity = routeCity ?? (mapArea?.kind === "city" ? mapArea.cityId : null);
+  if (selectedCity && selectedCity !== DEFAULT_CITY_ID) return `?${new URLSearchParams({ city: selectedCity })}`;
   if (mapArea) return "";
   return destinationIntentSearch("", readDestinationIntent());
 }
