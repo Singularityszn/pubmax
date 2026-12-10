@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export const runtime = "nodejs";
 
-export default async function TonightPage(props?: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function TonightPage(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const search = await props?.searchParams;
   const now = new Date().getTime();
   const [whatsOn, out, zoneIndex] = await Promise.all([

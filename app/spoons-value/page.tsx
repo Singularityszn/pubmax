@@ -49,7 +49,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function SpoonsValuePage({ searchParams }: { searchParams?: Promise<{ cut?: string; q?: string }> } = {}) {
+export default async function SpoonsValuePage({ searchParams }: { searchParams?: Promise<{ cut?: string; q?: string }> }) {
   // Per-request CSP nonce (proxy.ts) for the JSON-LD block, as every other
   // JsonLd call site passes: see components/seo/JsonLd.tsx for why a data
   // block takes one.

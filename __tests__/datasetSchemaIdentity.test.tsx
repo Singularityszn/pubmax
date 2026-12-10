@@ -70,7 +70,7 @@ function datasetFrom(html: string): Record<string, unknown> {
 
 describe("dataset organization identity", () => {
   it("links the Spoons publisher to PUBMAXX while retaining the independent creator", async () => {
-    const dataset = datasetFrom(renderToStaticMarkup(await SpoonsValuePage()));
+    const dataset = datasetFrom(renderToStaticMarkup(await SpoonsValuePage({})));
 
     expect(dataset["@type"]).toBe("Dataset");
     expect(dataset.publisher).toEqual({ "@id": "https://pubmaxxing.com/#organization" });
