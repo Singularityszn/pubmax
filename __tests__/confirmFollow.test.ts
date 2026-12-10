@@ -317,9 +317,18 @@ describe("ConfirmFollow", () => {
     const html = render();
 
     expect(html).toContain("Share your link");
-    expect(html).toContain("Revoke all mutual links");
+    expect(html).not.toContain("Revoke all mutual links");
     expect(html).toContain("You can&#x27;t add yourself");
     expect(html).not.toContain("Create account and add");
+  });
+
+  it("offers revoke all while an active mutual link is open", () => {
+    auth.user = { id: "user-1" };
+    viewer.handle = "karan";
+
+    const html = render({ token: "a".repeat(64) });
+
+    expect(html).toContain("Revoke all mutual links");
   });
 
   it("does not treat a signed-out cached handle as the target account", () => {

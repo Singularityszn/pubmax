@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { ADD_LINK_COPY, addLinkPath } from "@/lib/addLink";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
@@ -64,12 +65,14 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
         <p className="confirmFollowBody">
           {ownToken ? "Mutual links last up to 7 days and accept up to 25 people. Revoke this link to stop new accepts." : "Create a mutual link to agree to add back anyone who accepts it. Your ordinary link needs you to add them back."}
         </p>
-        <button type="button" className="confirmFollowSecondary" disabled={inviteBusy} onClick={() => void manageInvite(ownToken ? "revoke_invite" : "create_invite")}>
+        <Button type="button" variant={ownToken ? "danger" : "secondary"} disabled={inviteBusy} onClick={() => void manageInvite(ownToken ? "revoke_invite" : "create_invite")}>
           {ownToken ? "Revoke mutual link" : "Agree and create mutual link"}
-        </button>
-        <button type="button" className="confirmFollowGhost" disabled={inviteBusy} onClick={() => void manageInvite("revoke_all_invites")}>
-          Revoke all mutual links
-        </button>
+        </Button>
+        {ownToken ? (
+          <Button type="button" variant="danger" disabled={inviteBusy} onClick={() => void manageInvite("revoke_all_invites")}>
+            Revoke all mutual links
+          </Button>
+        ) : null}
         <code className="confirmFollowUrl">{shareUrl}</code>
         <div className="confirmFollowHandleTiles" aria-label={`Your handle: ${target}`}>
           {[...target].map((character, index) => <span key={index} aria-hidden="true">{character}</span>)}
@@ -82,9 +85,9 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
           {copied ? <><Check size={18} aria-hidden="true" /> Link copied</> : "Share your link"}
         </button>
         <span className="confirmFollowCopyStatus" role="status">{copied ? "Link copied" : notice}</span>
-        <Link className="confirmFollowGhost" href="/social" prefetch={false}>
-          Back to Social
-        </Link>
+        <Button asChild variant="ghost">
+          <Link href="/social" prefetch={false}>Back to Social</Link>
+        </Button>
       </section>
     );
 }
