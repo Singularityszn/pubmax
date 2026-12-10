@@ -17,7 +17,7 @@ export default function TonightDestinationPicker({ destination }: { destination:
   function choose(intent: DestinationIntent | null) {
     const explicitCity = parseCityId(new URLSearchParams(window.location.search).get("city"));
     const mapArea = readMapChosenArea();
-    if (!intent && explicitCity && mapArea?.kind === "city" && mapArea.cityId !== explicitCity) clearMapChosenArea();
+    if (!intent && explicitCity && mapArea && mapArea.cityId !== explicitCity) clearMapChosenArea();
     replacePlanCityInLocation(null);
     window.history.replaceState(null, "", `${window.location.pathname}${destinationIntentSearch(window.location.search, intent)}${window.location.hash}`);
     if (intent?.kind === "area" && isNightAreaSlug(intent.slug)) {
