@@ -31,7 +31,7 @@ it("keeps destination picks within the same city and formats distances", () => {
   const noVenue = { key: "no-venue", at: "2026-12-10T19:00:00Z", mate: false, listing: { ...listing, lat: 51.52, lng: -0.13 } };
   const result = rankTonightPicks([noVenue], [-0.14, 51.52], [], "london");
   expect(result.map((pick) => pick.key)).toEqual(["no-venue"]);
-  expect(result[0].distanceKm).not.toBeNull();
+  expect(result[0]?.distanceKm).toEqual(expect.any(Number));
   const unlocated = { key: "unlocated", at: noVenue.at, mate: false, listing };
   const national = { key: "national", at: noVenue.at, mate: false, listing: { ...listing, venueId: "venue-uk-n123" } };
   expect(rankTonightPicks([unlocated, national], [-0.14, 51.52], [], "london").map((pick) => pick.key)).toEqual(["national", "unlocated"]);
