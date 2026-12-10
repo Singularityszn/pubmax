@@ -2400,7 +2400,6 @@ function PlanComposerForm({
     // effect. Queued after it, the reveal is the focus that stays.
     queueMicrotask(() => revealPlanRouteStatus());
   }, [routeRevealTick, tuneOpen]);
-
   const [conciergeNote, setConciergeNote] = useState("");
   const [generationFailed, setGenerationFailed] = useState(false);
   const intakeContext = planIntakeNightContextPatch(planIntake);
@@ -2520,7 +2519,9 @@ function PlanComposerForm({
   // arrival-time reads of what was hydrated. They stay on the hydrated handoff
   // rather than the live one, so releasing the pub neither refetches an index
   // nor re-asks the browser for a location.
-  const acceptedCityId = manualArrival.cityId ?? hydratedHandoff?.acceptedAnchor?.cityId ?? recoveredDraft?.cityId ?? DEFAULT_CITY_ID;
+  const [selectedCityId, setSelectedCityId] = useState<CityId | null>(null);
+  const acceptedCityId = selectedCityId ?? manualArrival.cityId ?? hydratedHandoff?.acceptedAnchor?.cityId ?? recoveredDraft?.cityId ?? DEFAULT_CITY_ID;
+  const persistedCityId = selectedCityId || manualMapArrival || recoveredDraft?.cityId ? acceptedCityId : undefined;
   const completeStopIds = completeStops.map((stop) => stop.venueId);
   const matchingAnchorOnlyPlan = isMatchingAnchorOnlyPlan({
     groundingProof,
@@ -2686,7 +2687,7 @@ function PlanComposerForm({
     const sessionDraft = composerSessionDraftForSave({
       title,
       creatorName: previousSession?.draft.creatorName ?? "",
-      ...(manualMapArrival || recoveredDraft?.cityId ? { cityId: acceptedCityId } : {}),
+      ...(persistedCityId ? { cityId: persistedCityId } : {}),
       startTime,
       conciergeQuery,
       stops,
@@ -2742,7 +2743,7 @@ function PlanComposerForm({
       routeSaved,
       previewSaved, hasRouteDetails, certificate,
     }));
-  }, [acceptanceReleased, acceptedCityId, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handPickedSource, handPickedVenueId, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, manualArrival.acceptedVenueId, manualArrival.intent, manualMapArrival, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
+  }, [acceptanceReleased, acceptedCityId, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handPickedSource, handPickedVenueId, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, manualArrival.acceptedVenueId, manualArrival.intent, manualMapArrival, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, persistedCityId, startTime, stops, successfulGeneration, title, wizardChosen]);
 
   useEffect(() => {
     if (ownCrawl || showPlanEntry || hasDurableIntakeDraft || destinationIntent) return;
@@ -2814,6 +2815,7 @@ function PlanComposerForm({
       pendingDraftSave.current = true;
       geographyChoice.current += 1;
       const nightArea = next.answers.area ? nightAreaForPlanIntakePatch(next.answers.area) : null;
+      if (editedStep === "area") setSelectedCityId(nightArea ? getNightArea(nightArea).cityId : null);
       setExplicitNightContext((current) => {
         const rest = { ...current };
         delete rest.areaFocus;
@@ -3166,6 +3168,7 @@ function PlanComposerForm({
     // A picked area is the whole area, so a place named earlier inside it no longer narrows it.
     const patch = nightAreaHasFocus(edit.nightArea) && edit.areaFocus === undefined ? { ...edit, areaFocus: null } : edit;
     if (patch.nightArea !== undefined || patch.areaFocus !== undefined) geographyChoice.current += 1;
+    if (patch.nightArea !== undefined) setSelectedCityId(patch.nightArea ? getNightArea(patch.nightArea).cityId : null);
     pendingDraftSave.current = true;
     const next = { ...editableContext, ...patch };
     if ((routeSorted || routeStale) && nightContextChanged(editableContext, next)) {
@@ -3238,9 +3241,7 @@ function PlanComposerForm({
     intakeOverride?: PlanIntakeDraft,
     context: Partial<NightContext> = requestContext,
   ) {
-    // Both overrides (from the describe-first entry surface) are threaded
-    // through explicitly before React re-renders, so state reads here cannot
-    // send the pre-skip intake to the server.
+    // Entry overrides carry the latest values before React re-renders.
     const query = queryOverride ?? conciergeQuery;
     const queryArea = nightAreaFromPlanQuery(query);
     const intakeBase = intakeOverride ?? planIntake;
@@ -3292,7 +3293,6 @@ function PlanComposerForm({
     }
     return { query, intake, submittedContext };
   }
-
   async function sortWithConcierge(
     queryOverride?: string,
     intakeOverride?: PlanIntakeDraft,
@@ -3335,7 +3335,7 @@ function PlanComposerForm({
       const { response, body: rawBody, attempt: taken } = await requestPlanGeneration(
         palDraft,
         pinned ? [pinned] : palDraftAttempts(palDraft, handoff?.acceptedAnchor, intake.answers.stopCount ?? null),
-        (attempt) => buildPlanGenerationIntakeBody(
+        (attempt) => ({ ...buildPlanGenerationIntakeBody(
           // A pinned list sends its own length, never the count an empty card left.
           attempt === pinned ? applyPlanStopCount(intake, null, attempt.context.stopCount, "route-edit").draft : intake,
           query,
@@ -3343,7 +3343,7 @@ function PlanComposerForm({
           { ...baseContext, ...attempt.context },
           attempt.anchor,
           londonDateTimeInputToIso(submittedStart),
-        ),
+        ), cityId: attempt.anchor?.cityId ?? acceptedCityId }),
         signal,
       );
       if (signal.aborted) return;

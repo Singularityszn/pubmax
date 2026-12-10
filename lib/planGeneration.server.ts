@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
-import { CITIES, parseCityId, type CityId } from "@/lib/cities";
+import { CITIES, DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
 import { NO_ALCOHOL_DRINK_CATEGORIES, type CommunityPrice } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
@@ -506,7 +506,7 @@ export async function preparePlanGeneration(
 	const priceLimits = planPriceLimits(...priceInputs);
 	applyStrictestRouteBudget(reconciled, priceLimits.routeBudgetPence);
 	const area = getNightArea(context.nightArea);
-	const cityId = parsedRequest.value.cityId ? parseCityId(parsedRequest.value.cityId) : area.cityId;
+	const cityId = parsedRequest.value.cityId ? parseCityId(parsedRequest.value.cityId) : DEFAULT_CITY_ID;
 	if (!cityId) {
 		return { response: publicApiError("Choose a listed city.", "CITY_INVALID", 400) };
 	}
