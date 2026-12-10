@@ -23,6 +23,7 @@ import { clearPlanMemberProjectionRead, readPlanMemberProjection, usePlanMemberR
 import { setActivePlanRole } from "@/lib/activePlan";
 import { isPlanPreviewProjection, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 
 import type { InvitePrivacyPreviewDTO } from "@/lib/invitePrivacyPreview";
 import type { VibeTally } from "@/lib/vibeTally";
@@ -56,6 +57,10 @@ import { clearPendingRoute, cleanStops, parsePendingRoute, pendingRouteKey, read
 export { PLAN_PENDING_ROUTE_PREFIX, parsePendingRoute } from "@/components/plan/planSummaryRouteStorage";
 
 export { canBeginPlanRouteEdit, routeHasChanged } from "@/lib/planRouteEditor";
+
+function planCityId(state: PlanState): CityId {
+  return tryGetNightArea(state.context?.nightArea)?.cityId ?? DEFAULT_CITY_ID;
+}
 
 const PlanSavedStopEditor = dynamic(() => import("@/components/plan/PlanSavedStopEditor"));
 
@@ -702,6 +707,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
             stops={canonicalRouteStops}
             visitedPositions={planVisitedRevealPositions(currentPlanState)}
             drink={state.context}
+            cityId={planCityId(state)}
             listedPints={listedPints}
             receiptTitle={state.plan.title}
           />

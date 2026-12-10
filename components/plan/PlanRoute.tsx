@@ -6,6 +6,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { ArrowUpRight, CalendarClock, Music, Tag, Ticket, Tv, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { usePlanRoutePriceEstimates } from "@/components/plan/usePlanRoutePriceEstimates";
 
 // Type-only import of the wire contract — the API and this component share one
 // source of truth (lib/planGetIn) so the shapes cannot drift. Erased at build,
@@ -22,6 +23,8 @@ import { stopEventChips, type StopEventChip } from "@/lib/planWhatsOn";
 import { SourceCredit } from "@/components/out/SourceCredit";
 import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import type { NightContext } from "@/lib/nightPlanning";
+import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { formatPence, routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
@@ -59,6 +62,7 @@ export default function PlanRoute({
   stops,
   visitedPositions = [],
   drink = null,
+  cityId = DEFAULT_CITY_ID,
   listedPints = NO_LISTED_PINTS,
   receiptTitle,
 }: {
@@ -67,6 +71,7 @@ export default function PlanRoute({
   stops: RouteStop[];
   visitedPositions?: readonly number[];
   drink?: Pick<NightContext, "drinkCategory" | "zeroProof"> | null;
+  cityId?: CityId;
   listedPints?: ReadonlyMap<string, PlanStopListedPint>;
   /** The plan's name: shows Get the receipt under the total. */
   receiptTitle?: string;
@@ -127,9 +132,15 @@ export default function PlanRoute({
   // back to individual venue links rather than implying a walk between cities.
   const walkRouteHref = buildCrawlMapHref(stops.map((stop) => stop.venueId));
   const drinkName = planDrinkName(drink);
+  const estimatedPrices = usePlanRoutePriceEstimates(stops.map((stop) => ({
+    venueId: stop.venueId,
+    hasSelectedDrinkPriceEvidence: Boolean(stop.selectedDrinkPriceEvidence),
+    listedPint: listedPints.get(stop.venueId),
+  })), cityId, !drink || planUsesPintPrices(drink));
   const prices = stops.map((stop) => planStopDrinkPence({
     selectedDrinkPriceEvidence: cleanSelectedDrinkPriceEvidence(stop.selectedDrinkPriceEvidence),
     listedPint: listedPints.get(stop.venueId),
+    estimatedPintPricePence: estimatedPrices.get(stop.venueId),
   }, drink));
 
   return (

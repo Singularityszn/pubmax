@@ -11,7 +11,7 @@ import type { ZonePintIndex } from "@/lib/zones";
 export type StopZoneEstimate = { stamp: { text: string; bandClass: string }; pence: number; label: string } | null;
 
 export function stopZoneEstimate(
-  stop: DraftStop,
+  stop: Pick<DraftStop, "selectedDrinkPriceEvidence" | "estimatedPintPricePence">,
   venue: PlanVenueOption | undefined,
   zoneIndex: ZonePintIndex | null,
 ): StopZoneEstimate {
