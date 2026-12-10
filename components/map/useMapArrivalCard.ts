@@ -38,7 +38,7 @@ export function useMapArrivalCard({
   );
   const readerPosition = useMapReaderPosition(onLocationExposure);
   const active = useSyncExternalStore(subscribeFairPintActive, fairPintActive, () => false);
-  const visible = !supportsFairPint(cityId) && !mobile && !destination && !active && eligible;
+  const visible = !destination && ((supportsFairPint(cityId) && active) || (!mobile && eligible));
 
   return { readerPosition, visible };
 }

@@ -218,7 +218,7 @@ function CitySwitcherTrigger({
   // whether a label was supplied: the map hands one down on every render and it
   // falls back to the city's own display name, so "a label exists" would answer
   // yes always and retire the code even when nobody has chosen anything.
-  const suppliedLabel = destination?.kind === "area" ? `Going to ${destination.name}` : triggerLabel?.trim() ?? "";
+  const suppliedLabel = destination?.kind === "area" ? destination.name : triggerLabel?.trim() ?? "";
   const namedArea =
     suppliedLabel && suppliedLabel !== current.displayName ? suppliedLabel : null;
 

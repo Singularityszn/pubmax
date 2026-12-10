@@ -12,7 +12,7 @@ export default function DestinationMapChip({ cityLabel, overlay, onOpen }: {
   const destination = useDestinationIntent();
   const target = destination ? "area" : "choose-area";
   const label = destination ? `Going to ${destination.name}` : cityLabel;
-  return <ExploreFilter label={`${label}. Change destination`} expanded={overlay === target} onClick={() => onOpen(target)}>
+  return <ExploreFilter label={destination ? `${label}. Change destination` : `Map area: ${cityLabel}. Change city`} expanded={overlay === target} onClick={() => onOpen(target)}>
     <span>{label}</span>
   </ExploreFilter>;
 }

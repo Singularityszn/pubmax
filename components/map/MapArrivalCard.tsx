@@ -85,7 +85,7 @@ export default function MapArrivalCard({
       tabIndex={-1}
     >
       <div className="mapArrivalCardSay">
-        <h2 className="mapArrivalCardTitle">Where are you heading?</h2>
+        <h2 className="mapArrivalCardTitle">Cheapest pints near you?</h2>
         {/* The visible half of a pair with the iOS purpose string. See
             docs/proof/mobile-app-design/STORE_READINESS.md. */}
         <p id={leadId} className="mapArrivalCardLead">
@@ -95,17 +95,24 @@ export default function MapArrivalCard({
       <div className="mapArrivalCardActions">
         <button
           type="button"
-          className={buttonVariants({ variant: "secondary" })}
-          onClick={() => { dismissMapFirstVisitArrival(); onChooseArea(); }}
+          className={buttonVariants({ variant: "primary" })}
+          data-primary-action=""
+          onClick={() => {
+            dismissMapFirstVisitArrival();
+            onUseLocation();
+          }}
         >
-          Choose an area
+          <LocateFixed size={16} aria-hidden="true" /> Use my location
         </button>
         <button
           type="button"
-          className={buttonVariants({ variant: "secondary" })}
-          onClick={() => { dismissMapFirstVisitArrival(); onUseLocation(); }}
+          className={`${buttonVariants({ variant: "secondary" })} mapArrivalCardChooseArea`}
+          onClick={() => {
+            dismissMapFirstVisitArrival();
+            onChooseArea();
+          }}
         >
-          <LocateFixed size={16} aria-hidden="true" /> Near me
+          Choose an area
         </button>
       </div>
       <button

@@ -268,10 +268,3 @@
   text-decoration: none;
   box-sizing: border-box;
 }
-
-@media (min-width: 1400px) {
-  .mapToolbar:has(.citySwitcher--named) .mapToolbarSearch {
-    flex-basis: 0;
-    min-width: 0;
-  }
-}
