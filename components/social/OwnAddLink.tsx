@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ADD_LINK_COPY, addLinkPath } from "@/lib/addLink";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { discardBody } from "@/lib/responseBody";
 const AddLinkQr = dynamic(() => import("./AddLinkQr"), { ssr: false });
 
 export default function OwnAddLink({ target, accountId, initialToken }: { target: string; accountId: string; initialToken: string | null }) {
@@ -20,7 +21,10 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}${sharePath}` : sharePath;
   async function readActiveLinks(signal?: AbortSignal) {
     const response = await authedFetch(`/api/profiles/${target}/follow`, { method: "GET", signal }, { requiresIdentity: true });
-    if (!response.ok) throw new Error("Could not check your mutual links.");
+    if (!response.ok) {
+      discardBody(response);
+      throw new Error("Could not check your mutual links.");
+    }
     const data = await response.json();
     return data.active === true;
   }
