@@ -1,4 +1,5 @@
-import { destinationPlanHref, prefillPlanIntakeDestination } from "@/lib/destinationPlan";
+import { destinationPlanHref } from "@/lib/destinationPlan";
+import { prefillPlanIntakeDestination } from "@/lib/planDestinationIntake";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
