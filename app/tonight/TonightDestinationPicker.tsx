@@ -7,8 +7,9 @@ import { writeMapChosenArea } from "@/lib/mapChosenArea";
 import { getNightArea, nightAreasByCity } from "@/lib/nightAreas";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { destinationIntentSearch, writeDestinationIntent, type DestinationIntent } from "@/lib/destinationIntent";
+import type { TonightDestinationIntent } from "./useTonightDestinationIntent";
 
-export default function TonightDestinationPicker({ destination }: { destination: DestinationIntent | null }) {
+export default function TonightDestinationPicker({ destination }: { destination: TonightDestinationIntent | null }) {
   const [open, setOpen] = useState(false);
   function choose(intent: DestinationIntent | null) {
     window.history.replaceState(null, "", `${window.location.pathname}${destinationIntentSearch(window.location.search, intent)}${window.location.hash}`);
