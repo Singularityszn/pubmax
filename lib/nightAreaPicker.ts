@@ -45,10 +45,10 @@ export function nightAreaPickerSplits(groups: readonly NightAreaSelectorGroup[])
   return groups.every((group) => group.areas.length > 0);
 }
 
-export function nightAreaOptionLabel(area: NightArea, disabled: boolean, split: boolean): string {
+export function nightAreaOptionLabel(area: NightArea, disabled: boolean, split: boolean, now = new Date()): string {
   const city = CITIES[area.cityId].displayName;
   const name = area.cityId !== DEFAULT_CITY_ID && !area.name.toLocaleLowerCase().startsWith(city.toLocaleLowerCase())
     ? `${city}: ${area.name}`
     : area.name;
-  return split && (disabled || !isNightAreaRouteReady(area)) ? `${name}, not crawl-ready yet` : name;
+  return split && (disabled || !isNightAreaRouteReady(area, now)) ? `${name}, not crawl-ready yet` : name;
 }

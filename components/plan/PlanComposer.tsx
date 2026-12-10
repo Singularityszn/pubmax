@@ -2133,7 +2133,8 @@ function PlanComposerForm({
     && deviceAccountOwner(safeLocalStorage()) === lastOwner.current;
   const accessToken = user?.id === session?.user.id ? session?.access_token : undefined;
   const viewerHandle = useViewerHandle();
-  const areaGroups = nightAreaSelectorGroups();
+  const areaPickerNow = new Date();
+  const areaGroups = nightAreaSelectorGroups(areaPickerNow);
   const readyAreas = areaGroups[0]?.areas ?? [];
   const areasInProgress = areaGroups[1]?.areas ?? [];
   const areaPickerSplits = nightAreaPickerSplits(areaGroups);
@@ -2401,6 +2402,7 @@ function PlanComposerForm({
     // effect. Queued after it, the reveal is the focus that stays.
     queueMicrotask(() => revealPlanRouteStatus());
   }, [routeRevealTick, tuneOpen]);
+
   const [conciergeNote, setConciergeNote] = useState("");
   const [generationFailed, setGenerationFailed] = useState(false);
   const intakeContext = planIntakeNightContextPatch(planIntake);
@@ -2475,6 +2477,7 @@ function PlanComposerForm({
     [stops],
   );
   const [selectedCityId, setSelectedCityId] = useState<CityId | null>(null);
+  // The hydrated handoff keeps the arrival city after its pub is released.
   const acceptedCityId = selectedCityId ?? manualArrival.cityId ?? hydratedHandoff?.acceptedAnchor?.cityId ?? recoveredDraft?.cityId ?? DEFAULT_CITY_ID;
   const persistedCityId = selectedCityId || manualMapArrival || recoveredDraft?.cityId ? acceptedCityId : undefined;
   const displayZoneIndex = nightContext && !planUsesPintPrices(nightContext) ? null : zoneIndex;
@@ -3290,6 +3293,7 @@ function PlanComposerForm({
     }
     return { query, intake, submittedContext };
   }
+
   async function sortWithConcierge(
     queryOverride?: string,
     intakeOverride?: PlanIntakeDraft,
@@ -3722,9 +3726,9 @@ function PlanComposerForm({
         <fieldset className="planComposer__context" disabled={submitting}>
           <legend>What PUBMAXX understood. Edit anything.</legend>
           {areaPickerSplits ? <p id="plan-context-note" className="planComposer__contextNote">An area that is not ready yet may not give a route.</p> : null}
-          <label htmlFor="plan-context-area" data-area-name={editableContext.nightArea ? nightAreaOptionLabel(getNightArea(editableContext.nightArea), false, areaPickerSplits) : "Choose an area"}>Area<select id="plan-context-area" aria-label="Area" aria-describedby={areaPickerSplits ? "plan-context-note plan-route-status" : "plan-route-status"} value={editableContext.nightArea ?? ""} onChange={(event) => updateNightContext({ nightArea: event.target.value as NightContext["nightArea"] })}><option value="" disabled>Choose an area</option>
+          <label htmlFor="plan-context-area" data-area-name={editableContext.nightArea ? nightAreaOptionLabel(getNightArea(editableContext.nightArea), false, areaPickerSplits, areaPickerNow) : "Choose an area"}>Area<select id="plan-context-area" aria-label="Area" aria-describedby={areaPickerSplits ? "plan-context-note plan-route-status" : "plan-route-status"} value={editableContext.nightArea ?? ""} onChange={(event) => updateNightContext({ nightArea: event.target.value as NightContext["nightArea"] })}><option value="" disabled>Choose an area</option>
             {nightAreaPickerCityGroups(areaGroups).map((group) => <optgroup key={group.label} label={group.label}>
-              {group.areas.map((area) => <option key={area.slug} value={area.slug}>{nightAreaOptionLabel(area, false, areaPickerSplits)}</option>)}
+              {group.areas.map((area) => <option key={area.slug} value={area.slug}>{nightAreaOptionLabel(area, false, areaPickerSplits, areaPickerNow)}</option>)}
             </optgroup>)}
           </select></label>
           <PlanTimeSelect fits={areaTimeFits} area={editableContext.nightArea ?? null} stopCount={normalizePlanStopCount(requestedStopCount)} value={editableContext.daypart} onChange={(daypart) => updateNightContext({ daypart })} />

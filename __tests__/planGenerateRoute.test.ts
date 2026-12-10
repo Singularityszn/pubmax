@@ -53,6 +53,10 @@ describe("POST /api/plans/generate", () => {
     expect(status, JSON.stringify(body)).toBe(200);
     expect(loadConciergeVenuesMock).toHaveBeenCalledWith("manchester");
     expect(body.stops.map((stop: { venueId: string }) => stop.venueId).sort()).toEqual(["v1", "v2", "v3"]);
+    loadConciergeVenuesMock.mockResolvedValueOnce([1, 2, 3].map((n) => generatedVenue(`b${n}`, { lat: 52.47951 + n * 0.001, lng: -1.87444 + n * 0.001 })));
+    const inferred = await generate({ query: "3 pubs near Vauxhall", cityId: "birmingham" });
+    expect(inferred.status, JSON.stringify(inferred.body)).toBe(200);
+    expect(loadConciergeVenuesMock).toHaveBeenCalledWith("birmingham");
   });
 
   it("keeps the selected London area for a Vauxhall query", async () => {
@@ -64,14 +68,15 @@ describe("POST /api/plans/generate", () => {
   });
 
   it.each([
-    { query: "3 pubs near Vauxhall" },
-    { query: "pints by Hyde Park" },
-    { query: "drinks after Aston Villa" },
-    { query: "3 pubs in Manchester", cityId: "london", context: { nightArea: "manchester-city-centre" } },
-  ])("rejects a city and area mismatch: %j", async (input) => {
+    { input: { query: "3 pubs near Vauxhall" }, code: "NIGHT_AREA_REQUIRED" },
+    { input: { query: "pints by Hyde Park", cityId: "london" }, code: "NIGHT_AREA_REQUIRED" },
+    { input: { query: "drinks after Aston Villa" }, code: "NIGHT_AREA_REQUIRED" },
+    { input: { query: "3 pubs in Manchester", cityId: "london", context: { nightArea: "manchester-city-centre" } }, code: "NIGHT_AREA_CITY_MISMATCH" },
+  ])("refuses foreign inferred areas and explicit mismatches: %j", async ({ input, code }) => {
     const { status, body } = await generate(input);
     expect(status).toBe(422);
-    expect(body.code).toBe("NIGHT_AREA_CITY_MISMATCH");
+    expect(body.code).toBe(code);
+    if (code === "NIGHT_AREA_REQUIRED") expect(body.error).toBe("Choose an area.");
     expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
   });
 

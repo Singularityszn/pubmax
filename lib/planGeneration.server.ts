@@ -50,7 +50,7 @@ import {
 	planPriceSubjectText,
 } from "@/lib/planPriceLimits";
 import { isLimited } from "@/lib/pintDrops";
-import { reconcilePlanContext } from "@/lib/planGenerationContext";
+import { discardForeignInferredArea, reconcilePlanContext } from "@/lib/planGenerationContext";
 import { selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
 import { planPriceEvidenceForVenues } from "@/lib/planRouteEvidence.server";
 import { priceEvidenceUsableForCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
@@ -491,6 +491,11 @@ export async function preparePlanGeneration(
 		) };
 	}
 	const dietaryNeeds = withDietaryNeeds(query, context);
+	const cityId = parsedRequest.value.cityId !== null ? parseCityId(parsedRequest.value.cityId) : DEFAULT_CITY_ID;
+	if (!cityId) {
+		return { response: publicApiError("Choose a listed city.", "CITY_INVALID", 400) };
+	}
+	discardForeignInferredArea(reconciled, cityId);
 	if (!context.nightArea) {
 		return { response: publicApiError("Choose an area.", "NIGHT_AREA_REQUIRED", 422) };
 	}
@@ -506,10 +511,6 @@ export async function preparePlanGeneration(
 	const priceLimits = planPriceLimits(...priceInputs);
 	applyStrictestRouteBudget(reconciled, priceLimits.routeBudgetPence);
 	const area = getNightArea(context.nightArea);
-	const cityId = parsedRequest.value.cityId !== null ? parseCityId(parsedRequest.value.cityId) : DEFAULT_CITY_ID;
-	if (!cityId) {
-		return { response: publicApiError("Choose a listed city.", "CITY_INVALID", 400) };
-	}
 	if (area.cityId !== cityId) {
 		return { response: publicApiError(`${area.name} is in ${CITIES[area.cityId].displayName}. Choose an area in ${CITIES[cityId].displayName} or start a new plan in ${CITIES[area.cityId].displayName}.`, "NIGHT_AREA_CITY_MISMATCH", 422) };
 	}

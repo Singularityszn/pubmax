@@ -34,8 +34,6 @@ describe("POST /api/plans/generate", () => {
     expect(result.prepared.candidates).toHaveLength(3);
   });
 
-
-
   it.each([
     { query: "One vegan meal under £10 in Soho" },
     { query: "One meal under 500 calories in Soho" },
@@ -60,7 +58,6 @@ describe("POST /api/plans/generate", () => {
     expect(valid).toHaveProperty("prepared");
     expect(chargedPaidLane()).toBe(false);
   });
-
 
   it.each([
     ...[

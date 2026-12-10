@@ -14,7 +14,7 @@
   pointer-events: none;
 }
 
-.planComposer__context #plan-context-area {
+.planComposer__context label:has(> #plan-context-area) #plan-context-area {
   grid-column: 2;
   grid-row: 1;
   width: 100%;
