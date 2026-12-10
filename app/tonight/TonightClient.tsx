@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import OpenCrawlTagFilter from "@/components/social/OpenCrawlTagFilter";
-import { matchesOpenCrawlTag, type OpenCrawlTag } from "@/lib/openCrawlTags";
+import { matchesOpenCrawlTag, OPEN_CRAWL_TAG_LABELS, type OpenCrawlTag } from "@/lib/openCrawlTags";
 import SiteNav from "@/components/nav/SiteNav";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -14,7 +14,7 @@ import { Chip } from "@/components/ui/chip";
 import { TabButton } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
-import { joinableThisWeek, type OpenCrawlListing } from "@/lib/openCrawl";
+import { joinableThisWeek } from "@/lib/openCrawl";
 import { tonightLedeComposition, type TonightOutAnswer } from "@/lib/tonightOutListings";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
@@ -107,9 +107,9 @@ function PickedForYou({ picks, groups, active, categories, onSelect, zoneIndex, 
   retry: () => void;
 }) {
   return (<section className="vibesPicks" aria-labelledby="vibes-picks-title">
-          <header className="vibesSectionHead"><h2 id="vibes-picks-title">Picked for you</h2><TonightDestinationPicker destination={destination} /></header>
-          <div className="vibesCategories" aria-label="Filter nights"><Chip variant="category" aria-pressed={active === null} onClick={() => onSelect(null)}>All</Chip>{categories.map((kind) => <Chip variant="category" key={kind} aria-pressed={active === kind} onClick={() => onSelect(kind)}>{LABELS[kind]}</Chip>)}<Chip variant="category" aria-pressed={joinable} onClick={onJoinable}>Joinable</Chip></div>
-          <OpenCrawlTagFilter value={tag} onChange={onTag} />
+          <header className="vibesSectionHead"><h2 id="vibes-picks-title">Picked for you</h2><p className="vibesCity">London</p><TonightDestinationPicker destination={destination} /></header>
+          <div className="vibesCategories" aria-label="Filter nights"><Chip variant="category" popoverTarget="vibes-filter" aria-label={tag ? `Vibe: ${OPEN_CRAWL_TAG_LABELS[tag]}` : "Vibe"}>{tag ? "Vibe (1)" : "Vibe"}</Chip><Chip variant="category" aria-pressed={active === null} onClick={() => onSelect(null)}>All</Chip><Chip variant="category" aria-pressed={joinable} onClick={onJoinable}>Joinable</Chip>{categories.map((kind) => <Chip variant="category" key={kind} aria-pressed={active === kind} onClick={() => onSelect(kind)}>{LABELS[kind]}</Chip>)}</div>
+          <div id="vibes-filter" className="vibesFilterPopover" popover="auto" role="dialog" aria-label="Vibe"><div className="vibesFilterHead"><h3>Vibe</h3><Button variant="ghost" popoverTarget="vibes-filter" popoverTargetAction="hide">Close</Button></div><OpenCrawlTagFilter value={tag} onChange={(value) => { onTag(value); document.getElementById("vibes-filter")?.hidePopover(); }} /></div>
           {destination && !loading && !socialFailed && localCrawls === false ? <p className="vibesEmpty">No open crawls listed near {destination.name}. <Link<string> href={{ pathname: "/plan", search: destinationIntentSearch("", destination) }} prefetch={false}>Host one here</Link></p> : null}
           {[...groups].map(([key, rows]) => <section className="vibesDayGroup" key={key} aria-label={key}><h3 className="vibesDayTitle">{key}</h3><ul className="vibesPickGrid">{rows.map((pick) => pick.listing
             ? <VibesListingRow key={pick.key} row={pick.listing} zoneIndex={zoneIndex} distance={tonightDistanceLine(pick.distanceKm)} day={vibesDay(pick.at, now).label} />
@@ -157,7 +157,9 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
   const filtered = ranked.filter((row) => (!active || category(row, active)) && (!joinable || Boolean(row.crawl)) && (!tag || Boolean(row.crawl && matchesOpenCrawlTag(row.crawl, tag))));
   const groups = new Map<string, LocatedTonightPick[]>();
   for (const pick of filtered) {
-    const key = tonightPickGroup(pick, Boolean(destination));
+    const day = vibesDay(pick.at, now);
+    const dayLabel = `${day.label}${day.weekday ? ` / ${day.weekday}` : ""}`;
+    const key = destination ? `${tonightPickGroup(pick, true)} - ${dayLabel}` : dayLabel;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(pick);
   }

@@ -60,6 +60,8 @@
 .vibesNightCard, .vibesPickLink { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; }
 .vibesCover { position: relative; width: 84px; height: 84px; border-radius: var(--radius); overflow: hidden; background: var(--panel); }
 .vibesCover > img, .vibesCover .venueImage, .vibesCover .venueImage img { width: 100%; height: 100%; object-fit: cover; margin: 0; }
+.vibesCover .venueImage--empty { min-height: 0; padding: var(--space-1); text-align: center; }
+.vibesCover .venueImage--empty > span { display: block; }
 .vibesCover .tonightPlanArt { display: grid; width: 100%; height: 100%; place-items: center; background: var(--panel); color: var(--ink-soft); }
 .vibesCover .tonightPlanArt svg { width: 100%; height: 100%; fill: none; stroke: var(--hairline-strong); stroke-width: 1.5; }
 .vibesCover .tonightPlanArt text { fill: var(--ink); stroke: none; font: 700 28px var(--font-display); }
@@ -145,3 +147,17 @@
 .vibesDestinationCity { flex-basis: 100%; }
 .vibesDestinationCity h3 { margin: var(--space-2) 0; font-size: var(--text-sm); }
 .vibesDestinationAreaChoices { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.vibesFilterPopover {
+  width: min(32rem, calc(100% - var(--space-8)));
+  max-height: 80dvh;
+  overflow: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-raised);
+  color: var(--ink);
+}
+.vibesFilterPopover::backdrop { background: color-mix(in srgb, var(--ink-deep) 32%, transparent); }
+.vibesFilterHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.vibesFilterHead h3 { margin: 0; font-size: var(--text-base); }
