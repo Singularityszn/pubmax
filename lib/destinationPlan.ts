@@ -5,3 +5,4 @@ import { destinationIntentSearch, type DestinationIntent } from "@/lib/destinati
 export function destinationPlanHref(destination: DestinationIntent | null): Route {
   return `/plan${destinationIntentSearch("", destination)}` as Route;
 }
+

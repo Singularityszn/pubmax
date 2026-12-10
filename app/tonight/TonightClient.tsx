@@ -21,7 +21,7 @@ import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { ZonePintIndex } from "@/lib/zones";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { vibesDay } from "@/lib/vibes";
-import { useDestinationIntent } from "@/components/map/useDestinationIntent";
+import { useTonightDestinationIntent } from "./useTonightDestinationIntent";
 import { type DestinationIntent } from "@/lib/destinationIntent";
 import { destinationPlanHref } from "@/lib/destinationPlan";
 import { rankTonightPicks, tonightPickGroup, tonightDistanceLine, TONIGHT_NEAR_KM, type TonightPick as Pick, type LocatedTonightPick } from "@/lib/tonightDestination";
@@ -124,7 +124,7 @@ function PickedForYou({ picks, showFilters, groups, active, categories, onSelect
 
 export default function TonightClient({ initialListings, zoneIndex = null, full = false, past = false }: { initialListings?: InitialVibesListings; zoneIndex?: ZonePintIndex | null; full?: boolean; past?: boolean }) {
   const auth = useAuth();
-  const destination = useDestinationIntent();
+  const destination = useTonightDestinationIntent();
   const [tag, setTag] = useState<OpenCrawlTag | null>(null);
   const [joinable, setJoinable] = useState(false);
   const viewer = useViewerSession();
