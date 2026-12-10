@@ -4,6 +4,7 @@
 .palMeetingAsk {
   width: min(46rem, 100%);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
