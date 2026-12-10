@@ -14,8 +14,8 @@ export function addLinkInvitePermissionCases({ actors, truth, attemptAsRole, req
       for (const sub of [null, actors.ALICE, actors.BOB, actors.CAROL, actors.DAVE]) {
         const role = sub ? "authenticated" : "anon";
         for (const table of ["add_link_invites", "add_link_accepts"]) {
-          expect(truth(`select has_table_privilege('${role}','public.${table}','SELECT,INSERT,UPDATE,DELETE')`)).toBe("f");
-          for (const statement of [`select * from public.${table}`, `delete from public.${table}`]) {
+          expect(truth(`select has_table_privilege('${role}','public.${table}','SELECT,INSERT,UPDATE,DELETE')::text`)).toBe("false");
+          for (const statement of [`select count(*) from public.${table}`, `delete from public.${table}`]) {
             const result = attemptAsRole(role, sub, statement);
             expect(result.ok).toBe(false);
             expect(result.err).toMatch(/permission denied/i);
