@@ -9,6 +9,7 @@ import { addLinkPath } from "@/lib/addLink";
 import { parseAddLinkToken } from "@/lib/addLinkToken";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { discardBody } from "@/lib/responseBody";
 import AddLinkShare from "./AddLinkShare";
 import { Button } from "@/components/ui/button";
 
@@ -21,7 +22,10 @@ export default function FriendHubInvite({ handle }: { handle: string }) {
   useEffect(() => dispatch({ type: "account_changed", accountRevision }), [accountRevision]);
   async function readActiveLinks(signal?: AbortSignal) {
     const response = await authedFetch(`/api/profiles/${encodeURIComponent(handle)}/follow`, { signal }, { requiresIdentity: true });
-    if (!response.ok) throw new Error("Could not check your mutual links.");
+    if (!response.ok) {
+      discardBody(response);
+      throw new Error("Could not check your mutual links.");
+    }
     const body = await response.json() as { active?: unknown };
     return body.active === true;
   }
