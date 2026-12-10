@@ -4,13 +4,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
 
 const directory = join(process.cwd(), "supabase/migrations");
-const migration = "20261210205210_0313_night_profile_city_areas.sql";
-const owner = "03130000-0000-4000-8000-000000000001";
+const migration = "20261210205210_0317_night_profile_city_areas.sql";
+const owner = "03170000-0000-4000-8000-000000000001";
 
 describe.skipIf(postgresSkipReason())("Night Profile city areas migration", () => {
   let pg: PostgresSession;
   beforeAll(async () => {
-    pg = await startPostgres({ label: "night-profile-city-areas-0313" });
+    pg = await startPostgres({ label: "night-profile-city-areas-0317" });
     pg.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
     for (const file of readdirSync(directory).filter((name) => name.endsWith(".sql") && name < migration).sort()) {
       pg.applyFile(join(directory, file));
