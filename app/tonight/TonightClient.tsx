@@ -22,6 +22,8 @@ import type { ZonePintIndex } from "@/lib/zones";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { vibesDay } from "@/lib/vibes";
 import { useTonightDestinationIntent } from "./useTonightDestinationIntent";
+import { getCity, parseCityId } from "@/lib/cities";
+import { cityForPoint } from "@/lib/cityBounds.mjs";
 import { type DestinationIntent } from "@/lib/destinationIntent";
 import { destinationPlanHref } from "@/lib/destinationPlan";
 import { rankTonightPicks, tonightPickGroup, tonightDistanceLine, TONIGHT_NEAR_KM, type TonightPick as Pick, type LocatedTonightPick } from "@/lib/tonightDestination";
@@ -60,6 +62,12 @@ function groupPicks(picks: LocatedTonightPick[], destination: DestinationIntent 
     groups.get(key)!.push(pick);
   }
   return groups;
+}
+
+function destinationRanks(picks: Pick[], destination: DestinationIntent | null, places: Parameters<typeof rankTonightPicks>[2]) {
+  const center = destination?.center ?? null;
+  const city = center ? parseCityId(cityForPoint(center[1], center[0])) : null;
+  return { city, ranked: rankTonightPicks(picks, center, places, city), all: rankTonightPicks(picks, center, places) };
 }
 
 function hasLocalCrawls(picks: LocatedTonightPick[]): boolean | null {
@@ -105,11 +113,12 @@ function YourNights({ nights, full, past, now, mates }: {
         </section>);
 }
 
-function PickedForYou({ picks, showFilters, groups, active, categories, onSelect, zoneIndex, loading, listingError, socialFailed, retry, destination, joinable, onJoinable, localCrawls, now, tag, onTag }: {
+function PickedForYou({ picks, showFilters, groups, active, categories, onSelect, zoneIndex, loading, listingError, socialFailed, retry, destination, destinationCity, joinable, onJoinable, localCrawls, now, tag, onTag }: {
   picks: Pick[];
   showFilters: boolean;
   groups: Map<string, LocatedTonightPick[]>;
   destination: DestinationIntent | null;
+  destinationCity: string | null;
   joinable: boolean;
   onJoinable: () => void;
   localCrawls: boolean | null;
@@ -126,7 +135,7 @@ function PickedForYou({ picks, showFilters, groups, active, categories, onSelect
   retry: () => void;
 }) {
   return (<section className="vibesPicks" aria-labelledby="vibes-picks-title">
-          <header className="vibesSectionHead"><h2 id="vibes-picks-title">Picked for you</h2><p className="vibesCity">London</p></header>
+          <header className="vibesSectionHead"><h2 id="vibes-picks-title">Picked for you</h2><p className="vibesCity">{destinationCity ?? "London"}</p></header>
           <TonightDestinationPicker destination={destination} />
           {showFilters ? <div className="vibesCategories" aria-label="Filter nights"><Chip variant="category" aria-pressed={active === null} onClick={() => onSelect(null)}>All</Chip><Chip variant="category" popoverTarget="vibes-filter" aria-label={tag ? `Vibe: ${OPEN_CRAWL_TAG_LABELS[tag]}` : "Vibe"}>{tag ? "Vibe (1)" : "Vibe"} <ChevronDown size={14} aria-hidden="true" /></Chip><Chip variant="category" aria-pressed={joinable} onClick={onJoinable}>Joinable</Chip>{categories.map((kind) => <Chip variant="category" key={kind} aria-pressed={active === kind} onClick={() => onSelect(kind)}>{LABELS[kind]}</Chip>)}</div> : null}
           <div id="vibes-filter" className="vibesFilterPopover" popover="auto" role="dialog" aria-label="Vibe"><div className="vibesFilterHead"><h3>Vibe</h3><Button variant="ghost" popoverTarget="vibes-filter" popoverTargetAction="hide">Close</Button></div><OpenCrawlTagFilter value={tag} onChange={(value) => { onTag(value); document.getElementById("vibes-filter")?.hidePopover(); }} /></div>
@@ -134,7 +143,7 @@ function PickedForYou({ picks, showFilters, groups, active, categories, onSelect
           {[...groups].map(([key, rows]) => <section className="vibesDayGroup" key={key} aria-label={key}><h3 className="vibesDayTitle">{key}</h3><ul className="vibesPickGrid">{rows.map((pick) => pick.listing
             ? <VibesListingRow key={pick.key} row={pick.listing} zoneIndex={zoneIndex} distance={tonightDistanceLine(pick.distanceKm)} day={vibesDay(pick.at, now).label} />
             : pick.crawl ? <VibesCrawlRow key={pick.key} crawl={pick.crawl} mate={pick.mate} distance={tonightDistanceLine(pick.distanceKm)} day={vibesDay(pick.at, now).label} /> : null)}</ul></section>)}
-          {!picks.length ? <p className="vibesEmpty" role="status">{listingError || socialFailed ? "Couldn’t check the listings just now." : loading ? "Checking what’s on…" : "No nights match this view. Try another filter or host your own."}</p> : null}
+          {!picks.length && (loading || listingError || socialFailed || !destination || localCrawls !== false) ? <p className="vibesEmpty" role="status">{listingError || socialFailed ? "Couldn’t check the listings just now." : loading ? "Checking what’s on…" : "No nights match this view. Try another filter or host your own."}</p> : null}
           {listingError || socialFailed ? <p className="vibesNote" role="status">Some nights couldn&apos;t load. <Button variant="ghost" onClick={retry}>Try again</Button></p> : null}
         </section>);
 }
@@ -171,12 +180,12 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
   ];
   const venueIds = picks.flatMap((pick) => pick.crawl ? [pick.crawl.meetingVenueId] : pick.listing?.venueId ? [pick.listing.venueId] : []);
   const places = useTonightPlaces(venueIds, Boolean(destination));
-  const ranked = rankTonightPicks(picks, destination?.center ?? null, places);
-  const categories = (Object.keys(LABELS) as Category[]).filter((kind) => picks.some((pick) => category(pick, kind)));
+  const { city: destinationCityId, ranked, all } = destinationRanks(picks, destination, places);
+  const categories = (Object.keys(LABELS) as Category[]).filter((kind) => ranked.some((pick) => category(pick, kind)));
   const active = selected && categories.includes(selected) ? selected : null;
   const filtered = ranked.filter((row) => (!active || category(row, active)) && (!joinable || Boolean(row.crawl)) && (!tag || Boolean(row.crawl && matchesOpenCrawlTag(row.crawl, tag))));
   const groups = groupPicks(filtered, destination, now);
-  const localCrawls = hasLocalCrawls(ranked);
+  const localCrawls = hasLocalCrawls(all);
   const matesTonight = ranked.filter((pick) => mateIsOutTonight(pick, now));
   const listingError = whatsOn.status === "error" || outAnswer.failed || held?.whatsOn === null;
   const loading = !held && whatsOn.status === "idle" && out.pending;
@@ -188,7 +197,7 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
       <div className="vibesPhonePlan"><PlanCard destination={destination} /></div>
       <div className="vibesMain">
         <YourNights nights={nights} full={full} past={past} now={now} mates={mates} />
-        <PickedForYou tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={() => setJoinable(!joinable)} localCrawls={localCrawls} picks={filtered} showFilters={picks.length > 0} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending} listingError={listingError} socialFailed={social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); retrySocial(); }} />
+        <PickedForYou destinationCity={getCity(destinationCityId).displayName} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={() => setJoinable(!joinable)} localCrawls={localCrawls} picks={filtered} showFilters={ranked.length > 0} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending} listingError={listingError} socialFailed={social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); retrySocial(); }} />
       </div>
       <MatesTonightRail picks={matesTonight} userId={userId} signedOut={viewer.signedOut} />
     </div>

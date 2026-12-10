@@ -1,3 +1,5 @@
+import { cityForPoint } from "@/lib/cityBounds.mjs";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { haversineKm } from "@/lib/haversine";
 import { londonDayKey } from "@/lib/londonHour";
 import type { OpenCrawlListing } from "@/lib/openCrawl";
@@ -18,6 +20,7 @@ export function rankTonightPicks(
   picks: readonly TonightPick[],
   center: [number, number] | null,
   venues: readonly TonightPlace[],
+  destinationCity: string | null = null,
 ): LocatedTonightPick[] {
   const points = new Map(venues.map((venue) => [venue.id, venue]));
   return picks.map((pick) => {
@@ -25,8 +28,9 @@ export function rankTonightPicks(
     const venue = id ? points.get(id) : undefined;
     const distanceKm = center && venue && Number.isFinite(venue.lat) && Number.isFinite(venue.lng)
       ? haversineKm(center, [venue.lng, venue.lat]) : null;
-    return { ...pick, distanceKm };
-  }).sort((a, b) => {
+    const city = venue ? cityForPoint(venue.lat, venue.lng) : id && !isNationalBaseVenueId(id) ? cityIdFromVenueId(id) ?? "london" : null;
+    return { ...pick, distanceKm, city };
+  }).filter((pick) => !destinationCity || pick.city === destinationCity).sort((a, b) => {
     const aTime = Date.parse(a.at);
     const bTime = Date.parse(b.at);
     const aDay = Number.isFinite(aTime) ? londonDayKey(aTime) : "9999-99-99";
@@ -39,7 +43,7 @@ export function rankTonightPicks(
 }
 
 export function tonightDistanceLine(distanceKm: number | null): string | undefined {
-  return distanceKm === null ? undefined : `${distanceKm.toFixed(1)} km from destination, straight-line`;
+  return distanceKm === null ? undefined : `${distanceKm.toFixed(distanceKm < 10 ? 1 : 0)} km from destination, straight-line`;
 }
 
 export function tonightPickGroup(pick: LocatedTonightPick, hasDestination: boolean): string {
