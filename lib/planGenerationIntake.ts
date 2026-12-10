@@ -17,6 +17,7 @@ import { NIGHT_PATCHES, type NightPatchId } from "@/lib/nightPatches";
 import type { Budget, NightAreaSlug } from "@/lib/nightPlanning";
 import { isPlanStopCount, normalizePlanStopCount } from "@/lib/planStopCount";
 import { DAY_MS } from "@/lib/dayMs";
+import { isPlainRecord } from "@/lib/isRecord";
 
 const PLAN_GENERATION_HORIZON_DAYS = 14;
 const PLAN_GENERATION_HORIZON_MS = PLAN_GENERATION_HORIZON_DAYS * DAY_MS;
@@ -56,12 +57,6 @@ export type ParsedPlanGenerationIntake = {
 export type PlanIntakeParseResult =
   | { ok: true; value: ParsedPlanGenerationIntake }
   | PlanIntakeParseFailure;
-
-export function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
 
 function hasExactKeys(record: Record<string, unknown>, keys: readonly string[]): boolean {
   const actual = Object.keys(record);

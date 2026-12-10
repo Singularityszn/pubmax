@@ -2,6 +2,7 @@ import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import { CITIES, type CityId } from "@/lib/cities";
 import { NIGHT_PATCHES, type NightPatchId } from "@/lib/nightPatches";
 import { safeSessionStorage } from "@/lib/safeStorage";
+import { isPlainRecord } from "@/lib/isRecord";
 
 export const PLANNING_INTENT_STORAGE_KEY = "pubmax:planning-intent:v1";
 /**
@@ -117,12 +118,6 @@ function selectedStorage(
   options: PlanningIntentOptions,
 ): PlanningIntentStorage | null {
   return options.storage === undefined ? defaultStorage() : options.storage;
-}
-
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
 }
 
 function hasExactKeys(

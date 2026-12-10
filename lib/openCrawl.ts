@@ -20,6 +20,7 @@ import { formatGbp } from "@/lib/formatGbp";
 import { PLAN_STOP_MAX } from "@/lib/plan";
 import { londonDateTimeInputToIso } from "@/lib/planIntake";
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
+import { isRecord } from "@/lib/isRecord";
 
 /** The smallest open crawl worth listing for strangers. */
 export const OPEN_CRAWL_CAPACITY_MIN = 4;
@@ -439,10 +440,6 @@ export function stillTrueHeadcountLines(counts: {
     lines.push(`${countWords(counts.markedHere, "marked here")}.`);
   }
   return lines;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function exactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {

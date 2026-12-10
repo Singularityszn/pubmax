@@ -37,6 +37,7 @@ import {
 import type { OpenPlanPlaceKind } from "@/lib/openSocialCrew";
 import { parseStillTrueField } from "@/lib/openCrawl";
 import { isOpenCrawlShareSpendBand, type OpenCrawlShareArea } from "@/lib/openCrawlShareCard";
+import { isRecord } from "@/lib/isRecord";
 
 export { CREW_EMPTY_COPY, CREW_WHAT_IT_IS } from "@/lib/socialCrewsCopy";
 export { isCrewId } from "@/lib/socialCrewId";
@@ -140,10 +141,6 @@ export function crewBoardPath(crewId: string): Route {
 
 export function crewPath(crewId: string): Route {
   return `/social/crews/${encodeURIComponent(crewId)}` as Route;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 export function parseCrewJoinRequestQueue(
