@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
-import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
+import { CITIES, parseCityId, type CityId } from "@/lib/cities";
 import { NO_ALCOHOL_DRINK_CATEGORIES, type CommunityPrice } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
@@ -505,13 +505,13 @@ export async function preparePlanGeneration(
 	}
 	const priceLimits = planPriceLimits(...priceInputs);
 	applyStrictestRouteBudget(reconciled, priceLimits.routeBudgetPence);
-	const cityId = parsedRequest.value.cityId ? parseCityId(parsedRequest.value.cityId) : DEFAULT_CITY_ID;
+	const area = getNightArea(context.nightArea);
+	const cityId = parsedRequest.value.cityId ? parseCityId(parsedRequest.value.cityId) : area.cityId;
 	if (!cityId) {
 		return { response: publicApiError("Choose a listed city.", "CITY_INVALID", 400) };
 	}
-	const area = getNightArea(context.nightArea);
 	if (area.cityId !== cityId) {
-		return { response: publicApiError("That area isn't in this city.", "NIGHT_AREA_CITY_MISMATCH", 422) };
+		return { response: publicApiError(`${area.name} is in ${CITIES[area.cityId].displayName}. Choose an area in ${CITIES[cityId].displayName} or start a new plan in ${CITIES[area.cityId].displayName}.`, "NIGHT_AREA_CITY_MISMATCH", 422) };
 	}
 	const routeReady = isNightAreaRouteReady(area, new Date(requestNow));
 	const coverage = publicNightAreaCoverage(area);
