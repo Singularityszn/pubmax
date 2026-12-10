@@ -66,7 +66,7 @@
    one on the site (report.md B1). Each label stays on one line. */
 .mapArrivalCardActions button {
   flex: 0 0 auto;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 /* The close keeps the 44px target, as the pill's last column. */
@@ -140,7 +140,7 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
+    white-space: normal;
   }
 
   .mapArrivalCardLead {

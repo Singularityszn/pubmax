@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
+import { rankDestinationVenues } from "@/lib/destinationRanking";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { rankConciergeVenues, type ConciergeVenue } from "@/lib/concierge/rank";
 import { buildLondonCollageAreaPrices, LONDON_COLLAGE_PHOTOS } from "@/lib/landingLondonCollage";
@@ -305,4 +306,18 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     });
     expect(result).toMatchObject({ venueId: "pint", priceLabel: "£5.00" });
   });
+});
+
+
+it("destination ranking never borrows a pint price for a coffee or alcohol-free lens", () => {
+  const pub = { ...venue("pub", 5), amenities: { food: false, cocktails: false, beerGarden: false, liveSports: false, liveMusic: false }, curation: {}, hasStory: false } as Venue;
+  for (const category of ["coffee", "af"] as const) {
+    const ranked = rankDestinationVenues({
+      destination: { kind: "area", slug: "piccadilly-soho", name: "Soho", center: [-0.1365, 51.5136] },
+      venues: [pub], radiusKm: 1, mood: "quiet", lensPrices: new Map(), drinkLabel: category, lensStatus: "ready",
+    });
+    expect(ranked[0]?.price).toBeNull();
+    expect(ranked[0]?.reasons).toContain("Quietness not checked");
+    expect(ranked[0]?.distanceLabel).toContain("Soho centre");
+  }
 });

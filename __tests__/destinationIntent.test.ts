@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from "vitest";
+import { renderHook } from "@testing-library/react";
+import { useDestinationIntent } from "@/components/map/useDestinationIntent";
 import { destinationIntentFromSearch, destinationIntentSearch, parseDestinationIntent, readDestinationIntent, writeDestinationIntent, DESTINATION_LEGACY_AREA_KEY, DESTINATION_INTENT_KEY } from "@/lib/destinationIntent";
 
 const clapham = { kind: "area" as const, slug: "clapham", name: "Clapham", center: [-0.138, 51.461] as [number, number] };
@@ -37,4 +39,18 @@ it("clears a destination on account change", async () => {
   writeDestinationIntent(clapham, localStorage);
   clearDeviceAccountArtifacts(localStorage, sessionStorage);
   expect(readDestinationIntent(localStorage)).toBeNull();
+});
+
+it("keeps another city's destination off the map but available to other routes", () => {
+  writeDestinationIntent(clapham, localStorage);
+  window.history.replaceState(null, "", "/map/manchester");
+  const map = renderHook(() => useDestinationIntent());
+  expect(map.result.current).toBeNull();
+  map.unmount();
+  window.history.replaceState(null, "", "/vibes");
+  const vibes = renderHook(() => useDestinationIntent());
+  expect(vibes.result.current).toEqual(clapham);
+  vibes.unmount();
+  window.history.replaceState(null, "", "/");
+  writeDestinationIntent(null, localStorage);
 });

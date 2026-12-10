@@ -3,6 +3,7 @@
 import { fairPintActive, subscribeFairPintActive, supportsFairPint } from "@/lib/fairPint";
 import { useSyncExternalStore } from "react";
 
+import { useDestinationIntent } from "./useDestinationIntent";
 import { useMapReaderPosition } from "@/components/map/useMapReaderPosition";
 import {
   shouldShowMapFirstVisitArrival,
@@ -10,7 +11,6 @@ import {
 } from "@/lib/mapFirstVisitArrival";
 
 export function useMapArrivalCard({
-  mobile,
   cityId,
   onLocationExposure,
   pinsRevealed,
@@ -24,6 +24,7 @@ export function useMapArrivalCard({
   recoveryToastActive: boolean;
   search: string;
 }) {
+  const destination = useDestinationIntent();
   const eligible = useSyncExternalStore(
     subscribeMapFirstVisitArrival,
     () =>
@@ -36,7 +37,7 @@ export function useMapArrivalCard({
   );
   const readerPosition = useMapReaderPosition(onLocationExposure);
   const active = useSyncExternalStore(subscribeFairPintActive, fairPintActive, () => false);
-  const visible = (supportsFairPint(cityId) && active) || (!mobile && eligible);
+  const visible = !destination && !active && eligible;
 
   return { readerPosition, visible };
 }

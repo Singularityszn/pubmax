@@ -79,6 +79,8 @@ it("opens the named city area before a saved viewport and keeps its name after U
 });
 
 it("rejects unknown areas and areas from another city", () => {
+  expect(parseMapAreaArrival("?to=clapham", "london")?.slug).toBe("clapham");
+  expect(parseMapAreaArrival("?to=clapham", "manchester")).toBeNull();
   expect(parseMapAreaArrival("?area=piccadilly-soho", "manchester")).toBeNull();
   expect(parseMapAreaArrival("?area=unknown", "london")).toBeNull();
   expect(parseMapAreaArrival("?area=https%3A%2F%2Fexample.com", "london")).toBeNull();

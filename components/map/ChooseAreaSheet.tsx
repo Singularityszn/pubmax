@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LocateFixed, X } from "lucide-react";
 
+import { clearMapChosenArea } from "@/lib/mapChosenArea";
+import { useDestinationIntent } from "./useDestinationIntent";
 import Kicker from "@/components/ui/kicker";
 import SheetStepProgress, { type SheetStep } from "@/components/ui/sheetStepProgress";
 import { CHOOSE_AREA_OPENING_HEADING, MAP_SHEET_TITLES } from "@/lib/mobileShell";
@@ -63,6 +65,7 @@ export default function ChooseAreaSheet({
   onPick,
 }: ChooseAreaSheetProps) {
   useEffect(() => holdMapAreaPickerPrompts(), []);
+  const destination = useDestinationIntent();
   const [query, setQuery] = useState("");
   const neighbourhoods = useMemo(
     () => londonNeighbourhoodRows(venues, cityId, completeCountSlugs),
@@ -80,6 +83,7 @@ export default function ChooseAreaSheet({
       {showOpeningProgress ? (
         <SheetStepProgress steps={OPENING_STEPS} label="Opening progress" variant="map" />
       ) : null}
+      {destination ? <button type="button" className="chooseAreaRow" onClick={() => clearMapChosenArea()}>Clear destination</button> : null}
       <div className="chooseAreaSearch">
         <label htmlFor="choose-area-search">Search areas</label>
         <input

@@ -28,6 +28,7 @@ export const CRAWL_URL_DEBOUNCE_MS = 300;
 // moment any crawl state changed. A table ask survives separately only while
 // its pub remains selected.
 const OWNED_PASSTHROUGH_PARAMS = [
+  "to",
   "log",
   PINT_DROP_SIGN_IN_RETURN_PARAM,
   "contribute",

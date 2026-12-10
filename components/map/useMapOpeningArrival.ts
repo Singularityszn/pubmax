@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 
 import { mapArrivalFrame, searchParamsQuery } from "@/lib/pubMap";
 import { parseMapAreaArrival } from "@/lib/mapAreaArrival";
+import { readDestinationIntent } from "@/lib/destinationIntent";
 import type { NightArea } from "@/lib/nightAreas";
 
 export function useMapOpeningArrival(input: Omit<Parameters<typeof mapArrivalFrame>[0], "search">) {
@@ -13,9 +14,15 @@ export function useMapOpeningArrival(input: Omit<Parameters<typeof mapArrivalFra
     // The router destination can precede its browser-history commit. Snapshot
     // it once so the map's own later query writes do not become new arrivals.
     const query = searchParamsQuery(routerParams);
-    const search = routerParams == null
+    let search = routerParams == null
       ? (typeof window === "undefined" ? "" : window.location.search)
       : (query ? `?${query}` : "");
+    const params = new URLSearchParams(search);
+    const stored = readDestinationIntent();
+    if (!params.toString() && stored?.kind === "area") {
+      params.set("to", stored.slug);
+      search = `?${params}`;
+    }
     return {
       search,
       frame: mapArrivalFrame({ ...input, search }),

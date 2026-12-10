@@ -1,7 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LocateFixed } from "lucide-react";
+import { useDestinationIntent } from "./useDestinationIntent";
+import { rankDestinationVenues, DESTINATION_MOODS } from "@/lib/destinationRanking";
+import { getNightArea } from "@/lib/nightAreas";
+import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
+import { rememberMapChosenAreaSelection } from "@/lib/mapChosenArea";
+import DestinationAreaControls, { DestinationReasons, DestinationMoodControl } from "./DestinationAreaControls";
 import CitySwitcher from "@/components/map/CitySwitcher";
 
 import type { CityId } from "@/lib/cities";
@@ -22,6 +28,7 @@ import {
   type CategoryPriceIndexStatus,
   type MapLensPrice,
 } from "@/lib/mapExperienceLens";
+import type { ZonePintIndex } from "@/lib/zones";
 import type { Venue } from "@/lib/venues";
 
 import "./areaSheet.css";
@@ -55,6 +62,7 @@ type AreaSheetProps = {
   placeFocus?: AreaSheetPlaceFocus | null;
   /** Full on-map venue set (unfiltered) — the price pins the map loaded. */
   venues: Venue[];
+  zoneIndex?: ZonePintIndex | null;
   /** Trusted prices for selected non-pint drink, or null for pint default. */
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
   /**
@@ -105,6 +113,7 @@ type AreaSheetProps = {
   baseLed?: boolean;
   /** Close the sheet (the map is already in view). */
   onClose: () => void;
+  onChooseArea?: () => void;
 };
 
 // The sheet lingers one beat after a "go somewhere else" tap so the fly reads,
@@ -150,11 +159,21 @@ function areaSheetEmptyNote(input: {
   return `No ${input.drinkNoun} prices ${where} yet. Try somewhere else below.`;
 }
 
+function destinationRadius(destination: ReturnType<typeof useDestinationIntent>) {
+  return destination?.kind === "area" && isNightAreaSlug(destination.slug)
+    ? getNightArea(destination.slug)?.radiusKm ?? 1.2 : 1.2;
+}
+
+function focusedAreaName(...places: ({ name: string } | null | undefined)[]) {
+  return places.find(Boolean)?.name ?? null;
+}
+
 export default function AreaSheet({
   cityId,
   area,
   placeFocus = null,
   venues,
+  zoneIndex,
   lensPrices = null,
   drinkCategory = null,
   lensStatus = "ready",
@@ -166,7 +185,11 @@ export default function AreaSheet({
   locationNote = null,
   baseLed = false,
   onClose,
+  onChooseArea,
 }: AreaSheetProps) {
+  const destination = useDestinationIntent();
+  const [mood, setMood] = useState<(typeof DESTINATION_MOODS)[number]>("balanced");
+
   const closeTimer = useRef<number | null>(null);
   const elsewhere = useMemo(() => areaElsewhereOptions(cityId), [cityId]);
   const drinkWords = useMemo(
@@ -180,7 +203,8 @@ export default function AreaSheet({
   // owns the list. The name shown in the header follows the same precedence.
   const pubs = useMemo(
     () =>
-      placeFocus
+      destination ? rankDestinationVenues({ destination, venues, mood, zoneIndex, radiusKm: destinationRadius(destination),
+        lensPrices, drinkLabel, lensStatus }) : placeFocus
         ? cheapestDrinksNearPoint(
             placeFocus.center,
             venues,
@@ -201,7 +225,7 @@ export default function AreaSheet({
               lensStatus,
             )
           : [],
-    [placeFocus, area, venues, distanceFrom, lensPrices, drinkLabel, lensStatus],
+    [destination, mood, zoneIndex, placeFocus, area, venues, distanceFrom, lensPrices, drinkLabel, lensStatus],
   );
   // The lead the sheet prints. The rest stay on the map, and the row below the
   // lead says how many they are.
@@ -209,7 +233,7 @@ export default function AreaSheet({
     () => pubs.slice(0, AREA_SHEET_LEAD_ROWS),
     [pubs],
   );
-  const focusName = placeFocus?.name ?? area?.name ?? null;
+  const focusName = focusedAreaName(destination, placeFocus, area);
   // What the LIST is called, and what a sentence about a price calls the same
   // drink. "Cheapest cocktails here" heads a list; "No cocktail prices" states
   // a fact. Neither word can do the other's job.
@@ -242,6 +266,7 @@ export default function AreaSheet({
 
   const hopToArea = useCallback(
     (option: AreaElsewhereOption) => {
+      rememberMapChosenAreaSelection({ cityId, kind: "night-area", slug: option.slug, label: option.name, center: option.center });
       onFlyToArea(option);
       clearCloseTimer();
       closeTimer.current = window.setTimeout(() => {
@@ -249,11 +274,12 @@ export default function AreaSheet({
         onClose();
       }, AREA_HOP_CLOSE_MS);
     },
-    [clearCloseTimer, onClose, onFlyToArea],
+    [cityId, clearCloseTimer, onClose, onFlyToArea],
   );
 
   return (
     <div className="areaSheet">
+      <DestinationMoodControl visible={Boolean(destination)} mood={mood} onChange={setMood} />
       <section
         className="areaSheetSection"
         aria-label={
@@ -268,7 +294,7 @@ export default function AreaSheet({
               ? `Pubs around ${focusName}`
               : "Pubs on the base map"
             : focusName
-              ? `Cheapest ${drinkPlural} in ${focusName}`
+              ? `${destination ? "Top" : "Cheapest"} ${drinkPlural} around ${focusName}`
               : `Cheapest ${drinkPlural} here`}
         </h3>
         {coverageNote && !baseLed ? (
@@ -302,6 +328,7 @@ export default function AreaSheet({
                       <span className="areaSheetDistance">{pub.distanceLabel}</span>
                     ) : null}
                   </span>
+                  <DestinationReasons row={pub} />
                 </button>
               </li>
             ))}
@@ -331,6 +358,7 @@ export default function AreaSheet({
         ) : null}
       </section>
 
+      <DestinationAreaControls onChooseArea={onChooseArea} destination={destination} rankedPubs={pubs.flatMap((row) => venues.filter((venue) => venue.id === row.id))} />
       <section className="areaSheetSection" aria-label="Go somewhere else">
         <h3 className="areaSheetHeading">Go somewhere else</h3>
         {/* The reader's own spot is the first way out, above the twenty fixed
