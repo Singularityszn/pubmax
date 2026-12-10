@@ -1,5 +1,6 @@
 "use client";
 
+import "./planAreaSelect.css";
 import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import { isProoflessReleasedRoute, recoverPlanDrafts, resolveRequestedPlanIntent } from "@/lib/planDraftArbitration";
 import { deferOnboardingSwitch, hasOnboardingAlternative, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
@@ -86,7 +87,7 @@ import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { getNightArea, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
-import { nightAreaOptionLabel, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
+import { nightAreaOptionLabel, nightAreaPickerCityGroups, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import { focusForArea, nightAreaFocusFromQuery, nightAreaHasFocus, planAreaName } from "@/lib/nightAreaFocus";
 import { nightAreaCoverageSummary } from "@/lib/nightPresentation";
 export { nightAreaCoverageSummary } from "@/lib/nightPresentation";
@@ -2473,11 +2474,14 @@ function PlanComposerForm({
     () => stops.filter((stop) => stop.venueName.trim() && stop.venueId.trim()),
     [stops],
   );
+  const [selectedCityId, setSelectedCityId] = useState<CityId | null>(null);
+  const acceptedCityId = selectedCityId ?? manualArrival.cityId ?? hydratedHandoff?.acceptedAnchor?.cityId ?? recoveredDraft?.cityId ?? DEFAULT_CITY_ID;
+  const persistedCityId = selectedCityId || manualMapArrival || recoveredDraft?.cityId ? acceptedCityId : undefined;
   const displayZoneIndex = nightContext && !planUsesPintPrices(nightContext) ? null : zoneIndex;
   const { priceStops, publicPriceAbsent, venueById } = usePlanPriceAbsence(stops, venues, displayZoneIndex, routeRevealTick);
   const conciergeIntake = useMemo(
-    () => syncPlanIntakeAreaFromQuery(planIntake, conciergeQuery),
-    [conciergeQuery, planIntake],
+    () => syncPlanIntakeAreaFromQuery(planIntake, conciergeQuery, acceptedCityId),
+    [acceptedCityId, conciergeQuery, planIntake],
   );
   const intakeContextPatch = useMemo(
     () => planIntakeNightContextPatch(conciergeIntake),
@@ -2485,11 +2489,11 @@ function PlanComposerForm({
   );
   const unsupportedIntakePatch = unsupportedPatchForCurrentGenerator(conciergeIntake, intakeContextPatch);
   const queryUnsupportedPatch = useMemo(() => {
-    const queryArea = nightAreaFromPlanQuery(conciergeQuery);
+    const queryArea = nightAreaFromPlanQuery(conciergeQuery, acceptedCityId);
     return queryArea.kind === "unsupported-patch"
       ? resolveNightPatch(queryArea.patchId)
       : null;
-  }, [conciergeQuery]);
+  }, [acceptedCityId, conciergeQuery]);
   const activeUnsupportedPatch = unsupportedIntakePatch ?? queryUnsupportedPatch;
   const canSortWithCurrentGenerator = canSortPlan(
     conciergeQuery,
@@ -2515,13 +2519,6 @@ function PlanComposerForm({
       || stops.find((stop) => stop.venueId === heldVenueId)?.venueName.trim()
       || null
     : null;
-  // The Venue index this composer reads, and the area seed below, are both
-  // arrival-time reads of what was hydrated. They stay on the hydrated handoff
-  // rather than the live one, so releasing the pub neither refetches an index
-  // nor re-asks the browser for a location.
-  const [selectedCityId, setSelectedCityId] = useState<CityId | null>(null);
-  const acceptedCityId = selectedCityId ?? manualArrival.cityId ?? hydratedHandoff?.acceptedAnchor?.cityId ?? recoveredDraft?.cityId ?? DEFAULT_CITY_ID;
-  const persistedCityId = selectedCityId || manualMapArrival || recoveredDraft?.cityId ? acceptedCityId : undefined;
   const completeStopIds = completeStops.map((stop) => stop.venueId);
   const matchingAnchorOnlyPlan = isMatchingAnchorOnlyPlan({
     groundingProof,
@@ -2878,7 +2875,7 @@ function PlanComposerForm({
     // re-rendered yet when sortWithConcierge runs below, so reading the
     // planIntake state variable here would still see the pre-skip draft and
     // send a body the server flags as PLAN_INTAKE_MALFORMED.
-    const areaSynced = syncPlanIntakeAreaFromQuery(intakeBase, query);
+    const areaSynced = syncPlanIntakeAreaFromQuery(intakeBase, query, acceptedCityId);
     const intent = resolvePlanStopCountIntent(query, intakeBase.answers.stopCount, intakeBase.answers.stopCountSource);
     const skippedIntake = skipRemainingPlanIntake({
       ...areaSynced,
@@ -3178,7 +3175,7 @@ function PlanComposerForm({
       setRouteStatus("Route needs refreshing after that context change.");
     }
     let draft = patch.nightArea
-      ? syncPlanIntakeAreaFromQuery(planIntake, getNightArea(patch.nightArea).name)
+      ? syncPlanIntakeAreaFromQuery(planIntake, getNightArea(patch.nightArea).name, getNightArea(patch.nightArea).cityId)
       : planIntake;
     draft = { ...draft, answers: {
       ...draft.answers,
@@ -3243,7 +3240,7 @@ function PlanComposerForm({
   ) {
     // Entry overrides carry the latest values before React re-renders.
     const query = queryOverride ?? conciergeQuery;
-    const queryArea = nightAreaFromPlanQuery(query);
+    const queryArea = nightAreaFromPlanQuery(query, acceptedCityId);
     const intakeBase = intakeOverride ?? planIntake;
     const { stopCount, stopCountSource } = resolvePlanStopCountIntent(query, intakeBase.answers.stopCount, intakeBase.answers.stopCountSource);
     const queriedArea = queryArea.kind === "none" ? undefined : queryArea.kind === "unsupported-patch" ? null : queryArea.slug;
@@ -3253,7 +3250,7 @@ function PlanComposerForm({
     const explicitContext = { ...context, ...geography, stopCount };
     const intake = syncPlanIntakeAreaFromQuery(
       applyPlanStopCount(intakeBase, null, stopCount, stopCountSource).draft,
-      query,
+      query, acceptedCityId,
     );
     if (queryOverride === undefined && intake !== planIntake) {
       updatePlanIntake(intake);
@@ -3725,11 +3722,10 @@ function PlanComposerForm({
         <fieldset className="planComposer__context" disabled={submitting}>
           <legend>What PUBMAXX understood. Edit anything.</legend>
           {areaPickerSplits ? <p id="plan-context-note" className="planComposer__contextNote">An area that is not ready yet may not give a route.</p> : null}
-          <label htmlFor="plan-context-area">Area<select id="plan-context-area" aria-describedby={areaPickerSplits ? "plan-context-note plan-route-status" : "plan-route-status"} value={editableContext.nightArea ?? ""} onChange={(event) => updateNightContext({ nightArea: event.target.value as NightContext["nightArea"] })}>
-            {areaGroups.flatMap((group) => {
-              const options = group.areas.map((area) => <option key={area.slug} value={area.slug}>{nightAreaOptionLabel(area, group.disabled, areaPickerSplits)}</option>);
-              return areaPickerSplits ? [<optgroup key={group.label} label={group.label}>{options}</optgroup>] : options;
-            })}
+          <label htmlFor="plan-context-area" data-area-name={editableContext.nightArea ? nightAreaOptionLabel(getNightArea(editableContext.nightArea), false, areaPickerSplits) : "Choose an area"}>Area<select id="plan-context-area" aria-label="Area" aria-describedby={areaPickerSplits ? "plan-context-note plan-route-status" : "plan-route-status"} value={editableContext.nightArea ?? ""} onChange={(event) => updateNightContext({ nightArea: event.target.value as NightContext["nightArea"] })}><option value="" disabled>Choose an area</option>
+            {nightAreaPickerCityGroups(areaGroups).map((group) => <optgroup key={group.label} label={group.label}>
+              {group.areas.map((area) => <option key={area.slug} value={area.slug}>{nightAreaOptionLabel(area, false, areaPickerSplits)}</option>)}
+            </optgroup>)}
           </select></label>
           <PlanTimeSelect fits={areaTimeFits} area={editableContext.nightArea ?? null} stopCount={normalizePlanStopCount(requestedStopCount)} value={editableContext.daypart} onChange={(daypart) => updateNightContext({ daypart })} />
           <label htmlFor="plan-context-group">Group<select id="plan-context-group" aria-describedby="plan-route-status" value={editableContext.partyType} onChange={(event) => updateNightContext({ partyType: event.target.value as NightContext["partyType"] })}>

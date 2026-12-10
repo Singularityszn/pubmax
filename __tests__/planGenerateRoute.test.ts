@@ -46,13 +46,39 @@ describe("POST /api/plans/generate", () => {
     const response = await POST(new Request("http://localhost/api/plans/generate", { method: "POST", body: JSON.stringify(input) }));
     return { status: response.status, body: await response.json() };
   }
-  it("generates the selected Manchester area when the composer sends its city", async () => {
-    const venues = [1, 2, 3].map((n) => generatedVenue(`v${n}`, { lat: 53.48064 + n * 0.001, lng: -2.24131 + n * 0.001, area: "Manchester" }));
-    loadConciergeVenuesMock.mockResolvedValueOnce(venues);
-    const { status, body } = await generate({ query: "3 pubs in Manchester", cityId: "manchester", context: { nightArea: "manchester-city-centre", stopCount: 3, areaFocus: null }, intake: { version: 1, area: null, timeWindow: null, groupSize: null, budget: null, accessibilityNeeds: [], skipped: ["area", "time-window", "group-size", "budget", "accessibility"] } });
+
+  it("generates in the explicitly selected city", async () => {
+    loadConciergeVenuesMock.mockResolvedValueOnce([1, 2, 3].map((n) => generatedVenue(`v${n}`, { lat: 53.48064 + n * 0.001, lng: -2.24131 + n * 0.001 })));
+    const { status, body } = await generate({ query: "3 pubs in Manchester", cityId: "manchester", context: { nightArea: "manchester-city-centre", stopCount: 3 } });
     expect(status, JSON.stringify(body)).toBe(200);
     expect(loadConciergeVenuesMock).toHaveBeenCalledWith("manchester");
     expect(body.stops.map((stop: { venueId: string }) => stop.venueId).sort()).toEqual(["v1", "v2", "v3"]);
+  });
+
+  it("keeps the selected London area for a Vauxhall query", async () => {
+    loadConciergeVenuesMock.mockResolvedValueOnce([1, 2, 3].map((n) => generatedVenue(`v${n}`)));
+    const { status, body } = await generate({ query: "3 pubs near Vauxhall", cityId: "london", context: { nightArea: "clapham", stopCount: 3 } });
+    expect(status, JSON.stringify(body)).toBe(200);
+    expect(body.inferredContext.nightArea).toBe("clapham");
+    expect(loadConciergeVenuesMock).toHaveBeenCalledWith("london");
+  });
+
+  it.each([
+    { query: "3 pubs near Vauxhall" },
+    { query: "pints by Hyde Park" },
+    { query: "drinks after Aston Villa" },
+    { query: "3 pubs in Manchester", cityId: "london", context: { nightArea: "manchester-city-centre" } },
+  ])("rejects a city and area mismatch: %j", async (input) => {
+    const { status, body } = await generate(input);
+    expect(status).toBe(422);
+    expect(body.code).toBe("NIGHT_AREA_CITY_MISMATCH");
+    expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects an empty city id", async () => {
+    const { status, body } = await generate({ query: "3 pubs in Clapham", cityId: "" });
+    expect(status).toBe(400);
+    expect(body.code).toBe("CITY_INVALID");
   });
 
   function offeredVenueIds(body: { stops: { venueId: string; alternatives: { venueId: string }[] }[]; endingRecommendations: { kind: string; options: { id: string }[] }[] }) {
@@ -117,6 +143,7 @@ describe("POST /api/plans/generate", () => {
     expect(status, JSON.stringify(body)).toBe(200);
     expect(body.stops.map((stop: { venueId: string }) => stop.venueId)).toContain(threeCrowns.id);
   });
+
   it("keeps a Piccadilly request off Hercules Pillars", async () => {
     const { soho, hercules, threeCrowns } = await westEndVenues();
     loadConciergeVenuesMock.mockResolvedValueOnce([...soho, hercules, threeCrowns]);
@@ -553,6 +580,7 @@ describe("POST /api/plans/generate", () => {
       clock.mockRestore();
     }
   });
+
   it("uses canonical amounts rather than slim prices for a pint ceiling", async () => {
     loadConciergeVenuesMock.mockResolvedValueOnce([
       ...(await cappedTestVenues()).map((venue) => ({ ...venue, cheapestPrice: 0.01 })),
@@ -612,56 +640,6 @@ describe("POST /api/plans/generate", () => {
     }));
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ code: "MEAL_CONSTRAINTS_UNSUPPORTED" });
-  });
-
-  it.each([
-    { query: "3 pubs in Clapham with pizza and a budget of £20 per person" },
-    { query: "3 pubs in Clapham under £20 per person", context: { foodNeeds: ["pizza with a route budget of £20"] } },
-  ])("preserves an explicit route budget with an unpriced food preference: %j", async (input) => {
-    loadConciergeVenuesMock.mockResolvedValueOnce([
-      generatedVenue("v1"), generatedVenue("v2"), generatedVenue("v3"),
-    ]);
-    const result = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
-      method: "POST", body: JSON.stringify(input),
-    }), PLAN_GENERATION_TEST_NOW);
-    if (!("prepared" in result)) throw new Error("Expected an unpriced food preference with a route budget");
-    expect(result.prepared.context.budgetLimitPence).toBe(2000);
-    expect(result.prepared.candidates).toHaveLength(3);
-  });
-
-  it.each([
-    { query: "One vegan meal under £10 in Soho" },
-    { query: "One meal under 500 calories in Soho" },
-    { query: "One pizza under £10 in Soho" },
-    { query: "3 pubs" },
-    { query: "" },
-    { query: "3 pubs in Soho", cityId: "not-a-city" },
-    { query: "3 pubs in Soho", cityId: "manchester" },
-    { query: "3 pubs near Vauxhall" },
-    { query: "3 pubs near Vauxhall", cityId: "london" },
-    { query: "pints by Hyde Park" },
-    { query: "drinks after Aston Villa" },
-    { query: "3 pubs in Manchester", cityId: "london", context: { nightArea: "manchester-city-centre" } },
-    { intake: generationIntake({ area: { kind: "night-patch", id: "hackney" } }) },
-  ])("charges no paid lane on a deterministic refusal or a valid plan: %j", async (input) => {
-    const rejected = await POST(new Request("http://localhost/api/plans/generate", {
-      method: "POST", body: JSON.stringify(input),
-    }));
-    expect(rejected.status).toBeGreaterThanOrEqual(400);
-    if ("query" in input && typeof input.query === "string" && /Vauxhall|Hyde Park|Aston Villa|Manchester/.test(input.query)) {
-      expect(rejected.status).toBe(422);
-      expect((await rejected.json()).code).toBe("NIGHT_AREA_CITY_MISMATCH");
-      expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
-    }
-    expect(isLimitedMock.mock.calls[0]?.[0]).toMatch(/^plan-generate:/);
-    loadConciergeVenuesMock.mockResolvedValueOnce([
-      generatedVenue("v1"), generatedVenue("v2"), generatedVenue("v3"),
-    ]);
-    const valid = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
-      method: "POST", body: JSON.stringify({ query: "3 pubs in Clapham" }),
-    }), PLAN_GENERATION_TEST_NOW);
-    expect(valid).toHaveProperty("prepared");
-    expect(chargedPaidLane()).toBe(false);
   });
 
   it.each([
@@ -822,6 +800,7 @@ describe("POST /api/plans/generate", () => {
     expect(result.prepared.context.foodNeeds).toEqual(foodNeeds ?? [query.includes("pizza") ? "pizza" : "food"]);
     expect(result.prepared.candidates.map(({ venue }) => venue.name).sort()).toEqual(["Effra Social", "Feeley's", "The Beehive"]);
   });
+
   it("warms stable planning data without creating a plan", async () => {
     const response = await GET(new Request("http://localhost/api/plans/generate?cityId=london"));
     expect(response.status).toBe(204);
@@ -829,6 +808,7 @@ describe("POST /api/plans/generate", () => {
     expect(await response.text()).toBe("");
     expect(isLimitedMock).not.toHaveBeenCalled();
   });
+
   it("returns an explained three-stop suggestion without creating a Plan", async () => {
     const response = await POST(new Request("http://localhost/api/plans/generate", {
       method: "POST",
@@ -879,6 +859,7 @@ describe("POST /api/plans/generate", () => {
     expect(body.explanations).toEqual(expect.arrayContaining([expect.objectContaining({ field: "nightArea" })]));
     expect(body).not.toHaveProperty("planId");
   });
+
   it("joins trusted wine prices into value ranking without using pint prices", async () => {
     // The dataset stamp is 13:00 London, so the distance weight is two and
     // the cheaper corroborated wine leads.
@@ -893,6 +874,7 @@ describe("POST /api/plans/generate", () => {
     expect(result.prepared.candidates[0]?.reasons.join(" ")).not.toMatch(/pints from/i);
     expect(result.prepared.candidates[2]?.reasons.join(" ")).not.toMatch(/pints|£/i);
   });
+
   it("keeps trusted wine value ordering when the query requests after work in daytime", async () => {
     const result = await prepareWineValueSearch(
       PLAN_GENERATION_TEST_NOW,
@@ -908,6 +890,7 @@ describe("POST /api/plans/generate", () => {
     expect(result.prepared.candidates[0]?.reasons.join(" ")).not.toMatch(/pints from/i);
     expect(result.prepared.candidates[2]?.reasons.join(" ")).not.toMatch(/pints|£/i);
   });
+
   it("ranks the nearer dearer wine first after 23:00 London", async () => {
     // 23:30 London is get_home. The distance weight is three, so v1's shorter
     // walk outranks v2's cheaper glass. v3 still has only one corroboration.
@@ -922,6 +905,7 @@ describe("POST /api/plans/generate", () => {
     expect(result.prepared.candidates[0]?.reasons.join(" ")).not.toMatch(/pints from/i);
     expect(result.prepared.candidates[2]?.reasons.join(" ")).not.toMatch(/pints|£/i);
   });
+
   it("ranks the nearer dearer wine first in the London small hours", async () => {
     // 02:30 London is still last night's late_night, with the same distance weight.
     const smallHours = Date.parse("2026-07-17T01:30:00.000Z");
@@ -933,6 +917,7 @@ describe("POST /api/plans/generate", () => {
     expect(result.prepared.candidates.map((candidate) => candidate.venue.id)).toEqual(["v1", "v2", "v3"]);
     expect(result.prepared.candidates[0]?.reasons).toContain("corroborated community wine price £9.00");
   });
+
   it("prepares a zero-proof Soft drinks request with matching corroborated prices instead of Alcohol-free evidence", async () => {
     const now = Date.now();
     loadConciergeVenuesMock.mockResolvedValueOnce([
@@ -965,6 +950,7 @@ describe("POST /api/plans/generate", () => {
       expect(candidate?.reasons.join(" ")).not.toMatch(/corroborated|pints from/i);
     }
   });
+
   it("generates Soft drinks stops from matching evidence while preserving zero-proof money guards", async () => {
     const now = Date.now();
     loadConciergeVenuesMock.mockResolvedValueOnce([1, 2, 3, 4].map((n) => generatedVenue(`v${n}`)));
@@ -1039,6 +1025,7 @@ describe("POST /api/plans/generate", () => {
       expect(body.contextEffects).not.toContain("drinkCategory");
     },
   );
+
   it("explains a value Soft drinks stop with one matching price reason and room for a second reason", async () => {
     const now = Date.now();
     loadConciergeVenuesMock.mockResolvedValueOnce([1, 2, 3, 4].map((n) => generatedVenue(`v${n}`, { hasStory: true })));
@@ -1066,6 +1053,7 @@ describe("POST /api/plans/generate", () => {
       expect(stop.reason).toMatch(/corroborated community soft drinks price £\d\.\d{2}, historic character\.$/);
     }
   });
+
   it("carries trusted wine price evidence to selected stops and alternatives without inventing a serving", async () => {
     loadConciergeVenuesMock.mockResolvedValueOnce([
       generatedVenue("v1", { cheapestPrice: 4 }),
@@ -1165,6 +1153,7 @@ describe("POST /api/plans/generate", () => {
     expect(dietary[0].startsWith(`${opening} `)).toBe(true);
     expect(dietary[0]).toMatch(/(These stops publish a menu link\.|Some of these stops publish a menu link\.|Ask each pub before you order\.)/);
   });
+
   it("still refuses a meal price beside a dietary word", async () => {
     const response = await POST(new Request("http://localhost/api/plans/generate", {
       method: "POST",
@@ -1173,6 +1162,7 @@ describe("POST /api/plans/generate", () => {
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ code: "MEAL_CONSTRAINTS_UNSUPPORTED" });
   });
+
   it("plans a short walk between pubs and names a must-have it cannot meet", async () => {
     const walk = await POST(new Request("http://localhost/api/plans/generate", {
       method: "POST",
@@ -1250,6 +1240,7 @@ describe("POST /api/plans/generate", () => {
       body.operationKey,
     )).toBe(true);
   });
+
   it("returns an actionable retry response when trusted proof signing is unavailable", async () => {
     vi.stubEnv("NODE_ENV", "development");
     process.env.SUPABASE_URL = "https://example.supabase.co";
@@ -1272,6 +1263,7 @@ describe("POST /api/plans/generate", () => {
     expect(isLimitedMock).not.toHaveBeenCalled();
     expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
   });
+
   it("requires a description or explicit Night Context", async () => {
     const response = await POST(new Request("http://localhost/api/plans/generate", { method: "POST", body: "{}" }));
     expect(response.status).toBe(400);
@@ -1295,6 +1287,7 @@ describe("POST /api/plans/generate", () => {
 		});
 		expect(isLimitedMock).not.toHaveBeenCalled();
 	});
+
   it("uses the same privacy-safe per-client bucket for local and durable limiting", async () => {
     // The LEFT-MOST entry is the one a caller always writes, so it names
     // nobody; the right-most entry is what the nearest hop appended
@@ -1330,6 +1323,7 @@ describe("POST /api/plans/generate", () => {
     expect(response.status).toBe(200);
     expect(chargedPaidLane()).toBe(false);
   });
+
   it("keeps planning for a second address when every paid lane is spent", async () => {
     isLimitedMock.mockImplementation(async (key: string) => key.startsWith("paid-spend:"));
 

@@ -506,7 +506,7 @@ export async function preparePlanGeneration(
 	const priceLimits = planPriceLimits(...priceInputs);
 	applyStrictestRouteBudget(reconciled, priceLimits.routeBudgetPence);
 	const area = getNightArea(context.nightArea);
-	const cityId = parsedRequest.value.cityId ? parseCityId(parsedRequest.value.cityId) : DEFAULT_CITY_ID;
+	const cityId = parsedRequest.value.cityId !== null ? parseCityId(parsedRequest.value.cityId) : DEFAULT_CITY_ID;
 	if (!cityId) {
 		return { response: publicApiError("Choose a listed city.", "CITY_INVALID", 400) };
 	}
