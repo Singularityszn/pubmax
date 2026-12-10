@@ -17,11 +17,13 @@ Use a private worktree, a private port and a private build folder. Never share `
 export PORT=3917 NEXT_DIST_DIR=.next-verify
 npm run build                                   # before and after builds need separate checkouts
 git restore public/data                         # the build restamps it
-PUBMAX_E2E_KEYLESS=1 PUBMAX_E2E_RATE_LIMIT_MAX=10000 npm run start -- -p "$PORT"
+PLAN_IDEMPOTENCY_SECRET="$(openssl rand -hex 32)" PUBMAX_E2E_KEYLESS=1 PUBMAX_E2E_RATE_LIMIT_MAX=10000 \
+  npm run start -- -p "$PORT"
 ```
 
 - Run `npm run start` in the background and keep its PID. You stop only that PID.
 - Without `PUBMAX_E2E_KEYLESS=1`, a production server with no secrets answers its API routes with 503 `STORE_UNAVAILABLE`. This is the same switch the e2e keyless server uses (`playwright.config.ts`).
+- A production server refuses a temporary Plan signing key, even with `PUBMAX_E2E_KEYLESS=1` (`lib/trustedSigningKey.server.ts`). Without `PLAN_IDEMPOTENCY_SECRET`, Plan generation answers 503 `PLAN_SIGNING_UNAVAILABLE`. Pass a fresh secret of at least 32 bytes, as `proof:design --start` does.
 - Ready means `curl -s "http://127.0.0.1:$PORT/api/version"` answers `{"ok":true,...}`.
 - `npm run dev` needs no secrets, but `proof:design` refuses a dev server. Use a dev server only for a quick look, never for PR images.
 - For a before image, build `origin/main` in a second worktree with its own `NEXT_DIST_DIR` and port.
