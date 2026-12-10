@@ -31,6 +31,19 @@ describe("mutual add capability", () => {
     expect((await writeAddLinkInvite("friend-user", owner.handle, "accept", token)).status).toBe("already");
     expect(await memoryFollowStore.isFollowing(owner.handle, friend.handle)).toBe(false);
   });
+  it("revokes every owned link without a token and cannot revoke another owner's links", async () => {
+    const { owner, friend, token } = await setup();
+    const second = await writeAddLinkInvite("owner-user", owner.handle, "create");
+    const other = await writeAddLinkInvite("friend-user", friend.handle, "create");
+    expect((await writeAddLinkInvite("friend-user", owner.handle, "revoke_all")).status).toBe("unavailable");
+    expect((await writeAddLinkInvite("owner-user", owner.handle, "revoke_all")).status).toBe("ok");
+    for (const raw of [token, second.token]) {
+      expect((await writeAddLinkInvite("friend-user", owner.handle, "accept", raw)).status).toBe("fallback");
+    }
+    expect((await writeAddLinkInvite("owner-user", friend.handle, "accept", other.token)).status).toBe("accepted");
+    expect((await writeAddLinkInvite("owner-user", owner.handle, "revoke_all")).status).toBe("ok");
+  });
+
   it("refuses forged owner consent and blocks in either direction", async () => {
     const { owner, friend, token } = await setup();
     expect((await writeAddLinkInvite("friend-user", owner.handle, "create")).status).toBe("unavailable");

@@ -317,6 +317,8 @@ describe("ConfirmFollow", () => {
     const html = render();
 
     expect(html).toContain("Share your link");
+    expect(html).toContain("Revoke all mutual links");
+    expect(html).toContain("You can&#x27;t add yourself");
     expect(html).not.toContain("Create account and add");
   });
 

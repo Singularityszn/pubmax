@@ -68,9 +68,9 @@ export async function POST(
     return publicApiError("Choose a handle in your account first.", "INVALID_REQUEST", 400);
   }
   const action = readString(body.action);
-  const managesInvite = action === "create_invite" || action === "revoke_invite";
+  const managesInvite = action === "create_invite" || action === "revoke_invite" || action === "revoke_all_invites";
   if (!managesInvite && isSelfFollow(follower, target)) {
-    return publicApiError("You can't follow yourself.", "INVALID_REQUEST", 400);
+    return publicApiError("You can't add yourself.", "INVALID_REQUEST", 400);
   }
 
   // An add link needs an ACCOUNT. The body may name a handle, but a write
@@ -101,7 +101,7 @@ export async function POST(
   try {
     const s = followStore();
     if (managesInvite) {
-      const invite = await writeAddLinkInvite(caller, target, action === "create_invite" ? "create" : "revoke", body.token);
+      const invite = await writeAddLinkInvite(caller, target, action === "create_invite" ? "create" : action === "revoke_all_invites" ? "revoke_all" : "revoke", body.token);
       if (invite.status !== "ok") return publicApiError("Link unavailable.", "PROFILE_NOT_FOUND", 404);
       return jsonNoStore(invite);
     }

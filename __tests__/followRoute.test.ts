@@ -265,7 +265,7 @@ describe("POST /api/profiles/[handle]/follow", () => {
     const res = await follow("sam", { follower: "@Sam" });
     expect(res.status).toBe(400);
     expectNoStore(res);
-    expect(await res.json()).toEqual({ error: "You can't follow yourself.", code: "INVALID_REQUEST", retryable: false });
+    expect(await res.json()).toEqual({ error: "You can't add yourself.", code: "INVALID_REQUEST", retryable: false });
   });
 });
 
@@ -356,5 +356,22 @@ describe("mutual add invite route", () => {
     const fallback = await follow("mutualhost", { token });
     expect(await fallback.json()).toMatchObject({ following: true, mutual: false, inviteStatus: "fallback" });
     expect(await followStore().isFollowing("mutualhost", "mutualthird")).toBe(false);
+  });
+
+  it("lets an owner revoke all links without a token and keeps self-follow prohibited", async () => {
+    await memoryProfileStore.createOwned("allhost", "all-host-user");
+    await memoryProfileStore.createOwned("allguest", "all-guest-user");
+    asUser("all-host-user");
+    const { token } = await (await follow("allhost", { action: "create_invite" })).json();
+    const own = await follow("allhost", { token });
+    expect(own.status).toBe(400);
+    expect(await own.json()).toMatchObject({ error: "You can't add yourself." });
+    expect(await followStore().isFollowing("allhost", "allhost")).toBe(false);
+    asUser("all-guest-user");
+    expect((await follow("allhost", { action: "revoke_all_invites" })).status).toBe(404);
+    asUser("all-host-user");
+    expect(await (await follow("allhost", { action: "revoke_all_invites" })).json()).toEqual({ status: "ok" });
+    asUser("all-guest-user");
+    expect(await (await follow("allhost", { token })).json()).toMatchObject({ following: true, mutual: false, inviteStatus: "fallback" });
   });
 });

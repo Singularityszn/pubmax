@@ -12,28 +12,30 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
   const [ownToken, setToken] = useState<string | null>(initialToken);
   const [inviteBusy, setInviteBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [shareError, setShareError] = useState("");
+  const [notice, setNotice] = useState("");
   const sharePath = addLinkPath(target, ownToken) ?? `/add/${target}`;
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}${sharePath}` : sharePath;
-  async function manageInvite() {
+  async function manageInvite(action: "create_invite" | "revoke_invite" | "revoke_all_invites") {
     if (!accountId) return;
     setInviteBusy(true);
-    setShareError("");
+    setCopied(false);
+    setNotice("");
     try {
       const response = await authedActionFetch(`/api/profiles/${target}/follow`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: ownToken ? "revoke_invite" : "create_invite", token: ownToken }),
+        body: JSON.stringify({ action, ...(action === "revoke_invite" ? { token: ownToken } : {}) }),
       }, { requiresIdentity: true });
       const data = await response.json();
       if (!response.ok) throw new Error(errorMessageFrom(data, "Could not change your link."));
-      setToken(ownToken ? null : data.token);
+      setToken(action === "create_invite" ? data.token : null);
+      if (action === "revoke_all_invites") setNotice("All your mutual links are revoked. Existing mates stay in your lot.");
     } catch (error) {
-      setShareError(error instanceof Error ? error.message : "Could not change your link.");
+      setNotice(error instanceof Error ? error.message : "Could not change your link.");
     } finally { setInviteBusy(false); }
   }
 
   async function share() {
-    setShareError("");
+    setNotice("");
     try {
       if (navigator.share) {
         await navigator.share({ title: "Add me on PUBMAXX", url: shareUrl });
@@ -48,7 +50,7 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
       setTimeout(() => setCopied(false), 2400);
     } catch {
       setCopied(false);
-      setShareError(
+      setNotice(
         offlineOrMessage("Could not share your link. Try again.")
       );
     }
@@ -58,11 +60,15 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
       <section className="confirmFollow" aria-label="Share your add link">
         <p className="confirmFollowEyebrow">{ADD_LINK_COPY.eyebrow}</p>
         <h1 className="confirmFollowTitle">Share your link</h1>
+        <p className="confirmFollowMeta">{"This is your own link. You can't add yourself, but you can share it and manage it here."}</p>
         <p className="confirmFollowBody">
           {ownToken ? "Mutual links last up to 7 days and accept up to 25 people. Revoke this link to stop new accepts." : "Create a mutual link to agree to add back anyone who accepts it. Your ordinary link needs you to add them back."}
         </p>
-        <button type="button" className="confirmFollowSecondary" disabled={inviteBusy} onClick={() => void manageInvite()}>
+        <button type="button" className="confirmFollowSecondary" disabled={inviteBusy} onClick={() => void manageInvite(ownToken ? "revoke_invite" : "create_invite")}>
           {ownToken ? "Revoke mutual link" : "Agree and create mutual link"}
+        </button>
+        <button type="button" className="confirmFollowGhost" disabled={inviteBusy} onClick={() => void manageInvite("revoke_all_invites")}>
+          Revoke all mutual links
         </button>
         <code className="confirmFollowUrl">{shareUrl}</code>
         <div className="confirmFollowHandleTiles" aria-label={`Your handle: ${target}`}>
@@ -75,7 +81,7 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
         <button type="button" className="confirmFollowPrimary" onClick={share}>
           {copied ? <><Check size={18} aria-hidden="true" /> Link copied</> : "Share your link"}
         </button>
-        <span className="confirmFollowCopyStatus" role="status">{copied ? "Link copied" : shareError}</span>
+        <span className="confirmFollowCopyStatus" role="status">{copied ? "Link copied" : notice}</span>
         <Link className="confirmFollowGhost" href="/social" prefetch={false}>
           Back to Social
         </Link>

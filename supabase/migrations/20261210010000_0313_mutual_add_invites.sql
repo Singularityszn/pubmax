@@ -49,8 +49,8 @@ declare
   owner public.profiles%rowtype;
   invite public.add_link_invites%rowtype;
 begin
-  if p_action is null or p_action not in ('create','revoke','accept')
-    or p_hash is null or p_hash !~ '^[a-f0-9]{64}$' then return 'unavailable'; end if;
+  if p_action is null or p_action not in ('create','revoke','revoke_all','accept')
+    or (p_action<>'revoke_all' and (p_hash is null or p_hash !~ '^[a-f0-9]{64}$')) then return 'unavailable'; end if;
   select * into actor from public.profiles where user_id=p_user and tombstoned_at is null;
   select * into owner from public.profiles where handle=p_target and tombstoned_at is null;
   if actor.id is null or owner.user_id is null then return 'unavailable'; end if;
@@ -66,11 +66,14 @@ begin
     or exists(select 1 from public.public_withdrawn_profiles() where profile_id in (actor.id,owner.id))
     or public.social_relationship_between_profiles(actor.id,owner.id)='blocked'
     then return 'unavailable'; end if;
-  if p_action in ('create','revoke') then
+  if p_action in ('create','revoke','revoke_all') then
     if actor.id<>owner.id then return 'unavailable'; end if;
     if p_action='create' then
       insert into public.add_link_invites(token_hash,owner_id,owner_user_id)
         values(p_hash,owner.id,p_user);
+    elsif p_action='revoke_all' then
+      update public.add_link_invites set revoked=true
+        where owner_id=actor.id and owner_user_id=p_user and not revoked;
     else
       update public.add_link_invites set revoked=true where token_hash=p_hash and owner_id=actor.id;
     end if;
