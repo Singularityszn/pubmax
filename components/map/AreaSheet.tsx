@@ -294,7 +294,7 @@ export default function AreaSheet({
               ? `Pubs around ${focusName}`
               : "Pubs on the base map"
             : focusName
-              ? `${destination ? "Top" : "Cheapest"} ${drinkPlural} around ${focusName}`
+              ? destination ? `Top ${drinkPlural} around ${focusName}` : `Cheapest ${drinkPlural} in ${focusName}`
               : `Cheapest ${drinkPlural} here`}
         </h3>
         {coverageNote && !baseLed ? (
