@@ -104,6 +104,21 @@ it.each(["/map", "/map/"])("uses the London map city for a %s Vibes handoff", (p
   window.history.replaceState(null, "", "/");
 });
 
+it("keeps a saved London destination intent on the plain map handoff", () => {
+  window.history.replaceState(null, "", "/map");
+  clearMapChosenArea();
+  writeDestinationIntent({ kind: "area", slug: "clapham", name: "Clapham", center: [-0.138, 51.461] }, localStorage);
+  let href = "";
+  function Reader() { href = useNowHref(); return null; }
+  const root = createRoot(document.createElement("div"));
+  act(() => root.render(createElement(Reader)));
+  expect(href).toBe("/tonight?to=clapham");
+  act(() => root.unmount());
+  writeDestinationIntent(null, localStorage);
+  clearMapChosenArea();
+  window.history.replaceState(null, "", "/");
+});
+
 it("does not restore a saved destination on a plain map visit", () => {
   writeDestinationIntent({ kind: "area", slug: "clapham", name: "Clapham", center: [-0.138, 51.461] });
   window.history.replaceState(null, "", "/map");

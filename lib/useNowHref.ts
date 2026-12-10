@@ -25,11 +25,15 @@ function snapshot(pathname: string): string {
   if (mapArea?.kind === "near-me") return routeCity ? citySearch(routeCity) : "";
   if (routeCity && mapArea && mapArea.cityId !== routeCity) return citySearch(routeCity);
   if (mapArea?.kind === "night-area" && (!routeCity || matchingPlanArea(mapArea.slug, routeCity))) return `?${new URLSearchParams({ to: mapArea.slug })}`;
+  if (!mapArea) {
+    const intent = readDestinationIntent();
+    if (intent?.kind === "area" && (!routeCity || matchingPlanArea(intent.slug, routeCity))) return destinationIntentSearch("", intent);
+    if (routeCity) return citySearch(routeCity);
+    return destinationIntentSearch("", intent);
+  }
   const selectedCity = routeCity ?? (mapArea?.kind === "city" ? mapArea.cityId : null);
   if (selectedCity) return citySearch(selectedCity);
-  if (routeCity) return "";
-  if (mapArea) return "";
-  return destinationIntentSearch("", readDestinationIntent());
+  return "";
 }
 
 function subscribe(listener: () => void) {
