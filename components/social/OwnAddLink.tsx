@@ -8,6 +8,9 @@ import { ADD_LINK_COPY, addLinkPath } from "@/lib/addLink";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
+
+import "./addLinkUrl.css";
+
 const AddLinkQr = dynamic(() => import("./AddLinkQr"), { ssr: false });
 
 export default function OwnAddLink({ target, accountId, initialToken }: { target: string; accountId: string; initialToken: string | null }) {

@@ -7,6 +7,8 @@ import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { Button } from "@/components/ui/button";
 
+import "./addLinkUrl.css";
+
 /** The parent supplies the complete link, including a mutual invite token when available. */
 export default function AddLinkShare({ url, mutual = false }: { url: string; mutual?: boolean }) {
   const [notice, setNotice] = useState("");
@@ -28,7 +30,7 @@ export default function AddLinkShare({ url, mutual = false }: { url: string; mut
   }
   return (
     <section className="findLot__invite" aria-label="Your add link">
-      <button type="button" className="findLot__follow" onClick={() => void share()}>Share your add link</button>
+      <Button type="button" variant="primary" className="findLot__sharePrimary" onClick={() => void share()}>Share your add link</Button>
       <div className="findLot__shareActions">
         <Button type="button" variant="secondary" onClick={() => intent(whatsappShareHref(text, url))}>WhatsApp</Button>
         <Button type="button" variant="secondary" onClick={() => intent(xShareHref(text, url))}>X</Button>
@@ -36,7 +38,7 @@ export default function AddLinkShare({ url, mutual = false }: { url: string; mut
         <Button type="button" variant="secondary" onClick={() => void copy()}>Copy link</Button>
       </div>
       <p className="findLot__muted">Share it in a chat, or copy it for your Instagram bio. {mutual ? "You agreed to add them back when they accept." : "They add you first. Follow back to become mates."}</p>
-      <code className="findLot__inviteUrl">{url}</code>
+      <code className="confirmFollowUrl">{url}</code>
       <AddLinkQr url={url} />
       {notice ? <p className="findLot__muted" role="status">{notice}</p> : null}
     </section>

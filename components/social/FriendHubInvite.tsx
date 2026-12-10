@@ -84,11 +84,13 @@ export default function FriendHubInvite({ handle }: { handle: string }) {
         {token ? "You agreed to add back people who accept this link. It lasts up to 7 days, for up to 25 people." : "Make a mutual link to agree to add back anyone who accepts it."}
       </p>
       <div className="findLot__inviteManagement">
-        <Button type="button" variant="secondary" disabled={busy || checkingLinks} onClick={() => void manageInvite()}>
-          {busy ? "Changing link…" : token ? "Revoke mutual link" : "Agree and create mutual link"}
-        </Button>
+        {token || (!checkingLinks && !hasActiveLinks) ? (
+          <Button type="button" variant={token ? "ghost" : "secondary"} disabled={busy || checkingLinks} onClick={() => void manageInvite()}>
+            {busy ? "Changing link…" : token ? "Revoke mutual link" : "Agree and create mutual link"}
+          </Button>
+        ) : null}
         {hasActiveLinks ? (
-          <Button type="button" variant="secondary" disabled={busy} onClick={() => void manageInvite(true)}>
+          <Button type="button" variant="ghost" disabled={busy} onClick={() => void manageInvite(true)}>
             Revoke all mutual links
           </Button>
         ) : null}

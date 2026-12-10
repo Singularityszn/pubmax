@@ -208,16 +208,6 @@
   display: none;
 }
 
-.findLot__inviteUrl {
-  display: block;
-  padding: 0.55rem 0.75rem;
-  border-radius: var(--radius);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  font-size: var(--text-xs);
-  overflow-wrap: anywhere;
-}
-
 .findLot__error {
   margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
