@@ -3032,7 +3032,7 @@ function PlanComposerForm({
     }
     if (canPersist && routeSorted && first?.venueId === heldVenueId && ownsAcceptance(requestOwner.current)) setRouteStale(false);
     dropAcceptance();
-    setRouteStatus(`Released ${acceptedVenueName?.trim() || "this pub"}. Stop 1 is yours to change.`);
+    setRouteStatus(releasedAcceptanceStatus({ venueName: acceptedVenueName }));
   }
 
   /** A pub chosen for a stop that had none: the stop becomes a card. */
@@ -3716,7 +3716,7 @@ function PlanComposerForm({
         <fieldset className="planComposer__context" disabled={submitting}>
           <legend>What PUBMAXX understood. Edit anything.</legend>
           {areaPickerSplits ? <p id="plan-context-note" className="planComposer__contextNote">An area that is not ready yet may not give a route.</p> : null}
-          <PlanGenerationAreaPicker area={editableContext.nightArea ? getNightArea(editableContext.nightArea) : null} filterCityId={areaMismatch ? acceptedCityId : null} groups={areaGroups} split={areaPickerSplits} now={areaPickerNow} error={areaMismatch?.message ?? null} onChange={(slug) => updateNightContext({ nightArea: slug as NightContext["nightArea"] })} />
+          {planCityHasAreas(acceptedCityId) ? <PlanGenerationAreaPicker area={editableContext.nightArea ? getNightArea(editableContext.nightArea) : null} filterCityId={areaMismatch ? acceptedCityId : null} groups={areaGroups} split={areaPickerSplits} now={areaPickerNow} error={areaMismatch?.message ?? null} onChange={(slug) => updateNightContext({ nightArea: slug as NightContext["nightArea"] })} /> : areaMismatch ? <p className="planComposer__error" role="alert">{areaMismatch.message}</p> : null}
           <PlanTimeSelect fits={areaTimeFits} area={editableContext.nightArea ?? null} stopCount={normalizePlanStopCount(requestedStopCount)} value={editableContext.daypart} onChange={(daypart) => updateNightContext({ daypart })} />
           <label htmlFor="plan-context-group">Group<select id="plan-context-group" aria-describedby="plan-route-status" value={editableContext.partyType} onChange={(event) => updateNightContext({ partyType: event.target.value as NightContext["partyType"] })}>
             <option value="solo">Solo</option><option value="friends">Friends</option><option value="work">Work</option>

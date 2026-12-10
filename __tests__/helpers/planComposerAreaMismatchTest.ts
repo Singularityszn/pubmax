@@ -32,6 +32,20 @@ export function registerPlanComposerAreaMismatchTest(
     expect(document.querySelector("#plan-context-area-error")).toBeNull();
   });
 
+  it("shows the next step without an empty area picker in a city with no areas", async () => {
+    const message = "We only know Soho in London, not Liverpool. Add pubs by name.";
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      return url.includes("/api/plans/generate")
+        ? Response.json({ error: message, code: "NIGHT_AREA_CITY_MISMATCH", retryable: false }, { status: 422 })
+        : Response.json([]);
+    }));
+    window.history.replaceState({}, "", "/plan?city=liverpool&query=pints%20near%20Soho");
+    await mountComposer();
+    await vi.waitFor(() => expect(document.querySelector("#plan-composer [role='alert']")?.textContent).toBe(message));
+    expect(document.querySelector("#plan-context-area")).toBeNull();
+  });
+
   it("keeps a newer area choice when an older mismatch response arrives", async () => {
     await mountComposer();
     await sortIt("Pints in Clapham");

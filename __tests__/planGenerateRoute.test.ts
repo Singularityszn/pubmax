@@ -71,6 +71,7 @@ describe("POST /api/plans/generate", () => {
     { input: { query: "3 pubs near Vauxhall" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Vauxhall in Birmingham, not London. Pick a London area." },
     { input: { query: "pints by Hyde Park", cityId: "london" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Hyde Park in Leeds, not London. Pick a London area." },
     { input: { query: "pints in Camden", cityId: "manchester" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Camden in London, not Manchester. Pick a Manchester area." },
+    { input: { query: "pints near Soho", cityId: "liverpool" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Piccadilly & Soho in London, not Liverpool. Add pubs by name." },
     { input: { query: "drinks after Aston Villa" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Aston in Birmingham, not London. Pick a London area." },
     { input: { query: "3 pubs" }, code: "NIGHT_AREA_REQUIRED" },
     { input: { query: "3 pubs in Manchester", cityId: "london", context: { nightArea: "manchester-city-centre" } }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Manchester city centre in Manchester, not London. Pick a London area." },
@@ -81,7 +82,6 @@ describe("POST /api/plans/generate", () => {
     expect(body.error).toBe(message ?? "Choose an area.");
     expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
   });
-
   it("rejects an empty city id", async () => {
     const { status, body } = await generate({ query: "3 pubs in Clapham", cityId: "" });
     expect(status).toBe(400);

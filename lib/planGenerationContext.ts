@@ -10,6 +10,7 @@ import type { ParsedPlanGenerationIntake } from "@/lib/planGenerationIntake";
 import { DEFAULT_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { getNightArea, type NightArea } from "@/lib/nightAreas";
 import { CITIES, type CityId } from "@/lib/cities";
+import { planCityHasAreas } from "@/lib/planDestinationCity";
 
 type PlanContextSource = "query" | "context" | "intake" | "default";
 export type ReconciledPlanContext = {
@@ -25,7 +26,10 @@ type AreaGenerationError = {
 };
 
 export function nightAreaCityMismatchMessage(area: Pick<NightArea, "name" | "cityId">, cityId: CityId): string {
-  return `We only know ${area.name} in ${CITIES[area.cityId].displayName}, not ${CITIES[cityId].displayName}. Pick a ${CITIES[cityId].displayName} area.`;
+  const cityName = CITIES[cityId].displayName;
+  return planCityHasAreas(cityId)
+    ? `We only know ${area.name} in ${CITIES[area.cityId].displayName}, not ${cityName}. Pick a ${cityName} area.`
+    : `We only know ${area.name} in ${CITIES[area.cityId].displayName}, not ${cityName}. Add pubs by name.`;
 }
 
 export function discardForeignInferredArea(reconciled: ReconciledPlanContext, cityId: CityId) {
