@@ -4393,6 +4393,7 @@ export type Database = {
           ownership_changed_at: string;
           created_at: string;
           updated_at: string;
+          open_to_new_people: boolean;
         };
         Insert: {
           id?: string;
@@ -4403,6 +4404,7 @@ export type Database = {
           ownership_changed_at?: string;
           created_at?: string;
           updated_at?: string;
+          open_to_new_people?: boolean;
         };
         Update: {
           id?: string;
@@ -4413,6 +4415,7 @@ export type Database = {
           ownership_changed_at?: string;
           created_at?: string;
           updated_at?: string;
+          open_to_new_people?: boolean;
         };
         Relationships: [
           {
@@ -6502,6 +6505,8 @@ export type Database = {
           chat_link: string | null;
           chat_link_revision: number;
           accepts_join_requests: boolean;
+          vibe_tags: string[];
+          new_faces_welcome: boolean;
         };
         Insert: {
           id?: string;
@@ -6517,6 +6522,8 @@ export type Database = {
           chat_link?: string | null;
           chat_link_revision?: number;
           accepts_join_requests?: boolean;
+          vibe_tags?: string[];
+          new_faces_welcome?: boolean;
         };
         Update: {
           id?: string;
@@ -6532,6 +6539,8 @@ export type Database = {
           chat_link?: string | null;
           chat_link_revision?: number;
           accepts_join_requests?: boolean;
+          vibe_tags?: string[];
+          new_faces_welcome?: boolean;
         };
         Relationships: [
           {
@@ -10763,7 +10772,8 @@ export type Database = {
         };
         Returns: boolean;
       };
-      open_social_crew_with_plan_atomic: {
+      open_social_crew_with_plan_atomic:
+        | {
         Args: {
           p_actor_account_id: string | null;
           p_plan_id: string | null;
@@ -10773,6 +10783,21 @@ export type Database = {
           p_description: string | null;
           p_idempotency_key: string | null;
           p_payload_digest: string | null;
+        };
+        Returns: Json;
+      }
+        | {
+        Args: {
+          p_actor_account_id: string | null;
+          p_plan_id: string | null;
+          p_host_token_hash: string | null;
+          p_capacity: number | null;
+          p_meeting_venue_id: string | null;
+          p_description: string | null;
+          p_idempotency_key: string | null;
+          p_payload_digest: string | null;
+          p_tags: string[] | null;
+          p_new_faces_welcome: boolean | null;
         };
         Returns: Json;
       };
