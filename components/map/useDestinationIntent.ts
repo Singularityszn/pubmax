@@ -7,13 +7,13 @@ import { safeLocalStorage, safeStorageGet } from "@/lib/safeStorage";
 import { getNightArea } from "@/lib/nightAreas";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 
-function snapshot() {
+function snapshot(fallbackToStored: boolean) {
   const fromUrl = destinationIntentFromSearch(window.location.search, (slug) => {
     const area = isNightAreaSlug(slug) ? getNightArea(slug) : null;
     return area ? { kind: "area", slug: area.slug, name: area.name, center: [area.centre.lng, area.centre.lat] } : null;
   });
   const mapPath = window.location.pathname.match(/^\/map(?:\/([^/]+))?\/?$/);
-  const intent = fromUrl ?? (mapPath ? null : readDestinationIntent());
+  const intent = fromUrl ?? (mapPath || !fallbackToStored ? null : readDestinationIntent());
   if (mapPath && intent?.kind === "area" && isNightAreaSlug(intent.slug) &&
       getNightArea(intent.slug).cityId !== (mapPath[1] ?? "london")) return "null";
   return JSON.stringify(intent);
@@ -42,7 +42,7 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function useDestinationIntent() {
-  const raw = useSyncExternalStore(subscribe, snapshot, () => "null");
+export function useDestinationIntent({ fallbackToStored = true }: { fallbackToStored?: boolean } = {}) {
+  const raw = useSyncExternalStore(subscribe, () => snapshot(fallbackToStored), () => "null");
   return useMemo(() => JSON.parse(raw) as ReturnType<typeof readDestinationIntent>, [raw]);
 }

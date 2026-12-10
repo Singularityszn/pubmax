@@ -24,7 +24,7 @@ export default function DestinationSummonPicker({
   if (selected) return <SummonMatesDialog venue={selected} onClose={onClose} />;
   return (
     <Sheet kind="venue-list" title={`Summon to ${destinationName}`} onClose={onClose}>
-      <p>Choose a pub, then choose a time and the mates you want to invite.</p>
+      <p className="type-meta">Choose a pub, then choose a time and the mates you want to invite.</p>
       {pubs.length ? (
         <RowList label={`Pubs near ${destinationName}`}>
           {pubs.map((venue) => (
@@ -35,7 +35,7 @@ export default function DestinationSummonPicker({
             } />
           ))}
         </RowList>
-      ) : <p>No pubs are available for this destination. Choose another area on the map.</p>}
+      ) : <p className="type-meta">No pubs are available for this destination. Choose another area on the map.</p>}
     </Sheet>
   );
 }

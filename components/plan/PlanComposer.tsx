@@ -18,6 +18,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationPrefill";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
@@ -2276,6 +2277,7 @@ function PlanComposerForm({
   const [nightContext, setNightContext] = useState<NightContext | null>(routeDraftFields.nightContext);
   const recoveredExplicitNightContext = recoveredIntent.explicitNightContext;
   const [explicitNightContext, setExplicitNightContext] = useState<Partial<NightContext> | undefined>(urlAsk ? {} : recoveredExplicitNightContext);
+  const destinationIntent = usePlanDestinationPrefill({ canPersist, planIntake, setPlanIntake, setExplicitNightContext });
   const recoveredStopsNeedRefresh = !recoveredRouteDraft && Boolean(recoveredDraft?.stops.length)
     && (!provisionalRequest || !heldVenueId || recoveredDraft?.routeReference === null);
   const [routeStale, setRouteStale] = useState(!ownCrawl && (routeDraftFields.routeStale || recoveredStopsNeedRefresh));
@@ -2743,7 +2745,7 @@ function PlanComposerForm({
   }, [acceptanceReleased, acceptedCityId, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handPickedSource, handPickedVenueId, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, manualArrival.acceptedVenueId, manualArrival.intent, manualMapArrival, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
 
   useEffect(() => {
-    if (ownCrawl || showPlanEntry || hasDurableIntakeDraft) return;
+    if (ownCrawl || showPlanEntry || hasDurableIntakeDraft || destinationIntent) return;
     let cancelled = false;
     function seedArea(patchId: string | null): void {
       const seed = resolvePlanIntakeAreaSeed(patchId, readRememberedArea());
@@ -2794,7 +2796,7 @@ function PlanComposerForm({
     );
     return () => { cancelled = true; };
   }, [
-    hasDurableIntakeDraft,
+    destinationIntent, hasDurableIntakeDraft,
     ownCrawl,
     showPlanEntry,
     hydratedHandoff,
