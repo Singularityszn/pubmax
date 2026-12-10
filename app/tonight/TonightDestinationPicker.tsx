@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Chip } from "@/components/ui/chip";
-import { CITIES } from "@/lib/cities";
-import { writeMapChosenArea } from "@/lib/mapChosenArea";
+import { CITIES, parseCityId } from "@/lib/cities";
+import { clearMapChosenArea, readMapChosenArea, writeMapChosenArea } from "@/lib/mapChosenArea";
 import { getNightArea, nightAreasByCity } from "@/lib/nightAreas";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { destinationIntentSearch, writeDestinationIntent, type DestinationIntent } from "@/lib/destinationIntent";
@@ -15,6 +15,9 @@ export default function TonightDestinationPicker({ destination }: { destination:
   const areaDestination = destination && typeof destination !== "string" ? destination : null;
   const destinationName = typeof destination === "string" ? CITIES[destination].displayName : areaDestination?.name;
   function choose(intent: DestinationIntent | null) {
+    const explicitCity = parseCityId(new URLSearchParams(window.location.search).get("city"));
+    const mapArea = readMapChosenArea();
+    if (!intent && explicitCity && mapArea?.kind === "city" && mapArea.cityId !== explicitCity) clearMapChosenArea();
     replacePlanCityInLocation(null);
     window.history.replaceState(null, "", `${window.location.pathname}${destinationIntentSearch(window.location.search, intent)}${window.location.hash}`);
     if (intent?.kind === "area" && isNightAreaSlug(intent.slug)) {

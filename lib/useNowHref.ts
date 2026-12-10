@@ -8,8 +8,8 @@ import { DESTINATION_INTENT_EVENT, destinationIntentSearch, readDestinationInten
 import { DEFAULT_CITY_ID, parseCityId } from "@/lib/cities";
 import { nightAreaCityIdForSlug } from "@/lib/nightAreaSlugs";
 
-function citySearch(city: NonNullable<ReturnType<typeof parseCityId>>): string {
-  return city === DEFAULT_CITY_ID ? "" : `?${new URLSearchParams({ city })}`;
+function citySearch(city: NonNullable<ReturnType<typeof parseCityId>>, keepLondon = false): string {
+  return city === DEFAULT_CITY_ID && !keepLondon ? "" : `?${new URLSearchParams({ city })}`;
 }
 
 function snapshot(pathname: string): string {
@@ -23,9 +23,7 @@ function snapshot(pathname: string): string {
   }
   const mapArea = readMapChosenArea();
   if (mapArea?.kind === "near-me") return routeCity ? citySearch(routeCity) : "";
-  if (routeCity && mapArea && mapArea.cityId !== routeCity) {
-    return `?${new URLSearchParams({ city: routeCity })}`;
-  }
+  if (routeCity && mapArea && mapArea.cityId !== routeCity) return citySearch(routeCity, true);
   if (mapArea?.kind === "night-area" && (!routeCity || nightAreaCityIdForSlug(mapArea.slug) === routeCity)) return `?${new URLSearchParams({ to: mapArea.slug })}`;
   if (!mapArea) {
     const intent = readDestinationIntent();
