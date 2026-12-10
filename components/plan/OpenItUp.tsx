@@ -5,6 +5,7 @@ import { useEffect, useId, useState, useSyncExternalStore, type FormEvent } from
 import Link from "next/link";
 import { useOpenToNewPeople } from "@/components/profile/useOpenToNewPeople";
 import OpenCrawlTagPicker from "@/components/social/OpenCrawlTagPicker";
+import { Chip } from "@/components/ui/chip";
 import type { OpenCrawlTag } from "@/lib/openCrawlTags";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
@@ -169,11 +170,10 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
         <small className="openItUp__count">{description.length} of {OPEN_CRAWL_DESCRIPTION_MAX}</small>
       </label>
       <OpenCrawlTagPicker value={tags} onChange={setTags} disabled={working} />
-      <label>
-        <input type="checkbox" checked={openToNewPeople && newFacesWelcome} disabled={working || !openToNewPeople} onChange={event => setNewFacesWelcome(event.target.checked)} />
+      <div><Chip aria-pressed={openToNewPeople && newFacesWelcome} disabled={working || !openToNewPeople} onClick={() => setNewFacesWelcome(value => !value)}>
         New faces welcome
-      </label>
-      {!openToNewPeople ? <p className="openItUp__note"><Link href="/u/you#open-to-new-people">Open Account settings</Link> to turn on Open to new people before welcoming new faces.</p> : null}
+      </Chip></div>
+      {!openToNewPeople ? <p className="openItUp__note openItUp__line"><Link href="/u/you#open-to-new-people">Open Account settings</Link> to turn on Open to new people before welcoming new faces.</p> : null}
       <p className="openItUp__note">People who choose to meet new people can see this label. You still approve each request.</p>
       {problem ? <p className="openItUp__problem" role="alert">{problem}</p> : null}
       <div className="openItUp__actions">

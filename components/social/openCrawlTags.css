@@ -4,6 +4,12 @@
   padding: 0;
   margin: 0;
 }
+.openCrawlTags legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
 .openCrawlTags__choices {
   display: flex;
   flex-wrap: wrap;
