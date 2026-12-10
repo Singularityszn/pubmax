@@ -72,7 +72,10 @@ test.describe("axe: a shared Plan reads for its host and for a guest", () => {
                 expect(await (await session).json()).toMatchObject(
                   role === "host" ? { active: true, role: "host" } : { active: false },
                 );
-                await expect(target.getByRole("heading", { level: 1, name: /^Your night out/ })).toBeVisible();
+                const heading = role === "host"
+                  ? target.getByRole("heading", { level: 1, name: "Accessibility gate crawl", exact: true })
+                  : target.getByRole("heading", { level: 1, name: /^Your night out/ });
+                await expect(heading).toBeVisible();
                 const hostControl = target.getByRole("button", { name: "Copy invite link", exact: true });
                 if (role === "host") await expect(hostControl).toBeVisible();
                 else await expect(hostControl).toHaveCount(0);
