@@ -20,6 +20,14 @@ const PINNED_LINUX = {
     runner: "ubuntu-24.04",
     reason: "installs postgresql-16 from the Ubuntu archive, which ubuntu-26.04 does not carry",
   },
+  "ci.yml / reliability-smoke": {
+    runner: "ubuntu-24.04",
+    reason: "the hosted Ubuntu 26.04 image had no usable Ubuntu apt indexes for Playwright's Chromium dependencies",
+  },
+  "ci.yml / plan-auth": {
+    runner: "ubuntu-24.04",
+    reason: "the hosted Ubuntu 26.04 image had no usable Ubuntu apt indexes for Playwright's Chromium dependencies",
+  },
   "predeploy-gate.yml / commit": {
     runner: "ubuntu-24.04",
     reason: "keeps production release checks fixed when ubuntu-latest moves to another image",
