@@ -1220,7 +1220,6 @@
   }
 }
 .planIntake__locationStatus { max-width: 610px; margin: 0; color: var(--ink-soft); font-size: var(--text-xs); line-height: 1.45; }
-.planIntake__destinationStatus { max-width: 610px; margin: var(--space-3) 0 0; color: var(--ink-soft); font-size: var(--text-xs); line-height: 1.45; }
 .planIntake__locationStatus--error { color: var(--color-negative); font-weight: 700; }
 .planIntake__areaPicker .planIntake__choices { margin-top: 2px; }
 .planIntake__choices button,
@@ -1515,14 +1514,14 @@ html[data-theme="dark"] .planPage {
   background: var(--paper);
 }
 @media (max-width: 640px) {
-  .planIntake__stage:has(.planIntake__areaPicker) { padding-bottom: var(--space-3); }
+  .planIntake__stage:has(.planIntake__areaPicker) { padding-bottom: var(--space-1); }
   .planIntake__areaPicker { margin-top: var(--space-4); }
   .planIntake__choices--areas { column-gap: var(--space-1); }
   .planIntake__choices--areas button {
     min-height: var(--control-height);
     padding-inline: var(--space-2);
   }
-  .planIntake:has(.planIntake__areaPicker) .planIntake__actions { padding-top: var(--space-3); }
+  .planIntake:has(.planIntake__areaPicker) .planIntake__actions { padding-top: var(--space-1); }
 }
 
 @media (max-width: 900px) {
@@ -2476,6 +2475,7 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
    door after it draws over that paper, so it is never hidden at the form's end. */
 @media (max-width: 640px) {
   .planMore { position: relative; z-index: var(--z-nav); }
+  .planPage--composer:has(.planIntake) .planMore { position: sticky; bottom: var(--chrome-bottom-clearance); }
 }
 .planMore :is(.pubImportDoor, .pubToolsPage) { max-width: none; margin-inline: 0; }
 

@@ -1,14 +1,15 @@
 "use client";
 
-import { destinationPlanPatch, prefillPlanIntakeDestination } from "@/lib/planDestinationIntake";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Check, LocateFixed, MapPin, RotateCcw } from "lucide-react";
 
+import { useDestinationIntent } from "@/components/map/useDestinationIntent";
 import Kicker from "@/components/ui/kicker";
 import SheetStepProgress from "@/components/ui/sheetStepProgress";
 import SheetStepReveal from "@/components/ui/sheetStepReveal";
 import { nearestNightPatch } from "@/lib/nearestNightPatch";
+import { destinationPlanPatch, prefillPlanIntakeDestination } from "@/lib/planDestinationIntake";
 import { writeRememberedArea } from "@/lib/nightPatches";
 import {
   PLAN_ACCESSIBILITY_NEEDS,
@@ -31,7 +32,6 @@ import {
 } from "@/lib/planIntake";
 import { NIGHT_PATCHES } from "@/lib/nightPatches";
 import type { Budget } from "@/lib/nightPlanning";
-import { useDestinationIntent } from "@/components/map/useDestinationIntent";
 import PlanStopCountPicker from "@/components/plan/PlanStopCountPicker";
 
 const NO_TIME_OFF = { off: new Set<PlanTimeWindowId>(), line: null };
@@ -107,7 +107,7 @@ export default function PlanIntake({
   timeOff?: { off: ReadonlySet<PlanTimeWindowId>; line: string | null };
 }) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
-  const destination = useDestinationIntent();
+  const destination = useDestinationIntent({ fallbackToStored: false });
   useEffect(() => {
     const next = prefillPlanIntakeDestination(draft, destination);
     if (next !== draft) onChange(next);
@@ -276,16 +276,17 @@ export default function PlanIntake({
       <SheetStepReveal stepKey={draft.currentStep} className="planIntake__stage">
         <Kicker>{copy.eyebrow}</Kicker>
         <h2 id="plan-intake-title" className="planIntake__question" ref={headingRef} tabIndex={-1}>{copy.title}</h2>
-        <p id="plan-intake-note" className="planIntake__note">
-          {draft.currentStep === "time-window" && timeOff.line ? timeOff.line : copy.note}
+        <p
+          id="plan-intake-note"
+          className="planIntake__note"
+          role={draft.currentStep === "area" && destination ? "status" : undefined}
+        >
+          {draft.currentStep === "area" && destination
+            ? destinationSupported
+              ? `Plan area: ${destination.name}. Change it below.`
+              : `No Plan match for ${destination.name}. Pick an area or pub.`
+            : draft.currentStep === "time-window" && timeOff.line ? timeOff.line : copy.note}
         </p>
-        {destination && draft.currentStep === "area" ? (
-          <p className="planIntake__destinationStatus" role="status">
-            {destinationSupported
-              ? `You're heading to ${destination.name}. Check or change the area below.`
-              : `You're heading to ${destination.name}. Choose a supported Plan area below, or plan pub by pub.`}
-          </p>
-        ) : null}
 
         {draft.currentStep === "area" ? (
           <div className="planIntake__areaPicker">

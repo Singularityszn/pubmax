@@ -59,12 +59,12 @@ export default function PlanCreateSheet({ saveDisabled, isSaving, notice, detail
           {perHead ? <div className="planCreateSheet__cost"><p>{perHead.amount} a head</p><p>{perHead.isPint ? "One pint per person at each stop." : "One drink per person at each stop."}</p></div> : null}
           <PlanQuickAskBar disabled={askDisabled} onAsk={onAsk} />
           {foot}
-          <div className="planComposer__lock">
-            <Button type="submit" shape="pill" disabled={saveDisabled}>{isSaving ? PLAN_CREATE_SAVING_LABEL : PLAN_CREATE_SAVE_LABEL}</Button>
-          </div>
         </div>
         <div className="planCreateSheet__left">
           <PlanCoverSlot onPendingCover={onPendingCover} />
+        </div>
+        <div className="planCreateSheet__save planComposer__lock">
+          <Button type="submit" shape="pill" disabledTone="legible" disabled={saveDisabled}>{isSaving ? PLAN_CREATE_SAVING_LABEL : PLAN_CREATE_SAVE_LABEL}</Button>
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 "use client";
-import { useDestinationIntent } from "@/components/map/useDestinationIntent";
+
 import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import { isProoflessReleasedRoute, recoverPlanDrafts, resolveRequestedPlanIntent } from "@/lib/planDraftArbitration";
 import { deferOnboardingSwitch, hasOnboardingAlternative, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
@@ -16,7 +16,9 @@ import {
 } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useDestinationIntent } from "@/components/map/useDestinationIntent";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
@@ -201,6 +203,7 @@ import {
   type PlanIntakeDraft,
   type PlanIntakeStep,
 } from "@/lib/planIntake";
+
 // These parts load when the composer renders them. The entry does not need
 // them and must meet the JS ceiling in perf/route-budgets.json. Stop-list
 // styles live in app/plan/plan.css so layout is ready before its chunk arrives.
@@ -219,6 +222,7 @@ const PlanTuneSheet = dynamic(() => import("@/components/plan/PlanTuneSheet"), {
 const PlanBudgetLedger = dynamic(() => import("@/components/plan/PlanBudgetLedger"), { ssr: false });
 const PlanDryRoundLedger = dynamic(() => import("@/components/plan/PlanDryRoundLedger"), { ssr: false });
 const PlanRouteMiniMap = dynamic(() => import("@/components/plan/PlanRouteMiniMap"), { ssr: false });
+
 type RouteRevision = string | number;
 type RouteAlternative = PlanPintPriceFields & {
   venueId: string;
@@ -2226,7 +2230,7 @@ function PlanComposerForm({
   const [conciergeQuery, setConciergeQuery] = useState(
     (askNeedsConciergeField ? urlAsk ?? "" : "") || recoveredIntent.conciergeQuery,
   );
-  const destinationIntent = useDestinationIntent();
+  const destinationIntent = useDestinationIntent({ fallbackToStored: false });
   const [planIntake, setPlanIntake] = useState(() =>
     initialComposerIntake(recoveredIntake, recoveredStopCount, urlAsk ? "text" : recoveredIntent.stopCountSource, startTime));
   const requestedStopCount = planIntake.answers.stopCount;
@@ -2792,8 +2796,7 @@ function PlanComposerForm({
     );
     return () => { cancelled = true; };
   }, [
-    destinationIntent,
-    hasDurableIntakeDraft,
+    destinationIntent, hasDurableIntakeDraft,
     ownCrawl,
     showPlanEntry,
     hydratedHandoff,
