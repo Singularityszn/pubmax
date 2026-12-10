@@ -1,13 +1,5 @@
 // @vitest-environment jsdom
 
-// Q2 reproduction source. Does the pub-stop count a reader picks reach the
-// generate request? Every case mounts the real PlanComposer, with the real
-// describe-first form, guide, stop-count picker, seed guards, count inference,
-// hydration and request builder. Only auth, navigation, telemetry,
-// geolocation and the network are stubbed. The generate POST is captured and
-// answered here with a 503, so no server answer can stand in for what the
-// client sent. A missing mount, control, request or callback is a
-// prerequisite failure, not a count finding.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -51,7 +43,6 @@ vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planCo
   await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: false, identityResolved: true }),
 ));
 
-// An anonymous viewer whose identity has settled.
 vi.mock("@/components/auth/AuthProvider", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/components/auth/AuthProvider")>();
   return {
@@ -112,6 +103,7 @@ let originalGeolocation: PropertyDescriptor | undefined;
 let posts: CapturedPost[] = [];
 let venueIndexReads = 0;
 let unexpectedFetches: string[] = [];
+let controlObserver: MutationObserver | null = null;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -130,7 +122,6 @@ beforeEach(() => {
     const url = requestUrl(input);
     const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
     if (url === venueIndexPath && method === "GET") {
-      // The empty fixture: the venue index is a static read, never a route.
       venueIndexReads += 1;
       return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
     }
@@ -143,7 +134,6 @@ beforeEach(() => {
         body = null;
       }
       posts.push({ url, rawBody, body });
-      // Never forwarded. A local stop, so no server answer can mask the request.
       return new Response(DIAGNOSTIC_STOP_BODY, { status: 503, headers: { "content-type": "application/json" } });
     }
     unexpectedFetches.push(`${method} ${url}`);
@@ -152,6 +142,8 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  controlObserver?.disconnect();
+  controlObserver = null;
   if (root) {
     const current = root;
     await act(async () => { current.unmount(); });
@@ -228,6 +220,21 @@ async function waitForLiveDescribeField(): Promise<HTMLInputElement> {
   return document.querySelector<HTMLInputElement>("#plan-describe-first-query")!;
 }
 
+async function waitForControl<T extends HTMLInputElement | HTMLButtonElement>(selector: string): Promise<T> {
+  return new Promise((resolve) => {
+    const check = () => {
+      const control = document.querySelector<T>(selector);
+      if (!control || control.disabled) return;
+      controlObserver?.disconnect();
+      controlObserver = null;
+      resolve(control);
+    };
+    controlObserver = new MutationObserver(check);
+    controlObserver.observe(document.body, { subtree: true, childList: true, attributes: true });
+    check();
+  });
+}
+
 it("starts an empty crawl and finds a pub by area without location or generation", async () => {
   const getCurrentPosition = vi.fn();
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
@@ -240,11 +247,10 @@ it("starts an empty crawl and finds a pub by area without location or generation
       : fetchIndex(input, init),
   ));
   await mountComposer();
-  const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
+  const search = await waitForControl<HTMLInputElement>('input[type="search"]');
   expect(document.querySelector('[aria-label="Stops, in walking order"] li')).toBeNull();
   await typeInto(search, "Camden");
-  const result = document.querySelector<HTMLButtonElement>('[aria-label="Add The Elephants Head"]');
-  await press(prerequisite(result, "Camden pub search result"));
+  await press(await waitForControl<HTMLButtonElement>('[aria-label="Add The Elephants Head"]'));
   await vi.waitFor(() => {
     expect(document.querySelector('[aria-label="Stops, in walking order"]')?.textContent).toContain("The Elephants Head");
   });
@@ -281,11 +287,10 @@ it("saves an unnamed manual crawl using its first pub as the title", async () =>
   });
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
-  await vi.waitFor(() => expect(document.querySelector('input[type="search"]')).not.toBeNull());
-  const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
+  const search = await waitForControl<HTMLInputElement>('input[type="search"]');
   for (const name of ["The Anchor", "The Crown"]) {
     await typeInto(search, name);
-    await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
+    await press(await waitForControl<HTMLButtonElement>(`[aria-label="Add ${name}"]`));
   }
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
   await press(prerequisite(buttonByText("Create & get invite link"), "save action"));
@@ -318,11 +323,10 @@ it("saves the selected pubs in order through Plan creation", async () => {
   });
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
-  await vi.waitFor(() => expect(document.querySelector('input[type="search"]')).not.toBeNull());
-  const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
+  const search = await waitForControl<HTMLInputElement>('input[type="search"]');
   for (const name of ["The Anchor", "The Crown"]) {
     await typeInto(search, name);
-    await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
+    await press(await waitForControl<HTMLButtonElement>(`[aria-label="Add ${name}"]`));
   }
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-title"), "crawl name"), "Camden with mates");
