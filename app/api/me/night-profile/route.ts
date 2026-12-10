@@ -1,6 +1,7 @@
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { callerUserId } from "@/lib/authServer";
+import { tryGetNightArea } from "@/lib/nightAreas";
 import { cleanNightProfileInput } from "@/lib/nightProfile";
 import { nightProfileStore } from "@/lib/nightProfileStore";
 import { isLimited } from "@/lib/pintDrops";
@@ -90,6 +91,8 @@ export async function PUT(request: Request): Promise<Response> {
   const expectedUpdatedAt = body.expectedUpdatedAt;
   if (
     !profile ||
+    (profile.context.nightArea !== null &&
+      tryGetNightArea(profile.context.nightArea)?.cityId !== profile.cityId) ||
     !(
       expectedUpdatedAt === null ||
       (typeof expectedUpdatedAt === "string" && Number.isFinite(Date.parse(expectedUpdatedAt)))
