@@ -86,7 +86,7 @@ import {
 import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
-import { getNightArea, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
+import { getNightArea, NIGHT_AREAS, tryGetNightArea, type NightArea } from "@/lib/nightAreas";
 import { nightAreaOptionLabel, nightAreaPickerCityGroups, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import { focusForArea, nightAreaFocusFromQuery, nightAreaHasFocus, planAreaName } from "@/lib/nightAreaFocus";
 import { nightAreaCoverageSummary } from "@/lib/nightPresentation";
@@ -2477,9 +2477,10 @@ function PlanComposerForm({
     [stops],
   );
   const [selectedCityId, setSelectedCityId] = useState<CityId | null>(null);
+  const builderArea = destinationIntent?.kind === "area" && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft ? destinationIntent.slug : null;
   // The hydrated handoff keeps the arrival city after its pub is released.
-  const acceptedCityId = selectedCityId ?? manualArrival.cityId ?? hydratedHandoff?.acceptedAnchor?.cityId ?? recoveredDraft?.cityId ?? DEFAULT_CITY_ID;
-  const persistedCityId = selectedCityId || manualMapArrival || recoveredDraft?.cityId ? acceptedCityId : undefined;
+  const acceptedCityId = selectedCityId ?? manualArrival.cityId ?? hydratedHandoff?.acceptedAnchor?.cityId ?? recoveredDraft?.cityId ?? tryGetNightArea(builderArea)?.cityId ?? DEFAULT_CITY_ID;
+  const persistedCityId = selectedCityId || manualMapArrival || recoveredDraft?.cityId || builderArea ? acceptedCityId : undefined;
   const displayZoneIndex = nightContext && !planUsesPintPrices(nightContext) ? null : zoneIndex;
   const { priceStops, publicPriceAbsent, venueById } = usePlanPriceAbsence(stops, venues, displayZoneIndex, routeRevealTick);
   const conciergeIntake = useMemo(
@@ -2575,7 +2576,6 @@ function PlanComposerForm({
   // submit(), which names what is missing and moves focus to it. Only a request
   // in flight really disables it.
   const lockBusy = submitting || sorting;
-  const builderArea = destinationIntent?.kind === "area" && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft ? destinationIntent.slug : null;
   const venueIndexVisible = composerVisible || Boolean(building && builderArea);
   useEffect(() => {
     if (!venueIndexVisible) return;
