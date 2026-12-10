@@ -7,6 +7,13 @@
   background: color-mix(in srgb, var(--panel-raised) 80%, var(--ink-deep) 8%);
 }
 
+.venueImage--coverFrame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 .venueImage__img {
   display: block;
   width: 100%;

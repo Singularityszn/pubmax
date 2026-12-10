@@ -475,7 +475,7 @@ jobs:
     name: Local Supabase dogfood smoke
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       DOCKER_HOST: unix:///var/run/docker.sock
@@ -532,6 +532,9 @@ jobs:
       - name: Restore Playwright's browsers
         if: steps.scope.outputs.scope != 'docs'
         uses: ./.github/actions/pubmax-playwright-browsers
+      - name: Keep apt mirrors that resolve
+        if: steps.scope.outputs.scope != 'docs'
+        uses: ./.github/actions/pubmax-apt-mirrors
       - name: Install Chromium
         if: steps.scope.outputs.scope != 'docs'
         run: npx playwright install --with-deps chromium
@@ -550,7 +553,7 @@ jobs:
     name: Local Supabase Plan journeys
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       DOCKER_HOST: unix:///var/run/docker.sock
@@ -607,6 +610,9 @@ jobs:
       - name: Restore Playwright's browsers
         if: steps.scope.outputs.scope != 'docs'
         uses: ./.github/actions/pubmax-playwright-browsers
+      - name: Keep apt mirrors that resolve
+        if: steps.scope.outputs.scope != 'docs'
+        uses: ./.github/actions/pubmax-apt-mirrors
       - name: Install Chromium
         if: steps.scope.outputs.scope != 'docs'
         run: npx playwright install --with-deps chromium

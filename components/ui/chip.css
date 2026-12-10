@@ -96,3 +96,26 @@
   background: var(--ink);
   color: var(--paper);
 }
+
+.uiChip--usual {
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border-color: var(--line);
+  background: var(--panel-raised);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.uiChip--usual[aria-pressed="true"] {
+  border-color: var(--state-selected-border);
+  background: var(--panel-raised);
+  color: var(--state-selected-ink);
+  font-weight: 700;
+}
+
+.uiChip--usual:disabled {
+  opacity: 1;
+  color: var(--color-text-muted);
+}

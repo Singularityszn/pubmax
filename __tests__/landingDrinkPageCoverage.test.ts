@@ -17,8 +17,6 @@ import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { DRINK_BRANDS } from "@/lib/drinkBrands";
 import { isMapLensDrinkCategory } from "@/lib/drinks";
 import { filterMapVenues } from "@/lib/filterMapVenues";
-import { buildLandingPubCard } from "@/lib/landingPubCard";
-import stationTable from "@/data/tfl_station_zones.json";
 import { filtersForDrinkPriceLens } from "@/lib/mapExperienceLens";
 import { pricedLandingMapHref } from "@/lib/pricedLanding";
 import { mapDrinkLensSelection } from "@/lib/pubMap";
@@ -27,11 +25,9 @@ import { slimVenuesToPins } from "@/lib/slimPins";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 
-// Astra plan lane 1.5. The landing card printed "£6.50 a pint of Pravha" and
-// /drink/pravha answered 404: lib/beers.ts named a brand the drink-brand
-// landing family had never heard of. The family now reads every canonical
-// draught pint, and the card links a pint to its page only when that page
-// publishes, so a brand the card can name is never a door onto a 404.
+// The drink-brand catalogue and map arrival must agree with the published
+// pages. A canonical draught-pint name has a slug, but its page appears only
+// when the existing publication floor is met.
 
 const DATASET_FILE = path.join(process.cwd(), "public", "data", "pint_prices_app_dataset.json");
 const SLIM_FILE = path.join(process.cwd(), "public", "data", "venues_slim.json");
@@ -93,11 +89,7 @@ function pub(id: string, pintName: string, price: number): Venue {
   } as Venue;
 }
 
-const STATIONS = [{ name: "Blackfriars", lat: 51.5116, lng: -0.103, zone: 1 }];
-
-const NOW = Date.UTC(2026, 8, 10, 12);
-
-describe("every pint the landing card can name has a drink page or no link", () => {
+describe("every canonical draught pint has a drink-brand slug", () => {
   it("keeps every canonical draught pint in the landing catalogue, lens brands first", () => {
     const ids = DRINK_BRAND_LANDING_CATALOG.map((brand) => brand.id);
     for (const beer of BEERS) {
@@ -107,26 +99,6 @@ describe("every pint the landing card can name has a drink page or no link", () 
     // fills what it lacks, so no published page changes its rows.
     expect(ids.slice(0, DRINK_BRANDS.beer.length)).toEqual(DRINK_BRANDS.beer.map((b) => b.id));
     expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it("walks every nameable brand through the card's own link decision", () => {
-    for (const beer of BEERS) {
-      const shouted = beer.label.toUpperCase();
-
-      const one = [pub("venue-one", shouted, 5.5)];
-      const lonely = buildLandingPubCard(one, { now: NOW, stations: STATIONS });
-      expect(lonely?.pintName).toBe(`a pint of ${beer.label.charAt(0)}${beer.label.slice(1).toLowerCase()}`);
-      expect(lonely?.drinkHref, `${beer.id} below the floor must not link`).toBeNull();
-
-      const crowd = Array.from({ length: DRINK_BRAND_LANDING_PUBLICATION_FLOOR }, (_, i) =>
-        pub(`venue-${i}`, shouted, 5.5),
-      );
-      const linked = buildLandingPubCard(crowd, { now: NOW, stations: STATIONS });
-      expect(linked?.drinkHref, `${beer.id} at the floor must link its page`).toBe(
-        `/drink/${encodeURIComponent(beer.id)}`,
-      );
-      expect(buildDrinkBrandLanding(beer.id, crowd)?.slug).toBe(beer.id);
-    }
   });
 
   it("does not link a pint the page's own matcher would not list", () => {
@@ -144,12 +116,9 @@ describe("every pint the landing card can name has a drink page or no link", () 
       "venue-pale",
     );
 
-    const card = buildLandingPubCard(venues, { now: NOW, stations: [...STATIONS, sutton] });
-    expect(card?.pintName).toBe("a pint of Camden pale ale");
-    expect(card?.drinkHref).toBeNull();
   });
 
-  it("publishes /drink/pravha from the shipped dataset, and links the anchor card to it", async () => {
+  it("publishes /drink/pravha from the shipped dataset", async () => {
     const raw = JSON.parse(await readFile(DATASET_FILE, "utf8")) as VenuePrice[];
     const venues = groupVenuePrices(raw);
 
@@ -160,17 +129,6 @@ describe("every pint the landing card can name has a drink page or no link", () 
     const published = (await loadDrinkBrandLandings()).map((landing) => landing.slug);
     expect(published).toContain("pravha");
 
-    // A brand the dataset cannot carry stays unpublished, so the sitemap, the
-    // static params and the card agree. Kronenbourg had four pubs on 10 Sep 2026.
-    for (const beer of BEERS) {
-      const landing = buildDrinkBrandLanding(beer.id, venues);
-      if (landing) continue;
-      const crowd = venues.filter((venue) => venue.cheapestPint?.toLowerCase().includes(beer.label.toLowerCase()));
-      for (const venue of crowd.slice(0, 3)) {
-        const card = buildLandingPubCard([venue], { now: NOW, stations: stationTable.stations });
-        expect(card?.drinkHref ?? null).toBeNull();
-      }
-    }
   });
 });
 

@@ -19,6 +19,7 @@ import { haversineKm } from "@/lib/haversine";
 import { POI_CATEGORIES, POI_CATEGORY_META, type Poi, type PoiCategory } from "@/lib/pois";
 
 import { type CultureCrawlChipId } from "@/lib/cultureCrawlIds";
+import { isRecord } from "@/lib/isRecord";
 export { CULTURE_CRAWL_CHIP_IDS, isCultureCrawlChipId, type CultureCrawlChipId } from "@/lib/cultureCrawlIds";
 
 /**
@@ -253,10 +254,6 @@ export function selectCultureWaypoint(
 
 function isWaypointKind(value: unknown): value is CultureWaypointKind {
   return typeof value === "string" && (CULTURE_WAYPOINT_KINDS as readonly string[]).includes(value);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function isFilledString(value: unknown): value is string {

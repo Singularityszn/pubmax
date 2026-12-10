@@ -194,8 +194,8 @@ describe("deployment version route", () => {
       process.env.PUBMAX_BUILD_COMMIT_SHA_SOURCE = "working-tree";
       process.env.PUBMAX_BUILD_TIME = "2026-09-05T07:30:00.000Z";
 
-      const seen = await fetchCurrentDeploymentId(async () => GET());
-      const body = await GET().json();
+      const seen = await fetchCurrentDeploymentId(async () => GET(new Request("http://localhost/api/version")));
+      const body = await GET(new Request("http://localhost/api/version")).json();
 
       expect(seen).toBe("dpl_public_skew");
       expect(body.deploymentId).toBe("dpl_public_skew");
@@ -218,7 +218,7 @@ describe("deployment version route", () => {
     process.env.CRON_SECRET = "deploy-marker-secret";
     process.env.PUBMAX_BUILD_COMMIT_SHA = SHA;
 
-    const body = await GET().json();
+    const body = await GET(new Request("http://localhost/api/version")).json();
     expect(body.ok).toBe(true);
     expect(body.gitCommitSha).toBe(SHA);
     expect(body).not.toHaveProperty("gitCommitShaSource");
@@ -236,7 +236,7 @@ describe("deployment version route", () => {
     if (stamp === undefined) delete process.env.PUBMAX_BUILD_COMMIT_SHA;
     else process.env.PUBMAX_BUILD_COMMIT_SHA = stamp;
 
-    for (const request of [undefined, cronVersionRequest("wrong-secret"), cronVersionRequest()]) {
+    for (const request of [new Request("http://localhost/api/version"), cronVersionRequest("wrong-secret"), cronVersionRequest()]) {
       const body = await GET(request).json();
       expect(body.gitCommitSha).toBe(expected);
     }

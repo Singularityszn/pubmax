@@ -330,6 +330,8 @@ export const VERIFIED_MISPLACED_RECORDS = Object.freeze([
     ["venue-iwevxc", "venue-tmw47g"],
     // The Kings Head, seed "High Barnet" -> 84 High Street EN5, OSM node/380331450.
     ["venue-jno03a", "venue-9idstk"],
+    // The Bohemia, seed "North Finchley" -> 762-764 High Rd N12, OSM node/2341125350.
+    ["venue-e0phsw", "venue-1f5ygjb"],
     // The White Lion -> The White Lion of Mortimer, both 125-127 Stroud Green Road N4.
     ["venue-9lp6h6", "venue-1rsl955"],
     // Eastbrook (Wikipedia, borough only) -> Dagenham Road RM10, OSM way/122871638.

@@ -1,14 +1,17 @@
+import { parseAddLinkToken } from "@/lib/addLinkToken";
 import type { Route } from "next";
 
 const INVITE_ORIGIN = "https://pubmax.invalid";
 const INVITE_PATH = /^\/add\/[a-z0-9_]{3,30}$/;
-/**
- * The ONE search parameter an invite return may carry: `?auto=1`, which asks
- * the add page to perform the add the person already chose before they went off
- * to make an account. Everything else is still refused, so this stays a fixed
- * pair of shapes rather than an open redirect with a query on it.
- */
-const INVITE_SEARCH = "?auto=1";
+/** Only the auto-add flag and a bounded invite capability survive authentication. */
+function validInviteSearch(params: URLSearchParams): boolean {
+  for (const key of params.keys()) {
+    if (key !== "auto" && key !== "t") return false;
+    if (params.getAll(key).length !== 1) return false;
+  }
+  return (!params.has("auto") || params.get("auto") === "1") &&
+    (!params.has("t") || parseAddLinkToken(params.get("t")) !== null);
+}
 
 /**
  * Keep invite continuation inside one add-link path. The value is carried in
@@ -30,7 +33,7 @@ export function safeInviteReturnTo(raw: string | null | undefined): Route | null
     if (
       url.origin !== INVITE_ORIGIN ||
       url.hash ||
-      (url.search && url.search !== INVITE_SEARCH) ||
+      !validInviteSearch(url.searchParams) ||
       !INVITE_PATH.test(url.pathname)
     ) {
       return null;

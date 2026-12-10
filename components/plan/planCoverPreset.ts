@@ -1,18 +1,12 @@
 import { vesselArtwork } from "@/components/brand/VesselGlyph";
 import { uploadPlanCover, type PlanCoverChange } from "@/lib/planCoverClient";
+import { PLAN_COVER_PRESETS } from "@/lib/planCoverPresets";
+
+export { PLAN_COVER_PRESETS } from "@/lib/planCoverPresets";
 
 export type PendingPlanCover =
   | { kind: "file"; file: File }
   | { kind: "preset"; index: number };
-
-export const PLAN_COVER_PRESETS = [
-  { name: "beer", kind: "beer", color: "#EC5677" },
-  { name: "wine", kind: "wine", color: "#078673" },
-  { name: "cocktail", kind: "cocktail", color: "#0B2E28" },
-  { name: "alcohol-free", kind: "af", color: "#EC5677" },
-  { name: "coffee", kind: "coffee", color: "#078673" },
-  { name: "cream beer", kind: "beer", color: "#F0DCCB" },
-] as const;
 
 async function renderPresetCoverFile(index: number): Promise<File | null> {
   const preset = PLAN_COVER_PRESETS[index] ?? PLAN_COVER_PRESETS[0];

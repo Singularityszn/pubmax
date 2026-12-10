@@ -19,7 +19,7 @@
  *    HTTP cache lost is asked of the new deploy, and a failed lazy chunk takes
  *    the one-shot reload in lib/deploymentSkewRecovery.ts. The document
  *    renders per deploy, not per visitor (app/map/page.tsx).
- *  - "/" and "/tonight" answer only after the network stalls. "/" redirects
+ *  - "/" answers only after the network stalls. "/" redirects
  *    some queries in proxy.ts, and the shelf keys it by path alone.
  *  - A /map document twin (a town, a share card) renders per request, so no
  *    CDN copy bounds its shelf's age. It always waits for the network.
@@ -31,14 +31,12 @@
   // after this long, while the live answer keeps loading. Healthy CDN-held
   // shells answer in well under a second.
   const NAVIGATION_NETWORK_TIMEOUT_MS = 4000;
-  // Each is that page's own `revalidate` (app/page.tsx, app/map/page.tsx,
-  // app/tonight/page.tsx). /tonight carries prices and the London clock, so it
-  // gets five minutes, not an hour. A shell with no readable Date header never
+  // Each is that page's own `revalidate` (app/page.tsx, app/map/page.tsx).
+  // A shell with no readable Date header never
   // answers early.
   const SHELL_FRESH_FOR_MS = {
     "/": 60 * 60 * 1000,
     "/map": 60 * 60 * 1000,
-    "/tonight": 5 * 60 * 1000,
   };
 
   // The build files a document loads by itself: the hashed scripts and

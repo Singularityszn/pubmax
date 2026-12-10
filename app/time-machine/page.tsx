@@ -35,7 +35,7 @@ type PageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export async function generateMetadata({ searchParams }: PageProps = {}): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
   const data = await loadTimeMachine();
   const year = data ? resolveTimeMachineYear(data, (await searchParams)?.year) : null;
   const description =

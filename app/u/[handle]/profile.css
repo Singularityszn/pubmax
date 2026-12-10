@@ -2015,9 +2015,9 @@
    (components/profile/PubmaxxAccountHub.tsx); a lone card takes the whole row
    rather than half of it beside an empty column. */
 .accountHubGrid:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
-.accountHubGrid > * { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .65rem; padding: 1rem; border-radius: var(--radius-lg); background: var(--panel-raised); }
-.accountHubGrid input, .accountHubGrid select { min-height: 44px; border-radius: var(--radius); }
-.accountHubGrid input, .accountHubGrid select { min-width: 0; width: 100%; padding: .7rem .8rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.accountHubGrid > * { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); align-content: start; align-self: start; gap: .65rem; padding: 1rem; border-radius: var(--radius-lg); background: var(--panel-raised); }
+.accountHubGrid input, .accountHubGrid select, .accountHubNightProfileGrid input, .accountHubNightProfileGrid select { min-height: 44px; border-radius: var(--radius); }
+.accountHubGrid input, .accountHubGrid select, .accountHubNightProfileGrid input, .accountHubNightProfileGrid select { min-width: 0; width: 100%; padding: 0 .8rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; line-height: 1.25; }
 /* NO BUTTON RULE HERE. Every control in this editor is the Button primitive
    (components/ui/button.tsx), which reads the one --control-* row, so the
    account surface cannot grow a 12px box at weight 750 of its own again (the
@@ -2080,7 +2080,6 @@
 .accountHubNightProfileEditor > div:first-child > p:last-child { color: var(--color-text-muted); }
 .accountHubNightProfileGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .accountHubNightProfileGrid label { display: grid; gap: .35rem; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; }
-.accountHubNightProfileGrid input, .accountHubNightProfileGrid select { width: 100%; min-height: 44px; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: inherit; }
 .accountHubNightProfileSave { justify-self: start; }
 .accountHubNightProfileSaved { color: var(--color-text-muted); font-size: var(--text-sm); }
 /* The heading's 1rem sets the line off above; the same 1rem below keeps it off

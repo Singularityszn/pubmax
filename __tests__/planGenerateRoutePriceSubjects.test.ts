@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  chargedPaidLane,
+  chargedPaidLane, generatedVenue, generationIntake, isLimitedMock,
   installPlanGenerateRouteHooks,
   loadConciergeVenuesMock,
   PLAN_GENERATION_TEST_NOW,
@@ -18,6 +18,46 @@ import {
 // The mocks, fixtures and hooks are shared in __tests__/helpers/planGenerateRoute.ts.
 describe("POST /api/plans/generate", () => {
   installPlanGenerateRouteHooks();
+
+  it.each([
+    { query: "3 pubs in Clapham with pizza and a budget of £20 per person" },
+    { query: "3 pubs in Clapham under £20 per person", context: { foodNeeds: ["pizza with a route budget of £20"] } },
+  ])("preserves an explicit route budget with an unpriced food preference: %j", async (input) => {
+    loadConciergeVenuesMock.mockResolvedValueOnce([
+      generatedVenue("v1"), generatedVenue("v2"), generatedVenue("v3"),
+    ]);
+    const result = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
+      method: "POST", body: JSON.stringify(input),
+    }), PLAN_GENERATION_TEST_NOW);
+    if (!("prepared" in result)) throw new Error("Expected an unpriced food preference with a route budget");
+    expect(result.prepared.context.budgetLimitPence).toBe(2000);
+    expect(result.prepared.candidates).toHaveLength(3);
+  });
+
+  it.each([
+    { query: "One vegan meal under £10 in Soho" },
+    { query: "One meal under 500 calories in Soho" },
+    { query: "One pizza under £10 in Soho" },
+    { query: "3 pubs" },
+    { query: "" },
+    { query: "3 pubs in Soho", cityId: "not-a-city" },
+    { query: "3 pubs in Soho", cityId: "manchester" },
+    { intake: generationIntake({ area: { kind: "night-patch", id: "hackney" } }) },
+  ])("charges no paid lane on a deterministic refusal or a valid plan: %j", async (input) => {
+    const rejected = await POST(new Request("http://localhost/api/plans/generate", {
+      method: "POST", body: JSON.stringify(input),
+    }));
+    expect(rejected.status).toBeGreaterThanOrEqual(400);
+    expect(isLimitedMock.mock.calls[0]?.[0]).toMatch(/^plan-generate:/);
+    loadConciergeVenuesMock.mockResolvedValueOnce([
+      generatedVenue("v1"), generatedVenue("v2"), generatedVenue("v3"),
+    ]);
+    const valid = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
+      method: "POST", body: JSON.stringify({ query: "3 pubs in Clapham" }),
+    }), PLAN_GENERATION_TEST_NOW);
+    expect(valid).toHaveProperty("prepared");
+    expect(chargedPaidLane()).toBe(false);
+  });
 
   it.each([
     ...[

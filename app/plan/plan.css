@@ -25,6 +25,7 @@
 
 .planPage--composer {
   padding-inline: var(--page-gutter);
+  padding-block-end: max(96px, calc(var(--chrome-bottom-edge) + var(--space-6)));
 }
 
 .planPage__hero {
@@ -1451,7 +1452,6 @@
 .planComposer__field--wide { grid-column: 1 / -1; }
 .planComposer label,
 .planComposer legend { color: var(--ink-soft); font-size: var(--text-sm); font-weight: 760; letter-spacing: 0.02em; }
-.planComposer__field--wide input { font-family: var(--display, var(--serif)); font-size: var(--text-lg); font-weight: 700; }
 .planComposer__stops { grid-column: 1 / -1; min-width: 0; margin: 8px 0 0; padding: 24px 0 0; border: 0; border-top: 1px solid var(--line); }
 .planComposer__stops legend { padding: 0 10px 0 0; color: var(--color-text-muted); letter-spacing: 0.01em; }
 /* The route check note ("Opening times are not checked.") follows the stop
@@ -1514,14 +1514,14 @@ html[data-theme="dark"] .planPage {
   background: var(--paper);
 }
 @media (max-width: 640px) {
-  .planIntake__stage:has(.planIntake__areaPicker) { padding-bottom: var(--space-3); }
+  .planIntake__stage:has(.planIntake__areaPicker) { padding-bottom: var(--space-1); }
   .planIntake__areaPicker { margin-top: var(--space-4); }
   .planIntake__choices--areas { column-gap: var(--space-1); }
   .planIntake__choices--areas button {
     min-height: var(--control-height);
     padding-inline: var(--space-2);
   }
-  .planIntake:has(.planIntake__areaPicker) .planIntake__actions { padding-top: var(--space-3); }
+  .planIntake:has(.planIntake__areaPicker) .planIntake__actions { padding-top: var(--space-1); }
 }
 
 @media (max-width: 900px) {
@@ -2475,6 +2475,7 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
    door after it draws over that paper, so it is never hidden at the form's end. */
 @media (max-width: 640px) {
   .planMore { position: relative; z-index: var(--z-nav); }
+  .planPage--composer:has(.planIntake) .planMore { position: sticky; bottom: var(--chrome-bottom-clearance); }
 }
 .planMore :is(.pubImportDoor, .pubToolsPage) { max-width: none; margin-inline: 0; }
 
@@ -2593,7 +2594,6 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 .planCard__cover[data-kind="library"],
 .planCard__cover[data-kind="other"] { --plan-cover-tint: var(--river); }
 
-.planCard__photo,
 .planCard__placeholder {
   position: absolute;
   inset: 0;
@@ -2607,15 +2607,16 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 
 .planCard__firstStop {
   position: absolute;
-  left: var(--space-3);
+  right: var(--space-3);
   bottom: var(--space-3);
-  max-width: calc(100% - var(--space-6));
+  max-width: 58%;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--paper);
   color: var(--color-text);
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
+  text-align: right;
   overflow-wrap: anywhere;
 }
 

@@ -145,6 +145,26 @@ async function settle(): Promise<void> {
   });
 }
 
+it("loads the destination city's pubs for a fresh map arrival", async () => {
+  window.history.replaceState(null, "", "/plan?to=manchester-city-centre");
+  const fetchIndex = vi.fn<typeof fetch>(async (input) => {
+    if (input !== planComposerVenueIndexPath("manchester")) throw new Error(`Unexpected index: ${input}`);
+    return Response.json([{ id: "waterhouse", name: "The Waterhouse", lat: 53.48064, lng: -2.24131 }]);
+  });
+  vi.stubGlobal("fetch", fetchIndex);
+  host = document.createElement("div");
+  document.body.append(host);
+  await act(async () => {
+    root = createRoot(host!);
+    root.render(createElement(PlanComposer));
+    await vi.dynamicImportSettled();
+  });
+  await vi.waitFor(() => {
+    expect(fetchIndex).toHaveBeenCalledWith(planComposerVenueIndexPath("manchester"));
+    expect(host?.textContent).toContain("The Waterhouse");
+  });
+});
+
 function stopIdentities() {
   return [...host!.querySelectorAll("li.planStop")].map((card) => {
     const link = card.querySelector<HTMLAnchorElement>(".planStop__open");

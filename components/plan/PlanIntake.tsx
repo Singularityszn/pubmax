@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Check, LocateFixed, MapPin, RotateCcw } from "lucide-react";
 
+import { useDestinationIntent } from "@/components/map/useDestinationIntent";
 import Kicker from "@/components/ui/kicker";
 import SheetStepProgress from "@/components/ui/sheetStepProgress";
 import SheetStepReveal from "@/components/ui/sheetStepReveal";
 import { nearestNightPatch } from "@/lib/nearestNightPatch";
+import { destinationPlanPatch } from "@/lib/planDestinationIntake";
 import { writeRememberedArea } from "@/lib/nightPatches";
 import {
   PLAN_ACCESSIBILITY_NEEDS,
@@ -105,6 +107,8 @@ export default function PlanIntake({
   timeOff?: { off: ReadonlySet<PlanTimeWindowId>; line: string | null };
 }) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const destination = useDestinationIntent({ fallbackToStored: false });
+  const destinationSupported = destinationPlanPatch(destination) !== null;
   const hasRenderedRef = useRef(false);
   const draftRef = useRef(draft);
   const locationRequestRef = useRef(0);
@@ -268,8 +272,16 @@ export default function PlanIntake({
       <SheetStepReveal stepKey={draft.currentStep} className="planIntake__stage">
         <Kicker>{copy.eyebrow}</Kicker>
         <h2 id="plan-intake-title" className="planIntake__question" ref={headingRef} tabIndex={-1}>{copy.title}</h2>
-        <p id="plan-intake-note" className="planIntake__note">
-          {draft.currentStep === "time-window" && timeOff.line ? timeOff.line : copy.note}
+        <p
+          id="plan-intake-note"
+          className="planIntake__note"
+          role={draft.currentStep === "area" && destination ? "status" : undefined}
+        >
+          {draft.currentStep === "area" && destination
+            ? destinationSupported
+              ? `Plan area: ${destination.name}. Change it below.`
+              : `No Plan match for ${destination.name}. Pick an area or pub.`
+            : draft.currentStep === "time-window" && timeOff.line ? timeOff.line : copy.note}
         </p>
 
         {draft.currentStep === "area" ? (

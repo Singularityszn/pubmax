@@ -1,0 +1,11 @@
+.planCoverArtwork {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.planCoverArtwork__glyph {
+  width: 72%;
+  height: 72%;
+}

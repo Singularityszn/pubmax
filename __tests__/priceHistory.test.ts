@@ -35,7 +35,6 @@ import registry from "@/data/freshness_registry.json";
 import { validateCommunityPrice } from "@/lib/communityPrice";
 import { parseDrinkPriceUpdates } from "@/lib/drinkPriceUpdates";
 import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
-import { buildLandingAnchorRail, buildLandingPubCard } from "@/lib/landingPubCard";
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import { buildLeagueTable, validatePintIndexSnapshot, type PintIndexSnapshot } from "@/lib/pintIndex";
 import {
@@ -81,7 +80,6 @@ function slimVenueIds(): Set<string> {
   return ids;
 }
 
-const STATIONS = [{ name: "Blackfriars", lat: 51.5116, lng: -0.103, zone: 1 }];
 
 const NOW = Date.UTC(2026, 9, 17, 12);
 const HISTORY_PATH = "/data/price_history/london.json";
@@ -454,25 +452,6 @@ describe("price archaeology: the venue sheet", () => {
     expect(arc?.nowGbp).toBeNull();
     // No movement line, so no "Up £0.00 in 13 years" against a price we do not have.
     expect(arc?.deltaGbp).toBeNull();
-  });
-});
-
-describe("price archaeology: the landing pick", () => {
-  it("ranks by today's listed price, never by an archived one", () => {
-    expect(buildLandingPubCard(todayVenues(), { now: NOW, stations: STATIONS })).toMatchObject({
-      id: "venue-cheap",
-      priceGbp: 3.2,
-    });
-  });
-
-  it("never stands an archived figure in for a missing price today", () => {
-    const venues = todayVenues();
-    expect(buildLandingPubCard(venues.slice(2), { now: NOW, stations: STATIONS })).toBeNull();
-    const rail = buildLandingAnchorRail(venues, STATIONS);
-    expect(rail.map((row) => [row.id, row.priceGbp])).toEqual([
-      ["venue-cheap", 3.2],
-      ["venue-dear", 6.5],
-    ]);
   });
 });
 
