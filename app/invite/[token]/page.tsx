@@ -321,8 +321,8 @@ export default async function PlanInvitePage({ params }: PageProps) {
             role="img"
             aria-label={`${state.plan.title} crawl cover`}
             style={{ "--invite-cover-image": `url("/api/plans/${encodeURIComponent(lookup.planId)}/cover?invite=${encodeURIComponent(token)}")` } as CSSProperties}
-          /> : meet?.imageUrl ? <div className="invite__cover invite__cover--photo" role="img" aria-label={`${meet.venueName} photo`}>
-            <VenueImage className="invite__coverPhoto" sources={[{ url: meet.imageUrl, provenance: "chain" }]} alt={`${meet.venueName}`} fill sizes="(max-width: 640px) 100vw, 560px" maxWidth={1080} credit="icon" priority />
+          /> : meet?.imageUrl ? <div className="invite__cover invite__cover--photo">
+            <VenueImage sources={[{ url: meet.imageUrl, provenance: "chain" }]} alt={`${meet.venueName}`} fill frame="cover" fit="cover" unavailableFallback={<PlanCoverArtwork />} sizes="(max-width: 640px) 100vw, 560px" maxWidth={1080} credit="icon" priority />
           </div> : <div className="invite__cover invite__cover--art" role="img" aria-label={`${state.plan.title} crawl cover`}><PlanCoverArtwork /></div>}
         </header>
 

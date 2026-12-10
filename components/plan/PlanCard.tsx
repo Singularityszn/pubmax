@@ -105,7 +105,11 @@ function usePlanCover(venueId: string | null): Cover | null | undefined {
         const value = coverFromVenueBody(body);
         setCover({ venueId, value });
       },
-    ).catch(() => {
+    ).then((outcome) => {
+      if (outcome === "failed" && !controller.signal.aborted) {
+        setCover({ venueId, value: null });
+      }
+    }).catch(() => {
       if (!controller.signal.aborted) setCover({ venueId, value: null });
     });
     return () => controller.abort();
@@ -129,6 +133,58 @@ function usePlanOnTonight(planId: string): boolean {
       return Boolean(ref && ref.id === planId && isPlanActiveNow(ref, Date.now()));
     },
     () => false,
+  );
+}
+
+function PlanCardCover({
+  planId,
+  title,
+  hasHostCover,
+  firstStop,
+  openStop,
+  hasVisited,
+  cover,
+  onCoverChange,
+}: {
+  planId: string;
+  title: string;
+  hasHostCover: boolean | null;
+  firstStop: PlanState["stops"][number] | null;
+  openStop: PlanState["stops"][number] | null;
+  hasVisited: boolean;
+  cover: Cover | null | undefined;
+  onCoverChange: (planId: string, hasCover: boolean) => void;
+}) {
+  const placeholder = <div className="planCard__placeholder" aria-hidden="true" data-testid="plan-card-placeholder" />;
+  const artworkFallback = <div className="planCard__placeholder" data-testid="plan-card-placeholder"><PlanCoverArtwork /></div>;
+
+  return (
+    <figure className="planCard__cover" data-kind={cover?.kind ?? "pub"}>
+      {hasHostCover === null ? placeholder : hasHostCover ? null : cover === undefined && firstStop ? placeholder : cover?.imageUrl && firstStop ? (
+        <VenueImage
+          sources={[{ url: cover.imageUrl, provenance: "chain" }]}
+          alt={`${firstStop.venueName}, the first stop`}
+          fill
+          frame="cover"
+          fit="cover"
+          unavailableFallback={artworkFallback}
+          sizes="(max-width: 640px) 100vw, 560px"
+          maxWidth={1080}
+          priority
+        />
+      ) : artworkFallback}
+      <PlanCoverPicker
+        planId={planId}
+        alt={`Cover photo for ${title}`}
+        sizes="(max-width: 640px) 100vw, 560px"
+        onCoverChange={(hasCover) => onCoverChange(planId, hasCover)}
+      />
+      {openStop ? (
+        <figcaption className="planCard__firstStop">
+          {hasVisited ? "Next up" : "First up"}: {openStop.venueName}
+        </figcaption>
+      ) : null}
+    </figure>
   );
 }
 
@@ -162,9 +218,11 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   const orderedStops = state ? state.stops.slice().sort((a, b) => a.position - b.position) : [];
   const visited = state ? planVisitedRevealPositions(state) : [];
   const openStop = orderedStops.find((stop) => !visited.includes(stop.position)) ?? null;
-  const firstStop = openStop ?? orderedStops.at(-1) ?? null;
+  const firstStop = orderedStops[0] ?? null;
   const cover = usePlanCover(firstStop?.venueId ?? null);
-  const [hostCover, setHostCover] = useState(false);
+  const directionCover = usePlanCover(openStop?.venueId ?? null);
+  const [hostCover, setHostCover] = useState<{ planId: string; hasCover: boolean } | null>(null);
+  const hasHostCover = hostCover?.planId === planId ? hostCover.hasCover : null;
 
   if (!state || completed || state.plan.status === "completed" || state.ending) return null;
 
@@ -180,34 +238,16 @@ export default function PlanCard({ planId, completed = false }: { planId: string
 
   return (
     <section className="planCard" aria-labelledby="plan-card-title" data-testid="plan-card">
-      <figure className="planCard__cover" data-kind={cover?.kind ?? "pub"}>
-        {hostCover ? null : cover === undefined && firstStop ? (
-          <div className="planCard__placeholder" aria-hidden="true" data-testid="plan-card-placeholder" />
-        ) : cover?.imageUrl && firstStop ? (
-          <VenueImage
-            className="planCard__photo"
-            sources={[{ url: cover.imageUrl, provenance: "chain" }]}
-            alt={openStop ? `${firstStop.venueName}, ${visited.length ? "the next stop" : "the first stop"}` : firstStop.venueName}
-            fill
-            sizes="(max-width: 640px) 100vw, 560px"
-            maxWidth={1080}
-            priority
-          />
-        ) : (
-          <div className="planCard__placeholder" data-testid="plan-card-placeholder"><PlanCoverArtwork /></div>
-        )}
-        <PlanCoverPicker
-          planId={planId}
-          alt={`Cover photo for ${state.plan.title}`}
-          sizes="(max-width: 640px) 100vw, 560px"
-          onCoverChange={setHostCover}
-        />
-        {openStop ? (
-          <figcaption className="planCard__firstStop">
-            {visited.length ? "Next up" : "First up"}: {openStop.venueName}
-          </figcaption>
-        ) : null}
-      </figure>
+      <PlanCardCover
+        planId={planId}
+        title={state.plan.title}
+        hasHostCover={hasHostCover}
+        firstStop={firstStop}
+        openStop={openStop}
+        hasVisited={visited.length > 0}
+        cover={cover}
+        onCoverChange={(id, hasCover) => setHostCover({ planId: id, hasCover })}
+      />
       <div className="planCard__body">
         {when ? <p className="planCard__when">{when}</p> : null}
         <h1 id="plan-card-title" className="planCard__title">{state.plan.title}</h1>
@@ -241,10 +281,10 @@ export default function PlanCard({ planId, completed = false }: { planId: string
           <Button asChild variant="secondary" size="large" className="planCard__secondary">
             <a href={`#${PLAN_CREW_ANCHOR}`}>Who&rsquo;s in</a>
           </Button>
-          {openStop && cover?.point ? (
+          {openStop && directionCover?.point ? (
             <Button asChild variant="secondary" size="large" className="planCard__secondary">
               <a
-                href={venueDirectionsUrl(cover.point, null)}
+                href={venueDirectionsUrl(directionCover.point, null)}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Directions to ${openStop.venueName}`}

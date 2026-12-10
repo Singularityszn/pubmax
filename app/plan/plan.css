@@ -2594,7 +2594,6 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 .planCard__cover[data-kind="library"],
 .planCard__cover[data-kind="other"] { --plan-cover-tint: var(--river); }
 
-.planCard__photo,
 .planCard__placeholder {
   position: absolute;
   inset: 0;
