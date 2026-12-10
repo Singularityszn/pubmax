@@ -68,12 +68,12 @@ describe("POST /api/plans/generate", () => {
   });
 
   it.each([
-    { input: { query: "3 pubs near Vauxhall" }, code: "NIGHT_AREA_CITY_MISMATCH" },
-    { input: { query: "pints by Hyde Park", cityId: "london" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "Hyde Park is in Leeds. You are planning in London. Pick a London area or switch to Leeds." },
-    { input: { query: "pints in Camden", cityId: "manchester" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "Camden is in London. You are planning in Manchester. Pick a Manchester area or switch to London." },
+    { input: { query: "3 pubs near Vauxhall" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Vauxhall in Birmingham, not London. Pick a London area below." },
+    { input: { query: "pints by Hyde Park", cityId: "london" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Hyde Park in Leeds, not London. Pick a London area below." },
+    { input: { query: "pints in Camden", cityId: "manchester" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Camden in London, not Manchester. Pick a Manchester area below." },
     { input: { query: "drinks after Aston Villa" }, code: "NIGHT_AREA_CITY_MISMATCH" },
     { input: { query: "3 pubs" }, code: "NIGHT_AREA_REQUIRED" },
-    { input: { query: "3 pubs in Manchester", cityId: "london", context: { nightArea: "manchester-city-centre" } }, code: "NIGHT_AREA_CITY_MISMATCH" },
+    { input: { query: "3 pubs in Manchester", cityId: "london", context: { nightArea: "manchester-city-centre" } }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Manchester city centre in Manchester, not London. Pick a London area below." },
   ])("refuses foreign inferred areas and explicit mismatches: %j", async ({ input, code, message }) => {
     const { status, body } = await generate(input);
     expect(status).toBe(422);

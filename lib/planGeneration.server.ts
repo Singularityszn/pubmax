@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
-import { CITIES, DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
+import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
 import { NO_ALCOHOL_DRINK_CATEGORIES, type CommunityPrice } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
@@ -50,7 +50,7 @@ import {
 	planPriceSubjectText,
 } from "@/lib/planPriceLimits";
 import { isLimited } from "@/lib/pintDrops";
-import { discardForeignInferredArea, reconcilePlanContext } from "@/lib/planGenerationContext";
+import { discardForeignInferredArea, nightAreaCityMismatchMessage, reconcilePlanContext } from "@/lib/planGenerationContext";
 import { selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
 import { planPriceEvidenceForVenues } from "@/lib/planRouteEvidence.server";
 import { priceEvidenceUsableForCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
@@ -512,7 +512,7 @@ export async function preparePlanGeneration(
 	applyStrictestRouteBudget(reconciled, priceLimits.routeBudgetPence);
 	const area = getNightArea(context.nightArea);
 	if (area.cityId !== cityId) {
-		return { response: publicApiError(`${area.name} is in ${CITIES[area.cityId].displayName}. Choose an area in ${CITIES[cityId].displayName} or start a new plan in ${CITIES[area.cityId].displayName}.`, "NIGHT_AREA_CITY_MISMATCH", 422) };
+		return { response: publicApiError(nightAreaCityMismatchMessage(area, cityId), "NIGHT_AREA_CITY_MISMATCH", 422) };
 	}
 	const routeReady = isNightAreaRouteReady(area, new Date(requestNow));
 	const coverage = publicNightAreaCoverage(area);

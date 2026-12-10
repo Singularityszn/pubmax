@@ -2,6 +2,8 @@
 
 import "./planAreaSelect.css";
 import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
+import PlanComposerErrorNotice from "@/components/plan/PlanComposerErrorNotice";
+import PlanGenerationAreaPicker from "@/components/plan/PlanGenerationAreaPicker";
 import { isProoflessReleasedRoute, recoverPlanDrafts, resolveRequestedPlanIntent } from "@/lib/planDraftArbitration";
 import { deferOnboardingSwitch, hasOnboardingAlternative, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 import {
@@ -1599,20 +1601,6 @@ export function anchorConflictMessage(body: unknown): string | null {
   return message || "We could not build a route from that pub right now. Try a different pub.";
 }
 
-export function planGenerationFailureStatus(
-  message: string,
-  hasPreviousRoute: boolean,
-): string {
-  if (
-    message === PLAN_INTAKE_CONFLICT_SERVER
-    || message === PLAN_INTAKE_CONFLICT_READER
-    || message === PLAN_INTAKE_CONFLICT_NO_ROUTE
-  ) {
-    return hasPreviousRoute ? PLAN_INTAKE_CONFLICT_READER : PLAN_INTAKE_CONFLICT_NO_ROUTE;
-  }
-  return hasPreviousRoute ? `The previous route is still here. ${message}` : message;
-}
-
 function acceptedStop1SwapLabel(venueName: string): string {
   return `${venueName} is the accepted Stop 1. Swap is not available.`;
 }
@@ -1921,15 +1909,6 @@ function conciergeStatusText(
     return `${unsupportedPatch.label} is saved. We can't build an exact route for this patch yet. Pick another area to build the route now.`;
   }
   return note;
-}
-
-/**
- * The lock-failure banner. Copy for anchored 422 (proof invalid/expired) and 409
- * (replay-conflict) is mapped by composerLockErrorFromResponse before it reaches
- * `message`; this is the exact element the form renders it in.
- */
-function PlanComposerErrorNotice({ message }: { message: string }) {
-  return <p id="plan-composer-error" className="planComposer__error" role="alert" tabIndex={-1}>{message}</p>;
 }
 
 type ComposerDraftFields = {
@@ -2393,13 +2372,14 @@ function PlanComposerForm({
 
   const [conciergeNote, setConciergeNote] = useState("");
   const [generationFailed, setGenerationFailed] = useState(false);
+  const [areaMismatch, setAreaMismatch] = useState<{ message: string; query: string } | null>(null);
   const intakeContext = planIntakeNightContextPatch(planIntake);
-  const editableBase = nightContext ?? ((hasDurableIntakeDraft && Object.keys(intakeContext).some((key) => key !== "stopCount")) || explicitNightContext !== undefined ? {
-    ...inferNightContext(conciergeQuery).context,
+  const editableBase = nightContext ?? ((hasDurableIntakeDraft && Object.keys(intakeContext).some((key) => key !== "stopCount")) || explicitNightContext !== undefined || areaMismatch ? {
+    ...inferNightContext(areaMismatch?.query ?? conciergeQuery).context,
     ...intakeContext,
     stopCount: normalizePlanStopCount(requestedStopCount),
   } : null);
-  const editableContext = editableBase ? { ...editableBase, ...explicitNightContext } : null;
+  const editableContext = editableBase ? { ...editableBase, ...explicitNightContext, ...(areaMismatch ? { nightArea: null } : {}) } : null;
   const [routeRevision, setRouteRevision] = useState<RouteRevision | null>(routeDraftFields.routeRevision);
   const [routeNight, setRouteNight] = useState<RouteNight | null>(routeDraftFields.routeNight);
   const requestContext = {
@@ -3052,9 +3032,7 @@ function PlanComposerForm({
     }
     if (canPersist && routeSorted && first?.venueId === heldVenueId && ownsAcceptance(requestOwner.current)) setRouteStale(false);
     dropAcceptance();
-    setRouteStatus(releasedAcceptanceStatus({
-      venueName: acceptedVenueName,
-    }));
+    setRouteStatus(`Released ${acceptedVenueName?.trim() || "this pub"}. Stop 1 is yours to change.`);
   }
 
   /** A pub chosen for a stop that had none: the stop becomes a card. */
@@ -3162,6 +3140,7 @@ function PlanComposerForm({
     if (!editableContext) return;
     // A picked area is the whole area, so a place named earlier inside it no longer narrows it.
     const patch = nightAreaHasFocus(edit.nightArea) && edit.areaFocus === undefined ? { ...edit, areaFocus: null } : edit;
+    if (patch.nightArea !== undefined) setAreaMismatch(null);
     if (patch.nightArea !== undefined || patch.areaFocus !== undefined) geographyChoice.current += 1;
     if (patch.nightArea !== undefined) choosePlanCity(patch.nightArea ? getNightArea(patch.nightArea).cityId : null);
     pendingDraftSave.current = true;
@@ -3320,11 +3299,13 @@ function PlanComposerForm({
     }
     beginActivity("generating");
     setError("");
+    setAreaMismatch(null);
     setGenerationFailed(false);
     setRouteStatus(palDraftCheckingLine(palDraft, routeSorted
       ? "Refreshing the route and rechecking every stop for your updated night."
       : "Building the route and checking every stop for your night."));
     let responseStatus: number | null = null;
+    let areaMismatchMessage: string | null = null;
     try {
       // The handoff policy owns fallback order and protects an accepted first pub.
       const baseContext = { ...submittedContext };
@@ -3365,7 +3346,11 @@ function PlanComposerForm({
         message?: unknown;
         error?: unknown;
       } | null;
-      if (!response.ok) throw new Error(errorMessageFromBody(body, "PUBMAXX could not sort this one."));
+      if (!response.ok) {
+        const code = rawBody && typeof rawBody === "object" ? (rawBody as { code?: unknown }).code : null;
+        if (code === "NIGHT_AREA_CITY_MISMATCH") areaMismatchMessage = errorMessageFromBody(rawBody, "PUBMAXX could not sort this one.");
+        throw new Error(errorMessageFromBody(body, "PUBMAXX could not sort this one."));
+      }
       if (!body) throw new Error("PUBMAXX could not sort this one.");
       const anchorConflict = anchorConflictMessage(body);
       if (anchorConflict) {
@@ -3437,6 +3422,14 @@ function PlanComposerForm({
       if (signal.aborted) return;
       givePalDraftBack(requestOwner.current);
       const message = caught instanceof Error ? caught.message : "PUBMAXX could not sort this one.";
+      if (areaMismatchMessage) {
+        setAreaMismatch({ message: areaMismatchMessage, query });
+        setError("");
+        setGenerationFailed(false);
+        setRouteStatus("");
+        if (routeSorted) { setRouteStale(true); setTuneOpen(true); }
+        return;
+      }
       // planGenerationFailureStatus is the ONE owner of this sentence, so the
       // error notice cannot tell a reader with no route on screen that "the
       // earlier route is still here". A held Stop 1 alone is not a route: only
@@ -3722,11 +3715,7 @@ function PlanComposerForm({
         <fieldset className="planComposer__context" disabled={submitting}>
           <legend>What PUBMAXX understood. Edit anything.</legend>
           {areaPickerSplits ? <p id="plan-context-note" className="planComposer__contextNote">An area that is not ready yet may not give a route.</p> : null}
-          <label htmlFor="plan-context-area" data-area-name={editableContext.nightArea ? nightAreaOptionLabel(getNightArea(editableContext.nightArea), false, areaPickerSplits, areaPickerNow) : "Choose an area"}>Area<select id="plan-context-area" aria-label="Area" aria-describedby={areaPickerSplits ? "plan-context-note plan-route-status" : "plan-route-status"} value={editableContext.nightArea ?? ""} onChange={(event) => updateNightContext({ nightArea: event.target.value as NightContext["nightArea"] })}><option value="" disabled>Choose an area</option>
-            {nightAreaPickerCityGroups(areaGroups).map((group) => <optgroup key={group.label} label={group.label}>
-              {group.areas.map((area) => <option key={area.slug} value={area.slug}>{nightAreaOptionLabel(area, false, areaPickerSplits, areaPickerNow)}</option>)}
-            </optgroup>)}
-          </select></label>
+          <PlanGenerationAreaPicker area={editableContext.nightArea ? getNightArea(editableContext.nightArea) : null} filterCityId={areaMismatch ? acceptedCityId : null} groups={areaGroups} split={areaPickerSplits} now={areaPickerNow} error={areaMismatch?.message ?? null} labelOption={nightAreaOptionLabel} groupAreas={nightAreaPickerCityGroups} onChange={(slug) => updateNightContext({ nightArea: slug as NightContext["nightArea"] })} />
           <PlanTimeSelect fits={areaTimeFits} area={editableContext.nightArea ?? null} stopCount={normalizePlanStopCount(requestedStopCount)} value={editableContext.daypart} onChange={(daypart) => updateNightContext({ daypart })} />
           <label htmlFor="plan-context-group">Group<select id="plan-context-group" aria-describedby="plan-route-status" value={editableContext.partyType} onChange={(event) => updateNightContext({ partyType: event.target.value as NightContext["partyType"] })}>
             <option value="solo">Solo</option><option value="friends">Friends</option><option value="work">Work</option>
@@ -4267,7 +4256,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   useLayoutEffect(() => {
     if (accountGeneration === 0) return;
     const url = new URL(window.location.href);
-    for (const parameter of [PLAN_QUERY_PARAM, PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM, PLAN_MANUAL_ENTRY_PARAM]) {
+    for (const parameter of [PLAN_QUERY_PARAM, "ask", PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM, PLAN_MANUAL_ENTRY_PARAM]) {
       url.searchParams.delete(parameter);
     }
     window.history.replaceState(window.history.state, "", url);
@@ -4451,4 +4440,11 @@ function rememberLockedReportLine(
 ): void {
   const sameRoute = generated !== null && generated.venueIds === lockedStops.map((stop) => stop.venueId).join(",");
   rememberPlanReportLine(planId, sameRoute ? generated.line : null);
+}
+
+export function planGenerationFailureStatus(message: string, hasPreviousRoute: boolean): string {
+  if ([PLAN_INTAKE_CONFLICT_SERVER, PLAN_INTAKE_CONFLICT_READER, PLAN_INTAKE_CONFLICT_NO_ROUTE].includes(message)) {
+    return hasPreviousRoute ? PLAN_INTAKE_CONFLICT_READER : PLAN_INTAKE_CONFLICT_NO_ROUTE;
+  }
+  return hasPreviousRoute ? `The previous route is still here. ${message}` : message;
 }

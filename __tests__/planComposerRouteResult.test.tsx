@@ -71,6 +71,7 @@ import PlanComposer, { planComposerVenueIndexPath } from "@/components/plan/Plan
 import { registerPlanComposerMapArrivalTests } from "./helpers/planComposerMapArrivalTest";
 import { registerPlanComposerSwapTest } from "./helpers/planComposerSwapTest";
 import { registerPlanComposerPriceEstimateTests } from "./helpers/planComposerPriceEstimateTest";
+import { registerPlanComposerAreaMismatchTest } from "./helpers/planComposerAreaMismatchTest";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import NearMeSavedDrink from "@/components/nearme/NearMeSavedDrink";
@@ -3927,7 +3928,7 @@ describe("an accepted place the venue index has no name for", () => {
     expect(document.querySelector(".planComposer__routeStale")).toBeNull();
     expect(stopNames()).toEqual([venue.name]);
   });
-
+  registerPlanComposerAreaMismatchTest(mountComposer);
   it.each([
     {},
     { lat: 53.4808, lng: -2.2426 },

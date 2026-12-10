@@ -72,7 +72,7 @@ export function parsePlanDescribeFromSearch(search: string): string | null {
     }
   }
 
-  const query = params.get(PLAN_QUERY_PARAM);
+  const query = params.get(PLAN_QUERY_PARAM) ?? params.get("ask");
   if (!query) return null;
   const trimmedQuery = cleanText(query, 500);
   return trimmedQuery || null;
@@ -107,7 +107,7 @@ export function parsePlanHandoffQueryFromSearch(search: string): string | null {
     return null;
   }
   if (params.get("from") === "onboarding") return null;
-  const query = params.get(PLAN_QUERY_PARAM);
+  const query = params.get(PLAN_QUERY_PARAM) ?? params.get("ask");
   if (!query) return null;
   return cleanText(query, 500) || null;
 }
