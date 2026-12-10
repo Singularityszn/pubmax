@@ -165,7 +165,7 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
   const listings = composition.listingRows.filter((row) => Boolean(row.venueId));
   const picks: Pick[] = [
     ...listings.map((listing) => ({ key: `listing:${listing.id}:${listing.startsAt ?? listing.startsDate ?? ""}`, at: listing.startsAt ?? (listing.startsDate ? `${listing.startsDate}T12:00:00Z` : ""), listing, mate: false })),
-    ...joinableThisWeek((viewer.signedOut || userId) && social?.userId === userId ? social?.crawls ?? [] : [], now)
+    ...joinableThisWeek(social && (social.userId === userId || social.userId === null) ? social.crawls : [], now)
       .filter((crawl) => crawl.hostHandle !== auth.handle && !nights.nights.some((night) => night.crewId === crawl.crewId))
       .map((crawl) => ({ key: `crew:${crawl.crewId}`, at: crawl.startTime, crawl, mate: mates.has(crawl.hostHandle.toLowerCase()) })),
   ];
