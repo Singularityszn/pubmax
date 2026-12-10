@@ -64,6 +64,7 @@ of these applied:
 
 ## Verifying
 
+- For changes that add or edit venue, price or other harvested data, require four checks: independent location evidence for each venue match (never name or domain alone); drink and serving evidence for each price (a half, bottle, add-on or non-pint serving never supplies a pint price); identical output from two rebuilds of the same source; and a browser sample that reads the generated output as a visitor sees it. Source permission and age handling stay with their existing owners.
 - Before you push, run `npm run verify:no-mistakes:changed`: the lint, typecheck and tests that your change reaches.
 - Do not run `npm run verify` or the full suite locally unless asked. CI owns it, and a merge needs CI green on
   the latest commit.
