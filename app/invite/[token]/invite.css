@@ -308,7 +308,7 @@
 }
 
 .inviteRsvp__guestStatus--going {
-  color: var(--pint);
+  color: var(--tint-ink-positive);
   background: color-mix(in srgb, var(--pint) 16%, transparent);
 }
 
@@ -460,6 +460,12 @@
   margin: 0;
   font-size: var(--text-sm);
   color: var(--ink-soft);
+}
+
+.inviteRsvp__planDoor a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* The saved-RSVP live region stays mounted and empty until an answer lands, so
