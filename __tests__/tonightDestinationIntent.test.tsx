@@ -2,11 +2,14 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useNowHref } from "@/lib/useNowHref";
 import { useTonightDestinationIntent } from "@/app/tonight/useTonightDestinationIntent";
 import { useDestinationIntent } from "@/components/map/useDestinationIntent";
 import { clearMapChosenArea, writeMapChosenArea } from "@/lib/mapChosenArea";
 import { writeDestinationIntent } from "@/lib/destinationIntent";
 import { rankTonightPicks, tonightDistanceLine } from "@/lib/tonightDestination";
+
+vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname }));
 
 it("orders calendar days before mates and distance within each day", () => {
   const listing = { id: "listing", placeName: "The pub", kind: "music" as const, title: "Music", source: { label: "The pub", url: "https://example.test" }, observedAt: "2026-12-10T12:00:00Z", confidence: "listed" as const };
@@ -80,6 +83,22 @@ it("uses the city in the Vibes handoff URL", () => {
   const root = createRoot(document.createElement("div"));
   act(() => root.render(createElement(Reader)));
   expect(current).toBe("llandudno");
+  act(() => root.unmount());
+  clearMapChosenArea();
+  window.history.replaceState(null, "", "/");
+});
+
+it.each(["/map", "/map/"])("uses the London map city for a %s Vibes handoff", (pathname) => {
+  window.history.replaceState(null, "", pathname);
+  writeMapChosenArea({ cityId: "durham", kind: "city", slug: "durham", label: "Durham" }, localStorage);
+  let href = "";
+  function Reader() { href = useNowHref(); return null; }
+  const root = createRoot(document.createElement("div"));
+  act(() => root.render(createElement(Reader)));
+  expect(href).toBe("/tonight");
+
+  act(() => writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "clapham", label: "Clapham", center: [-0.138, 51.461] }, localStorage));
+  expect(href).toBe("/tonight?to=clapham");
   act(() => root.unmount());
   clearMapChosenArea();
   window.history.replaceState(null, "", "/");

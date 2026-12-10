@@ -6,17 +6,28 @@ import { useSyncExternalStore } from "react";
 import { readMapChosenArea, subscribeMapChosenArea } from "@/lib/mapChosenArea";
 import { DESTINATION_INTENT_EVENT, destinationIntentSearch, readDestinationIntent } from "@/lib/destinationIntent";
 import { DEFAULT_CITY_ID, parseCityId } from "@/lib/cities";
+import { matchingPlanArea } from "@/lib/planDestinationCity";
+
+function citySearch(city: NonNullable<ReturnType<typeof parseCityId>>): string {
+  return city === DEFAULT_CITY_ID ? "" : `?${new URLSearchParams({ city })}`;
+}
 
 function snapshot(pathname: string): string {
-  const routeCity = pathname.startsWith("/map/") ? parseCityId(pathname.split("/")[2]) : null;
+  const routeCity = pathname === "/map" || pathname === "/map/"
+    ? DEFAULT_CITY_ID
+    : pathname.startsWith("/map/") ? parseCityId(pathname.split("/")[2]) : null;
   const slug = new URLSearchParams(window.location.search).get("to");
-  if (slug) return `?${new URLSearchParams({ to: slug })}`;
+  if (slug) {
+    if (!routeCity || matchingPlanArea(slug, routeCity)) return `?${new URLSearchParams({ to: slug })}`;
+    return citySearch(routeCity);
+  }
   const mapArea = readMapChosenArea();
-  if (mapArea?.kind === "near-me") return routeCity && routeCity !== DEFAULT_CITY_ID ? `?${new URLSearchParams({ city: routeCity })}` : "";
-  if (routeCity && mapArea && mapArea.cityId !== routeCity) return `?${new URLSearchParams({ city: routeCity })}`;
-  if (mapArea?.kind === "night-area") return `?${new URLSearchParams({ to: mapArea.slug })}`;
+  if (mapArea?.kind === "near-me") return routeCity ? citySearch(routeCity) : "";
+  if (routeCity && mapArea && mapArea.cityId !== routeCity) return citySearch(routeCity);
+  if (mapArea?.kind === "night-area" && (!routeCity || matchingPlanArea(mapArea.slug, routeCity))) return `?${new URLSearchParams({ to: mapArea.slug })}`;
   const selectedCity = routeCity ?? (mapArea?.kind === "city" ? mapArea.cityId : null);
-  if (selectedCity && selectedCity !== DEFAULT_CITY_ID) return `?${new URLSearchParams({ city: selectedCity })}`;
+  if (selectedCity) return citySearch(selectedCity);
+  if (routeCity) return "";
   if (mapArea) return "";
   return destinationIntentSearch("", readDestinationIntent());
 }
