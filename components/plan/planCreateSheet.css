@@ -32,6 +32,7 @@
 .planCreateOverlay .planComposer__lock { position: static; bottom: auto; margin-top: var(--space-2); }
 .planCreateOverlay .planComposer__lock::after { display: none; }
 @media (min-width: 1024px) {
+  .planCreateOverlay .planComposer { padding-bottom: 0; }
   .planCreateOverlay { inset: var(--space-3) 0; width: min(960px, calc(100% - 48px)); margin: auto; border: 1px solid var(--sheet-material-border); border-radius: var(--radius-lg); box-shadow: var(--sheet-material-shadow); }
 }
 
