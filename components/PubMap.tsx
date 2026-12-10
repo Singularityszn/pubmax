@@ -436,7 +436,7 @@ const ChooseAreaDesktopDialog = dynamic(
     })),
   { ssr: false },
 );
-import type { ChooseAreaPick } from "@/components/map/ChooseAreaSheet";
+import { useChooseDestination } from "@/components/map/useChooseDestination";
 const MapArrivalCard = dynamic(() => import("@/components/map/MapArrivalCard"), {
   ssr: false,
 });
@@ -559,7 +559,6 @@ import {
 } from "@/lib/mapArrival";
 import {
   mapChosenAreaFlyTarget,
-  mapChosenAreaPickerKind,
   readMapChosenArea,
   rememberMapChosenAreaSelection,
   resolveMapChosenAreaRestore,
@@ -4666,48 +4665,10 @@ export default function PubMap({
     openChooseAreaRef.current = openChooseArea;
   }, [openChooseArea]);
 
-  const handleChooseAreaPick = useCallback(
-    (pick: ChooseAreaPick) => {
-      surfaceCompleteRef.current("choose-area");
-      changeMapOverlay("none");
-      setChooseAreaLocationNote(null);
-      if (pick.kind === "near-me") {
-        restoredChosenAreaRef.current = true;
-        showNearbyMap();
-        return;
-      }
-      if (pick.kind === "city") {
-        if (pick.cityId !== cityId) {
-          window.location.assign(cityMapShareUrl(pick.cityId));
-        }
-        return;
-      }
-      const { row } = pick;
-      const kind = mapChosenAreaPickerKind(row.slug);
-      const rememberedArea = {
-        cityId,
-        label: row.name,
-        slug: row.slug,
-        center: row.center,
-        kind,
-      } as const;
-      rememberMapChosenAreaSelection(rememberedArea);
-      restoredChosenAreaRef.current = true;
-      const camera = mapChosenAreaFlyTarget(
-        rememberedArea,
-        LOCALITY_FLY_ZOOM,
-      );
-      flyToArea({
-        slug: row.slug,
-        name: row.name,
-        center: row.center,
-        coverage: null,
-        kind: camera.kind,
-        zoom: camera.zoom,
-      });
-    },
-    [changeMapOverlay, cityId, flyToArea, showNearbyMap],
-  );
+  const handleChooseAreaPick = useChooseDestination({
+    cityId, completeRef: surfaceCompleteRef, close: changeMapOverlay, clearNote: setChooseAreaLocationNote,
+    restoredRef: restoredChosenAreaRef, nearMe: showNearbyMap, selectArea: selectSearchArea,
+  });
 
   const chooseAreaSheet = useMemo(
     () => (
@@ -5969,7 +5930,7 @@ export default function PubMap({
             cityId={cityId}
             area={searchAreaTarget ? (searchAreaTarget.kind === "area" ? searchAreaTarget.area : null) : centreArea}
             placeFocus={searchAreaTarget?.kind === "place" ? searchAreaTarget : null}
-            venues={pubVenues}
+            venues={pubVenues} zoneIndex={zoneIndex}
             lensPrices={drinkLensPrices}
             drinkCategory={mapDrinkLensCategory}
             lensStatus={drinkIndexStatus}
@@ -5983,7 +5944,7 @@ export default function PubMap({
             locationBusy={nearbyLoading}
             locationNote={nearbyError}
             baseLed={baseLedChrome}
-            onClose={() => changeMapOverlay("none")}
+            onClose={() => changeMapOverlay("none")} onChooseArea={openChooseArea}
           />
         }
       />

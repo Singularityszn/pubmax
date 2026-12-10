@@ -323,3 +323,22 @@
     transform: none;
   }
 }
+
+.destinationMood {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.destinationMood legend {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+.destinationActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

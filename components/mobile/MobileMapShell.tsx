@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { Ellipsis, LocateOff, X } from "lucide-react";
 
+import DestinationMapChip from "@/components/map/DestinationMapChip";
 import CitySwitcher from "@/components/map/CitySwitcher";
 import { IconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
@@ -290,9 +291,7 @@ export default function MobileMapShell({
                   Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}
                 </ExploreFilter>
               </>}
-              <ExploreFilter label={`Map area: ${cityLabel}. Change city`} expanded={overlay === "choose-area"} onClick={() => set("choose-area")}>
-                <span>{cityLabel}</span>
-              </ExploreFilter>
+              <DestinationMapChip cityLabel={cityLabel} overlay={overlay} onOpen={set} />
               {limitedCoverage ? null : (
                 <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}
                   onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>

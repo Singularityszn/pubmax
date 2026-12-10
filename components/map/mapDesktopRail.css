@@ -20,7 +20,7 @@
 
 .desktopRail.mapRail {
   position: absolute;
-  top: calc(var(--map-top-clearance) + 60px); /* clears the floating toolbar row */
+  top: calc(var(--map-top-clearance) + var(--map-toolbar-resting-height) + var(--map-chrome-gap));
   right: 16px;
   width: 300px;
   max-width: 30vw;
