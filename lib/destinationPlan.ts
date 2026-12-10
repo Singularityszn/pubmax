@@ -1,5 +1,5 @@
 import { NIGHT_PATCHES, type NightPatchId } from "@/lib/nightPatches";
-import { canSeedPlanIntakeArea, type PlanIntakeDraft } from "@/lib/planIntake";
+import { canSeedPlanIntakeArea, nightAreaForPlanIntakePatch, type PlanIntakeDraft } from "@/lib/planIntake";
 import type { Route } from "next";
 import { destinationIntentSearch, type DestinationIntent } from "@/lib/destinationIntent";
 
@@ -8,13 +8,21 @@ export function destinationPlanHref(destination: DestinationIntent | null): Rout
   return `/plan${destinationIntentSearch("", destination)}` as Route;
 }
 
+type PlanDestination = Pick<Extract<DestinationIntent, { kind: "area" }>, "kind" | "slug"> | { kind: "near-me" } | null;
+
+export function destinationPlanPatch(destination: PlanDestination): NightPatchId | null {
+  if (destination?.kind !== "area") return null;
+  return NIGHT_PATCHES.find((patch) => patch.id === destination.slug
+    || nightAreaForPlanIntakePatch(patch.id) === destination.slug)?.id ?? null;
+}
+
 /** A destination proposes an answer. The reader still confirms the area step. */
 export function prefillPlanIntakeDestination(
   draft: PlanIntakeDraft,
-  destination: { kind: "area"; slug: string } | { kind: "near-me" } | null,
+  destination: PlanDestination,
 ): PlanIntakeDraft {
-  if (!destination || destination.kind !== "area" || !NIGHT_PATCHES.some((patch) => patch.id === destination.slug)
-    || !canSeedPlanIntakeArea(draft)) return draft;
-  return { ...draft, answers: { ...draft.answers, area: destination.slug as NightPatchId } };
+  const patch = destinationPlanPatch(destination);
+  if (!patch || !canSeedPlanIntakeArea(draft)) return draft;
+  return { ...draft, answers: { ...draft.answers, area: patch } };
 }
 
