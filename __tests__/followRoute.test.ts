@@ -349,6 +349,12 @@ describe("mutual add invite route", () => {
     const accepted = await follow("mutualhost", { token });
     expect(accepted.status).toBe(200);
     expect(await accepted.json()).toMatchObject({ following: true, mutual: true, inviteStatus: "accepted" });
+    const followKinds = async (handle: string) =>
+      (await notificationsStore().list(handle)).notifications.filter((n) => n.kind === "follow").map((n) => n.actorHandle);
+    expect(await followKinds("mutualhost")).toEqual(["mutualguest"]);
+    expect(await followKinds("mutualguest")).toEqual(["mutualhost"]);
+    await follow("mutualhost", { token });
+    expect(await followKinds("mutualhost")).toEqual(["mutualguest"]);
     asUser("mutual-host-user");
     expect((await follow("mutualhost", { action: "revoke_invite", token })).status).toBe(200);
     await memoryProfileStore.createOwned("mutualthird", "mutual-third-user");

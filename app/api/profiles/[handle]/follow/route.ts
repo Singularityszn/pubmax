@@ -10,7 +10,7 @@ import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { callerUserId } from "@/lib/authServer";
-import { followOnce } from "@/lib/followWrite.server";
+import { announceNewFollow, followOnce } from "@/lib/followWrite.server";
 import { resolveMessageHandle } from "@/lib/messageAuth";
 import { isLimited } from "@/lib/pintDrops";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
@@ -123,11 +123,18 @@ export async function POST(
       return jsonNoStore(invite);
     }
     if (!unfollow && body.token !== undefined) {
+      const followedBefore = await s.isFollowing(follower, target);
+      const followedBackBefore = await s.isFollowing(target, follower);
       const invite = await writeAddLinkInvite(caller, target, "accept", body.token);
       if (invite.status === "unavailable") return publicApiError("Link unavailable.", "PROFILE_NOT_FOUND", 404);
       if (invite.status === "accepted" || invite.status === "already") {
         const following = await s.isFollowing(follower, target);
-        const mutual = following && await s.isFollowing(target, follower);
+        const followedBack = await s.isFollowing(target, follower);
+        const mutual = following && followedBack;
+        if (invite.status === "accepted") {
+          if (following && !followedBefore) await announceNewFollow(follower, target);
+          if (followedBack && !followedBackBefore) await announceNewFollow(target, follower);
+        }
         return jsonNoStore({ following, mutual, inviteStatus: "accepted", counts: await s.counts(target) });
       }
     }
