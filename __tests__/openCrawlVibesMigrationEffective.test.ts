@@ -119,8 +119,7 @@ describe.skipIf(skipReason !== null)("open crawl vibes before, after and rollbac
     expect(listings().find(row => row.crewId === crew)?.newFacesWelcome).toBe(true);
 
     service(`select public.set_social_block('${host.profile}','${stranger.profile}',true);`);
-    const visible = JSON.parse(service(`select public.filter_open_crawl_ids('${stranger.account}',array['${crew}']::uuid[]);`));
-    expect(visible).toEqual([]);
+    expect(service(`select to_jsonb(public.filter_open_crawl_ids('${stranger.account}',array['${crew}']::uuid[]));`)).toBe("[]");
     service(`update public.private_social_accounts set ownership_state='suspended' where id='${stranger.account}';`);
     expect(service(`select open_to_new_people from public.private_social_accounts where id='${stranger.account}';`)).toBe("f");
 
