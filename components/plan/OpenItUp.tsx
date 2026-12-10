@@ -170,7 +170,7 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
         <small className="openItUp__count">{description.length} of {OPEN_CRAWL_DESCRIPTION_MAX}</small>
       </label>
       <OpenCrawlTagPicker value={tags} onChange={setTags} disabled={working} />
-      <div><Chip aria-pressed={openToNewPeople && newFacesWelcome} disabled={working || !openToNewPeople} onClick={() => setNewFacesWelcome(value => !value)}>
+      <div><Chip variant="usual" aria-pressed={openToNewPeople && newFacesWelcome} disabled={working || !openToNewPeople} onClick={() => setNewFacesWelcome(value => !value)}>
         New faces welcome
       </Chip></div>
       {!openToNewPeople ? <p className="openItUp__note openItUp__line"><Link href="/u/you#open-to-new-people">Open Account settings</Link> to turn on Open to new people before welcoming new faces.</p> : null}

@@ -11,7 +11,7 @@ export default function OpenCrawlTagPicker({ value, onChange, disabled = false }
 }) {
   return <fieldset className="openCrawlTags" disabled={disabled}>
     <legend>What’s the vibe? Pick up to three.</legend>
-    <div className="openCrawlTags__choices">{OPEN_CRAWL_TAGS.map(tag => <Chip variant="category" key={tag}
+    <div className="openCrawlTags__choices">{OPEN_CRAWL_TAGS.map(tag => <Chip variant="usual" key={tag}
       aria-pressed={value.includes(tag)} disabled={disabled || (!value.includes(tag) && value.length >= OPEN_CRAWL_TAG_LIMIT)}
       onClick={() => onChange(value.includes(tag) ? value.filter(item => item !== tag) : [...value, tag])}>
       {OPEN_CRAWL_TAG_LABELS[tag]}

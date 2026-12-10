@@ -37,13 +37,15 @@ it("waits for the private read and invalidates listings only after a successful 
     await act(async () => root.render(createElement(OpenToNewPeoplePref)));
     expect(container.querySelector("button")?.disabled).toBe(true);
     await act(async () => resolve(Response.json({ openToNewPeople: false })));
-    expect(container.querySelector("button")?.textContent).toBe("Turn on");
+    expect(container.querySelector('[role="switch"]')?.getAttribute("aria-checked")).toBe("false");
+    expect(container.querySelector("button")?.textContent).toContain("Off");
     await act(async () => container.querySelector("button")!.click());
     expect(state.patch).toHaveBeenCalledWith("/api/account", expect.objectContaining({
       method: "PATCH", body: JSON.stringify({ openToNewPeople: true }),
     }), { requiresIdentity: true });
     expect(changed).toHaveBeenCalledTimes(1);
-    expect(container.querySelector("button")?.textContent).toBe("Turn off");
+    expect(container.querySelector('[role="switch"]')?.getAttribute("aria-checked")).toBe("true");
+    expect(container.querySelector("button")?.textContent).toContain("On");
   } finally { window.removeEventListener(OPEN_TO_NEW_PEOPLE_CHANGED, changed); }
 });
 it("discards a save response after an account switch", async () => {
