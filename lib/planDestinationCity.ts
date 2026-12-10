@@ -1,5 +1,6 @@
 import { CITIES, DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
 import { getNightAreasForCity, tryGetNightArea } from "@/lib/nightAreas";
+import { nightAreaCityIdForSlug } from "@/lib/nightAreaSlugs";
 import { venueAreaClaim } from "@/lib/venueTruth";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import type { NightContext } from "@/lib/nightPlanning";
@@ -8,7 +9,7 @@ import { nightAreaForPlanIntakePatch, type PlanIntakeDraft } from "@/lib/planInt
 
 export function explicitPlanCity(search: string): CityId | null {
   const params = new URLSearchParams(search);
-  return tryGetNightArea(params.get("to"))?.cityId ?? parseCityId(params.get("city"));
+  return nightAreaCityIdForSlug(params.get("to")) ?? parseCityId(params.get("city"));
 }
 
 // The hydrated handoff keeps the arrival city after its pub is released.
@@ -23,7 +24,7 @@ export function planBuilderCity(input: {
 }
 
 export function matchingPlanArea(slug: string | null, city: CityId): string | null {
-  return tryGetNightArea(slug)?.cityId === city ? slug : null;
+  return nightAreaCityIdForSlug(slug) === city ? slug : null;
 }
 
 export function planIntentForCity<T extends { cityId: CityId | null }>(intent: T | null, city: CityId | null): T | null {

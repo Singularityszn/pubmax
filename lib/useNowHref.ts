@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 import { readMapChosenArea, subscribeMapChosenArea } from "@/lib/mapChosenArea";
 import { DESTINATION_INTENT_EVENT, destinationIntentSearch, readDestinationIntent } from "@/lib/destinationIntent";
 import { DEFAULT_CITY_ID, parseCityId } from "@/lib/cities";
-import { matchingPlanArea } from "@/lib/planDestinationCity";
+import { nightAreaCityIdForSlug } from "@/lib/nightAreaSlugs";
 
 function citySearch(city: NonNullable<ReturnType<typeof parseCityId>>): string {
   return city === DEFAULT_CITY_ID ? "" : `?${new URLSearchParams({ city })}`;
@@ -18,16 +18,16 @@ function snapshot(pathname: string): string {
     : pathname.startsWith("/map/") ? parseCityId(pathname.split("/")[2]) : null;
   const slug = new URLSearchParams(window.location.search).get("to");
   if (slug) {
-    if (!routeCity || matchingPlanArea(slug, routeCity)) return `?${new URLSearchParams({ to: slug })}`;
+    if (!routeCity || nightAreaCityIdForSlug(slug) === routeCity) return `?${new URLSearchParams({ to: slug })}`;
     return citySearch(routeCity);
   }
   const mapArea = readMapChosenArea();
   if (mapArea?.kind === "near-me") return routeCity ? citySearch(routeCity) : "";
   if (routeCity && mapArea && mapArea.cityId !== routeCity) return citySearch(routeCity);
-  if (mapArea?.kind === "night-area" && (!routeCity || matchingPlanArea(mapArea.slug, routeCity))) return `?${new URLSearchParams({ to: mapArea.slug })}`;
+  if (mapArea?.kind === "night-area" && (!routeCity || nightAreaCityIdForSlug(mapArea.slug) === routeCity)) return `?${new URLSearchParams({ to: mapArea.slug })}`;
   if (!mapArea) {
     const intent = readDestinationIntent();
-    if (intent?.kind === "area" && (!routeCity || matchingPlanArea(intent.slug, routeCity))) return destinationIntentSearch("", intent);
+    if (intent?.kind === "area" && (!routeCity || nightAreaCityIdForSlug(intent.slug) === routeCity)) return destinationIntentSearch("", intent);
     if (routeCity) return citySearch(routeCity);
     return destinationIntentSearch("", intent);
   }
