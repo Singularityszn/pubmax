@@ -34,5 +34,5 @@
 
 .openToNewPeoplePref__state[data-on] {
   background: color-mix(in srgb, var(--color-positive) 18%, transparent);
-  color: var(--color-positive);
+  color: var(--color-text);
 }
