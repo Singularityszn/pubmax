@@ -2471,11 +2471,10 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 .planMore > summary::-webkit-details-marker { display: none; }
 .planMore[open] > summary { margin-bottom: var(--space-2); }
 .planMore > .uiButton { display: flex; inline-size: fit-content; margin-block: var(--space-3); }
-/* The action bar above owns the paper down to the foot of the screen. The
-   door after it draws over that paper, so it is never hidden at the form's end. */
+/* Keep More in normal flow so it cannot cover intake fields. Its stacking
+   order keeps it above the action bar's paper at the form's end. */
 @media (max-width: 640px) {
   .planMore { position: relative; z-index: var(--z-nav); }
-  .planPage--composer:has(.planIntake) .planMore { position: sticky; bottom: var(--chrome-bottom-clearance); }
 }
 .planMore :is(.pubImportDoor, .pubToolsPage) { max-width: none; margin-inline: 0; }
 
