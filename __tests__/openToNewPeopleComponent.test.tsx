@@ -2,10 +2,12 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useOpenToNewPeople } from "@/components/profile/useOpenToNewPeople";
 import OpenToNewPeoplePref from "@/components/profile/OpenToNewPeoplePref";
 import { OPEN_TO_NEW_PEOPLE_CHANGED } from "@/lib/openToNewPeople";
 
-const state = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), signal: new AbortController() }));
+const state = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), signal: new AbortController(), accountRevision: 1, providerAuthState: "authenticated" }));
+vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => state }));
 vi.mock("@/lib/authedFetch", () => ({ authedFetch: state.get, authedActionFetch: state.patch }));
 vi.mock("@/lib/authProviderRevision", () => ({ readProviderAccountSignal: () => state.signal.signal }));
 let container: HTMLDivElement;
@@ -13,6 +15,8 @@ let root: Root;
 beforeEach(() => {
   vi.clearAllMocks();
   state.signal = new AbortController();
+  state.accountRevision = 1;
+  state.providerAuthState = "authenticated";
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   document.body.append(container);
@@ -55,4 +59,24 @@ it("discards a save response after an account switch", async () => {
     expect(changed).not.toHaveBeenCalled();
     expect(container.textContent).not.toContain("Open to new people is on.");
   } finally { window.removeEventListener(OPEN_TO_NEW_PEOPLE_CHANGED, changed); }
+});
+
+function WelcomeProbe() {
+  const enabled = useOpenToNewPeople(true);
+  return <input aria-label="New faces welcome" type="checkbox" disabled={!enabled} />;
+}
+it("disables host welcome choices while consent is stale and across account changes", async () => {
+  state.get.mockResolvedValueOnce(Response.json({ openToNewPeople: true }));
+  await act(async () => root.render(createElement(WelcomeProbe)));
+  expect(container.querySelector("input")?.disabled).toBe(false);
+  let resolve!: (value: Response) => void;
+  state.get.mockReturnValueOnce(new Promise<Response>(done => { resolve = done; }));
+  await act(async () => window.dispatchEvent(new Event(OPEN_TO_NEW_PEOPLE_CHANGED)));
+  expect(container.querySelector("input")?.disabled).toBe(true);
+  state.get.mockResolvedValueOnce(Response.json({ openToNewPeople: false }));
+  state.accountRevision++;
+  await act(async () => root.render(createElement(WelcomeProbe)));
+  await act(async () => resolve(Response.json({ openToNewPeople: true })));
+  expect(container.querySelector("input")?.disabled).toBe(true);
+  expect(state.patch).not.toHaveBeenCalled();
 });

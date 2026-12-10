@@ -40,6 +40,12 @@ begin
     or p_new_faces_welcome is null then
     return jsonb_build_object('ok',false,'code','invalid');
   end if;
+  if p_new_faces_welcome and not exists (
+    select 1 from public.private_social_accounts
+    where id=p_actor_account_id and ownership_state='active' and open_to_new_people
+  ) then
+    return jsonb_build_object('ok',false,'code','invalid');
+  end if;
   v_response:=public.open_social_crew_with_plan_atomic(
     p_actor_account_id,p_plan_id,p_host_token_hash,p_capacity,p_meeting_venue_id,p_description,
     p_idempotency_key,p_payload_digest
@@ -62,8 +68,9 @@ as $$
   select jsonb_build_object(
     'capacity',crew.capacity,'meetingVenueId',crew.meeting_venue_id,
     'meetingVenueName',meeting.venue_name,'description',crew.description,
-    'tags',crew.vibe_tags,'newFacesWelcome',crew.new_faces_welcome
+    'tags',crew.vibe_tags,'newFacesWelcome',crew.new_faces_welcome and account.open_to_new_people and account.ownership_state='active'
   ) from public.social_crews crew
+  join public.private_social_accounts account on account.id=crew.owner_account_id
   join lateral (
     select stop.venue_name from public.plan_stops stop
     where stop.plan_id=crew.plan_id and stop.venue_id=crew.meeting_venue_id
@@ -76,10 +83,11 @@ create or replace function public.list_open_plan_crawls(p_from timestamptz,p_unt
 returns jsonb language sql stable security definer set search_path=''
 as $$
   select coalesce(jsonb_agg(pubmax_private.with_crawl_occupied_places(crawl) ||
-    jsonb_build_object('tags',crew.vibe_tags,'newFacesWelcome',crew.new_faces_welcome)
+    jsonb_build_object('tags',crew.vibe_tags,'newFacesWelcome',crew.new_faces_welcome and account.open_to_new_people and account.ownership_state='active')
     order by position),'[]'::jsonb)
   from jsonb_array_elements(pubmax_private.list_open_plan_crawls(p_from,p_until,p_limit))
     with ordinality as item(crawl,position)
-  join public.social_crews crew on crew.id=(crawl->>'crewId')::uuid;
+  join public.social_crews crew on crew.id=(crawl->>'crewId')::uuid
+  join public.private_social_accounts account on account.id=crew.owner_account_id;
 $$;
 commit;

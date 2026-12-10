@@ -15,6 +15,7 @@
 import { publicApiError } from "@/lib/apiError";
 import { OPEN_PLAN_PLACE_REFUSED_LINE } from "@/lib/openSocialCrew";
 import { resolveOpenMeetingPoint } from "@/lib/openSocialCrew.server";
+import { openToNewPeopleStore } from "@/lib/openToNewPeopleStore.server";
 import { validateOpenCrawlInput } from "@/lib/openCrawl";
 import { isPlanId } from "@/lib/plan";
 import { planMemberCookieCapability } from "@/lib/planMemberCapability";
@@ -85,6 +86,14 @@ export async function POST(request: Request, context: Context): Promise<Response
       headers: { "Cache-Control": "private, no-store" },
       details: { field: checked.field },
     });
+  }
+
+  if (checked.value.newFacesWelcome) {
+    try {
+      if (!await openToNewPeopleStore().get(authority.actor.accountId)) {
+        return socialCrewHouseError("Turn on Open to new people in Account settings before welcoming new faces.", "NEW_PEOPLE_OPT_IN_REQUIRED", 403);
+      }
+    } catch { return socialCrewUnavailableResponse(); }
   }
 
   const meeting = await resolveOpenMeetingPoint(checked.value.meetingVenueId);

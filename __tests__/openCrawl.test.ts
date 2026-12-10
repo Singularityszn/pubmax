@@ -217,6 +217,8 @@ const routeState = vi.hoisted(() => ({
   plan: null as PlanState | null,
   role: "host" as "host" | "guest" | null,
 }));
+const preference = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock("@/lib/openToNewPeopleStore.server", () => ({ openToNewPeopleStore: () => preference }));
 const routeStore = vi.hoisted(() => ({ openWithPlan: vi.fn(), listOpenCrawls: vi.fn() }));
 
 vi.mock("@/lib/socialAccessServer", () => ({
@@ -272,6 +274,7 @@ const GOOD = { memberToken: "host-seat", capacity: 8, meetingVenueId: "venue-a",
 describe("POST /api/plans/[id]/open-crew", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    preference.get.mockResolvedValue(true);
     routeState.access = { ok: true, actor: ACTOR };
     routeState.role = "host";
     routeState.plan = {
@@ -311,6 +314,17 @@ describe("POST /api/plans/[id]/open-crew", () => {
       expect((await openCrew(openRequest({ ...GOOD, ...extra }), ctx)).status).toBe(422);
       expect(routeStore.openWithPlan).not.toHaveBeenCalled();
     }
+  });
+
+  it("refuses welcoming publication when the host opted out, without blocking ordinary public crawls", async () => {
+    preference.get.mockResolvedValue(false);
+    expect((await openCrew(openRequest({ ...GOOD, newFacesWelcome: true }), ctx)).status).toBe(403);
+    expect(routeStore.openWithPlan).not.toHaveBeenCalled();
+    expect((await openCrew(openRequest({ ...GOOD, newFacesWelcome: false }), ctx)).status).toBe(201);
+    routeStore.openWithPlan.mockClear();
+    preference.get.mockRejectedValue(new Error("preference unavailable"));
+    expect((await openCrew(openRequest({ ...GOOD, newFacesWelcome: true }), ctx)).status).toBe(503);
+    expect(routeStore.openWithPlan).not.toHaveBeenCalled();
   });
 
   it.each(["private", "open", "friends"])("refuses the extra %s publishing option", async (visibility) => {

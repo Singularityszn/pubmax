@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useState, useSyncExternalStore, type FormEvent } from "react";
 
+import Link from "next/link";
+import { useOpenToNewPeople } from "@/components/profile/useOpenToNewPeople";
 import OpenCrawlTagPicker from "@/components/social/OpenCrawlTagPicker";
 import type { OpenCrawlTag } from "@/lib/openCrawlTags";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -71,6 +73,7 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
   const [problem, setProblem] = useState("");
   const [working, setWorking] = useState(false);
   const ids = useId();
+  const openToNewPeople = useOpenToNewPeople(open && isHost);
 
   const status = state.plan.status ?? "draft";
   if (!isHost || !OPENABLE.has(status) || stops.length === 0 || viewer.unresolved) return null;
@@ -79,7 +82,7 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
     event.preventDefault();
     if (working) return;
     const checked = validateOpenCrawlInput(
-      { capacity: Number(capacity), meetingVenueId, description, tags, newFacesWelcome },
+      { capacity: Number(capacity), meetingVenueId, description, tags, newFacesWelcome: openToNewPeople && newFacesWelcome },
       stops,
     );
     if (!checked.ok) {
@@ -167,9 +170,10 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
       </label>
       <OpenCrawlTagPicker value={tags} onChange={setTags} disabled={working} />
       <label>
-        <input type="checkbox" checked={newFacesWelcome} disabled={working} onChange={event => setNewFacesWelcome(event.target.checked)} />
+        <input type="checkbox" checked={openToNewPeople && newFacesWelcome} disabled={working || !openToNewPeople} onChange={event => setNewFacesWelcome(event.target.checked)} />
         New faces welcome
       </label>
+      {!openToNewPeople ? <p className="openItUp__note"><Link href="/u/you#open-to-new-people">Open Account settings</Link> to turn on Open to new people before welcoming new faces.</p> : null}
       <p className="openItUp__note">People who choose to meet new people can see this label. You still approve each request.</p>
       {problem ? <p className="openItUp__problem" role="alert">{problem}</p> : null}
       <div className="openItUp__actions">

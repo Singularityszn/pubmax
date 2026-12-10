@@ -44,10 +44,11 @@ export default function OpenToNewPeoplePref() {
       if (!accountSignal.aborted) setNotice("Your preference could not be saved. Try again.");
     } finally { if (!accountSignal.aborted) setBusy(false); }
   }
-  return <div>
+  return <div id="open-to-new-people">
     <h3>Open to new people</h3>
     <p>Off by default. Turn this on to see which crawl hosts welcome new faces. Your choice stays private.</p>
-    <p>You choose whether to ask to join. The host decides. Turning this off leaves your plans and mates as they are.</p>
+    <p>You choose whether to ask to join. The host decides. Your public crawls stay public, and your plans and mates stay as they are.</p>
+    <p>Turning this off hides welcome labels on your crawls. Turning it back on restores labels on crawls you marked New faces welcome.</p>
     <Button variant="secondary" disabled={busy || enabled === null} onClick={() => void save(enabled !== true)}>
       {busy ? "Saving…" : enabled === true ? "Turn off" : "Turn on"}
     </Button>
