@@ -67,5 +67,11 @@ export async function buildPlanInviteLinkPreview(state: PlanState) {
   const metadataTitle = stops[0]?.venueName || "You’re invited";
   const start = formatPlanStartLabel(state.plan.startTime);
   const details = inviteCostPerHead(state, stops);
-  return { metadataTitle, start, details, description: [start, details].filter(Boolean).join(" · ") };
+  return {
+    metadataTitle,
+    start,
+    details,
+    firstStopImageUrl: stops[0]?.imageUrl ?? null,
+    description: [start, details].filter(Boolean).join(" · "),
+  };
 }

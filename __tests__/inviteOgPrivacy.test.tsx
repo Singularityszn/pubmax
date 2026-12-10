@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import sharp from "sharp";
 import type { PlanState } from "@/lib/plan";
 
 const store = vi.hoisted(() => ({ resolve: vi.fn(), state: vi.fn() }));
@@ -62,6 +63,8 @@ beforeEach(() => {
   });
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("invite share image privacy", () => {
   it("shows the meeting pub and per-head cost, but no crawl title or attendance", async () => {
     const output = await imageText();
@@ -72,8 +75,61 @@ describe("invite share image privacy", () => {
   });
 
   it("shows the cover authorized by the invite token", async () => {
-    covers.read.mockResolvedValue({ ok: true, bytes: Buffer.from([1, 2, 3]) });
-    expect(await imageMarkup()).toContain("data:image/jpeg;base64,AQID");
+    const jpeg = await sharp({
+      create: { width: 2, height: 2, channels: 3, background: "#f05" },
+    }).jpeg().toBuffer();
+    covers.read.mockResolvedValue({ ok: true, bytes: jpeg });
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const markup = await imageMarkup();
+    expect(markup).toContain("data:image/jpeg;base64,");
+    expect(markup).not.toContain("Photo: pub website");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("uses the proxied first-stop photo with a credit when no host cover exists", async () => {
+    const webp = await sharp({
+      create: { width: 2, height: 2, channels: 3, background: "#f05" },
+    }).webp().toBuffer();
+    reads.venue.mockImplementation(async (id: string) => ({ status: "found", venue: {
+      address: "", longitude: -0.12, latitude: 51.5,
+      cheapestPrice: id === "secret-id-one" ? 5 : 6.5,
+      cheapestPint: "House ale",
+      imageUrl: id === "secret-id-one" ? "https://images.nicholsonspubs.co.uk/hidden-arms.jpg" : "",
+      prices: [{ price_gbp: 5, pint_name: "House ale", source: "Private price publisher" }],
+    } }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(webp, { headers: { "content-type": "image/webp" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const markup = await imageMarkup();
+    const firstFetchCall = fetchMock.mock.calls[0];
+    expect(firstFetchCall).toBeDefined();
+    const requestedUrl = new URL(String(firstFetchCall?.[0]));
+    expect(requestedUrl.pathname).toBe("/api/image-proxy");
+    expect(requestedUrl.searchParams.get("w")).toBe("640");
+    expect(requestedUrl.searchParams.get("src")).toBe("https://images.nicholsonspubs.co.uk/hidden-arms.jpg");
+    expect(markup).toContain("data:image/jpeg;base64,");
+    expect(markup).toContain("Photo: pub website");
+  });
+
+  it.each([
+    ["not found", () => new Response(null, { status: 404 })],
+    ["server error", () => new Response(null, { status: 503 })],
+    ["unsupported AVIF", () => new Response(Buffer.from([1, 2, 3]), { headers: { "content-type": "image/avif" } })],
+    ["invalid WebP", () => new Response(Buffer.from([1, 2, 3]), { headers: { "content-type": "image/webp" } })],
+  ])("uses beer artwork without a credit after a %s photo response", async (_name, response) => {
+    reads.venue.mockImplementation(async (id: string) => ({ status: "found", venue: {
+      address: "", longitude: -0.12, latitude: 51.5,
+      cheapestPrice: id === "secret-id-one" ? 5 : 6.5,
+      cheapestPint: "House ale",
+      imageUrl: id === "secret-id-one" ? "https://images.nicholsonspubs.co.uk/hidden-arms.jpg" : "",
+      prices: [{ price_gbp: 5, pint_name: "House ale", source: "Private price publisher" }],
+    } }));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response()));
+
+    const markup = await imageMarkup();
+    expect(markup).toContain("data:image/svg+xml;base64,");
+    expect(markup).not.toContain("Photo: pub website");
   });
 
   it("withholds unknown prices", async () => {
