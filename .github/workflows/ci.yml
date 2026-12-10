@@ -475,7 +475,7 @@ jobs:
     name: Local Supabase dogfood smoke
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       DOCKER_HOST: unix:///var/run/docker.sock
@@ -553,7 +553,7 @@ jobs:
     name: Local Supabase Plan journeys
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       DOCKER_HOST: unix:///var/run/docker.sock
