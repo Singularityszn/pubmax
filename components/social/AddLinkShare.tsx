@@ -30,10 +30,10 @@ export default function AddLinkShare({ url, mutual = false }: { url: string; mut
     <section className="findLot__invite" aria-label="Your add link">
       <button type="button" className="findLot__follow" onClick={() => void share()}>Share your add link</button>
       <div className="findLot__shareActions">
-        <Button type="button" variant="ghost" onClick={() => intent(whatsappShareHref(text, url))}>WhatsApp</Button>
-        <Button type="button" variant="ghost" onClick={() => intent(xShareHref(text, url))}>X</Button>
-        <Button type="button" variant="ghost" onClick={() => void share()}>Share for Instagram</Button>
-        <Button type="button" variant="ghost" onClick={() => void copy()}>Copy link</Button>
+        <Button type="button" variant="secondary" onClick={() => intent(whatsappShareHref(text, url))}>WhatsApp</Button>
+        <Button type="button" variant="secondary" onClick={() => intent(xShareHref(text, url))}>X</Button>
+        <Button type="button" variant="secondary" onClick={() => void share()}>Share for Instagram</Button>
+        <Button type="button" variant="secondary" onClick={() => void copy()}>Copy link</Button>
       </div>
       <p className="findLot__muted">Share it in a chat, or copy it for your Instagram bio. {mutual ? "You agreed to add them back when they accept." : "They add you first. Follow back to become mates."}</p>
       <code className="findLot__inviteUrl">{url}</code>

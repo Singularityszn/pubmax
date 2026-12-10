@@ -185,11 +185,15 @@
 }
 
 .findLot__inviteManagement {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin-top: var(--space-2);
+}
+
+.findLot__claimLink {
+  color: var(--color-text);
+  text-decoration: underline;
 }
 
 .findLot__shareActions {

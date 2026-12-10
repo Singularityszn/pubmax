@@ -40,8 +40,12 @@ vi.mock("@/lib/useSocialFriendsLaunch", () => ({
   useSocialFriendsLaunch: () => true,
 }));
 
-const follow = vi.hoisted(() => ({ request: vi.fn(), mayKnow: vi.fn() }));
-vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: follow.request, authedFetch: follow.mayKnow }));
+const follow = vi.hoisted(() => ({ request: vi.fn(), mayKnow: vi.fn(), inviteRead: vi.fn() }));
+vi.mock("@/lib/authedFetch", () => ({
+  authedActionFetch: follow.request,
+  authedFetch: (url: string, init: RequestInit, options: unknown) =>
+    url.endsWith("/follow") ? follow.inviteRead(url, init, options) : follow.mayKnow(url, init, options),
+}));
 
 import FindYourLot from "@/components/social/FindYourLot";
 
@@ -100,6 +104,8 @@ beforeEach(async () => {
   );
   follow.mayKnow.mockReset();
   follow.mayKnow.mockResolvedValue(json({ people: [] }));
+  follow.inviteRead.mockReset();
+  follow.inviteRead.mockImplementation(async () => json({ active: false }));
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
@@ -243,6 +249,16 @@ describe("FindYourLot relation", () => {
   });
 });
 
+it("offers revoke all after reopening the hub when the owner has an active link", async () => {
+  follow.inviteRead.mockImplementation(async () => json({ active: true }));
+  await act(async () => root?.unmount());
+  root = createRoot(host);
+  await act(async () => root?.render(createElement(FindYourLot)));
+  await act(async () => host.querySelector<HTMLButtonElement>("button")?.click());
+  await vi.waitFor(() => expect(host.textContent).toContain("Revoke all mutual links"));
+  expect(host.querySelector("code")?.textContent).not.toContain("?t=");
+});
+
 it("creates a mutual link only after consent, revokes it, and clears it on an account switch", async () => {
   const token = "a".repeat(64);
   expect(follow.request).not.toHaveBeenCalled();
@@ -262,14 +278,14 @@ it("creates a mutual link only after consent, revokes it, and clears it on an ac
   expect(host.textContent).toContain("Revoke all mutual links");
   const revoke = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke mutual link");
   if (!revoke) throw new Error("Revoke button missing.");
-  expect(revoke.classList.contains("uiButton--danger")).toBe(true);
+  expect(revoke.classList.contains("uiButton--secondary")).toBe(true);
   await act(async () => revoke.click());
   expect(host.querySelector("code")?.textContent).not.toContain("?t=");
   expect(host.textContent).not.toContain("Revoke all mutual links");
   await act(async () => consentButton().click());
   const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke all mutual links");
   if (!revokeAll) throw new Error("Revoke-all button missing.");
-  expect(revokeAll.classList.contains("uiButton--danger")).toBe(true);
+  expect(revokeAll.classList.contains("uiButton--secondary")).toBe(true);
   await act(async () => revokeAll.click());
   expect(host.textContent).toContain("All mutual links revoked");
   expect(host.textContent).not.toContain("Revoke all mutual links");

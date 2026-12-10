@@ -377,7 +377,7 @@ function FindYourLotBody({
 
       {viewer ? <FriendHubInvite key={viewerKey} handle={viewer} /> : viewerSession.signedOut ? (
         <Link className="findLot__follow" href="/login?from=%2Fsocial">Sign in to get your link</Link>
-      ) : viewerSession.signedIn ? <Link href="/u/you">Claim a handle to get your link</Link> : null}
+      ) : viewerSession.signedIn ? <Link className="findLot__claimLink" href="/u/you">Claim a handle to get your link</Link> : null}
       <StarterPacks compact />
 
       {notice ? (
