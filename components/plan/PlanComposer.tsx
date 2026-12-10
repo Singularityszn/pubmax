@@ -2574,8 +2574,8 @@ function PlanComposerForm({
   // submit(), which names what is missing and moves focus to it. Only a request
   // in flight really disables it.
   const lockBusy = submitting || sorting;
-
-  const venueIndexVisible = composerVisible || Boolean(building && destinationIntent?.kind === "area" && planIntake.answers.area && !hasDurableIntakeDraft);
+  const builderArea = destinationIntent?.kind === "area" && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft ? destinationIntent.slug : null;
+  const venueIndexVisible = composerVisible || Boolean(building && builderArea);
   useEffect(() => {
     if (!venueIndexVisible) return;
     let active = true;
@@ -4060,7 +4060,7 @@ function PlanComposerForm({
           stops={stops}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops}
-          venues={venues} areaCityId={acceptedCityId} initialArea={destinationIntent?.kind === "area" && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft ? planIntake.answers.area : null}
+          venues={venues} areaCityId={acceptedCityId} initialArea={builderArea}
           measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}

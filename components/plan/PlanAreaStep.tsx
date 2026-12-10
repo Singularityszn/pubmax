@@ -2,7 +2,7 @@
 
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { Sparkles } from "lucide-react";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -43,7 +43,7 @@ const AREA_EMOJI: Record<string, string> = {
  * Add puts the pub on the route. A second tap takes it off.
  */
 export default function PlanAreaStep({
-  areas, pubs, indexStatus, chosen, selected, canAdd, allowPintPrices, onSelect, onToggle, onSuggest,
+  areas, pubs, indexStatus, chosen, selected, initialArea, canAdd, allowPintPrices, onSelect, onToggle, onSuggest,
 }: {
   areas: readonly NightArea[];
   pubs: readonly PlanVenueOption[];
@@ -51,12 +51,26 @@ export default function PlanAreaStep({
   /** The route's pub ids, in stop order. */
   chosen: readonly string[];
   selected: string | null;
+  initialArea?: string | null;
   canAdd: boolean;
   allowPintPrices: boolean;
   onSelect: (slug: string) => void;
   onToggle: (pub: PlanVenueOption) => void;
   onSuggest: (pubs: PlanVenueOption[]) => void;
 }) {
+  const cards = useRef<HTMLDivElement>(null);
+  const initialCard = useRef<HTMLButtonElement>(null);
+  const initialScrolled = useRef(false);
+  useLayoutEffect(() => {
+    const container = cards.current;
+    const card = initialCard.current;
+    if (initialScrolled.current || !initialArea || !container || !card) return;
+    const bounds = container.getBoundingClientRect();
+    const target = card.getBoundingClientRect();
+    if (target.left < bounds.left) container.scrollLeft += target.left - bounds.left;
+    else if (target.right > bounds.right) container.scrollLeft += target.right - bounds.right;
+    initialScrolled.current = true;
+  }, [initialArea]);
   const byArea = useMemo(() => planAreaPubs(pubs, areas), [pubs, areas]);
   const area = areas.find((candidate) => candidate.slug === selected);
   const list = area ? (byArea.get(area.slug)?.pubs ?? []).slice(0, LIST_LIMIT) : [];
@@ -72,11 +86,11 @@ export default function PlanAreaStep({
   return (
     <section className="planArea" aria-labelledby="plan-area-title">
       <h2 id="plan-area-title" className="planArea__label">Area</h2>
-      <div className="planArea__cards">
+      <div ref={cards} className="planArea__cards">
         {areas.map((candidate) => {
           const count = indexStatus === "read" ? byArea.get(candidate.slug)?.pricedCount ?? 0 : null;
           return (
-            <button key={candidate.slug} type="button" className="planArea__card" aria-pressed={candidate.slug === selected} onClick={() => onSelect(candidate.slug)}>
+            <button key={candidate.slug} ref={candidate.slug === initialArea ? initialCard : undefined} type="button" className="planArea__card" aria-pressed={candidate.slug === selected} onClick={() => onSelect(candidate.slug)}>
               <span className="planArea__emoji" aria-hidden="true">{AREA_EMOJI[candidate.slug] ?? "🍺"}</span>
               <strong>{candidate.name}</strong>
               <small>{count === null ? "\u00a0" : `${count} priced ${count === 1 ? "pub" : "pubs"}`}</small>

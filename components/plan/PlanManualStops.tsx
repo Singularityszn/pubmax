@@ -8,7 +8,6 @@ import PlanOwnCrawlSearch from "@/components/plan/PlanOwnCrawlSearch";
 import PlanStopList, { type PlanStopListProps } from "@/components/plan/PlanStopList";
 import type { CityId } from "@/lib/cities";
 import { getNightAreasForCity } from "@/lib/nightAreas";
-import { nightAreaForPlanIntakePatch, type PlanIntakeDraft } from "@/lib/planIntake";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { moveItem } from "@/lib/planStopReorder";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
@@ -20,7 +19,7 @@ export default function PlanManualStops({
 }: {
   /** The create sheet passes its city, and that city's area step shows above the pub finder. */
   areaCityId?: CityId;
-  initialArea?: PlanIntakeDraft["answers"]["area"];
+  initialArea?: string | null;
   stops: DraftStop[];
   lockedFirstVenueId?: string | null;
   displayStops?: readonly DraftStop[];
@@ -73,7 +72,7 @@ export default function PlanManualStops({
     <>
       {areas ? (
         <PlanAreaStep areas={areas} pubs={venues} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
-          selected={areaSlug ?? (initialArea ? nightAreaForPlanIntakePatch(initialArea) : null)} canAdd={stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement)} allowPintPrices={prices.allowPintPrices !== false}
+          selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement)} allowPintPrices={prices.allowPintPrices !== false}
           onSelect={setAreaSlug} onToggle={toggle} onSuggest={suggest} />
       ) : null}
       {stops.length < MAX_PLAN_STOP_COUNT || replacement ? (
