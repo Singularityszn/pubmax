@@ -940,6 +940,12 @@ html[data-theme="dark"] .drinkShapeChipLabel {
   }
 }
 
+@media (min-width: 1400px) {
+  .mapToolbar:has(.citySwitcher--named) .mapToolbarSearch {
+    min-width: 110px;
+  }
+}
+
 /* The first-visit ask is centred under the toolbar, and on a narrow stage
    (below 1024px, or beside the list up to about 1390px) it runs under the
    camera stack's corner: "Show whole walk" covered "Choose an area", and the

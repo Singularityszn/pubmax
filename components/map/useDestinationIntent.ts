@@ -12,7 +12,7 @@ function snapshot() {
     const area = isNightAreaSlug(slug) ? getNightArea(slug) : null;
     return area ? { kind: "area", slug: area.slug, name: area.name, center: [area.centre.lng, area.centre.lat] } : null;
   });
-  const intent = fromUrl ?? readDestinationIntent();
+  const intent = fromUrl;
   const mapPath = window.location.pathname.match(/^\/map(?:\/([^/]+))?\/?$/);
   if (mapPath && intent?.kind === "area" && isNightAreaSlug(intent.slug) &&
       getNightArea(intent.slug).cityId !== (mapPath[1] ?? "london")) return "null";

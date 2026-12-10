@@ -112,7 +112,7 @@ body:has(.mapConciergeAsk--open) .palSummon {
      to Tonight. So the chip or card docks one gap under the toast's real
      bottom edge, which follows the toast's height at any text size. */
   body:has(.mapArrivalCard) .mapStage > .ukPlaceArrival {
-    top: calc(var(--map-top-clearance, 0px) + var(--map-toolbar-resting-height, 181px) + 22px + var(--map-arrival-occupied-height, 0px));
+    top: calc(var(--map-top-clearance, 0px) + var(--map-toolbar-resting-height, 60px) + 12px + var(--map-arrival-occupied-height, 0px));
   }
 
   .mapStage > .ukPlaceArrival {
@@ -120,6 +120,7 @@ body:has(.mapConciergeAsk--open) .palSummon {
   }
 
   .mapStage:has(> .ukPlaceArrival) .citySuggestBanner,
+  .mapStage:has(> .ukPlaceArrival) .desktopRail.mapRail,
   .mapStage:has(> .ukPlaceArrival) .tonightLane:is(.tonightLane--collapsed, .tonightLane--error:not(.tonightLane--sheet)) {
     position-anchor: --map-surface-toast;
     top: calc(anchor(--map-surface-toast bottom) + 10px);
@@ -148,7 +149,8 @@ body:has(.mapConciergeAsk--open) .palSummon {
     }
 
     .mapStage:has(> .ukPlaceArrival) .citySuggestBanner,
-  .mapStage:has(> .ukPlaceArrival) .tonightLane:is(.tonightLane--collapsed, .tonightLane--error:not(.tonightLane--sheet)) {
+    .mapStage:has(> .ukPlaceArrival) .desktopRail.mapRail,
+    .mapStage:has(> .ukPlaceArrival) .tonightLane:is(.tonightLane--collapsed, .tonightLane--error:not(.tonightLane--sheet)) {
       top: calc(var(--map-top-clearance, 0px) + var(--map-toolbar-resting-height, 60px) + 12px + 22px + var(--map-toast-copy-h) + 10px);
     }
   }

@@ -700,7 +700,7 @@ it.each(["/map", "/map/manchester"])("expires map-use dismissal after 30 days wi
   }
 });
 
-it.each(["/map?max=5.3", "/map?max=5.3&utm_source=group-chat", "/map/london?max=5.3&utm_source=group-chat"])("keeps an early HTML gesture until the live flow takes ownership (%s)", async (path) => {
+it.each(["/map", "/map?utm_source=group-chat", "/map/london?utm_source=group-chat", "/map?max=5.3"])("keeps an early HTML gesture until the live flow takes ownership (%s)", async (path) => {
   vi.stubEnv("NEXT_RUNTIME", "nodejs");
   const { bootFairPintCard, fairPintValueText, takeEarlyFairPint, validFairPint, FAIR_PINT_INTENT_PARAMS, FAIR_PINT_PATH_PATTERN, fairPintArrivalPence } = await import("@/lib/fairPint");
   const { searchHasArrivalParam } = await import("@/lib/mapArrivalParams");
@@ -741,13 +741,13 @@ it.each([
   localStorage.clear(); writeFairPint(700);
   history.replaceState(null, "", `/map${search}`);
   const host = document.createElement("aside");
-  host.dataset.fairPrelude = ""; host.hidden = true;
+  host.dataset.fairPrelude = "";
+  host.hidden = true;
   host.innerHTML = '<output></output><input type="range" min="300" max="800" step="10"><button aria-label="Close"></button>';
   document.body.append(host);
   try {
     runInNewContext(fairPintPreludeScript(), { window, document, location, localStorage, URLSearchParams, Event, process: { env: { NEXT_RUNTIME: "nodejs" } } });
-    expect(host.hidden).toBe(!search || search === "?max=invalid");
-    if (!search || search === "?max=invalid") { expect(window.__pubmaxEarlyFairPint).toBeUndefined(); return; }
+    expect(host.hidden).toBe(false);
     expect(host.querySelector("input")?.value).toBe(String(pence));
     expect(window.__pubmaxEarlyFairPint?.pence).toBe(pence);
   } finally {

@@ -98,7 +98,7 @@ export default function MapArrivalCard({
           className={buttonVariants({ variant: "secondary" })}
           onClick={() => { dismissMapFirstVisitArrival(); onChooseArea(); }}
         >
-          Where are you heading?
+          Choose an area
         </button>
         <button
           type="button"

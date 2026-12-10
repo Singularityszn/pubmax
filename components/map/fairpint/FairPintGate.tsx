@@ -21,7 +21,6 @@ export default function FairPintGate({
   const eligible = useSyncExternalStore(
     subscribeMapFirstVisitArrival,
     () =>
-      new URLSearchParams(location.search).has("max") && Number.isFinite(Number(new URLSearchParams(location.search).get("max"))) &&
       !window.matchMedia?.("(max-width: 640px)").matches &&
       location.hash !== "#explore" &&
       !earlyFairPintClosed() &&

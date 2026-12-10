@@ -22,6 +22,24 @@ vi.mock("next/navigation", async (importOriginal) => ({
 
 afterEach(() => window.history.replaceState(null, "", "/"));
 
+it("does not turn a saved destination into an explicit map link", () => {
+  localStorage.setItem("pubmax:destination-intent:v1", JSON.stringify({ kind: "area", slug: "clapham", name: "Clapham", center: [-0.14, 51.46] }));
+  window.history.replaceState(null, "", "/map");
+  const root = createRoot(document.createElement("div"));
+  let search = "";
+  function Opening() {
+    search = useMapOpeningArrival({ cityId: "london", cityDisplayName: "London", placeArrival: null, nationalBrowse: false }).search;
+    return null;
+  }
+  try {
+    act(() => root.render(createElement(Opening)));
+    expect(search).toBe("");
+  } finally {
+    act(() => root.unmount());
+    localStorage.removeItem("pubmax:destination-intent:v1");
+  }
+});
+
 it("keeps the opening lifecycle when search writes a query and selects a pub", () => {
   const host = document.createElement("div");
   const root = createRoot(host);

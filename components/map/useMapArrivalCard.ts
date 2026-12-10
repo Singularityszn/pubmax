@@ -11,6 +11,7 @@ import {
 } from "@/lib/mapFirstVisitArrival";
 
 export function useMapArrivalCard({
+  mobile,
   cityId,
   onLocationExposure,
   pinsRevealed,
@@ -37,7 +38,7 @@ export function useMapArrivalCard({
   );
   const readerPosition = useMapReaderPosition(onLocationExposure);
   const active = useSyncExternalStore(subscribeFairPintActive, fairPintActive, () => false);
-  const visible = !destination && !active && eligible;
+  const visible = !supportsFairPint(cityId) && !mobile && !destination && !active && eligible;
 
   return { readerPosition, visible };
 }
