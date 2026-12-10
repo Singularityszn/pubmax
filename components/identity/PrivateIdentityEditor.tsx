@@ -18,7 +18,6 @@ import {
 } from "@/lib/privateIdentity";
 import { loadPrivateIdentity } from "@/lib/privateIdentityClient";
 import { Button } from "@/components/ui/button";
-import { FieldInput, FieldSelect } from "@/components/ui/field";
 import styles from "./PrivateIdentityEditor.module.css";
 
 const GENDER_LABELS: Record<PrivateIdentityGender, string> = {
@@ -69,7 +68,7 @@ export function PrivateIdentityEditorForm({
       <h3>Private account details</h3>
       <label>
         Name
-        <FieldInput
+        <input
           value={fullName}
           maxLength={100}
           autoComplete="name"
@@ -86,19 +85,20 @@ export function PrivateIdentityEditorForm({
       {email ? (
         <label>
           Email
-          <FieldInput value={email} readOnly aria-describedby="private-email-note" />
+          <input value={email} readOnly aria-describedby="private-email-note" />
           <small id="private-email-note">
             Your sign-in address. Sign in with a new address to change it.
           </small>
         </label>
       ) : null}
       <label>
-        Date of birth <small>Optional</small>
-        <FieldInput type="date" value={dateOfBirth} onChange={(event) => onDateOfBirthChange(event.target.value)} />
+        <span>Date of birth <small>Optional</small></span>
+        <input type="date" autoComplete="bday" value={dateOfBirth} onChange={(event) => onDateOfBirthChange(event.target.value)} />
       </label>
       <label>
-        Gender <small>Optional</small>
-        <FieldSelect
+        <span>Gender <small>Optional</small></span>
+        <select
+          autoComplete="sex"
           value={gender}
           onChange={(event) =>
             onGenderChange(event.target.value as "" | PrivateIdentityGender)
@@ -110,12 +110,12 @@ export function PrivateIdentityEditorForm({
               {GENDER_LABELS[value]}
             </option>
           ))}
-        </FieldSelect>
+        </select>
       </label>
       {gender === "self_described" ? (
         <label>
           Your words
-          <FieldInput
+          <input
             value={genderSelfDescribed}
             maxLength={MAX_GENDER_SELF_DESCRIBED}
             onChange={(event) =>

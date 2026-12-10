@@ -19,6 +19,12 @@
   gap: .35rem;
 }
 
+.form > label > span {
+  display: flex;
+  align-items: baseline;
+  gap: .35rem;
+}
+
 .form > button {
   justify-self: start;
 }
