@@ -12,6 +12,3 @@ export function parseOpenCrawlTags(value: unknown): OpenCrawlTag[] | null {
   return value.every((tag): tag is OpenCrawlTag => typeof tag === "string" &&
     (OPEN_CRAWL_TAGS as readonly string[]).includes(tag)) ? [...value] : null;
 }
-export function matchesOpenCrawlTag(row: { tags?: readonly OpenCrawlTag[] }, tag: OpenCrawlTag | null): boolean {
-  return tag === null || (row.tags ?? []).includes(tag);
-}
