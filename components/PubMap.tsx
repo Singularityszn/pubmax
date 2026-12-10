@@ -5796,7 +5796,7 @@ export default function PubMap({
         onDismissNearMeError={() => setNearbyError(null)}
         nearbyCount={nearbyMapResultForView?.venueIds.length ?? 0}
         drinkFiltersActive={drinkFiltersActive}
-        drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} planDoor={mobilePlanDoor("/plan")}
+        drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} planDoor={mobilePlanDoor(`/plan?city=${cityId}`)}
         drinkChip={activeMapDrinkChip(filters)} pintsActive={isPintsChipPressed(filters)}
         onDrinkChip={(chip) => pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
         experienceFilterLabel={

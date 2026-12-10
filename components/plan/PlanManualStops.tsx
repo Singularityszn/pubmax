@@ -6,7 +6,7 @@ import PlanAreaStep from "@/components/plan/PlanAreaStep";
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import PlanOwnCrawlSearch from "@/components/plan/PlanOwnCrawlSearch";
 import PlanStopList, { type PlanStopListProps } from "@/components/plan/PlanStopList";
-import type { CityId } from "@/lib/cities";
+import { CITIES, type CityId } from "@/lib/cities";
 import { getNightAreasForCity } from "@/lib/nightAreas";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { moveItem } from "@/lib/planStopReorder";
@@ -70,6 +70,7 @@ export default function PlanManualStops({
 
   return (
     <>
+      {areas?.length === 0 && areaCityId ? <p>Find pubs in {CITIES[areaCityId].displayName} below. Areas are not available here yet.</p> : null}
       {areas ? (
         <PlanAreaStep areas={areas} pubs={venues} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
           selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement)} allowPintPrices={prices.allowPintPrices !== false}

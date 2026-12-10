@@ -19,6 +19,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity } from "@/lib/planDestinationCity";
 import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationPrefill";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
@@ -86,7 +87,7 @@ import {
 import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
-import { getNightArea, NIGHT_AREAS, tryGetNightArea, type NightArea } from "@/lib/nightAreas";
+import { getNightArea, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
 import { nightAreaOptionLabel, nightAreaPickerCityGroups, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import { focusForArea, nightAreaFocusFromQuery, nightAreaHasFocus, planAreaName } from "@/lib/nightAreaFocus";
 import { nightAreaCoverageSummary } from "@/lib/nightPresentation";
@@ -2188,7 +2189,7 @@ function PlanComposerForm({
   const [urlPrefill] = useState(() => canPersist && allowUrlPrefill ? describeAskFromLocation() : NO_URL_PREFILL);
   const [manualArrival] = useState(() => resolvePlanManualArrival({
     requested: urlPrefill.manualCrawl,
-    planningIntent: readPlanningIntent({ cleanupInvalid: false }),
+    planningIntent: planIntentForCity(readPlanningIntent({ cleanupInvalid: false }), typeof window === "undefined" ? null : explicitPlanCity(window.location.search)),
     recoveredDraft,
     handoff,
   }));
@@ -2464,8 +2465,6 @@ function PlanComposerForm({
     recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length
       ? "Opening and travel checks are unavailable for this restored draft." : "",
   );
-  // Culture Crawl opener for the CURRENT generated route only. It is never
-  // saved with the plan: it is a thing to see beside the route, not a Stop.
   const [cultureOpener, setCultureOpener] = useState<CultureOpenerDTO | null>(null);
   // A dry round's listed alcohol-free price and pint, by pub (lib/dryRound.ts).
   // Null when the last route was not a dry round.
@@ -2477,12 +2476,13 @@ function PlanComposerForm({
     [stops],
   );
   const [selectedCityId, setSelectedCityId] = useState<CityId | null>(null);
-  const builderArea = destinationIntent?.kind === "area" && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft ? destinationIntent.slug : null;
-  // The hydrated handoff keeps the arrival city after its pub is released.
-  const acceptedCityId = selectedCityId ?? manualArrival.cityId ?? hydratedHandoff?.acceptedAnchor?.cityId ?? recoveredDraft?.cityId ?? tryGetNightArea(builderArea)?.cityId ?? DEFAULT_CITY_ID;
-  const persistedCityId = selectedCityId || manualMapArrival || recoveredDraft?.cityId || builderArea ? acceptedCityId : undefined;
+  const destinationArea = destinationIntent?.kind === "area" && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft ? destinationIntent.slug : null;
+  const destinationCity = canPersist && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft ? explicitPlanCity(window.location.search) : null;
+  const acceptedCityId = planBuilderCity({ selected: selectedCityId, destination: destinationCity, manual: manualArrival.cityId, handoff: hydratedHandoff?.acceptedAnchor?.cityId, draft: recoveredDraft?.cityId });
+  const builderArea = matchingPlanArea(destinationArea, acceptedCityId);
+  const persistedCityId = selectedCityId || destinationCity || manualMapArrival || recoveredDraft?.cityId || builderArea ? acceptedCityId : undefined;
   const displayZoneIndex = nightContext && !planUsesPintPrices(nightContext) ? null : zoneIndex;
-  const { priceStops, publicPriceAbsent, venueById } = usePlanPriceAbsence(stops, venues, displayZoneIndex, routeRevealTick);
+  const { priceStops, publicPriceAbsent, venueById } = usePlanPriceAbsence(stops, venues, displayZoneIndex, routeRevealTick, planCityHasAreas(acceptedCityId));
   const conciergeIntake = useMemo(
     () => syncPlanIntakeAreaFromQuery(planIntake, conciergeQuery, acceptedCityId),
     [acceptedCityId, conciergeQuery, planIntake],
@@ -2572,11 +2572,8 @@ function PlanComposerForm({
     routeStale: !ownCrawl && routeStale,
     startTimeIsValid,
   });
-  // A button that is only waiting on the form stays tappable: the tap runs
-  // submit(), which names what is missing and moves focus to it. Only a request
-  // in flight really disables it.
   const lockBusy = submitting || sorting;
-  const venueIndexVisible = composerVisible || Boolean(building && builderArea);
+  const venueIndexVisible = composerVisible || Boolean(building && (builderArea || destinationCity));
   useEffect(() => {
     if (!venueIndexVisible) return;
     let active = true;
@@ -4306,10 +4303,12 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   const acceptedOwner = useMemo(() => records
     ? { ...records, identity: recovery?.routeWins && !recovery.route.route?.groundingProof
       ? null : recovery?.handoff?.acceptedAnchor ?? null } : null, [records, recovery]);
-  const recoveredDraft = recovery?.recoveredDraft ?? null;
-  const recoveredRouteDraft = recovery?.route.route ?? null;
-  const handoff = recovery?.handoff ?? null;
-  const recoveredIntake = useMemo(() => selectRecoveredComposerIntake(recovery), [recovery]);
+  const destinationCity = hydrated && accountGeneration === 0 ? explicitPlanCity(window.location.search) : null;
+  const conflict = Boolean(destinationCity && recovery?.handoff?.acceptedAnchor?.cityId && destinationCity !== recovery.handoff.acceptedAnchor.cityId);
+  const recoveredDraft = conflict ? null : recovery?.recoveredDraft ?? null;
+  const recoveredRouteDraft = conflict ? null : recovery?.route.route ?? null;
+  const handoff = conflict ? null : recovery?.handoff ?? null;
+  const recoveredIntake = useMemo(() => selectRecoveredComposerIntake(conflict ? null : recovery), [conflict, recovery]);
   const onboarding = hydrated && accountGeneration === 0
     && new URLSearchParams(window.location.search).get("from") === "onboarding"
     && Boolean(describeAskFromLocation().ask);
@@ -4363,14 +4362,14 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
     if (!hydrated) return false;
     const fromUrl = describeAskFromLocation();
     return Boolean(
-      handoff ||
+      conflict || handoff ||
         recoveredDraft ||
         recoveredRouteDraft ||
         recoveredIntake.hasDurableDraft ||
         fromUrl.ask ||
         fromUrl.handoffAsk,
     );
-  }, [hydrated, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
+  }, [hydrated, conflict, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
   const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
   if (hydrated && !identityResolved && (incomingRequest || hasOnboardingAlternative(safeSessionStorage()))) {
@@ -4419,12 +4418,12 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       recoveredDraft={recoveredDraft}
       recoveredRouteDraft={recoveredRouteDraft}
       recoveredIntake={recoveredIntake.draft}
-      recoveredPreviewToCopy={recovery?.previewToCopy ?? null}
-      recoveredPreviewReference={recovery?.retainedPreviewReference ?? null}
+      recoveredPreviewToCopy={conflict ? null : recovery?.previewToCopy ?? null}
+      recoveredPreviewReference={conflict ? null : recovery?.retainedPreviewReference ?? null}
       recoveredIntent={recoveredIntake.intent}
       hasDurableIntakeDraft={recoveredIntake.hasDurableDraft}
       requestAmbiguous={recovery?.requestAmbiguous ?? false}
-      preserveStoredDrafts={recovery?.preserveStoredDrafts ?? false}
+      preserveStoredDrafts={conflict || (recovery?.preserveStoredDrafts ?? false)}
       provisionalRequest={recovery?.provisionalRequest ?? false}
       acceptedOwner={acceptedOwner}
       handoff={handoff}
