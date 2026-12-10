@@ -63,6 +63,7 @@ export type StoredSocialConnection = {
   providerAccountId?: string;
   username?: string;
   profileUrl?: string;
+  discoverable?: boolean;
   scopes: string[];
   accessTokenCiphertext?: string;
   refreshTokenCiphertext?: string;
@@ -82,6 +83,7 @@ export type PublicSocialConnection = {
   status: "connected" | "action_required";
   username?: string;
   profileUrl?: string;
+  discoverable?: boolean;
   scopes: string[];
   connectedAt: string;
   updatedAt: string;
@@ -93,6 +95,7 @@ export function publicSocialConnection(row: StoredSocialConnection): PublicSocia
     provider: row.provider,
     mode: row.mode,
     accountKind: row.accountKind,
+    discoverable: row.discoverable === true,
     status:
       row.mode === "manual" ||
       (row.refreshStatus !== "refresh_failed" &&
