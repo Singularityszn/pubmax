@@ -4,6 +4,7 @@ export type DestinationIntent =
   | { kind: "area"; slug: string; name: string; center: [number, number] }
   | { kind: "near-me"; name: string; center: [number, number] };
 
+export const DESTINATION_LEGACY_AREA_KEY = "pubmax:map-chosen-area:v1";
 export const DESTINATION_INTENT_KEY = "pubmax:destination-intent:v1";
 export const DESTINATION_INTENT_EVENT = "pubmax:destination-intent";
 
@@ -34,7 +35,10 @@ export function writeDestinationIntent(intent: DestinationIntent | null, storage
   try {
     // A live GPS fix must never become a saved destination or a shareable URL.
     if (value?.kind === "area") storage?.setItem(DESTINATION_INTENT_KEY, JSON.stringify(value));
-    else storage?.removeItem(DESTINATION_INTENT_KEY);
+    else {
+      storage?.removeItem(DESTINATION_INTENT_KEY);
+      storage?.removeItem(DESTINATION_LEGACY_AREA_KEY);
+    }
   } catch { /* The map still works when storage is blocked. */ }
   if (typeof window !== "undefined") window.dispatchEvent(new Event(DESTINATION_INTENT_EVENT));
 }
