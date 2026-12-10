@@ -1600,8 +1600,7 @@ html[data-theme="dark"] .planPage {
     animation: planReveal 0.42s var(--ease-out-strong) both;
     animation-delay: calc(var(--i, 0) * 40ms);
   }
-  .planRoute__signal--loading { animation: planShimmer 1.3s linear infinite; }
-  .planRoute__priceLoading::after { animation: planShimmer 1.3s linear infinite; }
+  .planRoute__signal--loading, .planRoute__priceLoading::after { animation: planShimmer 1.3s linear infinite; }
 }
 
 /* Primary CTA link — used on the not-found surface's "Start your own plan".
