@@ -6,6 +6,7 @@ import { Plus, Check, X } from "lucide-react";
 import SignInButton from "@/components/auth/SignInButton";
 import { PalNavButton } from "@/components/nav/PalNavButton";
 import { PRIMARY_NAV_ITEMS, primaryNavLabel } from "@/components/nav/navigationModel";
+import { SiteNavInboxControls } from "@/components/nav/SiteNav";
 import { socialSurfaceName } from "@/lib/socialLaunch";
 import { useNowHref } from "@/lib/useNowHref";
 import { trackEvent } from "@/lib/analytics";
@@ -177,6 +178,9 @@ export default function DesktopPourHero({
               </Link>
             ))}
           </nav>
+          <div className="dpInboxActions">
+            <SiteNavInboxControls desktopOnly />
+          </div>
           <PalNavButton pathname={pathname} />
           <SignInButton compact />
         </div>

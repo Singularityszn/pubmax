@@ -39,6 +39,7 @@
 
   /* Top bar */
   .dpTopBar {
+    flex-wrap: wrap;
     width: min(1400px, 100%);
     margin: 0 auto;
     padding: 20px clamp(20px, 3.2vw, 48px) 12px;
@@ -59,9 +60,28 @@
   }
 
   .dpNavGroup {
+    flex-wrap: wrap;
+    max-inline-size: 100%;
     display: flex;
     align-items: center;
     gap: 10px;
+  }
+
+  .dpInboxActions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 2px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 999px;
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+  }
+
+  .dpInboxActions:empty {
+    display: none;
   }
 
   .dpNavPill {
