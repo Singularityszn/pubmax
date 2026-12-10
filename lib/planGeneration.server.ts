@@ -495,9 +495,9 @@ export async function preparePlanGeneration(
 	if (!cityId) {
 		return { response: publicApiError("Choose a listed city.", "CITY_INVALID", 400) };
 	}
-	discardForeignInferredArea(reconciled, cityId);
+	const missingAreaError = discardForeignInferredArea(reconciled, cityId);
 	if (!context.nightArea) {
-		return { response: publicApiError("Choose an area.", "NIGHT_AREA_REQUIRED", 422) };
+		return { response: publicApiError(missingAreaError.error, missingAreaError.code, 422) };
 	}
 	const priceInputs = [query, ...context.foodNeeds];
 	if (priceInputs.some((value) => planPriceAmounts(value).some(({ drink }) =>
