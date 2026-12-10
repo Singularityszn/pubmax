@@ -321,7 +321,7 @@ export default function ConfirmFollow({
   }
 
   // Self link → the share surface.
-  if (isSelf && accountId) return <OwnAddLink key={accountId} target={target} accountId={accountId} initialToken={activeToken} />;
+  if (isSelf && accountId) return <OwnAddLink key={`${accountId}:${target}`} target={target} accountId={accountId} initialToken={activeToken} />;
 
   // The add is on the books: a tap just landed it, or the two already stood
   // that way when the link opened.

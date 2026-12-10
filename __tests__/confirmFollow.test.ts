@@ -322,13 +322,13 @@ describe("ConfirmFollow", () => {
     expect(html).not.toContain("Create account and add");
   });
 
-  it("offers revoke all while an active mutual link is open", () => {
+  it("waits for the active link check before offering revoke all", () => {
     auth.user = { id: "user-1" };
     viewer.handle = "karan";
 
     const html = render({ token: "a".repeat(64) });
 
-    expect(html).toContain("Revoke all mutual links");
+    expect(html).not.toContain("Revoke all mutual links");
   });
 
   it("does not treat a signed-out cached handle as the target account", () => {

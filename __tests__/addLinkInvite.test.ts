@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { writeAddLinkInvite } from "@/lib/addLinkInvite.server";
+import { readActiveAddLinkInvite, writeAddLinkInvite } from "@/lib/addLinkInvite.server";
 import { ADD_LINK_LIFETIME_MS, canAcceptAddLink } from "@/lib/addLinkToken";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { __resetMemoryFollows, memoryFollowStore } from "@/lib/followStore";
@@ -21,6 +21,17 @@ async function setup() {
 }
 
 describe("mutual add capability", () => {
+  it("reports active links to their owner after the token is lost", async () => {
+    const { owner } = await setup();
+    expect(await readActiveAddLinkInvite("owner-user", owner.handle)).toBe(true);
+    expect(await readActiveAddLinkInvite("friend-user", owner.handle)).toBeNull();
+    await writeAddLinkInvite("owner-user", owner.handle, "revoke_all");
+    expect(await readActiveAddLinkInvite("owner-user", owner.handle)).toBe(false);
+    await writeAddLinkInvite("owner-user", owner.handle, "create");
+    vi.useFakeTimers();
+    vi.advanceTimersByTime(ADD_LINK_LIFETIME_MS);
+    expect(await readActiveAddLinkInvite("owner-user", owner.handle)).toBe(false);
+  });
   it("creates both edges for a private owner and consumes each recipient only once", async () => {
     const { owner, friend, token } = await setup();
     owner.visibility = "private";

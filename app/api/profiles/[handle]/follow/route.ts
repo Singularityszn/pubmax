@@ -1,4 +1,4 @@
-import { writeAddLinkInvite } from "@/lib/addLinkInvite.server";
+import { readActiveAddLinkInvite, writeAddLinkInvite } from "@/lib/addLinkInvite.server";
 // Follow / unfollow the profile at /u/[handle]. A follow needs a bearer whose
 // account owns the follower handle. The body may name a handle, but an
 // anonymous write is refused: an add link needs an ACCOUNT, and that law
@@ -30,6 +30,23 @@ assertServerEnv();
 
 function readString(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value : undefined;
+}
+
+export async function GET(request: Request, { params }: { params: Promise<{ handle: string }> }): Promise<Response> {
+  if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
+    return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
+  }
+  const target = normalizeHandle((await params).handle);
+  if (!target) return publicApiError("Missing handle.", "INVALID_REQUEST", 400);
+  const caller = await callerUserId(request);
+  if (!caller) return publicApiError("Sign in to manage your link.", "UNAUTHENTICATED", 401);
+  try {
+    const active = await readActiveAddLinkInvite(caller, target);
+    if (active === null) return publicApiError("Link unavailable.", "PROFILE_NOT_FOUND", 404);
+    return jsonNoStore({ active });
+  } catch {
+    return publicApiError("Follow storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  }
 }
 
 export async function POST(

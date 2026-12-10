@@ -12,6 +12,21 @@ type Outcome = "ok" | "accepted" | "already" | "fallback" | "unavailable";
 type Invite = { ownerId: string; ownerUserId: string; expiresAt: number; revoked: boolean; accepts: number; accepted: Set<string> };
 const invites = new Map<string, Invite>();
 
+export async function readActiveAddLinkInvite(userId: string, target: string): Promise<boolean | null> {
+  const owner = await profileStore().getByHandle(target);
+  if (!owner || owner.userId !== userId || isProfileTombstoned(owner) || await isProfileWithdrawnFromPublic(owner)) return null;
+  return selectStore(
+    async () => [...invites.values()].some((invite) => invite.ownerId === owner.id && invite.ownerUserId === userId && canAcceptAddLink(invite, Date.now())),
+    async () => {
+      const { data, error } = await admin().from("add_link_invites").select("owner_id")
+        .eq("owner_id", owner.id).eq("owner_user_id", userId).eq("revoked", false)
+        .gt("expires_at", new Date().toISOString()).lt("accepts", ADD_LINK_MAX_ACCEPTS).limit(1);
+      if (error) throw new Error(error.message);
+      return data.length > 0;
+    },
+  )();
+}
+
 async function memoryWrite(userId: string, target: string, action: Action, hash: string): Promise<Outcome> {
   const profiles = profileStore();
   const actor = await profiles.getByUserId(userId);
