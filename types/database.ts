@@ -12086,16 +12086,7 @@ export type Database = {
         };
         Returns: boolean;
       };
-      review_social_story:
-        | {
-        Args: {
-          p_story: string | null;
-          p_decision: string | null;
-          p_expected_revision: number | null;
-        };
-        Returns: boolean;
-      }
-        | {
+      review_social_story: {
         Args: {
           p_story: string | null;
           p_decision: string | null;

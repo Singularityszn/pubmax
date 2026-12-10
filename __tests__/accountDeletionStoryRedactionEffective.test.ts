@@ -228,6 +228,8 @@ describe.skipIf(skipReason !== null)("account deletion and published Story redac
     await expectHostOnlySource(accepted.storyId);
     await expectHostOnlySource(declined.storyId);
     // 0198's rollback reads the ledger, which only exists again once 0306 is rolled back.
+    // 0306's rollback attaches the tombstone function, which only exists again once 0316 is rolled back.
+    session!.sqlFile(join(root, "supabase/migrations/rollback/20261210120000_0316_post_0306_privilege_cleanup_rollback.sql"));
     session!.sqlFile(join(root, "supabase/migrations/rollback/20261205170000_0306_account_full_deletion_rollback.sql"));
     session!.sqlFile(join(root, "supabase/migrations/rollback/20261026123000_0198_story_departure_retention_rollback.sql"));
     await session!.reloadPostgrestSchema();
