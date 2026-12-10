@@ -66,6 +66,7 @@ vi.mock("@/lib/profileStore", async (importOriginal) => {
 });
 
 import { __setMemoryProfileWithdrawn, __resetMemoryProfileWithdrawals } from "@/lib/accountPublicAccess.server";
+import * as discovery from "@/lib/peopleYouMayKnow.server";
 import { socialConnectionStore, __resetMemorySocialConnections } from "@/lib/socialConnectionStore";
 import { setSocialMemoryBlock, clearSocialMemoryBlocks } from "@/lib/socialBlockMemory";
 import { GET } from "@/app/api/profiles/search/route";
@@ -283,6 +284,21 @@ describe("opted-in social handle lookup", () => {
     auth.userId = "viewer-user";
     setSocialMemoryBlock(reverse ? "owner-profile" : "viewer-profile", reverse ? "viewer-profile" : "owner-profile", true);
     expect((await (await search("night.owl", "someoneelse")).json()).matches).toEqual([]);
+  });
+  it("hides test accounts and fails closed when a block read cannot answer", async () => {
+    await linked();
+    await socialConnectionStore().setDiscoverable("owner", "instagram", true, "night.owl");
+    const owner = searchState.rows[0];
+    if (!owner) throw new Error("Missing test owner.");
+    owner.handle = "pubmaxx_smoke";
+    expect((await (await search("night.owl")).json()).matches).toEqual([]);
+    owner.handle = "mate";
+    searchState.rows.push({ id: "viewer-profile", handle: "viewer", userId: "viewer-user" });
+    auth.userId = "viewer-user";
+    const failed = vi.spyOn(discovery, "discoveryBlocked").mockRejectedValue(new Error("unavailable"));
+    try {
+      expect((await (await search("night.owl")).json()).matches).toEqual([]);
+    } finally { failed.mockRestore(); }
   });
   it("resets consent when a link is replaced or removed", async () => {
     await linked();

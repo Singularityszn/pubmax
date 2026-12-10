@@ -20,6 +20,8 @@ import {
 } from "@/lib/socialProviderCapabilities";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 
+import "./socialLinksDiscovery.css";
+
 type LoadState = "loading" | "ready" | "unavailable";
 
 const NO_SOCIAL_PROVIDERS = readProviderCapabilities(null);
@@ -210,7 +212,7 @@ function SocialLinksEditorBody(): React.JSX.Element | null {
                   {connection.username ?? connection.profileUrl}
                 </a>
                 {connection.provider !== "website" ? (
-                  <label>
+                  <label className="socialLinksDiscovery">
                     <input type="checkbox" checked={connection.discoverable === true} disabled={busy}
                       onChange={(event) => void setDiscoverable(connection, event.target.checked)} />
                     People can find me by this handle

@@ -7,7 +7,7 @@ import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { openExternalTab } from "@/lib/openExternalTab";
 
 /** The parent supplies the complete link, including a mutual invite token when available. */
-export default function AddLinkShare({ url }: { url: string }) {
+export default function AddLinkShare({ url, mutual = false }: { url: string; mutual?: boolean }) {
   const [notice, setNotice] = useState("");
   const text = "Add me on PUBMAXX.";
   async function share() {
@@ -32,7 +32,7 @@ export default function AddLinkShare({ url }: { url: string }) {
       <button type="button" className="findLot__ghost" onClick={() => intent(xShareHref(text, url))}>X</button>
       <button type="button" className="findLot__ghost" onClick={() => void share()}>Share for Instagram</button>
       <button type="button" className="findLot__ghost" onClick={() => void copy()}>Copy link</button>
-      <p className="findLot__muted">Share it in a chat, or copy it for your Instagram bio. They add you first. Follow back to become mates.</p>
+      <p className="findLot__muted">Share it in a chat, or copy it for your Instagram bio. {mutual ? "You agreed to add them back when they accept." : "They add you first. Follow back to become mates."}</p>
       <code className="findLot__inviteUrl">{url}</code>
       <AddLinkQr url={url} />
       {notice ? <p className="findLot__muted" role="status">{notice}</p> : null}

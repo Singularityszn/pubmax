@@ -26,7 +26,7 @@ import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { MAY_KNOW_COPY, mayKnowLine } from "@/lib/peopleYouMayKnow";
 
 import { Sheet } from "@/components/ui/sheet";
-import AddLinkShare from "./AddLinkShare";
+import FriendHubInvite from "./FriendHubInvite";
 import StarterPacks from "./StarterPacks";
 import { usePeopleYouMayKnow } from "./usePeopleYouMayKnow";
 
@@ -274,12 +274,6 @@ function FindYourLotBody({
     );
   }
 
-  const shareSelf =
-    viewer && typeof window !== "undefined"
-      ? `${window.location.origin}/add/${viewer}`
-      : viewer
-        ? `/add/${viewer}`
-        : null;
 
   return (
     <section
@@ -381,7 +375,7 @@ function FindYourLotBody({
         </section>
       ) : null}
 
-      {shareSelf ? <AddLinkShare key={viewerKey} url={shareSelf} /> : viewerSession.signedOut ? (
+      {viewer ? <FriendHubInvite key={viewerKey} handle={viewer} /> : viewerSession.signedOut ? (
         <Link className="findLot__follow" href="/login?from=%2Fsocial">Sign in to get your link</Link>
       ) : viewerSession.signedIn ? <Link href="/u/you">Claim a handle to get your link</Link> : null}
       <StarterPacks compact />

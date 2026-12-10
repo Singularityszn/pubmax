@@ -18,8 +18,12 @@ vi.mock("next/link", () => ({
     createElement("a", { href, ...props }, children),
 }));
 
+const identity = vi.hoisted(() => ({ revision: 0, handle: "alice", native: false }));
+
+vi.mock("@/lib/nativePlatform", () => ({ isNativeApp: () => identity.native }));
+
 vi.mock("@/components/auth/AuthProvider", () => ({
-  useAuth: () => ({ accountRevision: 0, user: { id: "account-a" } }),
+  useAuth: () => ({ accountRevision: identity.revision, user: { id: identity.handle } }),
 }));
 vi.mock("@/components/auth/useViewerSession", () => ({
   useViewerSession: () => ({
@@ -30,7 +34,7 @@ vi.mock("@/components/auth/useViewerSession", () => ({
   }),
 }));
 vi.mock("@/components/auth/useViewerHandle", () => ({
-  useViewerHandle: () => "alice",
+  useViewerHandle: () => identity.handle,
 }));
 vi.mock("@/lib/useSocialFriendsLaunch", () => ({
   useSocialFriendsLaunch: () => true,
@@ -85,6 +89,9 @@ async function typeQuery(value: string): Promise<void> {
 
 beforeEach(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  identity.native = false;
+  identity.revision = 0;
+  identity.handle = "alice";
   search = vi.fn(async () => json({ matches: MATCHES }));
   vi.stubGlobal("fetch", search);
   follow.request.mockReset();
@@ -234,4 +241,64 @@ describe("FindYourLot relation", () => {
     await vi.waitFor(() => expect(host.querySelectorAll("li.findLot__row")).toHaveLength(1));
     expect(buttonIn("sam_old").textContent).toBe("Follow");
   });
+});
+
+it("creates a mutual link only after consent, revokes it, and clears it on an account switch", async () => {
+  const token = "a".repeat(64);
+  expect(follow.request).not.toHaveBeenCalled();
+  follow.request.mockImplementation(async (_href: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    return json(body.action === "create_invite" ? { token, maxAccepts: 25, expiresAt: "2099-01-01" } : { status: "ok" });
+  });
+  function consentButton() {
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("create mutual link"));
+    if (!button) throw new Error("Consent button missing.");
+    return button;
+  }
+  await act(async () => consentButton().click());
+  expect(host.querySelector("code")?.textContent).toContain(`?t=${token}`);
+  const revoke = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke mutual link");
+  if (!revoke) throw new Error("Revoke button missing.");
+  await act(async () => revoke.click());
+  expect(host.querySelector("code")?.textContent).not.toContain("?t=");
+  await act(async () => consentButton().click());
+  identity.handle = "bob";
+  identity.revision += 1;
+  await act(async () => root?.render(createElement(FindYourLot)));
+  expect(host.querySelector("code")?.textContent).toContain("/add/bob");
+  expect(host.textContent).not.toContain(token);
+  const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke all mutual links");
+  if (!revokeAll) throw new Error("Revoke-all button missing.");
+  await act(async () => revokeAll.click());
+  expect(host.textContent).toContain("All mutual links revoked");
+  expect(follow.request.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).action)).toEqual(["create_invite", "revoke_invite", "create_invite", "revoke_all_invites"]);
+});
+
+it("drops a create-invite response that arrives after an account switch", async () => {
+  let release: (response: Response) => void = () => undefined;
+  follow.request.mockImplementationOnce(() => new Promise<Response>((resolve) => { release = resolve; }));
+  const button = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("create mutual link"));
+  if (!button) throw new Error("Consent button missing.");
+  await act(async () => button.click());
+  identity.handle = "bob";
+  identity.revision += 1;
+  await act(async () => root?.render(createElement(FindYourLot)));
+  await act(async () => release(json({ token: "a".repeat(64) })));
+  expect(host.textContent).not.toContain("a".repeat(64));
+  expect(host.querySelector("code")?.textContent).toContain("/add/bob");
+});
+
+it("shares the public add URL inside a native shell", async () => {
+  identity.native = true;
+  await act(async () => root?.render(createElement(FindYourLot)));
+  expect(host.querySelector("code")?.textContent).toBe("https://pubmaxxing.com/add/alice");
+});
+
+it("does not claim revocation when the server refuses it", async () => {
+  follow.request.mockResolvedValueOnce(json({ error: { message: "Unavailable" } }, 503));
+  const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke all mutual links");
+  if (!revokeAll) throw new Error("Revoke-all button missing.");
+  await act(async () => revokeAll.click());
+  expect(host.textContent).not.toContain("All mutual links revoked");
+  expect(host.querySelector('[role="status"]')?.textContent).toBeTruthy();
 });
