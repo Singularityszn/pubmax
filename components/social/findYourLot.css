@@ -180,6 +180,21 @@
 .findLot__invite {
   margin-top: var(--space-3);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.findLot__inviteManagement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.findLot__shareActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
@@ -199,28 +214,10 @@
   overflow-wrap: anywhere;
 }
 
-.findLot__ghost {
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
 .findLot__error {
   margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
   color: var(--color-negative);
-}
-
-/* Touch target floor (see app/discover/discover.css). This is the second
-   action in the invite row, beside a real button, so it is a control rather
-   than a link in a sentence, and it painted 16px tall. Coarse pointers only.
-   The base rule also exists in app/social/social.css; collapse that older
-   duplication later, but keep this floor with its component owner. */
-@media (pointer: coarse) {
-  .findLot__ghost {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
 }
 
 .findLot__recovery {
@@ -233,8 +230,7 @@
 .findLot__field input:focus-visible,
 .findLot__clear:focus-visible,
 .findLot__follow:focus-visible,
-.findLot__identity:focus-visible,
-.findLot__ghost:focus-visible {
+.findLot__identity:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }

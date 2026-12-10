@@ -10,6 +10,7 @@ import { parseAddLinkToken } from "@/lib/addLinkToken";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import AddLinkShare from "./AddLinkShare";
+import { Button } from "@/components/ui/button";
 
 export default function FriendHubInvite({ handle }: { handle: string }) {
   const { accountRevision } = useAuth();
@@ -49,12 +50,16 @@ export default function FriendHubInvite({ handle }: { handle: string }) {
       <p className="findLot__muted">
         {token ? "You agreed to add back people who accept this link. It lasts up to 7 days, for up to 25 people." : "Make a mutual link to agree to add back anyone who accepts it."}
       </p>
-      <button className="findLot__ghost" type="button" disabled={busy} onClick={() => void manageInvite()}>
-        {busy ? "Changing link…" : token ? "Revoke mutual link" : "Agree and create mutual link"}
-      </button>
-      <button className="findLot__ghost" type="button" disabled={busy} onClick={() => void manageInvite(true)}>
-        Revoke all mutual links
-      </button>
+      <div className="findLot__inviteManagement">
+        <Button type="button" variant={token ? "danger" : "secondary"} disabled={busy} onClick={() => void manageInvite()}>
+          {busy ? "Changing link…" : token ? "Revoke mutual link" : "Agree and create mutual link"}
+        </Button>
+        {token ? (
+          <Button type="button" variant="danger" disabled={busy} onClick={() => void manageInvite(true)}>
+            Revoke all mutual links
+          </Button>
+        ) : null}
+      </div>
       <AddLinkShare url={url} mutual={Boolean(token)} />
       {notice ? <p className="findLot__muted" role="status">{notice}</p> : null}
     </>

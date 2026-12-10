@@ -246,6 +246,7 @@ describe("FindYourLot relation", () => {
 it("creates a mutual link only after consent, revokes it, and clears it on an account switch", async () => {
   const token = "a".repeat(64);
   expect(follow.request).not.toHaveBeenCalled();
+  expect(host.textContent).not.toContain("Revoke all mutual links");
   follow.request.mockImplementation(async (_href: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body));
     return json(body.action === "create_invite" ? { token, maxAccepts: 25, expiresAt: "2099-01-01" } : { status: "ok" });
@@ -253,24 +254,31 @@ it("creates a mutual link only after consent, revokes it, and clears it on an ac
   function consentButton() {
     const button = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("create mutual link"));
     if (!button) throw new Error("Consent button missing.");
+    expect(button.classList.contains("uiButton--secondary")).toBe(true);
     return button;
   }
   await act(async () => consentButton().click());
   expect(host.querySelector("code")?.textContent).toContain(`?t=${token}`);
+  expect(host.textContent).toContain("Revoke all mutual links");
   const revoke = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke mutual link");
   if (!revoke) throw new Error("Revoke button missing.");
+  expect(revoke.classList.contains("uiButton--danger")).toBe(true);
   await act(async () => revoke.click());
   expect(host.querySelector("code")?.textContent).not.toContain("?t=");
+  expect(host.textContent).not.toContain("Revoke all mutual links");
   await act(async () => consentButton().click());
+  const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke all mutual links");
+  if (!revokeAll) throw new Error("Revoke-all button missing.");
+  expect(revokeAll.classList.contains("uiButton--danger")).toBe(true);
+  await act(async () => revokeAll.click());
+  expect(host.textContent).toContain("All mutual links revoked");
+  expect(host.textContent).not.toContain("Revoke all mutual links");
   identity.handle = "bob";
   identity.revision += 1;
   await act(async () => root?.render(createElement(FindYourLot)));
   expect(host.querySelector("code")?.textContent).toContain("/add/bob");
   expect(host.textContent).not.toContain(token);
-  const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke all mutual links");
-  if (!revokeAll) throw new Error("Revoke-all button missing.");
-  await act(async () => revokeAll.click());
-  expect(host.textContent).toContain("All mutual links revoked");
+  expect(host.textContent).not.toContain("Revoke all mutual links");
   expect(follow.request.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).action)).toEqual(["create_invite", "revoke_invite", "create_invite", "revoke_all_invites"]);
 });
 

@@ -28,6 +28,7 @@ import { MAY_KNOW_COPY, mayKnowLine } from "@/lib/peopleYouMayKnow";
 import SurfaceNav from "@/components/ui/surface-nav";
 import StoryDialog from "./StoryDialog";
 import FriendHubInvite from "./FriendHubInvite";
+import { Button } from "@/components/ui/button";
 import StarterPacks from "./StarterPacks";
 import { usePeopleYouMayKnow } from "./usePeopleYouMayKnow";
 
@@ -255,9 +256,7 @@ function FindYourLotBody({
           // page they are on already carries the one door. A signed-in
           // drinker with no handle yet is told the one thing missing.
           viewerSession.signedIn ? (
-            <Link className="findLot__ghost" href="/u/you">
-              Claim a handle to follow
-            </Link>
+            <Button asChild variant="ghost"><Link href="/u/you">Claim a handle to follow</Link></Button>
           ) : null
         ) : (
           <button

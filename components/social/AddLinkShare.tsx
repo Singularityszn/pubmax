@@ -5,6 +5,7 @@ import AddLinkQr from "./AddLinkQr";
 import { shareLinkViaSheet, xShareHref } from "@/lib/shareSheet";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { openExternalTab } from "@/lib/openExternalTab";
+import { Button } from "@/components/ui/button";
 
 /** The parent supplies the complete link, including a mutual invite token when available. */
 export default function AddLinkShare({ url, mutual = false }: { url: string; mutual?: boolean }) {
@@ -28,10 +29,12 @@ export default function AddLinkShare({ url, mutual = false }: { url: string; mut
   return (
     <section className="findLot__invite" aria-label="Your add link">
       <button type="button" className="findLot__follow" onClick={() => void share()}>Share your add link</button>
-      <button type="button" className="findLot__ghost" onClick={() => intent(whatsappShareHref(text, url))}>WhatsApp</button>
-      <button type="button" className="findLot__ghost" onClick={() => intent(xShareHref(text, url))}>X</button>
-      <button type="button" className="findLot__ghost" onClick={() => void share()}>Share for Instagram</button>
-      <button type="button" className="findLot__ghost" onClick={() => void copy()}>Copy link</button>
+      <div className="findLot__shareActions">
+        <Button type="button" variant="ghost" onClick={() => intent(whatsappShareHref(text, url))}>WhatsApp</Button>
+        <Button type="button" variant="ghost" onClick={() => intent(xShareHref(text, url))}>X</Button>
+        <Button type="button" variant="ghost" onClick={() => void share()}>Share for Instagram</Button>
+        <Button type="button" variant="ghost" onClick={() => void copy()}>Copy link</Button>
+      </div>
       <p className="findLot__muted">Share it in a chat, or copy it for your Instagram bio. {mutual ? "You agreed to add them back when they accept." : "They add you first. Follow back to become mates."}</p>
       <code className="findLot__inviteUrl">{url}</code>
       <AddLinkQr url={url} />
