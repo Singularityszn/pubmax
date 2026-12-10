@@ -197,7 +197,7 @@ export function ChooseAreaDesktopDialog({
 }) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useDismissOnEscape(open, onClose, dialogRef);
+  useDismissOnEscape(open, onClose, dialogRef, false, false, true);
 
   useEffect(() => {
     if (!open) return;
@@ -208,6 +208,10 @@ export function ChooseAreaDesktopDialog({
       if (previous && document.contains(previous)) previous.focus();
     };
   }, [open]);
+
+  useEffect(() => {
+    if (open) dialogRef.current?.focus();
+  }, [area, open]);
 
   if (!open) return null;
 
