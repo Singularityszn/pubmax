@@ -1,5 +1,6 @@
 "use client";
 
+import OpenToNewPeoplePref from "@/components/profile/OpenToNewPeoplePref";
 import { FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 
@@ -924,6 +925,7 @@ export default function PubmaxxAccountHub() {
       <section className="accountHubSettings" aria-labelledby="account-settings-title">
         <h3 id="account-settings-title">Account settings</h3>
         <div className="accountHubGrid accountHubSettingsGrid">
+          <OpenToNewPeoplePref key={user.id} />
           <PrivateIdentityEditor />
           <SetAccountPassword />
           <ChangeEmailCard />
@@ -934,11 +936,6 @@ export default function PubmaxxAccountHub() {
           <AppearancePref />
           {renderAnalyticsControls(analyticsConsent, updateAnalyticsConsent)}
         </div>
-        {/* The account's own data doors, last in the settings block because
-            they are things a reader goes looking for rather than meets on the
-            way past: the portable copy (UK GDPR) beside the in-app deletion
-            door (App Store 5.1.1(v), Play 2024), then the legal row for readers
-            who enter through an explicit link and do not visit the Home footer. */}
         <div className="accountHubDataDoors">
           <AccountExportCard />
           <DeleteAccountCard />

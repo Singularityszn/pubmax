@@ -1,5 +1,6 @@
 import "server-only";
 
+import { openToNewPeopleStore } from "@/lib/openToNewPeopleStore.server";
 import { authReadCredentialFromHeader } from "@/lib/authReadCredential.server";
 import { resolveSocialAccess } from "@/lib/socialAccessServer";
 import type { SocialCrewStore } from "@/lib/socialCrewStore";
@@ -14,7 +15,18 @@ export async function visibleOpenCrawls<T extends { crewId: string }>(
   if (!rows.length || !hasCrawlDiscoveryIdentity(request)) return rows;
   const access = await resolveSocialAccess(request);
   if (!access.available) throw new Error("Crawl visibility unavailable");
-  if (access.state !== "verified") return rows;
+  if (access.state !== "verified") return [];
   const visible = await store.filterOpenCrawls(access.actor, rows.map((row) => row.crewId));
   return rows.filter((row) => visible.has(row.crewId));
+}
+
+export async function newcomerCrawlFraming<T extends { newFacesWelcome?: boolean }>(request: Request, rows: T[]): Promise<T[]> {
+  let enabled = false;
+  if (hasCrawlDiscoveryIdentity(request)) {
+    const access = await resolveSocialAccess(request);
+    if (access.available && access.state === "verified") {
+      try { enabled = await openToNewPeopleStore().get(access.actor.accountId); } catch { /* Fail closed. */ }
+    }
+  }
+  return rows.map(row => ({ ...row, newFacesWelcome: enabled && row.newFacesWelcome === true }));
 }

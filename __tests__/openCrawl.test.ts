@@ -71,7 +71,7 @@ describe("Open it up: the host's three answers", () => {
     ).toEqual({ ok: false, field: "meetingVenueId", line: OPEN_CRAWL_MEETING_LINE });
     expect(
       validateOpenCrawlInput({ capacity: 8, meetingVenueId: "venue-c", description: "A quiet one." }, STOPS),
-    ).toEqual({ ok: true, value: { capacity: 8, meetingVenueId: "venue-c", description: "A quiet one." } });
+    ).toEqual({ ok: true, value: { capacity: 8, meetingVenueId: "venue-c", description: "A quiet one.", tags: [], newFacesWelcome: false } });
   });
 
   it("keeps the line to one clean line of 140 characters", () => {
@@ -107,6 +107,8 @@ describe("Open it up: the host's three answers", () => {
 
 function listing(overrides: Partial<OpenCrawlListing> = {}): OpenCrawlListing {
   return {
+    tags: [],
+    newFacesWelcome: false,
     crewId: "50000000-0000-4000-8000-000000000001",
     title: "Holborn heritage",
     startTime: new Date(NOW + 2 * DAY).toISOString(),
@@ -293,8 +295,22 @@ describe("POST /api/plans/[id]/open-crew", () => {
       capacity: 8,
       meetingVenueId: "venue-a",
       description: "Old boozers round Holborn.",
+      tags: [],
+      newFacesWelcome: false,
       idempotencyKey: "open-crawl-key-0001",
     });
+  });
+
+  it("accepts three closed tags and rejects malformed tags or welcome flags before writing", async () => {
+    const tags = ["lively", "quiz", "alcohol-free-friendly"];
+    expect((await openCrew(openRequest({ ...GOOD, tags, newFacesWelcome: true }), ctx)).status).toBe(201);
+    expect(routeStore.openWithPlan).toHaveBeenLastCalledWith(ACTOR, expect.objectContaining({ tags, newFacesWelcome: true }));
+    for (const extra of [{ tags: ["invented"] }, { tags: ["quiz", "quiz"] },
+      { tags: ["lively", "quiet", "sports", "quiz"] }, { tags: null }, { newFacesWelcome: "yes" }]) {
+      routeStore.openWithPlan.mockClear();
+      expect((await openCrew(openRequest({ ...GOOD, ...extra }), ctx)).status).toBe(422);
+      expect(routeStore.openWithPlan).not.toHaveBeenCalled();
+    }
   });
 
   it.each(["private", "open", "friends"])("refuses the extra %s publishing option", async (visibility) => {

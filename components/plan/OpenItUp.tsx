@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useState, useSyncExternalStore, type FormEvent } from "react";
 
+import OpenCrawlTagPicker from "@/components/social/OpenCrawlTagPicker";
+import type { OpenCrawlTag } from "@/lib/openCrawlTags";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
@@ -63,6 +65,8 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
   const [open, setOpen] = useState(false);
   const [capacity, setCapacity] = useState(String(OPEN_CRAWL_CAPACITY_DEFAULT));
   const [meetingVenueId, setMeetingVenueId] = useState(() => defaultMeetingVenueId(stops) ?? "");
+  const [tags, setTags] = useState<OpenCrawlTag[]>([]);
+  const [newFacesWelcome, setNewFacesWelcome] = useState(false);
   const [description, setDescription] = useState("");
   const [problem, setProblem] = useState("");
   const [working, setWorking] = useState(false);
@@ -75,7 +79,7 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
     event.preventDefault();
     if (working) return;
     const checked = validateOpenCrawlInput(
-      { capacity: Number(capacity), meetingVenueId, description },
+      { capacity: Number(capacity), meetingVenueId, description, tags, newFacesWelcome },
       stops,
     );
     if (!checked.ok) {
@@ -161,6 +165,12 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
         />
         <small className="openItUp__count">{description.length} of {OPEN_CRAWL_DESCRIPTION_MAX}</small>
       </label>
+      <OpenCrawlTagPicker value={tags} onChange={setTags} disabled={working} />
+      <label>
+        <input type="checkbox" checked={newFacesWelcome} disabled={working} onChange={event => setNewFacesWelcome(event.target.checked)} />
+        New faces welcome
+      </label>
+      <p className="openItUp__note">People who choose to meet new people can see this label. You still approve each request.</p>
       {problem ? <p className="openItUp__problem" role="alert">{problem}</p> : null}
       <div className="openItUp__actions">
         <button type="submit" className="openItUp__door" disabled={working}>

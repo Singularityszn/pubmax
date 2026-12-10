@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import OpenToNewPeoplePref from "@/components/profile/OpenToNewPeoplePref";
+import { OPEN_TO_NEW_PEOPLE_CHANGED } from "@/lib/openToNewPeople";
+
+const state = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), signal: new AbortController() }));
+vi.mock("@/lib/authedFetch", () => ({ authedFetch: state.get, authedActionFetch: state.patch }));
+vi.mock("@/lib/authProviderRevision", () => ({ readProviderAccountSignal: () => state.signal.signal }));
+let container: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.signal = new AbortController();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+it("waits for the private read and invalidates listings only after a successful save", async () => {
+  let resolve!: (value: Response) => void;
+  state.get.mockReturnValue(new Promise<Response>(done => { resolve = done; }));
+  state.patch.mockResolvedValue(Response.json({ openToNewPeople: true }));
+  const changed = vi.fn();
+  window.addEventListener(OPEN_TO_NEW_PEOPLE_CHANGED, changed);
+  try {
+    await act(async () => root.render(createElement(OpenToNewPeoplePref)));
+    expect(container.querySelector("button")?.disabled).toBe(true);
+    await act(async () => resolve(Response.json({ openToNewPeople: false })));
+    expect(container.querySelector("button")?.textContent).toBe("Turn on");
+    await act(async () => container.querySelector("button")!.click());
+    expect(state.patch).toHaveBeenCalledWith("/api/account", expect.objectContaining({
+      method: "PATCH", body: JSON.stringify({ openToNewPeople: true }),
+    }), { requiresIdentity: true });
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("button")?.textContent).toBe("Turn off");
+  } finally { window.removeEventListener(OPEN_TO_NEW_PEOPLE_CHANGED, changed); }
+});
+it("discards a save response after an account switch", async () => {
+  state.get.mockResolvedValue(Response.json({ openToNewPeople: false }));
+  let resolve!: (value: Response) => void;
+  state.patch.mockReturnValue(new Promise<Response>(done => { resolve = done; }));
+  const changed = vi.fn();
+  window.addEventListener(OPEN_TO_NEW_PEOPLE_CHANGED, changed);
+  try {
+    await act(async () => root.render(createElement(OpenToNewPeoplePref)));
+    await act(async () => container.querySelector("button")!.click());
+    await act(async () => { state.signal.abort(); resolve(Response.json({ openToNewPeople: true })); });
+    expect(changed).not.toHaveBeenCalled();
+    expect(container.textContent).not.toContain("Open to new people is on.");
+  } finally { window.removeEventListener(OPEN_TO_NEW_PEOPLE_CHANGED, changed); }
+});

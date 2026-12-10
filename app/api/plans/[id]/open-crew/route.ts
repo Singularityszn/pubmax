@@ -41,7 +41,7 @@ type Context = { params: Promise<{ id: string }> };
 
 const store = createSocialCrewStore();
 
-const BODY_KEYS = new Set(["memberToken", "capacity", "meetingVenueId", "description"]);
+const BODY_KEYS = new Set(["memberToken", "capacity", "meetingVenueId", "description", "tags", "newFacesWelcome"]);
 
 /** The seat capability from the body, else the path-scoped cookie. Never the bearer. */
 function hostSeatCapability(request: Request, planId: string, memberToken: unknown): string | null {
@@ -99,6 +99,8 @@ export async function POST(request: Request, context: Context): Promise<Response
     capacity: checked.value.capacity,
     meetingVenueId: checked.value.meetingVenueId,
     description: checked.value.description,
+    tags: checked.value.tags,
+    newFacesWelcome: checked.value.newFacesWelcome,
     idempotencyKey,
   }), 201);
 }
