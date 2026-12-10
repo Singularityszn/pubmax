@@ -67,8 +67,11 @@ export default function PlanAreaStep({
     if (initialScrolled.current || !initialArea || !container || !card) return;
     const bounds = container.getBoundingClientRect();
     const target = card.getBoundingClientRect();
-    if (target.left < bounds.left) container.scrollLeft += target.left - bounds.left;
-    else if (target.right > bounds.right) container.scrollLeft += target.right - bounds.right;
+    const style = getComputedStyle(container);
+    const left = bounds.left + (parseFloat(style.paddingLeft) || 0);
+    const right = bounds.right - (parseFloat(style.paddingRight) || 0);
+    if (target.left < left) container.scrollLeft += target.left - left;
+    else if (target.right > right) container.scrollLeft += target.right - right;
     initialScrolled.current = true;
   }, [initialArea]);
   const byArea = useMemo(() => planAreaPubs(pubs, areas), [pubs, areas]);
