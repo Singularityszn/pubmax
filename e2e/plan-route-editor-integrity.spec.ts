@@ -1,19 +1,21 @@
 import { randomUUID } from "node:crypto";
 
 import { type APIRequestContext, type Page } from "@playwright/test";
-import { expect, test } from "./helpers/ownClientIp";
+import { expect, test as base } from "./helpers/ownClientIp";
 
-import { ACCOUNTS, answerClaimedHandleReads, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
 
-// Core-loop battle test, 5 Sep 2026: D02 (silent data loss in the route
-// editor) and M03 (a triple-clicked Save sent two PATCHes and printed two
-// contradictory lines). The editor needs the member projection of
-// /api/plans/[id], which a capability ALONE decides after #1519 deleted the
-// rollout flag, so this fence belongs in the default project: a data-loss
-// guard only a dedicated shard runs is a guard a local `npm run test:e2e`
-// never spends. The keyless server holds the plan in memory and the HttpOnly
-// member cookie set on create travels with the page and the shared request
-// context.
+const test = base.extend<{ planHost: Awaited<ReturnType<typeof seedRealPlanHost>> }>({
+  planHost: async ({ page }, provide) => {
+    const host = await seedRealPlanHost(page);
+    try {
+      await completeRealPlanHostOnboarding(page);
+      await provide(host);
+    } finally {
+      await host.cleanup();
+    }
+  },
+});
 
 type Stop = { venueId: string; venueName: string };
 
@@ -44,9 +46,9 @@ const PENDING_KEY_PREFIX = "pubmaxx:plan-pending-route:v1:";
 
 // The context request skips the page route that adds the test's own client
 // address, so the limited calls send it here.
-async function createPlan(api: APIRequestContext, ownClientIp: string): Promise<{ planId: string; memberToken: string }> {
+async function createPlan(api: APIRequestContext, ownClientIp: string, accessToken: string): Promise<{ planId: string; memberToken: string }> {
   const created = await api.post("/api/plans", {
-    headers: { "idempotency-key": randomUUID(), "x-real-ip": ownClientIp },
+    headers: { authorization: `Bearer ${accessToken}`, "idempotency-key": randomUUID(), "x-real-ip": ownClientIp },
     data: {
       title: "Route editor integrity",
       startTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
@@ -72,6 +74,9 @@ async function createPlan(api: APIRequestContext, ownClientIp: string): Promise<
     },
   });
   expect(ready.ok()).toBeTruthy();
+  const session = await api.get(`/api/plans/${planId}/session`);
+  expect(session.status()).toBe(200);
+  expect(await session.json()).toMatchObject({ active: true, role: "host" });
   return { planId, memberToken: body.memberToken };
 }
 
@@ -86,9 +91,6 @@ async function storedStops(api: APIRequestContext, planId: string): Promise<{ na
 }
 
 async function preparePage(page: Page): Promise<void> {
-  // Saving a route needs an account.
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
   await page.route("**/api/plans/generate", async (route) => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(GENERATED) });
   });
@@ -134,12 +136,10 @@ async function pendingDraft(page: Page, planId: string): Promise<string | null> 
   return page.evaluate((key) => window.localStorage.getItem(key), `${PENDING_KEY_PREFIX}${planId}`);
 }
 
-test("My crawls opens a saved crawl from the profile", async ({ page, ownClientIp }, testInfo) => {
+test("My crawls opens a saved crawl from the profile", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const { planId } = await createPlan(page.context().request, ownClientIp);
+  const { planId } = await createPlan(page.context().request, ownClientIp, planHost.accessToken);
   await preparePage(page);
-  await answerClaimedHandleReads(page, (handle) => handle === ACCOUNTS.A.handle
-    ? { id: ACCOUNTS.A.id, handle, name: "Sam" } : null);
   await page.route((url) => url.pathname === "/api/plans", (route) => route.fulfill({
     json: {
       plans: [{ id: planId, title: "Route editor integrity", startTime: "2026-12-10T19:00:00Z" }],
@@ -160,10 +160,10 @@ test("My crawls opens a saved crawl from the profile", async ({ page, ownClientI
   await expect(routeRegion(page)).toBeVisible();
 });
 
-test("a host can save hand-picked stops in a saved crawl", async ({ page, ownClientIp }, testInfo) => {
+test("a host can save hand-picked stops in a saved crawl", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const api = page.context().request;
-  const { planId } = await createPlan(api, ownClientIp);
+  const { planId } = await createPlan(api, ownClientIp, planHost.accessToken);
   await preparePage(page);
   await page.goto(`/plan/${planId}`);
   await openEditor(page, false);
@@ -180,9 +180,9 @@ test("a host can save hand-picked stops in a saved crawl", async ({ page, ownCli
   expect((await storedStops(api, planId)).names).toEqual(["Arnos Arms", "The Black Heart", "The Oxford Arms"]);
 });
 
-test("the editor opens on the stored route, a save clears the draft, and a second save never loses a stop", async ({ page, ownClientIp }) => {
+test("the editor opens on the stored route, a save clears the draft, and a second save never loses a stop", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
   const api = page.context().request;
-  const { planId } = await createPlan(api, ownClientIp);
+  const { planId } = await createPlan(api, ownClientIp, planHost.accessToken);
   await preparePage(page);
   await page.goto(`/plan/${planId}`);
   await expect(routeRegion(page)).toBeVisible();
@@ -226,9 +226,9 @@ test("the editor opens on the stored route, a save clears the draft, and a secon
   expect(final.revision).toBe(3);
 });
 
-test("a draft older than the stored route never opens the editor and is cleared", async ({ page, ownClientIp }) => {
+test("a draft older than the stored route never opens the editor and is cleared", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
   const api = page.context().request;
-  const { planId, memberToken } = await createPlan(api, ownClientIp);
+  const { planId, memberToken } = await createPlan(api, ownClientIp, planHost.accessToken);
   // Another tab moves the route to revision 2.
   const moved = await api.patch(`/api/plans/${planId}`, {
     headers: { "x-real-ip": ownClientIp },
@@ -262,9 +262,9 @@ test("a draft older than the stored route never opens the editor and is cleared"
   await expect.poll(() => pendingDraft(page, planId)).toBeNull();
 });
 
-test("a stale save re-seeds the editor from the stored route and prints one line", async ({ page, ownClientIp }) => {
+test("a stale save re-seeds the editor from the stored route and prints one line", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
   const api = page.context().request;
-  const { planId, memberToken } = await createPlan(api, ownClientIp);
+  const { planId, memberToken } = await createPlan(api, ownClientIp, planHost.accessToken);
   await preparePage(page);
   await page.goto(`/plan/${planId}`);
   await expect(routeRegion(page)).toBeVisible();
@@ -296,20 +296,23 @@ test("a stale save re-seeds the editor from the stored route and prints one line
   await expect(editorStops(page)).toHaveText([ARNOS.venueName, BOHEMIA.venueName, HAZINE.venueName]);
 });
 
-test("a triple-clicked Save sends one PATCH and leaves one line on screen", async ({ page, ownClientIp }) => {
+test("a triple-clicked Save sends one PATCH and leaves one line on screen", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
   const api = page.context().request;
-  const { planId } = await createPlan(api, ownClientIp);
+  const { planId } = await createPlan(api, ownClientIp, planHost.accessToken);
   await preparePage(page);
   const patches: string[] = [];
+  let releasePatch!: () => void;
+  const patchGate = new Promise<void>((resolve) => { releasePatch = resolve; });
+  let markPatchHeld!: () => void;
+  const patchHeld = new Promise<void>((resolve) => { markPatchHeld = resolve; });
   await page.route(`**/api/plans/${planId}`, async (route) => {
     if (route.request().method() !== "PATCH") {
       await route.fallback();
       return;
     }
     patches.push(route.request().postData() ?? "");
-    // Hold the write long enough for the second and third clicks to land
-    // while the first is in flight.
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    markPatchHeld();
+    await patchGate;
     await route.fallback();
   });
   await page.goto(`/plan/${planId}`);
@@ -324,12 +327,19 @@ test("a triple-clicked Save sends one PATCH and leaves one line on screen", asyn
   // still false. Playwright's own clickCount dispatches three separate
   // events with a microtask checkpoint between them, which the rendered
   // disabled attribute already survives, so it is not the reproduction.
-  await save.evaluate((button) => {
-    const control = button as HTMLButtonElement;
-    control.click();
-    control.click();
-    control.click();
-  });
+  try {
+    await save.evaluate((button) => {
+      const control = button as HTMLButtonElement;
+      control.click();
+      control.click();
+      control.click();
+    });
+    await patchHeld;
+    await expect(routeRegion(page).getByRole("button", { name: "Saving…", exact: true })).toBeDisabled();
+    expect(patches).toHaveLength(1);
+  } finally {
+    releasePatch();
+  }
   await expect(statusLine(page)).toHaveText("Route saved. The new order is the plan's route now.");
   await expect(alertLine(page)).toHaveCount(0);
   await expect(editorLines(page)).toHaveCount(1);

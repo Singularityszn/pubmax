@@ -1,25 +1,37 @@
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
-import type { APIRequestContext, Page, Response } from "@playwright/test";
+import type { Browser, BrowserContext, Page, Response } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
-import { answerInviteRsvpAsAccount } from "./helpers/inviteRsvpDouble";
+import { completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { expect, test } from "./helpers/ownClientIp";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
-import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
+import { setFirstPintIn } from "./helpers/planFirstPint";
 
-// Task: plan-invite-page. Proves the public invite feature on the production
-// build: a real Plan's member-only invite token (exposed via GET
-// /api/plans/[id]'s member branch) and the public /invite/[token] render. A
-// reply needs a signed-in account with a handle, and the keyless server cannot
-// verify the doubled account, so the RSVP writes are answered in the page
-// (e2e/helpers/inviteRsvpDouble.ts) and these specs prove the client's doors.
+// Verified local accounts exercise the server's invite and member boundaries.
+const accounts: Array<Awaited<ReturnType<typeof seedRealPlanHost>>> = [];
+const hostContexts: BrowserContext[] = [];
+test.afterEach(async () => {
+  for (const context of hostContexts.splice(0)) await context.close();
+  for (const account of accounts.splice(0)) await account.cleanup();
+});
+
+async function signIn(page: Page) {
+  const account = await seedRealPlanHost(page);
+  accounts.push(account);
+  const handle = await completeRealPlanHostOnboarding(page);
+  await expectRealPlanAccountReadCookie(page.context());
+  return { ...account, handle };
+}
 
 const PLAN_TITLE = "Karan invite spec crawl";
 const HOST_NAME = "Karan";
 
-async function createInvite(request: APIRequestContext): Promise<{ token: string; venues: Array<{ id: string; name: string }>; startTime: string }> {
+async function createInvite(browser: Browser, baseURL: string, ownClientIp: string) {
+  const context = await browser.newContext({ baseURL, extraHTTPHeaders: { "x-real-ip": ownClientIp } });
+  hostContexts.push(context);
+  const host = await signIn(await context.newPage());
+  const request = context.request;
   const venues = ((await (await request.get("/data/venues_slim.json")).json() as { rows: Array<{
     id: string;
     name: string;
@@ -29,7 +41,7 @@ async function createInvite(request: APIRequestContext): Promise<{ token: string
 
   const startTime = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
   const created = await request.post("/api/plans", {
-    headers: { "idempotency-key": randomUUID() },
+    headers: { authorization: `Bearer ${host.accessToken}`, "idempotency-key": randomUUID() },
     data: {
       title: PLAN_TITLE,
       startTime,
@@ -37,7 +49,7 @@ async function createInvite(request: APIRequestContext): Promise<{ token: string
       stops: venues.map((v) => ({ venueId: v.id, venueName: v.name })),
     },
   });
-  expect(created.ok()).toBe(true);
+  expect(created.status()).toBe(201);
   const id: string = (await created.json()).plan.plan.id;
 
   // The creating request context keeps the HttpOnly plan-member-session
@@ -45,23 +57,28 @@ async function createInvite(request: APIRequestContext): Promise<{ token: string
   // resolvePlanProjection and carries the real inviteToken.
   const state = await (await request.get(`/api/plans/${id}`)).json() as { inviteToken?: string | null };
   expect(state.inviteToken).toBeTruthy();
-  return { token: state.inviteToken as string, venues, startTime };
+  return { token: state.inviteToken as string, venues, startTime, hostHandle: host.handle };
 }
 
 const rsvpWrite = (response: Response) =>
   response.request().method() === "POST"
   && /\/api\/(?:invite\/[^/]+\/rsvp|plans\/[^/]+\/invite-rsvp)$/.test(new URL(response.url()).pathname);
 
-test("a signed-out visitor sees the crawl and who's in, and replies once through sign-in", async ({ request, page }) => {
-  const { token, venues, startTime } = await createInvite(request);
-  const auth = await installAuthDoubles(page);
-  const rsvp = await answerInviteRsvpAsAccount(page);
+test("a signed-out visitor sees the crawl and who's in, and replies once through sign-in", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
+  const { token, venues, startTime, hostHandle } = await createInvite(browser, baseURL!, ownClientIp);
+  let guestAccessToken: string | null = null;
+  const posts: Array<{ path: string; body: unknown; guestAccount: boolean }> = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && /\/api\/(?:invite\/[^/]+\/rsvp|plans\/[^/]+\/invite-rsvp)$/.test(new URL(request.url()).pathname)) {
+      posts.push({ path: new URL(request.url()).pathname, body: request.postDataJSON(), guestAccount: guestAccessToken !== null && request.headers().authorization === `Bearer ${guestAccessToken}` });
+    }
+  });
 
   // The public page itself: no account and no member cookie, exactly like an
   // uninvited link recipient.
   await page.goto(`/invite/${token}`);
   await expect(page.locator(".invite__title")).toHaveText(PLAN_TITLE);
-  await expect(page.locator(".invite__eyebrow")).toContainText(HOST_NAME);
+  await expect(page.locator(".invite__eyebrow")).toContainText(`@${hostHandle}`);
   await expect(page.locator(".invite__stop")).toHaveCount(3);
   // The route preview is a labelled diagram, not a bare grey box: each pin
   // carries its stop number and a caption says it is straight lines.
@@ -87,24 +104,25 @@ test("a signed-out visitor sees the crawl and who's in, and replies once through
   await page.getByRole("button", { name: "Sign in to RSVP", exact: true }).click();
   const back = `/invite/${token}?rsvp=going`;
   await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("from") === back);
-  expect(rsvp.posts).toHaveLength(0);
+  expect(posts).toHaveLength(0);
 
   // Sign-in returns to the address it was handed. The tap is answered once.
-  await auth.signedInAs("A");
+  const guest = await signIn(page);
+  guestAccessToken = guest.accessToken;
   await page.goto(back);
-  const guestRow = page.locator(".inviteRsvp__guest", { hasText: `@${ACCOUNTS.A.handle}` });
+  const guestRow = page.locator(".inviteRsvp__guest", { hasText: `@${guest.handle}` });
   await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
-  await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${ACCOUNTS.A.handle}`);
+  await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${guest.handle}`);
   await expect(page).toHaveURL((url) => url.pathname === `/invite/${token}` && url.search === "");
-  expect(rsvp.posts).toEqual([
-    { path: `/api/invite/${token}/rsvp`, account: ACCOUNTS.A.id, body: { status: "going" } },
+  expect(posts).toEqual([
+    { path: `/api/invite/${token}/rsvp`, guestAccount: true, body: { status: "going" } },
   ]);
 
   // Back to the same address: the tap was spent, so nothing is sent again.
   await page.goto(back);
   await expect(page.locator(".inviteRsvp__as")).toBeVisible();
   await expect(page).toHaveURL((url) => url.pathname === `/invite/${token}` && url.search === "");
-  expect(rsvp.posts).toHaveLength(1);
+  expect(posts).toHaveLength(1);
 
   // A signed-in guest changes the reply in place, still as the account.
   await page.getByRole("button", { name: "Maybe", exact: true }).click();
@@ -113,7 +131,8 @@ test("a signed-out visitor sees the crawl and who's in, and replies once through
     page.getByRole("button", { name: "RSVP", exact: true }).click(),
   ]);
   expect(JSON.parse(maybe.request().postData() ?? "{}")).toMatchObject({ status: "maybe" });
-  expect(rsvp.posts.at(-1)?.account).toBe(ACCOUNTS.A.id);
+  expect(maybe.status()).toBe(200);
+  expect(posts.at(-1)?.guestAccount).toBe(true);
   await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Maybe");
 
   const mapLink = page.getByRole("link", { name: "Open these stops on the map" });
@@ -132,17 +151,19 @@ test("a signed-out visitor sees the crawl and who's in, and replies once through
 
 });
 
-test("a reply link nobody tapped on this device records nothing", async ({ request, page }) => {
-  const { token } = await createInvite(request);
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "B");
-  const rsvp = await answerInviteRsvpAsAccount(page);
+test("a reply link nobody tapped on this device records nothing", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
+  const { token } = await createInvite(browser, baseURL!, ownClientIp);
+  const guest = await signIn(page);
+  const posts: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && /\/api\/(?:invite\/[^/]+\/rsvp|plans\/[^/]+\/invite-rsvp)$/.test(new URL(request.url()).pathname)) posts.push(request.url());
+  });
 
   await page.goto(`/invite/${token}?rsvp=going`);
-  await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${ACCOUNTS.B.handle}`);
+  await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${guest.handle}`);
   await expect(page).toHaveURL((url) => url.pathname === `/invite/${token}` && url.search === "");
   await expect(page.locator(".inviteRsvp__empty")).toBeVisible();
-  expect(rsvp.posts).toHaveLength(0);
+  expect(posts).toHaveLength(0);
 });
 
 test("an unknown invite token renders the honest not-found state", async ({ page }) => {
@@ -150,28 +171,16 @@ test("an unknown invite token renders the honest not-found state", async ({ page
   await expect(page.locator(".invite__emptyTitle")).toHaveText("This invite link isn’t valid");
 });
 
-// Task: plan-invite-host-ui. PlanHostInviteLink only ever renders once the
-// browser has resolved a live capability AND fetched a real inviteToken
-// (components/plan/PlanHostInviteLink.tsx returns null until then) — there is
-// no Vitest render harness for UI components in this codebase
-// (vitest.config.mts), so this is the proof that the control's gating actually
-// holds in a real browser. The host capability only lives in the creating
-// tab's in-memory session (lib/planSessionCapability.ts, set client-side at
-// plan creation), so the host must be driven through the actual composer UI —
-// a Plan created via a bare API call, as the other test in this file does,
-// never populates that memory.
-
 async function openHydratedPlanComposer(page: Page): Promise<void> {
   await page.goto("/plan");
   await chooseDescribeFirstStopCount(page, 4);
 }
 
-test("Copy invite link shows for the host's own session and never for an anonymous visitor", async ({
+test("Copy invite link shows for the host's own session and never for an anonymous visitor", { tag: "@disposable-plan-auth" }, async ({
   page,
   browser,
 }) => {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
+  await signIn(page);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -183,7 +192,7 @@ test("Copy invite link shows for the host's own session and never for an anonymo
     // the cooldown gate shut, the same way it would for a returning visitor.
     window.localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
   });
-  await pinLondonEvening(page);
+  await page.clock.setFixedTime(new Date());
   await openHydratedPlanComposer(page);
   await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
   await describeFirstSubmit(page).click();
@@ -250,7 +259,7 @@ test("Copy invite link shows for the host's own session and never for an anonymo
 // used to accept only the 32-hex classic link, so a fresh guest got "This
 // invite link isn't valid" and no form. This drives the host's own control and
 // a guest in a fresh browser through the real join.
-test("a fresh guest opens the host's private one-use invite and joins the crew", async ({ page, browser }) => {
+test("a fresh guest opens the host's private one-use invite and joins the crew", { tag: "@disposable-plan-auth" }, async ({ page, browser, baseURL, ownClientIp }) => {
   const quietFirstRun = () => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
@@ -258,8 +267,7 @@ test("a fresh guest opens the host's private one-use invite and joins the crew",
     window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
     window.localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
   };
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
+  const host = await signIn(page);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.addInitScript(quietFirstRun);
 
@@ -270,7 +278,7 @@ test("a fresh guest opens the host's private one-use invite and joins the crew",
   expect(venues.length).toBe(3);
   // The browser context's own request keeps the host's member session cookie.
   const created = await page.request.post("/api/plans", {
-    headers: { "idempotency-key": randomUUID() },
+    headers: { authorization: `Bearer ${host.accessToken}`, "x-real-ip": ownClientIp, "idempotency-key": randomUUID() },
     data: {
       title: "Private invite spec crawl",
       startTime: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
@@ -278,7 +286,7 @@ test("a fresh guest opens the host's private one-use invite and joins the crew",
       stops: venues.map((v) => ({ venueId: v.id, venueName: v.name })),
     },
   });
-  expect(created.ok()).toBe(true);
+  expect(created.status()).toBe(201);
   const planId: string = (await created.json()).plan.plan.id;
   await page.goto(`/plan/${planId}`);
 
@@ -293,15 +301,14 @@ test("a fresh guest opens the host's private one-use invite and joins the crew",
   const inviteToken = decodeURIComponent(new URL(inviteUrl).hash.replace(/^#invite=/, ""));
   expect(inviteToken).toMatch(/^[0-9a-f]{64}$/);
 
-  const guest = await browser.newContext();
+  const guest = await browser.newContext({ baseURL, extraHTTPHeaders: { "x-real-ip": ownClientIp } });
   await guest.addInitScript(quietFirstRun);
   const guestPage = await guest.newPage();
+  const guestAccount = await signIn(guestPage);
   await guestPage.goto(inviteUrl);
-  const nameField = guestPage.getByLabel("Your name is enough.");
-  await expect(nameField).toBeVisible({ timeout: 30_000 });
+  await expect(guestPage.getByText(`Joining as @${guestAccount.handle}`, { exact: true })).toBeVisible();
   await expect(guestPage.getByText("This invite link isn't valid. Ask the host for a fresh one.")).toHaveCount(0);
 
-  await nameField.fill("Priya");
   const [joined] = await Promise.all([
     guestPage.waitForResponse((response) =>
       response.request().method() === "POST"

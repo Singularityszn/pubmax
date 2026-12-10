@@ -1,6 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { expect, type Page } from "@playwright/test";
+import { expect, type BrowserContext, type Page, type Request } from "@playwright/test";
+
+export async function expectRealPlanAccountReadCookie(context: BrowserContext): Promise<void> {
+  await expect.poll(async () => (await context.cookies())
+    .some((cookie) => cookie.name === "pubmax_session_read")).toBe(true);
+}
 
 export async function seedRealPlanHost(page: Page): Promise<{ userId: string; accessToken: string; cleanup: () => Promise<void>; signOut: () => Promise<void> }> {
   const url = process.env.PW_DISPOSABLE_SUPABASE_URL;
@@ -22,7 +27,7 @@ export async function seedRealPlanHost(page: Page): Promise<{ userId: string; ac
   const userId = created.data.user.id;
   const cleanup = async () => {
     const deleted = await admin.auth.admin.deleteUser(userId);
-    if (deleted.error) throw new Error("Disposable host cleanup failed.");
+    if (deleted.error) throw new Error(`Disposable host cleanup failed (${deleted.error.status}/${deleted.error.code}: ${deleted.error.message}).`);
   };
   try {
     const signedIn = await client.auth.signInWithPassword({ email, password });
@@ -73,4 +78,23 @@ export async function completeRealPlanHostOnboarding(page: Page): Promise<string
   expect(claimed.ok(), "the genuine account claims its public handle").toBe(true);
   await expect(dialog).toBeHidden();
   return handle;
+}
+
+// Resume persistence uses keepalive. Await the server acknowledgement before closing its page.
+export function trackRealPlanSessionPersistence(page: Page): () => Promise<void> {
+  const pending = new Set<Promise<void>>();
+  page.on("request", (request: Request) => {
+    if (request.method() !== "POST" || new URL(request.url()).pathname !== "/api/auth/session") return;
+    const completed = (async () => {
+      const response = await request.response();
+      expect(response, "the genuine session persistence receives a response").not.toBeNull();
+      expect(response!.ok(), "the genuine session persistence succeeds").toBe(true);
+    })();
+    pending.add(completed);
+    void completed.then(() => pending.delete(completed), () => undefined);
+  });
+  return async () => {
+    await Promise.all([...pending]);
+    expect(pending.size, "no session persistence write remains before navigation or account cleanup").toBe(0);
+  };
 }
