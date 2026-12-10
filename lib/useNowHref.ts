@@ -5,13 +5,35 @@ import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { readMapChosenArea, subscribeMapChosenArea } from "@/lib/mapChosenArea";
 import { DESTINATION_INTENT_EVENT, destinationIntentSearch, readDestinationIntent } from "@/lib/destinationIntent";
+import { DEFAULT_CITY_ID, parseCityId } from "@/lib/cities";
+import { nightAreaCityIdForSlug } from "@/lib/nightAreaSlugs";
 
-function snapshot(): string {
+function citySearch(city: NonNullable<ReturnType<typeof parseCityId>>): string {
+  return city === DEFAULT_CITY_ID ? "" : `?${new URLSearchParams({ city })}`;
+}
+
+function snapshot(pathname: string): string {
+  const routeCity = pathname === "/map" || pathname === "/map/"
+    ? DEFAULT_CITY_ID
+    : pathname.startsWith("/map/") ? parseCityId(pathname.split("/")[2]) : null;
   const slug = new URLSearchParams(window.location.search).get("to");
-  if (slug) return `?${new URLSearchParams({ to: slug })}`;
+  if (slug) {
+    if (!routeCity || nightAreaCityIdForSlug(slug) === routeCity) return `?${new URLSearchParams({ to: slug })}`;
+    return citySearch(routeCity);
+  }
   const mapArea = readMapChosenArea();
-  if (mapArea) return mapArea.kind === "night-area" ? `?${new URLSearchParams({ to: mapArea.slug })}` : "";
-  return destinationIntentSearch("", readDestinationIntent());
+  if (mapArea?.kind === "near-me") return routeCity ? citySearch(routeCity) : "";
+  if (routeCity && mapArea && mapArea.cityId !== routeCity) return citySearch(routeCity);
+  if (mapArea?.kind === "night-area" && (!routeCity || nightAreaCityIdForSlug(mapArea.slug) === routeCity)) return `?${new URLSearchParams({ to: mapArea.slug })}`;
+  if (!mapArea) {
+    const intent = readDestinationIntent();
+    if (intent?.kind === "area" && (!routeCity || nightAreaCityIdForSlug(intent.slug) === routeCity)) return destinationIntentSearch("", intent);
+    if (routeCity) return citySearch(routeCity);
+    return destinationIntentSearch("", intent);
+  }
+  const selectedCity = routeCity ?? (mapArea?.kind === "city" ? mapArea.cityId : null);
+  if (selectedCity) return citySearch(selectedCity);
+  return "";
 }
 
 function subscribe(listener: () => void) {
@@ -31,6 +53,6 @@ function subscribe(listener: () => void) {
 
 export function useNowHref(): Route {
   const pathname = usePathname();
-  const search = useSyncExternalStore(subscribe, snapshot, () => "");
+  const search = useSyncExternalStore(subscribe, () => snapshot(window.location.pathname), () => "");
   return (pathname?.startsWith("/map") ? `/tonight${search}` : "/tonight") as Route;
 }
