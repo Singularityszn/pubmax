@@ -34,7 +34,7 @@ export default function DestinationAreaControls({ destination, rankedPubs, onCho
   if (!destination) return null;
   return <div className="destinationActions">
     <Button asChild>
-      <Link<string> href={destinationPlanHref(destination)}>Plan around {destination.name}</Link>
+      <Link<string> href={destinationPlanHref(destination)} prefetch={false}>Plan around {destination.name}</Link>
     </Button>
     <Button type="button" variant="secondary" onClick={() => setSummon(true)}>Summon to {destination.name}</Button>
     {onChooseArea ? <Button type="button" variant="secondary" onClick={() => onChooseArea()}>Change destination</Button> : null}
