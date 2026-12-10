@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { useDestinationIntent } from "@/components/map/useDestinationIntent";
 import { destinationIntentFromSearch, destinationIntentSearch, parseDestinationIntent, readDestinationIntent, writeDestinationIntent, DESTINATION_LEGACY_AREA_KEY, DESTINATION_INTENT_KEY } from "@/lib/destinationIntent";
 
@@ -44,13 +45,16 @@ it("clears a destination on account change", async () => {
 it("keeps another city's destination off the map but available to other routes", () => {
   writeDestinationIntent(clapham, localStorage);
   window.history.replaceState(null, "", "/map/manchester");
-  const map = renderHook(() => useDestinationIntent());
-  expect(map.result.current).toBeNull();
-  map.unmount();
+  let current: ReturnType<typeof useDestinationIntent> = null;
+  function Reader() { current = useDestinationIntent(); return null; }
+  const root = createRoot(document.createElement("div"));
+  act(() => root.render(createElement(Reader)));
+  expect(current).toBeNull();
+  act(() => root.render(null));
   window.history.replaceState(null, "", "/vibes");
-  const vibes = renderHook(() => useDestinationIntent());
-  expect(vibes.result.current).toEqual(clapham);
-  vibes.unmount();
+  act(() => root.render(createElement(Reader)));
+  expect(current).toEqual(clapham);
+  act(() => root.unmount());
   window.history.replaceState(null, "", "/");
   writeDestinationIntent(null, localStorage);
 });
