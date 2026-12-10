@@ -16,6 +16,9 @@ const SEARCH_DEGREES = 0.05;
 /** A pub's figure for the map's drink, with who said it. */
 export type CheaperNearbyEvidence = {
   priceGbp: number;
+  drinkLabel?: string;
+  servingSize?: string | null;
+  namedWine?: boolean;
   /** "drinker report", or the publisher's own name. */
   source: string;
 };
@@ -67,7 +70,8 @@ function pintCheaperEvidence(venue: Venue, signals: Signals, zoneIndex: ZonePint
 /** A drink lens figure with its source. */
 export function lensCheaperEvidence(price: MapLensPrice | null | undefined): CheaperNearbyEvidence | null {
   if (!price) return null;
-  return evidence(price.priceGbp, price.source === "community" ? "drinker report" : "listed price");
+  const found = evidence(price.priceGbp, price.source === "community" ? "drinker report" : "listed price");
+  return found && price.source === "listed-menu" ? { ...found, drinkLabel: price.drinkLabel, servingSize: price.servingSize, namedWine: price.category === "wine" } : found;
 }
 
 /** The selected favourite pint's figure, the one its pin prints. Null where the pub does not pour it. */
@@ -113,6 +117,7 @@ export function cheaperNearbyFor(
     if (Math.abs(venue.longitude - selected.longitude) > SEARCH_DEGREES * 1.6) continue;
     const there = evidenceFor(venue);
     if (!there || !(there.priceGbp < here.priceGbp)) continue;
+    if ((here.namedWine || there.namedWine) && (!here.namedWine || !there.namedWine || !here.servingSize || here.servingSize !== there.servingSize)) continue;
     const km = haversineKm([selected.longitude, selected.latitude], [venue.longitude, venue.latitude]);
     if (best && (km > best.km || (km === best.km && there.priceGbp >= best.evidence.priceGbp))) continue;
     best = { venueId: venue.id, name: venue.name, evidence: there, km, label: "Cheaper nearby" };

@@ -254,6 +254,16 @@ describe("other action-card prices omit attribution", () => {
     expect(host.querySelector("a, time, small")).toBeNull();
   });
 
+  it.each([true, false])("names the exact menu serving from the budget pin with compact=%s", async (compact) => {
+    await act(async () => root.render(createElement(VenueActionLensPrice, {
+      venueId: "lens-test", noun: "wine", status: "ready", compact,
+      price: { venueId: "lens-test", priceGbp: 5, category: "wine", categoryLabel: "Wine", source: "listed-menu",
+        drinkLabel: "Chenin Blanc", servingSize: "125ml", sourceUrl: "https://example.com/menu", observedAt: NOW },
+    })));
+    expect(host.textContent).toBe("£5.00Chenin Blanc, 125ml");
+    expect(host.querySelector("a, time")).toBeNull();
+  });
+
   it.each([true, false])("renders a lens price without its publisher or date with compact=%s", async (compact) => {
     await act(async () => root.render(createElement(VenueActionLensPrice, {
       venueId: "lens-test", noun: "wine", status: "ready", compact,

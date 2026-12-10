@@ -8,6 +8,7 @@ import { useTypedSearchCamera } from "@/components/map/pubmap/useTypedSearchCame
 
 import { useMapPinVenues } from "@/components/map/pubmap/useMapPinVenues";
 import { useMapSearchView } from "@/components/map/pubmap/useMapSearchView";
+import { useDrinkBudgetFilters } from "@/components/map/pubmap/useDrinkBudgetFilters";
 import { useSearchViewFilters } from "@/components/map/pubmap/useSearchViewFilters";
 
 import { warmMapEngine } from "@/lib/mapEngineWarm";
@@ -53,7 +54,6 @@ const UkNationalBrowseBanner = dynamic(
 import {
   buildCrawlRoute,
   provisionalPintDropVenueIds,
-  type Filters,
   type Venue,
 } from "@/lib/venues";
 import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
@@ -503,6 +503,8 @@ import { usePrivateMapCamera } from "@/components/map/usePrivateMapCamera";
 import { mapAreaOpeningView } from "@/lib/mapAreaArrival";
 import { useMapPinsRevealed } from "@/components/map/useMapPinsRevealed";
 import { useMapSecondaryStreamHold } from "@/components/map/useMapSecondaryStreamHold";
+import PourBudgetFilterChip from "@/components/map/PourBudgetFilterChip";
+import { usePourBudgetMap } from "@/components/map/usePourBudgetMap";
 import { useMapRingLoads } from "@/components/map/pubmap/useMapRingLoads";
 import { markPalRouteActivation } from "@/lib/pubPal";
 import {
@@ -1520,8 +1522,8 @@ export default function PubMap({
   const [gettingHomeRequestId, setGettingHomeRequestId] = useState(0);
   // `/map?lastOrders=1` (the door off Tonight's Last orders) arrives with that
   // filter on, over whatever the restored session held.
-  const [storedFilters, setFilters] = useState<Filters>(() =>
-    lastOrdersMapRequested(currentSearch()) ? { ...restoredSession.filters, lastOrders: true } : restoredSession.filters,
+  const { storedFilters, setFilters, drinkMaxPence, setDrinkMaxPence } = useDrinkBudgetFilters(() =>
+    lastOrdersMapRequested(currentSearch()) ? { ...restoredSession.filters, lastOrders: true } : restoredSession.filters, seed.drinkMaxPence, cityId,
   );
   const { filters, setViewFilters } = useSearchViewFilters(storedFilters, setFilters);
   const { ids: lastOrdersIds, reading: lastOrdersReading, failed: lastOrdersFailed } = useLastOrdersVenueIds(
@@ -1902,10 +1904,10 @@ export default function PubMap({
   // its cafe, so a reloaded ?sel= link under the coffee lane still opens that
   // cafe's sheet.
   const coffeePilotLensOn = isLondon && mapDrinkLensCategory === "coffee";
-  const coffeePilot = useCoffeePilotCafes(coffeePilotLensOn);
+  const coffeePilot = useCoffeePilotCafes(coffeePilotLensOn, drinkMaxPence);
   // Whichever cross-venue index is answering the map right now reports its own
   // completeness, so the price key never claims a read it did not finish.
-  const drinkIndexStatus: CategoryPriceIndexStatus = useMemo(
+  const communityDrinkIndexStatus: CategoryPriceIndexStatus = useMemo(
     () =>
       drinkIndexStatusFor(
         mapDrinkLensCategory,
@@ -1920,19 +1922,8 @@ export default function PubMap({
       communityPrices.noAlcoholIndexStatus,
     ],
   );
-  const drinkLensPrices = useMemo(
-    () =>
-      mapDrinkLensCategory
-        ? trustedDrinkLensPrices(
-            communityPrices.byVenueId,
-            mapDrinkLensCategory,
-          )
-        : null,
-    [
-      communityPrices.byVenueId,
-      mapDrinkLensCategory,
-    ],
-  );
+  const { retry: retryListedPrices, namedServingBudget, budgetReadStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
+  const drinkIndexStatus = namedServingBudget ? budgetReadStatus : communityDrinkIndexStatus;
   const noAlcoholLensPrices = useMemo(
     () =>
       trustedNoAlcoholLensPrices(
@@ -2804,15 +2795,15 @@ export default function PubMap({
   const pipelineVenues = useMemo(
     () =>
       stablePipelineVenues(
-        filterMapVenues(
+        filterDrinkBudgetVenues(filterMapVenues(
           venues,
           effectiveMapFilters,
           (id) => Boolean(venueSignals.get(id)?.hasPintDrops),
           (id) => openNowStateById?.get(id) ?? "unknown",
           venueSignals,
-        ),
+        )),
       ),
-    [effectiveMapFilters, venues, venueSignals, openNowStateById, stablePipelineVenues],
+    [effectiveMapFilters, venues, venueSignals, openNowStateById, stablePipelineVenues, filterDrinkBudgetVenues],
   );
   const filteredVenues = useMemo(() => {
     const saved = savedOnly ? pipelineVenues.filter((v) => savedIds.has(v.id)) : pipelineVenues;
@@ -2832,26 +2823,27 @@ export default function PubMap({
     savedIds,
     lastOrdersIds,
   });
+  const budgetPinVenues = useMemo(() => filterDrinkBudgetVenues(pinVenues), [filterDrinkBudgetVenues, pinVenues]);
 
   const nearbyMapResultForView = useMemo(() => {
     if (!nearbyMapResult) return null;
     const { location } = nearbyMapResult;
-    const nextVenues = nearMeMapVenues(location.lat, location.lng, pinVenues);
+    const nextVenues = nearMeMapVenues(location.lat, location.lng, budgetPinVenues);
     const nextIds = nextVenues.map((venue) => venue.id);
-    const nextStrategy = withinNearMeRing(location, pinVenues) >= NEAR_ME_MAP_MIN_VENUES
+    const nextStrategy = withinNearMeRing(location, budgetPinVenues) >= NEAR_ME_MAP_MIN_VENUES
       ? "within-radius"
       : "nearest-20";
     const sameIds = nearbyMapResult.venueIds.length === nextIds.length &&
       nearbyMapResult.venueIds.every((id, index) => id === nextIds[index]);
     if (sameIds && nearbyMapResult.strategy === nextStrategy) return nearbyMapResult;
     return { ...nearbyMapResult, venueIds: nextIds, strategy: nextStrategy };
-  }, [pinVenues, nearbyMapResult]);
+  }, [budgetPinVenues, nearbyMapResult]);
 
   // Deep-links from /pubs (?sel=) must still paint the pin even if a filter
   // would otherwise hide a scraped gazetteer pub.
   const mapMembershipVenues = useMemo(
-    () => venuesInNearbyMembership(pinVenues, nearbyMapResultForView),
-    [pinVenues, nearbyMapResultForView],
+    () => venuesInNearbyMembership(budgetPinVenues, nearbyMapResultForView),
+    [budgetPinVenues, nearbyMapResultForView],
   );
   const experienceVisibleMapVenues = useMemo(
     () =>
@@ -2871,7 +2863,7 @@ export default function PubMap({
     () => withForcedVenue(priceBanded.venues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
     [priceBanded.venues, venueById, selectedVenueId, filters.query, searchPickedVenueId],
   );
-  const pinPriceStandings = usePinPriceStandings(canvasVenues, venueSignals, zoneIndex, favoritePint, effectiveMapFilters.maxPrice);
+  const pinPriceStandings = usePinPriceStandings(canvasVenues, venueSignals, zoneIndex, favoritePint, capActive, effectiveMapFilters.maxPrice);
   const mapResultsSettled = useMemo(() => loaded && loadedCityId === cityId && !lastOrdersReading, [loaded, loadedCityId, cityId, lastOrdersReading]);
   const mapResultsFailed = useMemo(() => venueIndexFailed || lastOrdersFailed, [venueIndexFailed, lastOrdersFailed]);
   const { queryVenues, pintCapMatched, resultCount: queryResultCount } = useMapQueryResults({ canvasVenues, filteredVenues, maxPrice: effectiveMapFilters.maxPrice, venueSignals, settled: mapResultsSettled, failed: mapResultsFailed });
@@ -3203,6 +3195,7 @@ export default function PubMap({
         altStyle,
         landmarkId: activeLandmarkId,
         crawlId: activeCrawl?.id ?? "",
+        drinkMaxPence,
       }),
       [
         mode,
@@ -3213,6 +3206,7 @@ export default function PubMap({
         altStyle,
         activeLandmarkId,
         activeCrawl?.id,
+        drinkMaxPence,
       ],
     ),
     restoredMobileSession !== null,
@@ -3628,11 +3622,7 @@ export default function PubMap({
     } else clearFavoritePint();
   }, []);
 
-  // Putting the map under a drink is ONE write, wherever the reader taps it:
-  // the desktop lane panel, the phone lane sheet and the Filters copy all land
-  // here, so the three cannot drift into three different ideas of what a lane
-  // switch retires. A brand is a pint refinement, so leaving the pint lane
-  // clears the favourite too rather than leaving it set and inert.
+  // All drink-lane entry points share one write, and a lane switch clears its cap.
   const changeDrinkLane = useCallback(
     (lane: DrinkCategory) => {
       setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane));
@@ -3783,7 +3773,7 @@ export default function PubMap({
       );
       if (next === "no-alcohol") loadNoAlcoholPriceIndex();
     },
-    [loadNoAlcoholPriceIndex],
+    [loadNoAlcoholPriceIndex, setFilters],
   );
 
   useEffect(() => {
@@ -3841,7 +3831,7 @@ export default function PubMap({
       topShelfOnly: false,
       requireCocktails: highlights && persona.drinkCategory === "cocktail",
     }));
-  }, []);
+  }, [setFilters]);
 
   // The card shows while the active persona still owns the live drink lens.
   // Highlighting personas hold the card while their category is the active
@@ -3912,7 +3902,7 @@ export default function PubMap({
       }
       setFilters((current) => ({ ...current, query: label }));
     },
-    [selectVenue, venueIdByNormalisedName],
+    [selectVenue, venueIdByNormalisedName, setFilters],
   );
 
   const dismissTonightOverlay = useCallback(() => {
@@ -4424,7 +4414,7 @@ export default function PubMap({
       if (maxPrice !== null) setFilters((current) => ({ ...current, maxPrice }));
       if (center) moveMapCameraTo({ center, zoom: 14 }, false);
     });
-  }, [isLondon, loaded, mobileViewport, moveMapCameraTo]);
+  }, [isLondon, loaded, mobileViewport, moveMapCameraTo, setFilters]);
 
   // The Area sheet target set by a map-search select: a modelled area (shown
   // as-is) or an ad-hoc locality/borough ring. null = the Area button, which
@@ -4499,7 +4489,7 @@ export default function PubMap({
         setMapOverlay("area");
       }, areaSheetOpenDelay(reduced));
     },
-    [cityId, clearAreaSheetTimer, clearLogIntent, moveMapCameraTo],
+    [cityId, clearAreaSheetTimer, clearLogIntent, moveMapCameraTo, setFilters],
   );
   const selectNamedAreaArrival = useCallback((area: NightArea) => {
     const option = areaElsewhereOptions(cityId).find((option) => option.slug === area.slug);
@@ -4564,7 +4554,7 @@ export default function PubMap({
       // leave the old arrival banner and emptied venues.
       window.location.assign(place.href);
     },
-    [cityId, clearLogIntent, moveMapCameraTo, trimmedMapQuery],
+    [cityId, clearLogIntent, moveMapCameraTo, trimmedMapQuery, setFilters],
   );
   const selectCityFromSearch = useCallback(
     (targetCityId: CityId) => {
@@ -4637,7 +4627,7 @@ export default function PubMap({
         daypart: generated.context.daypart,
       });
     }
-  }, [activateGeneratedPlan, changeExperienceLens, setActiveCrawl]);
+  }, [activateGeneratedPlan, changeExperienceLens, setActiveCrawl, setFilters]);
   const activeNightAreaSlug = nightAreaSlugOf(activeNightArea);
   const mobileShellState: MobileShellState = {
     overlay: coordinatedMobileOverlay,
@@ -5575,6 +5565,11 @@ export default function PubMap({
       </Button>
     );
   }
+
+  function renderBudgetChip() {
+    if (!budgetLane || activeBudgetPence === null) return null;
+    return <PourBudgetFilterChip lane={budgetLane} maxPence={activeBudgetPence} readStatus={budgetReadStatus} onRetry={retryListedPrices} onClear={clearBudget} />;
+  }
   function mobilePlanDoor(createHref?: string): PlanDoor {
     const builtStopCount = builtStopCountFor({ mode, routeMappedActive, builtCount: builtIds.length });
     const planActive = routeMappedActive || activePlanRoute.length >= 2;
@@ -5723,6 +5718,7 @@ export default function PubMap({
   }
 
   function clearMobileFilters() {
+    setDrinkMaxPence(null);
     setExperienceLens("all");
     experienceLensRestoreRef.current = null;
     setExperienceLensHeldDrink(null);
@@ -5805,7 +5801,7 @@ export default function PubMap({
       <>
       {mobileShellReady && mobileViewport ? (
       <MobileMapShell
-        cityId={cityId} cityLabel={mapChipLabel}
+        budgetChip={renderBudgetChip()} cityId={cityId} cityLabel={mapChipLabel}
         limitedCoverage={Boolean(ukPlaceArrival)}
         overlay={mobileShellState.overlay}
         onOverlayChange={changeMapOverlay}
@@ -6345,6 +6341,7 @@ export default function PubMap({
   function renderDesktopToolbar() {
     return (
       !mobileViewport ? <MapToolbar
+        budgetChip={renderBudgetChip()}
         restaurantLayerAvailable={londonRestaurantRead.layerAvailable}
         cityLabel={mapChipLabel}
         outsideCurated={outsideCuratedBounds || ukNationalBrowse}

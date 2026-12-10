@@ -19,7 +19,7 @@ import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
 import type { VenueSignal } from "@/components/map/canvas/types";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
-import { drinkLensEmptyVenueNote } from "@/lib/mapExperienceLens";
+import { drinkLensEmptyVenueNote, drinkLensUnknownRowLabel } from "@/lib/mapExperienceLens";
 import { buildPintIndexSnapshotFromConfirmations } from "@/lib/pintIndexFromConfirmations";
 import {
   PINT_TRUST_PIN_PAINT,
@@ -266,7 +266,7 @@ function pin(drops: SummaryDrop[], base: Venue = venue()) {
 
 const ABSENCES = [
   "No price yet",
-  "no beer price logged",
+  drinkLensUnknownRowLabel("beer", "ready"),
   drinkLensEmptyVenueNote("beer", "ready"),
   firstDropNudgeCopy(VENUE_ID).line,
 ];

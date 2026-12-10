@@ -3,12 +3,13 @@
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import PriceBadge from "@/components/PriceBadge";
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { cheapestOtherDrinkPrice } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
-import { drinkLensUnknownRowLabel, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
+import { drinkLensUnknownRowLabel, drinkLensUnknownSentence, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import type { VenueActionCardWalk } from "@/lib/venueActionCard";
 import { formatPrice, type Venue } from "@/lib/venues";
@@ -33,7 +34,7 @@ export function VenueActionLensPrice({ venueId, price, noun, status, compact = f
     const other = lane ? cheapestOtherDrinkPrice(communityRows, lane) : null;
     return (
       <span className="venueActionLensAbsent" data-lens-price-absent="">
-        <strong>No {noun?.toLowerCase() ?? "drink"} price here</strong>
+        <strong>{drinkLensUnknownSentence(noun?.toLowerCase() ?? "drink", status)}</strong>
         {other ? (
           <small>
             {other.label} {formatPrice(other.price.priceGbp)}
@@ -49,7 +50,7 @@ export function VenueActionLensPrice({ venueId, price, noun, status, compact = f
           {formatPrice(price.priceGbp)}
         </PriceBadge>
       ) : <strong>Unknown</strong>}
-      {!compact || !price ? <small>{price?.categoryLabel ?? drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small> : null}
+      {price?.drinkLabel ? <small>{listedPourDrinkLabel({ drink: price.drinkLabel, servingSize: price.servingSize ?? null })}</small> : !compact || !price ? <small>{price?.categoryLabel ?? drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small> : null}
     </span>
   );
 }

@@ -231,7 +231,7 @@ describe("selected-drink hand-built Plan", () => {
     expect(container.querySelector('[data-testid="alt-style-picker"]')).toBeNull();
     expect(container.querySelector(".routeMetrics")?.textContent).toContain("Not recordedround total");
     expect(container.querySelector(".routeMetrics")?.textContent).toContain("1wine stop");
-    expect(container.querySelector(".routeList")?.textContent).toContain("no wine price logged");
+    expect(container.querySelector(".routeList")?.textContent).toContain("no matching wine price");
     expect(container.querySelector(".routeList")?.textContent).not.toMatch(/AMSTEL|£6\.15/);
     expect(container.querySelector(".venuePickerList")?.textContent).not.toContain("£6.15");
   });
@@ -312,7 +312,7 @@ describe("selected-drink hand-built Plan", () => {
   it("distinguishes a failed read from absent prices", async () => {
     await render({ drinkSelection: wine, drinkPriceStatus: "degraded" });
     expect(container.querySelector(".routeList")?.textContent).toContain("wine price could not be read");
-    expect(container.textContent).not.toContain("no wine price logged");
+    expect(container.textContent).not.toContain("no matching wine price");
   });
 
   it("still names the selected drink when a curated route has its own title", async () => {

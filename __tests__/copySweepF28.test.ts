@@ -9,7 +9,7 @@ import { historicCountLine } from "@/lib/pageFilters";
 
 describe("the absence line beside a price nobody logged", () => {
   it("keeps the plain line when no other price is shown", () => {
-    expect(drinkLensEmptyVenueNote("beer", "ready")).toBe("No beer price logged here yet.");
+    expect(drinkLensEmptyVenueNote("beer", "ready")).toBe("No matching beer price here yet.");
   });
 
   it("distinguishes a failed read from loading", () => {

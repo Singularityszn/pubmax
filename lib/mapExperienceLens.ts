@@ -41,8 +41,10 @@ export type MapLensPrice = {
   priceGbp: number;
   submittedAt?: number;
   observedAt?: string;
-  source: "community" | "sourced-anchor";
+  source: "community" | "sourced-anchor" | "listed-menu";
   sourceUrl?: string;
+  drinkLabel?: string;
+  servingSize?: string | null;
 };
 
 /** Pint and brand refinements cannot answer a category-price lens. */
@@ -312,7 +314,7 @@ export function drinkLensUnknownRowLabel(
     return `${drinkNoun} price not read yet`;
   }
   if (status === "partial") return `no ${drinkNoun} price in what we read`;
-  return `no ${drinkNoun} price logged`;
+  return `no matching ${drinkNoun} price`;
 }
 
 /** The same finding where a sentence starts. One owner for the capital. */

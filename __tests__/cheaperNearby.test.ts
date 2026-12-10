@@ -41,6 +41,19 @@ describe("cheaperNearbyFor", () => {
     expect(answer?.evidence).toEqual(evidence(5.2));
   });
 
+  it("compares listed wine only with the same named serving", () => {
+    const small = venue("small", 0.1);
+    const same = venue("same-serving", 0.3);
+    const rows = new Map([
+      [harp.id, { venueId: harp.id, category: "wine" as const, categoryLabel: "Wine", source: "listed-menu" as const, priceGbp: 6, drinkLabel: "Chenin Blanc", servingSize: "175ml" }],
+      [small.id, { venueId: small.id, category: "wine" as const, categoryLabel: "Wine", source: "listed-menu" as const, priceGbp: 4, drinkLabel: "Pinot Grigio", servingSize: "125ml" }],
+      [same.id, { venueId: same.id, category: "wine" as const, categoryLabel: "Wine", source: "listed-menu" as const, priceGbp: 5, drinkLabel: "Merlot", servingSize: "175ml" }],
+    ]);
+    const answer = cheaperNearbyFor(harp, [harp, small, same], laneEvidenceFor(rows, new Map(), null));
+    expect(answer?.venueId).toBe(same.id);
+    expect(answer?.evidence).toMatchObject({ drinkLabel: "Merlot", servingSize: "175ml" });
+  });
+
   it("calls a pub past the walk the cheapest closest one", () => {
     const answer = cheaperNearbyFor(harp, [harp, venue("far", CHEAPER_NEARBY_KM + 0.4)], priced({ harp: 5.9, far: 4.5 }));
     expect(answer?.label).toBe("Cheapest closest");

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import VenueDrinkPrices, { VenueDrinkAbsence } from "@/components/map/VenueDrinkPrices";
+import { drinkLensEmptyVenueNote } from "@/lib/mapExperienceLens";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 
 const LANE = {
@@ -52,11 +53,11 @@ describe("VenueDrinkPrices absence line", () => {
   it("omits an empty-price line when another price is shown", () => {
     const html = renderToStaticMarkup(createElement(VenueDrinkAbsence, LANE));
     expect(html).toBe("");
-    expect(render(true)).not.toContain("price logged");
+    expect(render(true)).not.toContain(drinkLensEmptyVenueNote("beer", "ready"));
   });
 
   it("keeps the plain line when no other price is shown", () => {
-    expect(render()).toContain("No beer price logged here yet.");
+    expect(render()).toContain("No matching beer price here yet.");
     expect(render(false)).not.toContain("by a drinker");
   });
 });

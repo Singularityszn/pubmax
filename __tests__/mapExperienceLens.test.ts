@@ -387,7 +387,7 @@ describe("drinkLensCoverageNote — three findings, never merged", () => {
 describe("drinkLensUnknownRowLabel — a row read on its own", () => {
   it("gives each finding its own row wording", () => {
     expect(drinkLensUnknownRowLabel("whisky", "ready")).toBe(
-      "no whisky price logged",
+      "no matching whisky price",
     );
     expect(drinkLensUnknownRowLabel("whisky", "partial")).toBe(
       "no whisky price in what we read",
@@ -424,10 +424,10 @@ describe("drink lens sentence nouns", () => {
     expect(CATEGORY_META["soft-drink"].label).toBe("Soft drinks");
     expect(drinkLensPriceNoun("soft-drink")).toBe("soft drink");
     expect(drinkLensUnknownRowLabel("soft drink", "ready")).toBe(
-      "no soft drink price logged",
+      "no matching soft drink price",
     );
     expect(drinkLensEmptyVenueNote("soft drink", "ready")).toBe(
-      "No soft drink price logged here yet.",
+      "No matching soft drink price here yet.",
     );
     expect(drinkLensEmptyVenueNote("soft drink", "ready")).not.toMatch(
       /Soft drinks|soft drinks/,
@@ -436,17 +436,17 @@ describe("drink lens sentence nouns", () => {
 
   it("keeps unknown, coverage and venue empty copy on the coffee noun", () => {
     expect(drinkLensUnknownRowLabel("coffee", "ready")).toBe(
-      "no coffee price logged",
+      "no matching coffee price",
     );
     expect(drinkLensUnknownSentence("coffee", "ready")).toBe(
-      "No coffee price logged",
+      "No matching coffee price",
     );
     expect(drinkLensCoverageNote("coffee", "degraded")).toContain(
       "coffee prices",
     );
     expect(drinkLensCoverageNote("coffee", "degraded")).not.toContain("pint");
     expect(drinkLensEmptyVenueNote("coffee", "ready")).toBe(
-      "No coffee price logged here yet.",
+      "No matching coffee price here yet.",
     );
     expect(drinkLensEmptyVenueNote("coffee", "ready")).not.toContain(
       NO_ALCOHOL_LENS_PRICE_NOUN,
@@ -489,7 +489,7 @@ describe("the no-alcohol lens inside a sentence", () => {
       NO_ALCOHOL_LENS_PRICE_NOUN,
       "ready",
     );
-    expect(ready).toBe("no alcohol-free or soft drink price logged");
+    expect(ready).toBe("no matching alcohol-free or soft drink price");
     expect(ready).not.toContain("no no-");
   });
 
@@ -507,7 +507,7 @@ describe("the no-alcohol lens inside a sentence", () => {
 
   it("owns the capital in one place", () => {
     expect(drinkLensUnknownSentence("whisky", "ready")).toBe(
-      "No whisky price logged",
+      "No matching whisky price",
     );
     expect(drinkLensUnknownSentence("whisky", "degraded")).toBe(
       "Whisky price could not be read",

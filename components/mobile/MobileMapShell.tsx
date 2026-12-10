@@ -99,7 +99,7 @@ export default function MobileMapShell({
   openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, mapNotice, rouletteControl,
   searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent,
   layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent,
-  chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, pintsActive, onDrinkChip, planDoor,
+  chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, pintsActive, onDrinkChip, planDoor, budgetChip,
 }: {
   cityId?: CityId;
   cityLabel: string;
@@ -137,6 +137,7 @@ export default function MobileMapShell({
   onDrinkChip?: (id: MapDrinkChipId) => void;
   /** The coral door into planning at the map's foot (lib/planActivationPill.ts). */
   planDoor?: PlanDoor;
+  budgetChip?: React.ReactNode;
   experienceFilterLabel?: "no-alcohol view" | "food view";
   /** #329 zone lens counts as a filters refinement (its mobile home is the filters sheet). */
   zoneActive?: boolean;
@@ -283,6 +284,7 @@ export default function MobileMapShell({
               </MapChipRow>
             )}
             <MapChipRow label="Map filters">
+              {budgetChip}
               {limitedCoverage ? null : <>
                 <ExploreFilter label={filtersChip.ariaLabel} expanded={overlay === "filters"} onClick={() => set("filters")}>
                   Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}

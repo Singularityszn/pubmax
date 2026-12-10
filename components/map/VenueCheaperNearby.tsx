@@ -2,6 +2,7 @@
 
 import { useId, useMemo } from "react";
 
+import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import PriceBadge from "@/components/PriceBadge";
 import { cheaperNearbyFor, laneEvidenceFor } from "@/lib/cheaperNearby";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
@@ -41,13 +42,14 @@ export default function VenueCheaperNearby({
   const detailId = useId();
   if (!answer) return null;
   const { evidence } = answer;
+  const drink = evidence.drinkLabel ? listedPourDrinkLabel({ drink: evidence.drinkLabel, servingSize: evidence.servingSize ?? null }) : null;
   // The line opens another pub. Its name says where it goes, so the sheet keeps one price action.
   return (
     <button
       type="button"
       className="venueCheaperNearby"
       data-venue-cheaper-nearby=""
-      aria-label={`${answer.label}: open ${answer.name}, ${formatPrice(evidence.priceGbp)}`}
+      aria-label={`${answer.label}: open ${answer.name}, ${formatPrice(evidence.priceGbp)}${drink ? `, ${drink}` : ""}`}
       aria-describedby={detailId}
       onClick={() => onSelectVenue(answer.venueId)}
     >
@@ -58,7 +60,7 @@ export default function VenueCheaperNearby({
         {formatPrice(evidence.priceGbp)}
       </PriceBadge>
       <small id={detailId}>
-        {answer.km.toFixed(1)} km away
+        {drink ? `${drink} · ` : ""}{answer.km.toFixed(1)} km away
       </small>
     </button>
   );

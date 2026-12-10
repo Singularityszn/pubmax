@@ -14,6 +14,7 @@
 // 3. AN ABSENT DRINK STAYS ABSENT. A cafe whose page did not state a matcha
 //    latte has no matcha latte row, and no copy here says it costs nothing.
 
+import { filterVenuesByDrinkMax } from "@/lib/pourBudgetFilter";
 import { formatGbp } from "@/lib/formatGbp";
 import type { LondonVenue } from "@/lib/londonVenueShards";
 import type { ShardEntry } from "@/lib/slimShards";
@@ -48,6 +49,15 @@ export type CoffeePilotCafe = {
   lng: number;
   prices: CoffeePilotPrice[];
 };
+
+export function filterCoffeePilotCafes(cafes: CoffeePilotCafe[], maxPence: number | null): CoffeePilotCafe[] {
+  const prices = new Map<string, number>();
+  for (const cafe of cafes) {
+    const flatWhite = cafe.prices.find((price) => price.drink === "flat white");
+    if (flatWhite) prices.set(cafe.id, Math.round(flatWhite.priceGbp * 100));
+  }
+  return filterVenuesByDrinkMax(cafes, prices, maxPence);
+}
 
 /** The London venue shards that can hold a pilot cafe. */
 export function coffeePilotShards(shards: readonly ShardEntry[]): ShardEntry[] {

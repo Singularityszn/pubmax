@@ -166,7 +166,7 @@ describe("MapExperienceLens", () => {
       priceAuthLoading: false,
       priceFocusRequest: 0,
     });
-    const emptyNote = "No regular alcohol-free or soft drink price logged here yet.";
+    const emptyNote = "No matching regular alcohol-free or soft drink price here yet.";
     const container = document.createElement("div");
     const root = createRoot(container);
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -210,13 +210,13 @@ describe("MapExperienceLens", () => {
         ["loading", "ready", "Loading…"],
         ["ready", "unavailable", "We could not read this pub's regular beer prices just now."],
         ["degraded", "ready", "We could not read this pub's regular beer prices just now."],
-        ["ready", "ready", "No regular beer price logged here yet."],
+        ["ready", "ready", "No matching regular beer price here yet."],
       ] as const) {
         await act(async () => root.render(overview(priceStatus, dropStatus, "all")));
         expect(container.querySelector(".venueDrinkPrices")?.textContent).toContain(expected);
         if (priceStatus !== "ready" || dropStatus !== "ready") {
           expect(container.querySelector(".venueDrinkPrices")?.textContent)
-            .not.toContain("No regular beer price logged here yet.");
+            .not.toContain("No matching regular beer price here yet.");
         }
       }
       await act(async () => root.render(overview("ready", "unavailable")));
@@ -257,13 +257,13 @@ describe("MapExperienceLens", () => {
         expect(sheet).not.toContain("£6.50");
         expect(sheet).not.toContain(category === "coffee" ? "£2.75" : "£3.25");
         await act(async () => root.render(overview("ready", "ready", "all", "pub", [], category)));
-        expect(container.querySelector(".venueDrinkPrices")?.textContent).toContain("No regular " + noun + " price logged here yet.");
+        expect(container.querySelector(".venueDrinkPrices")?.textContent).toContain("No matching regular " + noun + " price here yet.");
       }
       await act(async () => root.render(overview("ready", "ready", "food", "pub", mixedRows)));
       expect(container.querySelector(".venueDrinkPrices")).toBeNull();
       await act(async () => root.render(overview("ready", "idle", "all", "bar")));
       expect(container.querySelector(".venueDrinkPrices")?.textContent)
-        .toContain("No regular beer price logged here yet.");
+        .toContain("No matching regular beer price here yet.");
     } finally {
       await act(async () => root.unmount());
       await act(async () => sheetRoot.unmount());

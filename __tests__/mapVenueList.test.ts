@@ -383,7 +383,7 @@ describe("buildMapVenueListModel — ordering (mirrors the eye)", () => {
       "soft-dear",
       "no-soft",
     ]);
-    expect(defined(model.rows[2]).priceLabel).toBe("No soft drink price logged");
+    expect(defined(model.rows[2]).priceLabel).toBe("No matching soft drink price");
   });
 
   it("cheapest sort prefers map-authority contributor price over the baseline", () => {
@@ -525,7 +525,7 @@ describe("buildMapVenueListModel — selection wiring + labels", () => {
     );
     const byId = new Map(model.rows.map((row) => [row.id, row.priceLabel]));
     expect(byId.get("soft")).toBe("Soft drink · £3.20");
-    expect(byId.get("unknown")).toBe("No whisky price logged");
+    expect(byId.get("unknown")).toBe("No matching whisky price");
   });
 
   it("carries venue kind and accessible type labels", () => {
@@ -636,7 +636,7 @@ describe("buildMapVenueListModel — the accessible parallel to the pins", () =>
       "ready",
     );
     expect(model.coverageNote).toBeNull();
-    expect(defined(model.rows[0]).priceLabel).toBe("No whisky price logged");
+    expect(defined(model.rows[0]).priceLabel).toBe("No matching whisky price");
   });
 
   it("never tells a non-visual reader a failed read was an empty city", () => {
@@ -679,7 +679,7 @@ describe("buildMapVenueListModel — the accessible parallel to the pins", () =>
       noun,
       "ready",
     );
-    expect(defined(model.rows[0]).priceLabel).toBe("No coffee price logged");
+    expect(defined(model.rows[0]).priceLabel).toBe("No matching coffee price");
     expect(model.coverageNote).toBeNull();
     expect(defined(model.rows[0]).priceLabel).not.toMatch(/pint|beer|alcohol-free/i);
 

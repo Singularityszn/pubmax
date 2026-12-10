@@ -9,6 +9,7 @@ import type {
   MapExperienceLens,
   VenuePriceReadStatus,
 } from "@/lib/mapExperienceLens";
+import { drinkLensEmptyVenueNote } from "@/lib/mapExperienceLens";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 
 vi.mock("@/components/auth/AuthProvider", () => ({
@@ -224,12 +225,12 @@ describe("UnverifiedPubSheet", () => {
 
     const loading = renderSheet([], "all", "loading", "coffee");
     expect(loading).toContain("Loading…");
-    expect(loading).not.toContain("No regular coffee price logged here yet.");
+    expect(loading).not.toContain(drinkLensEmptyVenueNote("regular coffee", "ready"));
 
     const degraded = renderSheet([], "all", "degraded", "coffee");
     expect(degraded).toContain("could not read this pub");
     expect(degraded).toContain("regular coffee prices just now");
-    expect(degraded).not.toContain("No regular coffee price logged here yet.");
+    expect(degraded).not.toContain(drinkLensEmptyVenueNote("regular coffee", "ready"));
   });
 
   it("never shows a beer price in the food view", () => {
@@ -295,11 +296,11 @@ describe("UnverifiedPubSheet", () => {
   it("keeps the no-alcohol empty state behind an answered read", () => {
     const pending = renderSheet([], "no-alcohol", "loading");
     expect(pending).not.toContain("Checking community prices");
-    expect(pending).not.toContain("price logged here yet");
+    expect(pending).not.toContain(drinkLensEmptyVenueNote("regular alcohol-free or soft drink", "ready"));
 
     const failed = renderSheet([], "no-alcohol", "degraded");
     expect(failed).toContain("could not read what has been logged here");
-    expect(failed).not.toContain("price logged here yet");
+    expect(failed).not.toContain(drinkLensEmptyVenueNote("regular alcohol-free or soft drink", "ready"));
   });
 
   it("waits for listed prices when only community absence is known", () => {

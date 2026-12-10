@@ -1,0 +1,71 @@
+"use client";
+
+import { useCallback, useMemo } from "react";
+import { CATEGORY_META, type DrinkCategory } from "@/lib/drinks";
+import { filterVenuesByDrinkMax, isDrinkBudgetCapActive } from "@/lib/pourBudgetFilter";
+import { trustedDrinkLensPrices } from "@/lib/mapExperienceLens";
+import type { CommunityPrice } from "@/lib/communityPrice";
+import { useNonBeerListedPrices } from "@/components/map/useNonBeerListedPrices";
+import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
+import type { Filters } from "@/lib/venues";
+import { nonBeerPourLane, type ListedPourObservation } from "@/lib/landingNonBeerEligibility";
+import type { PourLaneId } from "@/lib/landingPourData";
+
+export function mergeListedDrinkLensPrices(
+  prices: ReturnType<typeof trustedDrinkLensPrices>,
+  listed: ReadonlyMap<string, ListedPourObservation>,
+  category: DrinkCategory,
+  namedServingBudget = false,
+) {
+  if (namedServingBudget) prices = new Map();
+  for (const [venueId, row] of listed) {
+    if (prices.has(venueId)) continue;
+    prices.set(venueId, {
+      venueId,
+      category,
+      categoryLabel: CATEGORY_META[category].label,
+      priceGbp: row.pricePence / 100,
+      drinkLabel: row.drink, servingSize: row.servingSize,
+      sourceUrl: row.sourceUrl,
+      observedAt: row.observedAt,
+      source: "listed-menu",
+    });
+  }
+  return prices;
+}
+
+export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyMap<string, readonly CommunityPrice[]>, maxPence: number | null, options: {
+  cityId: string;
+  activeLane: DrinkCategory;
+  maxPrice: Filters["maxPrice"];
+  experienceLensActive: boolean;
+  setDrinkMaxPence: (value: number | null) => void;
+  setFilters: (updater: (current: Filters) => Filters) => void;
+}) {
+  const { cityId, activeLane, maxPrice, experienceLensActive, setDrinkMaxPence, setFilters } = options;
+  const hasBudgetLane = cityId === "london" && nonBeerPourLane(category) !== null;
+  const namedServingBudget = cityId === "london" && hasBudgetLane && maxPence !== null;
+  const { prices: listed, status: listedStatus, retry } = useNonBeerListedPrices(category, cityId);
+  const drinkLensPrices = useMemo(() => {
+    if (!category) return null;
+    return mergeListedDrinkLensPrices(trustedDrinkLensPrices(rows, category), listed, category, namedServingBudget);
+  }, [category, listed, rows, namedServingBudget]);
+  const pricePence = useMemo(() => new Map([...(drinkLensPrices ?? [])].map(([id, price]) => [id, Math.round(price.priceGbp * 100)])), [drinkLensPrices]);
+  const filterVenues = useCallback(<T extends { id: string }>(venues: T[]) =>
+    filterVenuesByDrinkMax(venues, pricePence, hasBudgetLane ? maxPence : null), [hasBudgetLane, maxPence, pricePence]);
+  const budgetLane: PourLaneId | null = activeLane === "beer" ? "beer"
+    : activeLane === "alcohol-free" ? "af"
+      : activeLane === "wine" || activeLane === "cocktail" || activeLane === "coffee" ? activeLane : null;
+  const effectiveBeerMaxPrice = experienceLensActive ? NO_PINT_PRICE_CAP : maxPrice;
+  const activeBudgetPence = budgetLane === "beer"
+    ? hasPintPriceCap(effectiveBeerMaxPrice) ? Math.round(effectiveBeerMaxPrice * 100) : null
+    : hasBudgetLane ? maxPence : null;
+  const capActive = isDrinkBudgetCapActive(activeBudgetPence);
+  const onClear = useCallback(() => {
+    if (budgetLane === "beer") {
+      setFilters((current) => ({ ...current, maxPrice: NO_PINT_PRICE_CAP }));
+    } else setDrinkMaxPence(null);
+  }, [budgetLane, setDrinkMaxPence, setFilters]);
+  const budgetReadStatus = namedServingBudget ? listedStatus : "ready";
+  return { retry, namedServingBudget, budgetReadStatus, drinkLensPrices, filterVenues, capActive, budgetLane, activeBudgetPence, onClear, pricePence };
+}

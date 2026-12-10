@@ -167,6 +167,13 @@ describe("which venues the list shows", () => {
     ).toBe(visible);
   });
 
+  it("removes prices above a newly read cap before the visible snapshot settles", () => {
+    const visible = [venue({ id: "under" }), venue({ id: "over" }), venue({ id: "unknown" })];
+    const filtered = visible.filter(({ id }) => id !== "over");
+    const shown = mapSplitListVenues({ followMap: true, visible, filtered, heldIds: null });
+    expect(shown.map(({ id }) => id)).toEqual(["under", "unknown"]);
+  });
+
   it("keeps the view it last searched while the toggle is off, through the live filters", () => {
     const filtered = [venue({ id: "a" }), venue({ id: "c" })];
     const shown = mapSplitListVenues({
@@ -257,7 +264,7 @@ describe("a row's price is the venue sheet's own reading", () => {
     expect(priced).toMatchObject({ figure: "£6.40", caption: "House wine", bandGbp: null, rankGbp: 6.4 });
     const unknown = mapSplitListPrice(venue({ id: "venue-other", cheapestPrice: 5 }), undefined, lens);
     expect(unknown.figure).toBeNull();
-    expect(unknown.caption).toBe("no wine price logged");
+    expect(unknown.caption).toBe("no matching wine price");
   });
 });
 
