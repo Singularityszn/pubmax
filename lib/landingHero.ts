@@ -1,4 +1,3 @@
-import type { LandingPriceEvidence } from "@/lib/landingPriceEvidence";
 // Pure landing policy: no fs or React. The homepage offers actions but does
 // not choose a pub or read the reader's location.
 // README.md owns the visible layout, labels and location behaviour.
@@ -13,31 +12,6 @@ import {
 import { priceStandingFor, type PriceStanding } from "@/lib/priceTier";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { pintDropServingSearch, type PintDropServing } from "@/lib/pintDropServing";
-
-/** How many next-cheapest rows sit under the answer. */
-export const HERO_RAIL_SIZE = 3;
-export const LANDING_HERO_ZONE = 1;
-
-/** A ranked candidate retained with the answer's evidence. */
-export type LandingRailRow = {
-  id: string;
-  name: string;
-  area: string;
-  primaryBorough: string;
-  priceGbp: number;
-  evidence?: LandingPriceEvidence;
-  /** Walking minutes from the reader, present only under a location fix. */
-  walkMinutes?: number;
-};
-
-/** Where the answer came from. */
-export type LandingAnswerScope =
-  /** The document's anchor pub, chosen at build. */
-  | "anchor"
-  /** The cheapest listed pint inside a ~12 minute walk of the reader. */
-  | "walkable"
-  /** Too few priced pubs in the walk, so the nearest priced ones. */
-  | "widened";
 
 export const LANDING_PRIMARY_HREF = "/plan";
 export const LANDING_PRIMARY_LABEL = "Plan a night";
@@ -73,34 +47,6 @@ export function pintDropDoorHref(venueId: string, priceGbp?: number, serving?: P
     : door) as Route;
 }
 
-/**
- * The answer's scope label. It may say cheapest only when the card holds
- * the cheapest listed pint of the rail's own scope. The anchor prefers a
- * listed lager, so it names only its place (#3362).
- */
-export function answerKicker(scope: LandingAnswerScope): string {
-  switch (scope) {
-    case "walkable":
-      return "Cheapest listed near you";
-    case "widened":
-      return "Cheapest of the nearest listed";
-    case "anchor":
-      return "A pint in central London";
-  }
-}
-
-/** The rail heading, in the same scope words as the card above it. */
-export function railHeading(scope: LandingAnswerScope): string {
-  switch (scope) {
-    case "walkable":
-      return "Next cheapest near you";
-    case "widened":
-      return "Next cheapest of the nearest listed";
-    case "anchor":
-      return `Cheapest listed in Zone ${LANDING_HERO_ZONE}`;
-  }
-}
-
 export const LANDING_NEAR_HREF = "/near?locate=1";
 const NEAR_DOOR_LABEL = "Cheapest pints near me";
 
@@ -132,8 +78,8 @@ export const LANDING_QUIET_DOORS: readonly LandingQuietDoor[] = [
 export type AnswerPublisher = { label: string; url: string };
 
 /**
- * THE ONE place the card's publisher and standing are read off a pub's price
- * rows: only a row that carries the printed figure can name its publisher.
+ * THE ONE place a price reader's publisher and standing are read from a pub's
+ * price rows: only a row that carries the figure can name its publisher.
  * The standing is what `priceStandingFor` says
  * about that page and the day THAT ROW was last read at its source. The
  * prerendered anchor and a near-you swap both come through here, so a pub
