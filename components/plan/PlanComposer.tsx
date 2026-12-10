@@ -91,7 +91,7 @@ import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { getNightArea, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
-import { nightAreaOptionLabel, nightAreaPickerCityGroups, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
+import { nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import { focusForArea, nightAreaFocusFromQuery, nightAreaHasFocus, planAreaName } from "@/lib/nightAreaFocus";
 import { nightAreaCoverageSummary } from "@/lib/nightPresentation";
 export { nightAreaCoverageSummary } from "@/lib/nightPresentation";
@@ -3423,6 +3423,7 @@ function PlanComposerForm({
       givePalDraftBack(requestOwner.current);
       const message = caught instanceof Error ? caught.message : "PUBMAXX could not sort this one.";
       if (areaMismatchMessage) {
+        if (geographyChoice.current !== sentGeographyChoice) return;
         setAreaMismatch({ message: areaMismatchMessage, query });
         setError("");
         setGenerationFailed(false);
@@ -3715,7 +3716,7 @@ function PlanComposerForm({
         <fieldset className="planComposer__context" disabled={submitting}>
           <legend>What PUBMAXX understood. Edit anything.</legend>
           {areaPickerSplits ? <p id="plan-context-note" className="planComposer__contextNote">An area that is not ready yet may not give a route.</p> : null}
-          <PlanGenerationAreaPicker area={editableContext.nightArea ? getNightArea(editableContext.nightArea) : null} filterCityId={areaMismatch ? acceptedCityId : null} groups={areaGroups} split={areaPickerSplits} now={areaPickerNow} error={areaMismatch?.message ?? null} labelOption={nightAreaOptionLabel} groupAreas={nightAreaPickerCityGroups} onChange={(slug) => updateNightContext({ nightArea: slug as NightContext["nightArea"] })} />
+          <PlanGenerationAreaPicker area={editableContext.nightArea ? getNightArea(editableContext.nightArea) : null} filterCityId={areaMismatch ? acceptedCityId : null} groups={areaGroups} split={areaPickerSplits} now={areaPickerNow} error={areaMismatch?.message ?? null} onChange={(slug) => updateNightContext({ nightArea: slug as NightContext["nightArea"] })} />
           <PlanTimeSelect fits={areaTimeFits} area={editableContext.nightArea ?? null} stopCount={normalizePlanStopCount(requestedStopCount)} value={editableContext.daypart} onChange={(daypart) => updateNightContext({ daypart })} />
           <label htmlFor="plan-context-group">Group<select id="plan-context-group" aria-describedby="plan-route-status" value={editableContext.partyType} onChange={(event) => updateNightContext({ partyType: event.target.value as NightContext["partyType"] })}>
             <option value="solo">Solo</option><option value="friends">Friends</option><option value="work">Work</option>
@@ -4256,7 +4257,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   useLayoutEffect(() => {
     if (accountGeneration === 0) return;
     const url = new URL(window.location.href);
-    for (const parameter of [PLAN_QUERY_PARAM, "ask", PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM, PLAN_MANUAL_ENTRY_PARAM]) {
+    for (const parameter of [PLAN_QUERY_PARAM, PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM, PLAN_MANUAL_ENTRY_PARAM]) {
       url.searchParams.delete(parameter);
     }
     window.history.replaceState(window.history.state, "", url);

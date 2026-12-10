@@ -68,17 +68,17 @@ describe("POST /api/plans/generate", () => {
   });
 
   it.each([
-    { input: { query: "3 pubs near Vauxhall" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Vauxhall in Birmingham, not London. Pick a London area below." },
-    { input: { query: "pints by Hyde Park", cityId: "london" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Hyde Park in Leeds, not London. Pick a London area below." },
-    { input: { query: "pints in Camden", cityId: "manchester" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Camden in London, not Manchester. Pick a Manchester area below." },
-    { input: { query: "drinks after Aston Villa" }, code: "NIGHT_AREA_CITY_MISMATCH" },
+    { input: { query: "3 pubs near Vauxhall" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Vauxhall in Birmingham, not London. Pick a London area." },
+    { input: { query: "pints by Hyde Park", cityId: "london" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Hyde Park in Leeds, not London. Pick a London area." },
+    { input: { query: "pints in Camden", cityId: "manchester" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Camden in London, not Manchester. Pick a Manchester area." },
+    { input: { query: "drinks after Aston Villa" }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Aston in Birmingham, not London. Pick a London area." },
     { input: { query: "3 pubs" }, code: "NIGHT_AREA_REQUIRED" },
-    { input: { query: "3 pubs in Manchester", cityId: "london", context: { nightArea: "manchester-city-centre" } }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Manchester city centre in Manchester, not London. Pick a London area below." },
+    { input: { query: "3 pubs in Manchester", cityId: "london", context: { nightArea: "manchester-city-centre" } }, code: "NIGHT_AREA_CITY_MISMATCH", message: "We only know Manchester city centre in Manchester, not London. Pick a London area." },
   ])("refuses foreign inferred areas and explicit mismatches: %j", async ({ input, code, message }) => {
     const { status, body } = await generate(input);
     expect(status).toBe(422);
     expect(body.code).toBe(code);
-    if (message || code === "NIGHT_AREA_REQUIRED") expect(body.error).toBe(message ?? "Choose an area.");
+    expect(body.error).toBe(message ?? "Choose an area.");
     expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
   });
 

@@ -25,7 +25,7 @@ type AreaGenerationError = {
 };
 
 export function nightAreaCityMismatchMessage(area: Pick<NightArea, "name" | "cityId">, cityId: CityId): string {
-  return `We only know ${area.name} in ${CITIES[area.cityId].displayName}, not ${CITIES[cityId].displayName}. Pick a ${CITIES[cityId].displayName} area below.`;
+  return `We only know ${area.name} in ${CITIES[area.cityId].displayName}, not ${CITIES[cityId].displayName}. Pick a ${CITIES[cityId].displayName} area.`;
 }
 
 export function discardForeignInferredArea(reconciled: ReconciledPlanContext, cityId: CityId) {

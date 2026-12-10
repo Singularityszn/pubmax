@@ -3928,7 +3928,6 @@ describe("an accepted place the venue index has no name for", () => {
     expect(document.querySelector(".planComposer__routeStale")).toBeNull();
     expect(stopNames()).toEqual([venue.name]);
   });
-  registerPlanComposerAreaMismatchTest(mountComposer);
   it.each([
     {},
     { lat: 53.4808, lng: -2.2426 },
@@ -3976,5 +3975,6 @@ describe("an accepted place the venue index has no name for", () => {
   });
 });
 
+registerPlanComposerAreaMismatchTest(mountComposer, sortIt, openTune);
 registerPlanComposerSwapTest({ getFetchMock: () => fetchMock, generated: GENERATED, mountComposer, sortIt, settle });
 registerPlanComposerPriceEstimateTests({ getFetchMock: () => fetchMock, generated: GENERATED, mountComposer });
