@@ -559,17 +559,32 @@
 /* The primary is ink on paper in the light theme. Both tokens flip in dark, so
    it would paint near-black text on a near-black fill. Dark wears the house
    primary instead: coral with on-accent ink, as components/ui/button.css does. */
-html[data-theme="dark"] .invite__primary {
+html[data-theme="dark"] .invite__primary,
+html[data-theme="dark"] .inviteRsvp__submit {
   background: var(--color-action-primary);
   border-color: var(--color-action-primary);
   color: var(--color-on-primary);
 }
 
+/* The map link sits under the RSVP primary, so dark gives it the house
+   secondary: an ink outline on the card, not a second dark fill. */
+html[data-theme="dark"] .inviteRsvp__mapPrompt .invite__mapLink {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--color-text) 60%, transparent);
+  color: var(--color-text);
+}
+
 @media (hover: hover) and (pointer: fine) {
-  html[data-theme="dark"] .invite__primary:hover {
+  html[data-theme="dark"] .invite__primary:hover,
+  html[data-theme="dark"] .inviteRsvp__submit:hover {
     background: var(--color-action-primary-hover);
     border-color: var(--color-action-primary-hover);
     color: var(--color-on-primary);
+  }
+
+  html[data-theme="dark"] .inviteRsvp__mapPrompt .invite__mapLink:hover {
+    background: color-mix(in srgb, var(--color-text) 10%, transparent);
+    border-color: var(--color-text);
   }
 }
 
