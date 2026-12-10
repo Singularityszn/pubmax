@@ -6,13 +6,26 @@ import { useTonightDestinationIntent } from "@/app/tonight/useTonightDestination
 import { useDestinationIntent } from "@/components/map/useDestinationIntent";
 import { clearMapChosenArea, writeMapChosenArea } from "@/lib/mapChosenArea";
 import { writeDestinationIntent, type DestinationIntent } from "@/lib/destinationIntent";
+import { rankTonightPicks } from "@/lib/tonightDestination";
+
+it("orders calendar days before mates and distance within each day", () => {
+  const listing = { id: "listing", placeName: "The pub", kind: "music" as const, title: "Music", source: { label: "The pub", url: "https://example.test" }, observedAt: "2026-12-10T12:00:00Z", confidence: "listed" as const };
+  const picks = [
+    { key: "tomorrow-mate", at: "2026-12-11T19:00:00Z", mate: true },
+    { key: "tonight-far", at: "2026-12-10T19:00:00Z", mate: false, listing: { ...listing, venueId: "far" } },
+    { key: "tonight-near", at: "2026-12-10T20:00:00Z", mate: false, listing: { ...listing, venueId: "near" } },
+  ];
+  const venues = [{ id: "far", lat: 51.55, lng: -0.1 }, { id: "near", lat: 51.46, lng: -0.14 }];
+  expect(rankTonightPicks(picks, [-0.14, 51.46], venues).map((pick) => pick.key))
+    .toEqual(["tonight-near", "tonight-far", "tomorrow-mate"]);
+});
 
 beforeEach(() => vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true));
 afterEach(() => vi.unstubAllGlobals());
 
 it("uses the chosen map area on Tonight and removes it when cleared", () => {
   window.history.replaceState(null, "", "/tonight");
-  writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "clapham", label: "Clapham", center: [-0.138, 51.461] });
+  writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "clapham", label: "Clapham", center: [-0.138, 51.461] }, localStorage);
   let current: DestinationIntent | null = null;
   function Reader() { current = useTonightDestinationIntent(); return null; }
   const root = createRoot(document.createElement("div"));
@@ -40,7 +53,7 @@ it("does not restore a saved destination on a plain map visit", () => {
 
 it("lets an explicit Tonight destination override the remembered map area", () => {
   window.history.replaceState(null, "", "/tonight?to=camden");
-  writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "clapham", label: "Clapham", center: [-0.138, 51.461] });
+  writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "clapham", label: "Clapham", center: [-0.138, 51.461] }, localStorage);
   let current: DestinationIntent | null = null;
   function Reader() { current = useTonightDestinationIntent(); return null; }
   const root = createRoot(document.createElement("div"));
@@ -53,7 +66,7 @@ it("lets an explicit Tonight destination override the remembered map area", () =
 
 it("drops a remembered area when the device account changes", () => {
   window.history.replaceState(null, "", "/tonight");
-  writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "clapham", label: "Clapham", center: [-0.138, 51.461] });
+  writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "clapham", label: "Clapham", center: [-0.138, 51.461] }, localStorage);
   let current: DestinationIntent | null = null;
   function Reader() { current = useTonightDestinationIntent(); return null; }
   const root = createRoot(document.createElement("div"));
@@ -61,6 +74,7 @@ it("drops a remembered area when the device account changes", () => {
   expect(current).toMatchObject({ slug: "clapham" });
   act(() => {
     localStorage.removeItem("pubmax:map-chosen-area:v1");
+    localStorage.removeItem("pubmax:destination-intent:v1");
     window.dispatchEvent(new Event("pubmax:device-identity-changed"));
   });
   expect(current).toBeNull();

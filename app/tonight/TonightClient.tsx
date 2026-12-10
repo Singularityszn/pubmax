@@ -50,6 +50,23 @@ function mateIsOutTonight(pick: Pick, now: number): boolean {
   return Boolean(pick.crawl && pick.mate && vibesDay(pick.at, now).label === "Tonight");
 }
 
+function groupPicks(picks: LocatedTonightPick[], destination: DestinationIntent | null, now: number) {
+  const groups = new Map<string, LocatedTonightPick[]>();
+  for (const pick of picks) {
+    const day = vibesDay(pick.at, now);
+    const dayLabel = `${day.label}${day.weekday ? ` / ${day.weekday}` : ""}`;
+    const key = destination ? `${tonightPickGroup(pick, true)} - ${dayLabel}` : dayLabel;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(pick);
+  }
+  return groups;
+}
+
+function hasLocalCrawls(picks: LocatedTonightPick[]): boolean | null {
+  if (picks.some((pick) => pick.crawl && pick.distanceKm !== null && pick.distanceKm <= TONIGHT_NEAR_KM)) return true;
+  return picks.some((pick) => pick.crawl && pick.distanceKm === null) ? null : false;
+}
+
 function PlanCard({ destination }: { destination: DestinationIntent | null }) {
   return <Link<string> className="vibesPlanCard" href={destinationPlanHref(destination)} prefetch={false} data-primary-action=""><span className="vibesPlanDisc"><Plus size={24} aria-hidden="true" /></span><span><b>Plan a pub crawl</b><span>Pick an area, tap pubs, invite your mates</span></span></Link>;
 }
@@ -158,16 +175,8 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
   const categories = (Object.keys(LABELS) as Category[]).filter((kind) => picks.some((pick) => category(pick, kind)));
   const active = selected && categories.includes(selected) ? selected : null;
   const filtered = ranked.filter((row) => (!active || category(row, active)) && (!joinable || Boolean(row.crawl)) && (!tag || Boolean(row.crawl && matchesOpenCrawlTag(row.crawl, tag))));
-  const groups = new Map<string, LocatedTonightPick[]>();
-  for (const pick of filtered) {
-    const day = vibesDay(pick.at, now);
-    const dayLabel = `${day.label}${day.weekday ? ` / ${day.weekday}` : ""}`;
-    const key = destination ? `${tonightPickGroup(pick, true)} - ${dayLabel}` : dayLabel;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key)!.push(pick);
-  }
-  const localCrawls = ranked.some((pick) => pick.crawl && pick.distanceKm !== null && pick.distanceKm <= TONIGHT_NEAR_KM)
-    ? true : ranked.some((pick) => pick.crawl && pick.distanceKm === null) ? null : false;
+  const groups = groupPicks(filtered, destination, now);
+  const localCrawls = hasLocalCrawls(ranked);
   const matesTonight = ranked.filter((pick) => mateIsOutTonight(pick, now));
   const listingError = whatsOn.status === "error" || outAnswer.failed || held?.whatsOn === null;
   const loading = !held && whatsOn.status === "idle" && out.pending;

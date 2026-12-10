@@ -1,4 +1,5 @@
 import { haversineKm } from "@/lib/haversine";
+import { londonDayKey } from "@/lib/londonHour";
 import type { OpenCrawlListing } from "@/lib/openCrawl";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
@@ -25,10 +26,16 @@ export function rankTonightPicks(
     const distanceKm = center && venue && Number.isFinite(venue.lat) && Number.isFinite(venue.lng)
       ? haversineKm(center, [venue.lng, venue.lat]) : null;
     return { ...pick, distanceKm };
-  }).sort((a, b) => Number(b.mate) - Number(a.mate)
+  }).sort((a, b) => {
+    const aTime = Date.parse(a.at);
+    const bTime = Date.parse(b.at);
+    const aDay = Number.isFinite(aTime) ? londonDayKey(aTime) : "9999-99-99";
+    const bDay = Number.isFinite(bTime) ? londonDayKey(bTime) : "9999-99-99";
+    return aDay.localeCompare(bDay) || Number(b.mate) - Number(a.mate)
     || (center ? (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity) : 0)
-    || (Date.parse(a.at) || Number.MAX_SAFE_INTEGER) - (Date.parse(b.at) || Number.MAX_SAFE_INTEGER)
-    || a.key.localeCompare(b.key));
+    || (Number.isFinite(aTime) ? aTime : Number.MAX_SAFE_INTEGER) - (Number.isFinite(bTime) ? bTime : Number.MAX_SAFE_INTEGER)
+    || a.key.localeCompare(b.key);
+  });
 }
 
 export function tonightDistanceLine(distanceKm: number | null): string | undefined {
@@ -38,6 +45,6 @@ export function tonightDistanceLine(distanceKm: number | null): string | undefin
 export function tonightPickGroup(pick: LocatedTonightPick, hasDestination: boolean): string {
   if (pick.mate) return "Mates’ nights";
   if (!hasDestination) return "What’s on";
-  if (pick.distanceKm === null) return "Distance not checked";
+  if (pick.distanceKm === null) return "More nights";
   return pick.distanceKm <= TONIGHT_NEAR_KM ? "Near your destination" : "Further away";
 }
