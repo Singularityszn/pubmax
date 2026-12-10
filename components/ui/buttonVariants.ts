@@ -9,10 +9,6 @@ export const buttonVariants = cva("uiButton", {
       ghost: "uiButton--ghost",
       danger: "uiButton--danger",
     },
-    disabledTone: {
-      default: "",
-      legible: "uiButton--disabled-legible",
-    },
     size: {
       default: "",
       large: "uiButton--large",

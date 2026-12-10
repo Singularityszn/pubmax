@@ -48,10 +48,6 @@
   opacity: 0.45;
 }
 
-.uiButton--disabled-legible:disabled { opacity: 1; }
-.uiButton--disabled-legible.uiButton--primary:disabled { color: var(--color-on-accent); }
-.uiButton--disabled-legible.uiButton--secondary:disabled { color: var(--color-text-muted); }
-
 /* A busy control: it looks disabled but keeps focus and its pointer events,
    so a keyboard reader stays in place while the control guards its own tap.
    It neither lights up on hover nor presses. */
