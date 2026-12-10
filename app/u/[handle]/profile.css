@@ -2016,8 +2016,8 @@
    rather than half of it beside an empty column. */
 .accountHubGrid:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 .accountHubGrid > * { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); align-content: start; align-self: start; gap: .65rem; padding: 1rem; border-radius: var(--radius-lg); background: var(--panel-raised); }
-.accountHubGrid input, .accountHubGrid select { min-height: 44px; border-radius: var(--radius); }
-.accountHubGrid input, .accountHubGrid select { min-width: 0; width: 100%; padding: 0 .8rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; line-height: 1.25; }
+.accountHubGrid input, .accountHubGrid select, .accountHubNightProfileGrid input, .accountHubNightProfileGrid select { min-height: 44px; border-radius: var(--radius); }
+.accountHubGrid input, .accountHubGrid select, .accountHubNightProfileGrid input, .accountHubNightProfileGrid select { min-width: 0; width: 100%; padding: 0 .8rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; line-height: 1.25; }
 /* NO BUTTON RULE HERE. Every control in this editor is the Button primitive
    (components/ui/button.tsx), which reads the one --control-* row, so the
    account surface cannot grow a 12px box at weight 750 of its own again (the
