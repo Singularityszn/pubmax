@@ -2574,10 +2574,10 @@ function PlanComposerForm({
   // submit(), which names what is missing and moves focus to it. Only a request
   // in flight really disables it.
   const lockBusy = submitting || sorting;
-
-  // Defer the venue index until manual search or the stop editor needs it.
+  const builderArea = destinationIntent?.kind === "area" && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft ? destinationIntent.slug : null;
+  const venueIndexVisible = composerVisible || Boolean(building && builderArea);
   useEffect(() => {
-    if (!composerVisible) return;
+    if (!venueIndexVisible) return;
     let active = true;
     fetch(planComposerVenueIndexPath(acceptedCityId))
       .then((response) => {
@@ -2609,7 +2609,7 @@ function PlanComposerForm({
         if (active) setVenueIndexStatus("failed");
       });
     return () => { active = false; };
-  }, [composerVisible, acceptedCityId, hydratedHandoff, manualMapArrival, venueIndexRead]);
+  }, [venueIndexVisible, acceptedCityId, hydratedHandoff, manualMapArrival, venueIndexRead]);
 
   useEffect(() => {
     if (recoveredDraft) trackEvent("draft_recovered", { kind: "plan", surface: "plan" });
@@ -4060,7 +4060,7 @@ function PlanComposerForm({
           stops={stops}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops}
-          venues={venues} areaCityId={acceptedCityId}
+          venues={venues} areaCityId={acceptedCityId} initialArea={builderArea}
           measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}

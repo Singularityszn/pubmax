@@ -15,10 +15,11 @@ import type { PlanVenueOption } from "@/lib/planVenueOptions";
 type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allowPintPrices">;
 
 export default function PlanManualStops({
-  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, areaCityId,
+  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, areaCityId, initialArea,
 }: {
   /** The create sheet passes its city, and that city's area step shows above the pub finder. */
   areaCityId?: CityId;
+  initialArea?: string | null;
   stops: DraftStop[];
   lockedFirstVenueId?: string | null;
   displayStops?: readonly DraftStop[];
@@ -71,7 +72,7 @@ export default function PlanManualStops({
     <>
       {areas ? (
         <PlanAreaStep areas={areas} pubs={venues} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
-          selected={areaSlug} canAdd={stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement)} allowPintPrices={prices.allowPintPrices !== false}
+          selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement)} allowPintPrices={prices.allowPintPrices !== false}
           onSelect={setAreaSlug} onToggle={toggle} onSuggest={suggest} />
       ) : null}
       {stops.length < MAX_PLAN_STOP_COUNT || replacement ? (
