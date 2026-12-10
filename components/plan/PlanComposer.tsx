@@ -19,7 +19,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, planComposerVenueIndexPath, venueNightArea } from "@/lib/planDestinationCity";
+import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, planComposerVenueIndexPath, venueNightArea, replacePlanCityInLocation, planIntakePatchCity } from "@/lib/planDestinationCity";
+import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
 import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationPrefill";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
@@ -1203,10 +1204,9 @@ function persistComposerRouteDraft(
   mayWrite: boolean,
   passivePreview: ComposerPreviewCopy | null,
   owner: ComposerRequestOwner | null,
+  replacing: boolean,
 ) {
-  const hasRouteDetails = Boolean(routeDraft.nightContext || routeDraft.routeNight || routeDraft.routeRevision !== null
-    || routeDraft.groundingProof || routeDraft.createOperationKey || routeDraft.planAnchor
-    || routeDraft.stops.some((stop) => stop.alternatives.length > 0));
+  const hasRouteDetails = planRouteHasDetails(routeDraft, replacing);
   const routeStorage = composerAcceptanceStorage(safeLocalStorage(), owner, "local");
   let routeSaved = false;
   let previewSaved = false;
@@ -1279,6 +1279,7 @@ function saveComposerRouteCopy(
     successfulGeneration: number;
     actualMutation: boolean;
     preserveStoredDrafts: boolean;
+    replacing: boolean;
     recoveredRouteDraft: StoredRouteDraft | null;
     recoveredPreviewToCopy: ComposerPreviewCopy | null;
     owner: ComposerRequestOwner | null;
@@ -1304,7 +1305,7 @@ function saveComposerRouteCopy(
   const routeToRead = passivePreview?.route ?? { ...routeDraft, savedAt: routeCopy.current.savedAt };
   const mayWriteRoute = actualMutation ? mayWrite : passivePreview !== null;
   const saved = mayPersistRoute
-    ? persistComposerRouteDraft(routeToRead, mayWriteRoute, passivePreview, input.owner)
+    ? persistComposerRouteDraft(routeToRead, mayWriteRoute, passivePreview, input.owner, input.replacing)
     : { hasRouteDetails: false, routeSaved: false, previewSaved: false, routeReference: undefined };
   return { routeChanged, ...saved };
 }
@@ -2464,6 +2465,7 @@ function PlanComposerForm({
     [stops],
   );
   const [selectedCityId, setSelectedCityId] = useState<CityId | null>(null);
+  const choosePlanCity = (city: CityId | null) => { replacePlanCityInLocation(city); setSelectedCityId(city); };
   const destinationArea = destinationIntent?.kind === "area" && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft ? destinationIntent.slug : null;
   const destinationCity = canPersist ? explicitPlanCity(window.location.search) : null;
   const acceptedCityId = planBuilderCity({ selected: selectedCityId, destination: destinationCity, manual: manualArrival.cityId, handoff: hydratedHandoff?.acceptedAnchor?.cityId, draft: recoveredDraft?.cityId });
@@ -2644,7 +2646,7 @@ function PlanComposerForm({
       provisionalRequest, routeSorted, hasRequestWork, conciergeQuery, recoveredQuery: recoveredIntent.conciergeQuery,
       startTime, recoveredRequestStart, wizardChosen, recoveredDraft,
     });
-    const previousIntake = readComposerIntakeForSave();
+    const previousIntake = replacingStoredDrafts.current ? null : readComposerIntakeForSave();
     const sameIntake = previousIntake && samePlanIntake(planIntake, previousIntake.draft);
     const routeDraft = {
       stops,
@@ -2665,9 +2667,10 @@ function PlanComposerForm({
     });
     if (retainedPreview && !retainedPreview.routeReference) return showSaveFailure("request");
     const savedRoute = retainedPreview ?? saveComposerRouteCopy(routeDraft, routeCopy, {
-      savedAt, successfulGeneration, actualMutation, preserveStoredDrafts: protectStoredDrafts ? replacingStoredDrafts.current : preserveStoredDrafts, recoveredRouteDraft, recoveredPreviewToCopy, owner,
+      savedAt, successfulGeneration, actualMutation, replacing: replacingStoredDrafts.current, preserveStoredDrafts: protectStoredDrafts ? false : preserveStoredDrafts, recoveredRouteDraft, recoveredPreviewToCopy, owner,
     });
     const { routeChanged, hasRouteDetails, routeSaved, previewSaved, routeReference } = savedRoute;
+    if (replacingStoredDrafts.current && hasRouteDetails && !routeSaved) return showSaveFailure("route");
     if (!ownsAcceptance(owner)) return showSaveFailure(hasRouteDetails && !routeSaved ? "route" : "request");
     if (!actualMutation && !mapArrivalAlreadySaved && !mapArrivalNeedsSaving
       && !canSaveRecoveredComposerRequest(requestAmbiguous, routeCopy.current.savedAt, acceptedIntentTime)) return;
@@ -2807,7 +2810,7 @@ function PlanComposerForm({
       pendingDraftSave.current = true;
       geographyChoice.current += 1;
       const nightArea = next.answers.area ? nightAreaForPlanIntakePatch(next.answers.area) : null;
-      if (editedStep === "area") setSelectedCityId(nightArea ? getNightArea(nightArea).cityId : null);
+      if (editedStep === "area") choosePlanCity(planIntakePatchCity(next.answers.area));
       setExplicitNightContext((current) => {
         const rest = { ...current };
         delete rest.areaFocus;
@@ -3160,7 +3163,7 @@ function PlanComposerForm({
     // A picked area is the whole area, so a place named earlier inside it no longer narrows it.
     const patch = nightAreaHasFocus(edit.nightArea) && edit.areaFocus === undefined ? { ...edit, areaFocus: null } : edit;
     if (patch.nightArea !== undefined || patch.areaFocus !== undefined) geographyChoice.current += 1;
-    if (patch.nightArea !== undefined) setSelectedCityId(patch.nightArea ? getNightArea(patch.nightArea).cityId : null);
+    if (patch.nightArea !== undefined) choosePlanCity(patch.nightArea ? getNightArea(patch.nightArea).cityId : null);
     pendingDraftSave.current = true;
     const next = { ...editableContext, ...patch };
     if ((routeSorted || routeStale) && nightContextChanged(editableContext, next)) {

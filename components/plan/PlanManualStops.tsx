@@ -70,7 +70,7 @@ export default function PlanManualStops({
 
   return (
     <>
-      {areas?.length === 0 && areaCityId ? <p>Find pubs in {CITIES[areaCityId].displayName} below. Areas are not available here yet.</p> : null}
+      {areas?.length === 0 && areaCityId ? <p className="planOwnCrawl__dragHint">Find pubs in {CITIES[areaCityId].displayName} below. Areas are not available here yet.</p> : null}
       {areas ? (
         <PlanAreaStep areas={areas} pubs={venues} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
           selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement)} allowPintPrices={prices.allowPintPrices !== false}

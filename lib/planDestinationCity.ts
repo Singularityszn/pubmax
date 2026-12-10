@@ -11,6 +11,7 @@ export function explicitPlanCity(search: string): CityId | null {
   return tryGetNightArea(params.get("to"))?.cityId ?? parseCityId(params.get("city"));
 }
 
+// The hydrated handoff keeps the arrival city after its pub is released.
 export function planBuilderCity(input: {
   selected: CityId | null;
   destination: CityId | null;
@@ -57,4 +58,16 @@ export function venueNightArea(venue: PlanVenueOption | undefined, cityId: CityI
 
 export function planComposerVenueIndexPath(cityId?: CityId | null): string {
   return CITIES[cityId ?? DEFAULT_CITY_ID].slimVenuesPath;
+}
+
+export function replacePlanCityInLocation(city: CityId | null): void {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("to");
+  if (city) url.searchParams.set("city", city);
+  else url.searchParams.delete("city");
+  window.history.replaceState(window.history.state, "", url);
+}
+
+export function planIntakePatchCity(patch: PlanIntakeDraft["answers"]["area"]): CityId | null {
+  return patch ? tryGetNightArea(nightAreaForPlanIntakePatch(patch))?.cityId ?? DEFAULT_CITY_ID : null;
 }

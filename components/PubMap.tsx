@@ -5533,7 +5533,7 @@ export default function PubMap({
     return { ...door, open: () => (door.href ? window.location.assign(door.href) : openPlanning()) };
   }
   function renderMobileLayersPanel() {
-    const door = mobilePlanDoor(`/plan?city=${cityId}`);
+    const door = mobilePlanDoor();
     return (
       <Tabs className="mobileLayersPanel" value={!isLondon && mobileLayersTab === "transit" ? "key" : mobileLayersTab} onValueChange={(value) => setMobileLayersTab(value as typeof mobileLayersTab)}>
         <TabsList
