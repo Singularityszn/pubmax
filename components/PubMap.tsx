@@ -5394,27 +5394,26 @@ export default function PubMap({
 
     return (
       <>
-        {showsAcceptedArrivalReceipt ? (
-          <p className="venueAcceptanceReceipt" role="status">
-            Kept for tonight. Add it to your crawl when you are ready.
-          </p>
-        ) : null}
-        {selectedDetailStatus === "loading" ? (
-          <VenueSheetSkeleton
-            loadingLabel={selectedVenueLabels.loadingLabel}
-            revealForm={skeletonRevealRequest?.form ?? null}
-            revealStartedAt={skeletonRevealRequest?.startedAt ?? null}
-          />
-        ) : null}
-        {selectedDetailStatus === "unavailable" ? (
-          <DetailLoadNotice
-            label={selectedVenueLabels.unavailableLabel}
-            onRetry={retrySelectedVenueDetail}
-          />
-        ) : null}
-        <SavedVenueNote savedAt={savedVenueCopyAt} />
         <VenueInspector
           venue={selectedVenue}
+          sheetNotices={
+            <>
+              {showsAcceptedArrivalReceipt && (
+                <p className="venueAcceptanceReceipt" role="status">Kept for tonight. Add it to your crawl when you are ready.</p>
+              )}
+              {selectedDetailStatus === "loading" && (
+                <VenueSheetSkeleton
+                  loadingLabel={selectedVenueLabels.loadingLabel}
+                  revealForm={skeletonRevealRequest?.form ?? null}
+                  revealStartedAt={skeletonRevealRequest?.startedAt ?? null}
+                />
+              )}
+              {selectedDetailStatus === "unavailable" && (
+                <DetailLoadNotice label={selectedVenueLabels.unavailableLabel} onRetry={retrySelectedVenueDetail} />
+              )}
+              <SavedVenueNote savedAt={savedVenueCopyAt} />
+            </>
+          }
           {...venueActionCardProps(selectedVenue)}
           // The UNMERGED drop signal on purpose: the sheet keeps the Pint Drop
           // price separate from community submissions. Each signal keeps
