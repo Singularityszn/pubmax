@@ -1,0 +1,11 @@
+.openCrawlTags {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.openCrawlTags__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
