@@ -51,9 +51,10 @@
 .planCreateOverlay .planOwnCrawl__heading h1 { font-weight: 600; }
 .planQuickAsk__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .planQuickAsk__row { align-items: center; padding: var(--space-2); border: 1px solid var(--color-border-input); border-radius: var(--radius); background: var(--panel-raised); }
-.planQuickAsk__row:focus-within { border-color: var(--color-focus); }
+.planQuickAsk__row:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .planQuickAsk__row > svg { flex: none; margin-left: var(--space-2); color: var(--muted); }
-.planCreateOverlay .planQuickAsk__row input { min-width: 0; padding: var(--space-2) 0; border: 0; outline: 0; background: transparent; box-shadow: none; }
+.planCreateOverlay .planComposer .planQuickAsk__row input { min-width: 0; padding: var(--space-2) 0; border: 0; background: transparent; box-shadow: none; }
+.planCreateOverlay .planComposer .planQuickAsk__row input:focus-visible { outline: none; }
 @media (max-width: 640px) {
   .planCreateOverlay { padding-block-end: calc(var(--chrome-bottom-edge) + var(--space-6)); }
   body:has(.planCreateOverlay) .mobileTabBar { display: none; }
