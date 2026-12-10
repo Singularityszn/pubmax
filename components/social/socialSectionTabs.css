@@ -19,6 +19,7 @@
   color: var(--color-text-muted);
   font-size: var(--text-md);
   font-weight: 600;
+  text-align: center;
   text-decoration: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;

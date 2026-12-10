@@ -82,16 +82,15 @@ html[data-theme="dark"] .messagesPage {
   line-height: 1.5;
 }
 
-
-/* The inbox head is the shared Screen primitive (components/ui/screen.css).
-   .messagesMain already pays the page gutters, so the head drops its own. */
+/* The Screen head uses gutters from .messagesMain. */
 .messagesScreen {
   width: 100%;
   padding-inline: 0;
 }
 
 .messagesScreen .screenHead {
-  display: flex; flex-wrap: wrap;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -101,6 +100,7 @@ html[data-theme="dark"] .messagesPage {
 
 .messagesScreen .screenActions {
   margin: 0;
+  margin-inline-start: auto;
 }
 
 .messagesScreen .screenPrimary > button {
@@ -195,6 +195,7 @@ html[data-theme="dark"] .messagesPage {
 
 .messagesScreen--signedOut .screenActions {
   margin-top: var(--space-2);
+  margin-inline-start: 0;
 }
 
 .messagesScreen--signedOut .emptyState {
@@ -2175,7 +2176,6 @@ html[data-theme="dark"] .messageBubblePhoto {
     color: var(--ink);
   }
 }
-
 
 .messageThreadShell .composerDock {
   min-height: 0;
