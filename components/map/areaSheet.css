@@ -7,7 +7,7 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
-  padding: var(--space-4) 2px 16px;
+  padding: 4px 2px 16px;
 }
 
 .areaSheetSection {
@@ -79,13 +79,14 @@
 
 .areaSheetPubName {
   min-width: 0;
-  flex: 1 1 12rem;
+  flex: 1 1 10ch;
   overflow-wrap: anywhere;
   font-weight: 650;
 }
 
 .areaSheetPubMeta {
   flex: 0 0 auto;
+  margin-inline-start: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -107,6 +108,10 @@
 .areaSheetDistance {
   font-size: var(--text-xs);
   color: var(--color-text-soft);
+}
+
+.areaSheetPub > .areaSheetDistance {
+  flex-basis: 100%;
 }
 
 .areaSheetSeeAll {
