@@ -297,12 +297,16 @@ describe("which rows a surface may treat as a fact", () => {
       { ...listed, category: "cocktail", priceGbp: 5, drinkLabel: "Crispy \"Bang Bang\" Cauliflower Bites (vg) 254kcal" },
       { ...listed, category: "cocktail", priceGbp: 6, drinkLabel: "Crispy Crushed New Potatoes (vg, gf) chive creme fraiche 139 kcal" },
       { ...listed, category: "coffee", priceGbp: 6, drinkLabel: "Croutons, Ceasar Dressing 391 kcal Desserts Affogato" },
+      { ...listed, priceGbp: 10.95, drinkLabel: "95 Sandwiches S e r v e d 12 – 4 pm Snowdonia Mature Cheddar & Sweet Pickle (V)" },
+      { ...listed, category: "cocktail", priceGbp: 5, drinkLabel: "Sourdough, evoo, black truffle balsamic" },
     ];
     const drinks: UkPriceBundleRow[] = [
       { ...listed, category: "soft-drink", priceGbp: 4.25, drinkLabel: "Fever-Tree Sicilian Lemonade 96kcal" },
       { ...listed, category: "cocktail", priceGbp: 7.5, drinkLabel: "Berry Hugo 0.0% Three Spirit Livener 0.0%, Watermelon, Elderflower, Soda 93kcal" },
       { ...listed, category: "shot", priceGbp: 4, drinkLabel: "Dead Man's Fingers Raspberry Rum Cream" },
       { ...listed, priceGbp: 6.2, drinkLabel: "Slug & Lettuce House Lager" },
+      { ...listed, drinkLabel: "Sandwich Bay IPA" },
+      { ...listed, drinkLabel: "Sourdough Pale Ale" },
     ];
     expect(parseUkPriceBundleRows([...dishes, ...drinks])).toEqual(drinks);
     expect(authoritativeBundleRows([...dishes, ...drinks])).toEqual(drinks);
