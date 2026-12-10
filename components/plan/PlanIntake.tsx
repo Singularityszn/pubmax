@@ -1,6 +1,6 @@
 "use client";
 
-import { destinationPlanPatch, prefillPlanIntakeDestination } from "@/lib/destinationPlan";
+import { destinationPlanPatch, prefillPlanIntakeDestination } from "@/lib/planDestinationIntake";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Check, LocateFixed, MapPin, RotateCcw } from "lucide-react";

@@ -19,4 +19,3 @@ export function prefillPlanIntakeDestination(
   if (!patch || !canSeedPlanIntakeArea(draft)) return draft;
   return { ...draft, answers: { ...draft.answers, area: patch } };
 }
-
