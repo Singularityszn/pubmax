@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Chip } from "@/components/ui/chip";
-import { NIGHT_AREAS } from "@/lib/nightAreas";
+import { CITIES } from "@/lib/cities";
+import { nightAreasByCity } from "@/lib/nightAreas";
 import { destinationIntentSearch, writeDestinationIntent, type DestinationIntent } from "@/lib/destinationIntent";
 
 export default function TonightDestinationPicker({ destination }: { destination: DestinationIntent | null }) {
@@ -18,8 +19,8 @@ export default function TonightDestinationPicker({ destination }: { destination:
     </Chip>
     {open ? <div id="vibes-destination-choices" className="vibesDestinationChoices" aria-label="Destination areas">
       <Chip onClick={() => choose(null)}>Clear destination</Chip>
-      {NIGHT_AREAS.map((area) => <Chip key={area.slug} aria-pressed={destination?.kind === "area" && destination.slug === area.slug}
-        onClick={() => choose({ kind: "area", slug: area.slug, name: area.name, center: [area.centre.lng, area.centre.lat] })}>{area.name}</Chip>)}
+      {nightAreasByCity().map(({ cityId, areas }) => <section className="vibesDestinationCity" key={cityId} aria-labelledby={`vibes-city-${cityId}`}><h3 id={`vibes-city-${cityId}`}>{CITIES[cityId].displayName}</h3><div className="vibesDestinationAreaChoices">{areas.map((area) => <Chip key={area.slug} aria-pressed={destination?.kind === "area" && destination.slug === area.slug}
+        onClick={() => choose({ kind: "area", slug: area.slug, name: area.name, center: [area.centre.lng, area.centre.lat] })}>{area.name}</Chip>)}</div></section>)}
     </div> : null}
   </div>;
 }

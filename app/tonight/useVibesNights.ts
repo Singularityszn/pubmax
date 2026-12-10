@@ -31,7 +31,7 @@ async function crewNight(crewId: string, signal: AbortSignal, past: boolean, now
   } : null;
   const first = [...crew.plan.stops].sort((a, b) => a.position - b.position)[0];
   return {
-    canSeeAgain: crew.phase === "ended" && Boolean(crew.openCrawl),
+    canSeeAgain: crew.phase === "ended" && crew.visibility === "open" && crew.viewer.role === "member" && Boolean(crew.openCrawl),
     id: crew.plan.plan.id, crewId, title: crew.title, startsAt: crew.startsAt,
     status: crew.viewer.role === "owner" ? "hosting" : "going", host: crew.owner.handle,
     venueId: first?.venueId ?? null, venueName: first?.venueName ?? null,
