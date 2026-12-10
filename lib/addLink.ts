@@ -12,6 +12,7 @@
 // ConfirmFollow.tsx) renders it and the follow route (app/api/profiles/
 // [handle]/follow) writes it - neither owns a rule.
 
+import { ADD_LINK_DOOR_PREFIX, ADD_LINK_TOKEN_PARAM, parseAddLinkToken } from "@/lib/addLinkToken";
 import type { Route } from "next";
 import { profilePath } from "@/lib/appLink";
 import type { FollowRelation } from "@/lib/followRelation";
@@ -25,7 +26,7 @@ import { normalizeHandle } from "@/lib/profiles";
 import { safePlanActionReturnTo } from "@/lib/planSignIn";
 
 /**
- * The one search parameter the add page reads. `?auto=1` says the person is
+ * The auto-add flag. `?auto=1` says the person is
  * coming BACK from making an account and asked for the add before they left,
  * so the surface performs it rather than showing the button again.
  */
@@ -36,15 +37,17 @@ export function parseAddLinkAuto(raw: string | null | undefined): boolean {
   return raw === "1";
 }
 
-/**
- * The path a sign-up or sign-in must come back to. It carries `?auto=1`, which
- * is why `safeInviteReturnTo` admits that ONE parameter: without it the person
- * lands back on the same button they already pressed.
- */
-export function addLinkReturnTo(handle: string): string | null {
+/** Legacy links remain one-way unless they carry a valid capability shape. */
+export function addLinkPath(handle: string, token?: string | null): string | null {
   const target = normalizeHandle(handle);
   if (!target) return null;
-  return safeInviteReturnTo(`/add/${target}?${ADD_LINK_AUTO_PARAM}=1`);
+  const valid = parseAddLinkToken(token);
+  return `/add/${target}${valid ? `?${ADD_LINK_TOKEN_PARAM}=${valid}` : ""}`;
+}
+
+export function addLinkReturnTo(handle: string, token?: string | null): string | null {
+  const path = addLinkPath(handle, token);
+  return path ? safeInviteReturnTo(`${path}${path.includes("?") ? "&" : "?"}auto=1`) : null;
 }
 
 /** Where the two doors point. `mode` is the login page's own door parameter. */
@@ -61,8 +64,8 @@ export type AddLinkDoors = {
 };
 
 /** Both doors for one target, or null when the handle is not a handle. */
-export function addLinkDoors(handle: string): AddLinkDoors | null {
-  const returnTo = addLinkReturnTo(handle);
+export function addLinkDoors(handle: string, token?: string | null): AddLinkDoors | null {
+  const returnTo = addLinkReturnTo(handle, token);
   if (!returnTo) return null;
   return {
     createHref: loginHref("signup", returnTo),
@@ -98,14 +101,12 @@ export function addLinkAwareDestination(
 
 export type AddLinkStorage = DoorMarkerStorage;
 
-const DOOR_MARKER_PREFIX = "pubmax:add-link-door:v1:";
-
 /** How long a taken door still counts as this device's own return (lib/doorMarker.ts). */
 export const ADD_LINK_DOOR_TTL_MS = 30 * 60_000;
 
 function doorMarkerKey(target: string): string | null {
   const handle = normalizeHandle(target);
-  return handle ? `${DOOR_MARKER_PREFIX}${handle}` : null;
+  return handle ? `${ADD_LINK_DOOR_PREFIX}${handle}` : null;
 }
 
 /** Record that this device took a sign-in or create-account door for `target`. */

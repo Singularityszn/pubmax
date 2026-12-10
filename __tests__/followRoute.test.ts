@@ -335,3 +335,26 @@ describe("follow actor — the founder's cross-account report", () => {
     expect(await store.isFollowing("alfie", "sam")).toBe(false);
   });
 });
+
+describe("mutual add invite route", () => {
+  it("authenticates consent, accepts both edges, and falls back after revocation", async () => {
+    await memoryProfileStore.createOwned("mutualhost", "mutual-host-user");
+    await memoryProfileStore.createOwned("mutualguest", "mutual-guest-user");
+    asUser("mutual-host-user");
+    const made = await follow("mutualhost", { action: "create_invite" });
+    expect(made.status).toBe(200);
+    const { token } = await made.json();
+    expect(token).toMatch(/^[a-f0-9]{64}$/);
+    asUser("mutual-guest-user");
+    const accepted = await follow("mutualhost", { token });
+    expect(accepted.status).toBe(200);
+    expect(await accepted.json()).toMatchObject({ following: true, mutual: true, inviteStatus: "accepted" });
+    asUser("mutual-host-user");
+    expect((await follow("mutualhost", { action: "revoke_invite", token })).status).toBe(200);
+    await memoryProfileStore.createOwned("mutualthird", "mutual-third-user");
+    asUser("mutual-third-user");
+    const fallback = await follow("mutualhost", { token });
+    expect(await fallback.json()).toMatchObject({ following: true, mutual: false, inviteStatus: "fallback" });
+    expect(await followStore().isFollowing("mutualhost", "mutualthird")).toBe(false);
+  });
+});

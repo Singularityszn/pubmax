@@ -1,3 +1,4 @@
+import { writeAddLinkInvite } from "@/lib/addLinkInvite.server";
 // Follow / unfollow the profile at /u/[handle]. A follow needs a bearer whose
 // account owns the follower handle. The body may name a handle, but an
 // anonymous write is refused: an add link needs an ACCOUNT, and that law
@@ -66,7 +67,9 @@ export async function POST(
   if (!follower) {
     return publicApiError("Choose a handle in your account first.", "INVALID_REQUEST", 400);
   }
-  if (isSelfFollow(follower, target)) {
+  const action = readString(body.action);
+  const managesInvite = action === "create_invite" || action === "revoke_invite";
+  if (!managesInvite && isSelfFollow(follower, target)) {
     return publicApiError("You can't follow yourself.", "INVALID_REQUEST", 400);
   }
 
@@ -93,11 +96,24 @@ export async function POST(
     return publicApiError("Follows storage is not configured.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 
-  const action = readString(body.action);
   const unfollow = action === "unfollow";
   const followBack = action === "follow_back";
   try {
     const s = followStore();
+    if (managesInvite) {
+      const invite = await writeAddLinkInvite(caller, target, action === "create_invite" ? "create" : "revoke", body.token);
+      if (invite.status !== "ok") return publicApiError("Link unavailable.", "PROFILE_NOT_FOUND", 404);
+      return jsonNoStore(invite);
+    }
+    if (!unfollow && body.token !== undefined) {
+      const invite = await writeAddLinkInvite(caller, target, "accept", body.token);
+      if (invite.status === "unavailable") return publicApiError("Link unavailable.", "PROFILE_NOT_FOUND", 404);
+      if (invite.status === "accepted" || invite.status === "already") {
+        const following = await s.isFollowing(follower, target);
+        const mutual = following && await s.isFollowing(target, follower);
+        return jsonNoStore({ following, mutual, inviteStatus: "accepted", counts: await s.counts(target) });
+      }
+    }
     // `followOnce` is the shared write (lib/followWrite.server.ts): a starter
     // pack follows a dozen accounts through the same call, so idempotence and
     // the new-follow notification cannot differ between one tap and twelve.
@@ -117,7 +133,10 @@ export async function POST(
       following = outcome !== "self";
     }
     const counts = await s.counts(target);
-    return jsonNoStore({ following, counts }, { status: 200 });
+    const inviteResult = body.token !== undefined
+      ? { mutual: following && await s.isFollowing(target, follower), inviteStatus: "fallback" }
+      : {};
+    return jsonNoStore({ following, counts, ...inviteResult }, { status: 200 });
   } catch {
     return publicApiError("Follow storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }

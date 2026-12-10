@@ -1,3 +1,4 @@
+import { parseAddLinkToken } from "@/lib/addLinkToken";
 // Share-link confirm-follow surface (Social Loop v1). A friend shares their link
 // — /add/<handle> — at the table; opening it lands here and confirms adding them
 // to your lot. Server component: resolve the handle from the route param, then
@@ -42,6 +43,7 @@ export const metadata: Metadata = {
   title: "Add to your lot",
   description: "Add a friend to your lot on PUBMAXX.",
   robots: { index: false, follow: false },
+  referrer: "no-referrer",
 };
 
 type RouteSearchParams = Record<string, string | string[] | undefined>;
@@ -96,6 +98,7 @@ export default async function AddHandlePage({
           targetAvatarUrl={targetAvatarUrl}
           targetName={profile?.displayName}
           auto={auto}
+          token={parseAddLinkToken(first((await searchParams).t))}
         />
       </AddPageShell>
     </main>

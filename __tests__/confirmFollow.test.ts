@@ -210,6 +210,7 @@ function mountEnvironment(): ReturnType<typeof memoryStorage> {
     clearTimeout,
     sessionStorage,
     localStorage,
+    history: { state: null, replaceState: vi.fn() },
     location: { href: "http://localhost/add/karan?auto=1", origin: "http://localhost" },
     HTMLElement: TestElement,
     HTMLIFrameElement: class {},
@@ -336,7 +337,7 @@ describe("ConfirmFollow", () => {
     viewer.handle = "viewer-a";
 
     await commitReactWork(async () => {
-      root?.render(createElement(ConfirmFollow, { targetHandle: "karan", auto: true }));
+      root?.render(createElement(ConfirmFollow, { targetHandle: "karan", auto: true, token: "a".repeat(64) }));
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -348,7 +349,7 @@ describe("ConfirmFollow", () => {
     auth.identityResolved = false;
     viewer.handle = null;
     await commitReactWork(() => {
-      root?.render(createElement(ConfirmFollow, { targetHandle: "karan", auto: true }));
+      root?.render(createElement(ConfirmFollow, { targetHandle: "karan", auto: true, token: "a".repeat(64) }));
     });
 
     expect(container?.textContent).toContain("Checking your session.");
@@ -357,7 +358,7 @@ describe("ConfirmFollow", () => {
     auth.identityResolved = true;
     viewer.handle = "viewer-b";
     await commitReactWork(async () => {
-      root?.render(createElement(ConfirmFollow, { targetHandle: "karan", auto: true }));
+      root?.render(createElement(ConfirmFollow, { targetHandle: "karan", auto: true, token: "a".repeat(64) }));
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -367,7 +368,23 @@ describe("ConfirmFollow", () => {
     // The door marker is one-shot. A second account on the same tab cannot
     // inherit the first account's return and auto-follow.
     expect(followAction.request).toHaveBeenCalledTimes(1);
+    expect(window.history.replaceState).toHaveBeenCalled();
+    expect(container?.textContent).not.toContain("mates at once");
     expect(container?.textContent).not.toContain("@karan is in your lot.");
+  });
+
+  it("drops a pending token when the account changes before handle setup completes", async () => {
+    const storage = mountEnvironment();
+    markAddLinkDoorTaken(storage, Date.now(), "karan");
+    auth.user = { id: "account-a" };
+    const props = { targetHandle: "karan", auto: true, token: "a".repeat(64) };
+    await commitReactWork(() => { root?.render(createElement(ConfirmFollow, props)); });
+    auth.user = { id: "account-b" };
+    viewer.handle = "viewer-b";
+    await commitReactWork(() => { root?.render(createElement(ConfirmFollow, props)); });
+    expect(followAction.request).not.toHaveBeenCalled();
+    expect(window.history.replaceState).toHaveBeenCalled();
+    expect(container?.textContent).not.toContain("mates at once");
   });
 
   it("does not auto-add a crafted auto=1 that never took a door", async () => {

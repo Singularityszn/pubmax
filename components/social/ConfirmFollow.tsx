@@ -17,9 +17,7 @@
 // When the link is the VIEWER's own handle, this becomes the share surface
 // instead: copy / share your link so friends at the table can add you.
 
-import { Check } from "lucide-react";
 import type { Route } from "next";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   type Dispatch,
@@ -48,17 +46,16 @@ import {
   peekAddLinkDoorTaken,
   shouldAutoAdd,
 } from "@/lib/addLink";
+import OwnAddLink from "./OwnAddLink";
+import { useAddLinkToken } from "./useAddLinkToken";
 import type { FollowRelation } from "@/lib/followRelation";
 import { useAddRelation } from "@/components/social/useAddRelation";
 import { displayHandle } from "@/lib/handleDisplay";
 import { normalizeHandle } from "@/lib/profiles";
 import { authedActionFetch } from "@/lib/authedFetch";
-import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { socialBoundaryCopy } from "@/lib/socialLaunch";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
-
-// Only your own link draws a code, so the encoder loads with that view alone.
-const AddLinkQr = dynamic(() => import("@/components/social/AddLinkQr"), { ssr: false });
 
 // `gone` is a REFUSAL and `error` is a fault: the target is not there any more,
 // so the add button leaves with it rather than inviting a retry that cannot land.
@@ -66,6 +63,8 @@ type FollowState = "idle" | "working" | "done" | "error" | "gone";
 type FollowResult = {
   state: FollowState;
   error: string;
+  mutual?: boolean;
+  fallback?: boolean;
 };
 type AccountFollowResults = Record<string, FollowResult>;
 
@@ -88,13 +87,14 @@ async function performAdd(
   adder: string,
   accountId: string,
   setResults: Dispatch<SetStateAction<AccountFollowResults>>,
+  token?: string | null,
 ): Promise<void> {
   setAccountFollowResult(setResults, accountId, { state: "working", error: "" });
   try {
     const res = await authedActionFetch(`/api/profiles/${encodeURIComponent(target)}/follow`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ follower: adder }),
+      body: JSON.stringify({ follower: adder, ...(token ? { token } : {}) }),
     }, { requiresIdentity: true });
     const data = await res.json().catch(() => null);
     if (res.status === 404) {
@@ -106,7 +106,11 @@ async function performAdd(
       return;
     }
     if (!res.ok) throw new Error(errorMessageFrom(data, "Could not add them."));
-    setAccountFollowResult(setResults, accountId, { state: "done", error: "" });
+    if (data?.following === false) {
+      setAccountFollowResult(setResults, accountId, { state: "gone", error: "You already used this link. You can add them again from their profile." });
+      return;
+    }
+    setAccountFollowResult(setResults, accountId, { state: "done", error: "", mutual: data?.mutual === true, fallback: data?.inviteStatus === "fallback" });
     trackEvent("add_link_added", { surface: ADD_LINK_SURFACE, outcome: "added" });
   } catch (err) {
     setAccountFollowResult(setResults, accountId, {
@@ -162,17 +166,29 @@ function addButtonLabel(
     : `Add ${displayHandle(target)}`;
 }
 
+function inviteLanded(result: FollowResult | null | undefined, state: FollowState, token: string | null, relation: FollowRelation | null) {
+  if (result?.mutual) return "mates";
+  return addLinkLanded(state === "done", token && relation === "following" ? null : relation);
+}
+
+function receiptBody(landed: string, result: FollowResult | null | undefined) {
+  if (landed === "mates") return ADD_LINK_COPY.mates;
+  return result?.fallback ? "This mutual link has ended. You added them. They can add you back." : ADD_LINK_RECEIPT_BODY;
+}
+
 export default function ConfirmFollow({
   targetHandle,
   targetAvatarUrl,
   targetName,
   auto = false,
+  token = null,
 }: {
   targetHandle: string;
   targetAvatarUrl?: string;
   targetName?: string;
   /** `?auto=1`: the person already chose this add before making an account. */
   auto?: boolean;
+  token?: string | null;
 }) {
   const target = normalizeHandle(targetHandle);
   const { user, identityResolved } = useAuth();
@@ -180,8 +196,7 @@ export default function ConfirmFollow({
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
   const accountId = user?.id ?? null;
   const [followResults, setFollowResults] = useState<AccountFollowResults>({});
-  const [copied, setCopied] = useState(false);
-  const [shareError, setShareError] = useState("");
+  const { token: activeToken, invalidated } = useAddLinkToken(token, accountId, identityResolved);
   const attemptedAccountIds = useRef(new Set<string>());
 
   const hasAccount = Boolean(accountId);
@@ -201,10 +216,8 @@ export default function ConfirmFollow({
     target,
     enabled: socialFriendsLaunchEnabled && !isSelf,
   });
-  const shareUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/add/${target}` : `/add/${target}`;
-  const doors = addLinkDoors(target);
-  const inviteReturnTo = addLinkReturnTo(target);
+  const doors = addLinkDoors(target, activeToken);
+  const inviteReturnTo = addLinkReturnTo(target, activeToken);
   // /u/[handle] is a dynamic route, so the claim door needs a cast.
   const claimHref = (inviteReturnTo
     ? `/u/you?returnTo=${encodeURIComponent(inviteReturnTo)}`
@@ -222,7 +235,7 @@ export default function ConfirmFollow({
 
   const addToLot = (adder: string) => {
     if (!accountId) return Promise.resolve();
-    return performAdd(target, adder, accountId, setFollowResults);
+    return performAdd(target, adder, accountId, setFollowResults, activeToken);
   };
 
   useEffect(() => {
@@ -236,6 +249,7 @@ export default function ConfirmFollow({
     const storage = typeof window === "undefined" ? null : window.localStorage;
     const now = Date.now();
     if (
+      invalidated ||
       !socialFriendsLaunchEnabled ||
       !viewerHandle ||
       !accountId ||
@@ -253,30 +267,8 @@ export default function ConfirmFollow({
     }
     consumeAddLinkDoorTaken(storage, now, target);
     attemptedAccountIds.current.add(accountId);
-    void performAdd(target, viewerHandle, accountId, setFollowResults);
-  }, [accountId, auto, identityResolved, socialFriendsLaunchEnabled, target, viewerHandle]);
-
-  async function share() {
-    setShareError("");
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "Add me on PUBMAXX", url: shareUrl });
-        return;
-      }
-    } catch {
-      // Share sheet dismissed / unavailable — fall through to clipboard.
-    }
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2400);
-    } catch {
-      setCopied(false);
-      setShareError(
-        offlineOrMessage("Could not share your link. Try again.")
-      );
-    }
-  }
+    void performAdd(target, viewerHandle, accountId, setFollowResults, activeToken);
+  }, [accountId, activeToken, auto, identityResolved, invalidated, socialFriendsLaunchEnabled, target, viewerHandle]);
 
   if (!target) {
     return (
@@ -329,37 +321,11 @@ export default function ConfirmFollow({
   }
 
   // Self link → the share surface.
-  if (isSelf) {
-    return (
-      <section className="confirmFollow" aria-label="Share your add link">
-        <p className="confirmFollowEyebrow">{ADD_LINK_COPY.eyebrow}</p>
-        <h1 className="confirmFollowTitle">Share your link</h1>
-        <p className="confirmFollowBody">
-          This is your add link. Share it at the table. When a friend opens it and
-          adds you, and you add them back, you&rsquo;re each other&rsquo;s lot.
-        </p>
-        <code className="confirmFollowUrl">{shareUrl}</code>
-        <div className="confirmFollowHandleTiles" aria-label={`Your handle: ${target}`}>
-          {[...target].map((character, index) => <span key={index} aria-hidden="true">{character}</span>)}
-        </div>
-        <figure className="confirmFollowQrFrame">
-          <AddLinkQr url={shareUrl} />
-          <figcaption className="confirmFollowQrNote">Or let them scan it. It opens the same link.</figcaption>
-        </figure>
-        <button type="button" className="confirmFollowPrimary" onClick={share}>
-          {copied ? <><Check size={18} aria-hidden="true" /> Link copied</> : "Share your link"}
-        </button>
-        <span className="confirmFollowCopyStatus" role="status">{copied ? "Link copied" : shareError}</span>
-        <Link className="confirmFollowGhost" href="/social">
-          Back to Social
-        </Link>
-      </section>
-    );
-  }
+  if (isSelf && accountId) return <OwnAddLink key={accountId} target={target} accountId={accountId} initialToken={activeToken} />;
 
   // The add is on the books: a tap just landed it, or the two already stood
   // that way when the link opened.
-  const landed = addLinkLanded(state === "done", relation);
+  const landed = inviteLanded(ownedResult, state, activeToken, relation);
 
   if (landed) {
     return (
@@ -367,7 +333,7 @@ export default function ConfirmFollow({
         <p className="confirmFollowEyebrow">{ADD_LINK_COPY.eyebrow}</p>
         <h1 className="confirmFollowTitle">{addLinkReceiptTitle(target, name)}</h1>
         <p className="confirmFollowBody">
-          {landed === "mates" ? ADD_LINK_COPY.mates : ADD_LINK_RECEIPT_BODY}
+          {receiptBody(landed, ownedResult)}
         </p>
         <p className="confirmFollowMeta">{ADD_LINK_COPY.lotMeans}</p>
         <ul className="confirmFollowNext">
@@ -457,7 +423,7 @@ export default function ConfirmFollow({
   return (
     <section className="confirmFollow" aria-label={`Add ${displayHandle(target)}`}>
       {card}
-      <AddOfferBody state={state} relation={relation} />
+      {activeToken ? <p className="confirmFollowBody">Add them to become mates at once. If this mutual link has ended, you will follow them instead.</p> : <AddOfferBody state={state} relation={relation} />}
       {errorLine}
       {state === "gone" ? null : (
         <button
