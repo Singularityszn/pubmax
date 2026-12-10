@@ -6,6 +6,7 @@
 
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import { boroughCode } from "@/lib/londonBoroughCode";
+import { isRecord } from "@/lib/isRecord";
 export { boroughCode } from "@/lib/londonBoroughCode";
 
 export const LONDON_BOROUGH_NAMES = [
@@ -61,10 +62,6 @@ export type PintIndexSnapshot = {
   observations: PintIndexObservation[];
   excluded: Array<{ reason: string; observationCount: number; note: string }>;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function isIsoDate(value: unknown): value is string {
   return typeof value === "string" && Number.isFinite(Date.parse(value));
