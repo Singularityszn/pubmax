@@ -95,8 +95,17 @@ it.each(["/map", "/map/"])("uses the London map city for a %s Vibes handoff", (p
   function Reader() { href = useNowHref(); return null; }
   const root = createRoot(document.createElement("div"));
   act(() => root.render(createElement(Reader)));
-  expect(href).toBe("/tonight");
+  expect(href).toBe("/tonight?city=london");
 
+  window.history.replaceState(null, "", "/tonight?city=london");
+  let tonightDestination: ReturnType<typeof useTonightDestinationIntent> = null;
+  function TonightReader() { tonightDestination = useTonightDestinationIntent(); return null; }
+  const tonightRoot = createRoot(document.createElement("div"));
+  act(() => tonightRoot.render(createElement(TonightReader)));
+  expect(tonightDestination).toBe("london");
+  act(() => tonightRoot.unmount());
+
+  window.history.replaceState(null, "", pathname);
   act(() => writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "clapham", label: "Clapham", center: [-0.138, 51.461] }, localStorage));
   expect(href).toBe("/tonight?to=clapham");
   act(() => root.unmount());

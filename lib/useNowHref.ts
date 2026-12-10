@@ -23,7 +23,9 @@ function snapshot(pathname: string): string {
   }
   const mapArea = readMapChosenArea();
   if (mapArea?.kind === "near-me") return routeCity ? citySearch(routeCity) : "";
-  if (routeCity && mapArea && mapArea.cityId !== routeCity) return citySearch(routeCity);
+  if (routeCity && mapArea && mapArea.cityId !== routeCity) {
+    return `?${new URLSearchParams({ city: routeCity })}`;
+  }
   if (mapArea?.kind === "night-area" && (!routeCity || nightAreaCityIdForSlug(mapArea.slug) === routeCity)) return `?${new URLSearchParams({ to: mapArea.slug })}`;
   if (!mapArea) {
     const intent = readDestinationIntent();
