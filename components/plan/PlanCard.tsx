@@ -170,6 +170,7 @@ function PlanCardCover({
           unavailableFallback={artworkFallback}
           sizes="(max-width: 640px) 100vw, 560px"
           maxWidth={1080}
+          credit="label"
           priority
         />
       ) : artworkFallback}

@@ -101,7 +101,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
       <div style={{ display: "flex", alignItems: "center", gap: 36 }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
           <img src={card.coverSrc} alt="" width={350} height={300} style={{ width: 350, height: 300, borderRadius: 24, objectFit: "cover" }} />
-          {card.coverCredit ? <div style={{ display: "flex", color: OG.muted, fontSize: 16, marginTop: 8 }}>Photo: pub website</div> : null}
+          {card.coverCredit ? <div style={{ display: "flex", color: OG.muted, fontSize: 20, marginTop: 8 }}>Photo: pub website</div> : null}
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
         <div style={{ display: "flex", fontSize: 54, fontWeight: 700, color: OG.ink }}>
