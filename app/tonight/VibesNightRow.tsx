@@ -9,9 +9,7 @@ import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
-import { vibesDay, vibesStartsIn, vibesWhen } from "@/lib/vibes";
-import CrewPastNightSeeAgain from "@/components/social/CrewPastNightSeeAgain";
-import type { TonightNight } from "./useVibesNights";
+import { vibesDay, vibesStartsIn, vibesWhen, type VibesNight } from "@/lib/vibes";
 import VibesCover, { useVibesVenue } from "./VibesCover";
 
 export function VibesMates({ handles }: { handles: string[] }) {
@@ -20,7 +18,7 @@ export function VibesMates({ handles }: { handles: string[] }) {
   return <div className="vibesMates"><span className="vibesFacepile">{handles.slice(0, 3).map((handle) => <HandleAvatar key={handle} handle={handle} size={20} className="vibesMateAvatar" />)}</span><span>{names} {handles.length === 1 ? "is" : "are"} going</span></div>;
 }
 
-export default function VibesNightRow({ night, now, mates, onChange }: { night: TonightNight; now: number; mates: Set<string>; onChange: () => void }) {
+export default function VibesNightRow({ night, now, mates, onChange }: { night: VibesNight; now: number; mates: Set<string>; onChange: () => void }) {
   const venue = useVibesVenue(night.venueId);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -71,7 +69,6 @@ export default function VibesNightRow({ night, now, mates, onChange }: { night: 
           {(night.status === "invited" || night.status === "maybe") && canReply ? <Button variant="secondary" size="sm" disabled={busy} onClick={() => void reply("declined")}>Can&apos;t go</Button>
             : night.inviteToken || night.crewId ? <Button variant="secondary" size="sm" onClick={() => void invite()}>Invite</Button> : null}
         </div>
-        {night.canSeeAgain && night.crewId ? <CrewPastNightSeeAgain crewId={night.crewId} /> : null}
         {message ? <p className="vibesNote" role="status">{message}</p> : null}
       </div>
     </article></div>

@@ -1,6 +1,5 @@
 "use client";
 
-import { destinationPlanPatch, prefillPlanIntakeDestination } from "@/lib/planDestinationIntake";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Check, LocateFixed, MapPin, RotateCcw } from "lucide-react";
@@ -31,7 +30,6 @@ import {
 } from "@/lib/planIntake";
 import { NIGHT_PATCHES } from "@/lib/nightPatches";
 import type { Budget } from "@/lib/nightPlanning";
-import { useDestinationIntent } from "@/components/map/useDestinationIntent";
 import PlanStopCountPicker from "@/components/plan/PlanStopCountPicker";
 
 const NO_TIME_OFF = { off: new Set<PlanTimeWindowId>(), line: null };
@@ -107,12 +105,6 @@ export default function PlanIntake({
   timeOff?: { off: ReadonlySet<PlanTimeWindowId>; line: string | null };
 }) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
-  const destination = useDestinationIntent();
-  useEffect(() => {
-    const next = prefillPlanIntakeDestination(draft, destination);
-    if (next !== draft) onChange(next);
-  }, [destination, draft, onChange]);
-  const destinationSupported = destinationPlanPatch(destination) !== null;
   const hasRenderedRef = useRef(false);
   const draftRef = useRef(draft);
   const locationRequestRef = useRef(0);
@@ -255,14 +247,6 @@ export default function PlanIntake({
           Describe instead
         </button>
       </header>
-
-      {destination && draft.currentStep === "area" ? (
-        <p role="status">
-          {destinationSupported
-            ? `You're heading to ${destination.name}. Check or change the area below.`
-            : `You're heading to ${destination.name}. Choose a supported Plan area below, or plan pub by pub.`}
-        </p>
-      ) : null}
 
       <SheetStepProgress
         className="planIntake__progress"

@@ -60,8 +60,9 @@
 .vibesNightCard, .vibesPickLink { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; }
 .vibesCover { position: relative; width: 84px; height: 84px; border-radius: var(--radius); overflow: hidden; background: var(--panel); }
 .vibesCover > img, .vibesCover .venueImage, .vibesCover .venueImage img { width: 100%; height: 100%; object-fit: cover; margin: 0; }
-.vibesCover .venueImage--empty { min-height: 0; padding: var(--space-1); text-align: center; }
-.vibesCover .venueImage--empty > span { display: block; }
+.vibesCover:has(.venueImage--empty) { height: auto; align-self: start; }
+.vibesCover .venueImage--empty { height: auto; min-height: 84px; padding: var(--space-1); text-align: center; }
+.vibesCover .venueImage--empty > span { display: flex; flex-direction: column; gap: var(--space-1); line-height: 1.1; }
 .vibesCover .tonightPlanArt { display: grid; width: 100%; height: 100%; place-items: center; background: var(--panel); color: var(--ink-soft); }
 .vibesCover .tonightPlanArt svg { width: 100%; height: 100%; fill: none; stroke: var(--hairline-strong); stroke-width: 1.5; }
 .vibesCover .tonightPlanArt text { fill: var(--ink); stroke: none; font: 700 28px var(--font-display); }

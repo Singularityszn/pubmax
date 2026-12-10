@@ -1,5 +1,3 @@
-import { destinationPlanHref } from "@/lib/destinationPlan";
-import { prefillPlanIntakeDestination } from "@/lib/planDestinationIntake";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
@@ -701,33 +699,4 @@ it("round trips explicit route revocation with the selected intake", () => {
   const draft = createPlanIntakeDraft();
   expect(writePlanIntakeDraft(draft, storage, now, null)).toBe(true);
   expect(readPlanIntakeDraftWithMetadata(storage, now)).toMatchObject({ savedAt: new Date(now).toISOString(), routeReference: null, draft });
-});
-
-
-describe("destination Plan prefill", () => {
-  it("proposes Clapham without settling or skipping the editable area step", () => {
-    const draft = createPlanIntakeDraft();
-    const next = prefillPlanIntakeDestination(draft, { kind: "area", slug: "clapham" });
-    expect(next.answers.area).toBe("clapham");
-    expect(prefillPlanIntakeDestination(draft, { kind: "area", slug: "piccadilly-soho" }).answers.area).toBe("soho");
-    expect(next.currentStep).toBe("area");
-    expect(next.settledSteps).toEqual([]);
-    expect(next.skippedSteps).toEqual([]);
-    expect(settlePlanIntakeStep(next).currentStep).toBe("time-window");
-    expect(next.answers.area).toBe("clapham");
-  });
-  it("preserves the draft without a supported destination or after a user answer", () => {
-    const draft = createPlanIntakeDraft();
-    expect(prefillPlanIntakeDestination(draft, null)).toBe(draft);
-    expect(prefillPlanIntakeDestination(draft, { kind: "near-me" })).toBe(draft);
-    expect(prefillPlanIntakeDestination(draft, { kind: "area", slug: "manchester" })).toBe(draft);
-    const edited = { ...draft, answers: { ...draft.answers, area: "camden" as const } };
-    expect(prefillPlanIntakeDestination(edited, { kind: "area", slug: "clapham" })).toBe(edited);
-  });
-});
-
-it("carries only an area slug into Plan links", () => {
-  expect(destinationPlanHref({ kind: "area", slug: "clapham", name: "Clapham", center: [-0.1385, 51.4622] })).toBe("/plan?to=clapham");
-  expect(destinationPlanHref({ kind: "near-me", name: "Near me", center: [-0.1385, 51.4622] })).toBe("/plan");
-  expect(destinationPlanHref(null)).toBe("/plan");
 });

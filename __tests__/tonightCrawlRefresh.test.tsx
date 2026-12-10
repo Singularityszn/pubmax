@@ -33,6 +33,9 @@ it("clears newcomer framing and rejects an older response after preference chang
   const answer = (welcome: boolean) => Response.json({ status: "ready", crawls: [{ ...crawl, newFacesWelcome: welcome }] });
   await act(async () => requests[0]?.resolve(answer(true)));
   expect(read?.social?.crawls[0]?.newFacesWelcome).toBe(true);
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(requests).toHaveLength(1);
+  expect(read?.social?.crawls[0]?.newFacesWelcome).toBe(true);
   await act(async () => window.dispatchEvent(new Event(OPEN_TO_NEW_PEOPLE_CHANGED)));
   expect(read?.social).toBeNull();
   expect(requests[0]?.signal.aborted).toBe(true);

@@ -16,9 +16,7 @@ export async function vibesRead(url: string, signal: AbortSignal): Promise<unkno
   return response.json();
 }
 
-export type TonightNight = VibesNight & { canSeeAgain?: boolean };
-
-async function crewNight(crewId: string, signal: AbortSignal, past: boolean, now: number, invitation?: CrewInvitationInboxItem): Promise<TonightNight | null> {
+async function crewNight(crewId: string, signal: AbortSignal, past: boolean, now: number, invitation?: CrewInvitationInboxItem): Promise<VibesNight | null> {
   const suffix = invitation ? `?invitation=${encodeURIComponent(invitation.invitationId)}` : "";
   const crew = parseCrewRead(await vibesRead(`/api/social/crews/${crewId}${suffix}`, signal));
   if (!crew) throw new Error("Could not read this crew");
@@ -31,7 +29,6 @@ async function crewNight(crewId: string, signal: AbortSignal, past: boolean, now
   } : null;
   const first = [...crew.plan.stops].sort((a, b) => a.position - b.position)[0];
   return {
-    canSeeAgain: crew.phase === "ended" && crew.visibility === "open" && crew.viewer.role === "member" && Boolean(crew.openCrawl),
     id: crew.plan.plan.id, crewId, title: crew.title, startsAt: crew.startsAt,
     status: crew.viewer.role === "owner" ? "hosting" : "going", host: crew.owner.handle,
     venueId: first?.venueId ?? null, venueName: first?.venueName ?? null,
@@ -39,7 +36,7 @@ async function crewNight(crewId: string, signal: AbortSignal, past: boolean, now
   };
 }
 
-async function crewNights(handle: string, signal: AbortSignal, past: boolean, now: number): Promise<TonightNight[]> {
+async function crewNights(handle: string, signal: AbortSignal, past: boolean, now: number): Promise<VibesNight[]> {
   const list: string[] = [];
   let cursor: string | null = null;
   do {
@@ -56,10 +53,10 @@ async function crewNights(handle: string, signal: AbortSignal, past: boolean, no
     ...list.map((id) => crewNight(id, signal, past, now)),
     ...invitations.filter((invite) => !list.includes(invite.crewId)).map((invite) => crewNight(invite.crewId, signal, past, now, invite)),
   ]);
-  return rows.filter((row): row is TonightNight => row !== null);
+  return rows.filter((row): row is VibesNight => row !== null);
 }
 
-type NightsRead = { key: string; nights: TonightNight[]; status: "ready" | "error"; crewError: boolean };
+type NightsRead = { key: string; nights: VibesNight[]; status: "ready" | "error"; crewError: boolean };
 
 export function useVibesNights(userId: string | null, handle: string | null, past: boolean, now: number) {
   const [read, setRead] = useState<NightsRead | null>(null);

@@ -32,17 +32,12 @@ export function useVibesSocial(userId: string | null) {
       setSocial(null);
       setAttempt((value) => value + 1);
     };
-    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
     window.addEventListener(OPEN_TO_NEW_PEOPLE_CHANGED, refresh);
-    window.addEventListener("focus", refresh);
     window.addEventListener("pubmax:device-identity-changed", refresh);
-    document.addEventListener("visibilitychange", onVisible);
     return () => {
       controller.abort();
       window.removeEventListener(OPEN_TO_NEW_PEOPLE_CHANGED, refresh);
-      window.removeEventListener("focus", refresh);
       window.removeEventListener("pubmax:device-identity-changed", refresh);
-      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [userId, attempt]);
 
