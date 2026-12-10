@@ -7,8 +7,8 @@ import { buildTimeMachine, type TimeMachineData } from "@/lib/priceTimeMachine";
 import { getVenueIndex } from "@/lib/venueIndex";
 
 // The page and its share card read the same answer. The history file is a
-// static import, inlined by the bundler like the landing archive
-// (lib/landingPubCard.server.ts), so no route assembles its path at runtime.
+// static import inlined by the bundler, so no route assembles its path at
+// runtime.
 // The venue index places each pub; a pub it holds as retired keeps its name
 // and its row but draws no pin, because a retired pub is never listed on the
 // map. Hold the promise so concurrent first renders share one index read.
