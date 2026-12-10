@@ -9,7 +9,7 @@ import Kicker from "@/components/ui/kicker";
 import SheetStepProgress from "@/components/ui/sheetStepProgress";
 import SheetStepReveal from "@/components/ui/sheetStepReveal";
 import { nearestNightPatch } from "@/lib/nearestNightPatch";
-import { destinationPlanPatch, prefillPlanIntakeDestination } from "@/lib/planDestinationIntake";
+import { destinationPlanPatch } from "@/lib/planDestinationIntake";
 import { writeRememberedArea } from "@/lib/nightPatches";
 import {
   PLAN_ACCESSIBILITY_NEEDS,
@@ -108,10 +108,6 @@ export default function PlanIntake({
 }) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const destination = useDestinationIntent({ fallbackToStored: false });
-  useEffect(() => {
-    const next = prefillPlanIntakeDestination(draft, destination);
-    if (next !== draft) onChange(next);
-  }, [destination, draft, onChange]);
   const destinationSupported = destinationPlanPatch(destination) !== null;
   const hasRenderedRef = useRef(false);
   const draftRef = useRef(draft);
