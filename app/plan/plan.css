@@ -25,6 +25,7 @@
 
 .planPage--composer {
   padding-inline: var(--page-gutter);
+  padding-block-end: max(96px, calc(var(--chrome-bottom-edge) + var(--space-6)));
 }
 
 .planPage__hero {
@@ -1219,6 +1220,7 @@
   }
 }
 .planIntake__locationStatus { max-width: 610px; margin: 0; color: var(--ink-soft); font-size: var(--text-xs); line-height: 1.45; }
+.planIntake__destinationStatus { max-width: 610px; margin: var(--space-3) 0 0; color: var(--ink-soft); font-size: var(--text-xs); line-height: 1.45; }
 .planIntake__locationStatus--error { color: var(--color-negative); font-weight: 700; }
 .planIntake__areaPicker .planIntake__choices { margin-top: 2px; }
 .planIntake__choices button,
@@ -1451,7 +1453,6 @@
 .planComposer__field--wide { grid-column: 1 / -1; }
 .planComposer label,
 .planComposer legend { color: var(--ink-soft); font-size: var(--text-sm); font-weight: 760; letter-spacing: 0.02em; }
-.planComposer__field--wide input { font-family: var(--display, var(--serif)); font-size: var(--text-lg); font-weight: 700; }
 .planComposer__stops { grid-column: 1 / -1; min-width: 0; margin: 8px 0 0; padding: 24px 0 0; border: 0; border-top: 1px solid var(--line); }
 .planComposer__stops legend { padding: 0 10px 0 0; color: var(--color-text-muted); letter-spacing: 0.01em; }
 /* The route check note ("Opening times are not checked.") follows the stop

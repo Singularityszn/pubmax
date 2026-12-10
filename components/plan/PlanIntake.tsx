@@ -256,14 +256,6 @@ export default function PlanIntake({
         </button>
       </header>
 
-      {destination && draft.currentStep === "area" ? (
-        <p className="planIntake__locationStatus" role="status">
-          {destinationSupported
-            ? `You're heading to ${destination.name}. Check or change the area below.`
-            : `You're heading to ${destination.name}. Choose a supported Plan area below, or plan pub by pub.`}
-        </p>
-      ) : null}
-
       <SheetStepProgress
         className="planIntake__progress"
         compact
@@ -287,6 +279,13 @@ export default function PlanIntake({
         <p id="plan-intake-note" className="planIntake__note">
           {draft.currentStep === "time-window" && timeOff.line ? timeOff.line : copy.note}
         </p>
+        {destination && draft.currentStep === "area" ? (
+          <p className="planIntake__destinationStatus" role="status">
+            {destinationSupported
+              ? `You're heading to ${destination.name}. Check or change the area below.`
+              : `You're heading to ${destination.name}. Choose a supported Plan area below, or plan pub by pub.`}
+          </p>
+        ) : null}
 
         {draft.currentStep === "area" ? (
           <div className="planIntake__areaPicker">

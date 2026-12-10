@@ -30,7 +30,7 @@ button.planWhen__row:focus-visible { outline: 2px solid var(--color-focus, var(-
 .planWhen__chips > * { flex: none; }
 .planWhen__custom { justify-self: start; border: 0; padding: var(--space-2) 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
 
-/* The sheet's name field: one large rounded field, named by its placeholder. The label stays for a screen reader. */
+/* The label stays available to screen readers while the field uses the shared Plan input style. */
 .planOwnCrawl__details .planComposer__field--wide > label {
   position: absolute;
   inline-size: 1px;
@@ -38,13 +38,6 @@ button.planWhen__row:focus-visible { outline: 2px solid var(--color-focus, var(-
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-.planComposer.planOwnCrawl .planOwnCrawl__details .planComposer__field--wide > input {
-  min-block-size: 56px;
-  padding-inline: var(--space-4);
-  border: 1px solid var(--color-border-input);
-  border-radius: var(--radius-lg);
-  background: var(--control-secondary-surface);
 }
 .planCreateOverlay .planWhen__rows { position: relative; border-radius: 14px; background: var(--panel-raised); }
 .planCreateOverlay .planWhen__rows::before { content: ""; position: absolute; top: 29px; left: 19px; height: 47px; border-left: 1px dotted var(--muted); pointer-events: none; }
