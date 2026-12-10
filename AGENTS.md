@@ -90,7 +90,9 @@ of these applied:
 - A PR that touches auth, RLS, prices, money or migrations also carries the show-me body: pseudocode of the
   changed logic and one Mermaid diagram of the flow. Other PRs keep the short body.
   `.github/PULL_REQUEST_TEMPLATE.md` has both.
-- Upload evidence to the PR. Never commit screenshots, proof sheets, plans or scratch notes.
+- Upload evidence to the PR. Never commit screenshots, proof sheets, plans or scratch notes. Follow
+  `.agents/skills/verify-pubmax/SKILL.md` to build, drive, capture and upload the proof. A PR with no proof in its body is
+  not ready to merge.
 - On GitHub, mention the captain only as `@karanmrn` in PR titles, PR bodies, comments and commit messages. Write in-app handles without `@` or in inline code.
 - Check each review finding against the source. Fix real ones. Dismiss false ones with a reason. Stop when the
   checks are green on the latest commit.
