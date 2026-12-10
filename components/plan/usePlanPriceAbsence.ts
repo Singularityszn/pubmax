@@ -30,13 +30,12 @@ export function usePlanPriceAbsence(
   venues: readonly PlanVenueOption[],
   zoneIndex: ZonePintIndex | null,
   refreshKey: number,
-  allowEstimates = true,
 ) {
   const venueById = useMemo(() => new Map(venues.map((venue) => [venue.id, venue])), [venues]);
-  const venueIds = useMemo(() => allowEstimates ? [...new Set(stops
+  const venueIds = useMemo(() => [...new Set(stops
     .filter((stop) => (stop.priceKind === "estimated" && !stop.selectedDrinkPriceEvidence)
       || stopZoneEstimate(stop, venueById.get(stop.venueId), zoneIndex))
-    .map((stop) => stop.venueId))] : [], [allowEstimates, stops, venueById, zoneIndex]);
+    .map((stop) => stop.venueId))], [stops, venueById, zoneIndex]);
   const presence = usePublicPricePresence(venueIds, refreshKey);
   const publicPriceAbsent = useMemo(() => new Set([...presence]
     .filter(([, value]) => value === "absent").map(([id]) => id)), [presence]);

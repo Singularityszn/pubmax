@@ -1,5 +1,10 @@
-import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
+import { CITIES, DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
 import { getNightAreasForCity, tryGetNightArea } from "@/lib/nightAreas";
+import { venueAreaClaim } from "@/lib/venueTruth";
+import type { PlanVenueOption } from "@/lib/planVenueOptions";
+import type { NightContext } from "@/lib/nightPlanning";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { nightAreaForPlanIntakePatch, type PlanIntakeDraft } from "@/lib/planIntake";
 
 export function explicitPlanCity(search: string): CityId | null {
   const params = new URLSearchParams(search);
@@ -26,4 +31,30 @@ export function planIntentForCity<T extends { cityId: CityId | null }>(intent: T
 
 export function planCityHasAreas(city: CityId): boolean {
   return getNightAreasForCity(city).length > 0;
+}
+
+export function planRecoveryConflicts(destination: CityId | null, input: {
+  cities: Array<CityId | null | undefined>;
+  areas: Array<string | null | undefined>;
+  intake: PlanIntakeDraft | null | undefined;
+  venueIds: string[];
+  hasWork: boolean;
+}): boolean {
+  if (!destination || !input.hasWork) return false;
+  const patch = input.intake?.answers.area;
+  const patchCity = patch ? tryGetNightArea(nightAreaForPlanIntakePatch(patch))?.cityId ?? DEFAULT_CITY_ID : null;
+  const cities = [...input.cities, ...input.areas.map((area) => tryGetNightArea(area)?.cityId), patchCity,
+    ...input.venueIds.filter((id) => !isNationalBaseVenueId(id)).map((id) => cityIdFromVenueId(id) ?? DEFAULT_CITY_ID)].filter((city): city is CityId => Boolean(city));
+  return (cities.length ? cities : [DEFAULT_CITY_ID]).some((city) => city !== destination);
+}
+
+export function venueNightArea(venue: PlanVenueOption | undefined, cityId: CityId): NightContext["nightArea"] {
+  if (venue?.lat === undefined || venue.lng === undefined) return null;
+  const areas = getNightAreasForCity(cityId);
+  const claim = venueAreaClaim({ latitude: venue.lat, longitude: venue.lng }, areas);
+  return areas.find((area) => area.slug === claim.area?.slug)?.slug ?? null;
+}
+
+export function planComposerVenueIndexPath(cityId?: CityId | null): string {
+  return CITIES[cityId ?? DEFAULT_CITY_ID].slimVenuesPath;
 }
