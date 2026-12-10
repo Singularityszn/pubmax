@@ -28,6 +28,15 @@ it("keeps destination picks within the same city and formats distances", () => {
   ];
   const venues = [{ id: "venue-london", lat: 51.5149, lng: -0.133461 }, { id: "venue-mcr-123", lat: 53.48, lng: -2.24 }];
   expect(rankTonightPicks(picks, [-2.24, 53.48], venues, "manchester").map((pick) => pick.key)).toEqual(["manchester"]);
+  const noVenue = { key: "no-venue", at: "2026-12-10T19:00:00Z", mate: false, listing: { ...listing, lat: 51.52, lng: -0.13 } };
+  const result = rankTonightPicks([noVenue], [-0.14, 51.52], [], "london");
+  expect(result.map((pick) => pick.key)).toEqual(["no-venue"]);
+  expect(result[0].distanceKm).not.toBeNull();
+  const unlocated = { key: "unlocated", at: noVenue.at, mate: false, listing };
+  const national = { key: "national", at: noVenue.at, mate: false, listing: { ...listing, venueId: "venue-uk-n123" } };
+  expect(rankTonightPicks([unlocated, national], [-0.14, 51.52], [], "london").map((pick) => pick.key)).toEqual(["national", "unlocated"]);
+  expect(rankTonightPicks([noVenue], [-2.24, 53.48], [], "manchester")).toEqual([]);
+  expect(tonightDistanceLine(9.99)).toBe("10 km from destination, straight-line");
   expect(tonightDistanceLine(9.8)).toBe("9.8 km from destination, straight-line");
   expect(tonightDistanceLine(261)).toBe("261 km from destination, straight-line");
 });
