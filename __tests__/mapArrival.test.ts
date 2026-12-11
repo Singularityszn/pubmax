@@ -9,7 +9,7 @@ import {
   shouldFitQueryVenuesOnArrival,
   shouldOpenPlanningInitially,
 } from "@/lib/mapArrival";
-import { PLAN_MANUAL_ENTRY_HREF, requestsManualPlanEntry } from "@/lib/mapArrivalParams";
+import { PLAN_MANUAL_ENTRY_HREF, planManualEntryHref, requestedPlanManualEntryPubName, requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 
 describe("manual Plan map arrival", () => {
   it("recognizes only the explicit builder query", () => {
@@ -17,6 +17,13 @@ describe("manual Plan map arrival", () => {
     expect(requestsManualPlanEntry("?build=1")).toBe(true);
     expect(requestsManualPlanEntry("?build=0")).toBe(false);
     expect(requestsManualPlanEntry("?describe=pubs")).toBe(false);
+  });
+
+  it("carries the selected pub name into the manual Plan arrival", () => {
+    const href = planManualEntryHref("The Prince of Wales & Friends");
+    expect(href).toBe("/plan?build=1&pubName=The+Prince+of+Wales+%26+Friends");
+    expect(requestedPlanManualEntryPubName(new URL(href, "https://pubmaxxing.com").search)).toBe("The Prince of Wales & Friends");
+    expect(requestedPlanManualEntryPubName("?build=1&pubName=%20%20")).toBeNull();
   });
 });
 
