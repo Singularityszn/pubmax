@@ -29,6 +29,10 @@ vi.mock("next/link", () => ({
     className?: string;
   }) => createElement("a", { href, ...rest }, children),
 }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/map",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 // The draft hydration, viewport, dictation and Round hooks are lifecycle
 // plumbing, not door policy — stub them so the composer renders synchronously.
@@ -56,6 +60,7 @@ import { SPILL_EXTRAS_TOGGLE_LABEL, SPILL_LOG_ACTION_LABEL } from "@/lib/spill";
 import { DROP_READ_UNAVAILABLE_LINE } from "@/lib/firstDropNudge";
 import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import { takePintDropSignInHandoff } from "@/lib/pintDropDraft";
+import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 
 vi.mock("@/components/map/inspector/PintDropsList", () => ({ default: () => null }));
@@ -297,6 +302,15 @@ describe("price-first Pint Drop door", () => {
     const token = destination.searchParams.get("pintDropReturn");
     expect(token).toBeTruthy();
     expect(takePintDropSignInHandoff(localStorage, VENUE_ID, token)?.form).toMatchObject({ price: "5.20", drink: "Guinness" });
+  });
+
+  it("offers handle setup after a signed-in reader enters a price", async () => {
+    await render(makeState({ authConfigured: true, signedIn: true, dropForm: { price: "5.20" } }));
+    expect(container.querySelector('[data-testid="spill-price-step"]')).toBeTruthy();
+    const link = container.querySelector<HTMLAnchorElement>("a.spillSubmitLink");
+    expect(link?.textContent).toBe("Choose a handle to post");
+    expect(accountClaimReturnToFromUrl(new URL(link!.getAttribute("href")!, window.location.origin).href))
+      .toBe(`/map?sel=${VENUE_ID}&log=1&price=5.20`);
   });
 
   it("signed in posts under the account handle with one Log it action and no handle input", async () => {

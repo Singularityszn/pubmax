@@ -46,6 +46,7 @@ import {
   subscribeDeviceAccountSession,
 } from "@/lib/deviceAccountIdentity";
 import "./spillComposer.css";
+import "./composer/priceFirstAction.css";
 
 type PintDropComposerProps = {
   venueId: string;
@@ -59,6 +60,27 @@ type PintDropComposerProps = {
   /** The pub's recorded pint, or null when it has only an estimate. */
   recordedPintGbp?: number | null;
 };
+
+function needsHandleToPost(authConfigured: boolean, signedIn: boolean, identityReady: boolean, accountOwned: boolean): boolean {
+  return authConfigured && signedIn && identityReady && !accountOwned;
+}
+
+function subscribeMapLocation(onChange: () => void): () => void {
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+}
+function readMapLocation(): string { return `${window.location.pathname}${window.location.search}`; }
+function serverMapLocation(): string { return "/map"; }
+
+function signInReturnDoor(venueId: string, price: string, location: string): string {
+  const typed = Number(price);
+  const url = new URL(pintDropDoorHref(venueId, Number.isFinite(typed) && typed > 0 ? typed : undefined), "https://pubmaxxing.com");
+  const source = new URL(location, url.origin);
+  if (/^\/map\/[^/]+$/.test(source.pathname)) url.pathname = source.pathname;
+  const drink = source.searchParams.get("drink");
+  if (drink) url.searchParams.set("drink", drink);
+  return `${url.pathname}${url.search}`;
+}
 
 export default function PintDropComposer(props: PintDropComposerProps) {
   const revision = useSyncExternalStore(
@@ -76,6 +98,7 @@ function AccountPintDropComposer({
   lastTrainDecision = null,
   recordedPintGbp = null,
 }: PintDropComposerProps) {
+  const mapLocation = useSyncExternalStore(subscribeMapLocation, readMapLocation, serverMapLocation);
   const {
     handle,
     accountHandle,
@@ -254,13 +277,7 @@ function AccountPintDropComposer({
   // Account at the first kept action: the sign-in returns the reader to THIS
   // composer with the figure they set, through the same `log=1&price=` door
   // the landing opens (#1462), rather than to the top of the pub's sheet.
-  const signedOutReturnDoor = pintDropDoorHref(
-    venueId,
-    (() => {
-      const typed = Number(dropForm.price);
-      return Number.isFinite(typed) && typed > 0 ? typed : undefined;
-    })(),
-  );
+  const signedOutReturnDoor = signInReturnDoor(venueId, dropForm.price, mapLocation);
 
   return (
     <form
@@ -339,6 +356,8 @@ function AccountPintDropComposer({
           >
             Sign in to post
           </Link>
+        ) : needsHandleToPost(authConfigured, signedIn, identityReady, author.accountOwned) ? (
+          <Link href={`/u/you?returnTo=${encodeURIComponent(signedOutReturnDoor)}`} className="spillSubmitLink">Choose a handle to post</Link>
         ) : farAsk ? (
           <VenuePriceFarAsk {...farAsk} />
         ) : (

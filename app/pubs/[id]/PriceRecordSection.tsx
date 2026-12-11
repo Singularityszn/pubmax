@@ -8,6 +8,7 @@ import type { PricedVenue } from "@/lib/priceUpdates";
 import { priceHistoryForVenue } from "@/lib/priceHistory.server";
 import type { VenueBundlePrices } from "@/lib/venuePriceLane";
 import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import "@/app/ledger/[id]/ledger.css";
 
@@ -28,7 +29,7 @@ export default function PriceRecordSection({ venue, bundle, publishedPrice }: {
           history={priceHistoryForVenue(id)}
         />
       ) : <><h2>Price record</h2><p role="status">The price record did not answer just now.</p></>}
-      <Link<string> className="pubPage__more" href={venuePriceContributionUrl(id)}>Log a price</Link>
+      <Link<string> className="pubPage__more" href={venuePriceContributionUrl(id)}>{LOG_PRICE_DOOR_LABEL}</Link>
       <details className="ledgerSecondaryActions">
         <summary>More actions</summary>
         <div className="ledgerHeadActions">

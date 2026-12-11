@@ -260,7 +260,7 @@ describe("the phone sheet shows one plan door that follows state", () => {
     expect(accept).toHaveBeenCalledOnce();
     expect(log).not.toHaveBeenCalled();
 
-    const price = expandMore().querySelector<HTMLButtonElement>('[aria-label="Log a price at The Plan Door"]');
+    const price = expandMore().querySelector<HTMLButtonElement>('[aria-label="Log what you paid at The Plan Door"]');
     expect(price).not.toBeNull();
     act(() => price?.click());
     expect(log).toHaveBeenCalledOnce();
@@ -333,7 +333,7 @@ describe("the phone sheet shows one plan door that follows state", () => {
       expect(more.getAttribute("aria-controls")).toBe(actions.id);
       const names = Array.from(actions.querySelectorAll("button"), (button) =>
         button.getAttribute("aria-label") ?? button.textContent?.trim());
-      expect(names).toEqual(["Log a price at The Plan Door", "Ask for a table at The Plan Door", "Summon mates to The Plan Door"]);
+      expect(names).toEqual(["Log what you paid at The Plan Door", "Ask for a table at The Plan Door", "Summon mates to The Plan Door"]);
       act(() => more.click());
       expect(more.getAttribute("aria-expanded")).toBe("false");
       expect(planControls()).toHaveLength(1);
@@ -356,7 +356,7 @@ describe("desktop reads the same one door", () => {
     expect(host.querySelector(".mapDrawer .venueActionCard")).toBeTruthy();
     const secondary = moreActions();
     expect(Array.from(secondary.querySelectorAll("button"), (button) => button.getAttribute("aria-label"))).toEqual([
-      "Log a price at The Plan Door", "Ask for a table at The Plan Door", "Summon mates to The Plan Door",
+      "Log what you paid at The Plan Door", "Ask for a table at The Plan Door", "Summon mates to The Plan Door",
     ]);
     expect(planControls()).toHaveLength(1);
     act(() => peekDoor().click());

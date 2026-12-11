@@ -98,7 +98,7 @@ async function expectNoPageHorizontalOverflow(page: Page): Promise<void> {
     .toBeLessThanOrEqual(1);
 }
 
-async function expectPrimaryActions(page: Page, tab: string): Promise<void> {
+async function expectPrimaryActions(page: Page): Promise<void> {
   const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
   const toolbar = await openVenueSecondaryActions(portal);
   await expectInViewport(toolbar, "Venue actions", page);
@@ -117,7 +117,6 @@ async function expectPrimaryActions(page: Page, tab: string): Promise<void> {
   );
 
   expect(actions.map((action) => action.name)).toEqual([
-    ...(tab === "Prices" ? [] : ["Log a price at Arnos Arms"]),
     "Ask for a table at Arnos Arms",
     "Summon mates to Arnos Arms",
   ]);
@@ -186,7 +185,7 @@ test("mobile venue sheet tabs remain tappable and keep primary controls reachabl
   await openOverviewFold(portal, "price");
   await expect(folds.first().locator(":scope > .venueOverviewFoldBody")).toBeVisible();
   await openVenueSecondaryActions(portal);
-  const priceDoor = portal.getByRole("button", { name: "Log a price at Arnos Arms" });
+  const priceDoor = portal.getByRole("button", { name: "Log what you paid", exact: true });
   await expectTapTarget(priceDoor, "price entry");
 
   for (const { label, panelId } of TABS) {
@@ -198,11 +197,11 @@ test("mobile venue sheet tabs remain tappable and keep primary controls reachabl
     await expect(portal.locator(`#${panelId}`)).toBeVisible();
     // A tab never moves the sheet: it stays at the snap the reader left it.
     await expect(sheet).toHaveClass(/sheet-half/);
-    if (label !== "Overview") await expectPrimaryActions(page, label);
+    if (label !== "Overview") await expectPrimaryActions(page);
     await expectNoPageHorizontalOverflow(page);
   }
   await priceDoor.click();
-  await expect(portal.locator("#venuePanel-overview .venuePriceEntryPanel")).toBeVisible();
+  await expect(portal.getByTestId("spill-price-step")).toBeVisible();
   await expect(priceDoor).toHaveCount(0);
 });
 

@@ -549,7 +549,7 @@ describe("overviewPriceDoor: one door per trust state", () => {
         estimate: { priceGbp: 6.5, computedAt: daysAgo(1), basis: "regional_baseline:camden" },
       } as VenuePriceLane),
     ).toEqual(log);
-    expect(LOG_PRICE_DOOR_LABEL).toBe("Log tonight's price");
+    expect(LOG_PRICE_DOOR_LABEL).toBe("Log what you paid");
     expect(firstDropNudgeCopy(VENUE_ID).cta).toBe(LOG_PRICE_DOOR_LABEL);
   });
 

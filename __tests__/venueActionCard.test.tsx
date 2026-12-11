@@ -589,7 +589,7 @@ describe("one coral action", () => {
       expect(card.querySelector(`.${ACTION_CARD_CORAL_CLASS}`)?.hasAttribute("data-plan-door")).toBe(true);
       // Secondary actions stay ghosts.
       const ghosts = [...card.querySelectorAll('[role="group"][aria-label="More actions for The Action Arms"] button')];
-      expect(ghosts.map(actionName)).toEqual(["Log a price at The Action Arms", "Ask for a table at The Action Arms", "Summon mates to The Action Arms"]);
+      expect(ghosts.map(actionName)).toEqual(["Log what you paid at The Action Arms", "Ask for a table at The Action Arms", "Summon mates to The Action Arms"]);
       for (const ghost of ghosts) expect(ghost.className).toBe("venueSheetStickyGhost");
     }
   });

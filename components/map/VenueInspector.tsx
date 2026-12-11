@@ -37,6 +37,8 @@ import { useVenueSheetOpened } from "@/components/map/useVenueSheetOpened";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import { prefetchLastRide } from "@/lib/lastRideClient";
 import {
+  hasPriceContributionIntent,
+  hasNonBeerPriceLens,
   runPriceContributionRequest,
   runPriceContributionReturn,
 } from "@/lib/priceContributionIntent";
@@ -152,6 +154,14 @@ type VenueInspectorProps = {
 };
 
 type PendingFocus = { current: (() => void) | null };
+
+function showHeroLog(phonePrice: boolean, pub: boolean, composerOpen: boolean): boolean {
+  return phonePrice && pub && !composerOpen;
+}
+
+function showCardLog(phonePrice: boolean, tab: TabKey, priceEntryOpen: boolean): boolean {
+  return !phonePrice && tab !== "pints" && tab !== "overview" && !priceEntryOpen;
+}
 
 function focusPriceDestination(id: string, pending: PendingFocus): void {
   pending.current?.();
@@ -371,37 +381,37 @@ export default function VenueInspector({
   }, [selectTab, venue.id]);
 
   function requestPriceEntry(): void {
-    if (phonePrice) onComposerOpen?.();
-    // Signed-in but unfinished profile: send to claim before the form, so the
-    // drinker never types a price and only then learns they need a handle.
-    if (authConfigured && user && !handle) {
-      selectTab("overview");
-      setPriceSignInVenueId(null);
-      setPriceOnboardingOpen(true);
+    if (hasNonBeerPriceLens(window.location.href)) {
+      if (phonePrice) onComposerOpen?.();
+      if (authConfigured && user && !handle) {
+        selectTab("overview");
+        setPriceSignInVenueId(null);
+        setPriceOnboardingOpen(true);
+        return;
+      }
+      runPriceContributionRequest({
+        authConfigured, userPresent: Boolean(user), venueId: venue.id,
+        currentUrl: window.location.href, storage: browserStorage(),
+        actions: {
+          replaceUrl: (url) => window.history.replaceState(window.history.state, "", url),
+          showSignIn: () => {
+            selectTab("overview");
+            setPriceSignInVenueId(venue.id);
+            focusPriceDestination("venuePriceSignInTitle", pendingPriceFocus);
+          },
+          openForm: openPriceForm,
+        },
+      });
       return;
     }
-    runPriceContributionRequest({
-      authConfigured,
-      userPresent: Boolean(user),
-      venueId: venue.id,
-      currentUrl: window.location.href,
-      storage: browserStorage(),
-      actions: {
-        replaceUrl: (url) => {
-          window.history.replaceState(window.history.state, "", url);
-        },
-        showSignIn: () => {
-          selectTab("overview");
-          setPriceSignInVenueId(venue.id);
-          focusPriceDestination("venuePriceSignInTitle", pendingPriceFocus);
-        },
-        openForm: openPriceForm,
-      },
-    });
+    selectTab("pints");
+    if (onOpenComposerForLog) onOpenComposerForLog();
+    else setComposerOpen(true);
   }
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
+      if (hasPriceContributionIntent(window.location.href) && !hasNonBeerPriceLens(window.location.href)) return;
       runPriceContributionReturn({
         authConfigured,
         authLoading,
@@ -491,6 +501,7 @@ export default function VenueInspector({
         onGrabDragEnd={onGrabDragEnd}
         onTabStripScroll={onInterruptReveal}
         priceSlotRef={setHeroPriceSlot}
+        onLogPrice={showHeroLog(phonePrice, pubVenue, pintDrops.composerOpen) ? requestPriceEntry : undefined}
         shareVenue={shareVenue}
         revealBloom={Boolean(revealVenueId)}
         revealRecord={revealRecord}
@@ -501,13 +512,12 @@ export default function VenueInspector({
       <VenueOverviewTab
         venue={venue}
         phonePrice={phonePrice}
-        actionCard={(onLog, priceEntryOpen) => (
+        actionCard={(_onLog, priceEntryOpen) => tab === "pints" && pintDrops.composerOpen ? null : (
           <VenueHeroPriceSlotContext.Provider value={heroPriceSlot}>
             <VenueActionCard
               venue={venue}
               summary={actionSummary}
-              onLogPrice={tab === "pints" || (tab === "overview" && priceEntryOpen)
-                ? undefined : phonePrice ? onLog : onOpenComposerForLog ?? onLog}
+              onLogPrice={showCardLog(phonePrice, tab, priceEntryOpen) ? requestPriceEntry : undefined}
               currentShareFeedback={currentShareFeedback}
               acceptanceError={acceptanceError}
             />

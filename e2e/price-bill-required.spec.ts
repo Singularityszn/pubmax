@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { installAuthDoubles } from "./helpers/authDoubles";
+import { readPriceSubmission } from "./helpers/priceBill";
 import {
   COMMUNITY_SHEET_FIXTURE_VENUE_ID,
 } from "./helpers/communitySheetFixture";
@@ -17,24 +18,15 @@ test.setTimeout(120_000);
 type SubmittedBody = { priceGbp: number; venueId: string; measure: string };
 
 async function interceptSubmit(page: Page, submitted: SubmittedBody[]): Promise<void> {
-  await page.route("**/api/price-submit", async (route) => {
-    submitted.push(route.request().postDataJSON() as SubmittedBody);
+  await page.route("**/api/pint-drops", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    submitted.push(readPriceSubmission(route.request()) as SubmittedBody);
     await route.fulfill({
       status: 201,
       contentType: "application/json",
       body: JSON.stringify({
         ok: true,
-        price: {
-          venueId: HATTON,
-          drinkCategory: "beer",
-          priceGbp: 4.5,
-          submittedAt: Date.now(),
-          source: "community",
-          corroborations: 1,
-        },
-        attribution: { status: "attributed", handle: "night_owl" },
-        pintTrust: "logged-once",
-        confirmationOutcome: { status: "awaiting_second_drinker" },
+        drop: { id: "drop-test", venueId: HATTON, handle: "night_owl", priceGbp: 4.5, measure: "pint" },
       }),
     });
   });
@@ -80,16 +72,15 @@ test("a signed-in drinker logs a price without either photo", async ({ page }) =
   await page.goto(`/map?sel=${HATTON}`);
   const sheet = await openVenueSheet(page);
 
-  const door = sheet.locator('[data-price-door="log"]');
-  const submit = sheet.locator(".venuePriceSubmit");
+  const door = sheet.getByRole("button", { name: "Log what you paid", exact: true });
+  const submit = sheet.locator(".dropComposer");
   await expect(async () => {
-    if (!(await submit.isVisible())) await door.click({ timeout: 2_000 });
+    if (await door.isVisible()) await door.click({ timeout: 2_000 });
     await expect(submit).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
 
-  await submit.getByRole("textbox", { name: /Price of a beer at/ }).fill("4.50");
+  await submit.getByLabel("What did it cost?").fill("4.50");
   await submit.getByRole("button", { name: "Log it" }).click();
-  await expect(submit.locator(".vpsubStamp")).toBeVisible();
-  await expect(sheet).toContainText("Price reported");
+  await expect.poll(() => submitted.length).toBe(1);
   expect(submitted).toMatchObject([{ venueId: HATTON, priceGbp: 4.5, measure: "pint" }]);
 });

@@ -1,4 +1,3 @@
-import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { expect, test } from "@playwright/test";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { tapMapLogPrice } from "./helpers/mobileMapShell";
@@ -23,7 +22,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const DESKTOP_DOOR_NAME = `Log tonight's price at ${SEED_VENUE_NAME}`;
+const DESKTOP_DOOR_NAME = `Log what you paid at ${SEED_VENUE_NAME}`;
 
 test("Log a price reopens an identical Wine request after Filters and dismissal", async ({ page }) => {
   await installDeterministicMapBasemap(page);
@@ -105,7 +104,7 @@ for (const { width, city, drink } of [
   });
 }
 
-for (const [drink, noun] of [["wine", "wine"], ["cocktail", "cocktail"]] as const) {
+for (const drink of ["wine", "cocktail"] as const) {
   test(`Log a price routes ${drink} through the category price form`, async ({ page }) => {
     await installDeterministicMapBasemap(page);
     await page.goto(`/map?drink=${drink}`);
@@ -119,7 +118,7 @@ for (const [drink, noun] of [["wine", "wine"], ["cocktail", "cocktail"]] as cons
     // dropped tap is retried.
     await expect(async () => {
       if (await nearby.isVisible()) await nearby.click({ timeout: 2_000 });
-      await expect(page.getByRole("textbox", { name: new RegExp(`Price of a ${noun} at`) })).toBeVisible({ timeout: 2_000 });
+      await expect(page.getByRole("textbox", { name: new RegExp(`Price of a ${drink} at`) })).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
     await expect(page.getByTestId("spill-price-step")).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`drink=${drink}.*sel=[^&]+`));
@@ -132,14 +131,11 @@ test("a drinker opens the folded price form from the one price door", async ({
   await page.goto(`/map?sel=${SEED_VENUE_ID}`);
 
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await openVenueSecondaryActions(sheet);
-  const log = sheet.getByRole("button", { name: `Log a price at ${SEED_VENUE_NAME}` });
+  const log = sheet.getByRole("button", { name: "Log what you paid", exact: true });
   await expect(log).toHaveCount(1);
   await log.click();
 
-  const priceField = sheet.getByRole("textbox", {
-    name: `Price of a beer at ${SEED_VENUE_NAME}, in pounds`,
-  });
+  const priceField = sheet.getByLabel("What did it cost?");
   await expect(priceField).toBeVisible();
   await expect(priceField).toBeFocused();
   // The door folds away once the form it opens is on screen.
@@ -156,8 +152,6 @@ test("desktop venue sheet exposes the same clear price action", async ({
   await sheet.getByRole("button", { name: DESKTOP_DOOR_NAME }).click();
 
   await expect(
-    sheet.getByRole("textbox", {
-      name: `Price of a beer at ${SEED_VENUE_NAME}, in pounds`,
-    }),
+    sheet.getByLabel("What did it cost?"),
   ).toBeVisible();
 });

@@ -51,6 +51,7 @@ describe("invite return navigation", () => {
     "/map?sel=venue-12ino21&log=1",
     "/map?sel=venue-12ino21&log=1&price=5.20",
     "/map/manchester?sel=venue-mcr-1lwo5lo&log=1&price=4.85",
+    "/map/bristol?sel=venue-test1&log=1&price=5.20&drink=wine",
   ])("keeps a Pint Drop composer door through account claim: %s", (target) => {
     const url = `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(target)}`;
     expect(accountClaimReturnToFromUrl(url)).toBe(target);
@@ -60,6 +61,7 @@ describe("invite return navigation", () => {
       "/map?sel=a&log=2", "/map?sel=a&log=1&next=https://evil.test",
       "/map?sel=a&log=1#other", "/map?sel=a&log=1&log=1",
       "/map?sel=a&log=1&price=-1", "/map?sel=a&log=1&price=abc",
+      "/map?sel=a&log=1&drink=unknown",
       "/map/unknown?sel=a&log=1", "/map/manchester/extra?sel=a&log=1",
       "/map/../map?sel=a&log=1", "/map//evil.test?sel=a&log=1",
     ]) {

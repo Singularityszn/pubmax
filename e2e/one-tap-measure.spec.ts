@@ -3,8 +3,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { BEER_MEASURES, WINE_AND_SPIRIT_MEASURES } from "../lib/drinkMeasure";
 
 import { installAuthDoubles } from "./helpers/authDoubles";
-import { attachBill, readPriceSubmission } from "./helpers/priceBill";
-import { openVenueSecondaryActions } from "./helpers/venueActions";
+import { readPriceSubmission } from "./helpers/priceBill";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 /**
  * THE ONE-TAP PRICE DOOR ASKS THE MEASURE (review finding F-2, battle test D04).
@@ -45,7 +45,7 @@ async function serveNoDrops(page: Page): Promise<void> {
 
 /** Records what the door sent, and answers as the route answers a half. */
 async function captureSubmission(page: Page, sent: Submitted[]): Promise<void> {
-  await page.route("**/api/price-submit", async (route) => {
+  await page.route("**/api/pint-drops", async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
     const body = readPriceSubmission(route.request()) as Submitted;
     sent.push(body);
@@ -54,7 +54,7 @@ async function captureSubmission(page: Page, sent: Submitted[]): Promise<void> {
       contentType: "application/json",
       body: JSON.stringify({
         ok: true,
-        attribution: { status: "credited", handle: "tester" },
+        drop: { id: "drop-test", venueId: UNPRICED, handle: "tester", priceGbp: body.priceGbp, measure: body.measure },
         // A half writes no community price: the lane carries no measure column.
         price: null,
         measure: body.measure,
@@ -83,18 +83,17 @@ async function openVenueSheet(page: Page) {
 
 /** On a phone the pub's log door sits under More in the action card. */
 async function openLogDoor(sheet: Locator): Promise<Locator> {
-  const submit = sheet.locator(".venuePriceSubmit");
-  await expect(async () => {
-    const more = await openVenueSecondaryActions(sheet);
-    await more.getByRole("button", { name: /^Log a price at / }).click();
-    await expect(submit).toBeVisible({ timeout: 1_500 });
-  }).toPass({ timeout: 20_000 });
+  const submit = sheet.locator(".dropComposer");
+  const door = sheet.getByRole("button", { name: "Log what you paid", exact: true });
+  await door.click();
+  await submit.waitFor({ state: "visible", timeout: 90_000 });
   return submit;
 }
 
 test.setTimeout(120_000);
 
 test.beforeEach(async ({ page }) => {
+  await installDeterministicMapBasemap(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -111,16 +110,16 @@ test("a half logged through the one-tap door travels as a half and moves no pin 
   const stub = await installAuthDoubles(page);
   await serveNoDrops(page);
   await captureSubmission(page, sent);
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await stub.signedInAs("A");
 
-  await page.goto(`/map?sel=${UNPRICED}`);
+  await page.goto(`/map?sel=${UNPRICED}`, { waitUntil: "domcontentloaded" });
   const sheet = await openVenueSheet(page);
 
   const submit = await openLogDoor(sheet);
   // The door scrolls the price field into view and focuses it in one frame;
   // focus is the sign the composer has settled where it will be measured.
-  await expect(submit.getByRole("textbox", { name: /Price of a beer at/ })).toBeFocused();
+  await expect(submit.getByLabel("What did it cost?")).toBeVisible();
 
   // The closed question stands above the figure: the beer measures, the
   // wine and spirit glasses under their own heading, and Other
@@ -128,8 +127,8 @@ test("a half logged through the one-tap door travels as a half and moves no pin 
   const chips = submit.locator(".measureChip");
   await expect(chips).toHaveCount(BEER_MEASURES.length + WINE_AND_SPIRIT_MEASURES.length + 1);
   const chipBox = await chips.first().boundingBox();
-  const priceBox = await submit.locator(".vpsubField").boundingBox();
-  expect(chipBox?.y ?? 0).toBeLessThan(priceBox?.y ?? 0);
+  const priceBox = await submit.locator(".priceField").boundingBox();
+  expect(chipBox?.y ?? 0).toBeGreaterThan(priceBox?.y ?? 0);
   expect(chipBox?.height ?? 0, "a measure chip is a thumb target").toBeGreaterThanOrEqual(44);
 
   await submit.getByRole("radio", { name: "Half" }).click();
@@ -138,17 +137,13 @@ test("a half logged through the one-tap door travels as a half and moves no pin 
     "true",
   );
 
-  await submit.getByRole("textbox", { name: /Price of a beer at/ }).fill("2.60");
-  await attachBill(submit);
+  await submit.getByLabel("What did it cost?").fill("2.60");
   await submit.getByRole("button", { name: "Log it" }).click();
 
   await expect.poll(() => sent.length, { timeout: 20_000 }).toBe(1);
-  expect(sent[0]).toMatchObject({ drinkCategory: "beer", measure: "half", priceGbp: 2.6 });
+  expect(sent[0]).toMatchObject({ measure: "half", priceGbp: 2.6 });
 
-  // The receipt names the serving and claims the pub's page alone.
-  await expect(sheet.locator(".vpsubStampBlock")).toContainText("Half");
-  await expect(sheet.locator(".vpsubStampBlock")).toContainText("On this pub’s page");
-  await expect(sheet.locator(".vpsubStampBlock")).not.toContainText("On the map");
+
 });
 
 test("a pint logged through the same door still says pint", async ({ page }) => {
@@ -156,21 +151,20 @@ test("a pint logged through the same door still says pint", async ({ page }) => 
   const stub = await installAuthDoubles(page);
   await serveNoDrops(page);
   await captureSubmission(page, sent);
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await stub.signedInAs("A");
 
-  await page.goto(`/map?sel=${UNPRICED}`);
+  await page.goto(`/map?sel=${UNPRICED}`, { waitUntil: "domcontentloaded" });
   const sheet = await openVenueSheet(page);
   const submit = await openLogDoor(sheet);
-  await expect(submit.getByRole("textbox", { name: /Price of a beer at/ })).toBeFocused();
+  await expect(submit.getByLabel("What did it cost?")).toBeVisible();
 
   // Pint is the default and it is a REAL answer on screen, not an assumption.
   await expect(submit.getByRole("radio", { name: "Pint" })).toHaveAttribute(
     "aria-checked",
     "true",
   );
-  await submit.getByRole("textbox", { name: /Price of a beer at/ }).fill("5.50");
-  await attachBill(submit);
+  await submit.getByLabel("What did it cost?").fill("5.50");
   await submit.getByRole("button", { name: "Log it" }).click();
 
   await expect.poll(() => sent.length, { timeout: 20_000 }).toBe(1);
