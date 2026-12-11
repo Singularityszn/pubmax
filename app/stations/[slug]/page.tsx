@@ -5,6 +5,7 @@ import SiteNav from "@/components/nav/SiteNav";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 
 import BoroughScreen from "@/app/borough/BoroughScreen";
+import { formatDistance } from "@/lib/formatDistance";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { nearbyStationPubs, stationFromSlug } from "@/lib/stationPages";
 import { venuePriceEvidence } from "@/lib/venuePriceEvidence";
@@ -40,10 +41,14 @@ export default async function StationPage({ params }: Props) {
         <RowList label={`Pubs near ${station.name}`} className="boroughRows listingRead">
           {pubs.map(({ venue, price, distanceMetres, street }) => {
             const evidence = price === null ? null : venuePriceEvidence(venue, price, true);
-            const distance = Math.round(distanceMetres / 10) * 10;
+            const distance = formatDistance(distanceMetres, {
+              roundToMetres: 10,
+              metres: (metres) => `${metres} m`,
+              kilometres: (kilometres) => `${kilometres.toFixed(1)} km`,
+            });
             const minutes = walkMinutesFromKm(distanceMetres / 1000);
             return <RowListItem key={venue.id} href={`/pubs/${encodeURIComponent(venue.id)}#ledger` as Route} title={venue.name}
-              meta={`${distance} m ${street ? "estimated walk" : "straight line"} · about ${minutes} min${street ? " on foot" : " (straight-line estimate)"}`}
+              meta={`${distance} ${street ? "estimated walk" : "straight line"} · about ${minutes} min${street ? " on foot" : " (straight-line estimate)"}`}
               detail={evidence ? <><p>{evidence.drinkLabel ?? "Drink not recorded"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p></> : undefined}
               trailing={price === null ? "No comparable pint price" : formatPrice(price)} />;
           })}

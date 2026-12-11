@@ -224,7 +224,7 @@ export default async function AboutPage() {
         <p className="aboutBody">
           Browse and save pubs on this device without an account. Sign in to
           plan a crawl, send its invite link, sync saves, log prices and use
-          Social when it is available.
+          Social.
         </p>
         <p className="aboutBody">
           You can also find coffee, food and alcohol-free choices. Food listings
