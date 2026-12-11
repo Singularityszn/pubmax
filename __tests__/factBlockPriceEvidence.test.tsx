@@ -119,7 +119,7 @@ describe("fact prices keep their own evidence and population", () => {
   it("states an unknown drink and serving without inventing them for a qualified flat price", () => {
     const { document } = documentFor([{ name: "Flat", cheapestPrice: 5,
       priceSource: "Pub menu", priceObservedAt: "2026-10-02" }]);
-    expect(document.querySelector(".factStatTable")?.textContent).toContain("Pint name unavailable · Serving size not recorded");
+    expect(document.querySelector(".factStatTable")?.textContent).toContain("Pint name unavailable");
     expect(document.querySelector(".factStatTable")?.textContent).not.toContain("Pub menu. Link unavailable.");
   });
 });

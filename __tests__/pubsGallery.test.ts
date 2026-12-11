@@ -35,7 +35,7 @@ describe("pubs gallery secondary surface", () => {
     expect(card?.textContent).toContain("£6.50");
     expect(card?.textContent).toContain("Pravha");
     expect(card?.textContent).not.toContain("PRAVHA");
-    expect(card?.textContent).toContain("Serving not recorded");
+    expect(card?.textContent).not.toContain("Serving not recorded");
     const publisher = [...view.querySelectorAll("a")].find((link) => link.textContent === "Pint Prices");
     expect(publisher).toBeUndefined();
     const read = bundledReadDay("app_price_000264");
@@ -55,7 +55,7 @@ describe("pubs gallery secondary surface", () => {
     const card = gallery([pub]).querySelector(".pubsCard");
     expect(card?.textContent).toContain("£5.50");
     expect(card?.textContent).toContain("Drink not recorded");
-    expect(card?.textContent).toContain("Serving not recorded");
+    expect(card?.textContent).not.toContain("Serving not recorded");
     expect(card?.textContent).not.toContain("Publisher not recorded. Read date unavailable.");
     expect(card?.textContent).not.toContain("Other publisher");
     expect(card?.querySelector('.listedPriceSource a')).toBeNull();

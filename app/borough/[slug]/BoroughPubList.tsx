@@ -18,7 +18,7 @@ function BoroughPubRow({ pub, index }: { pub: BoroughPubListRow; index: number }
       title={pub.name}
       meta={pub.pintLabel ?? undefined}
       detail={evidence ? <>
-        <p>{evidence.drinkLabel ?? "Drink not recorded"} · {evidence.servingSize || "Serving not recorded"}</p>
+        <p>{evidence.drinkLabel ?? "Drink not recorded"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p>
 
       </> : undefined}
       trailing={

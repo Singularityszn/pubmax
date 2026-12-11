@@ -115,7 +115,7 @@ describe("factBlockSentences", () => {
       "The average pint in Hackney costs £6.00 across 3 tracked pubs.",
     );
     expect(sentences[1]).toBe(
-      "The cheapest tracked pint is £5.00 at The Cheap One. Pint name unavailable (Serving size not recorded).",
+      "The cheapest tracked pint is £5.00 at The Cheap One. Pint name unavailable.",
     );
     // Range sentence present because min !== max.
     expect(sentences.some((s) => s.includes("range from £5.00 to £7.00"))).toBe(
