@@ -10,10 +10,10 @@ The legacy map baseline includes historic third-party-derived material and must
 not be cited as a PUBMAXX observation. The public Index publishes only rows
 with explicit source and observation evidence.
 
-People can browse and save pubs on their device without an account, create a
-plan and send its invite link to friends. Accounts sync saves and are required
-for price contributions and Social when it is available. These product features
-do not change which prices qualify for the public Index.
+People can browse and save pubs on their device without an account. They must
+sign in to plan a crawl, send its invite link, sync saves, contribute prices or
+use Social when it is available. These product features do not change which
+prices qualify for the public Index.
 
 ## Citable data surfaces
 
