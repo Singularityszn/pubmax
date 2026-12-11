@@ -39,13 +39,10 @@ test("opening a second prompt closes the first", async ({ page }) => {
   await expect(page.getByText("Claim a handle to check in.")).toHaveCount(0);
 });
 
-test("the price sign-in prompt folds away when another prompt opens", async ({ page }) => {
+test("the price door opens the composer without an account prompt", async ({ page }) => {
   await page.goto(VENUE);
-  await openPromptFolds(page);
-  await page.getByRole("button", { name: /Log (tonight's|a) price|Add a price/i }).first().click();
-  await expect(page.getByRole("heading", { name: "Sign in to add a price" })).toBeVisible();
-
-  await page.getByRole("button", { name: /to a list/ }).click();
+  await openOverviewFold(page, "price", 60_000);
+  await page.getByRole("button", { name: /Log what you paid at/i }).first().click();
+  await expect(page.getByTestId("spill-price-step")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sign in to add a price" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Save this venue to a list" })).toBeVisible();
 });

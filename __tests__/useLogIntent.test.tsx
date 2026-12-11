@@ -90,12 +90,12 @@ it.each([false, true])("keeps search open until venue selection, category intent
 
   await render({ selectedVenueResolvable: true, selectedVenueIsPub: true });
   expect(props.setFallbackVisible).toHaveBeenCalledExactlyOnceWith(false);
-  expect(props.openComposerForLog).toHaveBeenCalledTimes(category ? 0 : 1);
-  expect(props.selectVenue).toHaveBeenCalledTimes(category ? 0 : 1);
-  if (!category) expect(props.selectVenue).toHaveBeenCalledWith("chosen");
+  expect(props.openComposerForLog).toHaveBeenCalledTimes(1);
+  expect(props.selectVenue).toHaveBeenCalledTimes(1);
+  expect(props.selectVenue).toHaveBeenCalledWith("chosen");
 
   await render({ firstFilteredVenueId: "third" });
-  expect(props.openComposerForLog).toHaveBeenCalledTimes(category ? 0 : 1);
+  expect(props.openComposerForLog).toHaveBeenCalledTimes(1);
   await render({ hasLogIntent: false, hasCategoryPriceIntent: false });
   vi.mocked(props.setFallbackVisible).mockClear();
   await render({

@@ -3,9 +3,7 @@ import { useEffect, useRef } from "react";
 import { resolveMapLogIntent, shouldRunMapLogIntent } from "@/lib/mapLogIntent";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 
-// Map price intents share the venue picker. Legacy log=1 opens Pint Drop;
-// contribute=price lets VenueInspector open category capture at the chosen pub.
-// The handled ref prevents the same arrival from reopening either flow.
+// Both price intents share the venue picker and the Pint Drop composer.
 export function useLogIntent(deps: {
   hasLogIntent: boolean;
   hasCategoryPriceIntent: boolean;
@@ -40,6 +38,7 @@ export function useLogIntent(deps: {
       setFallbackVisible(false);
       return;
     }
+    if (handled.current === "open" && !selectedVenueId) handled.current = "pending";
     if (!shouldRunMapLogIntent({ hasLogIntent: hasLogIntent || hasCategoryPriceIntent, handled: handled.current === "open" })) return;
     if (!loaded && !selectedVenueId) {
       if (handled.current !== "fallback") setFallbackVisible(true);
@@ -62,12 +61,6 @@ export function useLogIntent(deps: {
       return;
     }
     setFallbackVisible(false);
-    // The selected venue's Inspector consumes contribute=price and opens its
-    // category form or sign-in return. The Pint Drop opener belongs to log=1.
-    if (hasCategoryPriceIntent) {
-      handled.current = "open";
-      return;
-    }
     markPubmaxTiming("pubmax:drop-route-ready");
     let active = true;
     void Promise.resolve().then(() => {

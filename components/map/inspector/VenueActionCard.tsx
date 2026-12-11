@@ -22,6 +22,7 @@ import {
 } from "@/lib/summonMates";
 import type { ShareFeedback } from "@/lib/venueShare";
 import { isPubVenue } from "@/lib/venueKindFilters";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
 import type { Venue } from "@/lib/venues";
 
 import "./venueActionCard.css";
@@ -186,14 +187,14 @@ export default function VenueActionCard({
                   type="button"
                   className="venueSheetStickyGhost"
                   data-log-door=""
-                  aria-label={`Log a price at ${venue.name}`}
+                  aria-label={`${LOG_PRICE_DOOR_LABEL} at ${venue.name}`}
                   onClick={() => {
                     setOpenMoreVenueId(null);
                     onLogPrice();
                   }}
                 >
                   <GlassWater size={16} aria-hidden="true" />
-                  Log a price
+                  {LOG_PRICE_DOOR_LABEL}
                 </button>
               ) : null}
               <button

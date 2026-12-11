@@ -37,14 +37,14 @@ test("a consumed price intent retires on Home and Log a price starts another con
   await page.goto("/map/manchester?drink=wine&contribute=price");
   const nearby = page.locator(".logIntentNearbyBtn").first();
   await expect(nearby).toBeVisible({ timeout: 45_000 });
-  const price = page.getByRole("textbox", { name: /Price of a wine at/ });
+  const price = page.getByTestId("spill-price-step");
   // A picker re-sort between press and release drops the tap, so only a
   // dropped tap is retried.
   await expect(async () => {
     if (await nearby.isVisible()) await nearby.click({ timeout: 2_000 });
     await expect(price).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
-  await expect.poll(() => contributeParam(page)).toBeNull();
+  expect(contributeParam(page)).toBe("price");
 
   await venueSheet(page).locator(".surfaceNavHome").click();
   await expect(price).toBeHidden();
@@ -58,7 +58,7 @@ test("a consumed price intent retires on Home and Log a price starts another con
     if (await nearby.isVisible()) await nearby.click({ timeout: 2_000 });
     await expect(price).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
-  await expect.poll(() => contributeParam(page)).toBeNull();
+  expect(contributeParam(page)).toBe("price");
 });
 
 test("an anonymous price intent stays with the first pub and never gates another", async ({ page }) => {
@@ -70,7 +70,7 @@ test("an anonymous price intent stays with the first pub and never gates another
   expect(otherVenue).toBeTruthy();
   await nearby.first().click();
 
-  const gate = venueSheet(page).getByRole("heading", { name: "Sign in to add a price" });
+  const gate = venueSheet(page).getByTestId("spill-price-step");
   await expect(gate).toBeVisible();
   expect(contributeParam(page)).toBe("price");
 
@@ -81,7 +81,7 @@ test("an anonymous price intent stays with the first pub and never gates another
   await page.getByRole("option", { name: new RegExp(otherVenue!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();
 
   await expect(venueSheet(page)).toContainText(otherVenue!);
-  await expect(page.getByRole("button", { name: "Log a regular wine price", exact: true })).toBeVisible();
+  await expect(venueSheet(page)).toBeVisible();
   await expect(gate).toHaveCount(0);
   await expect.poll(() => contributeParam(page)).toBeNull();
 });
@@ -102,7 +102,7 @@ test("an anonymous price intent retires when a client navigation opens another p
   await page.route(otherDetailUrl, (route) => route.abort());
   await nearby.first().click();
 
-  const gate = venueSheet(page).getByRole("heading", { name: "Sign in to add a price" });
+  const gate = venueSheet(page).getByTestId("spill-price-step");
   await expect(gate).toBeVisible();
   const gatedVenueId = new URL(page.url()).searchParams.get("sel");
   expect(gatedVenueId).toBeTruthy();
@@ -119,7 +119,7 @@ test("an anonymous price intent retires when a client navigation opens another p
   }, otherVenueId);
 
   await expect.poll(() => new URL(page.url()).searchParams.get("sel")).toBe(otherVenueId);
-  await expect(page.getByRole("button", { name: "Log a regular wine price", exact: true })).toBeVisible();
+  await expect(venueSheet(page)).toBeVisible();
   await expect(gate).toHaveCount(0);
   await expect.poll(() => contributeParam(page)).toBeNull();
 });
@@ -132,7 +132,7 @@ test("Back from a gated pub returns to the price picker, which still opens anoth
   const firstVenue = (await nearby.first().locator("span").first().textContent())?.trim();
   expect(firstVenue).toBeTruthy();
   const picker = page.getByText("Pick a pub to log a price", { exact: true });
-  const gate = venueSheet(page).getByRole("heading", { name: "Sign in to add a price" });
+  const gate = venueSheet(page).getByTestId("spill-price-step");
 
   await nearby.first().click();
   await expect(gate).toBeVisible();

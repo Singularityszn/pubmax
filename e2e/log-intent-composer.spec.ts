@@ -196,21 +196,8 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
   await tapUntil(logPrice, "Log a price", picker);
   await expect(page).toHaveURL(/\/map\?contribute=price$/);
 
-  const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]:visible:not([data-sheet-exiting="true"])');
-  await tapUntil(
-    picker,
-    "pick the pub",
-    venueSheet.getByRole("heading", { name: "Sign in to add a price", exact: true }),
-  );
-  const pintsPanel = venueSheet.locator("#venuePanel-pints");
-  await selectTab(venueSheet.getByRole("tab", { name: "Prices", exact: true }), "Prices");
-  await expect(pintsPanel).toBeVisible();
   const priceStep = page.getByTestId("spill-price-step");
-  await tapUntil(
-    pintsPanel.getByRole("button", { name: /^Log what you paid at / }),
-    "Log what you paid",
-    priceStep,
-  );
+  await tapUntil(picker, "pick the pub", priceStep);
   await expect(page, "the picked pub rides in the address").toHaveURL(/[?&]sel=/);
   const venueId = new URL(page.url()).searchParams.get("sel");
 

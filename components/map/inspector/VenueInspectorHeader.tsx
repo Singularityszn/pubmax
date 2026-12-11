@@ -11,6 +11,8 @@ import { venueAreaLabel } from "@/lib/venueDisplay";
 import VenueTonightChips from "@/components/map/VenueTonightChips";
 import VenueImage from "@/components/media/VenueImage";
 import { TabButton } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
 
 import VenueDirectionsButton from "./VenueDirectionsButton";
 import VenueHeroActions from "./VenueHeroActions";
@@ -34,6 +36,7 @@ type VenueInspectorHeaderProps = {
   onTabStripScroll?: () => void;
   /** Receives the element beside the name that shows the price (venueHeroPriceSlot). */
   priceSlotRef?: (element: HTMLElement | null) => void;
+  onLogPrice?: () => void;
   shareVenue: () => Promise<void>;
   revealBloom?: boolean;
   revealRecord?: boolean;
@@ -54,6 +57,7 @@ export default function VenueInspectorHeader({
   onGrabDragEnd,
   onTabStripScroll,
   priceSlotRef,
+  onLogPrice,
   shareVenue,
   revealBloom = false,
   revealRecord = false,
@@ -104,7 +108,10 @@ export default function VenueInspectorHeader({
           <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${venueAreaLabel(venue)}`}</p>
           <VenueDirectionsButton venue={venue} />
         </div>
-        <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="" />
+        <div className="venueHeroPriceActions">
+          <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="" />
+          {onLogPrice ? <Button type="button" variant="secondary" className="venueHeroLog" onClick={onLogPrice}>{LOG_PRICE_DOOR_LABEL}</Button> : null}
+        </div>
       </div>
 
       {/* What's on at this venue tonight (A1) — pure sheet DOM, fail-soft. */}

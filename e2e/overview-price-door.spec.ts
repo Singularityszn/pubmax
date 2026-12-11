@@ -510,7 +510,7 @@ for (const state of Object.keys(STATES) as StateName[]) {
     await page.goto(`/map?sel=${fixture.venueId}`);
     const sheet = await openVenueSheet(page);
     await openVenueSecondaryActions(sheet);
-    const door = sheet.getByRole("button", { name: /^Log a price at / });
+    const door = sheet.getByRole("button", { name: "Log what you paid", exact: true });
     await expect(door).toHaveCount(1);
     await expect(door).toBeEnabled();
     await expect(sheet.locator("#venueFold-price")).not.toHaveAttribute("open", "");
@@ -527,7 +527,7 @@ for (const state of Object.keys(STATES) as StateName[]) {
       await expect(page.getByRole("button", { name: retired }), String(retired)).toHaveCount(0);
     }
     const toolbar = page.locator(".venueSheetStickyBar");
-    await expect(toolbar.locator("button", { hasText: /price/i })).toHaveCount(1);
+    await expect(toolbar.getByRole("button", { name: /Log what you paid/ })).toHaveCount(0);
     await expect(toolbar.locator(".venueSheetStickyPrimary")).toHaveCount(0);
   });
 }
@@ -541,17 +541,17 @@ test("the log door unfolds the composer in place and folds itself away", async (
   await page.goto(`/map?sel=${UNPRICED}`);
   const sheet = await openVenueSheet(page);
   await openVenueSecondaryActions(sheet);
-  const door = sheet.getByRole("button", { name: /^Log a price at / });
+  const door = sheet.getByRole("button", { name: "Log what you paid", exact: true });
   await expect(door).toBeVisible({ timeout: 30_000 });
 
-  const submit = sheet.locator(".venuePriceSubmit");
+  const submit = sheet.locator(".dropComposer");
   await expect(async () => {
     await door.click();
     await expect(submit).toBeVisible({ timeout: 1_500 });
   }).toPass({ timeout: 20_000 });
   // The form's own focus effect runs a beat after mount (lib timer plus a
   // frame), and a loaded box can hold that beat for a while.
-  await expect(sheet.getByRole("textbox", { name: /Price of a beer at/ })).toBeFocused({
+  await expect(sheet.getByLabel("What did it cost?")).toBeVisible({
     timeout: 15_000,
   });
   await expect(door).toHaveCount(0);

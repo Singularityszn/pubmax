@@ -29,6 +29,10 @@ vi.mock("next/link", () => ({
     className?: string;
   }) => createElement("a", { href, ...rest }, children),
 }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/map",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 // The draft hydration, viewport, dictation and Round hooks are lifecycle
 // plumbing, not door policy — stub them so the composer renders synchronously.
@@ -296,6 +300,14 @@ describe("price-first Pint Drop door", () => {
     const token = destination.searchParams.get("pintDropReturn");
     expect(token).toBeTruthy();
     expect(takePintDropSignInHandoff(localStorage, VENUE_ID, token)?.form).toMatchObject({ price: "5.20", drink: "Guinness" });
+  });
+
+  it("offers handle setup after a signed-in reader enters a price", async () => {
+    await render(makeState({ authConfigured: true, signedIn: true, dropForm: { price: "5.20" } }));
+    expect(container.querySelector('[data-testid="spill-price-step"]')).toBeTruthy();
+    const link = container.querySelector<HTMLAnchorElement>("a.spillSubmitLink");
+    expect(link?.textContent).toBe("Choose a handle to post");
+    expect(link?.getAttribute("href")).toBe("/u/you");
   });
 
   it("signed in posts under the account handle with one Log it action and no handle input", async () => {

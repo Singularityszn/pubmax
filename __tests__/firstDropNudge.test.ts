@@ -146,7 +146,7 @@ describe("firstDropNudgeCopy — dry London variants", () => {
     for (const id of ["a", "venue-1", "osm-9987", "long-venue-id-xyz", ""]) {
       const copy = firstDropNudgeCopy(id);
       expect(copy.line.length).toBeGreaterThan(0);
-      expect(copy.cta).toBe("Log tonight's price");
+      expect(copy.cta).toBe("Log what you paid");
     }
   });
 

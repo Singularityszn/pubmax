@@ -15,7 +15,7 @@ export const LANDING_FAQ: readonly Question[] = [
     id: "log-a-price",
     question: "How do I log a price?",
     answer:
-      `Open a pub on the map, tap ${LOG_PRICE_DOOR_LABEL}, sign in if asked, type what you paid and press Log it. ${OPTIONAL_BILL_LINE}`,
+      `Open a pub on the map, tap ${LOG_PRICE_DOOR_LABEL}, enter the price and press Log it, then sign in if asked. ${OPTIONAL_BILL_LINE}`,
   },
 ];
 

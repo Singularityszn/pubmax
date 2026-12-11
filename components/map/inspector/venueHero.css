@@ -127,6 +127,17 @@
   text-align: end;
 }
 
+.venueHeroPriceActions {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+}
+
+.venueHeroLog {
+  max-width: 11rem;
+  white-space: normal;
+}
+
 /* The figure, then what it buys and the day it was seen. */
 .venueHeroPrice > span {
   display: grid;
