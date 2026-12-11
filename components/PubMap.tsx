@@ -97,7 +97,8 @@ import {
   buildUkBasePubListModel,
   type MapVenueListSortMode,
 } from "@/lib/mapVenueList";
-import type { buildMapVenueListModel } from "@/lib/mapVenueList";
+import type { PhoneMapVenueListInput } from "@/lib/mapPhoneVenueList";
+import { drinkListOptionsFor } from "@/lib/mapDrinkList";
 import { floatingMapListOpen, focusMapSplitList, splitListShown } from "@/lib/mapSplitListFocus";
 import { logPickerStateOf, mobileShellIsReady, mapSurfaceOverlay, mapSurfaceStateOf, transition as mapSurfaceTransition, type MapSurfaceEvent, type MapSurfaceRetirement, type MapSurfaceState as VisibleMapSurface } from "@/lib/mapSurfaceState";
 import { UK_BOUNDS, type BasemapProvider } from "@/components/map/canvas/tokens";
@@ -2985,12 +2986,13 @@ export default function PubMap({
     },
     [cityId, kindVisibleMapVenues, visibleVenueState],
   );
-  const mapVenueListInput = useMemo<Parameters<typeof buildMapVenueListModel>>(
+  const mapVenueListInput = useMemo<PhoneMapVenueListInput>(
     () => [mapVenueListVenues, mapViewport.center, undefined, activeLensPrices,
       activeLensNoun ?? undefined, drinkIndexStatus, mapListSortMode, venueSignals,
-      zoneIndex, effectiveMapFilters.maxPrice],
+      zoneIndex, effectiveMapFilters.maxPrice, drinkListOptionsFor(activeMapDrinkLane, experienceLens, activeBudgetPence, activeLensNoun, drinkIndexStatus)],
     [activeLensNoun, activeLensPrices, drinkIndexStatus, mapListSortMode,
-      effectiveMapFilters.maxPrice, mapVenueListVenues, mapViewport.center, venueSignals, zoneIndex],
+      activeBudgetPence, activeMapDrinkLane, effectiveMapFilters.maxPrice, experienceLens,
+      mapVenueListVenues, mapViewport.center, venueSignals, zoneIndex],
   );
   const [explorePin, setExplorePin] = useState<ExplorePin>();
   const openFairPint = useContext(OpenFairPint);

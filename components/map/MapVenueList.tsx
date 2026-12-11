@@ -29,6 +29,12 @@ const EMPTY_RESTAURANT_MODEL: LondonRestaurantListModel = {
   shown: 0,
   truncated: false,
 };
+const EMPTY_UK_BASE_MODEL: UkBasePubListModel = {
+  rows: [],
+  total: 0,
+  shown: 0,
+  truncated: false,
+};
 const PAGE_SIZE = 40;
 
 function venueListStatus({
@@ -151,21 +157,23 @@ export default function MapVenueList({
 }) {
   const panelId = useId();
   const [page, setPage] = useState(0);
-  const rowCount = model.rows.length + ukBaseModel.rows.length + restaurantModel.rows.length;
+  const visibleUkBaseModel = model.drinkList ? EMPTY_UK_BASE_MODEL : ukBaseModel;
+  const visibleRestaurantModel = model.drinkList ? EMPTY_RESTAURANT_MODEL : restaurantModel;
+  const rowCount = model.rows.length + visibleUkBaseModel.rows.length + visibleRestaurantModel.rows.length;
   const pageCount = Math.max(1, Math.ceil(rowCount / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
   const start = currentPage * PAGE_SIZE;
   const rows = model.rows.slice(start, start + PAGE_SIZE);
   const baseStart = Math.max(0, start - model.rows.length);
   const baseEnd = Math.max(0, start + PAGE_SIZE - model.rows.length);
-  const baseRows = ukBaseModel.rows.slice(baseStart, baseEnd);
+  const baseRows = visibleUkBaseModel.rows.slice(baseStart, baseEnd);
   const restaurantStart = Math.max(0, start - model.rows.length - ukBaseModel.rows.length);
   const restaurantEnd = Math.max(0, start + PAGE_SIZE - model.rows.length - ukBaseModel.rows.length);
-  const restaurantRows = restaurantModel.rows.slice(restaurantStart, restaurantEnd);
+  const restaurantRows = visibleRestaurantModel.rows.slice(restaurantStart, restaurantEnd);
   const { total, shown, truncated, firstRowId } = summarizeListGroups([
     model,
-    ukBaseModel,
-    restaurantModel,
+    visibleUkBaseModel,
+    visibleRestaurantModel,
   ]);
   const firstVenueRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -204,7 +212,7 @@ export default function MapVenueList({
   // reader's landmark list on both viewports.
   if (!open && !phone) return null;
 
-  const { status, emptyMessage } = venueListStatus({
+  const { status, emptyMessage: defaultEmptyMessage } = venueListStatus({
     total,
     shown,
     truncated,
@@ -214,6 +222,7 @@ export default function MapVenueList({
     mapUnavailable,
     sortMode,
   });
+  const emptyMessage = model.emptyMessage ?? defaultEmptyMessage;
 
   const content = <>
           {mapUnavailable ? (
@@ -221,7 +230,7 @@ export default function MapVenueList({
               You can still browse every pub in the directory. <Button variant="secondary" asChild><Link href="/pubs">Browse all pubs</Link></Button>
             </p>
           ) : <>
-          {onSortModeChange && total > 0 ? (
+          {onSortModeChange && total > 0 && !model.drinkList ? (
             <div className="mapVenueListSort" role="group" aria-label="Sort venues on the map">
               <Chip
                 aria-pressed={sortMode === "nearest"}

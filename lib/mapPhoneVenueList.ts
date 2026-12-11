@@ -1,15 +1,39 @@
-import { buildMapVenueListModel, mapVenueListSortPrice, type MapVenueListModel } from "@/lib/mapVenueList";
+import { buildMapVenueListModel, mapVenueListPintAnchor, mapVenueListPintFigure, mapVenueListPintIsObserved, mapVenueListSortPrice, type MapVenueListModel, type MapVenueListVenueSignals } from "@/lib/mapVenueList";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
+import { filterVenuesByDrinkMax } from "@/lib/pourBudgetFilter";
+import { hasDrinkListPrice, type DrinkListOptions, type DrinkListPrice } from "@/lib/mapDrinkList";
+import type { CategoryPriceIndexStatus, MapLensPrice } from "@/lib/mapExperienceLens";
+import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
+import type { Venue } from "@/lib/venues";
+import type { ZonePintIndex } from "@/lib/zones";
 
-export function buildPhoneMapVenueListModel(...input: Parameters<typeof buildMapVenueListModel>): MapVenueListModel {
-  const [venues, center, limit, lensPrices = null, category, status, sortMode, signals = null, zoneIndex = null, maxPrice] = input;
-  const model = buildMapVenueListModel(venues, center, sortMode === "cheapest" ? venues.length : limit, lensPrices, category, status, sortMode, signals, zoneIndex, maxPrice);
+export type PhoneDrinkListOptions = DrinkListOptions;
+export type PhoneMapVenueListInput = [...Parameters<typeof buildMapVenueListModel>, PhoneDrinkListOptions?];
+
+export function buildPhoneMapVenueListModel(
+  venues: Venue[],
+  center: [number, number] | null,
+  limit?: number,
+  lensPrices: ReadonlyMap<string, MapLensPrice> | null = null,
+  category = "this view",
+  status: CategoryPriceIndexStatus = "ready",
+  sortMode: "nearest" | "cheapest" = "nearest",
+  signals: MapVenueListVenueSignals | null = null,
+  zoneIndex: ZonePintIndex | null = null,
+  maxPrice = NO_PINT_PRICE_CAP,
+  drinkListOptions?: PhoneDrinkListOptions,
+): MapVenueListModel {
+  const selectedVenues = drinkListOptions
+    ? filterPhoneDrinkRows(venues, lensPrices, signals, zoneIndex, maxPrice, drinkListOptions.maxDrinkPence)
+    : venues;
+  const effectiveSort = drinkListOptions ? "cheapest" : sortMode;
+  const model = buildMapVenueListModel(selectedVenues, center, effectiveSort === "cheapest" ? selectedVenues.length : limit, lensPrices, category, status, effectiveSort, signals, zoneIndex, maxPrice);
   const byId = new Map(venues.map((venue) => [venue.id, venue]));
   const rows = model.rows.map((row) => ({
     ...row,
     priceEvidence: mapVenueListPriceEvidence(byId.get(row.id)!, signals, lensPrices, zoneIndex, maxPrice),
   }));
-  if (sortMode === "cheapest") {
+  if (effectiveSort === "cheapest") {
     rows.sort((left, right) => {
       const leftPrice = mapVenueListSortPrice(byId.get(left.id)!, lensPrices, signals, zoneIndex, maxPrice);
       const rightPrice = mapVenueListSortPrice(byId.get(right.id)!, lensPrices, signals, zoneIndex, maxPrice);
@@ -25,8 +49,50 @@ export function buildPhoneMapVenueListModel(...input: Parameters<typeof buildMap
         left.name.localeCompare(right.name) || left.id.localeCompare(right.id);
     });
   }
-  const limitedRows = sortMode === "cheapest" && limit !== undefined
+  const limitedRows = effectiveSort === "cheapest" && limit !== undefined
     ? rows.slice(0, Math.max(0, Math.floor(limit)))
     : rows;
-  return { ...model, rows: limitedRows, shown: limitedRows.length, truncated: model.total > limitedRows.length };
+  return {
+    ...model,
+    rows: limitedRows,
+    shown: limitedRows.length,
+    truncated: model.total > limitedRows.length,
+    ...(drinkListOptions ? {
+      drinkList: true,
+      ...(limitedRows.length === 0 ? {
+        emptyMessage: status === "ready"
+          ? `No ${drinkListOptions.noun.toLowerCase()} prices in view.`
+          : model.coverageNote ?? "Loading…",
+      } : {}),
+    } : {}),
+  };
+}
+
+function filterPhoneDrinkRows(
+  venues: Venue[],
+  lensPrices: ReadonlyMap<string, MapLensPrice> | null,
+  signals: MapVenueListVenueSignals | null,
+  zoneIndex: ZonePintIndex | null,
+  maxPrice: number,
+  maxDrinkPence: number | null,
+): Venue[] {
+  const prices = new Map<string, number>();
+  const pricedVenues = venues.filter((venue) => {
+    const rankGbp = mapVenueListSortPrice(venue, lensPrices, signals, zoneIndex, maxPrice);
+    const figureGbp = lensPrices === null
+      ? mapVenueListPintFigure(venue, signals, zoneIndex, maxPrice)
+      : lensPrices.get(venue.id)?.priceGbp ?? null;
+    const price: DrinkListPrice = {
+      rankGbp,
+      figure: figureGbp === null ? null : String(figureGbp),
+      bandGbp: figureGbp,
+      observed: lensPrices !== null || mapVenueListPintIsObserved(venue, signals, zoneIndex),
+      anchor: lensPrices === null ? mapVenueListPintAnchor(venue, signals) : undefined,
+    };
+    if (!hasDrinkListPrice(price, lensPrices !== null)) return false;
+    const pricePence = Math.round((rankGbp ?? figureGbp!) * 100);
+    prices.set(venue.id, pricePence);
+    return true;
+  });
+  return filterVenuesByDrinkMax(pricedVenues, prices, maxDrinkPence);
 }
