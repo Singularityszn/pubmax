@@ -1,0 +1,13 @@
+@media (max-width: 640px) {
+  .mobileSharedSheetBody {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    /* Keep focus scrolling below the measured header when the sheet resizes
+       around the keyboard. */
+    padding: 8px 16px 16px;
+    scroll-padding-block: calc(var(--map-sheet-header-h, 4rem) + var(--space-2)) 16px;
+  }
+}
