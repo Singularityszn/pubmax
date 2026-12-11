@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { authedFetch } from "@/lib/authedFetch";
 import { normalizeHandle } from "@/lib/handleNormalize";
 import { discardBody } from "@/lib/responseBody";
 
@@ -62,9 +63,10 @@ export function useMessageRecipientSearch(viewer: string) {
     const timer = setTimeout(() => {
       void (async () => {
         try {
-          const response = await fetch(
+          const response = await authedFetch(
             `/api/profiles/search?q=${encodeURIComponent(prefix)}`,
             { cache: "no-store", signal: controller.signal },
+            { requiresIdentity: true },
           );
           if (!live || controller.signal.aborted) {
             discardBody(response);

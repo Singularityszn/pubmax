@@ -1,6 +1,4 @@
-/* The signed-out Social door (components/social/SocialSignInGate.tsx): the
-   street drawing, the heading, three reasons in one list and one Sign in. One
-   narrow column at every width. */
+/* The signed-out Social door keeps one narrow column at every width. */
 
 .socialGate {
   width: min(34rem, 100%);
@@ -16,57 +14,6 @@
 .socialGateArt .pubStreetArt {
   width: min(100%, calc(24vh * 340 / 236));
   margin-inline: auto;
-}
-
-.socialGateReasons {
-  display: grid;
-  margin: 0;
-  padding: var(--space-1) var(--space-4);
-  list-style: none;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
-}
-
-.socialGateReasons li {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding-block: var(--space-3);
-  color: var(--color-text);
-}
-
-.socialGateReasons li + li {
-  border-top: 1px solid var(--hairline);
-}
-
-.socialGateReasons li > svg {
-  flex: none;
-  margin-top: 1px;
-  color: var(--color-text-soft);
-}
-
-.socialGateReasons span {
-  display: grid;
-  gap: 2px;
-}
-
-.socialGateReasons b {
-  font-size: var(--text-base);
-  font-weight: 650;
-}
-
-.socialGateReasons small {
-  color: var(--color-text-soft);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-}
-
-.socialGateFine {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
 }
 
 @media (max-height: 720px) {

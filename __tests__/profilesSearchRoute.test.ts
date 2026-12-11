@@ -16,6 +16,12 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 });
 
 const limitState = vi.hoisted(() => ({ limited: false }));
+const authState = vi.hoisted(() => ({ signedIn: true }));
+vi.mock("@/lib/socialAccessServer", () => ({
+  requireVerifiedSocialActor: async () => authState.signedIn
+    ? { ok: true, actor: { profileId: "viewer", handle: "viewer" } }
+    : { ok: false, status: 401, code: "SOCIAL_SIGN_IN_REQUIRED", error: "Sign in to use Social." },
+}));
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return {
@@ -69,6 +75,7 @@ function search(q: string, viewer?: string): Promise<Response> {
 }
 
 beforeEach(() => {
+  authState.signedIn = true;
   limitState.limited = false;
   searchState.rows = [];
   withdrawn.handles.clear();
@@ -76,6 +83,10 @@ beforeEach(() => {
 });
 
 describe("GET /api/profiles/search", () => {
+  it("refuses anonymous searches", async () => {
+    authState.signedIn = false;
+    expect((await search("sam")).status).toBe(401);
+  });
   it("returns claimed prefix matches with public fields only", async () => {
     searchState.rows = [
       {

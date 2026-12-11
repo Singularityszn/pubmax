@@ -211,10 +211,9 @@ describe("the account-only pages", () => {
   it("never treats a fabricated resume cookie as a signed-in Social viewer", async () => {
     request.cookie = `${AUTH_RESUME_COOKIE}=fabricated`;
     const result = await SocialPage({ searchParams: Promise.resolve({}) });
-    expect(isValidElement(result)).toBe(true);
-    const page = result as ReactElement<{ initialState?: { tab?: string } }>;
-    expect(page.type).toBe(SocialPageClient);
-    expect(page.props.initialState?.tab).toBe("posts");
+    const page = gate(result);
+    expect(page.props.server).toBe("signed_out");
+    expect(page.props.children).toBeUndefined();
     expect(loads.rivalry).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
   });
@@ -246,14 +245,13 @@ describe("the account-only pages", () => {
     expect(page.props.children).toBeDefined();
   });
 
-  it("renders the shared Social shell and public preview for a signed-out visitor", async () => {
+  it("sends a sign-in gate before loading Social content", async () => {
     const result = await SocialPage({ searchParams: Promise.resolve({}) });
 
-    expect(isValidElement(result)).toBe(true);
-    const page = result as ReactElement<{ initialState?: { tab?: string }; publicPints?: readonly unknown[] }>;
-    expect(page.type).toBe(SocialPageClient);
-    expect(page.props.initialState?.tab).toBe("posts");
-    expect(page.props.publicPints).toEqual([]);
+    const page = gate(result);
+    expect(page.props.server).toBe("signed_out");
+    expect(page.props.returnTo).toBe("/social");
+    expect(page.props.children).toBeUndefined();
     expect(loads.rivalry).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
   });
@@ -272,9 +270,6 @@ describe("the account-only pages", () => {
     vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
     const page = await SocialPage({ searchParams: Promise.resolve({}) });
 
-    expect(isValidElement(page)).toBe(true);
-    const shared = page as ReactElement<{ friendsLaunchEnabled?: boolean }>;
-    expect(shared.type).toBe(SocialPageClient);
-    expect(shared.props.friendsLaunchEnabled).toBe(false);
+    expect(gate(page).props.server).toBe("signed_out");
   });
 });

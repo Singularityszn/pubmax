@@ -17,6 +17,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProfileRecord } from "@/lib/profileStore";
 
 const state = vi.hoisted(() => ({
+  signedIn: true,
   limited: false,
   rows: [] as ProfileRecord[],
   fail: false,
@@ -24,6 +25,12 @@ const state = vi.hoisted(() => ({
   following: [] as string[],
   followFail: false,
   followAskedFor: null as string | null,
+}));
+
+vi.mock("@/lib/socialAccessServer", () => ({
+  requireVerifiedSocialActor: async () => state.signedIn
+    ? { ok: true, actor: { profileId: "viewer", handle: "viewer" } }
+    : { ok: false, status: 401, code: "SOCIAL_SIGN_IN_REQUIRED", error: "Sign in to use Social." },
 }));
 
 vi.mock("@/lib/followStore", () => ({
@@ -86,6 +93,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   delete process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH;
   state.limited = false;
+  state.signedIn = true;
   state.fail = false;
   state.rows = [profile("alice"), profile("bob")];
   state.lastInput = null;
@@ -95,6 +103,12 @@ beforeEach(() => {
 });
 
 describe("people directory", () => {
+  it("refuses an anonymous directory read", async () => {
+    state.signedIn = false;
+    const response = await directory(new Request("https://x.test/api/profiles/directory"));
+    expect(response.status).toBe(401);
+    expect(state.lastInput).toBeNull();
+  });
   it("does not read or expose directory data during Social rollback", async () => {
     process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH = "0";
 

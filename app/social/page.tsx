@@ -107,6 +107,9 @@ export default async function SocialPage({
 
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
   const account = state.tab === "posts" ? await readSocialAccountState() : "ready";
+  if (state.tab === "posts" && !sendsSocialPage(account)) {
+    return <SocialAccountGate returnTo={socialShellHref(state)} server={account} />;
+  }
   const [rivalry, heritageCrawls, publicPints] = state.tab === "discover"
     ? await Promise.all([buildCityRivalrySnapshot(), loadHeritageCrawls(), Promise.resolve([])])
     : state.tab === "posts"
@@ -137,7 +140,5 @@ export default async function SocialPage({
       serverSignedOut={account === "signed_out"}
     />
   );
-  return friendsLaunchEnabled && state.tab === "posts" && account !== "signed_out" && !sendsSocialPage(account)
-    ? <SocialAccountGate returnTo={socialShellHref(state)} server={account}>{page}</SocialAccountGate>
-    : page;
+  return page;
 }

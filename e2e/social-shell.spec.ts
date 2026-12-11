@@ -133,12 +133,12 @@ test("pub prompts keep composition deliberate and preserve the chosen audience",
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/social");
   await expect(page.locator(".socialPostBody")).toHaveText("Anyone know a pub garden worth the walk?");
-  await expect(page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
   await page.screenshot({ path: testInfo.outputPath("feed-390.png") });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({ path: testInfo.outputPath("feed-1440.png") });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true }).click();
+  await page.getByRole("button", { name: "Write a post", exact: true }).click();
   const composer = page.getByRole("dialog", { name: "New post", exact: true });
   await expect(composer).toBeVisible();
   await expect.poll(() => composer.evaluate((dialog) =>
@@ -151,12 +151,12 @@ test("pub prompts keep composition deliberate and preserve the chosen audience",
   await composer.getByRole("combobox", { name: "Visibility", exact: true }).selectOption("private");
   await expect(composer.getByText("Only you can see this.", { exact: true })).toBeVisible();
   await composer.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true }).click();
+  await page.getByRole("button", { name: "Write a post", exact: true }).click();
   await expect(composer.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Who's about? ");
   await expect(composer.getByRole("combobox", { name: "Visibility", exact: true })).toHaveValue("private");
   await page.keyboard.press("Escape");
   await expect(composer).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeFocused();
 });
 
 test("preview shows one safe boundary and never requests or leaks protected posts", async ({

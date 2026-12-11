@@ -936,7 +936,7 @@ function SocialPageAccountState({
     <SocialComposer
       key={draftScope}
       draftScope={draftScope}
-      triggerLabel="Ask your mates for a pub rec"
+      triggerLabel="Write a post"
       triggerClassName="socialAskField"
       onSaved={(saved) => {
         if (saved) setSubmittedPost(saved);
@@ -945,7 +945,7 @@ function SocialPageAccountState({
     />
   ) : (
     <button type="button" className="socialAskField" disabled>
-      Ask your mates for a pub rec
+      Write a post
     </button>
   );
   const primary: ReactElement | undefined = showPostsControls ? undefined : identityUnavailable || viewerPhase === "signed-out" ? (

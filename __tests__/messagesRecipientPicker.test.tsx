@@ -52,6 +52,7 @@ vi.mock("@/components/auth/useViewerSession", () => ({
 }));
 
 vi.mock("@/lib/authedFetch", () => ({
+  authedFetch: (input: string, init?: RequestInit) => fetch(input, init),
   authedActionFetch: (input: string, init?: RequestInit) => {
     const url = String(input);
     const method = String(init?.method ?? "GET").toUpperCase();

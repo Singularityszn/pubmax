@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { authedActionFetch } from "@/lib/authedFetch";
+import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import {
@@ -136,9 +136,10 @@ export default function FindYourLot({
           // Naming the viewer lets the answer say who they already follow, so a
           // mate is never offered a Follow they have already pressed.
           const viewerQuery = viewer ? `&viewer=${encodeURIComponent(viewer)}` : "";
-          const response = await fetch(
+          const response = await authedFetch(
             `/api/profiles/search?q=${encodeURIComponent(q)}${viewerQuery}`,
             { cache: "no-store", signal: controller.signal },
+            { requiresIdentity: true },
           );
           if (controller.signal.aborted) {
             discardBody(response);

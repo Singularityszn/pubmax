@@ -32,7 +32,12 @@ vi.mock("@/lib/useSocialFriendsLaunch", () => ({
 }));
 
 const follow = vi.hoisted(() => ({ request: vi.fn(), mayKnow: vi.fn() }));
-vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: follow.request, authedFetch: follow.mayKnow }));
+vi.mock("@/lib/authedFetch", () => ({
+  authedActionFetch: follow.request,
+  authedFetch: (url: string, init?: RequestInit, options?: unknown) => url.startsWith("/api/profiles/search")
+    ? fetch(url, init)
+    : follow.mayKnow(url, init, options),
+}));
 
 import FindYourLot from "@/components/social/FindYourLot";
 

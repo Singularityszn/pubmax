@@ -17,7 +17,7 @@ test("the Social launch flag controls actions and protected reads", async ({ pag
   });
   await page.goto("/social");
   if (process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH !== "0") {
-    await expect(page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
     await expect.poll(() => protectedReads).toBeGreaterThan(0);
     return;
   }

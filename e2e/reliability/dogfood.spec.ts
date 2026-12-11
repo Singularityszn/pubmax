@@ -207,7 +207,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
 
     await test.step("A Social text post reaches the other account", async () => {
       await guest.goto("/social");
-      await guest.getByRole("button", { name: "Ask your mates for a pub rec", exact: true }).click();
+      await guest.getByRole("button", { name: "Write a post", exact: true }).click();
       const dialog = guest.getByRole("dialog", { name: "New post", exact: true });
       await dialog.getByRole("textbox", { name: "Write post", exact: true }).fill("Three pubs with the smoke crew.");
       const posted = await contract(await action(guest, "/api/social/posts", "POST", () =>

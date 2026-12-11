@@ -169,7 +169,7 @@ test.describe("social open dress rehearsal", () => {
     await page.getByRole("button", { name: "Claim handle" }).click();
 
     await expect(page.getByRole("link", { name: "Posts", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
   });
 
   test("a handle claimed from Vibes fills the header without a reload", async ({ page }) => {
@@ -194,7 +194,7 @@ test.describe("social open dress rehearsal", () => {
       await page.setViewportSize({ width: size.width, height: size.height });
       await signInPerfAccount(page);
       await page.goto("/social");
-      await expect(page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true })).toBeEnabled();
+      await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
       await expect(page.getByRole("button", { name: "I'm 18 or over", exact: true })).toHaveCount(0);
     });
   }
