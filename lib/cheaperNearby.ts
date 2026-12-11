@@ -5,6 +5,7 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice, type VenuePriceLane } from "@/lib/venuePriceLane";
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 /** Past this walk, the nearest cheaper pub is named for what it is: the closest one. */
 export const CHEAPER_NEARBY_KM = 1.5;
@@ -112,7 +113,7 @@ export function cheaperNearbyFor(
   if (!here) return null;
   let best: CheaperNearby | null = null;
   for (const venue of venues) {
-    if (venue.id === selected.id || !isPubVenue(venue)) continue;
+    if (venue.id === selected.id || !isPubVenue(venue) || isVerifiedClosedVenue(venue.id)) continue;
     if (Math.abs(venue.latitude - selected.latitude) > SEARCH_DEGREES) continue;
     if (Math.abs(venue.longitude - selected.longitude) > SEARCH_DEGREES * 1.6) continue;
     const there = evidenceFor(venue);

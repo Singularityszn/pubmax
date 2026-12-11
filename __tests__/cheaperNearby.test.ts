@@ -32,6 +32,14 @@ function priced(prices: Record<string, number | null>) {
 describe("cheaperNearbyFor", () => {
   const harp = venue("harp", 0);
 
+  it("does not recommend a permanently closed pub", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-05T18:00:00Z"));
+    const closed = venue("venue-1fabngq", 0.1);
+    const open = venue("open", 0.3);
+    expect(cheaperNearbyFor(harp, [harp, closed, open], priced({ harp: 6, [closed.id]: 2, open: 4 }))?.venueId).toBe("open");
+  });
+
   it("names the closest pub that is strictly cheaper, not the cheapest one", () => {
     const pubs = [harp, venue("dearer", 0.1), venue("same", 0.2), venue("close", 0.7), venue("far", 1.2)];
     const answer = cheaperNearbyFor(harp, pubs, priced({ harp: 5.9, dearer: 6.4, same: 5.9, close: 5.2, far: 3.1 }));
