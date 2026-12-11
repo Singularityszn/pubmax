@@ -27,8 +27,7 @@
     scroll-padding-bottom: calc(var(--explore-dock-top) + 18px);
   }
 
-  /* The foot of the map: the dock's one notice over the coral "Plan a pub
-     crawl" door, both floating on the pins above the tab pill (#3913). */
+  /* The foot of the map holds the primary pub-finding action above the dock. */
   .exploreMapDock:not([hidden]) {
     position: fixed;
     inset: auto 0 var(--explore-dock-bottom) 0;
@@ -52,11 +51,12 @@
     backdrop-filter: var(--glass-filter);
   }
 
-  .exploreMapDock .explorePlanDoor {
+  .exploreMapDock .exploreFindPubsDoor {
     width: 100%;
     height: 48px;
     min-height: 48px;
     box-shadow: var(--glass-shadow);
+    gap: 8px;
   }
 
   .exploreMapDock .mobileMapNearMeAlert {
@@ -189,6 +189,7 @@
   .mapTopSearchTrigger {
     flex: 1;
     min-width: 0;
+    min-height: 44px;
     gap: 10px;
     padding: 0 8px 0 16px;
     font-size: var(--text-base);
@@ -360,6 +361,38 @@
   .exploreMapEdge .pintRouletteDice {
     width: 44px;
     height: 44px;
+  }
+
+  .exploreMapListControl {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 64px;
+    height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 999px;
+    background: var(--glass-fill);
+    color: var(--color-text);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .exploreMapListControl[aria-pressed="true"] {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  .exploreMapListControl:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 
   .explorePinCard {
