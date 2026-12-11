@@ -3,7 +3,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getCity } from "@/lib/cities";
-import { buildMapSearchIndex, searchMapSearchIndex, type MapSearchIndex } from "@/lib/mapSearchIndex";
+import { buildMapSearchIndex, mapSearchPostcode, searchMapSearchIndex, type MapSearchIndex } from "@/lib/mapSearchIndex";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -24,6 +24,7 @@ async function loadOpeningIndex(): Promise<MapSearchIndex> {
       name: venue.name,
       sourceName: venue.sourceName,
       area: venueAreaLabel({ locality: venue.locality, primaryBorough: venue.borough }),
+      postcode: mapSearchPostcode(venue.filterHints?.searchText),
     })),
   }]);
 }
@@ -33,7 +34,18 @@ export async function searchOpeningMap(query: string) {
     openingIndex = undefined;
     throw error;
   });
-  return searchMapSearchIndex(await openingIndex, query, 6)
+  const matches = searchMapSearchIndex(await openingIndex, query, 6)
     .filter((match) => match.kind === "venue")
-    .map(({ id, name, area }) => ({ name, area, href: venueMapUrl(id) }));
+    .map(({ id, name, area, postcode }) => ({ name, area, postcode, href: venueMapUrl(id) }));
+  const labelCounts = new Map<string, number>();
+  for (const match of matches) {
+    const label = `${match.name}\u0000${match.area}`;
+    labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
+  }
+  return matches.map(({ name, area, postcode, href }) => ({
+    name,
+    area,
+    ...(labelCounts.get(`${name}\u0000${area}`)! > 1 && postcode ? { postcode } : {}),
+    href,
+  }));
 }

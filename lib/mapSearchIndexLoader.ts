@@ -3,6 +3,7 @@
 import { listEnabledCities, type CityId } from "@/lib/cities";
 import {
   buildMapSearchIndex,
+  mapSearchPostcode,
   mapSearchPintRank,
   type MapSearchIndex,
   type MapSearchPack,
@@ -26,7 +27,7 @@ import { venueAreaLabel } from "@/lib/venueDisplay";
 // v5: preserve venue kinds so an indexed bar or restaurant names itself.
 // v6 carries pint evidence so unloaded pubs use the same ranking as map shards.
 // v7 refreshes the venue identities and locations used to join the base map.
-const SEARCH_INDEX_CACHE_KEY = "map-search-index:v8";
+const SEARCH_INDEX_CACHE_KEY = "map-search-index:v9";
 const SEARCH_INDEX_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SEARCH_INDEX_TIMEOUT_MS = 4000;
 
@@ -73,6 +74,7 @@ function isCompactIndex(
         typeof (venue as { name?: unknown }).name === "string" &&
         typeof (venue as { area?: unknown }).area === "string" &&
         typeof (venue as { cityId?: unknown }).cityId === "string" &&
+        ((venue as { postcode?: unknown }).postcode === undefined || typeof (venue as { postcode?: unknown }).postcode === "string") &&
         ((venue as { searchNames?: unknown }).searchNames === undefined ||
           (Array.isArray((venue as { searchNames?: unknown }).searchNames) &&
             (venue as { searchNames: unknown[] }).searchNames.every((name) => typeof name === "string"))) &&
@@ -95,6 +97,7 @@ function packFromSlim(cityId: CityId, venues: readonly SlimVenue[]): MapSearchPa
       name: venue.name,
       ...(venue.sourceName ? { sourceName: venue.sourceName } : {}),
       area: venueAreaLabel({ locality: venue.locality, primaryBorough: venue.borough }),
+      ...(mapSearchPostcode(venue.filterHints?.searchText) ? { postcode: mapSearchPostcode(venue.filterHints?.searchText) } : {}),
       ...(venue.kind !== undefined ? { venueKind: venue.kind } : {}),
       ...(venue.priceObservedAt ? { priceObservedAt: venue.priceObservedAt } : {}),
       ...(mapSearchPintRank(venue.kind, venue.cheapestPrice) === 0
@@ -110,7 +113,7 @@ function packFromSlim(cityId: CityId, venues: readonly SlimVenue[]): MapSearchPa
  */
 function packWithCurrentVenues(
   pack: MapSearchPack,
-  venues: readonly (Pick<Venue, "id" | "name" | "sourceName" | "primaryBorough" | "locality" | "kind"> &
+  venues: readonly (Pick<Venue, "id" | "name" | "sourceName" | "primaryBorough" | "locality" | "kind" | "filterHints"> &
     Partial<Pick<Venue, "cheapestPrice" | "latestContributorPrice">>)[],
 ): MapSearchPack {
   const packIds = new Set(pack.venues.map((venue) => venue.id));
@@ -125,6 +128,7 @@ function packWithCurrentVenues(
           name: venue.name,
           ...(venue.sourceName ? { sourceName: venue.sourceName } : {}),
           area: venueAreaLabel(venue),
+          ...(mapSearchPostcode(venue.filterHints?.searchText) ? { postcode: mapSearchPostcode(venue.filterHints?.searchText) } : {}),
           ...(venue.kind !== undefined ? { venueKind: venue.kind } : {}),
           ...(mapSearchPintRank(venue.kind, venue.latestContributorPrice ?? venue.cheapestPrice) === 0
             ? { pintPrice: (venue.latestContributorPrice ?? venue.cheapestPrice)! } : {}),
@@ -142,7 +146,7 @@ function loadCityPack(cityId: CityId): Promise<SlimVenueLoadResult> {
 
 export type MapSearchIndexLoadOptions = {
   currentCityId?: CityId;
-  currentVenues?: readonly (Pick<Venue, "id" | "name" | "sourceName" | "primaryBorough" | "locality" | "kind"> &
+  currentVenues?: readonly (Pick<Venue, "id" | "name" | "sourceName" | "primaryBorough" | "locality" | "kind" | "filterHints"> &
     Partial<Pick<Venue, "cheapestPrice" | "latestContributorPrice">>)[];
 };
 

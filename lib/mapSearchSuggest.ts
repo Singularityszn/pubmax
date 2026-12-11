@@ -40,7 +40,7 @@ import {
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
-import { mapSearchNameTier, mapSearchPintRank, mapSearchVenueScore, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
+import { mapSearchNameTier, mapSearchPintRank, mapSearchPostcode, mapSearchVenueScore, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
 import { mapSearchNameTierForQuery, prepareMapSearchQuery } from "@/lib/mapSearchNameMatch";
 
 export type { UkBasePubSuggestion };
@@ -137,6 +137,49 @@ export type PubSuggestion = {
 export type MapSearchVenueSuggestion =
   | { type: "pub"; item: PubSuggestion }
   | { type: "indexedVenue"; item: Extract<MapSearchIndexResult, { kind: "venue" }> };
+
+function mapSearchVenueLabelKey(
+  entry: MapSearchVenueSuggestion,
+  cityId: CityId,
+  cities: readonly { id: CityId; name: string }[],
+): string {
+  if (entry.type === "indexedVenue") {
+    const item = entry.item;
+    const cityName = cities.find((city) => city.id === item.cityId)?.name;
+    const location = item.cityId === cityId
+      ? item.area
+      : item.area && item.area !== cityName ? `${item.area} · ${cityName ?? ""}`.trim() : item.area || cityName;
+    return `${item.name}\u0000${venueKindLabel(item.venueKind)}\u0000${location ?? ""}`;
+  }
+  const item = entry.item;
+  return `${item.name}\u0000${item.typeLabel}\u0000${item.boroughLabel ?? ""}`;
+}
+
+export function mapSearchDuplicateVenueLabelKeys(
+  entries: readonly MapSearchVenueSuggestion[],
+  cityId: CityId,
+  cities: readonly { id: CityId; name: string }[],
+): ReadonlySet<string> {
+  const counts = new Map<string, number>();
+  for (const entry of entries) {
+    const key = mapSearchVenueLabelKey(entry, cityId, cities);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return new Set([...counts].filter(([, count]) => count > 1).map(([key]) => key));
+}
+
+export function mapSearchDuplicateVenuePostcode(
+  entry: MapSearchVenueSuggestion,
+  duplicateLabels: ReadonlySet<string>,
+  cityId: CityId,
+  cities: readonly { id: CityId; name: string }[],
+  venues: readonly Venue[],
+): string | undefined {
+  if (!duplicateLabels.has(mapSearchVenueLabelKey(entry, cityId, cities))) return undefined;
+  if (entry.type === "indexedVenue") return entry.item.postcode;
+  const venue = venues.find((candidate) => candidate.id === entry.item.id);
+  return mapSearchPostcode(venue?.address) ?? mapSearchPostcode(venue?.filterHints?.searchText);
+}
 
 /** Rank the current city's loaded and indexed rows before rendering or keyboard navigation. */
 export function mergeMapSearchVenueSuggestions(input: {
