@@ -24,7 +24,7 @@ const NOW = Date.parse("2026-10-25T12:00:00Z");
 const FRESH = "2026-10-25T11:00:00Z";
 const cask: WhatsOnRow = {
   id: "cask-bluegrass", venueId: "venue-pzbwmw", placeName: "Cask", kind: "music",
-  title: "Bluegrass", startsAt: "2026-10-25T16:30:00Z", confidence: "listed",
+  title: "Bluegrass", startsAt: "2026-10-25T17:00:00Z", confidence: "listed",
   observedAt: "2026-10-07T12:00:00Z",
   source: { label: "Cask", url: "https://example.com/bluegrass" },
 };

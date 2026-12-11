@@ -103,6 +103,7 @@
 .vibesAsk { padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--panel); color: var(--ink); font-size: var(--text-xs); line-height: var(--leading-snug); font-weight: 700; }
 .vibesRowBody > .vibesAsk { display: inline-block; margin-top: var(--space-2); }
 .vibesCredits { margin: var(--space-2) 0 0 98px; font-size: var(--text-2xs); color: var(--muted); }
+.vibesCredits a { color: var(--ink); text-decoration: underline; text-underline-offset: var(--space-1); }
 .vibesRail { display: none; }
 .vibesBack { display: inline-block; margin-top: var(--space-3); }
 .vibesNightsFull .vibesNightActions { display: flex; }

@@ -24,6 +24,16 @@ it("orders calendar days before mates and distance within each day", () => {
     .toEqual(["tonight-near", "tonight-far", "tomorrow-mate"]);
 });
 
+it("ranks pub events before general listings within the same day", () => {
+  const event = { id: "event", placeName: "Arena", kind: "event" as const, title: "Evening show", source: { label: "Ticketmaster", url: "https://example.test" }, observedAt: "2026-12-10T12:00:00Z", confidence: "listed" as const };
+  const quiz = { id: "quiz", placeName: "The pub", venueId: "pub", kind: "quiz" as const, title: "Pub quiz", source: { label: "The pub", url: "https://example.test" }, observedAt: "2026-12-10T12:00:00Z", confidence: "listed" as const };
+  const picks = [
+    { key: "general", at: "2026-12-10T18:00:00Z", mate: false, listing: event },
+    { key: "pub-quiz", at: "2026-12-10T20:00:00Z", mate: false, listing: quiz },
+  ];
+  expect(rankTonightPicks(picks, null, []).map((pick) => pick.key)).toEqual(["pub-quiz", "general"]);
+});
+
 it("keeps destination picks within the same city and formats distances", () => {
   const listing = { id: "listing", placeName: "Pub", kind: "music" as const, title: "Music", source: { label: "Pub", url: "https://example.test" }, observedAt: "2026-12-10T12:00:00Z", confidence: "listed" as const };
   const picks = [
