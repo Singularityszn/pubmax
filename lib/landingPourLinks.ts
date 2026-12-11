@@ -83,3 +83,11 @@ export function buildPourPlanHref(
   }
   return cityAwareMapPath("london", params);
 }
+
+export function pourPlanStopsForLaneChange<T>(
+  stops: T[],
+  currentLane: PourLaneId,
+  nextLane: PourLaneId,
+): T[] {
+  return currentLane === nextLane ? stops : [];
+}

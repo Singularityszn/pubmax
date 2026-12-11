@@ -17,7 +17,7 @@ vi.mock("node:fs/promises", () => ({
 }));
 
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
-import { buildPourMapHref, buildPourPlanHref } from "@/lib/landingPourLinks";
+import { buildPourMapHref, buildPourPlanHref, pourPlanStopsForLaneChange } from "@/lib/landingPourLinks";
 import { countPourPubs, snapPourBudget } from "@/lib/landingPourData";
 
 describe("landing pour snapshot", () => {
@@ -59,6 +59,12 @@ describe("landing pour budgets and counts", () => {
     expect(href.searchParams.get("drink")).toBe(category);
     expect(href.searchParams.get("drinkMax")).toBe("5.70");
     expect(href.searchParams.get("alt")).toBe(style ?? null);
+  });
+
+  it("clears selected stops when the Pour tab changes drink lanes", () => {
+    const stops = [{ venueId: "greyhound" }];
+    expect(pourPlanStopsForLaneChange(stops, "coffee", "coffee")).toBe(stops);
+    expect(pourPlanStopsForLaneChange(stops, "coffee", "beer")).toEqual([]);
   });
 
   it("counts every pub at or below the cap, including prices between steps", () => {

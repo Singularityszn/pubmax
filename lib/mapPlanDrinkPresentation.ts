@@ -23,7 +23,7 @@ export function planDrinkCategoryForAltStyle(style: AltCrawlStyle): DrinkCategor
   if (style === "pint") return "beer";
   if (style === "coffee") return "coffee";
   if (style === "mocktail") return "alcohol-free";
-  return null;
+  return "beer";
 }
 
 export function routeDrinkPricesForCategory(

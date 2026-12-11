@@ -237,7 +237,13 @@ describe("selected-drink hand-built Plan", () => {
     expect(planDrinkCategoryForAltStyle("coffee")).toBe("coffee");
     expect(planDrinkCategoryForAltStyle("mocktail")).toBe("alcohol-free");
     expect(planDrinkCategoryForAltStyle("pint")).toBe("beer");
-    expect(planDrinkCategoryForAltStyle("food")).toBeNull();
+    expect(planDrinkCategoryForAltStyle("food")).toBe("beer");
+  });
+
+  it("keeps the style picker available after selecting Food in a drink plan", async () => {
+    await render({ altStyle: "food", drinkSelection: coffee });
+    expect(container.querySelector('[data-testid="alt-style-picker"]')).not.toBeNull();
+    expect(button("Food").getAttribute("aria-checked")).toBe("true");
   });
 
   it("uses listed coffee prices for the total and says when a stop has no coffee price", async () => {
