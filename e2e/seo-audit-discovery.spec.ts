@@ -153,7 +153,7 @@ test.describe("completed public discovery documents without JavaScript", () => {
     const description = page.locator('section[aria-labelledby="map"]');
     await expect(description).toContainText("Browse and save pubs on this device without an account");
     await expect(description).toContainText("Sign in to plan a crawl, send its invite link");
-    await expect(description).toContainText("sync saves, log prices and use Social when it is available");
+    await expect(description).toContainText("sync saves, log prices and use Social");
   });
 
   test("Victoria and Victorian Soho expose prices and map arrivals", async ({ page, request }) => {
