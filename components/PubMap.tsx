@@ -5532,6 +5532,7 @@ export default function PubMap({
     const door = planDoorWords({ planActive, planStopCount: routeForMap.length, builtStopCount, fixedWalk: Boolean(walkForMap), activePlanHref, createHref });
     return { ...door, open: () => (door.href ? window.location.assign(door.href) : openPlanning()) };
   }
+  function toggleMobileMapList() { setMapListOpen((open) => !open); changeMapOverlay("none"); }
   function renderMobileLayersPanel() {
     const door = mobilePlanDoor();
     return (
@@ -5578,10 +5579,7 @@ export default function PubMap({
               className="w-full uiButton--start"
               aria-label="List view of venues on the map"
               aria-pressed={mapListOpen}
-              onClick={() => {
-                setMapListOpen((open) => !open);
-                changeMapOverlay("none");
-              }}
+              onClick={toggleMobileMapList}
             >
               <List size={16} aria-hidden="true" />
               {mapListOpen ? "Hide venue list" : "List view"}
@@ -5796,7 +5794,7 @@ export default function PubMap({
         onDismissNearMeError={() => setNearbyError(null)}
         nearbyCount={nearbyMapResultForView?.venueIds.length ?? 0}
         drinkFiltersActive={drinkFiltersActive}
-        drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} planDoor={mobilePlanDoor(`/plan?city=${cityId}`)}
+        drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} listOpen={mapListOpen} onList={toggleMobileMapList}
         drinkChip={activeMapDrinkChip(filters)} pintsActive={isPintsChipPressed(filters)}
         onDrinkChip={(chip) => pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
         experienceFilterLabel={
