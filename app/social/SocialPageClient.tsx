@@ -945,7 +945,7 @@ function SocialPageAccountState({
       Ask your mates for a pub rec
     </button>
   );
-  const primary: ReactElement | undefined = showPostsControls ? undefined : identityUnavailable || viewerPhase === "signed-out" ? (
+  const primary: ReactElement | undefined = showPostsControls || (friendsLaunchEnabled && viewerPhase === "signed-out") ? undefined : identityUnavailable || viewerPhase === "signed-out" ? (
     <Link prefetch={false} href="/map">Open the map</Link>
   ) : !isPosts && viewerPhase === "resolved" ? (
     <Link prefetch={false} href="/social">Post</Link>
