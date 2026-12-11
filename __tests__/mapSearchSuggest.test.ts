@@ -141,6 +141,11 @@ describe("formatSuggestDistance — honest, origin-aware register", () => {
   it("reads the viewer's own distance as 'away'", () => {
     expect(formatSuggestDistance(0, "user")).toBe("right here");
     expect(formatSuggestDistance(0.42, "user")).toBe("420 m away");
+    expect(formatSuggestDistance(0.949, "user")).toBe("949 m away");
+    expect(formatSuggestDistance(0.95, "user")).toBe("950 m away");
+    expect(formatSuggestDistance(0.999, "user")).toBe("999 m away");
+    expect(formatSuggestDistance(0.9996, "user")).toBe("1.0 km away");
+    expect(formatSuggestDistance(1, "user")).toBe("1.0 km away");
     expect(formatSuggestDistance(1.25, "user")).toBe("1.3 km away");
   });
 
