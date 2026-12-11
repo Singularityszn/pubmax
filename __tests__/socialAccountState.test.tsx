@@ -260,6 +260,17 @@ describe("the account-only pages", () => {
     expect(loads.pints).not.toHaveBeenCalled();
   });
 
+  it("sends an empty shell when the server account needs a handle", async () => {
+    request.cookie = signedInCookie();
+    const page = gate(await SocialPage({ searchParams: Promise.resolve({}) }));
+    expect(page.props.server).toBe("needs_handle");
+    const shell = page.props.children as ReactElement<{ publicPints: unknown[]; publicCrawls: unknown[] }>;
+    expect(shell.type).toBe(SocialPageClient);
+    expect(shell.props).toMatchObject({ publicPints: [], publicCrawls: [] });
+    expect(loads.heritage).not.toHaveBeenCalled();
+    expect(loads.pints).not.toHaveBeenCalled();
+  });
+
   it("renders Social Discover for a claimed account with no browser check first", async () => {
     __seedMemoryOwnedProfile("karan", USER_ID);
     request.cookie = signedInCookie();

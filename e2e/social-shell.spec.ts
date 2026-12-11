@@ -132,7 +132,7 @@ test("pub prompts keep composition deliberate and preserve the chosen audience",
   await page.route("**/api/social/crews", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/social");
-  await expect(page.locator(".socialPostBody")).toHaveText("Anyone know a pub garden worth the walk?");
+  await expect(page.getByText("Anyone know a pub garden worth the walk?", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
   await page.screenshot({ path: testInfo.outputPath("feed-390.png") });
   await page.setViewportSize({ width: 1440, height: 1000 });

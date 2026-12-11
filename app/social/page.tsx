@@ -45,6 +45,10 @@ function selectedPost(input: SearchParams): { postId: string; view: SocialPostVi
   return null;
 }
 
+function canSendClientShell(account: Awaited<ReturnType<typeof readSocialAccountState>>): boolean {
+  return account === "signed_out" || account === "needs_handle";
+}
+
 // THE TITLE FOLLOWS THE TAB (launch review, 30 Oct 2026, item 10). `/discover`
 // and `/drinks` redirect to `/social?tab=discover`, whose heading reads "Pubs
 // and pints", so a tab titled "Social" told a reader and a search result they
@@ -94,9 +98,9 @@ export default async function SocialPage({
   if (selection) {
     const returnTo = socialPostPermalink(selection.postId, selection.view);
     const account = await readSocialAccountState();
-    if (account !== "signed_out" && !sendsSocialPage(account)) return <SocialAccountGate returnTo={returnTo} server={account} />;
+    if (!canSendClientShell(account) && !sendsSocialPage(account)) return <SocialAccountGate returnTo={returnTo} server={account} />;
     return (
-      <SocialAccountGate returnTo={returnTo} server={account} clientShell={account === "signed_out"}>
+      <SocialAccountGate returnTo={returnTo} server={account} clientShell={canSendClientShell(account)}>
         <SiteNav active="social" />
         <SharedSocialPost {...selection} />
       </SocialAccountGate>
@@ -107,7 +111,7 @@ export default async function SocialPage({
 
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
   const account = state.tab === "posts" ? await readSocialAccountState() : "ready";
-  if (state.tab === "posts" && account !== "signed_out" && !sendsSocialPage(account)) {
+  if (state.tab === "posts" && !canSendClientShell(account) && !sendsSocialPage(account)) {
     return <SocialAccountGate returnTo={socialShellHref(state)} server={account} />;
   }
   const [rivalry, heritageCrawls, publicPints] = state.tab === "discover"
@@ -141,6 +145,6 @@ export default async function SocialPage({
     />
   );
   return state.tab === "posts"
-    ? <SocialAccountGate returnTo={socialShellHref(state)} server={account} clientShell={account === "signed_out"}>{page}</SocialAccountGate>
+    ? <SocialAccountGate returnTo={socialShellHref(state)} server={account} clientShell={canSendClientShell(account)}>{page}</SocialAccountGate>
     : page;
 }

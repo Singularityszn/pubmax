@@ -62,7 +62,7 @@ function useAnswerForThisAccount(server: SocialAccountState | undefined, userId:
 }
 
 function pageWasSent(server: SocialAccountState | undefined, clientShell: boolean): boolean {
-  return server === undefined || sendsSocialPage(server) || (server === "signed_out" && clientShell);
+  return server === undefined || sendsSocialPage(server) || (clientShell && (server === "signed_out" || server === "needs_handle"));
 }
 
 function needsServerRefresh(ready: boolean, pageSent: boolean, server: SocialAccountState | undefined): boolean {

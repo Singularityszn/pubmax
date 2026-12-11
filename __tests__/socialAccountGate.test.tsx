@@ -152,14 +152,14 @@ it("shows an error without reloading when session persistence fails", async () =
   host.remove();
 });
 
-it("lets a signed-in browser use a data-free shell when its server cookie is missing", async () => {
+it.each(["signed_out", "needs_handle"] as const)("lets a signed-in browser use a data-free shell when the server says %s", async (server) => {
   Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
   persist.mockClear().mockResolvedValue(false);
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
   await act(async () => {
-    root.render(createElement(SocialAccountGate, { returnTo: "/social", server: "signed_out", clientShell: true }, "Feed shell"));
+    root.render(createElement(SocialAccountGate, { returnTo: "/social", server, clientShell: true }, "Feed shell"));
   });
   expect(host.textContent).toContain("Feed shell");
   expect(persist).not.toHaveBeenCalled();
