@@ -37,6 +37,7 @@
   width: 100%;
   min-height: 44px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -78,17 +79,14 @@
 
 .areaSheetPubName {
   min-width: 0;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  flex: 1 1 10ch;
   overflow-wrap: anywhere;
   font-weight: 650;
 }
 
 .areaSheetPubMeta {
   flex: 0 0 auto;
+  margin-inline-start: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -110,6 +108,10 @@
 .areaSheetDistance {
   font-size: var(--text-xs);
   color: var(--color-text-soft);
+}
+
+.areaSheetPub > .areaSheetDistance {
+  flex-basis: 100%;
 }
 
 .areaSheetSeeAll {
@@ -322,4 +324,26 @@
   .areaSheetLocate:active:not(:disabled) {
     transform: none;
   }
+}
+
+.destinationMood {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.destinationMood legend {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+.destinationActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.destinationActions > :first-child {
+  flex-basis: 100%;
 }

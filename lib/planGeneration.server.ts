@@ -50,7 +50,7 @@ import {
 	planPriceSubjectText,
 } from "@/lib/planPriceLimits";
 import { isLimited } from "@/lib/pintDrops";
-import { reconcilePlanContext } from "@/lib/planGenerationContext";
+import { discardForeignInferredArea, nightAreaCityMismatchMessage, reconcilePlanContext } from "@/lib/planGenerationContext";
 import { selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
 import { planPriceEvidenceForVenues } from "@/lib/planRouteEvidence.server";
 import { priceEvidenceUsableForCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
@@ -491,8 +491,13 @@ export async function preparePlanGeneration(
 		) };
 	}
 	const dietaryNeeds = withDietaryNeeds(query, context);
+	const cityId = parsedRequest.value.cityId !== null ? parseCityId(parsedRequest.value.cityId) : DEFAULT_CITY_ID;
+	if (!cityId) {
+		return { response: publicApiError("Choose a listed city.", "CITY_INVALID", 400) };
+	}
+	const missingAreaError = discardForeignInferredArea(reconciled, cityId);
 	if (!context.nightArea) {
-		return { response: publicApiError("Choose an area.", "NIGHT_AREA_REQUIRED", 422) };
+		return { response: publicApiError(missingAreaError.error, missingAreaError.code, 422) };
 	}
 	const priceInputs = [query, ...context.foodNeeds];
 	if (priceInputs.some((value) => planPriceAmounts(value).some(({ drink }) =>
@@ -505,13 +510,9 @@ export async function preparePlanGeneration(
 	}
 	const priceLimits = planPriceLimits(...priceInputs);
 	applyStrictestRouteBudget(reconciled, priceLimits.routeBudgetPence);
-	const cityId = parsedRequest.value.cityId ? parseCityId(parsedRequest.value.cityId) : DEFAULT_CITY_ID;
-	if (!cityId) {
-		return { response: publicApiError("Choose a listed city.", "CITY_INVALID", 400) };
-	}
 	const area = getNightArea(context.nightArea);
 	if (area.cityId !== cityId) {
-		return { response: publicApiError("That area isn't in this city.", "NIGHT_AREA_CITY_MISMATCH", 422) };
+		return { response: publicApiError(nightAreaCityMismatchMessage(area, cityId), "NIGHT_AREA_CITY_MISMATCH", 422) };
 	}
 	const routeReady = isNightAreaRouteReady(area, new Date(requestNow));
 	const coverage = publicNightAreaCoverage(area);

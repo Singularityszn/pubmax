@@ -9,6 +9,10 @@ import {
 import { requireSupabaseAdmin } from "@/lib/supabase";
 import { selectStore } from "@/lib/storeBackend";
 
+function discoveryTable() {
+  return requireSupabaseAdmin().from("external_social_accounts");
+}
+
 export type OAuthConnectionInput = {
   provider: SocialOAuthProvider;
   accountKind: SocialAccountKind;
@@ -31,6 +35,8 @@ export type SocialConnectionStore = {
   list(ownerId: string): Promise<StoredSocialConnection[]>;
   saveManual(ownerId: string, input: ManualConnectionInput): Promise<StoredSocialConnection>;
   saveOAuth(ownerId: string, input: OAuthConnectionInput): Promise<StoredSocialConnection>;
+  setDiscoverable(ownerId: string, provider: SocialProvider, discoverable: boolean, username: string): Promise<void>;
+  findDiscoverableOwners(username: string): Promise<string[]>;
   disconnect(ownerId: string, provider: SocialProvider): Promise<void>;
 };
 
@@ -41,6 +47,7 @@ function fromRow(row: Record<string, unknown>): StoredSocialConnection {
   return {
     id: String(row.id),
     ownerId: String(row.owner_id),
+    discoverable: row.discoverable === true,
     provider: String(row.provider) as SocialProvider,
     mode: String(row.mode) as "oauth" | "manual",
     accountKind: String(row.account_kind) as SocialAccountKind,
@@ -81,6 +88,7 @@ const memorySocialConnectionStore: SocialConnectionStore = {
       ownerId,
       provider: input.provider,
       mode: "manual",
+      discoverable: memoryRows.get(key)?.username === input.username && memoryRows.get(key)?.discoverable === true,
       accountKind: "personal",
       username: input.username,
       profileUrl: input.profileUrl,
@@ -101,6 +109,7 @@ const memorySocialConnectionStore: SocialConnectionStore = {
       id: memoryRows.get(key)?.id ?? `mem-social-${key}`,
       ownerId,
       mode: "oauth",
+      discoverable: memoryRows.get(key)?.username === input.username && memoryRows.get(key)?.discoverable === true,
       connectedAt: memoryRows.get(key)?.connectedAt ?? now,
       updatedAt: now,
       refreshStatus: input.refreshTokenCiphertext ? "current" : "refresh_due",
@@ -111,6 +120,17 @@ const memorySocialConnectionStore: SocialConnectionStore = {
     };
     memoryRows.set(key, row);
     return row;
+  },
+  async setDiscoverable(ownerId, provider, discoverable, username) {
+    const key = memoryKey(ownerId, provider);
+    const row = memoryRows.get(key);
+    if (!row || row.username !== username) throw new Error("Link unavailable.");
+    memoryRows.set(key, { ...row, discoverable, updatedAt: new Date().toISOString() });
+  },
+  async findDiscoverableOwners(username) {
+    return [...new Set([...memoryRows.values()]
+      .filter((row) => row.discoverable === true && row.provider !== "website" && row.username?.toLowerCase() === username)
+      .map((row) => row.ownerId))].slice(0, 12);
   },
   async disconnect(ownerId, provider) {
     memoryRows.delete(memoryKey(ownerId, provider));
@@ -182,6 +202,22 @@ const supabaseSocialConnectionStore: SocialConnectionStore = {
       .single();
     if (error) throw new Error(error.message);
     return fromRow(data as Record<string, unknown>);
+  },
+  async setDiscoverable(ownerId, provider, discoverable, username) {
+    const patch = { discoverable, updated_at: new Date().toISOString() };
+    const { data, error } = await discoveryTable()
+      .update(patch).eq("owner_id", ownerId).eq("provider", provider).eq("username", username).select("id").single();
+    if (error || !data) throw new Error("Link unavailable.");
+  },
+  async findDiscoverableOwners(username) {
+    const { data, error } = await discoveryTable()
+      .select("owner_id").eq("discoverable", true).neq("provider", "website")
+      .ilike("username", username.replace(/[\\%_]/g, "\\$&")).limit(12);
+    if (error) {
+      if ((error.code === "42703" || error.code === "PGRST204") && error.message.includes("discoverable")) return [];
+      throw new Error(error.message);
+    }
+    return [...new Set((data ?? []).map((row) => row.owner_id))];
   },
   async disconnect(ownerId, provider) {
     const { error } = await requireSupabaseAdmin()

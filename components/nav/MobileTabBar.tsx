@@ -1,5 +1,7 @@
 "use client";
 
+import { useNowHref } from "@/lib/useNowHref";
+
 import type { Route as NextRoute } from "next";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -124,6 +126,7 @@ export default function MobileTabBar() {
 
 function MobileTabBarContent({ pathname }: { pathname: string }) {
   const router = useRouter();
+  const nowHref = useNowHref();
   const dock = useRef<HTMLElement>(null);
   // The bar is fixed to the LAYOUT viewport, which no phone browser shrinks for
   // the keyboard, so it floats over whatever is being typed into. lib/softKeyboard.ts
@@ -229,7 +232,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
           const active = index === activeIndex;
           const lit = index === litIndex;
           const { Icon } = tab;
-          const href = tab.key === "map" ? exploreHref : tab.href;
+          const href = tab.key === "map" ? exploreHref : tab.key === "now" ? nowHref : tab.href;
           return (
             <li key={tab.key} className="mobileTabItem">
               <Link<string>

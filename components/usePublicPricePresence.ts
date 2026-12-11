@@ -21,10 +21,11 @@ async function requestPresence(batch: readonly string[], signal: AbortSignal): P
 export function usePublicPricePresence(
   venueIds: readonly string[],
   refreshKey: unknown,
-): ReadonlyMap<string, PublicPricePresence> {
-  const [read, setRead] = useState<{ venueIds: readonly string[]; refreshKey: unknown; values: Map<string, PublicPricePresence> } | null>(null);
+): { presence: ReadonlyMap<string, PublicPricePresence>; loading: boolean } {
+  const [read, setRead] = useState<{ venueIds: readonly string[]; refreshKey: unknown; values: Map<string, PublicPricePresence>; loading: boolean } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
+    if (!venueIds.length) return () => controller.abort();
     void (async () => {
       for (let start = 0; start < venueIds.length && !controller.signal.aborted; start += MAX_PUBLIC_PRICE_VENUES) {
         const batch = venueIds.slice(start, start + MAX_PUBLIC_PRICE_VENUES);
@@ -33,14 +34,25 @@ export function usePublicPricePresence(
           if (controller.signal.aborted) return;
           setRead((current) => ({ venueIds, refreshKey, values: new Map([
             ...(current?.venueIds === venueIds && current.refreshKey === refreshKey ? current.values : []), ...values,
-          ]) }));
+          ]), loading: true }));
         } catch {
           if (controller.signal.aborted) return;
         }
       }
+      if (!controller.signal.aborted) {
+        setRead((current) => current?.venueIds === venueIds && current.refreshKey === refreshKey
+          ? { ...current, loading: false }
+          : { venueIds, refreshKey, values: new Map(), loading: false });
+      }
     })();
     return () => controller.abort();
   }, [venueIds, refreshKey]);
-  return useMemo(() => read?.venueIds === venueIds && read.refreshKey === refreshKey ? read.values : new Map(), [read, venueIds, refreshKey]);
+  return useMemo(() => {
+    const matches = read?.venueIds === venueIds && read.refreshKey === refreshKey;
+    return {
+      presence: matches ? read.values : new Map(),
+      loading: venueIds.length > 0 && (!matches || read.loading),
+    };
+  }, [read, venueIds, refreshKey]);
 }
 

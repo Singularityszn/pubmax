@@ -11,7 +11,7 @@ export function mapAreaHref(area: NightArea) {
 export function parseMapAreaArrival(search: string, cityId: CityId): NightArea | null {
   const params = new URLSearchParams(search);
   if (params.get("q")?.trim() || params.get("sel")?.trim()) return null;
-  const slug = params.get("area");
+  const slug = params.get("to") ?? params.get("area");
   return getNightAreasForCity(cityId).find((area) => area.slug === slug) ?? null;
 }
 

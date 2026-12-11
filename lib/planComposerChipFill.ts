@@ -1,5 +1,6 @@
 import { inferNightContext, type NightContext } from "@/lib/nightPlanning";
-import { NIGHT_AREAS, type NightAreaSlug } from "@/lib/nightAreas";
+import { getNightArea, NIGHT_AREAS, type NightAreaSlug } from "@/lib/nightAreas";
+import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { applyTemplate } from "@/lib/planComposerHandoff";
 import {
   nightAreaForPlanIntakePatch,
@@ -28,20 +29,22 @@ export type PlanQueryAreaAuthority =
   | { kind: "unmapped"; slug: NightAreaSlug }
   | { kind: "unsupported-patch"; patchId: NightPatchId };
 
-export function nightAreaFromPlanQuery(query: string): PlanQueryAreaAuthority {
+export function nightAreaFromPlanQuery(query: string, cityId: CityId = DEFAULT_CITY_ID): PlanQueryAreaAuthority {
   const slug = inferNightContext(query).context.nightArea;
   if (slug) {
+    if (getNightArea(slug).cityId !== cityId) return { kind: "none" };
     const patchId = nightPatchIdForNightArea(slug);
     return patchId ? { kind: "supported", slug, patchId } : { kind: "unmapped", slug };
   }
+  if (cityId !== DEFAULT_CITY_ID) return { kind: "none" };
   const lower = query.toLocaleLowerCase();
   const patch = NIGHT_PATCHES.find(({ label }) => lower.includes(label.toLocaleLowerCase()));
   return patch ? { kind: "unsupported-patch", patchId: patch.id } : { kind: "none" };
 }
 
 /** A submitted describe-first query owns intake area over a geo or remembered seed. */
-export function syncPlanIntakeAreaFromQuery(draft: PlanIntakeDraft, query: string): PlanIntakeDraft {
-  const queryArea = nightAreaFromPlanQuery(query);
+export function syncPlanIntakeAreaFromQuery(draft: PlanIntakeDraft, query: string, cityId: CityId = DEFAULT_CITY_ID): PlanIntakeDraft {
+  const queryArea = nightAreaFromPlanQuery(query, cityId);
   if (queryArea.kind === "none") return draft;
   const patchId = queryArea.kind === "supported" ? queryArea.patchId : null;
   if (!patchId) {

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   cleanNightProfileInput,
+  cleanNightProfile,
   DEFAULT_NIGHT_PROFILE_INPUT,
   type NightProfile,
 } from "@/lib/nightProfile";
@@ -34,6 +35,13 @@ describe("Night Profile contracts", () => {
   beforeEach(() => {
     __resetNightProfileStore();
     vi.useRealTimers();
+  });
+
+  it("rejects a cross-city write and recovers a legacy cross-city read", () => {
+    const input = { ...DEFAULT_NIGHT_PROFILE_INPUT, cityId: "manchester", context: { ...DEFAULT_NIGHT_PROFILE_INPUT.context, nightArea: "camden" } };
+    expect(cleanNightProfileInput(input)).toBeNull();
+    expect(cleanNightProfile({ ...input, createdAt: "2026-11-06T12:00:00Z", updatedAt: "2026-11-06T12:00:00Z" }))
+      .toMatchObject({ cityId: "manchester", context: { nightArea: null } });
   });
 
   it("rejects an invalid planning edit instead of corrupting the device profile", () => {

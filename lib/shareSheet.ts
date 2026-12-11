@@ -85,3 +85,12 @@ export async function shareNightObject(
     return "failed";
   }
 }
+
+export function xShareHref(text: string, url: string): string {
+  return `https://x.com/intent/tweet?${new URLSearchParams({ text, url }).toString()}`;
+}
+
+/** Instagram has no web invite intent. An unavailable sheet leaves Copy link visible. */
+export function shareLinkViaSheet(input: ShareNightObjectInput, deps: Omit<ShareSheetDeps, "openWindow"> = {}): Promise<ShareOutcome> {
+  return shareNightObject(input, { ...deps, openWindow: () => false });
+}

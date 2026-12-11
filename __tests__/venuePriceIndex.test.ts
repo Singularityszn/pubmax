@@ -130,21 +130,6 @@ describe("getPricedVenues", () => {
 });
 
 describe("a page cache over the price read", () => {
-  it("gives the landing real figures on the request after a failed read", async () => {
-    let failing = true;
-    failPriceReadsWhile(() => failing);
-    const { loadLandingHeroData } = await import("@/lib/landingPubCard.server");
-
-    const failed = await loadLandingHeroData();
-    expect(failed.averages).toBeNull();
-    expect(failed.card).toBeNull();
-
-    failing = false;
-    const retried = await loadLandingHeroData();
-    expect(retried.averages?.sampleSize).toBeGreaterThan(0);
-    expect(retried.card).not.toBeNull();
-  });
-
   it("gives /about real figures on the request after a failed read", async () => {
     let failing = true;
     failPriceReadsWhile(() => failing);

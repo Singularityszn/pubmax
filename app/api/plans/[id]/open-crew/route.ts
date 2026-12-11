@@ -15,6 +15,7 @@
 import { publicApiError } from "@/lib/apiError";
 import { OPEN_PLAN_PLACE_REFUSED_LINE } from "@/lib/openSocialCrew";
 import { resolveOpenMeetingPoint } from "@/lib/openSocialCrew.server";
+import { openToNewPeopleStore } from "@/lib/openToNewPeopleStore.server";
 import { validateOpenCrawlInput } from "@/lib/openCrawl";
 import { isPlanId } from "@/lib/plan";
 import { planMemberCookieCapability } from "@/lib/planMemberCapability";
@@ -41,7 +42,7 @@ type Context = { params: Promise<{ id: string }> };
 
 const store = createSocialCrewStore();
 
-const BODY_KEYS = new Set(["memberToken", "capacity", "meetingVenueId", "description"]);
+const BODY_KEYS = new Set(["memberToken", "capacity", "meetingVenueId", "description", "tags", "newFacesWelcome"]);
 
 /** The seat capability from the body, else the path-scoped cookie. Never the bearer. */
 function hostSeatCapability(request: Request, planId: string, memberToken: unknown): string | null {
@@ -87,6 +88,14 @@ export async function POST(request: Request, context: Context): Promise<Response
     });
   }
 
+  if (checked.value.newFacesWelcome) {
+    try {
+      if (!await openToNewPeopleStore().get(authority.actor.accountId)) {
+        return socialCrewHouseError("Turn on Open to new people in Account settings before welcoming new faces.", "NEW_PEOPLE_OPT_IN_REQUIRED", 403);
+      }
+    } catch { return socialCrewUnavailableResponse(); }
+  }
+
   const meeting = await resolveOpenMeetingPoint(checked.value.meetingVenueId);
   if (meeting.ok === false && meeting.reason === "unavailable") return socialCrewUnavailableResponse();
   if (!meeting.ok) {
@@ -99,6 +108,8 @@ export async function POST(request: Request, context: Context): Promise<Response
     capacity: checked.value.capacity,
     meetingVenueId: checked.value.meetingVenueId,
     description: checked.value.description,
+    tags: checked.value.tags,
+    newFacesWelcome: checked.value.newFacesWelcome,
     idempotencyKey,
   }), 201);
 }

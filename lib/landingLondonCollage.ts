@@ -208,9 +208,9 @@ type PricedPoint = ComparablePintVenue & {
 };
 
 /**
- * Each area's price line, read from the same priced venues the landing hero
- * reads (lib/landingPubCard.server.ts), centred on the area's first photo. An
- * area with no priced pub inside the walk gets no entry, and its tile prints
+ * Each area's price line uses the supplied priced venues and centres on the
+ * area's first photo. An area with no priced pub inside the walk gets no entry,
+ * and its tile prints
  * no figure rather than an invented one.
  */
 export function buildLondonCollageAreaPrices(

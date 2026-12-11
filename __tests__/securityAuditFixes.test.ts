@@ -110,7 +110,7 @@ describe("security audit F-05 — /api/version reconnaissance", () => {
   it("returns public identity and protects operational metadata from anonymous callers", async () => {
     process.env.CRON_SECRET = "cron-test-secret";
     process.env.PUBMAX_BUILD_COMMIT_SHA = "abc";
-    const response = versionGet();
+    const response = versionGet(new Request("http://localhost/api/version"));
     const body = await response.json();
     expect(body.ok).toBe(true);
     expect(body).toHaveProperty("deploymentId");

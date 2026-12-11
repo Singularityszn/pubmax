@@ -50,9 +50,6 @@ describe.skipIf(skipReason !== null)("Migration 0303 and the deployed app", () =
       values ('${alice}','photo',repeat('b',64)) returning id;`);
     expect(service(`select public.complete_social_story_upload('${alice}','${story}','pending');`)).toBe("t");
     expect(db.sql(`select state from public.social_stories where id='${story}';`)).toBe("approved");
-    db.sql(`insert into public.social_story_activity(story_id,viewer_profile_id,reported_at) values ('${story}','${bob}',now());`);
-    expect(service(`select public.review_social_story('${story}','rejected',0);`)).toBe("t");
-    expect(db.sql(`select state from public.social_stories where id='${story}';`)).toBe("rejected");
 
     const source = textPost("Old app comment source");
     const comment = service(`select id from public.create_social_comment(

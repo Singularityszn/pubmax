@@ -449,7 +449,7 @@ const defaultDependencies: SocialCrewStoreDependencies = {
   planSeats: openCrawlPlanSeats,
   async rpc(name, input) {
     const { data, error } = await requireDynamicSupabaseAdmin().rpc(name, input);
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     return data;
   },
   async snapshot(name, input) {
@@ -478,6 +478,18 @@ export function createSocialCrewStore(
       return parseWriteResponse(name, input, await dependencies.rpc(name, input));
     } catch (error) {
       if (error instanceof SocialCrewStoreError) throw error;
+      if (name === "open_social_crew_with_plan_atomic" && "p_tags" in payload &&
+        typeof error === "object" && error !== null && "code" in error && error.code === "PGRST202") {
+        const legacyPayload = { ...payload };
+        delete legacyPayload.p_tags;
+        delete legacyPayload.p_new_faces_welcome;
+        const legacyInput = writeArguments(actor, operation, key, legacyPayload);
+        try {
+          return parseWriteResponse(name, legacyInput, await dependencies.rpc(name, legacyInput));
+        } catch (fallbackError) {
+          if (fallbackError instanceof SocialCrewStoreError) throw fallbackError;
+        }
+      }
       return unavailable();
     }
   }

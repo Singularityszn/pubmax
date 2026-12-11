@@ -1,3 +1,5 @@
+import type { CityId } from "@/lib/cities";
+
 // The closed night-area slug vocabulary, with no area data behind it.
 //
 // lib/nightAreas.ts owns the areas themselves: their notes, centres, gates and
@@ -63,4 +65,10 @@ export type NightAreaSlug = (typeof NIGHT_AREA_SLUGS)[number];
 
 export function isNightAreaSlug(value: unknown): value is NightAreaSlug {
   return typeof value === "string" && (NIGHT_AREA_SLUGS as readonly string[]).includes(value);
+}
+
+export function nightAreaCityIdForSlug(value: string | null | undefined): CityId | null {
+  if (!isNightAreaSlug(value)) return null;
+  if ((LONDON_NIGHT_AREA_SLUGS as readonly string[]).includes(value)) return "london";
+  return value.slice(0, value.indexOf("-")) as CityId;
 }

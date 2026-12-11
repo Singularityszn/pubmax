@@ -25,6 +25,7 @@
 
 .planPage--composer {
   padding-inline: var(--page-gutter);
+  padding-block-end: max(96px, calc(var(--chrome-bottom-edge) + var(--space-6)));
 }
 
 .planPage__hero {
@@ -348,6 +349,8 @@
 .planRoute__body { display: grid; gap: 6px; min-width: 0; }
 .planRoute__price { color: var(--ink-soft); font-size: var(--text-sm); line-height: 1.4; }
 .planRoute__price b { color: var(--ink); font-family: var(--font-data); font-weight: 600; font-variant-numeric: tabular-nums; }
+.planRoute__priceLoading { display: inline-block; width: 74px; height: 11px; vertical-align: -1px; border-radius: var(--radius-sm); background: var(--line-soft); }
+.planRoute__priceLoading::after { content: ""; display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--line) 80%, transparent) 50%, transparent 70%); background-size: 220% 100%; background-position: 140% 0; }
 .planRoute__total { margin: var(--space-4) 0 0; color: var(--ink); font-family: var(--font-data); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Keep the whole-walk action beside the preview, including without WebGL. */
@@ -1451,7 +1454,6 @@
 .planComposer__field--wide { grid-column: 1 / -1; }
 .planComposer label,
 .planComposer legend { color: var(--ink-soft); font-size: var(--text-sm); font-weight: 760; letter-spacing: 0.02em; }
-.planComposer__field--wide input { font-family: var(--display, var(--serif)); font-size: var(--text-lg); font-weight: 700; }
 .planComposer__stops { grid-column: 1 / -1; min-width: 0; margin: 8px 0 0; padding: 24px 0 0; border: 0; border-top: 1px solid var(--line); }
 .planComposer__stops legend { padding: 0 10px 0 0; color: var(--color-text-muted); letter-spacing: 0.01em; }
 /* The route check note ("Opening times are not checked.") follows the stop
@@ -1514,14 +1516,14 @@ html[data-theme="dark"] .planPage {
   background: var(--paper);
 }
 @media (max-width: 640px) {
-  .planIntake__stage:has(.planIntake__areaPicker) { padding-bottom: var(--space-3); }
+  .planIntake__stage:has(.planIntake__areaPicker) { padding-bottom: var(--space-1); }
   .planIntake__areaPicker { margin-top: var(--space-4); }
   .planIntake__choices--areas { column-gap: var(--space-1); }
   .planIntake__choices--areas button {
     min-height: var(--control-height);
     padding-inline: var(--space-2);
   }
-  .planIntake:has(.planIntake__areaPicker) .planIntake__actions { padding-top: var(--space-3); }
+  .planIntake:has(.planIntake__areaPicker) .planIntake__actions { padding-top: var(--space-1); }
 }
 
 @media (max-width: 900px) {
@@ -1598,7 +1600,7 @@ html[data-theme="dark"] .planPage {
     animation: planReveal 0.42s var(--ease-out-strong) both;
     animation-delay: calc(var(--i, 0) * 40ms);
   }
-  .planRoute__signal--loading { animation: planShimmer 1.3s linear infinite; }
+  .planRoute__signal--loading, .planRoute__priceLoading::after { animation: planShimmer 1.3s linear infinite; }
 }
 
 /* Primary CTA link — used on the not-found surface's "Start your own plan".
@@ -2471,8 +2473,7 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 .planMore > summary::-webkit-details-marker { display: none; }
 .planMore[open] > summary { margin-bottom: var(--space-2); }
 .planMore > .uiButton { display: flex; inline-size: fit-content; margin-block: var(--space-3); }
-/* The action bar above owns the paper down to the foot of the screen. The
-   door after it draws over that paper, so it is never hidden at the form's end. */
+/* More draws over the lock bar's paper, which runs under the bottom nav. */
 @media (max-width: 640px) {
   .planMore { position: relative; z-index: var(--z-nav); }
 }
@@ -2593,7 +2594,6 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 .planCard__cover[data-kind="library"],
 .planCard__cover[data-kind="other"] { --plan-cover-tint: var(--river); }
 
-.planCard__photo,
 .planCard__placeholder {
   position: absolute;
   inset: 0;
@@ -2607,15 +2607,16 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 
 .planCard__firstStop {
   position: absolute;
-  left: var(--space-3);
+  right: var(--space-3);
   bottom: var(--space-3);
-  max-width: calc(100% - var(--space-6));
+  max-width: 58%;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--paper);
   color: var(--color-text);
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
+  text-align: right;
   overflow-wrap: anywhere;
 }
 

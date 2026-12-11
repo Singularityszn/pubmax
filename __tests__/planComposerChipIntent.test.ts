@@ -99,6 +99,20 @@ describe("plan composer chip intent policy", () => {
     expect(reconciled.stopCount).toBe(3);
   });
 
+  it.each(["3 pubs near Vauxhall", "pints by Hyde Park", "drinks after Aston Villa"])("keeps a selected London area for %s", (query) => {
+    const area = nightAreaFromPlanQuery(query, "london");
+    expect(area).toEqual({ kind: "none" });
+    expect(mergeSubmittedNightContext({ nightArea: "clapham" }, {}, area).nightArea).toBe("clapham");
+    expect(syncPlanIntakeAreaFromQuery(createPlanIntakeDraft({ kind: "patch", id: "clapham" }), query, "london").answers.area).toBe("clapham");
+  });
+
+  it.each([
+    { query: "3 pubs near Vauxhall", city: "birmingham" as const, slug: "birmingham-vauxhall" },
+    { query: "pints by Hyde Park", city: "leeds" as const, slug: "leeds-hyde-park" },
+  ])("accepts $query in $city", ({ query, city, slug }) => {
+    expect(nightAreaFromPlanQuery(query, city)).toEqual({ kind: "unmapped", slug });
+  });
+
   it("uses submitted intake area over stale context area", () => {
     const submitted = mergeSubmittedNightContext(
       { nightArea: "chiswick", groupSize: 6 },

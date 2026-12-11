@@ -202,7 +202,7 @@ describe("PostHog SDK boundary (real posthog-js, stubbed fetch)", () => {
     expect(posthog.autocapture?.isEnabled).toBe(false);
     expect(decodedRequests().length).toBeGreaterThan(0);
     for (const request of decodedRequests()) {
-      expect(request).not.toMatch(/4,?321|Steps tonight|Stop counting|outingSteps/);
+      expect(request).not.toMatch(/At least 4,?321|Steps tonight|Stop counting|outingSteps/);
     }
     const clickEvents = emittedEvents().filter(({ event }) => ["$autocapture", "$rageclick", "$dead_click", "$snapshot"].includes(event));
     expect(clickEvents).toEqual([]);

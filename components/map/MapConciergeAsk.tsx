@@ -143,7 +143,7 @@ export default function MapConciergeAsk({
           createdAt: new Date().toISOString(),
           origin: "map",
         });
-        router.push("/plan");
+        router.push(`/plan?city=${encodeURIComponent(cityId)}`);
         return;
       }
       if (proposal.kind === "report_occupancy") {
@@ -168,7 +168,7 @@ export default function MapConciergeAsk({
         })();
       }
     },
-    [auth, dismissProposal, onFlyTo, onSelectVenue, router],
+    [auth, cityId, dismissProposal, onFlyTo, onSelectVenue, router],
   );
 
   if (!open) {

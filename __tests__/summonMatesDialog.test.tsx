@@ -65,6 +65,11 @@ vi.mock("@/lib/authedFetch", () => ({
   },
 }));
 
+vi.mock("@/components/ui/sheet", () => ({
+  Sheet: ({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) =>
+    createElement("section", { "aria-label": title }, children, createElement("button", { onClick: onClose }, "Close picker")),
+}));
+import DestinationSummonPicker from "@/components/map/inspector/DestinationSummonPicker";
 import SummonMatesDialog from "@/components/map/inspector/SummonMatesDialog";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
@@ -392,4 +397,24 @@ describe("SummonMatesDialog", () => {
 
     expect(state.posted).toEqual([{ venueId: "pub-lamb", time: expect.stringMatching(/^\d{2}:\d{2}$/), mates: ["ann"] }]);
   });
+});
+
+
+it("keeps ranked pubs in order and opens the signed-out share flow only after a choice", async () => {
+  state.phase = "signed-out";
+  const ranked = [
+    { ...venue, id: "pub-second", name: "The Second" },
+    { ...venue, id: "cafe", name: "A cafe", kind: "cafe" as const },
+    venue,
+  ];
+  await act(async () => root.render(createElement(DestinationSummonPicker, {
+    destinationName: "Clapham", rankedPubs: ranked, onClose: vi.fn(),
+  })));
+  const choices = [...container.querySelectorAll("button")].filter((entry) => entry.textContent === "Choose");
+  expect(choices.map((entry) => entry.getAttribute("aria-label"))).toEqual(["Choose The Second", "Choose The Lamb"]);
+  expect(state.posted).toEqual([]);
+  await act(async () => choices[1]!.click());
+  expect(document.querySelector("[data-summon-dialog]")?.textContent).toContain("The Lamb");
+  expect(document.querySelector("[data-summon-dialog]")?.textContent).toContain("share a link");
+  expect(state.posted).toEqual([]);
 });

@@ -11,7 +11,7 @@ import type { ZonePintIndex } from "@/lib/zones";
 export type StopZoneEstimate = { stamp: { text: string; bandClass: string }; pence: number; label: string } | null;
 
 export function stopZoneEstimate(
-  stop: DraftStop,
+  stop: Pick<DraftStop, "selectedDrinkPriceEvidence" | "estimatedPintPricePence">,
   venue: PlanVenueOption | undefined,
   zoneIndex: ZonePintIndex | null,
 ): StopZoneEstimate {
@@ -36,7 +36,7 @@ export function usePlanPriceAbsence(
     .filter((stop) => (stop.priceKind === "estimated" && !stop.selectedDrinkPriceEvidence)
       || stopZoneEstimate(stop, venueById.get(stop.venueId), zoneIndex))
     .map((stop) => stop.venueId))], [stops, venueById, zoneIndex]);
-  const presence = usePublicPricePresence(venueIds, refreshKey);
+  const { presence } = usePublicPricePresence(venueIds, refreshKey);
   const publicPriceAbsent = useMemo(() => new Set([...presence]
     .filter(([, value]) => value === "absent").map(([id]) => id)), [presence]);
   const priceStops = useMemo(() => stops.map((stop) => stop.priceKind === "estimated" && !publicPriceAbsent.has(stop.venueId)

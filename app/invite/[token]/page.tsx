@@ -15,6 +15,8 @@ import { readPlanShortlist } from "@/lib/planShortlistStore";
 import PlanInviteCalendar from "@/components/plan/PlanInviteCalendar";
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
 import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
+import VenueImage from "@/components/media/VenueImage";
+import PlanCoverArtwork from "@/components/plan/PlanCoverArtwork";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { reactionStore, rsvpStore } from "@/lib/planInviteRsvpStore";
 import type { PlanDTO } from "@/lib/plan";
@@ -319,7 +321,9 @@ export default async function PlanInvitePage({ params }: PageProps) {
             role="img"
             aria-label={`${state.plan.title} crawl cover`}
             style={{ "--invite-cover-image": `url("/api/plans/${encodeURIComponent(lookup.planId)}/cover?invite=${encodeURIComponent(token)}")` } as CSSProperties}
-          /> : null}
+          /> : meet?.imageUrl ? <div className="invite__cover invite__cover--photo">
+            <VenueImage sources={[{ url: meet.imageUrl, provenance: "chain" }]} alt={`${meet.venueName}`} fill frame="cover" fit="cover" unavailableFallback={<PlanCoverArtwork />} sizes="(max-width: 640px) 100vw, 560px" maxWidth={1080} credit="icon" priority />
+          </div> : <div className="invite__cover invite__cover--art" role="img" aria-label={`${state.plan.title} crawl cover`}><PlanCoverArtwork /></div>}
         </header>
 
         <section className="invite__reply" aria-labelledby="invite-reply-heading">

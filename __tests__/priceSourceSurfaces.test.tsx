@@ -8,7 +8,6 @@ import PintLine from "@/components/wild/PintLine";
 import type { WildCrawl } from "@/lib/wildPintLineCrawl";
 import FairPintStops from "@/components/map/fairpint/FairPintStops";
 import ListedPriceLine from "@/components/map/inspector/ListedPriceLine";
-import LandingHuntCard from "@/components/landing/LandingHuntCard";
 import CoffeePilotSheet from "@/components/map/CoffeePilotSheet";
 import { TodayCoffee } from "@/components/today/TodayDaytimeSections";
 import OpenTableCard from "@/components/social/OpenTableCard";
@@ -46,7 +45,6 @@ const surfaces = {
   todayCoffee: <TodayCoffee module={{ areaLabel: "Shoreditch", rows: [{ venueId: "c", name: "The Cafe", drinkLabel: "Flat white", priceGbp: 5.2, sourceUrl: SOURCE }] }} />,
   social: <OpenTableCard table={{ crewId: "c", hostHandle: "host", meetingPubName: "The Dog", startsAt: "2026-12-03T20:00:00Z", placesLine: null, price: { sentence: summonPriceSentence(price), sourceUrl: SOURCE } }} />,
   listed: <ListedPriceLine listed={{ priceGbp: 5.2, sourceUrl: SOURCE, observedAt: READ, publisher: "Evidence publisher", drinkLabel: "Lager", servingSize: "Pint" }} />,
-  hunt: <LandingHuntCard pint={{ venueId: "v", pubName: "The Dog", cityId: "london", placeName: "London", priceGbp: 5.2, publisher: { label: "Evidence publisher", url: SOURCE }, observedOn: "2026-10-09", standing: "listed", lane: "uk-bundle", mapHref: "/map" }} />,
   route: <FairPintStops stops={[{ venueId: "v", venueName: "The Dog", priceCategory: "beer", listed: { pence: 520, source: { label: "Evidence publisher", url: SOURCE, observedAt: READ } } }] as unknown as Parameters<typeof FairPintStops>[0]["stops"]} />,
 };
 
@@ -59,7 +57,6 @@ describe("price views omit evidence while preserving their answer", () => {
     if (name !== "social") expect(host.querySelector("time")).toBeNull();
     expect(host.innerHTML).not.toMatch(/2026-10-09|9 October 2026/);
     expect(host.textContent).toContain(name === "listed" ? "Lager" : "£5.20");
-    if (name === "hunt") expect(host.querySelector('a[href="/map"]')).not.toBeNull();
     if (name === "coldMap") {
       expect(host.textContent).not.toContain("Read over");
       expect(host.querySelector(".mapEarlyButton")?.getAttribute("aria-label")?.includes("may have changed")).toBe(false);

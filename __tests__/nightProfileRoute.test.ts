@@ -67,6 +67,21 @@ describe("GET/PUT /api/me/night-profile", () => {
     });
   });
 
+  it("rejects unknown areas and areas outside the selected city", async () => {
+    for (const nightArea of ["not-an-area", "camden"]) {
+      const response = await PUT(request("PUT", {
+        profile: {
+          ...DEFAULT_NIGHT_PROFILE_INPUT,
+          cityId: "manchester",
+          context: { ...DEFAULT_NIGHT_PROFILE_INPUT.context, nightArea },
+        },
+        expectedUpdatedAt: null,
+      }));
+      expect(response.status).toBe(400);
+      expect((await response.json()).code).toBe("INVALID_NIGHT_PROFILE");
+    }
+  });
+
   it("does not allow a profile to bind another account's Pub Pal id", async () => {
     const response = await PUT(request("PUT", {
       profile: {
