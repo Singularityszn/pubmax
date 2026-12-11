@@ -24,8 +24,8 @@ import { getVenuePriceDataset } from "@/lib/venuePriceIndex";
 
 export type AboutStats = {
   /**
-   * The pubs the average is taken over: pubs in our London pub list with a
-   * listed cheapest pint (`listedPriceCohort`, lib/pricedPubCount.ts), the same
+   * Pubs with their own listed cheapest pint in our London pub list. This is
+   * the average's base (`listedPriceCohort`, lib/pricedPubCount.ts), the same
    * cohort the landing's average names. NOT the count of pubs with any pint
    * price on record; that is `pricedPubCount`, which /about reads separately.
    */
