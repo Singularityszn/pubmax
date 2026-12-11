@@ -12022,6 +12022,19 @@ export type Database = {
         };
         Returns: string;
       };
+      replace_plan_route_with_details_atomic: {
+        Args: {
+          p_plan_id: string | null;
+          p_token_hash: string | null;
+          p_expected_route_revision: number | null;
+          p_stops: Json;
+          p_context: Json;
+          p_grounded_upgrade: boolean | null;
+          p_title: string | null;
+          p_start_time: string | null;
+        };
+        Returns: string;
+      };
       replace_profile_cover_for_owner: {
         Args: {
           p_profile_id: string | null;
