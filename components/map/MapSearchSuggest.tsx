@@ -22,6 +22,8 @@ import {
 } from "@/lib/mapSearchIndex";
 import {
   buildMapSearchSuggestions,
+  mapSearchDuplicateVenueLabelKeys,
+  mapSearchDuplicateVenuePostcode,
   mapSearchVenuesLeadAreas,
   mapSearchVerifiedPrice,
   mergeMapSearchVenueSuggestions,
@@ -259,10 +261,7 @@ export default function MapSearchSuggest({
       ],
     };
   }, [cityId, indexedResults, suggestions.pubs]);
-  const crossCityIndexedVenues = useMemo(
-    () => indexedVenues.slice(currentCityIndexedVenues.length),
-    [currentCityIndexedVenues.length, indexedVenues],
-  );
+  const crossCityIndexedVenues = useMemo(() => indexedVenues.slice(currentCityIndexedVenues.length), [currentCityIndexedVenues.length, indexedVenues]);
   const currentCityVenueItems = useMemo(() => mergeMapSearchVenueSuggestions({
     query: deferredQuery,
     drinkCategory,
@@ -271,9 +270,12 @@ export default function MapSearchSuggest({
     indexedVenues: currentCityIndexedVenues,
   }), [currentCityIndexedVenues, deferredQuery, drinkCategory, suggestions.pubs, venues]);
 
-  const mergedUkBasePubs = useMemo(() => {
-    return suggestions.ukBasePubs.slice(0, 12);
-  }, [suggestions.ukBasePubs]);
+  const duplicateVenueLabels = useMemo(() => mapSearchDuplicateVenueLabelKeys([
+      ...currentCityVenueItems,
+      ...crossCityIndexedVenues.map((item) => ({ type: "indexedVenue" as const, item })),
+    ], cityId, searchIndex?.cities ?? []), [cityId, crossCityIndexedVenues, currentCityVenueItems, searchIndex]);
+
+  const mergedUkBasePubs = useMemo(() => suggestions.ukBasePubs.slice(0, 12), [suggestions.ukBasePubs]);
 
   const venuesLead = mapSearchVenuesLeadAreas({
     query: deferredQuery,
@@ -486,6 +488,7 @@ export default function MapSearchSuggest({
       : venue.area && venue.area !== cityName
         ? `${venue.area} · ${cityName ?? ""}`.trim()
         : venue.area || cityName;
+    const showPostcode = mapSearchDuplicateVenuePostcode({ type: "indexedVenue", item: venue }, duplicateVenueLabels, cityId, searchIndex?.cities ?? [], venues);
     return (
       <div
         key={`${venue.cityId}:${venue.id}`}
@@ -502,6 +505,7 @@ export default function MapSearchSuggest({
           <span className="mapSearchSuggestRowName">{venue.name}</span>
           <span className="mapSearchSuggestBorough">{venueKindLabel(venue.venueKind)}</span>
           {locationLabel ? <span className="mapSearchSuggestBorough">{locationLabel}</span> : null}
+          {showPostcode ? <span className="mapSearchSuggestBorough">{showPostcode}</span> : null}
         </span>
       </div>
     );
@@ -515,6 +519,7 @@ export default function MapSearchSuggest({
         const index = pubStartIndex + offset;
         if (entry.type === "indexedVenue") return renderIndexedVenue(entry.item, index);
         const pub = entry.item;
+        const showPostcode = mapSearchDuplicateVenuePostcode(entry, duplicateVenueLabels, cityId, searchIndex?.cities ?? [], venues);
         return (
           <div
             key={pub.id}
@@ -533,6 +538,7 @@ export default function MapSearchSuggest({
               {pub.boroughLabel ? (
                 <span className="mapSearchSuggestBorough">{pub.boroughLabel}</span>
               ) : null}
+              {showPostcode ? <span className="mapSearchSuggestBorough">{showPostcode}</span> : null}
             </span>
             <span className="mapSearchSuggestMeta">
               {pub.priceLabel ? (

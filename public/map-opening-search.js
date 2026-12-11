@@ -17,11 +17,13 @@
         const link = document.createElement("a");
         link.href = match.href;
         link.textContent = match.name;
+        const location = [match.area, match.postcode].filter(Boolean).join(" · ");
         if (match.area) {
           const area = document.createElement("span");
-          area.textContent = match.area;
+          area.textContent = location;
           link.append(area);
         }
+        if (match.postcode) link.setAttribute("aria-label", `${match.name}, ${location}`);
         row.append(link);
         return row;
       });
