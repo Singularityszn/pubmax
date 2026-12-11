@@ -648,4 +648,7 @@
   :root[data-theme="dark"] .dpDrinkTab:not(.isSelected),
   :root[data-theme="dark"] .dpCtaSecondary { background: #142622; color: #edf5f0; border-color: rgb(255 255 255 / 0.24); }
   :root[data-theme="dark"] .dpNavPill a { color: var(--dp-white); }
+  :root[data-theme="dark"] .dpDrinkTab.isSelected,
+  :root[data-theme="dark"] .dpCtaPrimary { background: var(--dp-cream); color: var(--dp-bottle); border-color: var(--dp-cream); }
+  :root[data-theme="dark"] .dpCtaPrimary:hover { background: var(--dp-white); }
 }

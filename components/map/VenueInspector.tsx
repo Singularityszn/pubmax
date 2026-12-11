@@ -71,6 +71,8 @@ export type { TabKey };
 
 type VenueInspectorProps = {
   venue: Venue;
+  /** Sheet notices that belong below the floating photo header. */
+  sheetNotices?: ReactNode;
   /**
    * The action card's first row: the price, the walk and the ONE coral door,
    * read by the map (components/map/inspector/VenueActionSummary.tsx). The
@@ -202,6 +204,7 @@ function inspectorRevealPresentation(
 
 export default function VenueInspector({
   venue,
+  sheetNotices,
   actionSummary,
   phonePrice = false,
   cheaperNearby,
@@ -476,6 +479,7 @@ export default function VenueInspector({
     >
       <VenueInspectorHeader
         venue={venue}
+        sheetNotices={sheetNotices}
         communityPhotoUrl={communityPhotoUrl}
         TABS={TABS}
         tab={tab}

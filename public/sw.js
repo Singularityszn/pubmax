@@ -101,13 +101,13 @@ const MAX_DATA_ENTRIES = 350;
 
 const TILE_HOST = "tiles.openfreemap.org";
 const OFFLINE_URL = "/offline.html";
-// Pages worth having offline: the landing shell, the map shell, and /tonight
-// (the installed-app start_url, issue #439). Precache is best-effort
+// Pages worth having offline: the landing shell and the map shell.
+// Precache is best-effort
 // (allSettled) — a failed precache must never fail the install. Opening the
 // cache is part of the precache: a full origin can refuse it, and a worker
 // whose install fails never activates, which would strand a reader on the
 // pre-fix worker for exactly the storage pressure this one is built for.
-const SHELL_URLS = ["/", "/map", "/tonight", OFFLINE_URL];
+const SHELL_URLS = ["/", "/map", OFFLINE_URL];
 // /map query keys whose value changes the document, not just the camera. The
 // server answers these from the per-request twin (lib/mapDocumentTwin.ts,
 // MAP_DOCUMENT_QUERY_KEYS; __tests__/serviceWorkerCache.test.ts shelves

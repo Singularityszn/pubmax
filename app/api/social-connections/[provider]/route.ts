@@ -48,6 +48,22 @@ export async function POST(request: Request, context: Context): Promise<Response
     return publicApiError("Malformed request body.", "INVALID_JSON", 400);
   }
 
+  if (body.action === "set_discoverable") {
+    const key = `social-discovery:${ownerId}:${hashIp(clientIp(request))}`;
+    if (await isLimited(key, key, 30, 10 * 60_000)) {
+      return publicApiError("Too many changes. Try again shortly.", "SOCIAL_CONNECTION_RATE_LIMITED", 429, { retryable: true });
+    }
+    if (typeof body.discoverable !== "boolean" || typeof body.username !== "string" || body.username.length > 100 || provider === "website") {
+      return publicApiError("Choose whether people can find this handle.", "INVALID_REQUEST", 400);
+    }
+    try {
+      await socialConnectionStore().setDiscoverable(ownerId, provider, body.discoverable, body.username);
+      return jsonNoStore({ discoverable: body.discoverable });
+    } catch {
+      return publicApiError("That link is unavailable right now.", "SOCIAL_CONNECTIONS_UNAVAILABLE", 503, { retryable: true });
+    }
+  }
+
   if (body.mode === "manual") {
     if (!socialProviderAvailability()[provider].manual_link) {
       return publicApiError("Manual connection is unavailable for this provider.", "SOCIAL_PROVIDER_MODE_UNAVAILABLE", 400);

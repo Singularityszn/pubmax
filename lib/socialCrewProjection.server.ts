@@ -35,6 +35,7 @@ import {
   type SocialCrewRole,
 } from "@/lib/socialCrew";
 import type { SocialPostActor } from "@/lib/socialPostStore";
+import { isRecord } from "@/lib/isRecord";
 
 type RawSocialCrewMember = {
   memberId: string;
@@ -107,10 +108,6 @@ type ParsedTimestamp = {
 
 function unavailable(section: string): never {
   throw new Error(`Social Crew ${section} data is unavailable.`);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function validUuid(value: unknown): value is string {

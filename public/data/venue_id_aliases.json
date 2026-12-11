@@ -2,9 +2,10 @@
   "version": 1,
   "generatedBy": "scripts/canonicalize_venue_dataset.mjs",
   "note": "Each former venue ID maps to its canonical venue ID. A duplicate merge collapses records of the same physical pub across dataset lineages into one venue. An address correction uses a verified sourced address that changes a venue's identity hash, so the old ID maps to the new ID. A stored reference to a former ID resolves to its canonical ID through lib/venueAliases.ts. No ID is ever deleted silently.",
-  "aliasCount": 148,
+  "aliasCount": 149,
   "aliases": {
     "food-duck-waffle": "restaurant-duck-and-waffle",
+    "venue-e0phsw": "venue-1f5ygjb",
     "venue-1qxsjqv": "venue-1tmmi9v",
     "venue-1i5w333": "venue-10paqy",
     "venue-1n6ephn": "venue-fxo0mh",
@@ -155,23 +156,12 @@
   },
   "clusters": [
     {
-      "canonicalId": "venue-1tmmi9v",
-      "canonicalName": "The Elgin",
+      "canonicalId": "venue-1f5ygjb",
+      "canonicalName": "The Bohemia",
       "mergedFrom": [
         {
-          "id": "venue-1qxsjqv",
-          "name": "elgin - miada vale",
-          "rows": 1
-        }
-      ]
-    },
-    {
-      "canonicalId": "venue-10paqy",
-      "canonicalName": "The Millers Well",
-      "mergedFrom": [
-        {
-          "id": "venue-1i5w333",
-          "name": "The Miller's Well",
+          "id": "venue-e0phsw",
+          "name": "The Bohemia",
           "rows": 1
         }
       ]

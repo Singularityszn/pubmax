@@ -95,7 +95,8 @@ body:has(.palExperience) {
 }
 /* The head keeps the Screen's own measure, so the heading sets on two
    balanced lines rather than three in an 11ch column. */
-.palMeeting .screenHead { max-width: 36rem; padding-block: 0; }
+.palMeeting .screenHead { grid-template-columns: minmax(0, 1fr); max-width: 36rem; padding-block: 0; }
+.palMeeting .screenActions { min-width: 0; }
 @media (min-width: 1024px) {
   /* The head starts under the nav rather than floating in the middle of a
      viewport-tall stage. With the glow field gone the portrait box no longer

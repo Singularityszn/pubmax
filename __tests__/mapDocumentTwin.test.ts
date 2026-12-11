@@ -9,10 +9,9 @@
 
 import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { generateMetadata } from "@/app/map/arrival/page";
 import {
   MAP_DOCUMENT_PATH,
   MAP_DOCUMENT_QUERY_KEYS,
@@ -151,30 +150,17 @@ describe("a /map/<city> address for a city we do not serve", () => {
   });
 });
 
-describe("the two halves stay one page", () => {
-  it("keeps the shell free of per-request reads", () => {
-    const shell = readFileSync(join(process.cwd(), "app/map/page.tsx"), "utf8");
-    expect(shell).toContain('export const dynamic = "force-static"');
-    expect(shell).toMatch(/export const revalidate = \d+/);
-    expect(shell).not.toContain("searchParams");
-    // The request-scoped APIs are reached by importing them, so the import is
-    // the fence a comment cannot trip.
-    expect(shell).not.toMatch(/from "next\/headers"/);
-    expect(shell).not.toMatch(/from "next\/navigation"/);
-  });
+describe("the arrival document metadata", () => {
+  it.each([
+    ["national browse", { uk: "1" }, "Pubs across the UK"],
+    ["place arrival", { place: "Sheffield", lat: "53.3800941", lng: "-1.4789213" }, "Sheffield pub map"],
+    ["pint share", { sel: "venue-xjf3n0", card: "pint" }, "A pint on the PUBMAXX map"],
+    ["curated crawl", { crawl: "victorian-soho", pubs: "venue-a,venue-b" }, "Victorian Soho · London"],
+  ])("answers %s with the /map canonical", async (label, searchParams, expectedTitle) => {
+    const metadata = await generateMetadata({ searchParams: Promise.resolve(searchParams) });
 
-  it("keeps every document the twin answers canonically at /map", () => {
-    const twin = readFileSync(
-      join(process.cwd(), "app/map/arrival/page.tsx"),
-      "utf8",
-    );
-    // Four metadata branches (national browse, place arrival, pint share card,
-    // curated share card) and each one is /map's document, rendered somewhere
-    // else.
-    const canonical = twin.match(/alternates: \{ canonical: "\/map" \}/g) ?? [];
-    expect(canonical).toHaveLength(4);
-    const noindex = twin.match(/robots: \{ index: false, follow: true \}/g) ?? [];
-    expect(noindex).toHaveLength(4);
-    expect(MAP_DOCUMENT_PATH).toBe("/map");
+    expect(metadata.alternates?.canonical).toBe(MAP_DOCUMENT_PATH);
+    expect(metadata.robots).toEqual({ index: false, follow: true });
+    expect(metadata.title).toBe(expectedTitle);
   });
 });

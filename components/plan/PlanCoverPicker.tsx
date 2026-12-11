@@ -53,8 +53,9 @@ export default function PlanCoverPicker({ planId, alt, sizes, onCoverChange }: P
   const current = state.planId === planId ? state : null;
   const coverId = current ? planCoverPickerCoverId(current) : null;
   useEffect(() => {
+    if (!current || current.phase === "loading") return;
     notify.current?.(Boolean(coverId));
-  }, [coverId]);
+  }, [current, coverId]);
 
   if (!current || current.phase === "loading" || current.phase === "hidden") return null;
   const saving = current.phase === "saving";

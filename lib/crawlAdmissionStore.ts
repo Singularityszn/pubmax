@@ -1,5 +1,6 @@
 import "server-only";
 
+import { parseOpenCrawlTags, type OpenCrawlTag } from "@/lib/openCrawlTags";
 import { hashPlanMemberToken } from "@/lib/planStore";
 import { PLANNED_NIGHT_STATUSES, type PlannedNightStatus } from "@/lib/plan";
 import { parseCrawlAdmissionSettings, socialCrewPhase, type CrawlAdmissionSettings, type SocialCrewMutationResult, type SocialCrewPreviewDTO } from "@/lib/socialCrew";
@@ -11,6 +12,8 @@ export type CrawlAccessInput = { share?: string; invitationId?: string };
 type CrawlAdmission = CrawlAdmissionSettings & Required<Pick<SocialCrewPreviewDTO,
   "title" | "phase" | "startsAt" | "hostHandle" | "joinRequestState" | "stopVenueId" | "stopVenueName">>;
 type OpenWithPlanInput = {
+  tags?: OpenCrawlTag[];
+  newFacesWelcome?: boolean;
   idempotencyKey: string;
   planId: string;
   hostCapability: string;
@@ -36,6 +39,8 @@ export function createCrawlAdmissionStore(
   return {
     openWithPlan(actor: SocialPostActor, input: OpenWithPlanInput) {
       if (
+        !parseOpenCrawlTags(input.tags ?? []) ||
+        (input.newFacesWelcome !== undefined && typeof input.newFacesWelcome !== "boolean") ||
         !isCrewId(input.planId) ||
         typeof input.hostCapability !== "string" ||
         !input.hostCapability.trim() ||
@@ -53,6 +58,10 @@ export function createCrawlAdmissionStore(
         p_capacity: input.capacity,
         p_meeting_venue_id: input.meetingVenueId.trim(),
         p_description: input.description.trim(),
+        ...((input.tags?.length || input.newFacesWelcome) ? {
+          p_tags: input.tags ?? [],
+          p_new_faces_welcome: input.newFacesWelcome === true,
+        } : {}),
       });
     },
 

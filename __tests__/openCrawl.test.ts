@@ -71,7 +71,7 @@ describe("Open it up: the host's three answers", () => {
     ).toEqual({ ok: false, field: "meetingVenueId", line: OPEN_CRAWL_MEETING_LINE });
     expect(
       validateOpenCrawlInput({ capacity: 8, meetingVenueId: "venue-c", description: "A quiet one." }, STOPS),
-    ).toEqual({ ok: true, value: { capacity: 8, meetingVenueId: "venue-c", description: "A quiet one." } });
+    ).toEqual({ ok: true, value: { capacity: 8, meetingVenueId: "venue-c", description: "A quiet one.", tags: [], newFacesWelcome: false } });
   });
 
   it("keeps the line to one clean line of 140 characters", () => {
@@ -107,6 +107,8 @@ describe("Open it up: the host's three answers", () => {
 
 function listing(overrides: Partial<OpenCrawlListing> = {}): OpenCrawlListing {
   return {
+    tags: [],
+    newFacesWelcome: false,
     crewId: "50000000-0000-4000-8000-000000000001",
     title: "Holborn heritage",
     startTime: new Date(NOW + 2 * DAY).toISOString(),
@@ -215,6 +217,8 @@ const routeState = vi.hoisted(() => ({
   plan: null as PlanState | null,
   role: "host" as "host" | "guest" | null,
 }));
+const preference = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock("@/lib/openToNewPeopleStore.server", () => ({ openToNewPeopleStore: () => preference }));
 const routeStore = vi.hoisted(() => ({ openWithPlan: vi.fn(), listOpenCrawls: vi.fn() }));
 
 vi.mock("@/lib/socialAccessServer", () => ({
@@ -270,6 +274,7 @@ const GOOD = { memberToken: "host-seat", capacity: 8, meetingVenueId: "venue-a",
 describe("POST /api/plans/[id]/open-crew", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    preference.get.mockResolvedValue(true);
     routeState.access = { ok: true, actor: ACTOR };
     routeState.role = "host";
     routeState.plan = {
@@ -293,8 +298,33 @@ describe("POST /api/plans/[id]/open-crew", () => {
       capacity: 8,
       meetingVenueId: "venue-a",
       description: "Old boozers round Holborn.",
+      tags: [],
+      newFacesWelcome: false,
       idempotencyKey: "open-crawl-key-0001",
     });
+  });
+
+  it("accepts three closed tags and rejects malformed tags or welcome flags before writing", async () => {
+    const tags = ["lively", "quiz", "alcohol-free-friendly"];
+    expect((await openCrew(openRequest({ ...GOOD, tags, newFacesWelcome: true }), ctx)).status).toBe(201);
+    expect(routeStore.openWithPlan).toHaveBeenLastCalledWith(ACTOR, expect.objectContaining({ tags, newFacesWelcome: true }));
+    for (const extra of [{ tags: ["invented"] }, { tags: ["quiz", "quiz"] },
+      { tags: ["lively", "quiet", "sports", "quiz"] }, { tags: null }, { newFacesWelcome: "yes" }]) {
+      routeStore.openWithPlan.mockClear();
+      expect((await openCrew(openRequest({ ...GOOD, ...extra }), ctx)).status).toBe(422);
+      expect(routeStore.openWithPlan).not.toHaveBeenCalled();
+    }
+  });
+
+  it("refuses welcoming publication when the host opted out, without blocking ordinary public crawls", async () => {
+    preference.get.mockResolvedValue(false);
+    expect((await openCrew(openRequest({ ...GOOD, newFacesWelcome: true }), ctx)).status).toBe(403);
+    expect(routeStore.openWithPlan).not.toHaveBeenCalled();
+    expect((await openCrew(openRequest({ ...GOOD, newFacesWelcome: false }), ctx)).status).toBe(201);
+    routeStore.openWithPlan.mockClear();
+    preference.get.mockRejectedValue(new Error("preference unavailable"));
+    expect((await openCrew(openRequest({ ...GOOD, newFacesWelcome: true }), ctx)).status).toBe(503);
+    expect(routeStore.openWithPlan).not.toHaveBeenCalled();
   });
 
   it.each(["private", "open", "friends"])("refuses the extra %s publishing option", async (visibility) => {
@@ -355,6 +385,31 @@ describe("POST /api/plans/[id]/open-crew", () => {
 // --- The store's two new calls ----------------------------------------------
 
 describe("SocialCrewStore open crawls", () => {
+  it("opens crawls before migration 0315 and only retries a missing extended function", async () => {
+    const { createSocialCrewStore } = await vi.importActual<typeof import("@/lib/socialCrewStore")>("@/lib/socialCrewStore");
+    const rpc = vi.fn(async (_name: string, args: Record<string, unknown>) => {
+      if ("p_tags" in args) throw { code: "PGRST202" };
+      return { ok: true, code: "created", crew_id: CREW_ID, member_id: "70000000-0000-4000-8000-000000000001" };
+    });
+    const store = createSocialCrewStore({ rpc, snapshot: vi.fn(), signingKey: () => Buffer.alloc(32) });
+    const input = { planId: PLAN_ID, hostCapability: "host-seat", capacity: 8, meetingVenueId: "venue-a", description: "Old boozers.", idempotencyKey: "open-crawl-key-0001" };
+
+    await expect(store.openWithPlan(ACTOR, input)).resolves.toMatchObject({ code: "created" });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc.mock.calls[0]?.[1]).not.toHaveProperty("p_tags");
+
+    rpc.mockClear();
+    await expect(store.openWithPlan(ACTOR, { ...input, tags: ["quiet"], newFacesWelcome: true })).resolves.toMatchObject({ code: "created" });
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc.mock.calls[0]?.[1]).toMatchObject({ p_tags: ["quiet"], p_new_faces_welcome: true });
+    expect(rpc.mock.calls[1]?.[1]).not.toHaveProperty("p_tags");
+
+    rpc.mockClear();
+    rpc.mockRejectedValueOnce({ code: "OTHER" });
+    await expect(store.openWithPlan(ACTOR, { ...input, tags: ["quiet"] })).rejects.toMatchObject({ code: "UNAVAILABLE" });
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
   it("writes through the one atomic RPC with a hashed seat, and reads the list strictly", async () => {
     const { createSocialCrewStore } = await vi.importActual<typeof import("@/lib/socialCrewStore")>("@/lib/socialCrewStore");
     const rpc = vi.fn(async () => ({ ok: true, code: "created", crew_id: CREW_ID, member_id: "70000000-0000-4000-8000-000000000001" }));

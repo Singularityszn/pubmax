@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
+import { rankDestinationVenues } from "@/lib/destinationRanking";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { rankConciergeVenues, type ConciergeVenue } from "@/lib/concierge/rank";
-import { buildLandingAnchorRail, buildLandingPubCard } from "@/lib/landingPubCard";
 import { buildLondonCollageAreaPrices, LONDON_COLLAGE_PHOTOS } from "@/lib/landingLondonCollage";
 import { tonightCheapestAnswer, type TonightCheapestCandidate } from "@/lib/tonightAnswers";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
@@ -29,7 +29,6 @@ import { PINT_DATASET_TEST_NOW } from "@/__tests__/helpers/pintDatasetClock";
 import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
 import { isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
 
-const STATIONS = [{ name: "Oxford Circus", lat: 51.5152, lng: -0.1419, zone: 1 }];
 
 const NOW = new Date("2026-11-01T12:00:00Z");
 const evidence = { priceSource: "Pub menu", priceObservedAt: "2026-10-01" };
@@ -118,10 +117,8 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     }
   });
 
-  it.each(rejected)("the landing card, rail and photo prices refuse %j", (change) => {
+  it.each(rejected)("photo prices refuse %j", (change) => {
     const venues = [venue("rejected", 2.49, { ...change, prices: [] }), venue("pint", 5)];
-    expect(buildLandingPubCard(venues, { now: NOW.getTime(), stations: STATIONS })).toMatchObject({ id: "pint", priceGbp: 5 });
-    expect(buildLandingAnchorRail(venues, STATIONS).map((row) => row.id)).toEqual(["pint"]);
     const photo = { ...defined(LONDON_COLLAGE_PHOTOS[0]), area: "test", spot: [51.5136, -0.1365] as const };
     expect(buildLondonCollageAreaPrices(venues, [photo])).toMatchObject({ test: { cheapestPrice: 5, pubName: "pint", pubCount: 1 } });
     expect(venues[0]?.cheapestPrice).toBe(change.cheapestPrice ?? 2.49);
@@ -309,4 +306,18 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     });
     expect(result).toMatchObject({ venueId: "pint", priceLabel: "£5.00" });
   });
+});
+
+
+it("destination ranking never borrows a pint price for a coffee or alcohol-free lens", () => {
+  const pub = { ...venue("pub", 5), amenities: { food: false, cocktails: false, beerGarden: false, liveSports: false, liveMusic: false }, curation: {}, hasStory: false } as Venue;
+  for (const category of ["coffee", "af"] as const) {
+    const ranked = rankDestinationVenues({
+      destination: { kind: "area", slug: "piccadilly-soho", name: "Soho", center: [-0.1365, 51.5136] },
+      venues: [pub], radiusKm: 1, mood: "quiet", lensPrices: new Map(), drinkLabel: category, lensStatus: "ready",
+    });
+    expect(ranked[0]?.price).toBeNull();
+    expect(ranked[0]?.reasons).toContain("Quietness not checked");
+    expect(ranked[0]?.distanceLabel).toContain("Soho centre");
+  }
 });
