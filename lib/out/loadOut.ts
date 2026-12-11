@@ -6,6 +6,7 @@ import { CITIES, parseCityId, type CityId } from "@/lib/cities";
 import type { EventsProvider } from "@/lib/events/provider";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { log } from "@/lib/log";
+import { isVibesListingForTonight } from "@/lib/vibesListingPresentation";
 import { eventIsInCity, fillEventArea } from "@/lib/out/eventArea";
 import { outSourceAttribution } from "@/lib/out/attribution";
 import { canonicalOutVenueId } from "@/lib/out/venueId";
@@ -79,7 +80,7 @@ export function parseOutQuery(params: URLSearchParams): OutQuery | null {
   const cityRaw = (params.get("city") ?? "london").trim().toLowerCase();
   const dayRaw = (params.get("day") ?? "today").trim().toLowerCase();
   if (!isOutCity(cityRaw) || !isOutDay(dayRaw)) return null;
-  return { city: cityRaw, day: dayRaw };
+  return { city: cityRaw, day: dayRaw, ...(params.get("audience") === "vibes" ? { audience: "vibes" as const } : {}) };
 }
 
 export function loadBundledOutEvents(city: OutCity): WhatsOnRow[] {
@@ -362,7 +363,8 @@ export async function buildOutResponse(
   const liveRowKeys = new Set(liveRows.map(dedupeKey));
   const folded = dedupeRows(foldBySourceId([...baseline, ...liveRows]));
   const inWindow = filterNotPast(folded, now).filter((row) =>
-    rowOverlapsWindow(row, window, query.day),
+    rowOverlapsWindow(row, window, query.day) &&
+    (query.audience !== "vibes" || isVibesListingForTonight(row)),
   );
 
   // Match after the window filter and before the cap. An unlocated pub needs
