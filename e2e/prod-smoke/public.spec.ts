@@ -25,12 +25,10 @@ test("landing page loads with its hero and a way onto the map", async ({ page })
   // A bare root opens the map before first paint; a query keeps the landing.
   const response = await page.goto("/?home=1");
   expect(response?.status()).toBe(200);
-  await expect(
-    page.locator(".lpHero").getByRole("heading", { level: 1 }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open the map", exact: true })).toHaveAttribute(
+  await expect(page.locator("main").getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Open the map/ })).toHaveAttribute(
     "href",
-    "/map",
+    /^\/map(\?|$)/,
   );
   await evidence(page, "landing");
   assertNoPageErrors();

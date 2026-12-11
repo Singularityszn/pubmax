@@ -194,6 +194,7 @@ describe("price-first Pint Drop door", () => {
       await act(async () => root!.render(createElement(VenuePintsTab, {
         venue: {
           id: VENUE_ID, name: "The Test Arms", cheapestPrice: kind === "listed" ? 4.5 : null,
+          hasRecordedPrice: kind === "listed",
           cheapestPint: "Guinness", curation: {},
         } as never,
         tab: "pints", pintDrops: state,

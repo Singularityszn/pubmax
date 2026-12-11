@@ -88,14 +88,16 @@ type VenuePriceStoryProps = {
   venue: Venue;
   drops: VenuePriceStoryDrop[];
   emptyMessage?: string;
+  hasDisplayedPrice?: boolean;
   /** "It's changed" routes here — the correction IS a new drop (opens the composer). */
   onPriceChanged?: () => void;
 };
 
-export default function VenuePriceStory({ venue, drops, emptyMessage, onPriceChanged }: VenuePriceStoryProps) {
+export default function VenuePriceStory({ venue, drops, emptyMessage, hasDisplayedPrice = false, onPriceChanged }: VenuePriceStoryProps) {
   const story = computeVenuePriceStory(venue, drops);
 
   if (story.isEmpty) {
+    if (hasDisplayedPrice && !emptyMessage) return null;
     return (
       <section className="venuePriceStory" aria-labelledby="vpsTitle">
         <div className="inspectorTitle">

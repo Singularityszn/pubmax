@@ -4,11 +4,12 @@ import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { isPubVenue } from "@/lib/venueKindFilters";
 import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice, type VenuePriceLane } from "@/lib/venuePriceLane";
 import type { Venue } from "@/lib/venues";
-import type { ZonePintIndex } from "@/lib/zones";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import type { ZonePintIndex } from "@/lib/zones";
 
-/** Past this walk, the nearest cheaper pub is named for what it is: the closest one. */
+/** The furthest straight-line distance and smallest saving worth suggesting. */
 export const CHEAPER_NEARBY_KM = 1.5;
+const MIN_SAVING_PENCE = 20;
 
 // About 5.5 km of latitude. A pub further away is not "nearby" in any sense,
 // so the search never reads a price lane for the rest of the city.
@@ -29,7 +30,7 @@ export type CheaperNearby = {
   name: string;
   evidence: CheaperNearbyEvidence;
   km: number;
-  label: "Cheaper nearby" | "Cheapest closest";
+  label: "Cheaper nearby";
 };
 
 type Signals = ReadonlyMap<string, { latestContributorPrice: number | null }>;
@@ -100,8 +101,7 @@ export function laneEvidenceFor(
 }
 
 /**
- * The closest pub whose figure for the map's drink is strictly lower than
- * this pub's. Null when this pub has no figure or no pub nearby beats it.
+ * The closest pub within walking range that saves at least 20p on the map's drink.
  */
 export function cheaperNearbyFor(
   selected: Venue,
@@ -117,12 +117,12 @@ export function cheaperNearbyFor(
     if (Math.abs(venue.latitude - selected.latitude) > SEARCH_DEGREES) continue;
     if (Math.abs(venue.longitude - selected.longitude) > SEARCH_DEGREES * 1.6) continue;
     const there = evidenceFor(venue);
-    if (!there || !(there.priceGbp < here.priceGbp)) continue;
+    if (!there || Math.round(here.priceGbp * 100) - Math.round(there.priceGbp * 100) < MIN_SAVING_PENCE) continue;
     if ((here.namedWine || there.namedWine) && (!here.namedWine || !there.namedWine || !here.servingSize || here.servingSize !== there.servingSize)) continue;
     const km = haversineKm([selected.longitude, selected.latitude], [venue.longitude, venue.latitude]);
+    if (!Number.isFinite(km) || km > CHEAPER_NEARBY_KM) continue;
     if (best && (km > best.km || (km === best.km && there.priceGbp >= best.evidence.priceGbp))) continue;
     best = { venueId: venue.id, name: venue.name, evidence: there, km, label: "Cheaper nearby" };
   }
-  if (best && best.km > CHEAPER_NEARBY_KM) best.label = "Cheapest closest";
   return best;
 }

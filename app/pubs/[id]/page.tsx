@@ -136,10 +136,12 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
-function DrinkPricesSection({ prices }: {
+function DrinkPricesSection({ prices, hasAnyPriceShown }: {
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
+  hasAnyPriceShown: boolean;
 }) {
   const rows = authoritativeBundleRows(prices.rows);
+  if (prices.status === "ready" && rows.length === 0 && hasAnyPriceShown) return null;
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">Drink prices</h2>
@@ -164,6 +166,51 @@ function DrinkPricesSection({ prices }: {
   );
 }
 
+function PubPriceSections({ venueId, prices, sourcePints, hasPublishedPrice }: {
+  venueId: string;
+  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
+  sourcePints: Venue["prices"];
+  hasPublishedPrice: boolean;
+}) {
+  const pints = pubPintRows(sourcePints);
+  const shownPints = pints.slice(0, SHOWN_PINTS);
+  const hasBundlePrices = prices.status === "ready" && authoritativeBundleRows(prices.rows).length > 0;
+  const hasAnyPriceShown = Boolean(hasPublishedPrice || pints.length > 0 || hasBundlePrices);
+  return (
+    <>
+      <DrinkPricesSection prices={prices} hasAnyPriceShown={hasAnyPriceShown} />
+      {pints.length > 0 ? (
+        <section className="pubPage__section" aria-labelledby="pub-pints-title">
+          <h2 id="pub-pints-title">Pints and prices</h2>
+          <ul className="pubPage__pints">
+            {shownPints.map((pint) => (
+              <li key={pint.name}>
+                <div><span>{pint.name}</span></div>
+                <PintPriceBadge priceGbp={pint.price} venueId={venueId} />
+              </li>
+            ))}
+          </ul>
+          {pints.length > SHOWN_PINTS ? (
+            <Link<string> className="pubPage__more" href={venueMapUrl(venueId)} prefetch={false}>
+              {pints.length - SHOWN_PINTS} more on the map
+            </Link>
+          ) : null}
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+function formatRecordedPriceDay(day: string | null): string | null {
+  if (!day) return null;
+  const date = new Date(`${day}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return null;
+  const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+  return date.toLocaleDateString("en-GB", {
+    timeZone: "Europe/London", day: "numeric", month: "short", year,
+  });
+}
+
 function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
@@ -180,7 +227,7 @@ function BasePubPage({ pub, prices }: {
           answer={pub.address ? <p>{pub.address}</p> : undefined}
           primary={<Link<string> href={mapHref} prefetch={false}>Open on the map</Link>}
         />
-        <DrinkPricesSection prices={prices} />
+        <DrinkPricesSection prices={prices} hasAnyPriceShown={authoritativeBundleRows(prices.rows).length > 0} />
         <p className="pubPage__note">
           Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
         </p>
@@ -275,10 +322,9 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
   const amenities = AMENITIES.filter(({ key }) => status[key] === "known-true");
-  const pints = pubPintRows(venue.prices);
-  const shownPints = pints.slice(0, SHOWN_PINTS);
   const { priceVenue, bundle, publishedPrice, prices } = await resolvePublishedPrice(venue);
   const listedPint = publishedPrice.publishedPint;
+  const recordedPriceDay = formatRecordedPriceDay(listedPint?.observedOn ?? null);
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
   const story = venueStory(venue);
@@ -325,6 +371,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
                   <p className="pubPage__priceLabel">
                     <span>Cheapest pint</span>
                     {listedPint.pintName ? <strong>{pintDisplayName(listedPint.pintName)}</strong> : null}
+                    {recordedPriceDay ? <time dateTime={listedPint.observedOn ?? undefined} data-price-day="">{recordedPriceDay}</time> : null}
                   </p>
                 </div>
               ) : null}
@@ -368,30 +415,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
 
         {priceRecord}
 
-        <DrinkPricesSection prices={prices} />
-
-        {pints.length > 0 ? (
-          <section className="pubPage__section" aria-labelledby="pub-pints-title">
-            <h2 id="pub-pints-title">Pints and prices</h2>
-
-            <ul className="pubPage__pints">
-              {shownPints.map((pint) => (
-                <li key={pint.name}>
-                  <div>
-                    <span>{pint.name}</span>
-
-                  </div>
-                  <PintPriceBadge priceGbp={pint.price} venueId={venue.id} />
-                </li>
-              ))}
-            </ul>
-            {pints.length > SHOWN_PINTS ? (
-              <Link<string> className="pubPage__more" href={venueMapUrl(venue.id)} prefetch={false}>
-                {pints.length - SHOWN_PINTS} more on the map
-              </Link>
-            ) : null}
-          </section>
-        ) : null}
+        <PubPriceSections venueId={venue.id} prices={prices} sourcePints={venue.prices} hasPublishedPrice={Boolean(listedPint)} />
 
         {hours ? (
           <section className="pubPage__section" aria-labelledby="pub-hours-title">
