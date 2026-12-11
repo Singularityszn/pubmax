@@ -26,6 +26,7 @@ import type {
   UkBasePubListModel,
 } from "@/lib/mapVenueList";
 import { dropLaneInputsFor, type PintTrustState } from "@/lib/pintTrust";
+import { hasDrinkListPrice } from "@/lib/mapDrinkList";
 import { peekPriceChip } from "@/lib/pubMap";
 import { filterVenuesByDrinkMax } from "@/lib/pourBudgetFilter";
 import type { UkBasePub } from "@/lib/ukBasePubs";
@@ -387,9 +388,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     basePub: null,
   }));
   const pricedRows = input.drinkList ? venueRows.filter((row) => {
-    const price = row.price;
-    return input.lensPrices != null ? price?.rankGbp != null
-      : price?.rankGbp != null || (price?.figure != null && !price.observed && !price.anchor && price.bandGbp != null);
+    return hasDrinkListPrice(row.price, input.lensPrices != null);
   }) : venueRows;
   const prices = new Map(pricedRows.flatMap((row) => {
     const value = row.price?.rankGbp ?? row.price?.bandGbp;

@@ -111,6 +111,15 @@ describe("which venues the list shows", () => {
     const groups = buildMapSplitListGroups(input({ venues, lensPrices, drinkList: true, maxDrinkPence: 500 }));
     expect(groups.venues.map((row) => row.id)).toEqual(["cheap"]);
   });
+  it("includes only known Wine prices at or under the desktop cap", () => {
+    const venues = [venue({ id: "at-cap", cheapestPrice: 8 }), venue({ id: "over-cap", cheapestPrice: 8 }), venue({ id: "unknown", cheapestPrice: 5 })];
+    const lensPrices = new Map([
+      ["at-cap", { venueId: "at-cap", category: "wine" as const, categoryLabel: "Wine", priceGbp: 5, source: "community" as const }],
+      ["over-cap", { venueId: "over-cap", category: "wine" as const, categoryLabel: "Wine", priceGbp: 5.01, source: "community" as const }],
+    ]);
+    const groups = buildMapSplitListGroups(input({ venues, lensPrices, drinkList: true, maxDrinkPence: 500 }));
+    expect(groups.venues.map((row) => row.id)).toEqual(["at-cap"]);
+  });
   it("omits non-pint prices and pints over the desktop budget", () => {
     const prices = [
       venue({ id: "pint", cheapestPrice: 5, priceSource: "Pub menu", priceObservedAt: "2026-07-01" }),
