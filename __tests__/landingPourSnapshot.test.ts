@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/cheapestPintFreshness", () => ({ recentCheapestPintPrice: () => () => true }));
@@ -6,11 +6,12 @@ vi.mock("@/lib/priceRowEligibility.mjs", () => ({ isLivePintPriceRow: () => true
 vi.mock("@/lib/ukPriceBundle", () => ({ parseUkPriceBundleRows: () => [
   { category: "wine", venueId: "venue-0", standing: "listed", name: "Pub 0", sourceUrl: "https://example.com", observedAt: "2026-12-01T10:00:00Z", drinkLabel: "Wine", servingSize: "175ml", priceGbp: 5 },
   { category: "wine", venueId: "venue-0", standing: "listed", name: "Pub 0", sourceUrl: "https://example.com", observedAt: "2026-12-01T15:00:00Z", drinkLabel: "Wine", servingSize: "175ml", priceGbp: 8 },
+  { category: "wine", venueId: "venue-1fabngq", standing: "listed", name: "Closed Pub", sourceUrl: "https://example.com", observedAt: "2026-12-01T15:00:00Z", drinkLabel: "Wine", servingSize: "175ml", priceGbp: 1 },
 ], authoritativeBundleRows: (rows: unknown[]) => rows }));
 vi.mock("node:fs/promises", () => ({
   readFile: async (file: string) => {
-    if (file.endsWith("venues_slim.json")) return JSON.stringify({ rows: Array.from({ length: 20 }, (_, i) => ({ id: `venue-${i}`, name: `Pub ${i}`, borough: "Camden", lat: i, lng: i })) });
-    if (file.endsWith("pint_prices_app_dataset.json")) return JSON.stringify(Array.from({ length: 21 }, (_, i) => ({ app_price_id: `price-${i}`, pub_name: `Pub ${i}`, pint_name: "Lager", price_gbp: 3 + i / 100, latitude: i, longitude: i, primary_borough: "Camden", pub_url: "https://example.com", scraped_at_values: "2026-12-01", has_individual_pub_page_row: true })));
+    if (file.endsWith("venues_slim.json")) return JSON.stringify({ rows: [...Array.from({ length: 20 }, (_, i) => ({ id: `venue-${i}`, name: `Pub ${i}`, borough: "Camden", lat: i, lng: i })), { id: "venue-1fabngq", name: "Closed Pub", borough: "Camden", lat: 21, lng: 21 }] });
+    if (file.endsWith("pint_prices_app_dataset.json")) return JSON.stringify([...Array.from({ length: 21 }, (_, i) => ({ app_price_id: `price-${i}`, pub_name: `Pub ${i}`, pint_name: "Lager", price_gbp: 3 + i / 100, latitude: i, longitude: i, primary_borough: "Camden", pub_url: "https://example.com", scraped_at_values: "2026-12-01", has_individual_pub_page_row: true })), { app_price_id: "closed", pub_name: "Closed Pub", pint_name: "Lager", price_gbp: 1, latitude: 21, longitude: 21, primary_borough: "Camden", pub_url: "https://example.com", scraped_at_values: "2026-12-01", has_individual_pub_page_row: true }]);
     return "[]";
   },
 }));
@@ -20,6 +21,8 @@ import { buildPourMapHref } from "@/lib/landingPourLinks";
 import { countPourPubs, snapPourBudget } from "@/lib/landingPourData";
 
 describe("landing pour snapshot", () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-05T18:00:00Z")); });
+  afterEach(() => vi.useRealTimers());
   it("uses the latest observation within a day for the drink budget", async () => {
     const wine = (await loadLandingPourLanes()).find((lane) => lane.id === "wine")!;
     expect(wine.rows[0]?.pricePence).toBe(800);

@@ -222,9 +222,9 @@ export default async function AboutPage() {
           share a plan with the stops and walking route. PUBMAXX is free to use.
         </p>
         <p className="aboutBody">
-          Browse and save pubs on this device without an account. Create a plan
-          and send an invite link to your mates. Sign in to sync your saves, log
-          prices and use Social when it is available.
+          Browse and save pubs on this device without an account. Sign in to
+          plan a crawl, send its invite link, sync saves, log prices and use
+          Social when it is available.
         </p>
         <p className="aboutBody">
           You can also find coffee, food and alcohol-free choices. Food listings
@@ -287,10 +287,6 @@ export default async function AboutPage() {
           </a>
           .
         </p>
-        <p className="aboutBody">
-          The London photographs on the homepage are Karan&apos;s own. They show
-          the streets, pubs and places behind the map.
-        </p>
       </section>
 
       {/* ── Traction / numbers (real, computed at request time). One
@@ -310,7 +306,7 @@ export default async function AboutPage() {
             </p>
             <p className="aboutPriceLine">
               Across <Figure>{fmtInt(stats.boroughsCovered)}</Figure> London
-              boroughs and neighbourhoods, {stats.cheapestPint === null ? "the dearest is " : <>the cheapest listed pint we hold is{" "}
+              boroughs and neighbourhoods, {stats.cheapestPint === null ? "the dearest is " : <>the cheapest listed pint in our London records, including older listings, is{" "}
               <Pint gbp={stats.cheapestPint} />. The dearest is{" "}</>}
               <Pint gbp={stats.dearestPint} />. The average listed pint across{" "}
               {averageBasePhrase(stats.pubsTracked)} is{" "}

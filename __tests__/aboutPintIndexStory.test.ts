@@ -180,8 +180,8 @@ describe("About outings story (Wave S1)", () => {
     const text = document.querySelector('section[aria-labelledby="map"]')?.textContent?.replace(/\s+/gu, " ");
     expect(text).toContain("planning crawls with friends and sharing routes");
     expect(text).toContain("Browse and save pubs on this device without an account");
-    expect(text).toContain("send an invite link to your mates");
-    expect(text).toContain("Sign in to sync your saves, log prices and use Social when it is available");
+    expect(text).toContain("Sign in to plan a crawl, send its invite link");
+    expect(text).toContain("sync saves, log prices and use Social when it is available");
   });
 
   it("links AboutPage to the site's single organization and website identities", async () => {

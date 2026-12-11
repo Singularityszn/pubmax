@@ -5,6 +5,7 @@ import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { streetWalkMetres } from "@/lib/stationWalkAccess";
 import { isNonPublicVenueName, isPubVenueKind } from "@/lib/venueKindFilters";
+import { venuePriceEvidence } from "@/lib/venuePriceEvidence";
 import type { Venue } from "@/lib/venues";
 
 export type Station = { name: string; lat: number; lng: number; zone: number };
@@ -28,9 +29,11 @@ export function nearbyStationPubs(station: Station, venues: readonly Venue[]) {
     if (!Number.isFinite(venue.latitude) || !Number.isFinite(venue.longitude)) return [];
     const straight = haversineMeters(station.lat, station.lng, venue.latitude, venue.longitude);
     if (straight > 1000) return [];
+    const price = comparableVenuePint(venue);
+    if (price === null || venuePriceEvidence(venue, price, true).servingSize !== "Pint") return [];
     const street = walkStationNames.has(station.name)
       ? streetWalkMetres({ lat: venue.latitude, lng: venue.longitude }, station)
       : null;
-    return [{ venue, price: comparableVenuePint(venue), distanceMetres: street ?? straight, street: street !== null }];
+    return [{ venue, price, distanceMetres: street ?? straight, street: street !== null }];
   }).sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || a.venue.name.localeCompare(b.venue.name) || a.venue.id.localeCompare(b.venue.id));
 }

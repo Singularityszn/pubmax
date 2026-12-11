@@ -65,7 +65,7 @@ function renderCard(value: AboutStats): string {
 describe("home card figures are derived, never typed in", () => {
   it("takes every count from the stats it is handed", () => {
     expect(homeCardCoverage(stats())).toEqual([
-      "953 pubs tracked",
+      "953 pubs with a listed price",
       "2,788 prices on record",
       "London + 8 cities",
     ]);
@@ -76,7 +76,7 @@ describe("home card figures are derived, never typed in", () => {
       homeCardCoverage(
         stats({ pubsTracked: 12, pintPricesObserved: 40, citiesCovered: 1 }),
       ),
-    ).toEqual(["12 pubs tracked", "40 prices on record", "London"]);
+    ).toEqual(["12 pubs with a listed price", "40 prices on record", "London"]);
   });
 
   it("drops a figure it does not have rather than printing a zero", () => {
@@ -96,14 +96,14 @@ describe("home card figures are derived, never typed in", () => {
   });
 
   it.each([
-    [12, 40, 1, ["12 pubs tracked", "40 prices on record", "London"]],
-    [24, 80, 3, ["24 pubs tracked", "80 prices on record", "London + 2 cities"]],
+    [12, 40, 1, ["12 pubs with a listed price", "40 prices on record", "London"]],
+    [24, 80, 3, ["24 pubs with a listed price", "80 prices on record", "London + 2 cities"]],
   ])("renders loaded counts for %s pubs", async (pubsTracked, pintPricesObserved, citiesCovered, expected) => {
     vi.mocked(loadAboutStats).mockResolvedValue(stats({ pubsTracked, pintPricesObserved, citiesCovered }));
     const response = await renderHomeOgCard();
     const markup = await response.text();
     for (const figure of expected) expect(markup).toContain(figure);
-    expect(markup).not.toContain("953 pubs tracked");
+    expect(markup).not.toContain("953 pubs with a listed price");
     expect(markup).not.toContain("2,788 prices on record");
     expect(response.headers.get("cache-control")).toBe(OG_CACHE_HEADERS["cache-control"]);
   });
@@ -121,7 +121,7 @@ describe("home card figures are derived, never typed in", () => {
 
   it("prints the figures it was handed", () => {
     const markup = renderCard(stats());
-    expect(markup).toContain("953 pubs tracked");
+    expect(markup).toContain("953 pubs with a listed price");
     expect(markup).toContain("2,788 prices on record");
     expect(markup).toContain("London + 8 cities");
   });

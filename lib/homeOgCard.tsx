@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-import { HISTORIC_PUB_COUNT } from "@/components/landing/londonMapGeometry";
+import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { homeProductDescription } from "@/lib/siteProductCopy";
 import { loadAboutStats, type AboutStats } from "@/lib/aboutStats";
 import {
@@ -43,7 +43,7 @@ export function homeCardCoverage(stats: AboutStats | null): string[] {
   const bits: string[] = [];
   if (!stats) return bits;
   if (stats.pubsTracked > 0) {
-    bits.push(`${stats.pubsTracked.toLocaleString("en-GB")} pubs tracked`);
+    bits.push(`${stats.pubsTracked.toLocaleString("en-GB")} pubs with a listed price`);
   }
   if (stats.pintPricesObserved > 0) {
     bits.push(

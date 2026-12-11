@@ -35,6 +35,26 @@ import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
 import { omitClosedCuratedVenues, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
 
 describe("pint receipts on venue pages", () => {
+  it("shows one price list and the same recorded pint date without a false empty state", async () => {
+    const id = "venue-10ilrk3";
+    const read = await lookupVenueDetail(id);
+    if (read.status !== "found") throw new Error("The Masque Haunt record is unavailable");
+    const listedPint = venueListedPint(read.venue);
+    if (!listedPint?.observedOn) throw new Error("The Masque Haunt pint date is unavailable");
+
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+    const date = new Date(`${listedPint.observedOn}T12:00:00Z`).toLocaleDateString("en-GB", {
+      timeZone: "Europe/London", day: "numeric", month: "short",
+    });
+    const priceSections = ["pub-drinks-title", "pub-pints-title"]
+      .filter((headingId) => root.querySelector(`#${headingId}`));
+
+    expect(priceSections).toHaveLength(1);
+    expect(root.textContent).not.toContain("No drink prices here yet.");
+    expect(root.querySelector("[data-price-day]")?.textContent).toBe(date);
+  });
+
   it("renders the Blackfriar's dated historical price in the initial pub page", async () => {
     const page = await PubPage({ params: Promise.resolve({ id: "venue-eltcmh" }) });
     const root = document.createElement("div");
@@ -163,7 +183,8 @@ describe("pint receipts on venue pages", () => {
     expect(root.textContent).toContain("Prospect Ale");
     const read = bundledReadDay("app_price_002417");
     expect(root.textContent).not.toContain(`Listed by Pint Prices, source read ${read.words}.`);
-    expect(root.querySelector(`time[datetime="${read.iso}"]`)).toBeNull();
+    expect(root.querySelector(`section[aria-labelledby="pub-pints-title"] time[datetime="${read.iso}"]`)).toBeNull();
+    expect(root.querySelector(`.pubPage__price [data-price-day][datetime="${read.iso}"]`)).not.toBeNull();
     expect(root.querySelector('a[href="https://www.pint-prices.com/pub/57%20Wapping%20Wall,%20E1W%203SH/Prospect%20of%20Whitby"]')).toBeNull();
   });
 
