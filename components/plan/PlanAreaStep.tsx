@@ -114,7 +114,7 @@ export default function PlanAreaStep({
     <section className="planArea" aria-labelledby="plan-area-title">
       <h2 id="plan-area-title" className="planArea__label">Area</h2>
       <div className="planArea__rail" data-can-scroll-previous={canScrollPrevious} data-can-scroll-next={canScrollNext}>
-        <IconButton type="button" className="planArea__scrollButton" aria-label="Show previous areas" aria-hidden={!canScrollPrevious} tabIndex={canScrollPrevious ? 0 : -1} onClick={() => scrollAreas(-1)}>
+        <IconButton type="button" className="planArea__scrollButton planArea__scrollButton--previous" aria-label="Show previous areas" aria-hidden={!canScrollPrevious} tabIndex={canScrollPrevious ? 0 : -1} onClick={() => scrollAreas(-1)}>
           <ChevronLeft size={20} aria-hidden="true" />
         </IconButton>
         <div className="planArea__viewport">
@@ -131,7 +131,7 @@ export default function PlanAreaStep({
             })}
           </div>
         </div>
-        <IconButton type="button" className="planArea__scrollButton" aria-label="Show next areas" aria-hidden={!canScrollNext} tabIndex={canScrollNext ? 0 : -1} onClick={() => scrollAreas(1)}>
+        <IconButton type="button" className="planArea__scrollButton planArea__scrollButton--next" aria-label="Show next areas" aria-hidden={!canScrollNext} tabIndex={canScrollNext ? 0 : -1} onClick={() => scrollAreas(1)}>
           <ChevronRight size={20} aria-hidden="true" />
         </IconButton>
       </div>
