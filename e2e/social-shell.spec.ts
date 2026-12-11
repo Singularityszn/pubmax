@@ -187,7 +187,7 @@ test("preview shows one safe boundary and never requests or leaks protected post
   ).toBeVisible();
   await expect(page.getByText(SOCIAL_PREVIEW_BOUNDARY, { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Posts", exact: true }),
+    page.getByRole("link", { name: "Feed", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Protected words")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Following" })).toHaveCount(0);
@@ -541,9 +541,10 @@ test("comment failures stay distinct from an empty conversation and can be retri
   const replies = page.getByRole("region", { name: "Comments", exact: true });
   await expect(replies.getByRole("alert")).toContainText("Comments could not load.");
   await expect(replies.getByText("No comments yet.")).toHaveCount(0);
-  await replies.getByLabel("Add a comment", { exact: true }).fill("See you there");
-  await replies.getByRole("button", { name: "Retry comments" }).click();
+  await expect(replies.getByLabel("Add a comment", { exact: true })).toHaveCount(0);
+  await replies.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(replies.getByText("At the pub garden.", { exact: false })).toBeVisible();
+  await replies.getByLabel("Add a comment", { exact: true }).fill("See you there");
   await expect(replies.getByLabel("Add a comment", { exact: true })).toHaveValue("See you there");
   expect(attempts).toBe(2);
 });

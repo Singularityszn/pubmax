@@ -213,7 +213,7 @@ describe("the account-only pages", () => {
     const result = await SocialPage({ searchParams: Promise.resolve({}) });
     const page = gate(result);
     expect(page.props.server).toBe("signed_out");
-    expect(page.props.children).toBeUndefined();
+    expect(page.props.children).toBeDefined();
     expect(loads.rivalry).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
   });
@@ -251,9 +251,13 @@ describe("the account-only pages", () => {
     const page = gate(result);
     expect(page.props.server).toBe("signed_out");
     expect(page.props.returnTo).toBe("/social");
-    expect(page.props.children).toBeUndefined();
+    const shell = page.props.children as ReactElement<{ rivalry: unknown[]; heritageCrawls: unknown[]; publicPints: unknown[]; publicCrawls: unknown[] }>;
+    expect(shell.type).toBe(SocialPageClient);
+    expect(shell.props).toMatchObject({ rivalry: [], heritageCrawls: [], publicPints: [], publicCrawls: [] });
     expect(loads.rivalry).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
+    expect(loads.heritage).not.toHaveBeenCalled();
+    expect(loads.pints).not.toHaveBeenCalled();
   });
 
   it("renders Social Discover for a claimed account with no browser check first", async () => {

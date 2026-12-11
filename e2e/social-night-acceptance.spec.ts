@@ -75,6 +75,7 @@ test("handle search shows loading and refusal, retries, and clears without follo
   // The lane moves from the door to the rail once the session resolves. Type
   // after that move, so the held first request belongs to the field under test.
   await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Get your mates on" }).click();
   const panel = page.getByRole("region", { name: "Find your lot", exact: true });
   const field = panel.getByRole("searchbox", { name: "Search handles" });
   await field.fill("al");

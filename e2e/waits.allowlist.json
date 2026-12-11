@@ -779,7 +779,7 @@
     {
       "file": "e2e/social-composer.spec.ts",
       "kind": "waitForTimeout",
-      "count": 3
+      "count": 2
     },
     {
       "file": "e2e/social-open.spec.ts",

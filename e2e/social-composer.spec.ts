@@ -169,12 +169,15 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
   await expect(dialog.getByRole("button", { name: "Remove selected photo" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Post", exact: true })).toBeDisabled();
   await dialog.getByLabel("Photo description").fill("Friends outside The Proof Arms");
-  await dialog.getByLabel("Photo tags", { exact: true }).fill("bob");
+  await dialog.getByLabel("Person tags", { exact: true }).fill("bob");
   await dialog.getByRole("button", { name: "Post", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("Moderation unavailable");
   await expect(dialog.getByRole("alert")).toBeFocused();
   expect((await dialog.getByRole("alert").boundingBox())?.y).toBeLessThan(220);
-  await page.waitForTimeout(400);
+  await expect(async () => {
+    const saved = await page.evaluate(() => localStorage.getItem(`pubmaxx:social-composer:v1:${"a".repeat(43)}:new`));
+    expect(saved && JSON.parse(saved)).toMatchObject({ body: "Photo draft survives reload", altText: "Friends outside The Proof Arms", tagHandles: "bob" });
+  }).toPass();
   await page.reload();
   await page.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   dialog = page.getByRole("dialog");

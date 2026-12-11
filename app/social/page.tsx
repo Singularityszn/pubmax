@@ -94,9 +94,9 @@ export default async function SocialPage({
   if (selection) {
     const returnTo = socialPostPermalink(selection.postId, selection.view);
     const account = await readSocialAccountState();
-    if (!sendsSocialPage(account)) return <SocialAccountGate returnTo={returnTo} server={account} />;
+    if (account !== "signed_out" && !sendsSocialPage(account)) return <SocialAccountGate returnTo={returnTo} server={account} />;
     return (
-      <SocialAccountGate returnTo={returnTo} server={account}>
+      <SocialAccountGate returnTo={returnTo} server={account} clientShell={account === "signed_out"}>
         <SiteNav active="social" />
         <SharedSocialPost {...selection} />
       </SocialAccountGate>
@@ -107,12 +107,12 @@ export default async function SocialPage({
 
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
   const account = state.tab === "posts" ? await readSocialAccountState() : "ready";
-  if (state.tab === "posts" && !sendsSocialPage(account)) {
+  if (state.tab === "posts" && account !== "signed_out" && !sendsSocialPage(account)) {
     return <SocialAccountGate returnTo={socialShellHref(state)} server={account} />;
   }
   const [rivalry, heritageCrawls, publicPints] = state.tab === "discover"
     ? await Promise.all([buildCityRivalrySnapshot(), loadHeritageCrawls(), Promise.resolve([])])
-    : state.tab === "posts"
+    : state.tab === "posts" && sendsSocialPage(account)
       ? await Promise.all([
         Promise.resolve([]),
         loadHeritageCrawls().catch(() => []),
@@ -136,9 +136,11 @@ export default async function SocialPage({
       publicAlternatives={publicAlternatives}
       featuredOpenTable={featuredOpenTable}
       publicPints={publicPints}
-      publicCrawls={state.tab === "posts" ? [...curatedCrawls.slice(0, 4), ...heritageCrawls.slice(0, 2)] : []}
+      publicCrawls={state.tab === "posts" && sendsSocialPage(account) ? [...curatedCrawls.slice(0, 4), ...heritageCrawls.slice(0, 2)] : []}
       serverSignedOut={account === "signed_out"}
     />
   );
-  return page;
+  return state.tab === "posts"
+    ? <SocialAccountGate returnTo={socialShellHref(state)} server={account} clientShell={account === "signed_out"}>{page}</SocialAccountGate>
+    : page;
 }

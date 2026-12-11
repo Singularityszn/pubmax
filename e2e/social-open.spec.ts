@@ -379,10 +379,13 @@ test.describe("crawl preview journeys", () => {
         ? `/social/crews/${crewId}?invitation=60000000-0000-4000-8000-000000000081`
         : path;
       await page.goto(destination);
-      await expect(page.getByRole("heading", { name: "Choose a handle to use Social." })).toBeVisible();
-      await expect(page.getByRole("heading", { name: preview.title })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Request to join", exact: true })).toHaveCount(0);
-      // An account with no handle meets the account handle sheet over the crawl.
+      if (publicStatus === 200) {
+        await expect(page.getByRole("heading", { name: preview.title })).toBeVisible();
+        await page.getByRole("button", { name: "Request to join", exact: true }).click();
+      } else {
+        await expect(page.getByRole("heading", { name: "Create your handle" })).toBeVisible();
+        await page.getByRole("link", { name: "Create handle" }).click();
+      }
       await page.getByLabel("Your handle").fill("night_owl");
       await expect(page.getByText("Handle available.")).toBeVisible();
       await page.getByRole("button", { name: "Claim handle", exact: true }).click();
