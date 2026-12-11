@@ -9,7 +9,6 @@ const MACOS_JOBS = {
   "e2e.yml / full-suite-gl": "layout measured on macOS glyph widths",
   "performance.yml / performance-budget": "budgets measured on macOS",
   "performance.yml / ux-lane-performance": "budgets measured on macOS",
-  "prod-smoke.yml / smoke": "proved on macOS, one run per deploy",
 };
 const PINNED_LINUX = {
   "ci.yml / law-pins": {
@@ -27,6 +26,10 @@ const PINNED_LINUX = {
   "ci.yml / plan-auth": {
     runner: "ubuntu-24.04",
     reason: "the hosted Ubuntu 26.04 image had no usable Ubuntu apt indexes for Playwright's Chromium dependencies",
+  },
+  "prod-smoke.yml / smoke": {
+    runner: "ubuntu-24.04",
+    reason: "uses the runner's own Chrome, so no self-hosted pool has to be online after a deploy",
   },
   "predeploy-gate.yml / commit": {
     runner: "ubuntu-24.04",
