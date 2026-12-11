@@ -14,7 +14,8 @@ describe.skipIf(postgresSkipReason())("0313 mutual invite transactions and rollb
   let pg: PostgresSession;
   const service = (sql: string) => pg.sql(asServiceRole(sql));
   beforeAll(async () => {
-    pg = await startPostgres({ label: "add-link-invites-0313" });
+    // This proof starts 26 psql clients together to exercise the 25-accept cap.
+    pg = await startPostgres({ label: "add-link-invites-0313", maxConnections: 32 });
     pg.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
     for (const file of readdirSync(directory).filter((name) => name.endsWith(".sql") && name < filename).sort()) {
       pg.applyFile(join(directory, file));
