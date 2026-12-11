@@ -2,8 +2,9 @@ import { useEffect, useRef } from "react";
 
 import { resolveMapLogIntent, shouldRunMapLogIntent } from "@/lib/mapLogIntent";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
+import { hasNonBeerPriceLens, withPriceContributionIntent } from "@/lib/priceContributionIntent";
 
-// Both price intents share the venue picker and the Pint Drop composer.
+// Price intents share the venue picker before opening the appropriate form.
 export function useLogIntent(deps: {
   hasLogIntent: boolean;
   hasCategoryPriceIntent: boolean;
@@ -61,6 +62,16 @@ export function useLogIntent(deps: {
       return;
     }
     setFallbackVisible(false);
+    if (hasNonBeerPriceLens(window.location.href)) {
+      handled.current = "open";
+      if (!hasCategoryPriceIntent) {
+        const url = new URL(withPriceContributionIntent(window.location.href), window.location.origin);
+        url.searchParams.delete("log");
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+        selectVenue(resolution.venueId);
+      }
+      return;
+    }
     markPubmaxTiming("pubmax:drop-route-ready");
     let active = true;
     void Promise.resolve().then(() => {

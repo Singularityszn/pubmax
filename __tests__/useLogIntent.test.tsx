@@ -26,6 +26,31 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  window.history.replaceState(null, "", "/");
+});
+
+it("leaves a wine contribution to the category form", async () => {
+  window.history.replaceState(null, "", "/map/bristol?sel=chosen&drink=wine&contribute=price");
+  const props: IntentProps = {
+    hasLogIntent: false, hasCategoryPriceIntent: true, loaded: true,
+    firstFilteredVenueId: "", firstRouteId: "", selectedVenueId: "chosen",
+    selectedVenueResolvable: true, selectedVenueIsPub: true,
+    selectVenue: vi.fn(), openComposerForLog: vi.fn(), setFallbackVisible: vi.fn(),
+  };
+  await act(async () => root.render(createElement(Harness, props)));
+  expect(props.openComposerForLog).not.toHaveBeenCalled();
+});
+
+it("opens the Pint Drop composer for a beer contribution", async () => {
+  window.history.replaceState(null, "", "/map/bristol?sel=chosen&drink=beer&contribute=price");
+  const props: IntentProps = {
+    hasLogIntent: false, hasCategoryPriceIntent: true, loaded: true,
+    firstFilteredVenueId: "", firstRouteId: "", selectedVenueId: "chosen",
+    selectedVenueResolvable: true, selectedVenueIsPub: true,
+    selectVenue: vi.fn(), openComposerForLog: vi.fn(), setFallbackVisible: vi.fn(),
+  };
+  await act(async () => root.render(createElement(Harness, props)));
+  expect(props.openComposerForLog).toHaveBeenCalledOnce();
 });
 
 it("opens a restored price form once when mount effects replay", async () => {

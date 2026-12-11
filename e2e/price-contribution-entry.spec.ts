@@ -79,10 +79,10 @@ for (const { width, city, drink } of [
     // dropped tap is retried.
     await expect(async () => {
       if (await nearby.isVisible()) await nearby.click({ timeout: 2_000 });
-      await expect(page.getByTestId("spill-price-step")).toBeVisible({ timeout: 2_000 });
+      await expect(page.getByRole("textbox", { name: new RegExp(`Price of a ${drink} at`) })).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
     expect(new URL(page.url()).pathname).toBe(`/map/${city}`);
-    await expect(page.getByTestId("spill-price-step")).toBeVisible();
+    await expect(page.getByTestId("spill-price-step")).toHaveCount(0);
   });
 
   test(`${width}px contribution search stays open as results change`, async ({ page }) => {
@@ -105,7 +105,7 @@ for (const { width, city, drink } of [
 }
 
 for (const drink of ["wine", "cocktail"] as const) {
-  test(`Log a price routes ${drink} through the price-first composer`, async ({ page }) => {
+  test(`Log a price routes ${drink} through the category price form`, async ({ page }) => {
     await installDeterministicMapBasemap(page);
     await page.goto(`/map?drink=${drink}`);
     await tapMapLogPrice(page);
@@ -118,9 +118,9 @@ for (const drink of ["wine", "cocktail"] as const) {
     // dropped tap is retried.
     await expect(async () => {
       if (await nearby.isVisible()) await nearby.click({ timeout: 2_000 });
-      await expect(page.getByTestId("spill-price-step")).toBeVisible({ timeout: 2_000 });
+      await expect(page.getByRole("textbox", { name: new RegExp(`Price of a ${drink} at`) })).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
-    await expect(page.getByTestId("spill-price-step")).toBeVisible();
+    await expect(page.getByTestId("spill-price-step")).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`drink=${drink}.*sel=[^&]+`));
   });
 }

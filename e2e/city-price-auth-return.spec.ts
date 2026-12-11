@@ -44,19 +44,16 @@ for (const { city, drink } of [
     await chosenPub.click();
 
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    const priceStep = sheet.getByTestId("spill-price-step");
-    await expect(priceStep).toBeVisible();
+    await expect(
+      sheet.getByRole("heading", { name: "Sign in to add a price" }),
+    ).toBeVisible();
     await expect(sheet).toContainText(venueName!);
-    await priceStep.getByLabel("What did it cost?").fill("5.20");
-    const post = sheet.getByRole("link", { name: "Sign in to post" });
-    const loginUrl = new URL((await post.getAttribute("href"))!, page.url());
-    const returnUrl = new URL(loginUrl.searchParams.get("from")!, page.url());
-    await post.click();
-    await expect(page).toHaveURL(/\/login/);
+    const returnUrl = new URL(page.url());
     expect(returnUrl.pathname).toBe(`/map/${city}`);
     expect(returnUrl.searchParams.get("drink")).toBe(drink);
+    expect(returnUrl.searchParams.get("sel")).toBeTruthy();
+    expect(returnUrl.searchParams.get("contribute")).toBe("price");
     const venueId = returnUrl.searchParams.get("sel");
-    expect(venueId).toBeTruthy();
     const attemptId = "a".repeat(32);
     await page.evaluate((id) => {
       const expiresAt = Date.now() + 60_000;
@@ -112,6 +109,10 @@ for (const { city, drink } of [
     expect(finalUrl.pathname).toBe(`/map/${city}`);
     expect(finalUrl.searchParams.get("drink")).toBe(drink);
     expect(finalUrl.searchParams.get("sel")).toBe(venueId);
-    await expect(sheet.getByTestId("spill-price-step").getByLabel("What did it cost?")).toHaveValue("5.20", { timeout: 30_000 });
+    await expect(
+      sheet.getByRole("textbox", {
+        name: new RegExp(`Price of a ${drink} at ${venueName}`),
+      }),
+    ).toBeVisible({ timeout: 30_000 });
   });
 }

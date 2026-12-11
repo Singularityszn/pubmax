@@ -38,6 +38,8 @@ import { lazyPanel } from "@/components/map/lazyPanel";
 import { prefetchLastRide } from "@/lib/lastRideClient";
 import {
   hasPriceContributionIntent,
+  hasNonBeerPriceLens,
+  runPriceContributionRequest,
   runPriceContributionReturn,
 } from "@/lib/priceContributionIntent";
 
@@ -379,6 +381,29 @@ export default function VenueInspector({
   }, [selectTab, venue.id]);
 
   function requestPriceEntry(): void {
+    if (hasNonBeerPriceLens(window.location.href)) {
+      if (phonePrice) onComposerOpen?.();
+      if (authConfigured && user && !handle) {
+        selectTab("overview");
+        setPriceSignInVenueId(null);
+        setPriceOnboardingOpen(true);
+        return;
+      }
+      runPriceContributionRequest({
+        authConfigured, userPresent: Boolean(user), venueId: venue.id,
+        currentUrl: window.location.href, storage: browserStorage(),
+        actions: {
+          replaceUrl: (url) => window.history.replaceState(window.history.state, "", url),
+          showSignIn: () => {
+            selectTab("overview");
+            setPriceSignInVenueId(venue.id);
+            focusPriceDestination("venuePriceSignInTitle", pendingPriceFocus);
+          },
+          openForm: openPriceForm,
+        },
+      });
+      return;
+    }
     selectTab("pints");
     if (onOpenComposerForLog) onOpenComposerForLog();
     else setComposerOpen(true);
@@ -386,7 +411,7 @@ export default function VenueInspector({
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      if (hasPriceContributionIntent(window.location.href)) return;
+      if (hasPriceContributionIntent(window.location.href) && !hasNonBeerPriceLens(window.location.href)) return;
       runPriceContributionReturn({
         authConfigured,
         authLoading,
@@ -487,12 +512,12 @@ export default function VenueInspector({
       <VenueOverviewTab
         venue={venue}
         phonePrice={phonePrice}
-        actionCard={(onLog, priceEntryOpen) => tab === "pints" && pintDrops.composerOpen ? null : (
+        actionCard={(_onLog, priceEntryOpen) => tab === "pints" && pintDrops.composerOpen ? null : (
           <VenueHeroPriceSlotContext.Provider value={heroPriceSlot}>
             <VenueActionCard
               venue={venue}
               summary={actionSummary}
-              onLogPrice={showCardLog(phonePrice, tab, priceEntryOpen) ? onOpenComposerForLog ?? onLog : undefined}
+              onLogPrice={showCardLog(phonePrice, tab, priceEntryOpen) ? requestPriceEntry : undefined}
               currentShareFeedback={currentShareFeedback}
               acceptanceError={acceptanceError}
             />
