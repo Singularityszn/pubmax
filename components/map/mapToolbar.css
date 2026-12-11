@@ -47,10 +47,10 @@
   box-sizing: border-box;
 }
 
-/* From 641px to 1371px, the zoom column sits under the toolbar because the
+/* From 641px up, the zoom column sits under the toolbar because the
    side lane can be too narrow. Its offset reads the toolbar's published
    height so open panels cannot cover the controls. */
-@media (min-width: 641px) and (max-width: 1371px) {
+@media (min-width: 641px) {
   /* The camera stack (Show all, Reset view) lands in the same berth under
      the toolbar block, and the zoom pair sat underneath it: measured at 768px
      the stack at 229-323 and the pair at 248-336, so neither zoom button was
@@ -96,7 +96,7 @@
   }
 }
 
-@media (min-width: 1024px) and (max-width: 1371px) {
+@media (min-width: 1024px) {
   .appShell {
     --map-camera-stack-height: 44px;
   }
