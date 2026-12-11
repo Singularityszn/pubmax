@@ -518,7 +518,6 @@ import {
   isMapLensDrinkCategory,
   lensPricesForVenues,
   parseMapExperienceLensParam,
-  trustedDrinkLensPrices,
   trustedNoAlcoholLensPrices,
   MAP_EXPERIENCE_LENS_URL_PARAM,
   type CategoryPriceIndexStatus,
@@ -674,6 +673,7 @@ import {
   routeDrinkSelection,
 } from "@/lib/pubMap";
 import { explicitMapIntent } from "@/lib/explicitMapIntent";
+import { routeDrinkPricesForCategory } from "@/lib/mapPlanDrinkPresentation";
 import {
   parseUkPlaceIndex,
   UK_PLACE_INDEX_PATH,
@@ -3674,14 +3674,8 @@ export default function PubMap({
     if (routeLensCategory) loadDrinkCategoryIndex(routeLensCategory);
   }, [loadDrinkCategoryIndex, routeLensCategory]);
   const routeDrinkPrices = useMemo(
-    () =>
-      routeLensCategory
-        ? trustedDrinkLensPrices(
-            communityPrices.byVenueId,
-            routeLensCategory,
-          )
-        : null,
-    [communityPrices.byVenueId, routeLensCategory],
+    () => routeDrinkPricesForCategory(routeLensCategory, mapDrinkLensCategory, drinkLensPrices, communityPrices.byVenueId),
+    [communityPrices.byVenueId, drinkLensPrices, mapDrinkLensCategory, routeLensCategory],
   );
   const routeDrinkPriceStatus = drinkIndexStatusFor(
     routeLensCategory,

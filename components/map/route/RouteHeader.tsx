@@ -83,7 +83,7 @@ export default function RouteHeader({
         <Route size={24} />
       </div>
 
-      {drinkLabel ? null : <div
+      {drinkLabel && altStyle !== "coffee" && altStyle !== "mocktail" ? null : <div
         className="altStylePicker"
         role="radiogroup"
         aria-label="Crawl style"

@@ -61,7 +61,11 @@ export function buildPourBoroughMapHref(
  * hand them straight to the map crawl builder (`?mode=build&pubs=...`) so the
  * exact chosen pubs and order are preserved; otherwise open `/plan`.
  */
-export function buildPourPlanHref(stops: readonly PourDrinkRow[]): Route {
+export function buildPourPlanHref(
+  stops: readonly PourDrinkRow[],
+  laneId: PourLaneId,
+  budgetPence: number,
+): Route {
   const venueIds: string[] = [];
   for (const stop of stops) {
     const id = stop.venueId?.trim();
@@ -70,5 +74,12 @@ export function buildPourPlanHref(stops: readonly PourDrinkRow[]): Route {
   }
   if (venueIds.length === 0) return "/plan";
   const params = new URLSearchParams({ mode: "build", pubs: venueIds.join(",") });
+  if (laneId !== "beer") {
+    for (const [key, value] of pourMapParams(laneId, budgetPence)) {
+      params.set(key, value);
+    }
+    if (laneId === "coffee") params.set("alt", "coffee");
+    if (laneId === "af") params.set("alt", "mocktail");
+  }
   return cityAwareMapPath("london", params);
 }

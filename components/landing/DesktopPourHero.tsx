@@ -162,7 +162,7 @@ export default function DesktopPourHero({
   };
   const crawlTotalPence = crawlStops.reduce((sum, s) => sum + s.pricePence, 0);
   const mapHref = buildPourMapHref(lane.id, budgetPence);
-  const planHref = buildPourPlanHref(crawlStops);
+  const planHref = buildPourPlanHref(crawlStops, lane.id, budgetPence);
   const activeSpec = VESSEL_SPECS[laneIndex] ?? VESSEL_SPECS[0]!;
   return (
     <section className="dpHero" aria-labelledby="dp-hero-title"><header className="dpTopBar">

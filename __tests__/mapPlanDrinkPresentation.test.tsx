@@ -14,7 +14,7 @@ vi.mock("@/components/auth/AuthProvider", () => ({
 }));
 
 import RoutePanel from "@/components/map/RoutePanel";
-import type { MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
+import { planDrinkCategoryForAltStyle, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { Venue } from "@/lib/venues";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
@@ -30,11 +30,19 @@ const duke = {
 const dove = { ...duke, id: "venue-dove", name: "The Dove", latitude: 51.51 };
 const unpricedDuke = { ...duke, cheapestPrice: null, cheapestPint: "" } as Venue;
 const unpricedDove = { ...dove, cheapestPrice: null, cheapestPint: "" } as Venue;
+const unpricedCoffeePub = { ...unpricedDuke, id: "venue-unpriced-coffee" };
 const wine: MapPlanDrinkSelection = { drinkCategory: "wine", drinkSubtype: "", drinkBrand: "" };
+const coffee: MapPlanDrinkSelection = { drinkCategory: "coffee", drinkSubtype: "", drinkBrand: "" };
 const wineQuote: MapLensPrice = {
   venueId: duke.id, category: "wine", categoryLabel: "Wine", priceGbp: 5.5,
   submittedAt: Date.parse("2026-09-25T18:00:00.000Z"), source: "community",
 };
+const listedCoffeePrice = (venueId: string, priceGbp: number): MapLensPrice => ({
+  venueId, category: "coffee", categoryLabel: "Coffee", priceGbp,
+  drinkLabel: "Flat White", servingSize: null,
+  sourceUrl: "https://example.com/menu", observedAt: "2026-12-01T10:00:00.000Z",
+  source: "listed-menu",
+});
 
 let container: HTMLDivElement;
 let root: Root;
@@ -225,6 +233,36 @@ describe("Beer round total price coverage", () => {
 });
 
 describe("selected-drink hand-built Plan", () => {
+  it("maps the builder's Coffee and Mocktail styles to their price lanes", () => {
+    expect(planDrinkCategoryForAltStyle("coffee")).toBe("coffee");
+    expect(planDrinkCategoryForAltStyle("mocktail")).toBe("alcohol-free");
+    expect(planDrinkCategoryForAltStyle("pint")).toBe("beer");
+    expect(planDrinkCategoryForAltStyle("food")).toBeNull();
+  });
+
+  it("uses listed coffee prices for the total and says when a stop has no coffee price", async () => {
+    await render({
+      altStyle: "coffee",
+      drinkSelection: coffee,
+      route: [duke, dove, unpricedCoffeePub],
+      filteredVenues: [duke, dove, unpricedCoffeePub],
+      builtIds: [duke.id, dove.id, unpricedCoffeePub.id],
+      drinkPrices: new Map([
+        [duke.id, listedCoffeePrice(duke.id, 2.2)],
+        [dove.id, listedCoffeePrice(dove.id, 3.5)],
+      ]),
+      drinkPriceStatus: "ready",
+    });
+
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.70known subtotal · 2 of 3 stops priced");
+    expect(container.querySelector(".routeList")?.textContent).toContain("Flat White £2.20.");
+    expect(container.querySelector(".routeList")?.textContent).toContain("Flat White £3.50.");
+    expect(container.querySelector(".routeList")?.textContent).toContain("no matching coffee price");
+    expect(container.querySelector(".venuePickerList")?.textContent).toContain("Flat White £2.20.");
+    expect(container.textContent).not.toMatch(/£6\.15|£12\.30/);
+    expect(container.querySelector('[data-testid="alt-style-picker"]')).not.toBeNull();
+  });
+
   it("shows Wine with unknown total instead of the Duke's AMSTEL pint", async () => {
     await render({ drinkSelection: wine, drinkPriceStatus: "ready" });
     expect(container.querySelector("h2")?.textContent).toBe("Wine plan");
@@ -236,10 +274,10 @@ describe("selected-drink hand-built Plan", () => {
     expect(container.querySelector(".venuePickerList")?.textContent).not.toContain("£6.15");
   });
 
-  it("shows the selected drink price without summing it", async () => {
+  it("shows and totals the selected drink price", async () => {
     await render({ drinkSelection: wine, drinkPrices: new Map([[duke.id, wineQuote]]), drinkPriceStatus: "ready" });
     expect(container.querySelector(".routeList")?.textContent).toContain("Wine £5.50.");
-    expect(container.querySelector(".routeMetrics")?.textContent).toContain("Not recorded");
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.50round total");
     expect(container.querySelector(".venuePickerList")?.textContent).toContain("Wine £5.50.");
     expect(container.textContent).not.toContain("Serving size not recorded");
   });

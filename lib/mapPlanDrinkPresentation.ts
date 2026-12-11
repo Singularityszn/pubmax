@@ -1,10 +1,12 @@
 import { findBrand } from "@/lib/drinkBrands";
 import { parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
 import { categoryLabel, isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
-import { drinkLensPriceNoun, drinkLensUnknownRowLabel, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
+import { drinkLensPriceNoun, drinkLensUnknownRowLabel, trustedDrinkLensPrices, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
 import { selectedDrinkPriceDescription, selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
-import type { Filters } from "@/lib/venues";
+import { formatPrice, type Filters } from "@/lib/venues";
 import type { InferredNightContext, NightContext } from "@/lib/nightPlanning";
+import type { AltCrawlStyle } from "@/lib/crawlUrl";
+import type { CommunityPrice } from "@/lib/communityPrice";
 
 export type MapPlanDrinkSelection = Pick<Filters, "drinkCategory" | "drinkSubtype" | "drinkBrand">
   & Partial<Pick<Filters, "topShelfOnly">>;
@@ -16,6 +18,57 @@ export type MapPlanDrinkPresentation = {
   stopNoun: string;
   refined: boolean;
 };
+
+export function planDrinkCategoryForAltStyle(style: AltCrawlStyle): DrinkCategory | null {
+  if (style === "pint") return "beer";
+  if (style === "coffee") return "coffee";
+  if (style === "mocktail") return "alcohol-free";
+  return null;
+}
+
+export function routeDrinkPricesForCategory(
+  category: DrinkCategory | null,
+  mapCategory: DrinkCategory | null,
+  mapPrices: ReadonlyMap<string, MapLensPrice> | null,
+  rows: ReadonlyMap<string, readonly CommunityPrice[]>,
+): ReadonlyMap<string, MapLensPrice> | null {
+  if (!category) return null;
+  if (category === mapCategory && mapPrices) return mapPrices;
+  return trustedDrinkLensPrices(rows, category);
+}
+
+function listedMenuPricePence(
+  presentation: MapPlanDrinkPresentation,
+  price: MapLensPrice | undefined,
+): number | null {
+  if (
+    presentation.refined || price?.source !== "listed-menu" ||
+    price.category !== presentation.category || !price.drinkLabel?.trim() ||
+    !price.sourceUrl || !Number.isFinite(Date.parse(price.observedAt ?? "")) ||
+    !Number.isFinite(price.priceGbp) || price.priceGbp <= 0
+  ) return null;
+  try {
+    if (new URL(price.sourceUrl).protocol !== "https:") return null;
+  } catch {
+    return null;
+  }
+  return Math.round(price.priceGbp * 100);
+}
+
+export function mapPlanDrinkPricePence(
+  presentation: MapPlanDrinkPresentation,
+  venueId: string,
+  prices?: ReadonlyMap<string, MapLensPrice> | null,
+): number | null {
+  if (presentation.refined) return null;
+  const price = prices?.get(venueId);
+  if (price?.venueId !== venueId || price.category !== presentation.category) return null;
+  const community = selectedDrinkPriceEvidenceForPrice(price, {
+    drinkCategory: presentation.category,
+    zeroProof: false,
+  });
+  return community?.pence ?? listedMenuPricePence(presentation, price);
+}
 
 /** Subtype labels that lead with a place or product name keep their capitals. */
 const PROPER_NAME_SUBTYPES: ReadonlySet<string> = new Set([
@@ -67,8 +120,14 @@ export function mapPlanDrinkPriceDescription(
   const evidence = price?.venueId === venueId
     ? selectedDrinkPriceEvidenceForPrice(price, { drinkCategory: presentation.category, zeroProof: false })
     : null;
-  return selectedDrinkPriceDescription(evidence ?? undefined)
-    ?? drinkLensUnknownRowLabel(presentation.priceNoun, status);
+  if (evidence) {
+    const description = selectedDrinkPriceDescription(evidence);
+    if (description) return description;
+  }
+  if (price?.venueId === venueId && listedMenuPricePence(presentation, price) !== null) {
+    return `${price.drinkLabel} ${formatPrice(price.priceGbp)}.`;
+  }
+  return drinkLensUnknownRowLabel(presentation.priceNoun, status);
 }
 
 export function mapPlanDrinkDefaultContext(
