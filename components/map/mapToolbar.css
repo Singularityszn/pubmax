@@ -47,41 +47,21 @@
   box-sizing: border-box;
 }
 
-/* From 641px to 1371px, the zoom column sits under the toolbar because the
-   side lane can be too narrow. Its offset reads the toolbar's published
-   height so open panels cannot cover the controls. */
-@media (min-width: 641px) and (max-width: 1371px) {
-  /* The camera stack (Show all, Reset view) lands in the same berth under
-     the toolbar block, and the zoom pair sat underneath it: measured at 768px
-     the stack at 229-323 and the pair at 248-336, so neither zoom button was
-     reachable. The pair now starts under the stack, whose height is
-     published beside it rather than restated: two 44px rows and a 6px gap
-     while the stack is a column, one row once it is a row. */
+.mapStage .maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon,
+.mapStage .maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon {
+  pointer-events: none;
+}
+
+/* On desktop, the zoom column clears the camera stack and the live toolbar.
+   The same top offset applies in the 1372px+ corner beside the navigation. */
+@media (min-width: 641px) {
+  /* The camera stack height is two rows through 1023px, then one row. */
   .appShell {
     --map-camera-stack-height: 94px;
   }
 
-  /* AND IT CLEARS THE TOOLBAR'S OWN PUBLISHED BERTH, NOT THE CAMERA STACK
-     ALONE. UI review 17 Sep 2026, finding 1: from 1024px to 1280px "Zoom in"
-     was painted, 44x44, and unclickable, because `elementFromPoint` at its own
-     centre answered `div.mapToolbarRow`. The camera stack is a ROW from 901px
-     (components/map/mapCameraControls.css), so one 44px chip ends at 152px and
-     the berth derived from it, 158px, lands one pixel INSIDE the toolbar block,
-     which starts at `--map-top-clearance` (159px) and runs 155px. "Zoom out"
-     was fine at every width only because it sits a row lower, below the bar's
-     bottom edge.
-
-     This is the third instance of one failure class, and both earlier fixes are
-     already written down: the basemap Retry whose centre answered the
-     plan-activation bar, and the mapped-route chip under the drawer's focus
-     trap (components/AGENTS.md). Each was fixed by making the floating member
-     read the occluder's OWN published berth rather than restating a number, so
-     the zoom column reads `--map-toolbar-resting-height`, which MapToolbar's
-     ResizeObserver publishes on .appShell and which the ambient banners under
-     the bar already read for the same reason: the block GROWS when the reader
-     opens the experience lens or the drink panel, and a control parked on a
-     stale constant would go back under it. `max()` keeps the camera stack's own
-     clearance for the widths where the stack is the taller occluder. */
+  /* Use the rendered toolbar height because its panels can increase it.
+     max() also keeps the camera stack clear when it extends lower. */
   .appShell .mapStage .maplibregl-ctrl-top-right {
     top: max(
       calc(
@@ -96,7 +76,7 @@
   }
 }
 
-@media (min-width: 1024px) and (max-width: 1371px) {
+@media (min-width: 1024px) {
   .appShell {
     --map-camera-stack-height: 44px;
   }
@@ -163,14 +143,9 @@
   }
 }
 
-/* From 1024px a pub opens as a right drawer from the toolbar's top line down,
-   and the zoom column was on the far side of it: under the drawer from 1024 to
-   1371 (measured at 1280, zoom at 1224-1280 against a drawer from 691), and in
-   the corner beside the nav from 1372, which the drawer now reaches since the
-   toolbar docks at 88px. While a pub is open the column moves to the drawer's
-   published left edge, under the toolbar's published berth, in the map lane
-   the drawer leaves. The column's top is published for the status rail,
-   which docks under it (mapBannerStaging.css). */
+/* At 1024px and wider, an open pub drawer covers the zoom column's default
+   right edge, including the 1372px+ corner beside the navigation. Move the
+   controls to the drawer's left edge and keep them below the toolbar. */
 @media (min-width: 1024px) {
   .appShell.detail-open {
     --map-zoom-column-top: max(
