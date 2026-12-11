@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import type { Route } from "next";
 
 import { planPubReturn } from "@/lib/planAccountGate";
+import { discardBody } from "@/lib/responseBody";
 import { canonicalizePlanningIntentVenueId, readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
 
 function subscribeNever(): () => void { return () => {}; }
@@ -26,6 +27,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
       try {
         if (pub) {
           const response = await fetch(`/api/venue/${encodeURIComponent(pub.venueId)}`, { signal: controller.signal });
+          if (!response.ok) discardBody(response);
           if (!response.ok && response.status !== 404) throw new Error("Venue lookup failed");
           if (response.ok) {
             const body: unknown = await response.json();
