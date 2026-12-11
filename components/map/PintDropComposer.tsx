@@ -357,7 +357,7 @@ function AccountPintDropComposer({
             Sign in to post
           </Link>
         ) : needsHandleToPost(authConfigured, signedIn, identityReady, author.accountOwned) ? (
-          <Link href="/u/you" className="spillSubmitLink">Choose a handle to post</Link>
+          <Link href={`/u/you?returnTo=${encodeURIComponent(signedOutReturnDoor)}`} className="spillSubmitLink">Choose a handle to post</Link>
         ) : farAsk ? (
           <VenuePriceFarAsk {...farAsk} />
         ) : (

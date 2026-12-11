@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropSignInKeys";
 import { parseCityId } from "@/lib/cities";
+import { isMapLensDrinkCategory } from "@/lib/drinks";
 import { HANDLE_MAX } from "@/lib/handleNormalize";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { isPlanId } from "@/lib/planId";
@@ -76,7 +77,7 @@ export function safePlanComposerReturnTo(raw: string | null | undefined): Route 
   }
 }
 
-const PINT_DROP_DOOR_KEYS = new Set(["sel", "log", "price", PINT_DROP_SIGN_IN_RETURN_PARAM]);
+const PINT_DROP_DOOR_KEYS = new Set(["sel", "log", "price", "drink", PINT_DROP_SIGN_IN_RETURN_PARAM]);
 
 /**
  * The Pint Drop composer's own door (`pintDropDoorHref` in lib/landingHero.ts):
@@ -93,11 +94,14 @@ export function safePintDropDoorReturnTo(raw: string | null | undefined): Route 
   const venueId = params.get("sel");
   const price = params.get("price");
   const token = params.get(PINT_DROP_SIGN_IN_RETURN_PARAM);
+  const drink = params.get("drink");
   if (!venueId || !/^[\w:-]{1,200}$/.test(venueId) || params.get("log") !== "1") return null;
   if (price !== null && (!/^\d{1,4}\.\d{2}$/.test(price) || Number(price) <= 0)) return null;
   if (token !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) return null;
+  if (drink !== null && !isMapLensDrinkCategory(drink)) return null;
   const door = new URLSearchParams({ sel: venueId, log: "1", ...(price === null ? {} : { price }) });
   if (token !== null) door.set(PINT_DROP_SIGN_IN_RETURN_PARAM, token);
+  if (drink !== null) door.set("drink", drink);
   return `${address[1]}?${door.toString()}` as Route;
 }
 
