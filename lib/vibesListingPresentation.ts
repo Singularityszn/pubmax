@@ -1,5 +1,5 @@
 import { londonWallParts } from "@/lib/londonWallTime";
-import { NIGHT_SERVICE_END_HOUR } from "@/lib/nightServiceHours";
+import { isBeforeNightServiceEnd } from "@/lib/nightServiceDay";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
 const DATE_PARTS = { timeZone: "Europe/London", day: "numeric" } as const;
@@ -14,7 +14,7 @@ export function isVibesListingForTonight(row: WhatsOnRow): boolean {
   if (row.kind === "event" && /\b(child(?:ren)?|family|families|kids?)\b/i.test(row.detail ?? "")) return false;
   if (!row.startsAt || row.kind === "deal") return true;
   const { hour } = londonWallParts(new Date(row.startsAt));
-  return hour >= VIBES_EVENING_START_HOUR || hour < NIGHT_SERVICE_END_HOUR;
+  return hour >= VIBES_EVENING_START_HOUR || isBeforeNightServiceEnd(new Date(row.startsAt));
 }
 
 /** Pub quiz, music and sport rows lead, then other pub listings, then general events. */
