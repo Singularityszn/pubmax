@@ -150,6 +150,7 @@ describe("parseOutQuery", () => {
       day: "tomorrow",
     });
     expect(parseOutQuery(new URLSearchParams("day=weekend"))?.day).toBe("weekend");
+    expect(parseOutQuery(new URLSearchParams("audience=vibes"))).toEqual({ city: "london", day: "today", audience: "vibes" });
   });
 
   it("rejects an unknown day or city", () => {
@@ -418,6 +419,22 @@ describe("buildOutResponse", () => {
     expect(body.unmatchedCount).toBe(120);
     const starts = body.events.map((row) => row.startsAt ?? "");
     expect(starts).toEqual([...starts].sort());
+  });
+
+  it("reserves the Vibes cap for eligible evening and late events", async () => {
+    const daytime = Array.from({ length: 110 }, (_, index) => eventRow({
+      id: `day-${index}`, sourceId: `day-${index}`, title: `Day ${index}`,
+      startsAt: "2026-08-16T14:00:00.000Z", endsAt: "2026-08-16T19:00:00.000Z",
+    }));
+    const evening = eventRow({ id: "evening", sourceId: "evening", startsAt: "2026-08-16T19:00:00.000Z" });
+    const late = eventRow({ id: "late", sourceId: "late", startsAt: "2026-08-17T01:00:00.000Z" });
+    const family = eventRow({ id: "family", sourceId: "family", detail: "Children's Theatre" });
+    const options = { now: FIXTURE_NOW.getTime(), loadBaseline: () => [...daytime, evening, late, family], liveProviders: [] };
+    const vibes = await buildOutResponse({ city: "london", day: "today", audience: "vibes" }, options);
+    expect(vibes.events.map((row) => row.id)).toEqual(["evening", "late"]);
+    const general = await buildOutResponse({ city: "london", day: "today" }, options);
+    expect(general.events).toHaveLength(MAX_OUT_EVENTS);
+    expect(general.events.every((row) => row.id.startsWith("day-"))).toBe(true);
   });
 
   it("counts a whitespace-only venueId as unmatched when matching is unavailable", async () => {

@@ -142,7 +142,7 @@ describe("today listings spine", () => {
     await loadTodayOutAnswer(NOW);
 
     expect(buildOut).toHaveBeenCalledWith(
-      { city: "london", day: "today" },
+      { city: "london", day: "today", audience: "vibes" },
       { now: NOW },
     );
 
