@@ -27,6 +27,9 @@ describe("preferDurableWhatsOn", () => {
   it("keeps only evening starts and removes child genres from Vibes", () => {
     expect(isVibesListingForTonight(row({ startsAt: "2026-08-24T15:59:00.000Z" }))).toBe(false);
     expect(isVibesListingForTonight(row({ startsAt: "2026-08-24T16:00:00.000Z" }))).toBe(true);
+    expect(isVibesListingForTonight(row({ startsAt: "2026-08-24T23:30:00.000Z" }))).toBe(true);
+    expect(isVibesListingForTonight(row({ startsAt: "2026-08-25T02:59:00.000Z" }))).toBe(true);
+    expect(isVibesListingForTonight(row({ startsAt: "2026-08-25T03:00:00.000Z" }))).toBe(false);
     expect(isVibesListingForTonight(row({ detail: "Arts & Theatre / Children's Theatre" }))).toBe(false);
     expect(isVibesListingForTonight(row({ title: "Children's Show", detail: "Theatre", startsAt: "2026-08-24T16:00:00.000Z" }))).toBe(true);
   });
