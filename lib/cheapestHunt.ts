@@ -18,7 +18,7 @@
 //   - London: the pubs in our London pub list with a listed cheapest pint
 //     (`listedPriceCohort`, lib/pricedPubCount.ts, the same set an average is
 //     taken over), each judged by `answerEvidenceFor` (lib/landingHero.ts), the
-//     reading the landing's own pub card makes. Not counted again.
+//     shared price-evidence rule. Not counted again.
 //   - The UK price bundle (public/data/uk_prices/rows.json): beer rows only,
 //     each pub's figure being the one its own venue sheet quotes
 //     (`bundlePricesForCategory`), after the pint-row rule
@@ -113,9 +113,6 @@ import {
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { Venue } from "@/lib/venues";
 
-/** The hero card describes a search across covered UK cities. */
-export const HUNT_HERO_TITLE = "The cheapest pint we found across UK cities";
-
 export type HuntStanding = "listed" | "confirmed";
 
 /** Which reader a pint came through: our London pub list, or the UK price bundle. */
@@ -194,9 +191,8 @@ type HuntCityRow = {
 
 export type CheapestHunt = {
   /**
-   * The cheapest pint we can find in Britain, or null: the cheapest of the
-   * city rows the page names (London and the cities on the map), never an
-   * unplaced row.
+   * The cheapest pint we can find in Britain, or null: the cheapest mapped
+   * city result, never an unplaced row.
    */
   britain: HuntPint | null;
   /** Every city on the map, in the map's own order, priced or not. */

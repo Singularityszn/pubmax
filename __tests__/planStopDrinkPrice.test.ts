@@ -23,6 +23,12 @@ describe("a made plan prices a stop only in the plan's drink", () => {
     expect(planStopDrinkPence({ listedPint }, null)).toBe(590);
   });
 
+  it("uses the builder's area estimate after the listed pint and before no price", () => {
+    expect(planStopDrinkPence({ estimatedPintPricePence: 530 }, pints)).toBe(530);
+    expect(planStopDrinkPence({ listedPint, estimatedPintPricePence: 530 }, pints)).toBe(590);
+    expect(planStopDrinkPence({ estimatedPintPricePence: 530 }, wine)).toBeNull();
+  });
+
   it("never shows a pint price on a wine plan", () => {
     expect(planStopDrinkPence({ listedPint }, wine)).toBeNull();
     expect(planStopDrinkPence({ listedPint, selectedDrinkPriceEvidence: wineEvidence }, wine)).toBe(725);
@@ -73,12 +79,17 @@ describe("a stop with no recorded price", () => {
       estimate: { priceGbp: 6.7, basis: "nearby:0.8", sampleSize: 64, computedAt: "2026-12-06T16:05:28.000Z" },
     };
     const lyric = { id: "lyric", name: "The Lyric", kind: "pub", zone: 1, cheapestPrice: null, hasRecordedPrice: false };
-    const rows = [...priced, harp, lyric];
+    const durham = {
+      id: "durham", name: "Seven Stars", kind: "pub", zone: null, cheapestPrice: null, hasRecordedPrice: false,
+      estimate: { priceGbp: 5.3, basis: "locality:Durham", sampleSize: 9, computedAt: "2026-12-06T18:11:07.000Z" },
+    };
+    const rows = [...priced, harp, lyric, durham];
     const zoneIndex = zonePintIndexFromSlimPayload(rows, "2026-12-06T16:05:28.000Z");
     const venues = new Map(planVenueOptions(rows).map((venue) => [venue.id, venue]));
     const stop = (venueId: string) => ({ venueId, venueName: venueId }) as DraftStop;
 
     expect(stopZoneEstimate(stop("harp"), venues.get("harp"), zoneIndex)).toMatchObject({ pence: 670, stamp: { text: "£6.70" } });
     expect(stopZoneEstimate(stop("lyric"), venues.get("lyric"), zoneIndex)).toMatchObject({ pence: 635, stamp: { text: "£6.35" } });
+    expect(stopZoneEstimate(stop("durham"), venues.get("durham"), zoneIndex)).toMatchObject({ pence: 530, stamp: { text: "£5.30" } });
   });
 });

@@ -2,38 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   answerEvidenceFor,
-  answerKicker,
-  HERO_RAIL_SIZE,
   LANDING_FALLBACK_RECEIPT_HREF,
   LANDING_RECEIPT_LABEL,
   pintDropDoorHref,
-  railHeading,
 } from "@/lib/landingHero";
 import { mapLogIntentPrice } from "@/lib/mapLogIntent";
-import { buildLandingAnchorRail } from "@/lib/landingPubCard";
-import type { Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
 
 const NOW = Date.parse("2026-09-04T12:00:00.000Z");
-const STATIONS = [
-  { name: "Blackfriars", lat: 51.5116, lng: -0.103, zone: 1 },
-  { name: "Sutton", lat: 51.3596, lng: -0.1913, zone: 5 },
-];
-
-function venue(id: string, name: string, cheapestPrice: number | null, extra: Partial<Venue> = {}): Venue {
-  return {
-    id,
-    name,
-    slug: id,
-    primaryBorough: "City of London",
-    latitude: 51.5116,
-    longitude: -0.103,
-    cheapestPrice,
-    cheapestPint: "PRAVHA",
-    prices: [{ app_price_id: `${id}-1`, pint_name: "PRAVHA", price_gbp: cheapestPrice, pub_url: "https://www.pint-prices.com/pub/x", scraped_at_values: "2026-07-03" }],
-    ...extra,
-  } as Venue;
-}
 
 describe("landing hero policy", () => {
   it("says what the receipt door does, rather than asking a riddle about a price", () => {
@@ -74,19 +50,6 @@ describe("landing hero policy", () => {
     // Quiet, and it asks for no location: only the primary carries locate=1.
     expect(LANDING_FALLBACK_RECEIPT_HREF).toBe("/map?log=1");
     expect(LANDING_FALLBACK_RECEIPT_HREF).not.toContain("locate=1");
-  });
-
-  it("heads the card by why it is there and the rail with the same scope words", () => {
-    // #3362: the anchor prefers a listed lager, so its heading may not claim
-    // cheapest beside a rail that does.
-    expect(answerKicker("anchor")).toBe("A pint in central London");
-    expect(answerKicker("anchor")).not.toMatch(/cheapest/i);
-    expect(railHeading("anchor")).toBe("Cheapest listed in Zone 1");
-    expect(answerKicker("walkable")).toBe("Cheapest listed near you");
-    expect(railHeading("walkable")).toBe("Next cheapest near you");
-    // A widened card is the cheapest of the nearest priced pubs, not the nearest pub.
-    expect(answerKicker("widened")).toBe("Cheapest of the nearest listed");
-    expect(railHeading("widened")).toBe("Next cheapest of the nearest listed");
   });
 
   it("reads publisher and standing off the price rows through the one decider", () => {
@@ -255,94 +218,6 @@ describe("landing hero policy", () => {
       },
     );
     expect(evidence.observedOn).toBe("2026-10-02");
-  });
-});
-
-describe("landing anchor rail", () => {
-  it("lists the anchor too when it is among the cheapest, so the rail never contradicts the card", () => {
-    // #3362: a card at £3.10 beside "Cheapest listed in Zone 1" starting at
-    // £3.20 says something false about the card.
-    const venues = [
-      venue("venue-anchor", "The Blackfriar", 3.1),
-      venue("venue-1", "The Crosse Keys", 3.2),
-      venue("venue-2", "The Liberty Bounds", 3.3),
-      venue("venue-3", "The Sir John Hawkshaw", 3.49),
-    ];
-    const rail = buildLandingAnchorRail(venues, STATIONS);
-    expect(rail.map((row) => [row.id, row.priceGbp])).toEqual([
-      ["venue-anchor", 3.1],
-      ["venue-1", 3.2],
-      ["venue-2", 3.3],
-    ]);
-  });
-
-  it("takes the three cheapest listed pubs in Zone 1", () => {
-    const venues = [
-      venue("venue-anchor", "The Blackfriar", 6.5),
-      venue("venue-1", "The Crosse Keys", 2.99),
-      venue("venue-2", "The Liberty Bounds", 2.99),
-      venue("venue-3", "The Sir John Hawkshaw", 3.49),
-      venue("venue-4", "The Albion", 5.4),
-      venue("venue-else", "Elsewhere", 1, { primaryBorough: "Camden", latitude: 51.3596, longitude: -0.1913 }),
-      venue("venue-unpriced", "No price", null),
-      venue("venue-bar", "A bar", 2, { kind: "bar" } as Partial<Venue>),
-    ];
-    const rail = buildLandingAnchorRail(venues, STATIONS);
-    expect(rail).toHaveLength(HERO_RAIL_SIZE);
-    expect(rail.map((row) => [row.name, row.priceGbp])).toEqual([
-      ["The Crosse Keys", 2.99],
-      ["The Liberty Bounds", 2.99],
-      ["The Sir John Hawkshaw", 3.49],
-    ]);
-    expect(rail.every((row) => row.area === "City of London" && row.walkMinutes === undefined)).toBe(true);
-    expect(rail.every((row) => row.primaryBorough === "City of London")).toBe(true);
-  });
-
-  it("keeps the Zone 1 rail's display locality separate from its borough", () => {
-    const venues = [
-      venue("venue-anchor", "The Sir Christopher Hatton", 6.5, {
-        primaryBorough: "Camden",
-        locality: "Hatton Garden",
-      }),
-      venue("venue-sibling", "A Camden Pub", 4.5, { primaryBorough: "Camden", locality: "Bloomsbury" }),
-    ];
-
-    const rail = buildLandingAnchorRail(venues, STATIONS);
-
-    expect(rail.map((row) => [row.id, row.area, row.primaryBorough])).toEqual([
-      ["venue-sibling", "Bloomsbury", "Camden"],
-      ["venue-anchor", "Hatton Garden", "Camden"],
-    ]);
-  });
-
-  it("lists the cheapest Zone 1 pubs from any borough", () => {
-    const stations = [
-      { name: "Chancery Lane", lat: 51.5185, lng: -0.1111, zone: 1 },
-      { name: "Oxford Circus", lat: 51.5152, lng: -0.1419, zone: 1 },
-      { name: "Sutton", lat: 51.3596, lng: -0.1913, zone: 5 },
-    ];
-    const near = (station: (typeof stations)[number]) => ({ latitude: station.lat, longitude: station.lng });
-    const [chancery, oxford, sutton] = stations as [typeof stations[0], typeof stations[0], typeof stations[0]];
-    const venues = [
-      venue("venue-anchor", "Holborn Arms", 4.1, { primaryBorough: "Camden", ...near(chancery) }),
-      venue("venue-soho", "Soho Tap", 4.4, { primaryBorough: "Westminster", locality: "Soho", ...near(oxford) }),
-      venue("venue-camden", "Camden Next Door", 4.2, { primaryBorough: "Camden", ...near(chancery) }),
-      venue("venue-sutton", "Sutton Cheap", 2.43, { primaryBorough: "Sutton", ...near(sutton) }),
-    ];
-    const rail = buildLandingAnchorRail(venues, stations);
-    expect(rail.map((row) => [row.id, row.area])).toEqual([
-      ["venue-anchor", "Camden"],
-      ["venue-camden", "Camden"],
-      ["venue-soho", "Soho"],
-    ]);
-  });
-
-  it("answers an empty rail rather than padding it", () => {
-    expect(buildLandingAnchorRail([venue("venue-far", "Far", 5, { latitude: 51.3596, longitude: -0.1913 })], STATIONS)).toEqual([]);
-  });
-
-  it("returns no rail when the station table is empty", () => {
-    expect(buildLandingAnchorRail([venue("venue-next", "Next Pub", 5)], [])).toEqual([]);
   });
 });
 

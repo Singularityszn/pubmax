@@ -195,6 +195,7 @@ describe("public projections", () => {
 
     const projected = publicSocialConnection(row);
     expect(projected).toEqual({
+      discoverable: false,
       provider: "tiktok",
       mode: "oauth",
       accountKind: "professional",

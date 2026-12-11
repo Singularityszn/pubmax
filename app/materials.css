@@ -251,9 +251,6 @@ html:not([data-theme="dark"]) .siteNavLink.active {
 .planOwnCrawl__entry {
   gap: 16px;
 }
-.planOwnCrawl__entry input[type="text"],
-.planOwnCrawl__entry input[type="search"],
-.planOwnCrawl__details,
 .planAreaCard {
   background: var(--panel-raised);
   border-color: color-mix(in srgb, var(--ink) 12%, transparent);

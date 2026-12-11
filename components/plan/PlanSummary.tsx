@@ -23,6 +23,8 @@ import { clearPlanMemberProjectionRead, readPlanMemberProjection, usePlanMemberR
 import { setActivePlanRole } from "@/lib/activePlan";
 import { isPlanPreviewProjection, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import type { CityId } from "@/lib/cities";
+import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 
 import type { InvitePrivacyPreviewDTO } from "@/lib/invitePrivacyPreview";
 import type { VibeTally } from "@/lib/vibeTally";
@@ -56,6 +58,14 @@ import { clearPendingRoute, cleanStops, parsePendingRoute, pendingRouteKey, read
 export { PLAN_PENDING_ROUTE_PREFIX, parsePendingRoute } from "@/components/plan/planSummaryRouteStorage";
 
 export { canBeginPlanRouteEdit, routeHasChanged } from "@/lib/planRouteEditor";
+
+function planCityId(state: PlanState): CityId | null {
+  const areaCityId = state.context?.nightArea ? tryGetNightArea(state.context.nightArea)?.cityId : null;
+  if (areaCityId) return areaCityId;
+  const stopCityIds = state.stops.map((stop) => cityIdFromVenueId(stop.venueId));
+  const firstStopCityId = stopCityIds[0];
+  return firstStopCityId && stopCityIds.every((cityId) => cityId === firstStopCityId) ? firstStopCityId : null;
+}
 
 const PlanSavedStopEditor = dynamic(() => import("@/components/plan/PlanSavedStopEditor"));
 
@@ -108,9 +118,7 @@ export function planSummaryGenerationBody(state: PlanState): Record<string, unkn
         startsAt: state.plan.startTime,
       }
     : null;
-  const cityId = state.context?.nightArea
-    ? tryGetNightArea(state.context.nightArea)?.cityId ?? null
-    : null;
+  const cityId = planCityId(state);
   return {
     context: state.context,
     ...(cityId ? { cityId } : {}),
@@ -624,7 +632,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         <p>{anchoredPlan ? "Review the new route. Stop 1 stays put." : canEditByHand && !showSuggestions ? null : "Swap a stop to try a different pub."} {isHost ? "Nothing changes for the crew until you save." : "The route stays unchanged until the host accepts your proposal."}</p>
         {canEditByHand && !showSuggestions ? (
           <PlanSavedStopEditor lockedFirstVenueId={state.plan.anchorVenueId} stops={draftStops} disabled={saving || loadingPreview || refreshingRoute}
-            cityId={state.context?.nightArea ? tryGetNightArea(state.context.nightArea)?.cityId : undefined}
+            cityId={planCityId(state) ?? undefined}
             allowPintPrices={!state.context || planUsesPintPrices(state.context)}
             onChange={updateManualStops} />
         ) : <ol className="planSummary__editStops">
@@ -702,6 +710,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
             stops={canonicalRouteStops}
             visitedPositions={planVisitedRevealPositions(currentPlanState)}
             drink={state.context}
+            cityId={planCityId(state)}
             listedPints={listedPints}
             receiptTitle={state.plan.title}
           />

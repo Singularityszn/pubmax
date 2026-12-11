@@ -2,6 +2,10 @@
 
 import { useEffect, useId, useState, useSyncExternalStore, type FormEvent } from "react";
 
+import Link from "next/link";
+import { useOpenToNewPeople } from "@/components/profile/useOpenToNewPeople";
+import OpenCrawlTagPicker from "@/components/social/OpenCrawlTagPicker";
+import type { OpenCrawlTag } from "@/lib/openCrawlTags";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
@@ -27,6 +31,7 @@ import {
 import { crewIdempotencyKey, crewPath, parseCrewMutation } from "@/lib/socialCrewsUi";
 
 import "./openItUp.css";
+import "@/components/profile/openToNewPeoplePref.css";
 
 // E1 "OPEN IT UP" (launch review 4.5). On a locked plan the host sees one
 // button. It asks three things (how many, where to meet, one line) and turns
@@ -63,10 +68,13 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
   const [open, setOpen] = useState(false);
   const [capacity, setCapacity] = useState(String(OPEN_CRAWL_CAPACITY_DEFAULT));
   const [meetingVenueId, setMeetingVenueId] = useState(() => defaultMeetingVenueId(stops) ?? "");
+  const [tags, setTags] = useState<OpenCrawlTag[]>([]);
+  const [newFacesWelcome, setNewFacesWelcome] = useState(false);
   const [description, setDescription] = useState("");
   const [problem, setProblem] = useState("");
   const [working, setWorking] = useState(false);
   const ids = useId();
+  const openToNewPeople = useOpenToNewPeople(open && isHost);
 
   const status = state.plan.status ?? "draft";
   if (!isHost || !OPENABLE.has(status) || stops.length === 0 || viewer.unresolved) return null;
@@ -75,7 +83,7 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
     event.preventDefault();
     if (working) return;
     const checked = validateOpenCrawlInput(
-      { capacity: Number(capacity), meetingVenueId, description },
+      { capacity: Number(capacity), meetingVenueId, description, tags, newFacesWelcome: openToNewPeople && newFacesWelcome },
       stops,
     );
     if (!checked.ok) {
@@ -161,6 +169,13 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
         />
         <small className="openItUp__count">{description.length} of {OPEN_CRAWL_DESCRIPTION_MAX}</small>
       </label>
+      <OpenCrawlTagPicker value={tags} onChange={setTags} disabled={working} />
+      <button type="button" className="openToNewPeoplePref__switch" role="switch" aria-label="New faces welcome" aria-checked={openToNewPeople && newFacesWelcome} disabled={working || !openToNewPeople} onClick={() => setNewFacesWelcome(value => !value)}>
+        <span>New faces welcome</span>
+        <span className="openToNewPeoplePref__state" data-on={openToNewPeople && newFacesWelcome ? "" : undefined}>{openToNewPeople && newFacesWelcome ? "On" : "Off"}</span>
+      </button>
+      {!openToNewPeople ? <p className="openItUp__note openItUp__line"><Link href="/u/you#open-to-new-people">Open Account settings</Link> to turn on Open to new people before welcoming new faces.</p> : null}
+      <p className="openItUp__note">People who choose to meet new people can see this label. You still approve each request.</p>
       {problem ? <p className="openItUp__problem" role="alert">{problem}</p> : null}
       <div className="openItUp__actions">
         <button type="submit" className="openItUp__door" disabled={working}>

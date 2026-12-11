@@ -1,6 +1,8 @@
 "use client";
 
 
+import type { ReactNode } from "react";
+
 import { useTrailingEdgeFade } from "@/lib/useTrailingEdgeFade";
 import type { Venue } from "@/lib/venues";
 import type { TabKey } from "@/lib/venueInspectorTabs";
@@ -18,6 +20,7 @@ type TabDef = { key: TabKey; label: string };
 
 type VenueInspectorHeaderProps = {
   venue: Venue;
+  sheetNotices?: ReactNode;
   /** Most recent community Pint Drop photo for this venue (E3′ fallback source). */
   communityPhotoUrl?: string | null;
   TABS: TabDef[];
@@ -39,6 +42,7 @@ type VenueInspectorHeaderProps = {
 
 export default function VenueInspectorHeader({
   venue,
+  sheetNotices,
   communityPhotoUrl,
   TABS,
   tab,
@@ -89,6 +93,8 @@ export default function VenueInspectorHeader({
         />
         <VenueHeroActions venue={venue} shareVenue={shareVenue} />
       </div>
+
+      {sheetNotices}
 
       {/* The name, what and where it is, and the price beside them. The
           kicker is brand, never a label for the panel itself. */}

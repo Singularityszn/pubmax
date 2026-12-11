@@ -263,6 +263,7 @@ type MapToolbarProps = {
   /** First city-switcher row: use the map's existing location flow. */
   onUseMyLocation?: () => void;
   onOpenChooseArea?: () => void;
+  onOpenDestination?: () => void;
   locationBusy?: boolean;
   experienceLens: MapExperienceLens;
   experienceSummary: string;
@@ -318,6 +319,7 @@ export default function MapToolbar({
   outsideCurated = false,
   onUseMyLocation,
   onOpenChooseArea,
+  onOpenDestination,
   locationBusy = false,
   experienceLens,
   experienceSummary,
@@ -563,6 +565,7 @@ export default function MapToolbar({
           outsideCurated={outsideCurated}
           onUseMyLocation={onUseMyLocation}
           onOpenArea={onOpenChooseArea}
+          onOpenDestination={onOpenDestination}
           locationBusy={locationBusy}
         />
         {desktopDiscovery}

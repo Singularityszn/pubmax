@@ -60,14 +60,31 @@ export async function followOnce(
   const store = followStore();
   const outcome = await store.followIfNew(follower, target);
   if (outcome !== "created") return outcome;
+  await announceNewFollow(follower, target, followerProfile, targetProfile);
+  return "followed";
+}
+
+type FollowProfile = Awaited<ReturnType<ReturnType<typeof profileStore>["getByHandle"]>>;
+
+/**
+ * Tell `target` that `follower` now follows them. Call it only for an edge
+ * that was just created, so a replayed write never notifies twice.
+ */
+export async function announceNewFollow(
+  follower: string,
+  target: string,
+  followerProfile?: FollowProfile,
+  targetProfile?: FollowProfile,
+): Promise<void> {
   const notified = await emitNotification({
     recipientHandle: target,
     actorHandle: follower,
     kind: "follow",
     subjectRef: follower,
   });
-  if (notified && followerProfile && targetProfile) {
-    fireAndForgetPush(() => notifyNewFollower(followerProfile, targetProfile));
-  }
-  return "followed";
+  if (!notified) return;
+  const profiles = profileStore();
+  const from = followerProfile ?? await profiles.getByHandle(follower);
+  const to = targetProfile ?? await profiles.getByHandle(target);
+  if (from && to) fireAndForgetPush(() => notifyNewFollower(from, to));
 }

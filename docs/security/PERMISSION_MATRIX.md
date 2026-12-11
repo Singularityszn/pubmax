@@ -12,6 +12,19 @@ the table. Message-alert checks live in `__tests__/messageNotificationRoute.test
 `__tests__/messageNotificationsMigrationEffective.test.ts`.
 Change a policy and change this file in the same commit.
 
+## Mutual add links
+
+The owner creates and revokes invite capabilities through the existing follow route. Bulk revocation needs no token. A recipient can accept a live capability unless either account blocks the other. Private owners can consent through a capability. An own link opens management. Self-follow remains prohibited.
+
+| Operation | Owner | Mate or stranger | Blocked account | Anonymous |
+| --- | --- | --- | --- | --- |
+| Create or revoke the owner's invites | Allowed | Denied | Denied | Denied |
+| Accept a live invite | No self-follow | Allowed | Generic unavailable | Sign-in required |
+| Read or write invite tables directly | Denied | Denied | Denied | Denied |
+| Execute invite RPC directly | Denied | Denied | Denied | Denied |
+
+The service-mediated route holds the RPC grant. `helpers/addLinkInvitePermissionCases.ts` extends the existing effective matrix at the route and database doors. `addLinkInviteMigrationEffective.test.ts` holds atomicity, expiry, cap, replay, deletion and rollback proofs. These authored proofs need an authorized PostgreSQL run.
+
 **Why the route door carries the weight.** Astra's delta audit (6 September
 2026, F07) read the Supabase advisor and reported `rls_enabled_no_policy` on a
 set of tables that are service-mediated by design, the Social Crew family among

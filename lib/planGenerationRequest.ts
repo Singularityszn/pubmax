@@ -9,8 +9,8 @@ import {
 } from "@/lib/nightPlanning";
 import { isNightAreaFocus } from "@/lib/nightAreaFocus";
 import { NIGHT_PATCHES, type NightPatchId } from "@/lib/nightPatches";
+import { isPlainRecord } from "@/lib/isRecord";
 import {
-  isPlainRecord,
   parsePlanGenerationIntake,
   type ParsedPlanGenerationIntake,
   type PlanIntakeParseFailure,

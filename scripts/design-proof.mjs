@@ -19,6 +19,8 @@
 // "ONE BROWSER CACHE, ONE PLAYWRIGHT VERSION"); it never installs a browser.
 // PUBMAX_PROOF_PLAYWRIGHT names another installed Playwright package for a host
 // whose cache holds a different Chromium revision.
+// UI_UX_BROWSER_CHANNEL=chrome drives installed Google Chrome on a host with no
+// Playwright browser cache.
 
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -37,7 +39,7 @@ import {
   proofShotFile,
   THEME_STORAGE_KEY,
 } from "./lib/designProof.mjs";
-import { UI_UX_CHROMIUM_ARGS } from "./lib/uiUxBattleTestBrowser.mjs";
+import { uiUxChromiumLaunchOptions } from "./lib/uiUxBattleTestBrowser.mjs";
 
 const SHEET_FILE = "contact-sheet.png";
 
@@ -217,7 +219,7 @@ async function main() {
     await waitForServer(baseUrl, options.start ? 120_000 : 10_000);
     await assertProductionServer(baseUrl);
     const chromium = await loadChromium();
-    browser = await chromium.launch({ args: [...UI_UX_CHROMIUM_ARGS] });
+    browser = await chromium.launch(uiUxChromiumLaunchOptions(process.env.UI_UX_BROWSER_CHANNEL));
     for (const shot of designProofShots(options.pages)) {
       await shoot(browser, baseUrl, shot, outDir, options);
     }

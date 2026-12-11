@@ -6,7 +6,7 @@ import PlanAreaStep from "@/components/plan/PlanAreaStep";
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import PlanOwnCrawlSearch from "@/components/plan/PlanOwnCrawlSearch";
 import PlanStopList, { type PlanStopListProps } from "@/components/plan/PlanStopList";
-import type { CityId } from "@/lib/cities";
+import { CITIES, type CityId } from "@/lib/cities";
 import { getNightAreasForCity } from "@/lib/nightAreas";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { moveItem } from "@/lib/planStopReorder";
@@ -15,10 +15,11 @@ import type { PlanVenueOption } from "@/lib/planVenueOptions";
 type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allowPintPrices">;
 
 export default function PlanManualStops({
-  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, areaCityId,
+  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, areaCityId, initialArea,
 }: {
   /** The create sheet passes its city, and that city's area step shows above the pub finder. */
   areaCityId?: CityId;
+  initialArea?: string | null;
   stops: DraftStop[];
   lockedFirstVenueId?: string | null;
   displayStops?: readonly DraftStop[];
@@ -69,9 +70,10 @@ export default function PlanManualStops({
 
   return (
     <>
+      {areas?.length === 0 && areaCityId ? <p className="planOwnCrawl__dragHint">Find pubs in {CITIES[areaCityId].displayName} below. Areas are not available here yet.</p> : null}
       {areas ? (
         <PlanAreaStep areas={areas} pubs={venues} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
-          selected={areaSlug} canAdd={stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement)} allowPintPrices={prices.allowPintPrices !== false}
+          selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement)} allowPintPrices={prices.allowPintPrices !== false}
           onSelect={setAreaSlug} onToggle={toggle} onSuggest={suggest} />
       ) : null}
       {stops.length < MAX_PLAN_STOP_COUNT || replacement ? (

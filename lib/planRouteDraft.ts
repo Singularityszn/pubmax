@@ -10,6 +10,7 @@ import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from
 import { cleanPlanPintPrice, type PlanPintPriceFields } from "@/lib/planPintPrice";
 
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
+import { isRecord } from "@/lib/isRecord";
 
 export { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
 const PLAN_ROUTE_DRAFT_STORAGE_VERSION = 2 as const;
@@ -123,10 +124,6 @@ const CONFIDENCE_KEYS = [
   "warnings",
   "provenance",
 ] as const;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
 
 function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
   const actual = Object.keys(value);

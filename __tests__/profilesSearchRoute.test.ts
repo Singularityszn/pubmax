@@ -34,6 +34,9 @@ vi.mock("@/lib/accountPublicAccess.server", async (importOriginal) => {
   };
 });
 
+const auth = vi.hoisted(() => ({ userId: null as string | null }));
+vi.mock("@/lib/authServer", () => ({ callerUserId: async () => auth.userId }));
+
 const searchState = vi.hoisted(() => ({
   rows: [] as Array<{
     id: string;
@@ -42,6 +45,7 @@ const searchState = vi.hoisted(() => ({
     displayName?: string;
     tombstonedAt?: string;
     email?: string;
+    visibility?: "public" | "private";
   }>,
 }));
 
@@ -50,7 +54,10 @@ vi.mock("@/lib/profileStore", async (importOriginal) => {
   return {
     ...actual,
     profileStore: () => ({
-      searchClaimedByHandlePrefix: async () => searchState.rows,
+      searchClaimedByHandlePrefix: async (q: string, limit: number) => searchState.rows.filter((row) => row.handle.startsWith(q)).slice(0, limit),
+      getHandleByUserId: async (id: string) => searchState.rows.find((row) => row.userId === id)?.handle ?? null,
+      getById: async (id: string) => searchState.rows.find((row) => row.id === id) ?? null,
+      getByHandle: async (handle: string) => searchState.rows.find((row) => row.handle === handle) ?? null,
     }),
     publicOwnedImageUrl: () => undefined,
     isProfileTombstoned: (profile: { tombstonedAt?: string } | null | undefined) =>
@@ -58,6 +65,10 @@ vi.mock("@/lib/profileStore", async (importOriginal) => {
   };
 });
 
+import { __setMemoryProfileWithdrawn, __resetMemoryProfileWithdrawals } from "@/lib/accountPublicAccess.server";
+import * as discovery from "@/lib/peopleYouMayKnow.server";
+import { socialConnectionStore, __resetMemorySocialConnections } from "@/lib/socialConnectionStore";
+import { setSocialMemoryBlock, clearSocialMemoryBlocks } from "@/lib/socialBlockMemory";
 import { GET } from "@/app/api/profiles/search/route";
 import { __resetMemoryFollows, memoryFollowStore } from "@/lib/followStore";
 
@@ -69,6 +80,10 @@ function search(q: string, viewer?: string): Promise<Response> {
 }
 
 beforeEach(() => {
+  __resetMemoryProfileWithdrawals();
+  auth.userId = null;
+  __resetMemorySocialConnections();
+  clearSocialMemoryBlocks();
   limitState.limited = false;
   searchState.rows = [];
   withdrawn.handles.clear();
@@ -229,5 +244,84 @@ describe("memory searchClaimedByHandlePrefix (claimed + live only)", () => {
     await memoryProfileStore.createOwned("samson", "user-son");
     const rows = await memoryProfileStore.searchClaimedByHandlePrefix("sam", 8);
     expect(rows.map((r) => r.handle)).toEqual(["samson"]);
+  });
+});
+
+describe("opted-in social handle lookup", () => {
+  async function linked() {
+    searchState.rows = [{ id: "owner-profile", userId: "owner", handle: "mate" }];
+    await socialConnectionStore().saveManual("owner", {
+      provider: "instagram", username: "night.owl", profileUrl: "https://instagram.com/night.owl/",
+    });
+  }
+  it("never matches a public social link until its owner opts in, and stops after opt-out", async () => {
+    await linked();
+    expect((await (await search("night.owl")).json()).matches).toEqual([]);
+    await socialConnectionStore().setDiscoverable("owner", "instagram", true, "night.owl");
+    expect((await (await search("@NIGHT.OWL")).json()).matches).toEqual([{ id: "owner-profile", handle: "mate" }]);
+    expect((await (await search("night.ow")).json()).matches).toEqual([]);
+    await socialConnectionStore().setDiscoverable("owner", "instagram", false, "night.owl");
+    expect((await (await search("night.owl")).json()).matches).toEqual([]);
+  });
+  it("hides private, deleted and withdrawn owners even after opt-in", async () => {
+    await linked();
+    await socialConnectionStore().setDiscoverable("owner", "instagram", true, "night.owl");
+    const owner = searchState.rows[0];
+    if (!owner) throw new Error("Missing test owner.");
+    owner.visibility = "private";
+    expect((await (await search("night.owl")).json()).matches).toEqual([]);
+    owner.visibility = "public";
+    owner.tombstonedAt = "2026-12-10T10:00:00Z";
+    expect((await (await search("night.owl")).json()).matches).toEqual([]);
+    delete owner.tombstonedAt;
+    __setMemoryProfileWithdrawn("owner-profile", true);
+    expect((await (await search("night.owl")).json()).matches).toEqual([]);
+  });
+  it.each([true, false])("uses verified identity for either-direction block checks: %s", async (reverse) => {
+    await linked();
+    await socialConnectionStore().setDiscoverable("owner", "instagram", true, "night.owl");
+    searchState.rows.push({ id: "viewer-profile", handle: "viewer", userId: "viewer-user" });
+    auth.userId = "viewer-user";
+    setSocialMemoryBlock(reverse ? "owner-profile" : "viewer-profile", reverse ? "viewer-profile" : "owner-profile", true);
+    expect((await (await search("night.owl", "someoneelse")).json()).matches).toEqual([]);
+  });
+  it("hides test accounts and fails closed when a block read cannot answer", async () => {
+    await linked();
+    await socialConnectionStore().setDiscoverable("owner", "instagram", true, "night.owl");
+    const owner = searchState.rows[0];
+    if (!owner) throw new Error("Missing test owner.");
+    owner.handle = "pubmaxx_smoke";
+    expect((await (await search("night.owl")).json()).matches).toEqual([]);
+    owner.handle = "mate";
+    searchState.rows.push({ id: "viewer-profile", handle: "viewer", userId: "viewer-user" });
+    auth.userId = "viewer-user";
+    const failed = vi.spyOn(discovery, "discoveryBlocked").mockRejectedValue(new Error("unavailable"));
+    try {
+      expect((await (await search("night.owl")).json()).matches).toEqual([]);
+    } finally { failed.mockRestore(); }
+  });
+  it("ranks an exact opted-in social username before handle prefixes, before the limit", async () => {
+    searchState.rows = [
+      ...Array.from({ length: 8 }, (_, n) => ({ id: `prefix-${n}`, userId: `prefix-user-${n}`, handle: `mate${n}` })),
+      { id: "exact-profile", userId: "exact-user", handle: "zed" },
+    ];
+    await socialConnectionStore().saveManual("exact-user", { provider: "instagram", username: "mate", profileUrl: "https://instagram.com/mate/" });
+    await socialConnectionStore().setDiscoverable("exact-user", "instagram", true, "mate");
+    const { matches } = await (await search("mate")).json();
+    expect(matches).toHaveLength(8);
+    expect(matches[0]).toEqual({ id: "exact-profile", handle: "zed" });
+    expect(matches.slice(1).map((match: { handle: string }) => match.handle)).toEqual(["mate0", "mate1", "mate2", "mate3", "mate4", "mate5", "mate6"]);
+  });
+
+  it("resets consent when a link is replaced or removed", async () => {
+    await linked();
+    const store = socialConnectionStore();
+    await store.setDiscoverable("owner", "instagram", true, "night.owl");
+    await store.saveManual("owner", { provider: "instagram", username: "other", profileUrl: "https://instagram.com/other/" });
+    expect(await store.findDiscoverableOwners("other")).toEqual([]);
+    await expect(store.setDiscoverable("owner", "instagram", true, "night.owl")).rejects.toThrow("Link unavailable.");
+    await store.setDiscoverable("owner", "instagram", true, "other");
+    await store.disconnect("owner", "instagram");
+    expect(await store.findDiscoverableOwners("other")).toEqual([]);
   });
 });

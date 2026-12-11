@@ -320,7 +320,7 @@ describe("the ranking page", () => {
   let page: HTMLDivElement;
 
   beforeAll(async () => {
-    page = rendered(renderToStaticMarkup(await SpoonsValuePage()));
+    page = rendered(renderToStaticMarkup(await SpoonsValuePage({})));
   });
 
   it("carries the Spoons lens on every rendered map link", () => {

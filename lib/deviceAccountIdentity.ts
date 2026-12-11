@@ -1,3 +1,5 @@
+import { ADD_LINK_DOOR_PREFIX } from "@/lib/addLinkToken";
+import { DESTINATION_INTENT_KEY, DESTINATION_LEGACY_AREA_KEY } from "@/lib/destinationIntent";
 // The signed-in account is the only identity authority on a device.
 //
 // WHY THIS EXISTS: a drinker signed out of one account and created a second one
@@ -45,6 +47,8 @@ export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
  * person - not merely when it is a preference the account happens to hold.
  */
 export const DEVICE_IDENTITY_LOCAL_KEYS = [
+  DESTINATION_INTENT_KEY,
+  DESTINATION_LEGACY_AREA_KEY,
   // The handle every composer, actor and profile route signs with.
   "pubmax_handle",
   "pubmax:last-logged-drink:v1",
@@ -234,7 +238,7 @@ export function bindDeviceAccountOwner(
   }
   const guestPlan = previousOwner === null ? takeGuestPlanForSignIn(local, session) : null;
   if (previousOwner !== null) {
-    removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX]);
+    removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX]);
     removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   }
   clearDeviceAccountArtifacts(local, session);
@@ -254,7 +258,7 @@ export function releaseDeviceAccountOwner(
   session: SweepableStorage | null = null,
 ): void {
   removeKey(local, PINT_DROP_SIGN_IN_HANDOFF_KEY);
-  removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX]);
+  removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX]);
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   clearDeviceAccountArtifacts(local, session);
   removeKey(local, DEVICE_ACCOUNT_OWNER_KEY);

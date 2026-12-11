@@ -75,6 +75,7 @@ import SocialFeedLead, { SocialTonight } from "./SocialFeedLead";
 import SocialLondonEmpty from "./SocialLondonEmpty";
 import { socialLazy } from "./SocialLazy";
 import { SocialPostEditor } from "./SocialPostEditor";
+import { isRecord } from "@/lib/isRecord";
 
 // The Product Hunt log in public day (lib/logInPublicDay.ts): that day's real
 // Pint Drops, after the Social layout. Its chunk loads only on the day.
@@ -147,10 +148,6 @@ function feedDayLabel(createdAt: string): string {
   if (day === londonDayKey(Date.now())) return "Today";
   if (day === londonDayKey(Date.now() - 86_400_000)) return "Yesterday";
   return FEED_DAY.format(new Date(time));
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 function parseAccessState(value: unknown): SocialAccessState | null {

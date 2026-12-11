@@ -8,13 +8,22 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/components/social/StoryDialog", () => ({
+  default: ({ children }: { children: React.ReactNode }) => children,
+}));
+vi.mock("@/components/social/StarterPacks", () => ({ default: () => null }));
+
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: { href: string; children: React.ReactNode }) =>
     createElement("a", { href, ...props }, children),
 }));
 
+const identity = vi.hoisted(() => ({ revision: 0, handle: "alice", native: false }));
+
+vi.mock("@/lib/nativePlatform", () => ({ isNativeApp: () => identity.native }));
+
 vi.mock("@/components/auth/AuthProvider", () => ({
-  useAuth: () => ({ accountRevision: 0, user: { id: "account-a" } }),
+  useAuth: () => ({ accountRevision: identity.revision, user: { id: identity.handle } }),
 }));
 vi.mock("@/components/auth/useViewerSession", () => ({
   useViewerSession: () => ({
@@ -25,14 +34,18 @@ vi.mock("@/components/auth/useViewerSession", () => ({
   }),
 }));
 vi.mock("@/components/auth/useViewerHandle", () => ({
-  useViewerHandle: () => "alice",
+  useViewerHandle: () => identity.handle,
 }));
 vi.mock("@/lib/useSocialFriendsLaunch", () => ({
   useSocialFriendsLaunch: () => true,
 }));
 
-const follow = vi.hoisted(() => ({ request: vi.fn(), mayKnow: vi.fn() }));
-vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: follow.request, authedFetch: follow.mayKnow }));
+const follow = vi.hoisted(() => ({ request: vi.fn(), mayKnow: vi.fn(), inviteRead: vi.fn() }));
+vi.mock("@/lib/authedFetch", () => ({
+  authedActionFetch: follow.request,
+  authedFetch: (url: string, init: RequestInit, options: unknown) =>
+    url.endsWith("/follow") ? follow.inviteRead(url, init, options) : follow.mayKnow(url, init, options),
+}));
 
 import FindYourLot from "@/components/social/FindYourLot";
 
@@ -45,7 +58,7 @@ const MATCHES = [
 
 let host: HTMLDivElement;
 let root: Root | null;
-let search: ReturnType<typeof vi.fn>;
+let search: ReturnType<typeof vi.fn<(url: string, init: RequestInit) => Promise<Response>>>;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -80,18 +93,26 @@ async function typeQuery(value: string): Promise<void> {
 
 beforeEach(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  identity.native = false;
+  identity.revision = 0;
+  identity.handle = "alice";
   search = vi.fn(async () => json({ matches: MATCHES }));
   vi.stubGlobal("fetch", search);
   follow.request.mockReset();
-  follow.request.mockResolvedValue(json({ following: true }));
+  follow.request.mockImplementation((href: string, init: RequestInit) =>
+    href.startsWith("/api/profiles/search") ? search(href, init) : Promise.resolve(json({ following: true })),
+  );
   follow.mayKnow.mockReset();
   follow.mayKnow.mockResolvedValue(json({ people: [] }));
+  follow.inviteRead.mockReset();
+  follow.inviteRead.mockImplementation(async () => json({ active: false }));
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => {
     root?.render(createElement(FindYourLot));
   });
+  await act(async () => host.querySelector<HTMLButtonElement>("button")?.click());
 });
 
 afterEach(() => {
@@ -109,6 +130,7 @@ describe("FindYourLot relation", () => {
     act(() => root?.unmount());
     root = createRoot(host);
     await act(async () => root?.render(createElement(FindYourLot)));
+    await act(async () => host.querySelector<HTMLButtonElement>("button")?.click());
     await vi.waitFor(() => expect(rowFor("cat").textContent).toContain("Mates with @amy and @ben"));
     expect(follow.mayKnow).toHaveBeenCalledWith("/api/profiles/may-know", expect.anything(), { requiresIdentity: true });
     expect(buttonIn("cat").textContent).toBe("Follow back");
@@ -174,7 +196,7 @@ describe("FindYourLot relation", () => {
       await Promise.resolve();
     });
 
-    expect(follow.request).toHaveBeenCalledTimes(1);
+    expect(follow.request).toHaveBeenCalledWith("/api/profiles/sam_fan/follow", expect.objectContaining({ method: "POST" }), { requiresIdentity: true });
     await vi.waitFor(() => expect(buttonIn("sam_fan").textContent).toBe("Mates"));
     expect(buttonIn("sam_fan").disabled).toBe(true);
   });
@@ -213,7 +235,7 @@ describe("FindYourLot relation", () => {
 
     await act(async () => {
       releaseFirst(json({ matches: MATCHES }));
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await Promise.resolve();
     });
     expect(host.querySelectorAll("li.findLot__row")).toHaveLength(1);
     expect(buttonIn("samuel").textContent).toBe("Follow");
@@ -225,4 +247,90 @@ describe("FindYourLot relation", () => {
     await vi.waitFor(() => expect(host.querySelectorAll("li.findLot__row")).toHaveLength(1));
     expect(buttonIn("sam_old").textContent).toBe("Follow");
   });
+});
+
+it("offers revoke all after reopening the hub when the owner has an active link", async () => {
+  follow.inviteRead.mockImplementation(async () => json({ active: true }));
+  await act(async () => root?.unmount());
+  root = createRoot(host);
+  await act(async () => root?.render(createElement(FindYourLot)));
+  await act(async () => host.querySelector<HTMLButtonElement>("button")?.click());
+  await vi.waitFor(() => expect(host.textContent).toContain("Revoke all mutual links"));
+  expect(host.querySelector("code")?.textContent).not.toContain("?t=");
+});
+
+it("creates a mutual link only after consent, revokes it, and clears it on an account switch", async () => {
+  const token = "a".repeat(64);
+  expect(follow.request).not.toHaveBeenCalled();
+  expect(host.textContent).not.toContain("Revoke all mutual links");
+  follow.request.mockImplementation(async (_href: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    return json(body.action === "create_invite" ? { token, maxAccepts: 25, expiresAt: "2099-01-01" } : { status: "ok" });
+  });
+  function consentButton() {
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("create mutual link"));
+    if (!button) throw new Error("Consent button missing.");
+    expect(button.classList.contains("uiButton--secondary")).toBe(true);
+    return button;
+  }
+  await act(async () => consentButton().click());
+  expect(host.querySelector("code")?.textContent).toContain(`?t=${token}`);
+  expect(host.textContent).toContain("Revoke all mutual links");
+  expect(host.textContent).not.toContain("Agree and create mutual link");
+  const revoke = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke mutual link");
+  if (!revoke) throw new Error("Revoke button missing.");
+  expect(revoke.classList.contains("uiButton--ghost")).toBe(true);
+  await act(async () => revoke.click());
+  expect(host.querySelector("code")?.textContent).not.toContain("?t=");
+  expect(host.textContent).not.toContain("Revoke all mutual links");
+  await act(async () => consentButton().click());
+  const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke all mutual links");
+  if (!revokeAll) throw new Error("Revoke-all button missing.");
+  expect(revokeAll.classList.contains("uiButton--ghost")).toBe(true);
+  await act(async () => revokeAll.click());
+  expect(host.textContent).toContain("All mutual links revoked");
+  expect(host.textContent).not.toContain("Revoke all mutual links");
+  identity.handle = "bob";
+  identity.revision += 1;
+  await act(async () => root?.render(createElement(FindYourLot)));
+  expect(host.querySelector("code")?.textContent).toContain("/add/bob");
+  expect(host.textContent).not.toContain(token);
+  expect(host.textContent).not.toContain("Revoke all mutual links");
+  expect(follow.request.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).action)).toEqual(["create_invite", "revoke_invite", "create_invite", "revoke_all_invites"]);
+});
+
+it("drops a create-invite response that arrives after an account switch", async () => {
+  let release: (response: Response) => void = () => undefined;
+  follow.request.mockImplementationOnce(() => new Promise<Response>((resolve) => { release = resolve; }));
+  const button = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("create mutual link"));
+  if (!button) throw new Error("Consent button missing.");
+  await act(async () => button.click());
+  identity.handle = "bob";
+  identity.revision += 1;
+  await act(async () => root?.render(createElement(FindYourLot)));
+  await act(async () => release(json({ token: "a".repeat(64) })));
+  expect(host.textContent).not.toContain("a".repeat(64));
+  expect(host.querySelector("code")?.textContent).toContain("/add/bob");
+});
+
+it("shares the public add URL inside a native shell", async () => {
+  identity.native = true;
+  await act(async () => root?.render(createElement(FindYourLot)));
+  expect(host.querySelector("code")?.textContent).toBe("https://pubmaxxing.com/add/alice");
+});
+
+it("keeps the shown mutual link when the server refuses revoke-all", async () => {
+  const token = "b".repeat(64);
+  follow.request.mockResolvedValueOnce(json({ token, maxAccepts: 25, expiresAt: "2099-01-01" }));
+  const consent = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("create mutual link"));
+  if (!consent) throw new Error("Consent button missing.");
+  await act(async () => consent.click());
+  expect(host.querySelector("code")?.textContent).toContain(`?t=${token}`);
+  follow.request.mockResolvedValueOnce(json({ error: { message: "Unavailable" } }, 503));
+  const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke all mutual links");
+  if (!revokeAll) throw new Error("Revoke-all button missing.");
+  await act(async () => revokeAll.click());
+  expect(host.textContent).not.toContain("All mutual links revoked");
+  expect(host.querySelector('[role="status"]')?.textContent).toBeTruthy();
+  expect(host.querySelector("code")?.textContent).toContain(`?t=${token}`);
 });

@@ -208,3 +208,17 @@ describe("social connection APIs", () => {
     });
   });
 });
+
+it("requires the owner to explicitly change discovery consent", async () => {
+  authState.userId = "owner-1";
+  await connect(request("/api/social-connections/instagram", "POST", { mode: "manual", value: "nightowl" }), instagramParams);
+  expect((await (await listConnections(request("/api/social-connections"))).json()).connections[0].discoverable).toBe(false);
+  expect((await connect(request("/api/social-connections/instagram", "POST", { action: "set_discoverable", username: "nightowl", discoverable: true }), instagramParams)).status).toBe(200);
+  authState.userId = "other-owner";
+  expect((await connect(request("/api/social-connections/instagram", "POST", { action: "set_discoverable", username: "nightowl", discoverable: false }), instagramParams)).status).toBe(503);
+  authState.userId = "owner-1";
+  expect((await (await listConnections(request("/api/social-connections"))).json()).connections[0].discoverable).toBe(true);
+  expect((await connect(request("/api/social-connections/instagram", "POST", { action: "set_discoverable", username: "nightowl", discoverable: "true" }), instagramParams)).status).toBe(400);
+  authState.userId = null;
+  expect((await connect(request("/api/social-connections/instagram", "POST", { action: "set_discoverable", username: "nightowl", discoverable: true }), instagramParams)).status).toBe(401);
+});

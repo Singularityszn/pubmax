@@ -18,6 +18,7 @@ import {
 } from "@/lib/privateIdentity";
 import { loadPrivateIdentity } from "@/lib/privateIdentityClient";
 import { Button } from "@/components/ui/button";
+import styles from "./PrivateIdentityEditor.module.css";
 
 const GENDER_LABELS: Record<PrivateIdentityGender, string> = {
   woman: "Woman",
@@ -63,7 +64,7 @@ export function PrivateIdentityEditorForm({
   onSubmit,
 }: PrivateIdentityEditorFormProps): React.JSX.Element {
   return (
-    <form onSubmit={onSubmit}>
+    <form className={styles.form} onSubmit={onSubmit}>
       <h3>Private account details</h3>
       <label>
         Name
@@ -91,12 +92,13 @@ export function PrivateIdentityEditorForm({
         </label>
       ) : null}
       <label>
-        Date of birth <small>Optional</small>
-        <input type="date" value={dateOfBirth} onChange={(event) => onDateOfBirthChange(event.target.value)} />
+        <span>Date of birth <small>Optional</small></span>
+        <input type="date" autoComplete="bday" value={dateOfBirth} onChange={(event) => onDateOfBirthChange(event.target.value)} />
       </label>
       <label>
-        Gender <small>Optional</small>
+        <span>Gender <small>Optional</small></span>
         <select
+          autoComplete="sex"
           value={gender}
           onChange={(event) =>
             onGenderChange(event.target.value as "" | PrivateIdentityGender)
