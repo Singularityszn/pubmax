@@ -98,7 +98,7 @@ import {
   type MapVenueListSortMode,
 } from "@/lib/mapVenueList";
 import type { PhoneMapVenueListInput } from "@/lib/mapPhoneVenueList";
-import { drinkListOptionsFor } from "@/lib/mapDrinkList";
+import { drinkListOptionsFor, usesDrinkPriceList } from "@/lib/mapDrinkList";
 import { floatingMapListOpen, focusMapSplitList, splitListShown } from "@/lib/mapSplitListFocus";
 import { logPickerStateOf, mobileShellIsReady, mapSurfaceOverlay, mapSurfaceStateOf, transition as mapSurfaceTransition, type MapSurfaceEvent, type MapSurfaceRetirement, type MapSurfaceState as VisibleMapSurface } from "@/lib/mapSurfaceState";
 import { UK_BOUNDS, type BasemapProvider } from "@/components/map/canvas/tokens";
@@ -5987,7 +5987,7 @@ export default function PubMap({
         visible={desktopSplitListVisible}
         cityName={mapContextName} visibleVenues={mapVenueListVenues} filteredVenues={kindVisibleMapVenues}
         ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} ukBaseStatus={ukBaseStatus}
-        dropSignals={dropSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={drinkIndexStatus} drinkList={experienceLens === "all" && (activeMapDrinkLane === "beer" || activeMapDrinkLane === "coffee" || activeMapDrinkLane === "alcohol-free")} maxDrinkPence={activeBudgetPence}
+        dropSignals={dropSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={drinkIndexStatus} drinkList={usesDrinkPriceList(activeMapDrinkLane, experienceLens)} maxDrinkPence={activeBudgetPence}
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
         venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} viewLanding={viewShardsLanding}
