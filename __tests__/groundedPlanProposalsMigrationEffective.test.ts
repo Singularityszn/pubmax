@@ -45,6 +45,34 @@ beforeAll(async () => {
 afterAll(async () => { await session?.stop(); session = null; });
 
 describe.skipIf(skip !== null)("0215 grounded proposal acceptance", () => {
+  it("reproduces a partial save when the second write fails", () => {
+    seed(90, false);
+    const before = db().sql(`select start_time from public.plans where id='${id(1, 90)}'`);
+    expect(db().sql(`select public.replace_plan_route_atomic('${id(1, 90)}','${token(90)}',1,'${next}'::jsonb,null,false)`)).toBe("ok");
+    expect(() => db().sql(`update public.plans set start_time=null where id='${id(1, 90)}'`)).toThrow();
+    expect(db().sql(`select venue_id from public.plan_stops where plan_id='${id(1, 90)}' order by position`)).toBe("venue-a\nvenue-b\nvenue-d");
+    expect(db().sql(`select start_time from public.plans where id='${id(1, 90)}'`)).toBe(before);
+  });
+  it("saves route and details together, and rolls both back on a failed detail write", () => {
+    const migration = "20261211120000_0318_atomic_plan_route_details";
+    db().applyFile(join(migrations, `${migration}.sql`));
+    const signature = "public.replace_plan_route_with_details_atomic(uuid,text,integer,jsonb,jsonb,boolean,text,timestamptz)";
+    expect(db().sql(`select has_function_privilege('anon','${signature}','execute')::text || ':' || has_function_privilege('authenticated','${signature}','execute')::text || ':' || has_function_privilege('service_role','${signature}','execute')::text`)).toBe("false:false:true");
+    seed(91, false);
+    const before = db().sql(`select start_time from public.plans where id='${id(1, 91)}'`);
+    const call = `public.replace_plan_route_with_details_atomic('${id(1, 91)}','${token(91)}',1,'${next}'::jsonb,null,false`;
+    expect(() => db().sql(`select ${call},'Changed',null)`)).toThrow();
+    expect(db().sql(`select venue_id from public.plan_stops where plan_id='${id(1, 91)}' order by position`)).toBe("venue-a\nvenue-b\nvenue-c");
+    expect(db().sql(`select start_time from public.plans where id='${id(1, 91)}'`)).toBe(before);
+    expect(revision(91)).toBe("1");
+    expect(db().sql(`select ${call},'Changed','2027-01-01T19:00:00Z')`)).toBe("ok");
+    expect(db().sql(`select title || ':' || (start_time='2027-01-01T19:00:00Z')::text from public.plans where id='${id(1, 91)}'`)).toBe("Changed:true");
+    expect(db().sql(`select venue_id from public.plan_stops where plan_id='${id(1, 91)}' order by position`)).toBe("venue-a\nvenue-b\nvenue-d");
+    expect(db().sql(`select ${call},'Stale','2027-01-01T20:00:00Z')`)).toBe("conflict");
+    db().applyFile(join(migrations, `rollback/${migration}_rollback.sql`));
+    expect(db().sql(`select to_regprocedure('${signature}') is null`)).toBe("t");
+    expect(db().sql(`select title from public.plans where id='${id(1, 91)}'`)).toBe("Changed");
+  });
   it("lets only the service role create verified proposals", () => {
     const signature = "public.create_plan_grounded_proposal_atomic(uuid,uuid,uuid,text,integer,jsonb,text,jsonb,jsonb,text,timestamptz,text,text,timestamptz,text,text)";
     expect(db().sql(`select has_function_privilege('anon','${signature}','execute')::text || ':' || has_function_privilege('authenticated','${signature}','execute')::text || ':' || has_function_privilege('service_role','${signature}','execute')::text`)).toBe("false:false:true");
