@@ -54,9 +54,21 @@ describe("cheaperNearbyFor", () => {
     expect(answer?.evidence).toMatchObject({ drinkLabel: "Merlot", servingSize: "175ml" });
   });
 
-  it("calls a pub past the walk the cheapest closest one", () => {
+  it("does not suggest a pub beyond walking range", () => {
     const answer = cheaperNearbyFor(harp, [harp, venue("far", CHEAPER_NEARBY_KM + 0.4)], priced({ harp: 5.9, far: 4.5 }));
-    expect(answer?.label).toBe("Cheapest closest");
+    expect(answer).toBeNull();
+  });
+
+  it("does not suggest a small saving, even nearby", () => {
+    expect(cheaperNearbyFor(harp, [harp, venue("cheap", 0.2)], priced({ harp: 2.49, cheap: 2.43 }))).toBeNull();
+  });
+
+  it("does not suggest a verified closed pub", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const closed = venue("venue-1fabngq", 0.2);
+    expect(cheaperNearbyFor(harp, [harp, closed], priced({ harp: 5.9, [closed.id]: 4 }))).toBeNull();
+    vi.useRealTimers();
   });
 
   it("compares nothing when this pub has no figure", () => {
