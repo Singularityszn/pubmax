@@ -44,7 +44,7 @@ export default async function StationPage({ params }: Props) {
             const minutes = walkMinutesFromKm(distanceMetres / 1000);
             return <RowListItem key={venue.id} href={`/pubs/${encodeURIComponent(venue.id)}#ledger` as Route} title={venue.name}
               meta={`${distance} m ${street ? "estimated walk" : "straight line"} · about ${minutes} min${street ? " on foot" : " (straight-line estimate)"}`}
-              detail={evidence ? <><p>{evidence.drinkLabel ?? "Drink not recorded"} · {evidence.servingSize ?? "Serving not recorded"}</p></> : undefined}
+              detail={evidence ? <><p>{evidence.drinkLabel ?? "Drink not recorded"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p></> : undefined}
               trailing={price === null ? "No comparable pint price" : formatPrice(price)} />;
           })}
         </RowList>}

@@ -113,7 +113,7 @@ export default function TodayPintsCard({ index }: Props) {
               </PriceBadge>
             </Link>
             <p className="todayPriceEvidence">
-              {row.priceEvidence?.drinkLabel || "Drink not recorded"} · {row.priceEvidence?.servingSize || "Serving not recorded"}
+              {row.priceEvidence?.drinkLabel || "Drink not recorded"}{row.priceEvidence?.servingSize ? ` · ${row.priceEvidence?.servingSize}` : ""}
             </p>
 
           </li>

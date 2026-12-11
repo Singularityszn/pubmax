@@ -288,7 +288,7 @@ export async function toolCheapestPintNear(
       note: [
         cheapestNearRowNote({ walkMinutes: row.walkMinutes ?? null }),
         evidence.cheapestPint?.trim() ? formatDrinkTagName(evidence.cheapestPint.trim()) : "Drink not recorded",
-        measure ? DRINK_MEASURE_LABEL[measure] : "Serving not recorded",
+        measure ? DRINK_MEASURE_LABEL[measure] : null,
       ].filter(Boolean).join(" · "),
       price: row.cheapestPrice,
       provenance: {

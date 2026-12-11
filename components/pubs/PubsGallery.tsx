@@ -184,7 +184,7 @@ export default function PubsGallery({
                   <>
                     <p className="pubsCardServing">
                       {priceEvidence?.pintName ? formatDrinkTagName(priceEvidence.pintName) : "Drink not recorded"}
-                      {" · "}{priceEvidence?.measure ? DRINK_MEASURE_LABEL[priceEvidence.measure] : "Serving not recorded"}
+                      {priceEvidence?.measure ? ` · ${DRINK_MEASURE_LABEL[priceEvidence.measure]}` : ""}
                     </p>
 
                   </>

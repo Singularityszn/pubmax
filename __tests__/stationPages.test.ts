@@ -38,10 +38,12 @@ describe("station pages", () => {
     expect(rows[0]?.street).toBe(false);
   });
 
-  it("does not rank a price with an unrecorded serving as a pint", () => {
+  it("ranks unrecorded servings as pints and excludes non-pints", () => {
     const unknownServing = { ...pub("Crosse Keys", 2.99, 51.501), measure: undefined };
     const pint = pub("Recorded pint", 5, 51.501);
-    expect(nearbyStationPubs(station, [unknownServing, pint]).map((row) => row.venue.id)).toEqual(["Recorded pint"]);
+    const half = { ...pub("Half", 2, 51.501), measure: "half" as const };
+    const third = { ...pub("Third", 1, 51.501), cheapestPint: "Third of lager" };
+    expect(nearbyStationPubs(station, [unknownServing, pint, half, third]).map((row) => row.venue.id)).toEqual(["Crosse Keys", "Recorded pint"]);
   });
 
   it("does not list restaurants as pubs", () => {

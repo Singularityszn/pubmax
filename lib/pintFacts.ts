@@ -166,8 +166,8 @@ function averageSentence(stats: PintFactStats): string {
 
 export function extremeDescription(evidence: VenuePriceEvidence | null): string {
   const drink = evidence?.drinkLabel ?? "Pint name unavailable";
-  const serving = evidence?.servingSize ?? "Serving size not recorded";
-  return `${drink} (${serving}).`;
+  const serving = evidence?.servingSize;
+  return serving ? `${drink} (${serving}).` : `${drink}.`;
 }
 
 /** True when the area has at least one priced pub — the block/FAQ can render. */

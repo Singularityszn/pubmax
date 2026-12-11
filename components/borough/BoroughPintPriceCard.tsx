@@ -60,7 +60,7 @@ export default function BoroughPintPriceCard({
       {comparison ? (
         <div className="boroughPintChipCompare boroughPriceEvidence">
           <p>Our map&rsquo;s cheapest here is £{comparison.evidence.priceGbp.toFixed(2)} at {comparison.venueName}.</p>
-          <p>{comparison.evidence.drinkLabel || "Drink not recorded"} · {comparison.evidence.servingSize || "Serving not recorded"}</p>
+          <p>{comparison.evidence.drinkLabel || "Drink not recorded"}{comparison.evidence.servingSize ? ` · ${comparison.evidence.servingSize}` : ""}</p>
 
         </div>
       ) : null}
