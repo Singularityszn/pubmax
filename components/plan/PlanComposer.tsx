@@ -39,6 +39,7 @@ import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/pl
 import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
 import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
+import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
 import PlanWhen from "@/components/plan/PlanWhen";
 import PourLine from "@/components/plan/PourLine";
 import { composerEntryMode, composerRouteStaleForSave, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
@@ -4033,7 +4034,7 @@ function PlanComposerForm({
       onPendingCover={(cover) => { pendingCoverState.current.cover = cover; }}
       meetName={stops[0]?.venueName ?? null}
       saveDisabled={!canPersist || lockBusy || stops.length === 0} isSaving={submitting}
-      notice={draftSaveNotice} details={fieldsBlock}
+      notice={<PlanManualArrivalNotice message={manualArrival.notice}>{draftSaveNotice}</PlanManualArrivalNotice>} details={fieldsBlock}
       perHead={summaryStops.length && summaryStops.every((stop) => stop.displayPrice) ? { amount: formatPence(totalPlanPricePence(summaryStops)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null}
       foot={<>
         <p className="planComposer__srOnly" role="status">{routeStatus}</p>
