@@ -23,11 +23,8 @@
   }
 
   /* The read state starts on the toolbar's left edge, so it ends on its right
-     edge. A window-wide cap ran it to the screen edge beside the list. Below
-     1372px the zoom controls stand on the right edge under the toolbar
-     (mapToolbar.css), level with it, and its end ran under them, so it also
-     stops one gap short of their lane: MapLibre's margin, the 44px column (a
-     row of two from 641 to 1023px in landscape) and one gap. */
+     edge. Keep it clear of the desktop zoom column at every width. The column
+     has one 44px control, or two in landscape from 641px to 1023px. */
   .tonightLane--error:not(.tonightLane--sheet) {
     --tonight-lane-zoom: calc(var(--map-chrome-inset, 10px) + env(safe-area-inset-right, 0px) + 44px + var(--map-chrome-gap, 6px));
     max-width: min(
