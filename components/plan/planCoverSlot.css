@@ -12,3 +12,7 @@
 .planCoverSlot__tile { flex: none; width: 44px; height: 44px; padding: 2px; border: 2px solid transparent; border-radius: var(--radius); cursor: pointer; }
 .planCoverSlot__tile[aria-pressed="true"] { border-color: var(--ink); }
 @media (min-width: 1024px) { .planCoverSlot__hero { width: 100%; max-width: 310px; } }
+@media (min-width: 1024px) {
+  .planCoverSlot__choices { flex-wrap: wrap; justify-content: center; overflow: visible; }
+  .planCoverSlot__label { flex-basis: 100%; text-align: center; }
+}

@@ -99,3 +99,15 @@
 .planArea__price { color: var(--muted); font-size: var(--text-xs); white-space: nowrap; }
 .planArea__price[data-priced] { color: var(--ink); font-family: var(--font-data); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 .planArea__suggest { inline-size: 100%; gap: var(--space-2); }
+
+@media (min-width: 1024px) {
+  .planArea__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr));
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+
+  .planArea__card { inline-size: auto; min-inline-size: 0; }
+}
