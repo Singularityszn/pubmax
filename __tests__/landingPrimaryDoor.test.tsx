@@ -10,6 +10,9 @@ const shell = vi.hoisted(() => ({ native: false, handoff: false }));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
 }));
+vi.mock("@/components/landing/DesktopPourHero", () => ({
+  default: () => null,
+}));
 vi.mock("next/image", () => ({
   default: (props: Record<string, unknown>) => {
     const rest = { ...props };

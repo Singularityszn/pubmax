@@ -19,6 +19,10 @@ describe("the landing hero leaves the pint choice to the visitor", () => {
     expect(hero?.textContent).not.toMatch(/£\d/);
   });
 
+  it("renders the desktop hero in server markup for CSS to select before hydration", () => {
+    expect(document.querySelector(".dpHero")).not.toBeNull();
+  });
+
   it("keeps the Plan and map doors in the hero", () => {
     expect(hero?.querySelector(".screenPrimary a")?.getAttribute("href")).toBe("/plan");
     expect(hero?.querySelector('.screenSecondary a[href="/map"]')?.textContent).toBe("Open the map");
