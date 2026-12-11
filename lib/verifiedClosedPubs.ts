@@ -79,6 +79,11 @@ export function isVerifiedClosedPub(
   return ref !== null && closedOsmRefs.has(ref);
 }
 
+/** A recommendation must exclude both curated and OSM closure identities. */
+export function isVerifiedClosedVenue(id: string): boolean {
+  return isVerifiedClosedCuratedVenue(id) || isVerifiedClosedPub(id);
+}
+
 /**
  * Drop pubs with a verified or sourced closure. The OSM row stays in
  * the shard; this only decides what the existing map loader may draw.

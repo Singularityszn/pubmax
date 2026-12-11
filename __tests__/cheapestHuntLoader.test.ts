@@ -66,6 +66,11 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("Tonight's public London hunt loader", () => {
+  it("does not let a closed curated pub return through the bundle", async () => {
+    setBundle([row({ venueId: "venue-1fabngq", priceGbp: 2 })]);
+    const { loadLondonHuntPints } = await import("@/lib/cheapestHunt.server");
+    expect((await loadLondonHuntPints()).map((pint) => pint.venueId)).not.toContain("venue-1fabngq");
+  });
   it("keeps only qualified London pints in price order with the selected row's complete evidence", async () => {
     reads.venues.mockResolvedValue([
       londonVenue("venue-london", 4), londonVenue("venue-uncorroborated", 0.5, false),
