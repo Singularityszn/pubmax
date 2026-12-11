@@ -222,7 +222,10 @@ export default function MapVenueList({
     mapUnavailable,
     sortMode,
   });
-  const emptyMessage = model.emptyMessage ?? defaultEmptyMessage;
+  const emptyMessage =
+    venueDataFailed && onRetryVenueData && total === 0
+      ? VENUE_LIST_READ_FAILED.line
+      : model.emptyMessage ?? defaultEmptyMessage;
 
   const content = <>
           {mapUnavailable ? (
