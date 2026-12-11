@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { HISTORIC_PUB_COUNT } from "@/components/landing/londonMapGeometry";
+import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { metadata as homeMetadata } from "@/app/page";
 import { loadAboutStats } from "@/lib/aboutStats";
 import { HOME_CARD_SUPPORT } from "@/lib/homeOgCard";

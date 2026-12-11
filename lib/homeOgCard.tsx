@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-import { HISTORIC_PUB_COUNT } from "@/components/landing/londonMapGeometry";
+import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { homeProductDescription } from "@/lib/siteProductCopy";
 import { loadAboutStats, type AboutStats } from "@/lib/aboutStats";
 import {
