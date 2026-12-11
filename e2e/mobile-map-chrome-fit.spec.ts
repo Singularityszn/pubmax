@@ -8,6 +8,7 @@ import { expectStreamedPageSettled } from "./helpers/streamedPage";
 import {
   expectMobileMapShellReady,
   mobileMapShellControl,
+  openMobileMapLayers,
   routeTubeStatus,
 } from "./helpers/mobileMapShell";
 
@@ -264,19 +265,29 @@ async function tapRenderedCentre(
 
 /**
  * What floats over the phone map at rest: the top bar with its chip rows, the
- * foot's "Plan a pub crawl" door, Near me and the map credit (i) (#3913).
+ * Find pubs door, List, Near me and the map credit (i).
  */
 for (const viewport of VIEWPORTS) {
-  test(`${viewport.width}px Explore fits a top bar, a plan door, a locate button and map credit`, async ({ page }) => {
+  test(`${viewport.width}px Explore fits a top bar, pub list controls, a locate button and map credit`, async ({ page }) => {
     await seedAnsweredConsentAndPal(page);
     await openPhoneMap(page, viewport);
     const dock = page.getByRole("region", { name: "Explore controls" });
     const locate = await mobileMapShellControl(page, "nearMe");
+    const list = page.getByRole("button", { name: "List view of venues on the map" });
     const credit = page.locator(".maplibregl-ctrl-attrib-button");
     const tab = page.getByRole("navigation", { name: "Primary" });
     const canvas = page.locator(".maplibregl-canvas");
     await expect(dock.getByRole("button")).toHaveCount(1);
-    await expect(dock.getByRole("button", { name: "Plan a pub crawl", exact: true })).toBeVisible();
+    const findPubs = dock.getByRole("button", { name: "Find pubs", exact: true });
+    await expect(findPubs).toBeVisible();
+    await expect(list).toBeVisible();
+    await findPubs.click();
+    await expect(page.getByRole("heading", { name: "Pubs in this view" })).toBeVisible();
+    await page.getByRole("button", { name: "Close pub list", exact: true }).click();
+    const layers = await openMobileMapLayers(page);
+    await expect(layers.getByRole("button", { name: "Plan a pub crawl", exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dock).toBeVisible();
     const topBar = page.locator(".mapTopBar");
     const messages = topBar.getByRole("link", { name: /^Messages(?:, .+)?$/ });
     const activity = topBar.getByRole("link", { name: /^(?:Activity|Activity: .+)$/ });
@@ -308,11 +319,16 @@ for (const viewport of VIEWPORTS) {
     expect(dockBox.width).toBeCloseTo(viewport.width, 0);
     expect(dockBox.y + dockBox.height).toBeLessThanOrEqual(tabBox.y + 12);
     expect(canvasBox.width).toBeGreaterThanOrEqual(viewport.width);
-    for (const control of [await mobileMapShellControl(page, "search"), locate, credit]) {
+    const mapControls = [
+      { label: "Search", control: await mobileMapShellControl(page, "search") },
+      { label: "Near me", control: locate },
+      { label: "Map credit", control: credit },
+    ];
+    for (const { label, control } of mapControls) {
       await expect(control).toBeVisible();
       const box = (await control.boundingBox())!;
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width, `${label} width`).toBeGreaterThanOrEqual(44);
+      expect(box.height, `${label} height`).toBeGreaterThanOrEqual(44);
       await expect(control).toBeEnabled();
       await control.click({ trial: true });
     }

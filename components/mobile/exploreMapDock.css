@@ -189,6 +189,7 @@
   .mapTopSearchTrigger {
     flex: 1;
     min-width: 0;
+    min-height: 44px;
     gap: 10px;
     padding: 0 8px 0 16px;
     font-size: var(--text-base);
