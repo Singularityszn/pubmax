@@ -1,4 +1,6 @@
 import type { Route } from "next";
+import { cityIdFromVenueId } from "@/lib/cityVenueIds";
+import { CITIES, type CityId } from "@/lib/cities";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 
 /** What the planner page shows: the planner itself, or the one step before it. */
@@ -46,4 +48,25 @@ export function planSignInHref(plannerPath: string): Route {
 
 export function planHandleClaimHref(plannerPath: string): Route {
   return `${HANDLE_CLAIM_NEXT}?returnTo=${encodeURIComponent(plannerPath)}` as Route;
+}
+
+export function planPubReturnPath(path: string, intent: { acceptedVenueId: string; cityId: CityId } | null): string {
+  if (!intent) return path;
+  const url = new URL(path, "https://pubmax.invalid");
+  if (url.searchParams.has("add")) return path;
+  url.searchParams.set("add", intent.acceptedVenueId);
+  url.searchParams.set("addCity", intent.cityId);
+  return `${url.pathname}${url.search}`;
+}
+
+export function planPubReturn(path: string): { venueId: string; cityId: CityId } | null {
+  const url = new URL(path, "https://pubmax.invalid");
+  const ids = url.searchParams.getAll("add");
+  const cities = url.searchParams.getAll("addCity");
+  const venueId = ids[0];
+  const cityId = cities[0];
+  if (url.pathname !== "/plan" || ids.length !== 1 || cities.length !== 1 || !venueId || !cityId
+    || !/^[A-Za-z0-9:_-]{1,128}$/.test(venueId) || !Object.hasOwn(CITIES, cityId)
+    || (cityIdFromVenueId(venueId) && cityIdFromVenueId(venueId) !== cityId)) return null;
+  return { venueId, cityId: cityId as CityId };
 }

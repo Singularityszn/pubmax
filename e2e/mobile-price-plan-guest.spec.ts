@@ -23,11 +23,12 @@ test("a phone guest checks a price, signs in to plan, corrects an incomplete pla
   await expect(page).toHaveURL(/\/plan$/);
 
   // The planner opens for an account with a handle. The sign-in door returns to it.
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in to plan a crawl" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: `Sign in to add ${venueName}` })).toBeVisible();
   await page.locator(".planAccountGate").getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/login\?/);
   const from = new URL(page.url()).searchParams.get("from");
-  expect(from).toBe("/plan");
+  const intent = await page.evaluate(() => JSON.parse(sessionStorage.getItem("pubmax:planning-intent:v1") ?? "null"));
+  expect(from).toBe(`/plan?add=${intent.acceptedVenueId}&addCity=${intent.cityId}`);
   await page.screenshot({ path: testInfo.outputPath("plan-asks-for-sign-in.png") });
   await auth.signedInAs("A");
   await page.goto(from!);

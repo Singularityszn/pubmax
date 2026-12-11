@@ -14,6 +14,7 @@ const auth = vi.hoisted(() => ({
   providerAuthState: "authenticated",
   retryIdentity: vi.fn(),
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => auth }));
 
 import PlanAccountGate from "@/components/plan/PlanAccountGate";
