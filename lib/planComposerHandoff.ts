@@ -503,3 +503,24 @@ export function composerAcceptanceStorage(
     clear: () => { throw new Error("Clear individual planning records instead."); },
   };
 }
+
+export function releasedAcceptanceStatus(input: { venueName: string | null }): string {
+  const pub = input.venueName?.trim() || "this pub";
+  return `Released ${pub}. Stop 1 is yours to change.`;
+}
+
+export function replaceConflictingComposerRecords(owner: ComposerRequestOwner | null, keepRoute: boolean): boolean {
+  if (!ownsAcceptance(owner)) return false;
+  const session = composerAcceptanceStorage(safeSessionStorage(), owner, "session");
+  const local = composerAcceptanceStorage(safeLocalStorage(), owner, "local");
+  if ((owner?.session && !session) || (owner?.local && !local)) return false;
+  try {
+    session?.removeItem(PLANNING_INTENT_STORAGE_KEY);
+    local?.removeItem(PLAN_INTAKE_STORAGE_KEY);
+    if (!keepRoute) {
+      local?.removeItem(PLAN_ROUTE_DRAFT_KEY);
+      local?.removeItem(PLAN_ROUTE_DRAFT_V2_KEY);
+    }
+    return ownsAcceptance(owner);
+  } catch { return false; }
+}

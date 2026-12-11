@@ -436,7 +436,7 @@ const ChooseAreaDesktopDialog = dynamic(
     })),
   { ssr: false },
 );
-import type { ChooseAreaPick } from "@/components/map/ChooseAreaSheet";
+import { useChooseDestination } from "@/components/map/useChooseDestination";
 const MapArrivalCard = dynamic(() => import("@/components/map/MapArrivalCard"), {
   ssr: false,
 });
@@ -559,7 +559,6 @@ import {
 } from "@/lib/mapArrival";
 import {
   mapChosenAreaFlyTarget,
-  mapChosenAreaPickerKind,
   readMapChosenArea,
   rememberMapChosenAreaSelection,
   resolveMapChosenAreaRestore,
@@ -4424,8 +4423,7 @@ export default function PubMap({
     | ({ kind: "place" } & AreaSheetPlaceFocus)
     | null
   >(null);
-  // Deferred open of the Area sheet so its pubs appear AS the fly settles, not
-  // mid-flight. Cleared on any manual overlay change / new select / unmount.
+  // Open the phone area sheet after the fly. Clear the timer on a new action.
   const areaSheetOpenTimer = useRef<number | null>(null);
   const clearAreaSheetTimer = useCallback(() => {
     if (areaSheetOpenTimer.current !== null) {
@@ -4447,12 +4445,10 @@ export default function PubMap({
       searchQueryCameraOwnedRef.current = null;
       setFilters((current) => ({ ...current, query: "" }));
       setSearchAreaNewsArea(option.areaNewsArea || null);
-      // 1. Fly the camera to the chosen place.
       moveMapCameraTo({
         center: journey.camera.center,
         zoom: journey.camera.zoom,
       });
-      // 2. Resolve what the sheet shows on arrival.
       const target = journey.target;
       const areaUrl = new URL(window.location.href);
       areaUrl.searchParams.delete("q");
@@ -4478,18 +4474,17 @@ export default function PubMap({
       //    below (changeMapOverlay would clear the pending target + timer).
       clearLogIntent();
       setMapOverlay("none");
-      // 4. Open the pubs display as the camera settles (reduced-motion jumps,
-      //    so the sheet opens on the next tick instead of trailing the fly).
+      // Open the phone sheet as the camera settles.
       clearAreaSheetTimer();
       const reduced =
         typeof window !== "undefined" &&
         window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
       areaSheetOpenTimer.current = window.setTimeout(() => {
         areaSheetOpenTimer.current = null;
-        setMapOverlay("area");
+        if (mobileViewport) setMapOverlay("area");
       }, areaSheetOpenDelay(reduced));
     },
-    [cityId, clearAreaSheetTimer, clearLogIntent, moveMapCameraTo, setFilters],
+    [cityId, clearAreaSheetTimer, clearLogIntent, mobileViewport, moveMapCameraTo, setFilters],
   );
   const selectNamedAreaArrival = useCallback((area: NightArea) => {
     const option = areaElsewhereOptions(cityId).find((option) => option.slug === area.slug);
@@ -4666,48 +4661,10 @@ export default function PubMap({
     openChooseAreaRef.current = openChooseArea;
   }, [openChooseArea]);
 
-  const handleChooseAreaPick = useCallback(
-    (pick: ChooseAreaPick) => {
-      surfaceCompleteRef.current("choose-area");
-      changeMapOverlay("none");
-      setChooseAreaLocationNote(null);
-      if (pick.kind === "near-me") {
-        restoredChosenAreaRef.current = true;
-        showNearbyMap();
-        return;
-      }
-      if (pick.kind === "city") {
-        if (pick.cityId !== cityId) {
-          window.location.assign(cityMapShareUrl(pick.cityId));
-        }
-        return;
-      }
-      const { row } = pick;
-      const kind = mapChosenAreaPickerKind(row.slug);
-      const rememberedArea = {
-        cityId,
-        label: row.name,
-        slug: row.slug,
-        center: row.center,
-        kind,
-      } as const;
-      rememberMapChosenAreaSelection(rememberedArea);
-      restoredChosenAreaRef.current = true;
-      const camera = mapChosenAreaFlyTarget(
-        rememberedArea,
-        LOCALITY_FLY_ZOOM,
-      );
-      flyToArea({
-        slug: row.slug,
-        name: row.name,
-        center: row.center,
-        coverage: null,
-        kind: camera.kind,
-        zoom: camera.zoom,
-      });
-    },
-    [changeMapOverlay, cityId, flyToArea, showNearbyMap],
-  );
+  const handleChooseAreaPick = useChooseDestination({
+    cityId, completeRef: surfaceCompleteRef, close: changeMapOverlay, clearNote: setChooseAreaLocationNote,
+    restoredRef: restoredChosenAreaRef, nearMe: showNearbyMap, selectArea: selectSearchArea,
+  });
 
   const chooseAreaSheet = useMemo(
     () => (
@@ -5437,27 +5394,26 @@ export default function PubMap({
 
     return (
       <>
-        {showsAcceptedArrivalReceipt ? (
-          <p className="venueAcceptanceReceipt" role="status">
-            Kept for tonight. Add it to your crawl when you are ready.
-          </p>
-        ) : null}
-        {selectedDetailStatus === "loading" ? (
-          <VenueSheetSkeleton
-            loadingLabel={selectedVenueLabels.loadingLabel}
-            revealForm={skeletonRevealRequest?.form ?? null}
-            revealStartedAt={skeletonRevealRequest?.startedAt ?? null}
-          />
-        ) : null}
-        {selectedDetailStatus === "unavailable" ? (
-          <DetailLoadNotice
-            label={selectedVenueLabels.unavailableLabel}
-            onRetry={retrySelectedVenueDetail}
-          />
-        ) : null}
-        <SavedVenueNote savedAt={savedVenueCopyAt} />
         <VenueInspector
           venue={selectedVenue}
+          sheetNotices={
+            <>
+              {showsAcceptedArrivalReceipt && (
+                <p className="venueAcceptanceReceipt" role="status">Kept for tonight. Add it to your crawl when you are ready.</p>
+              )}
+              {selectedDetailStatus === "loading" && (
+                <VenueSheetSkeleton
+                  loadingLabel={selectedVenueLabels.loadingLabel}
+                  revealForm={skeletonRevealRequest?.form ?? null}
+                  revealStartedAt={skeletonRevealRequest?.startedAt ?? null}
+                />
+              )}
+              {selectedDetailStatus === "unavailable" && (
+                <DetailLoadNotice label={selectedVenueLabels.unavailableLabel} onRetry={retrySelectedVenueDetail} />
+              )}
+              <SavedVenueNote savedAt={savedVenueCopyAt} />
+            </>
+          }
           {...venueActionCardProps(selectedVenue)}
           // The UNMERGED drop signal on purpose: the sheet keeps the Pint Drop
           // price separate from community submissions. Each signal keeps
@@ -5767,6 +5723,29 @@ export default function PubMap({
     );
   }
 
+  function renderAreaSheet() { return (
+      <AreaSheet
+        cityId={cityId}
+        area={searchAreaTarget ? (searchAreaTarget.kind === "area" ? searchAreaTarget.area : null) : centreArea}
+        placeFocus={searchAreaTarget?.kind === "place" ? searchAreaTarget : null}
+        venues={pubVenues} zoneIndex={zoneIndex}
+        lensPrices={drinkLensPrices}
+        drinkCategory={mapDrinkLensCategory}
+        lensStatus={drinkIndexStatus}
+        distanceFrom={areaSheetDistanceFrom}
+        onSelectVenue={selectVenue}
+        onFlyToArea={flyToArea}
+        /* The map's one Near me path. On success it opens the near-me
+           sheet over this one; on failure nearbyError lands in the
+           sheet, because the alert under the chip is behind it. */
+        onUseMyLocation={showNearbyMap}
+        locationBusy={nearbyLoading}
+        locationNote={nearbyError}
+        baseLed={baseLedChrome}
+        onClose={() => changeMapOverlay("none")} onChooseArea={openChooseArea}
+      />
+  ); }
+
   /* What sits over the settled map: the first-visit arrival card, the desktop
      choose-area dialog, and the curated onboarding overlay. */
   function renderMapStageFooter() {
@@ -5774,11 +5753,12 @@ export default function PubMap({
       <>
       {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, ids, rows) => { mergeSlimVenues(rows); activateGeneratedPlan(area, ids); }} onCommit={(maxPrice) => setFilters((held) => ({ ...held, maxPrice }))} /> : showMapArrivalCard ? <MapArrivalCard onUseLocation={useLocationFromArrivalCard} onChooseArea={() => openChooseArea(null, true)} /> : null}
       <ChooseAreaDesktopDialog
-        open={!mobileViewport && mapOverlay === "choose-area"}
+        open={!mobileViewport && (mapOverlay === "choose-area" || mapOverlay === "area")}
+        area={mapOverlay === "area"}
         opening={chooseAreaOpening}
         onClose={() => changeMapOverlay("none")}
       >
-        {chooseAreaSheet}
+        {mapOverlay === "area" ? renderAreaSheet() : chooseAreaSheet}
       </ChooseAreaDesktopDialog>
 
       {/* §4.5 onboarding overlay: a dismissible "Start with a story" card that
@@ -5816,7 +5796,7 @@ export default function PubMap({
         onDismissNearMeError={() => setNearbyError(null)}
         nearbyCount={nearbyMapResultForView?.venueIds.length ?? 0}
         drinkFiltersActive={drinkFiltersActive}
-        drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} planDoor={mobilePlanDoor("/plan")}
+        drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} planDoor={mobilePlanDoor(`/plan?city=${cityId}`)}
         drinkChip={activeMapDrinkChip(filters)} pintsActive={isPintsChipPressed(filters)}
         onDrinkChip={(chip) => pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
         experienceFilterLabel={
@@ -5964,28 +5944,7 @@ export default function PubMap({
         chooseAreaContent={chooseAreaSheet}
         chooseAreaOpening={chooseAreaOpening}
         sheetsEnabled={mobileViewport}
-        areaContent={
-          <AreaSheet
-            cityId={cityId}
-            area={searchAreaTarget ? (searchAreaTarget.kind === "area" ? searchAreaTarget.area : null) : centreArea}
-            placeFocus={searchAreaTarget?.kind === "place" ? searchAreaTarget : null}
-            venues={pubVenues}
-            lensPrices={drinkLensPrices}
-            drinkCategory={mapDrinkLensCategory}
-            lensStatus={drinkIndexStatus}
-            distanceFrom={areaSheetDistanceFrom}
-            onSelectVenue={selectVenue}
-            onFlyToArea={flyToArea}
-            /* The map's one Near me path. On success it opens the near-me
-               sheet over this one; on failure nearbyError lands in the
-               sheet, because the alert under the chip is behind it. */
-            onUseMyLocation={showNearbyMap}
-            locationBusy={nearbyLoading}
-            locationNote={nearbyError}
-            baseLed={baseLedChrome}
-            onClose={() => changeMapOverlay("none")}
-          />
-        }
+        areaContent={renderAreaSheet()}
       />
       ) : null}
       </>
@@ -6387,6 +6346,7 @@ export default function PubMap({
         cityId={cityId}
         onUseMyLocation={showNearbyMap}
         onOpenChooseArea={() => openChooseArea()}
+        onOpenDestination={() => changeMapOverlay("area")}
         locationBusy={nearbyLoading}
         experienceLens={experienceLens}
         experienceSummary={experienceSummary}

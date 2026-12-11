@@ -421,6 +421,11 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Invite capabilities can pass through each account door in the query.
+      ...["/add/:path*", "/login", "/u/you", "/auth/callback"].map((source) => ({
+        source,
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      })),
       // The CDN documents answer with no function in front on the canonical
       // host (lib/cdnDocumentEdge.mjs), so their Content-Security-Policy ships
       // here: the same builder proxy.ts calls (lib/contentSecurityPolicy.mjs),

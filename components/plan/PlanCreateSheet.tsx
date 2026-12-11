@@ -19,8 +19,9 @@ import { PLAN_CREATE_SAVING_LABEL, PLAN_CREATE_SAVE_LABEL, PLAN_HEADING } from "
  * the save in its bar, then the prototype's order: what the crawl is called
  * and when, then the pubs, then the one action.
  */
-export default function PlanCreateSheet({ saveDisabled, isSaving, notice, details, children, foot, perHead, meetName, askDisabled, onAsk, onPendingCover }: {
+export default function PlanCreateSheet({ saveDisabled, isSaving, notice, details, children, foot, perHead, meetName, askDisabled, showAsk, onAsk, onPendingCover }: {
   askDisabled: boolean;
+  showAsk: boolean;
   onAsk: (query: string) => void;
   onPendingCover: (cover: PendingPlanCover | null) => void;
   saveDisabled: boolean;
@@ -57,14 +58,14 @@ export default function PlanCreateSheet({ saveDisabled, isSaving, notice, detail
           {meetName ? <p className="planCreateSheet__meet"><strong>Meet ·</strong> {meetName}</p> : null}
           {children}
           {perHead ? <div className="planCreateSheet__cost"><p>{perHead.amount} a head</p><p>{perHead.isPint ? "One pint per person at each stop." : "One drink per person at each stop."}</p></div> : null}
-          <PlanQuickAskBar disabled={askDisabled} onAsk={onAsk} />
+          {showAsk ? <PlanQuickAskBar disabled={askDisabled} onAsk={onAsk} /> : null}
           {foot}
-          <div className="planComposer__lock">
-            <Button type="submit" shape="pill" disabled={saveDisabled}>{isSaving ? PLAN_CREATE_SAVING_LABEL : PLAN_CREATE_SAVE_LABEL}</Button>
-          </div>
         </div>
         <div className="planCreateSheet__left">
           <PlanCoverSlot onPendingCover={onPendingCover} />
+        </div>
+        <div className="planCreateSheet__save planComposer__lock">
+          <Button type="submit" shape="pill" disabled={saveDisabled}>{isSaving ? PLAN_CREATE_SAVING_LABEL : PLAN_CREATE_SAVE_LABEL}</Button>
         </div>
       </div>
     </div>

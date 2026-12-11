@@ -5,6 +5,8 @@ import {
   type NightContext,
 } from "@/lib/nightPlanning";
 import { cleanText } from "@/lib/textClean";
+import { isRecord } from "@/lib/isRecord";
+import { tryGetNightArea } from "@/lib/nightAreas";
 
 export const NIGHT_PROFILE_VERSION = 1 as const;
 const NIGHT_PROFILE_VOICE_PREFERENCES = ["off", "tts", "ptt"] as const;
@@ -56,10 +58,6 @@ export const DEFAULT_NIGHT_PROFILE_INPUT: NightProfileInput = {
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value));
-}
 
 function cleanContext(value: unknown): NightContext | null {
   if (!isRecord(value)) return null;
@@ -121,6 +119,7 @@ export function cleanNightProfileInput(value: unknown): NightProfileInput | null
   if (!cityId || !context || !briefingPreferences || !voicePreference || pubPalId === undefined) {
     return null;
   }
+  if (context.nightArea && tryGetNightArea(context.nightArea)?.cityId !== cityId) return null;
   return {
     version: NIGHT_PROFILE_VERSION,
     cityId,
@@ -133,7 +132,11 @@ export function cleanNightProfileInput(value: unknown): NightProfileInput | null
 
 export function cleanNightProfile(value: unknown): NightProfile | null {
   if (!isRecord(value)) return null;
-  const input = cleanNightProfileInput(value);
+  const context = isRecord(value.context) ? value.context : null;
+  const area = context && isNightAreaSlug(context.nightArea) ? tryGetNightArea(context.nightArea) : null;
+  const input = cleanNightProfileInput(area && area.cityId !== value.cityId
+    ? { ...value, context: { ...context, nightArea: null } }
+    : value);
   const createdAt = typeof value.createdAt === "string" ? value.createdAt : "";
   const updatedAt = typeof value.updatedAt === "string" ? value.updatedAt : "";
   if (!input || !Number.isFinite(Date.parse(createdAt)) || !Number.isFinite(Date.parse(updatedAt))) {

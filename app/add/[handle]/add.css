@@ -111,17 +111,6 @@
   color: var(--ink-soft);
 }
 
-.confirmFollowUrl {
-  display: block;
-  padding: 12px 14px;
-  border: 1px dashed var(--feed-border);
-  border-radius: var(--radius);
-  background: var(--panel-raised);
-  color: var(--ink);
-  font-size: var(--text-sm);
-  word-break: break-all;
-}
-
 .confirmFollowQrFrame {
   display: flex;
   flex-direction: column;

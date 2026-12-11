@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LocateFixed, X } from "lucide-react";
 
+import { clearMapChosenArea } from "@/lib/mapChosenArea";
+import { useDestinationIntent } from "./useDestinationIntent";
 import Kicker from "@/components/ui/kicker";
 import SheetStepProgress, { type SheetStep } from "@/components/ui/sheetStepProgress";
 import { CHOOSE_AREA_OPENING_HEADING, MAP_SHEET_TITLES } from "@/lib/mobileShell";
@@ -63,6 +65,7 @@ export default function ChooseAreaSheet({
   onPick,
 }: ChooseAreaSheetProps) {
   useEffect(() => holdMapAreaPickerPrompts(), []);
+  const destination = useDestinationIntent();
   const [query, setQuery] = useState("");
   const neighbourhoods = useMemo(
     () => londonNeighbourhoodRows(venues, cityId, completeCountSlugs),
@@ -80,6 +83,7 @@ export default function ChooseAreaSheet({
       {showOpeningProgress ? (
         <SheetStepProgress steps={OPENING_STEPS} label="Opening progress" variant="map" />
       ) : null}
+      {destination ? <button type="button" className="chooseAreaRow" onClick={() => clearMapChosenArea()}>Clear destination</button> : null}
       <div className="chooseAreaSearch">
         <label htmlFor="choose-area-search">Search areas</label>
         <input
@@ -180,10 +184,12 @@ const FOCUSABLE = [
 export function ChooseAreaDesktopDialog({
   open,
   opening = false,
+  area = false,
   onClose,
   children,
 }: {
   open: boolean;
+  area?: boolean;
   /** The arrival card opened this dialog as the opening flow's area step. */
   opening?: boolean;
   onClose: () => void;
@@ -191,7 +197,7 @@ export function ChooseAreaDesktopDialog({
 }) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useDismissOnEscape(open, onClose, dialogRef);
+  useDismissOnEscape(open, onClose, dialogRef, false, false, true);
 
   useEffect(() => {
     if (!open) return;
@@ -202,6 +208,10 @@ export function ChooseAreaDesktopDialog({
       if (previous && document.contains(previous)) previous.focus();
     };
   }, [open]);
+
+  useEffect(() => {
+    if (open) dialogRef.current?.focus();
+  }, [area, open]);
 
   if (!open) return null;
 
@@ -232,7 +242,7 @@ export function ChooseAreaDesktopDialog({
       <button
         type="button"
         className="chooseAreaDesktopScrim"
-        aria-label="Close choose area"
+        aria-label={area ? "Close area" : "Close choose area"}
         onClick={onClose}
       />
       <div
@@ -251,13 +261,13 @@ export function ChooseAreaDesktopDialog({
               id="choose-area-desktop-title"
               className="chooseAreaSectionTitle chooseAreaDesktopTitle"
             >
-              {opening ? CHOOSE_AREA_OPENING_HEADING.title : MAP_SHEET_TITLES["choose-area"]}
+              {area ? MAP_SHEET_TITLES.area : opening ? CHOOSE_AREA_OPENING_HEADING.title : MAP_SHEET_TITLES["choose-area"]}
             </h2>
           </div>
           <button
             type="button"
             className="chooseAreaDesktopClose"
-            aria-label="Close choose area"
+            aria-label={area ? "Close area" : "Close choose area"}
             onClick={onClose}
           >
             <X size={16} aria-hidden="true" />

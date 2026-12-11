@@ -1,3 +1,4 @@
+import { markAddLinkDoorTaken, peekAddLinkDoorTaken } from "@/lib/addLink";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -75,6 +76,19 @@ describe("device account identity", () => {
 
   beforeEach(() => {
     device = deviceAfterAccountA();
+  });
+
+  it("keeps a guest add intent through first sign-in but removes it on account switch", () => {
+    const local = sweepableStorage();
+    const now = Date.now();
+    markAddLinkDoorTaken(local, now, "mate");
+    bindDeviceAccountOwner("first-user", local);
+    expect(peekAddLinkDoorTaken(local, now, "mate")).toBe(true);
+    bindDeviceAccountOwner("second-user", local);
+    expect(peekAddLinkDoorTaken(local, now, "mate")).toBe(false);
+    markAddLinkDoorTaken(local, now, "mate");
+    releaseDeviceAccountOwner(local);
+    expect(peekAddLinkDoorTaken(local, now, "mate")).toBe(false);
   });
 
   it.each(["switch", "sign-out", "unstamped"])("clears saved invite replies on %s", (transition) => {

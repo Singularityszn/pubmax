@@ -12,6 +12,7 @@
 
 import { Camera, ImageOff } from "lucide-react";
 import Image from "next/image";
+import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { PubSignFallbackSlot } from "@/components/wild/PubSignSlot";
@@ -42,6 +43,12 @@ type VenueImageProps = {
   priority?: boolean;
   /** When true, fill the parent (object-fit cover). */
   fill?: boolean;
+  /** Place the image frame over its positioned parent. Use with fill. */
+  frame?: "cover";
+  /** Crop a filled image without styling Next Image outside this primitive. */
+  fit?: "cover" | "contain";
+  /** Show this content when every photo source fails. */
+  unavailableFallback?: ReactNode;
   /**
    * The box this picture is drawn in, as a `sizes` value. Spent only on a
    * proxied photo, where it decides which of the proxy's widths the browser
@@ -67,6 +74,9 @@ export default function VenueImage({
   height = 360,
   priority = false,
   fill = false,
+  frame,
+  fit,
+  unavailableFallback,
   sizes,
   maxWidth,
 }: VenueImageProps) {
@@ -86,6 +96,7 @@ export default function VenueImage({
   const resolved = resolveVenueImage(sources, failedUrls);
 
   if (!resolved) {
+    if (unavailableFallback !== undefined) return <>{unavailableFallback}</>;
     // A named pub gets its illustrated sign after the lazy chunk arrives.
     // Unnamed media keeps the plain fallback, including uploaded pint photos.
     return (
@@ -116,7 +127,7 @@ export default function VenueImage({
     setFailedUrls((prev) => (prev.has(src) ? prev : new Set(prev).add(src)));
 
   return (
-    <figure className={`venueImage ${className}`.trim()} title={credit === "icon" ? provenanceLabel : undefined}>
+    <figure className={`venueImage${frame === "cover" ? " venueImage--coverFrame" : ""} ${className}`.trim()} title={credit === "icon" ? provenanceLabel : undefined}>
       {fill ? (
         <Image
           src={src}
@@ -124,6 +135,7 @@ export default function VenueImage({
           fill
           sizes={sizes ?? "(max-width: 640px) 100vw, 420px"}
           className="venueImage__img"
+          style={fit ? { objectFit: fit } : undefined}
           priority={priority}
           {...sizing}
           onError={markFailed}
@@ -136,6 +148,7 @@ export default function VenueImage({
           height={height}
           {...(sizes ? { sizes } : {})}
           className="venueImage__img"
+          style={fit ? { objectFit: fit } : undefined}
           priority={priority}
           {...sizing}
           onError={markFailed}

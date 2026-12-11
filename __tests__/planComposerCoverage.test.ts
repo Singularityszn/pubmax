@@ -31,7 +31,7 @@ import {
 } from "@/components/plan/PlanComposer";
 import { swapDraftStop } from "@/lib/planStopSwap";
 import { getNightArea } from "@/lib/nightAreas";
-import { nightAreaOptionLabel, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
+import { nightAreaOptionLabel, nightAreaPickerCityGroups, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import { createPlanIntakeDraft } from "@/lib/planIntake";
 import type { NightContext } from "@/lib/nightPlanning";
 import {
@@ -448,6 +448,14 @@ describe("PlanComposer Night Area coverage states", () => {
     expect(barnes).toBeDefined();
     expect(nightAreaOptionLabel(barnes!, false, nightAreaPickerSplits(groups))).toBe("Barnes");
     expect(notReady?.areas.map((area) => area.slug)).toContain("piccadilly-soho");
+  });
+
+  it("names the city for areas outside London", () => {
+    const cityGroups = nightAreaPickerCityGroups(groups);
+    expect(cityGroups.find((group) => group.label === "Birmingham")?.areas).toContainEqual(getNightArea("birmingham-vauxhall"));
+    expect(cityGroups.find((group) => group.label === "Leeds")?.areas).toContainEqual(getNightArea("leeds-hyde-park"));
+    expect(nightAreaOptionLabel(getNightArea("birmingham-vauxhall"), false, false)).toBe("Birmingham: Vauxhall");
+    expect(nightAreaOptionLabel(getNightArea("leeds-hyde-park"), false, false)).toBe("Leeds: Hyde Park");
   });
 
   it("names an unchecked area once another area is crawl-ready", () => {

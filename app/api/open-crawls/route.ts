@@ -12,7 +12,7 @@
 // join-request route, and the host still says yes or no.
 
 import { publicApiError } from "@/lib/apiError";
-import { visibleOpenCrawls } from "@/lib/crawlDiscovery.server";
+import { newcomerCrawlFraming, visibleOpenCrawls } from "@/lib/crawlDiscovery.server";
 import { makeIpRateLimiter } from "@/lib/ipRateLimit";
 import { joinableThisWeek, openCrawlJoinWindow } from "@/lib/openCrawl";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
@@ -36,7 +36,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const rows = await store.listOpenCrawls(openCrawlJoinWindow(now));
     const visible = await visibleOpenCrawls(request, rows, store);
-    return Response.json({ status: "ready", crawls: joinableThisWeek(visible, now) }, { headers });
+    return Response.json({ status: "ready", crawls: await newcomerCrawlFraming(request, joinableThisWeek(visible, now)) }, { headers });
   } catch {
     return Response.json({ status: "degraded", crawls: [] }, { headers });
   }

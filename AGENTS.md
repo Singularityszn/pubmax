@@ -64,6 +64,7 @@ of these applied:
 
 ## Verifying
 
+- For changes that add or edit venue, price or other harvested data, require four checks: independent location evidence for each venue match (never name or domain alone); drink and serving evidence for each price (a half, bottle, add-on or non-pint serving never supplies a pint price); identical output from two rebuilds of the same source; and a browser sample that reads the generated output as a visitor sees it. Source permission and age handling stay with their existing owners.
 - Before you push, run `npm run verify:no-mistakes:changed`: the lint, typecheck and tests that your change reaches.
 - Do not run `npm run verify` or the full suite locally unless asked. CI owns it, and a merge needs CI green on
   the latest commit.
@@ -90,7 +91,9 @@ of these applied:
 - A PR that touches auth, RLS, prices, money or migrations also carries the show-me body: pseudocode of the
   changed logic and one Mermaid diagram of the flow. Other PRs keep the short body.
   `.github/PULL_REQUEST_TEMPLATE.md` has both.
-- Upload evidence to the PR. Never commit screenshots, proof sheets, plans or scratch notes.
+- Upload evidence to the PR. Never commit screenshots, proof sheets, plans or scratch notes. Follow
+  `.agents/skills/verify-pubmax/SKILL.md` to build, drive, capture and upload the proof. A PR with no proof in its body is
+  not ready to merge.
 - On GitHub, mention the captain only as `@karanmrn` in PR titles, PR bodies, comments and commit messages. Write in-app handles without `@` or in inline code.
 - Check each review finding against the source. Fix real ones. Dismiss false ones with a reason. Stop when the
   checks are green on the latest commit.

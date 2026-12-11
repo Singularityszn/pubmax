@@ -1,6 +1,7 @@
 import { AUTH_BROWSER_FETCH_TIMEOUT_MS, withAuthFetchTimeout } from "@/lib/authFetch";
 import { clerkFrontendApiOrigin } from "@/lib/clerkIdentity";
 import { nativePlatform } from "@/lib/nativePlatform";
+import { isRecord } from "@/lib/isRecord";
 
 export type SocialAuthProvider = "google" | "apple" | "microsoft";
 
@@ -20,10 +21,6 @@ export function hasSocialAuthProviders(
 
 /** `navigating` is set only when this page is already leaving for the provider. */
 export type AuthStartResult = { error: string | null; navigating?: boolean };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function availabilityFromClerkEnvironment(
   environment: unknown,

@@ -1,9 +1,11 @@
+import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
+import { writeDestinationIntent, destinationIntentSearch, DESTINATION_LEGACY_AREA_KEY } from "@/lib/destinationIntent";
 // Remembered map area chip — separate from night-patch memory (lib/nightPatches.ts).
 
 import type { CityId } from "@/lib/cities";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
-export const MAP_CHOSEN_AREA_KEY = "pubmax:map-chosen-area:v1";
+export const MAP_CHOSEN_AREA_KEY = DESTINATION_LEGACY_AREA_KEY;
 const CHANGE_EVENT = "pubmax:map-chosen-area";
 
 type MapChosenNamedPlaceKind = "night-area" | "locality" | "borough";
@@ -214,6 +216,12 @@ export function writeMapChosenArea(
   area: MapChosenArea,
   storage?: Storage | null,
 ): void {
+  const intent = area.kind === "night-area" && isNightAreaSlug(area.slug)
+    ? { kind: "area" as const, slug: area.slug, name: area.label, center: area.center } : null;
+  if (storage === undefined && typeof window !== "undefined") {
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${destinationIntentSearch(window.location.search, intent)}${window.location.hash}`);
+  }
+  writeDestinationIntent(intent, resolveStorage(storage));
   const store = resolveStorage(storage);
   if (!store) return;
   try {
@@ -234,6 +242,12 @@ export function rememberMapChosenAreaSelection(
 }
 
 export function clearMapChosenArea(storage?: Storage | null): void {
+  if (storage === undefined && typeof window !== "undefined") {
+    const params = new URLSearchParams(window.location.search);
+    params.delete("area");
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${destinationIntentSearch(params.toString(), null)}${window.location.hash}`);
+  }
+  writeDestinationIntent(null, resolveStorage(storage));
   const store = resolveStorage(storage);
   if (!store) return;
   try {
@@ -291,8 +305,10 @@ export function subscribeMapChosenArea(onChange: () => void): () => void {
   const handler = () => onChange();
   window.addEventListener(CHANGE_EVENT, handler);
   window.addEventListener("storage", handler);
+  window.addEventListener("pubmax:device-identity-changed", handler);
   return () => {
     window.removeEventListener(CHANGE_EVENT, handler);
     window.removeEventListener("storage", handler);
+    window.removeEventListener("pubmax:device-identity-changed", handler);
   };
 }

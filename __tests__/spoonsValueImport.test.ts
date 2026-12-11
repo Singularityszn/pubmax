@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -16,6 +17,16 @@ import {
 } from "@/scripts/spoonme/import-report.mjs";
 
 const ROOT = process.cwd();
+
+it("refuses the live import before fetching an unregistered source", () => {
+  const script = `globalThis.fetch = async () => { throw new Error('MOCK_FETCH_REACHED'); };
+    process.argv = [process.execPath, process.cwd() + '/scripts/spoonme/import-report.mjs', '--dry-run'];
+    await import('./scripts/spoonme/import-report.mjs');`;
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], { cwd: ROOT, encoding: "utf8" });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('sourcePolicy: no open-data source "spoonme"');
+  expect(result.stderr).not.toContain("MOCK_FETCH_REACHED");
+});
 
 // The importer is what stands between somebody else's table and our pages, so
 // its refusals are the interesting half. A row it cannot vouch for is

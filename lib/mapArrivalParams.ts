@@ -1,5 +1,5 @@
 export const CRAWL_ARRIVAL_PARAMS = [
-  "pubs", "sel", "style", "mode", "q", "area", "drink", "cocktails", "landmark", "band", "food",
+  "to", "pubs", "sel", "style", "mode", "q", "area", "drink", "cocktails", "landmark", "band", "food",
   "garden", "max", "alt", "log", "crawl", "experience", "mapNotice",
 ] as const;
 export const TRUSTED_HANDOFF_ARRIVAL_PARAMS = ["plan", "accept", "src"] as const;

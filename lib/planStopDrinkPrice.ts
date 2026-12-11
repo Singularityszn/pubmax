@@ -26,10 +26,14 @@ export function planDrinkName(drink: PlanDrink): string {
 }
 
 export function planStopDrinkPence(
-  stop: { selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence | null; listedPint?: PlanStopListedPint | null },
+  stop: {
+    selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence | null;
+    listedPint?: PlanStopListedPint | null;
+    estimatedPintPricePence?: number | null;
+  },
   drink: PlanDrink,
 ): number | null {
-  if (!drink || planUsesPintPrices(drink)) return stop.listedPint?.pence ?? null;
+  if (!drink || planUsesPintPrices(drink)) return stop.listedPint?.pence ?? stop.estimatedPintPricePence ?? null;
   const evidence = stop.selectedDrinkPriceEvidence;
   return evidence && !drink.zeroProof && evidence.category === drink.drinkCategory ? evidence.pence : null;
 }

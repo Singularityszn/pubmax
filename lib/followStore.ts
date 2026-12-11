@@ -422,3 +422,12 @@ export function __resetMemoryFollows(): void {
   memoryEdges.clear();
   memoryHandleById.clear();
 }
+
+/** Synchronous commit after the invite service validates both owned profiles. */
+export function commitMemoryMutualFollow(first: { id: string; handle: string }, second: { id: string; handle: string }): void {
+  if (first.id === second.id) return;
+  memoryEdges.add(edgeKey(first.id, second.id));
+  memoryEdges.add(edgeKey(second.id, first.id));
+  memoryHandleById.set(first.id, first.handle);
+  memoryHandleById.set(second.id, second.handle);
+}

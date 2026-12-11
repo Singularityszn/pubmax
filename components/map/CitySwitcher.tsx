@@ -1,5 +1,7 @@
 "use client";
 
+import { useDestinationIntent } from "./useDestinationIntent";
+import { clearMapChosenArea } from "@/lib/mapChosenArea";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { Compass, LocateFixed } from "lucide-react";
@@ -37,6 +39,7 @@ export type CitySwitcherProps = {
   locationBusy?: boolean;
   /** Open the map's current-area sheet from the city menu. */
   onOpenArea?: () => void;
+  onOpenDestination?: () => void;
   onClose?: () => void;
   /** Soften the trigger label when the camera is outside the priced city box. */
   outsideCurated?: boolean;
@@ -135,6 +138,7 @@ function CitySwitcherList({
               prefetch={false}
               className={selected ? "citySwitcherLink isActive" : "citySwitcherLink"}
               onClick={() => {
+                clearMapChosenArea();
                 writePreferredCity(city.id);
                 onClose?.();
                 if (city.id !== current.id) trackEvent("map_area_switched");
@@ -176,8 +180,10 @@ function CitySwitcherTrigger({
   onUseMyLocation,
   locationBusy = false,
   onOpenArea,
+  onOpenDestination,
   outsideCurated = false,
 }: CitySwitcherProps) {
+  const destination = useDestinationIntent();
   const cities = listEnabledCities();
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -214,7 +220,7 @@ function CitySwitcherTrigger({
   // whether a label was supplied: the map hands one down on every render and it
   // falls back to the city's own display name, so "a label exists" would answer
   // yes always and retire the code even when nobody has chosen anything.
-  const suppliedLabel = triggerLabel?.trim() ?? "";
+  const suppliedLabel = destination?.kind === "area" ? destination.name : triggerLabel?.trim() ?? "";
   const namedArea =
     suppliedLabel && suppliedLabel !== current.displayName ? suppliedLabel : null;
 
@@ -229,11 +235,11 @@ function CitySwitcherTrigger({
         type="button"
         className="citySwitcherTrigger"
         ref={triggerRef}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-label={`Map area: ${namedArea ?? current.displayName}. Change city`}
-        onClick={() => setOpen((value) => !value)}
+        aria-haspopup={destination ? "dialog" : "listbox"}
+        aria-expanded={destination ? undefined : open}
+        aria-controls={destination ? undefined : listId}
+        aria-label={destination ? `Destination: ${destination.name}. Change destination` : `Map area: ${namedArea ?? current.displayName}. Change city`}
+        onClick={() => destination && onOpenDestination ? onOpenDestination() : setOpen((value) => !value)}
       >
         <span className="citySwitcherLabel citySwitcherLabelFull">
           {namedArea ?? current.displayName}

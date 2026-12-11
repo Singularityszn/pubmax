@@ -17,6 +17,7 @@
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import { NIGHT_PATCHES, type NightPatchId } from "@/lib/nightPatches";
 import { discardBody } from "@/lib/responseBody";
+import { isRecord } from "@/lib/isRecord";
 
 export function lineDisplayLabel(name: string): string {
   const trimmed = name.trim();
@@ -226,10 +227,6 @@ const KIND_RANK: Record<MaterialKind, number> = {
   part_closure: 2,
   severe_delays: 3,
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /**
  * The line statuses in a TfL body, or null when the body is not the list TfL

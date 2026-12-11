@@ -100,7 +100,7 @@ html[data-theme="dark"] {
      coral, so this is byte-identical to a mix off --brass and the row reads the
      same way in both themes. */
   --tint-ink-accent: color-mix(in srgb, var(--brass-ink) 65%, var(--ink));
-  --tint-ink-positive: color-mix(in srgb, var(--pint) 75%, var(--ink));
+  --tint-ink-positive: color-mix(in srgb, var(--pint) 40%, var(--ink));
   --tint-ink-caution: color-mix(in srgb, var(--amber) 85%, var(--ink));
   --tint-ink-negative: color-mix(in srgb, var(--brick) 65%, var(--ink));
   --tint-ink-info: color-mix(in srgb, var(--river) 75%, var(--ink));
