@@ -24,6 +24,8 @@ Speed, performance, design and customer onboarding decide every change. Fight sc
 change that makes the correct behaviour obvious. Do not keep complexity because it exists. If a rule here fights
 the task, say so and ask before you break it.
 
+Read `docs/working-with-karan/` (`SOUL.md`, `VOICE.md` and `USER.md`) for how the captain works and what his phrases mean.
+
 ## Words
 
 Use the terms in `CONTEXT.md`. **Captain** is the owner. **You** is the agent. **Pint Drop** is a price a person
