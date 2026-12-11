@@ -132,13 +132,13 @@ test("pub prompts keep composition deliberate and preserve the chosen audience",
   await page.route("**/api/social/crews", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/social");
-  await expect(page.locator(".socialPostBody")).toHaveText("Anyone know a pub garden worth the walk?");
-  await expect(page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true })).toBeEnabled();
+  await expect(page.getByText("Anyone know a pub garden worth the walk?", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
   await page.screenshot({ path: testInfo.outputPath("feed-390.png") });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({ path: testInfo.outputPath("feed-1440.png") });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true }).click();
+  await page.getByRole("button", { name: "Write a post", exact: true }).click();
   const composer = page.getByRole("dialog", { name: "New post", exact: true });
   await expect(composer).toBeVisible();
   await expect.poll(() => composer.evaluate((dialog) =>
@@ -151,12 +151,12 @@ test("pub prompts keep composition deliberate and preserve the chosen audience",
   await composer.getByRole("combobox", { name: "Visibility", exact: true }).selectOption("private");
   await expect(composer.getByText("Only you can see this.", { exact: true })).toBeVisible();
   await composer.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true }).click();
+  await page.getByRole("button", { name: "Write a post", exact: true }).click();
   await expect(composer.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Who's about? ");
   await expect(composer.getByRole("combobox", { name: "Visibility", exact: true })).toHaveValue("private");
   await page.keyboard.press("Escape");
   await expect(composer).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Ask your mates for a pub rec", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeFocused();
 });
 
 test("preview shows one safe boundary and never requests or leaks protected posts", async ({
@@ -187,7 +187,7 @@ test("preview shows one safe boundary and never requests or leaks protected post
   ).toBeVisible();
   await expect(page.getByText(SOCIAL_PREVIEW_BOUNDARY, { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Posts", exact: true }),
+    page.getByRole("link", { name: "Feed", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Protected words")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Following" })).toHaveCount(0);
@@ -541,9 +541,10 @@ test("comment failures stay distinct from an empty conversation and can be retri
   const replies = page.getByRole("region", { name: "Comments", exact: true });
   await expect(replies.getByRole("alert")).toContainText("Comments could not load.");
   await expect(replies.getByText("No comments yet.")).toHaveCount(0);
-  await replies.getByLabel("Add a comment", { exact: true }).fill("See you there");
-  await replies.getByRole("button", { name: "Retry comments" }).click();
+  await expect(replies.getByLabel("Add a comment", { exact: true })).toHaveCount(0);
+  await replies.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(replies.getByText("At the pub garden.", { exact: false })).toBeVisible();
+  await replies.getByLabel("Add a comment", { exact: true }).fill("See you there");
   await expect(replies.getByLabel("Add a comment", { exact: true })).toHaveValue("See you there");
   expect(attempts).toBe(2);
 });

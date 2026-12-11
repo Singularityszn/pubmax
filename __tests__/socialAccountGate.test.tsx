@@ -152,6 +152,28 @@ it("shows an error without reloading when session persistence fails", async () =
   host.remove();
 });
 
+it.each(["signed_out", "needs_handle"] as const)("lets a signed-in browser use a data-free shell when the server says %s", async (server) => {
+  Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
+  persist.mockClear().mockResolvedValue(false);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => {
+    root.render(createElement(SocialAccountGate, { returnTo: "/social", server, clientShell: true }, "Feed shell"));
+  });
+  expect(host.textContent).toContain("Feed shell");
+  expect(persist).not.toHaveBeenCalled();
+  await act(async () => root.unmount());
+  host.remove();
+});
+
+it("keeps a data-free shell hidden from a signed-out browser", () => {
+  viewer.signedOut = true;
+  const html = renderToStaticMarkup(createElement(SocialAccountGate, { returnTo: "/social", server: "signed_out", clientShell: true }, "Feed shell"));
+  expect(html).toContain("Sign in");
+  expect(html).not.toContain("Feed shell");
+});
+
 it("rechecks a suspended answer after the person switches to another account", async () => {
   Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
   persist.mockClear().mockResolvedValue(false);

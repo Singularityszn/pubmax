@@ -352,9 +352,10 @@ export default function CrewDetailClient({
     searchDebounce.current = setTimeout(() => {
       void (async () => {
         try {
-          const response = await fetch(
+          const response = await authedFetch(
             `/api/profiles/search?q=${encodeURIComponent(clean)}`,
             { cache: "no-store", signal: controller.signal },
+            { requiresIdentity: true },
           );
           if (!response.ok) {
             discardBody(response);

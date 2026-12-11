@@ -61,6 +61,14 @@ function useAnswerForThisAccount(server: SocialAccountState | undefined, userId:
   return suspendedUser === null || suspendedUser === userId ? server : "signed_out";
 }
 
+function pageWasSent(server: SocialAccountState | undefined, clientShell: boolean): boolean {
+  return server === undefined || sendsSocialPage(server) || (clientShell && (server === "signed_out" || server === "needs_handle"));
+}
+
+function needsServerRefresh(ready: boolean, pageSent: boolean, server: SocialAccountState | undefined): boolean {
+  return ready && !pageSent && (server === "signed_out" || server === "needs_handle");
+}
+
 /**
  * `server` is the server's answer, and it paints first. Without one, the page
  * waits for the browser. The browser's own answer wins once it has one,
@@ -73,19 +81,21 @@ export default function SocialAccountGate({
   returnTo,
   surface = "social",
   server: sentAnswer,
+  clientShell = false,
 }: {
   children?: ReactNode;
   returnTo: string;
   surface?: keyof typeof SURFACES;
   server?: SocialAccountState;
+  clientShell?: boolean;
 }) {
   const { name, nav } = SURFACES[surface];
   const { signedOut, signedIn } = useViewerSession();
   const { session, handle, identityResolved, identityUnavailable, retryIdentity } = useAuth();
   const server = useAnswerForThisAccount(sentAnswer, session?.user.id ?? null);
   const ready = signedIn && identityResolved && Boolean(handle);
-  const pageSent = server === undefined || sendsSocialPage(server);
-  const staleServer = ready && (server === "signed_out" || server === "needs_handle");
+  const pageSent = pageWasSent(server, clientShell);
+  const staleServer = needsServerRefresh(ready, pageSent, server);
   const [stuck, setStuck] = useState(false);
 
   useEffect(() => {

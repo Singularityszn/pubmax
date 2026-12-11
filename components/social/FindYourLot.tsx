@@ -134,7 +134,7 @@ function FindYourLotBody({
           const response = await authedActionFetch(
             `/api/profiles/search?q=${encodeURIComponent(q)}${viewerQuery}`,
             { cache: "no-store", signal: controller.signal },
-            { requiresIdentity: Boolean(viewer) },
+            { requiresIdentity: true },
           );
           if (controller.signal.aborted) {
             discardBody(response);
