@@ -3,6 +3,8 @@ import { cleanPlanStopCountSource, isPlanStopCount, type PlanStopCount, type Pla
 import { cleanNightContextPatch, type NightContext } from "@/lib/nightPlanning";
 import { DAY_MS } from "@/lib/dayMs";
 import { CITIES, DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import { cityIdFromVenueId, isNationalBaseVenueId, venueCityPrefix } from "@/lib/cityVenueIds";
+import { nightAreaCityIdForSlug } from "@/lib/nightAreaSlugs";
 import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import { NIGHT_PATCHES } from "@/lib/nightPatches";
 import { PLANNING_INTENT_SOURCES, type PlanningIntentArea, type PlanningIntentSource } from "@/lib/planningIntent";
@@ -54,6 +56,14 @@ export type StoredPlanDraft = {
     expiresAt: string;
   };
 };
+
+export function planDraftCityId(draft: StoredPlanDraft | null): CityId | null {
+  if (!draft) return null;
+  const areaCity = nightAreaCityIdForSlug(draft.explicitNightContext?.nightArea ?? null);
+  const stop = draft.stops.find(({ venueId }) => venueId && !isNationalBaseVenueId(venueId));
+  const stopCity = stop ? cityIdFromVenueId(stop.venueId) ?? (venueCityPrefix(stop.venueId) ? null : DEFAULT_CITY_ID) : null;
+  return draft.cityId ?? draft.acceptedAnchor?.cityId ?? areaCity ?? stopCity;
+}
 
 type PlanDraftEnvelopeV2 = {
   storageVersion: typeof PLAN_DRAFT_STORAGE_VERSION;
@@ -265,13 +275,14 @@ export function appendMapPubToManualDraft(
   draft: StoredPlanDraft,
   pub: { venueId: string; venueName: string; cityId: CityId },
 ): StoredPlanDraft {
-  const draftCityId = draft.cityId ?? draft.acceptedAnchor?.cityId ?? DEFAULT_CITY_ID;
+  const draftCityId = planDraftCityId(draft) ?? pub.cityId;
   if (draftCityId !== pub.cityId || !pub.venueId.trim()) return draft;
   if (draft.stops.some((stop) => stop.venueId === pub.venueId)) return draft;
   if (draft.stops.length >= 12) return draft;
   const added = { key: draft.entryMode === "manual" ? draft.stops.length + 1 : 1, venueId: pub.venueId, venueName: pub.venueName };
   return {
     ...draft,
+    cityId: draftCityId,
     stops: draft.entryMode === "manual"
       ? [...draft.stops, added]
       : [added, ...draft.stops.map((stop, index) => ({ ...stop, key: index + 2 }))],
