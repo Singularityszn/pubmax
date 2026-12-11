@@ -4,8 +4,9 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useNowHref } from "@/lib/useNowHref";
 import { useTonightDestinationIntent } from "@/app/tonight/useTonightDestinationIntent";
+import TonightDestinationPicker from "@/app/tonight/TonightDestinationPicker";
 import { useDestinationIntent } from "@/components/map/useDestinationIntent";
-import { clearMapChosenArea, writeMapChosenArea } from "@/lib/mapChosenArea";
+import { clearMapChosenArea, readMapChosenArea, writeMapChosenArea } from "@/lib/mapChosenArea";
 import { writeDestinationIntent } from "@/lib/destinationIntent";
 import { rankTonightPicks, tonightDistanceLine } from "@/lib/tonightDestination";
 
@@ -95,10 +96,45 @@ it.each(["/map", "/map/"])("uses the London map city for a %s Vibes handoff", (p
   function Reader() { href = useNowHref(); return null; }
   const root = createRoot(document.createElement("div"));
   act(() => root.render(createElement(Reader)));
-  expect(href).toBe("/tonight");
+  expect(href).toBe("/tonight?city=london");
 
+  window.history.replaceState(null, "", "/tonight?city=london");
+  let tonightDestination: ReturnType<typeof useTonightDestinationIntent> = null;
+  function TonightReader() { tonightDestination = useTonightDestinationIntent(); return null; }
+  const tonightRoot = createRoot(document.createElement("div"));
+  act(() => tonightRoot.render(createElement(TonightReader)));
+  expect(tonightDestination).toBe("london");
+  act(() => tonightRoot.unmount());
+
+  window.history.replaceState(null, "", pathname);
   act(() => writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "clapham", label: "Clapham", center: [-0.138, 51.461] }, localStorage));
   expect(href).toBe("/tonight?to=clapham");
+  act(() => root.unmount());
+  clearMapChosenArea();
+  window.history.replaceState(null, "", "/");
+});
+
+it("clears a mismatched saved city after the London map handoff", () => {
+  window.history.replaceState(null, "", "/tonight?city=london");
+  writeMapChosenArea({ cityId: "durham", kind: "city", slug: "durham", label: "Durham" }, localStorage);
+  let destination: ReturnType<typeof useTonightDestinationIntent> = null;
+  function Reader() {
+    destination = useTonightDestinationIntent();
+    return createElement(TonightDestinationPicker, { destination });
+  }
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  act(() => root.render(createElement(Reader)));
+  expect(destination).toBe("london");
+
+  act(() => container.querySelector("button")?.click());
+  const clearButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Clear destination");
+  expect(clearButton).toBeDefined();
+  act(() => clearButton?.click());
+
+  expect(destination).toBeNull();
+  expect(readMapChosenArea(localStorage)).toBeNull();
+  expect(new URLSearchParams(window.location.search).has("city")).toBe(false);
   act(() => root.unmount());
   clearMapChosenArea();
   window.history.replaceState(null, "", "/");
