@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import type { Route } from "next";
 
 import { planPubReturn } from "@/lib/planAccountGate";
-import { readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
+import { canonicalizePlanningIntentVenueId, readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
 
 function subscribeNever(): () => void { return () => {}; }
 function readPath(): string { return `${window.location.pathname}${window.location.search}`; }
@@ -30,10 +30,12 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
           if (response.ok) {
             const body: unknown = await response.json();
             const venue = (body as { venue?: { id?: unknown } }).venue;
-            if (venue?.id === pub.venueId) {
+            if (typeof venue?.id === "string" && /^[A-Za-z0-9:_-]{1,128}$/.test(venue.id)) {
               const current = readPlanningIntent();
-              if (current?.acceptedVenueId !== pub.venueId || current.cityId !== pub.cityId) {
-                if (!writePlanningIntent({ source: "map-search", cityId: pub.cityId, acceptedVenueId: pub.venueId, acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null } })) throw new Error("Cannot save pub");
+              if (current?.acceptedVenueId === pub.venueId && current.cityId === pub.cityId) {
+                if (venue.id !== pub.venueId && !canonicalizePlanningIntentVenueId(pub.venueId, venue.id)) throw new Error("Cannot save pub");
+              } else if (current?.acceptedVenueId !== venue.id || current.cityId !== pub.cityId) {
+                if (!writePlanningIntent({ source: "map-search", cityId: pub.cityId, acceptedVenueId: venue.id, acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null } })) throw new Error("Cannot save pub");
               }
             }
           }

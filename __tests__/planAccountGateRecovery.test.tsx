@@ -67,3 +67,62 @@ it("keeps an open draft during recovery only for its owner", async () => {
   await act(async () => { root.unmount(); });
   host.remove();
 });
+
+it("carries the canonical pub id when a signed-out visitor selected an alias", async () => {
+  const { writePlanningIntent, readPlanningIntent } = await import("@/lib/planningIntent");
+  history.replaceState(null, "", "/plan?build=1");
+  auth.user = null;
+  auth.handle = null;
+  auth.identityUnavailable = false;
+  auth.providerAuthState = "signed-out";
+  writePlanningIntent({ source: "near", cityId: "london", acceptedVenueId: "venue-old", acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null } });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ venue: { id: "venue-canonical", name: "The Test Arms" } }) }));
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
+  expect(host.textContent).toContain("Sign in to add The Test Arms");
+  expect(readPlanningIntent()).toMatchObject({ acceptedVenueId: "venue-canonical", source: "near" });
+  const href = host.querySelector("a")?.getAttribute("href") ?? "";
+  expect(new URL(href, location.origin).searchParams.get("from")).toContain("add=venue-canonical");
+  await act(async () => { root.unmount(); });
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+it("offers sign-in when the selected pub lookup fails", async () => {
+  const { writePlanningIntent } = await import("@/lib/planningIntent");
+  history.replaceState(null, "", "/plan?build=1");
+  auth.user = null;
+  auth.handle = null;
+  auth.identityUnavailable = false;
+  auth.providerAuthState = "signed-out";
+  writePlanningIntent({ source: "map-search", cityId: "london", acceptedVenueId: "venue-old", acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null } });
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
+  expect(host.textContent).toContain("Sign in to plan a crawl");
+  expect(host.querySelector("a")?.textContent).toBe("Sign in");
+  await act(async () => { root.unmount(); });
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+it("restores an alias return using the canonical pub id", async () => {
+  const { default: PlanPubReturn } = await import("@/components/plan/PlanPubReturn");
+  const { readPlanningIntent, writePlanningIntent } = await import("@/lib/planningIntent");
+  history.replaceState(null, "", "/plan?build=1&add=venue-old&addCity=london");
+  writePlanningIntent({ source: "near", cityId: "london", acceptedVenueId: "venue-old", acceptedArea: null, startsAt: null, displayEvidence: { kind: "price", observedAt: null } });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ venue: { id: "venue-canonical", name: "The Test Arms" } }) }));
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => { root.render(createElement(PlanPubReturn, null, "Plan")); });
+  expect(readPlanningIntent()).toMatchObject({ acceptedVenueId: "venue-canonical", source: "near" });
+  expect(host.textContent).toBe("Plan");
+  await act(async () => { root.unmount(); });
+  host.remove();
+  vi.unstubAllGlobals();
+});
