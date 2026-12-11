@@ -15,6 +15,7 @@ import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import type { TabKey } from "@/lib/venueInspectorTabs";
 import DutyCensusAfterLog from "@/components/census/DutyCensusAfterLog";
 import PintDropsList from "./PintDropsList";
+import { pubPintRows } from "@/lib/pubPintRows";
 
 const PintDropComposer = lazyPanel(
   () => import("@/components/map/PintDropComposer"),
@@ -41,6 +42,8 @@ export default function VenuePintsTab({
   const readStatus = pintDrops.venueDropStatus.get(venue.id) ?? "idle";
   const emptyMessage = readStatus === "ready" ? undefined
     : readStatus === "unavailable" ? DROP_READ_UNAVAILABLE_LINE : PRICE_PENDING_LINE;
+  const hasDisplayedPrice = venue.hasRecordedPrice === true || venue.publicPricePresence === "present" ||
+    typeof venue.latestContributorPrice === "number" || pubPintRows(venue.prices ?? []).length > 0;
   const hasDemoDrops = drops.some((drop) => drop.provenance === "demo");
   return (
     <>
@@ -62,6 +65,7 @@ export default function VenuePintsTab({
             venue={venue}
             drops={drops}
             emptyMessage={emptyMessage}
+            hasDisplayedPrice={hasDisplayedPrice}
             onPriceChanged={() => {
               onComposerOpen?.();
               setComposerOpen(true);
@@ -98,18 +102,18 @@ export default function VenuePintsTab({
             </div>
           )}
           {!composerOpen && dropMsg?.ok && dropMsg.census ? <DutyCensusAfterLog /> : null}
-          {drops.length === 0 ? (
+          {drops.length === 0 && (emptyMessage !== undefined || !hasDisplayedPrice) ? (
             <p className="description muted" role="status">
               {emptyMessage ?? "No Pint Drops here yet."}
             </p>
-          ) : (
+          ) : drops.length > 0 ? (
             <PintDropsList
               venue={venue}
               drops={drops}
               lastTrainDecision={lastTrainDecision}
               reportDrop={reportDrop}
             />
-          )}
+          ) : null}
         </section>
       </div>
     </>

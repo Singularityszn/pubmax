@@ -111,6 +111,18 @@ afterEach(async () => {
 });
 
 describe("Pint Drop preview URL lifetime", () => {
+  it("does not say there are no Pint Drops when a listed price is shown", async () => {
+    const state = drops;
+    await act(async () => root.render(createElement(VenuePintsTab, {
+      venue: { id: "venue-1", name: "The Crown", hasRecordedPrice: true } as never,
+      tab: "pints", pintDrops: { ...state, venueDropStatus: new Map([["venue-1", "ready" as const]]) },
+      drops: [], lastTrainDecision: null,
+    })));
+
+    expect(container.textContent).toContain("Log what you paid");
+    expect(container.textContent).not.toContain("No Pint Drops here yet.");
+  });
+
   it("keeps a rejected price visibly unsaved after a later unpriced save", async () => {
     await act(async () => root.render(createElement(DropListProbe)));
     io.post.mockResolvedValue(new Response("{}", { status: 200 }));
