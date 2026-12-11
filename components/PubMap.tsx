@@ -5987,7 +5987,7 @@ export default function PubMap({
         visible={desktopSplitListVisible}
         cityName={mapContextName} visibleVenues={mapVenueListVenues} filteredVenues={kindVisibleMapVenues}
         ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} ukBaseStatus={ukBaseStatus}
-        dropSignals={dropSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={drinkIndexStatus}
+        dropSignals={dropSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={drinkIndexStatus} drinkList={experienceLens === "all" && (activeMapDrinkLane === "beer" || activeMapDrinkLane === "coffee" || activeMapDrinkLane === "alcohol-free")} maxDrinkPence={activeBudgetPence}
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
         venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} viewLanding={viewShardsLanding}

@@ -102,6 +102,24 @@ function input(overrides: Partial<MapSplitListInput>): MapSplitListInput {
 }
 
 describe("which venues the list shows", () => {
+  it("limits the desktop drink list to priced venues within the budget", () => {
+    const venues = [venue({ id: "cheap" }), venue({ id: "dear" }), venue({ id: "unknown" })];
+    const lensPrices = new Map([4, 6].map((priceGbp, index) => {
+      const venueId = venues[index]!.id;
+      return [venueId, { venueId, category: "coffee" as const, categoryLabel: "Coffee", priceGbp, source: "listed-menu" as const }] as const;
+    }));
+    const groups = buildMapSplitListGroups(input({ venues, lensPrices, drinkList: true, maxDrinkPence: 500 }));
+    expect(groups.venues.map((row) => row.id)).toEqual(["cheap"]);
+  });
+  it("omits non-pint prices and pints over the desktop budget", () => {
+    const prices = [
+      venue({ id: "pint", cheapestPrice: 5, priceSource: "Pub menu", priceObservedAt: "2026-07-01" }),
+      venue({ id: "over", cheapestPrice: 6, priceSource: "Pub menu", priceObservedAt: "2026-07-01" }),
+      venue({ id: "meal", cheapestPrice: 45, kind: "restaurant", anchorLabel: "Rib-eye" }),
+    ];
+    const groups = buildMapSplitListGroups(input({ venues: prices, drinkList: true, maxDrinkPence: 500 }));
+    expect(groups.venues.map((row) => row.id)).toEqual(["pint"]);
+  });
   it("shows the selected Guinness price beside the map, named by its drink alone", () => {
     const lager = { ...listedRow(2.43, "2026-10-01"), pint_name: "Bud Light" };
     const guinness = { ...listedRow(3.32, "2026-10-28"), pint_name: "Guinness", pub_url: "https://www.pint-prices.com/pub/example" };

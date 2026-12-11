@@ -262,6 +262,8 @@ export default function MapSplitList({
   lensPrices = null,
   lensNoun = null,
   lensStatus = "ready",
+  drinkList = false,
+  maxDrinkPence = null,
   favoritePint = null,
   zoneIndex = null,
   viewportCenter,
@@ -291,6 +293,8 @@ export default function MapSplitList({
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
   lensNoun?: string | null;
   lensStatus?: CategoryPriceIndexStatus;
+  drinkList?: boolean;
+  maxDrinkPence?: number | null;
   favoritePint?: string | null;
   /** The published fare-zone medians (lib/zonePriceEstimate.ts). */
   zoneIndex?: ZonePintIndex | null;
@@ -374,14 +378,16 @@ export default function MapSplitList({
         zoneIndex,
         viewportCenter: shownView ? shownView.viewportCenter : settled.viewportCenter,
         reader,
-        sort,
+        sort: drinkList && lensPrices !== null ? "cheapest" : sort,
+        drinkList,
+        maxDrinkPence,
       }),
-    [dropSignals, favoritePint, lensNoun, lensPrices, lensStatus, reader, settled, shownView, sort, venues, zoneIndex],
+    [drinkList, dropSignals, favoritePint, lensNoun, lensPrices, lensStatus, maxDrinkPence, reader, settled, shownView, sort, venues, zoneIndex],
   );
 
   const liveListKey = shownView?.key ?? settledKey;
   const liveHeldIsStale = shownView !== null && shownView.key !== liveKey;
-  const liveOrder = listOrderLabel(sort, reader);
+  const liveOrder = listOrderLabel(drinkList && lensPrices !== null ? "cheapest" : sort, reader);
   const liveCoverageNote =
     lensPrices !== null ? drinkLensCoverageNote(lensNoun?.toLowerCase() ?? "this view", lensStatus) : null;
   const {
@@ -606,7 +612,7 @@ export default function MapSplitList({
           <p className="mapSplitListCount" role="status" aria-live="polite">{status}</p>
         </div>
         <div className="mapSplitListControls">
-          <div className="mapSplitListSort" role="group" aria-label="Sort the list">
+          {drinkList && lensPrices !== null ? null : <div className="mapSplitListSort" role="group" aria-label="Sort the list">
             <button
               type="button"
               className="mapSplitListSortChip"
@@ -631,7 +637,7 @@ export default function MapSplitList({
             >
               Nearest
             </button>
-          </div>
+          </div>}
           <label className="mapSplitListFollow">
             <input
               type="checkbox"
@@ -661,6 +667,8 @@ export default function MapSplitList({
             <p className="mapSplitListEmpty">
               {ukBaseStatus === "unavailable"
                 ? "Unlisted pubs could not load. Try the map again."
+                : drinkList && lensPrices !== null
+                  ? lensStatus === "ready" ? `No ${lensNoun?.toLowerCase() ?? "drink"} prices in view.` : (coverageNote ?? "Loading…")
                 : "Nothing in view fits that, which takes some doing round here. Move the map, push the price cap up or drop a filter and the pubs come back."}
             </p>
           )
