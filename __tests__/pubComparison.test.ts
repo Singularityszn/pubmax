@@ -10,6 +10,15 @@ function venue(id: string, prices: PubComparisonEvidence[]): PubComparisonVenueI
 }
 
 describe("pub order comparison", () => {
+  it("offers and matches beer with no serving while keeping other servings separate", () => {
+    const pubs = [venue("a", [evidence({ serving: null })]), venue("b", [evidence({ serving: "half" })])];
+    expect(comparisonCatalogueDrinks(pubs).map((drink) => drink.serving)).toEqual(["half", "pint"]);
+    expect(comparePubOrders({ venueIds: ["a", "b"], order }, pubs).venues.map((pub) => pub.totalPence)).toEqual([1000, null]);
+    expect(comparisonCatalogueDrinks([venue("c", [
+      evidence({ serving: null, drinkLabel: "Guinness half" }),
+      evidence({ serving: null, category: "wine", drinkLabel: "Merlot" }),
+    ])])).toEqual([]);
+  });
   it("totals the requested serving at each exact branch without ranking incomplete orders", () => {
     const result = comparePubOrders({ venueIds: ["a", "b"], order }, [venue("a", [evidence()]), venue("b", [evidence({ serving: "half", pricePence: 280 })])]);
     expect(result.venues[0]?.totalPence).toBe(1000);
