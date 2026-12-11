@@ -2,6 +2,7 @@ import { cityForPoint } from "@/lib/cityBounds.mjs";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { haversineKm } from "@/lib/haversine";
 import { londonDayKey } from "@/lib/londonHour";
+import { vibesListingPriority } from "@/lib/vibesListingPresentation";
 import type { OpenCrawlListing } from "@/lib/openCrawl";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
@@ -38,6 +39,7 @@ export function rankTonightPicks(
     const aDay = Number.isFinite(aTime) ? londonDayKey(aTime) : "9999-99-99";
     const bDay = Number.isFinite(bTime) ? londonDayKey(bTime) : "9999-99-99";
     return aDay.localeCompare(bDay) || Number(b.mate) - Number(a.mate)
+    || (a.listing ? vibesListingPriority(a.listing) : 0) - (b.listing ? vibesListingPriority(b.listing) : 0)
     || (center ? (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity) : 0)
     || (Number.isFinite(aTime) ? aTime : Number.MAX_SAFE_INTEGER) - (Number.isFinite(bTime) ? bTime : Number.MAX_SAFE_INTEGER)
     || a.key.localeCompare(b.key);
