@@ -248,7 +248,7 @@ export default function DesktopPourHero({
               {matchingCount > 0 ? (
                 <>
                   <strong>
-                    Of {totalCount.toLocaleString("en-GB")} pubs with a listed {lane.noun} read in the past 12 months, {matchingCount.toLocaleString("en-GB")} have a latest price at or below {formatPenceGbp(budgetPence)}
+                    Of {totalCount.toLocaleString("en-GB")} pubs with a listed {lane.noun} price checked in the past 12 months, {matchingCount.toLocaleString("en-GB")} have their latest price at {formatPenceGbp(budgetPence)} or less
                   </strong>. Prices within budget are listed in {litBoroughs.size} London {litBoroughs.size === 1 ? "borough" : "boroughs"}.
                 </>
               ) : (
