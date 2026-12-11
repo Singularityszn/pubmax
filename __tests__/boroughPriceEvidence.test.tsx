@@ -119,12 +119,12 @@ describe("borough price evidence", () => {
     expect(row.querySelector(".boroughLedgerLink")?.getAttribute("href")).toBe(`/pubs/${id}#ledger`);
   });
 
-  it("states an unstated serving instead of inventing a pint measure", async () => {
+  it("omits an unstated serving instead of inventing a pint measure", async () => {
     dataset.venues = groupVenuePrices([price({ measure: undefined })]);
     const document = new JSDOM(renderToStaticMarkup(await BoroughIndexPage())).window.document;
     const row = document.querySelector(".boroughRow")!;
     expect(row.textContent).toContain("£3.50");
-    expect(row.textContent).toContain("Selected lager · Serving not recorded");
+    expect(row.textContent).toContain("Selected lager");
     expect(row.querySelector("time")).toBeNull();
   });
 
@@ -163,7 +163,7 @@ describe("borough price evidence", () => {
     expect(rows.map((row) => row.querySelector(".rowListTitleLink")?.textContent)).toEqual(["The Selected Arms", "Half Arms", "Unknown Arms"]);
     const unknown = rows[2]!;
     expect(unknown.textContent).toContain("£2.00");
-    expect(unknown.textContent).toContain("Serving not recorded");
+    expect(unknown.textContent).not.toContain("Serving not recorded");
     expect(unknown.textContent).not.toContain("Publisher not recorded");
     expect(unknown.textContent).not.toContain("Read date unavailable");
     expect(unknown.querySelector("time")).toBeNull();

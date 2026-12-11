@@ -1,10 +1,9 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { ChevronRight, LocateFixed, Route, X } from "lucide-react";
+import { ChevronRight, LocateFixed, List, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import type { PlanDoor } from "@/lib/planActivationPill";
 
 export type ExplorePin = {
   name: string;
@@ -34,29 +33,30 @@ export function ExploreFilter({
 }
 
 /**
- * The foot of the phone map: the selected pub's card, Near me, and the dock's
- * one notice. Search and the chips live in the top bar (MapTopBar.tsx).
+ * The foot and edge of the phone map: pub discovery, the selected pub card,
+ * and Near me. Search and the chips live in MapTopBar.tsx.
  */
 export default function ExploreMapDock({
   searchOpen,
   locate,
   onLocate,
+  listOpen,
+  onList,
   pin,
   onDismissPin,
   notice,
   rouletteControl,
-  plan,
 }: {
   searchOpen: boolean;
   locate: { label: string; disabled?: boolean; pressed?: boolean };
   onLocate: () => void;
+  listOpen: boolean;
+  onList: () => void;
   pin?: ExplorePin;
   onDismissPin: () => void;
   notice?: ReactNode;
   /** Pint Roulette sits beside Locate on the resting map and above a selected pub card. */
   rouletteControl?: ReactNode;
-  /** The coral "Plan a pub crawl" door, the foot's one primary action. */
-  plan?: PlanDoor;
 }) {
   const dock = useRef<HTMLElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -104,6 +104,11 @@ export default function ExploreMapDock({
           ) : null}
           <div className="exploreMapEdgeActions">
             {rouletteControl}
+            <button type="button" className="exploreMapListControl" aria-label="List view of venues on the map"
+              aria-pressed={listOpen} onClick={onList}>
+              <List size={18} aria-hidden="true" />
+              <span>List</span>
+            </button>
             <button type="button" className="mobileMapLocateFab" aria-label={locate.label}
               aria-pressed={locate.pressed} disabled={locate.disabled} onClick={onLocate}>
               <LocateFixed size={20} aria-hidden="true" />
@@ -113,14 +118,10 @@ export default function ExploreMapDock({
       ) : null}
       <section ref={dock} className="exploreMapDock" aria-label="Explore controls" hidden={searchOpen}>
         <div className="exploreMapNotice">{notice}</div>
-        {plan ? (
-          <Button type="button" size="large" shape="pill" className="explorePlanDoor" aria-label={plan.label} onClick={plan.open}>
-            <span className="explorePlanRoundel" aria-hidden="true">
-              <Route size={17} aria-hidden="true" />
-            </span>
-            {plan.text}
-          </Button>
-        ) : null}
+        <Button type="button" size="large" shape="pill" className="exploreFindPubsDoor" aria-pressed={listOpen} onClick={onList}>
+          <List size={18} aria-hidden="true" />
+          {listOpen ? "Back to map" : "Find pubs"}
+        </Button>
       </section>
     </>
   );

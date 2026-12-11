@@ -423,21 +423,16 @@ test("mobile venue sheet reaches Train, holds no price action in the strip, and 
     await expect(portal.locator("#venuePanel-overview")).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
   await openVenueSecondaryActions(sheetFooter);
-  const priceDoor = sheetFooter.getByRole("button", { name: "Log a price at Arnos Arms", exact: true });
+  const priceDoor = portal.getByRole("button", { name: "Log what you paid", exact: true });
   await expect(priceDoor).toHaveCount(1);
+  await priceDoor.scrollIntoViewIfNeeded();
   await expect(priceDoor).toBeInViewport();
-  await expect(portal.getByRole("button", { name: /price/i })).toHaveCount(1);
+  await expect(portal.getByRole("button", { name: /Log what you paid/i })).toHaveCount(1);
 
-  // Anonymous sessions have always been routed to sign-in before the price
-  // form (runPriceContributionRequest in lib/priceContributionIntent.ts,
-  // unchanged since PR #675 — not a tonight regression). The default e2e
-  // chromium project injects a configured-but-fake Supabase URL/key
-  // (playwright.config.ts), so authConfigured is true and an anonymous click
-  // always shows the sign-in gate, never the price textbox directly.
   await priceDoor.click();
-  await expect(
-    page.getByRole("heading", { name: "Sign in to add a price" }).first(),
-  ).toBeVisible();
+  await expect(portal.getByTestId("spill-price-step")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to add a price" })).toHaveCount(0);
+  await expect(portal.getByRole("link", { name: "Sign in to post" })).toBeVisible();
 });
 
 test("theme toggle flips html[data-theme], persists to localStorage, survives reload", async ({

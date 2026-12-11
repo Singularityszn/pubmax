@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/isRecord";
 // Browser-safe public-invite constants + DTO shapes. NO server imports here
 // (no @/lib/supabase, no node:crypto) so the "use client" invite form and
 // page can share one source of truth with the server store and routes,
@@ -37,10 +38,6 @@ export type PlanInviteRsvpSummary = {
   counts: { going: number; maybe: number };
   guests: PlanInviteGuest[];
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;

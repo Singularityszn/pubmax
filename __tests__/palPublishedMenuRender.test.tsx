@@ -122,7 +122,8 @@ it("renders app_price_002044's price and serving without price evidence", async 
   try {
     await act(async () => root.render(createElement(AnswerCard, { card: card!, onOpen, locality: null })));
     expect(host.textContent).toContain("£5.20");
-    expect(host.textContent).toContain("Paulaner · Serving not recorded");
+    expect(host.textContent).toContain("Paulaner");
+    expect(host.textContent).not.toContain("Serving not recorded");
     expect(host.textContent).not.toContain("Drink not recorded");
     expect(host.textContent).not.toContain("Pint Prices");
     expect(host.textContent).not.toContain("Source read");

@@ -609,7 +609,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     const ownStoryUpload = upload(owner!);
     expect(db.sql(complete(owner!, ownStoryUpload))).toBe("t");
 
-    const review = (revision: number) => service(`select public.review_social_story('${story}','rejected',${revision});`);
+    const review = (revision: number) => service(`select public.review_social_story('${story}','rejected',${revision},'terrorism');`);
     expect(review(0)).toBe("f");
     db.sql(`insert into public.social_story_activity(story_id,viewer_profile_id,reported_at)
       values ('${story}','${other}',now());`);

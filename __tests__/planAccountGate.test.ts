@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 import {
   planAccountGate,
+  planPubReturnPath,
+  planPubReturn,
   planHandleClaimHref,
   planSignInHref,
   type PlanAccountGateInput,
@@ -46,6 +48,15 @@ describe("the planner's account gate", () => {
 
   it("offers a retry when the account read failed, never a sign-in or a claim", () => {
     expect(planAccountGate({ ...SIGNED_IN, identityResolved: false, identityUnavailable: true, handle: null })).toBe("unavailable");
+  });
+
+  it("carries a selected pub and city through both account doors", () => {
+    const path = planPubReturnPath("/plan?build=1&city=manchester", { acceptedVenueId: "venue-xjf3n0", cityId: "london" });
+    expect(path).toBe("/plan?build=1&city=manchester&add=venue-xjf3n0&addCity=london");
+    expect(planPubReturn(path)).toEqual({ venueId: "venue-xjf3n0", cityId: "london" });
+    expect(planPubReturn("/plan?build=1&add=bad%2Fid&addCity=london")).toBeNull();
+    expect(planPubReturn("/plan?build=1&add=venue-xjf3n0&addCity=unknown")).toBeNull();
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${planHandleClaimHref(path)}`)).toBe(path);
   });
 
   it("returns to the same planner address after sign-in and the handle claim", () => {

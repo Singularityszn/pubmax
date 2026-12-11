@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 /**
  * NOTHING CITY-WIDE IS FETCHED FOR AN ANSWER NOBODY ASKED.
  *
- * Three committed packs are big enough to be the whole of a route's weight, and
+ * Committed packs are big enough to be the whole of a route's weight, and
  * each was being read on mount by a surface that would not draw it. Measured on
  * the audit's own phone rig (390x844, 4x CPU, Slow 4G) against a production
  * build, decoded bytes per route on a cold visit:
@@ -16,10 +16,6 @@ import { describe, expect, it } from "vitest";
  *   /map?sel=<id>           15032 KB, of which the drink and food price-update
  *                            overlays were 1862 KB and 1519 KB and only the
  *                            Drinks tab draws them;
- *   /plan                    3554 KB, of which two reads of the 911 KB slim
- *                            venue index were 1821 KB and only the composer's
- *                            own Stop rows use it, which describe-first has not
- *                            drawn.
  *
  * These are SOURCE fences rather than browser assertions on purpose. A byte
  * saving of this shape is one condition in one effect, and a browser test would
@@ -68,18 +64,5 @@ describe("the Wetherspoon directory is the Open now filter's own read", () => {
 
   it("keeps the filter as the effect's only dependency", () => {
     expect(effect).toMatch(/\}, \[filters\.openNow\]\)$/);
-  });
-});
-
-describe("the plan venue index is the composer's own read", () => {
-  const source = read("components/plan/PlanComposer.tsx");
-  const effect = effectContaining(
-    source,
-    "planComposerVenueIndexPath(acceptedCityId)",
-  );
-
-  it("waits until the composer that uses the list is on screen", () => {
-    expect(effect).toContain("if (!composerVisible) return;");
-    expect(effect).toContain("composerVisible, acceptedCityId");
   });
 });

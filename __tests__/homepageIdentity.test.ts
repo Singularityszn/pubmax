@@ -35,6 +35,9 @@ vi.mock("@/components/nav/SiteNav", () => ({
   default: () => null,
   SiteNavActions: () => null,
 }));
+vi.mock("@/components/landing/DesktopPourHero", () => ({
+  default: () => null,
+}));
 vi.mock("@/lib/landingAnswers.server", () => ({
   loadLandingAnswers: async () => null,
 }));

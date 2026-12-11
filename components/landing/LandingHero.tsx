@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 
 import Screen from "@/components/ui/screen";
 import { trackEvent } from "@/lib/analytics";
@@ -16,28 +15,6 @@ import type { PourLane } from "@/lib/landingPourData";
 
 import DesktopPourHero from "./DesktopPourHero";
 
-const desktopQuery = "(min-width: 768px)";
-
-function subscribeDesktop(callback: () => void) {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return () => {};
-  }
-  const media = window.matchMedia(desktopQuery);
-  media.addEventListener("change", callback);
-  return () => media.removeEventListener("change", callback);
-}
-
-function isDesktop() {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return false;
-  }
-  return window.matchMedia(desktopQuery).matches;
-}
-
-function serverDesktop() {
-  return false;
-}
-
 function trackLandingCta(target: LandingCtaTarget) {
   trackEvent("landing_cta_clicked", { target });
 }
@@ -49,8 +26,6 @@ export default function LandingHero({
   pourLanes?: readonly PourLane[];
   socialFriendsLaunchEnabled: boolean;
 }) {
-  const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, serverDesktop);
-
   const primary = (
     <Link<string>
       prefetch={false}
@@ -63,7 +38,7 @@ export default function LandingHero({
 
   return (
     <>
-      {desktop ? <DesktopPourHero lanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} /> : null}
+      <DesktopPourHero lanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
 
       <div className="lpMobileHeroFallback">
         <Screen

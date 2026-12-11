@@ -32,6 +32,14 @@ function priced(prices: Record<string, number | null>) {
 describe("cheaperNearbyFor", () => {
   const harp = venue("harp", 0);
 
+  it("does not recommend a permanently closed pub", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-05T18:00:00Z"));
+    const closed = venue("venue-1fabngq", 0.1);
+    const open = venue("open", 0.3);
+    expect(cheaperNearbyFor(harp, [harp, closed, open], priced({ harp: 6, [closed.id]: 2, open: 4 }))?.venueId).toBe("open");
+  });
+
   it("names the closest pub that is strictly cheaper, not the cheapest one", () => {
     const pubs = [harp, venue("dearer", 0.1), venue("same", 0.2), venue("close", 0.7), venue("far", 1.2)];
     const answer = cheaperNearbyFor(harp, pubs, priced({ harp: 5.9, dearer: 6.4, same: 5.9, close: 5.2, far: 3.1 }));
@@ -54,9 +62,21 @@ describe("cheaperNearbyFor", () => {
     expect(answer?.evidence).toMatchObject({ drinkLabel: "Merlot", servingSize: "175ml" });
   });
 
-  it("calls a pub past the walk the cheapest closest one", () => {
+  it("does not suggest a pub beyond walking range", () => {
     const answer = cheaperNearbyFor(harp, [harp, venue("far", CHEAPER_NEARBY_KM + 0.4)], priced({ harp: 5.9, far: 4.5 }));
-    expect(answer?.label).toBe("Cheapest closest");
+    expect(answer).toBeNull();
+  });
+
+  it("does not suggest a small saving, even nearby", () => {
+    expect(cheaperNearbyFor(harp, [harp, venue("cheap", 0.2)], priced({ harp: 2.49, cheap: 2.43 }))).toBeNull();
+  });
+
+  it("does not suggest a verified closed pub", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const closed = venue("venue-1fabngq", 0.2);
+    expect(cheaperNearbyFor(harp, [harp, closed], priced({ harp: 5.9, [closed.id]: 4 }))).toBeNull();
+    vi.useRealTimers();
   });
 
   it("compares nothing when this pub has no figure", () => {

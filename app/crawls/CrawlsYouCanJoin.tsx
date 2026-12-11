@@ -18,6 +18,7 @@ import { crewPath } from "@/lib/socialCrewsUi";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
+import { OpenCrawlSignals } from "@/components/social/OpenCrawlSignals";
 
 // "CRAWLS YOU CAN JOIN THIS WEEK" (launch review 4.5, E1), the first section
 // on /crawls. Open crews that carry a plan, starting in the next seven days,
@@ -131,6 +132,7 @@ export default function CrawlsYouCanJoin() {
                 <p className="openCrawlsMeta">
                   {`Meet at ${crawl.meetingVenueName}. ${openCrawlPlacesLine(left)}.`}
                 </p>
+                <OpenCrawlSignals tags={crawl.tags} newFacesWelcome={crawl.newFacesWelcome} className="openCrawlsMeta" />
                 <Link<string>
                   prefetch={false}
                   className="openCrawlsJoin"

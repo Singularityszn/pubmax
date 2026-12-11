@@ -577,11 +577,10 @@ describe("service worker map cache", () => {
     const shells: Array<[string, Response]> = [
       ["/", home],
       ["/map", new Response("map shell")],
-      ["/tonight", new Response("tonight shell")],
       ["/offline.html", new Response("offline shell")],
     ];
-    const offline = defined(shells[3])[1];
-    const privatePaths = ["/p/drop1", "/plan/night1/recap"];
+    const offline = defined(shells[2])[1];
+    const privatePaths = ["/tonight", "/p/drop1", "/plan/night1/recap"];
     const excluded: Array<[string, Response]> = [
       ...privatePaths.map((path): [string, Response] => [path, new Response("private HTML")]),
       ["https://foreign.example/plan/current", new Response("foreign HTML")],
@@ -1341,7 +1340,16 @@ describe("stalled and preloaded navigations", () => {
     expect(doFetch).toHaveBeenCalledTimes(1);
   });
 
-  it("serves a fresh shelved /tonight after the timeout and refreshes the shelf from the late answer", async () => {
+  it("does not shelve a private Tonight response", async () => {
+    const live = new Response("signed out", { headers: { "Cache-Control": "private, no-store" } });
+    const { listeners, records } = rolloutWorkerHarness({ entries: {}, response: live });
+    const navigation = navigate(listeners.get("fetch")!, "/tonight");
+    expect(await navigation.response).toBe(live);
+    await Promise.all(navigation.lifetime);
+    expect(records.get("pubmax-sw-shell-v2-target")?.has("https://pubmaxxing.com/tonight") ?? false).toBe(false);
+  });
+
+  it("does not serve an old Tonight shelf after a network stall", async () => {
     const shelf = shelvedShell("shelved tonight", 60_000, 60);
     const network = stalledNetwork();
     const { listeners, records } = rolloutWorkerHarness({
@@ -1352,13 +1360,12 @@ describe("stalled and preloaded navigations", () => {
     const navigation = navigate(listeners.get("fetch")!, "/tonight");
     expect(await settledWithin(navigation.response!, TIMEOUT_MS - 1)).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
-    expect(await navigation.response).toBe(shelf);
-
     const live = new Response("live tonight");
     network.resolve(live);
+    expect(await navigation.response).toBe(live);
     await Promise.all(navigation.lifetime);
     const stored = records.get("pubmax-sw-shell-v2-target")?.get("https://pubmaxxing.com/tonight");
-    expect(await stored?.response.text()).toBe("live tonight");
+    expect(await stored?.response.text()).toBe("shelved tonight");
   });
 
   it("keeps waiting on the network when the shelved /tonight is older than its five-minute window", async () => {

@@ -36,7 +36,7 @@ export default async function StationPage({ params }: Props) {
     <BoroughScreen kicker={`London · Zone ${station.zone}`} title={`Pubs near ${station.name} station`} titleId="stationHeading" lede="Recorded pint prices, cheapest first. Pubs are within 1 km in a straight line." mapHref="/map" mapLabel="Open the map">
       <p>Walking distances follow streets where mapped. Other distances and walking times are straight-line estimates and the real walk may be longer.</p>
       <Link href="/stations" className="listingLink">All stations</Link>
-      {pubs.length === 0 ? <p>No pubs in our price dataset are recorded within 1 km of this station yet.</p> :
+      {pubs.length === 0 ? <p>No recorded pint prices within 1 km of this station yet.</p> :
         <RowList label={`Pubs near ${station.name}`} className="boroughRows listingRead">
           {pubs.map(({ venue, price, distanceMetres, street }) => {
             const evidence = price === null ? null : venuePriceEvidence(venue, price, true);
@@ -44,7 +44,7 @@ export default async function StationPage({ params }: Props) {
             const minutes = walkMinutesFromKm(distanceMetres / 1000);
             return <RowListItem key={venue.id} href={`/pubs/${encodeURIComponent(venue.id)}#ledger` as Route} title={venue.name}
               meta={`${distance} m ${street ? "estimated walk" : "straight line"} · about ${minutes} min${street ? " on foot" : " (straight-line estimate)"}`}
-              detail={evidence ? <><p>{evidence.drinkLabel ?? "Drink not recorded"} · {evidence.servingSize ?? "Serving not recorded"}</p></> : undefined}
+              detail={evidence ? <><p>{evidence.drinkLabel ?? "Drink not recorded"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p></> : undefined}
               trailing={price === null ? "No comparable pint price" : formatPrice(price)} />;
           })}
         </RowList>}

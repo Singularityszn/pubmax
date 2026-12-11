@@ -19,6 +19,7 @@
 // venue index (deterministic rank); `whats-on` = a verified What's-On row that
 // carries its own attributable {label, url} source.
 import type { AskMenuEvidence, AskSource } from "@/lib/ask/types";
+import { isRecord } from "@/lib/isRecord";
 
 type PalProvenanceKind = AskSource["kind"];
 
@@ -103,10 +104,6 @@ export function formatPalWhen(iso: string): string {
     minute: "2-digit",
     hourCycle: "h23",
   }).format(new Date(ms));
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function str(value: unknown): string {

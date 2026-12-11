@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { Ellipsis, LocateOff, X } from "lucide-react";
 
+import DestinationMapChip from "@/components/map/DestinationMapChip";
 import CitySwitcher from "@/components/map/CitySwitcher";
 import { IconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
@@ -15,7 +16,6 @@ import ExploreMapDock, { ExploreFilter, type ExplorePin } from "./ExploreMapDock
 import { MapChip, MapChipRow } from "./MapChipRow";
 import MapTopBar from "./MapTopBar";
 import { MAP_DRINK_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips";
-import type { PlanDoor } from "@/lib/planActivationPill";
 import { MobileWildNightPreviewGate } from "@/components/wild/WildNightPreviewGate";
 import { useWildMode } from "@/lib/useWildMode";
 
@@ -99,7 +99,7 @@ export default function MobileMapShell({
   openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, mapNotice, rouletteControl,
   searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent,
   layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent,
-  chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, pintsActive, onDrinkChip, planDoor, budgetChip,
+  chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, pintsActive, onDrinkChip, onList, listOpen = false, budgetChip,
 }: {
   cityId?: CityId;
   cityLabel: string;
@@ -135,8 +135,9 @@ export default function MobileMapShell({
   drinkChip?: MapDrinkChipId | null;
   pintsActive?: boolean;
   onDrinkChip?: (id: MapDrinkChipId) => void;
-  /** The coral door into planning at the map's foot (lib/planActivationPill.ts). */
-  planDoor?: PlanDoor;
+  /** Opens the current map's venue list. */
+  onList: () => void;
+  listOpen?: boolean;
   budgetChip?: React.ReactNode;
   experienceFilterLabel?: "no-alcohol view" | "food view";
   /** #329 zone lens counts as a filters refinement (its mobile home is the filters sheet). */
@@ -290,9 +291,7 @@ export default function MobileMapShell({
                   Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}
                 </ExploreFilter>
               </>}
-              <ExploreFilter label={`Map area: ${cityLabel}. Change city`} expanded={overlay === "choose-area"} onClick={() => set("choose-area")}>
-                <span>{cityLabel}</span>
-              </ExploreFilter>
+              <DestinationMapChip cityLabel={cityLabel} overlay={overlay} onOpen={set} />
               {limitedCoverage ? null : (
                 <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}
                   onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>
@@ -307,6 +306,8 @@ export default function MobileMapShell({
         searchOpen={overlay === "search"}
         locate={nearMe}
         onLocate={onNearMe}
+        listOpen={listOpen}
+        onList={onList}
         pin={pin}
         onDismissPin={onDismissPin}
         rouletteControl={rouletteControl}
@@ -326,7 +327,6 @@ export default function MobileMapShell({
               </button>
             </div>
         ) : mapNotice}
-        plan={limitedCoverage ? undefined : planDoor}
       />
       <Sheet kind={sheetKind} {...sheetPresentation} onClose={onHome} backLabel={backLabel} onBack={onBack}>{sheetContent}</Sheet>
     </>

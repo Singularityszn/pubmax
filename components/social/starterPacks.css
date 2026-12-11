@@ -73,7 +73,7 @@
   margin: 0;
   font-size: var(--text-base);
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .starterPacks__faces {

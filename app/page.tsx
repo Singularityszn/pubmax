@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import LandingPage from "@/components/landing/LandingPage";
 import AppEntryRoute from "@/components/native/AppEntryRoute";
-import { HISTORIC_PUB_COUNT } from "@/components/landing/londonMapGeometry";
+import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
 import { homeProductDescription } from "@/lib/siteProductCopy";

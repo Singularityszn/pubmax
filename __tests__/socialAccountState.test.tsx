@@ -200,7 +200,7 @@ describe("the server's account answer for Vibes and Social", () => {
 
 describe("the account-only pages", () => {
   it("keeps public Vibes and Today pages open to guests without an upfront sign-in gate", async () => {
-    const tonight = await TonightPage();
+    const tonight = await TonightPage({});
     const today = await TodayPage();
     expect(isValidElement(tonight)).toBe(true);
     expect((tonight as ReactElement).type).toBe(TonightClient);

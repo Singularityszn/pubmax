@@ -23,6 +23,7 @@
 // reasoning is on that call below, and it is what makes the documented 410
 // `already-gone` reachable at all.
 
+import { openToNewPeoplePreference } from "@/lib/openToNewPeopleHttp.server";
 import { accountIsDeleted } from "@/lib/accountDeletion";
 import { deleteOwnAccount } from "@/lib/accountDeletion.server";
 import { appleTokenFromBody } from "@/lib/appleSignInToken";
@@ -137,4 +138,12 @@ export async function DELETE(request: Request): Promise<Response> {
   }
 
   return jsonNoStore({ deleted: true }, { status: 200 });
+}
+
+export async function GET(request: Request): Promise<Response> {
+  return openToNewPeoplePreference(request, false);
+}
+
+export async function PATCH(request: Request): Promise<Response> {
+  return openToNewPeoplePreference(request, true);
 }

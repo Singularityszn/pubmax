@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { preferDurableWhatsOn } from "@/lib/whatsOnListings";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { defined } from "@/__tests__/helpers/defined";
-import { vibesListingDisplayTitle } from "@/lib/vibesListingPresentation";
+import { isVibesListingForTonight, vibesListingDisplayTitle, vibesListingPriority } from "@/lib/vibesListingPresentation";
 
 const NOW = Date.parse("2026-08-24T20:00:00.000Z");
 
@@ -24,6 +24,21 @@ function row(over: Partial<WhatsOnRow> = {}): WhatsOnRow {
 }
 
 describe("preferDurableWhatsOn", () => {
+  it("keeps only evening starts and removes child genres from Vibes", () => {
+    expect(isVibesListingForTonight(row({ startsAt: "2026-08-24T15:59:00.000Z" }))).toBe(false);
+    expect(isVibesListingForTonight(row({ startsAt: "2026-08-24T16:00:00.000Z" }))).toBe(true);
+    expect(isVibesListingForTonight(row({ startsAt: "2026-08-24T23:30:00.000Z" }))).toBe(true);
+    expect(isVibesListingForTonight(row({ startsAt: "2026-08-25T02:59:00.000Z" }))).toBe(true);
+    expect(isVibesListingForTonight(row({ startsAt: "2026-08-25T03:00:00.000Z" }))).toBe(false);
+    expect(isVibesListingForTonight(row({ detail: "Arts & Theatre / Children's Theatre" }))).toBe(false);
+    expect(isVibesListingForTonight(row({ title: "Children's Show", detail: "Theatre", startsAt: "2026-08-24T16:00:00.000Z" }))).toBe(true);
+  });
+
+  it("ranks pub quizzes, music and sport ahead of other venues and general events", () => {
+    expect(vibesListingPriority(row({ kind: "quiz", venueId: "pub-1" }))).toBeLessThan(vibesListingPriority(row({ kind: "event", venueId: "venue-1" })));
+    expect(vibesListingPriority(row({ kind: "event", venueId: "venue-1" }))).toBeLessThan(vibesListingPriority(row({ kind: "event" })));
+  });
+
   it("removes only an occurrence's matching date prefix from its display title", () => {
     const at = "2026-12-09T17:45:00Z";
     const title = "Wednesday 9th December: Slovan Bratislava vs Shakhtar";

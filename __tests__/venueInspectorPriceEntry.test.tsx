@@ -102,86 +102,34 @@ async function click(selector: string) {
   await act(async () => button!.click());
 }
 
-const gate = () => host.querySelector("#venuePriceSignInTitle");
-async function logPrice() {
-  const more = '.venueActionMoreToggle[aria-expanded="false"]';
-  if (host.querySelector(more)) await click(more);
-  await click("[data-log-door]");
-}
-
-const footer = () => host.querySelector('[data-log-door]');
-const form = () => host.querySelector('[data-testid="price-form"]');
-
-describe("the inspector shares its footer with the price composer", () => {
-  it.each([
-    '.presenceHere button', '.saveToListToggle', '.wantedSaveBtn',
-  ])("reclaims a repeated signed-out request from %s", async (otherPrompt) => {
-    await render();
-    await logPrice();
-    expect(gate()).not.toBeNull();
-    expect(footer()).toBeNull();
-    await click(otherPrompt);
-    expect(gate()).toBeNull();
-    await click("#venueTab-story");
-    await logPrice();
-    expect(gate()).not.toBeNull();
-    expect(host.querySelector("#venuePanel-overview")?.hasAttribute("hidden")).toBe(false);
-    expect(footer()).toBeNull();
-    expect(host.querySelector(".saveToList")).toBeNull();
-    expect(host.textContent).not.toContain("Claim a handle to check in.");
-    expect(host.textContent).not.toContain("Sign in to save for a night.");
+describe("the inspector opens the price-first composer", () => {
+  it.each([false, true])("opens from the mobile price action when signed in: %s", async (signedIn) => {
+    if (signedIn) {
+      account.user = { id: "signed-in" };
+      account.handle = "mia";
+    }
+    const open = vi.fn();
+    await render({ onOpenComposerForLog: open });
+    await click(".venueHeroLog");
+    expect(open).toHaveBeenCalledOnce();
+    expect(host.querySelector("#venuePriceSignInTitle")).toBeNull();
+    expect(host.querySelector("#venueTab-pints")?.getAttribute("aria-selected")).toBe("true");
   });
 
-  it("hides the footer while a mission opens and completes the composer", async () => {
+  it("hides the mobile price action and the plan card while composing", async () => {
+    await render({ pintDrops: { ...props.pintDrops, composerOpen: true } });
+    await click("#venueTab-pints");
+    expect(host.querySelector(".venueHeroLog")).toBeNull();
+    expect(host.querySelector(".venueActionCard")).toBeNull();
+  });
+
+  it("keeps a price mission available to a signed-in drinker", async () => {
     account.user = { id: "signed-in" };
     account.handle = "mia";
     missions.current = { venueId: venue.id, reason: "missing" };
     await render();
-    expect(form()).not.toBeNull();
-    expect(footer()).toBeNull();
+    expect(host.querySelector('[data-testid="price-form"]')).not.toBeNull();
     await click('[data-testid="price-form"]');
     expect(missions.current).toBeNull();
-    expect(form()).not.toBeNull();
-    expect(footer()).toBeNull();
-    await render({ venue: { ...venue, id: "another-pub" } });
-    expect(form()).toBeNull();
-    expect(footer()).not.toBeNull();
-  });
-
-  it.each(["request", "mission", "receipt"])("restores price entry after session loss from %s", async (entry) => {
-    account.user = { id: "signed-in" };
-    account.handle = "mia";
-    if (entry !== "request") missions.current = { venueId: venue.id, reason: "missing" };
-    await render();
-    if (entry === "request") await logPrice();
-    if (entry === "receipt") await click('[data-testid="price-form"]');
-    expect(form()).not.toBeNull();
-    expect(footer()).toBeNull();
-
-    account.user = null;
-    account.handle = null;
-    await render();
-    expect(form()).toBeNull();
-    expect(gate()).toBeNull();
-    expect(footer()).not.toBeNull();
-    await logPrice();
-    expect(gate()).not.toBeNull();
-    expect(footer()).toBeNull();
-  });
-
-  it("opens the signed-in form and keeps the footer available outside Overview", async () => {
-    account.user = { id: "signed-in" };
-    account.handle = "mia";
-    await render();
-    await logPrice();
-    expect(form()).not.toBeNull();
-    expect(footer()).toBeNull();
-    await click("#venueTab-story");
-    expect(footer()).not.toBeNull();
-    await logPrice();
-    expect(form()?.closest("[hidden]")).toBeNull();
-    expect(footer()).toBeNull();
-    await click("#venueTab-pints");
-    expect(footer()).toBeNull();
   });
 });

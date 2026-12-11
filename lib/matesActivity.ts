@@ -1,6 +1,7 @@
 import { cleanDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { CHALLENGE_IDS, type ChallengeId } from "@/lib/challenges";
 import { cleanPriceEvidence, type PriceEvidence } from "@/lib/pintDropReceipt";
+import { isRecord } from "@/lib/isRecord";
 
 /** The most rows one read returns. */
 export const MATES_ACTIVITY_LIMIT = 20;
@@ -34,10 +35,6 @@ export type MatesActivityChallenge = {
 
 export type MatesActivityItem = MatesActivityPint | MatesActivityChallenge;
 export type MatesActivityAnswer = { items: MatesActivityItem[] };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 
 /** The answer's rows, or null when the body is not a mates' activity answer. */
 export function parseMatesActivity(body: unknown): MatesActivityItem[] | null {

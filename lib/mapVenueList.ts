@@ -60,12 +60,16 @@ export type MapVenueListModel = {
    * known; "cheapest" ranks priced pubs ascending and leaves unpriced pubs last.
    */
   rows: (LogNearbyCandidate & { capQualification?: PintCapQualification; priceEvidence?: MapListPriceEvidence | null })[];
-  /** Total venues currently on the map (pre-cap). */
+  /** Total venues in the list before its row limit. */
   total: number;
   /** Rows actually shown (post-cap). */
   shown: number;
   /** True when the cap hid some of the on-map venues. */
   truncated: boolean;
+  /** The phone model applies exact drink-price membership and cheapest order. */
+  drinkList?: boolean;
+  /** The phone list's honest empty state while a drink owns the list. */
+  emptyMessage?: string;
   /**
    * What the selected drink's cross-venue read managed, or null when it
    * answered in full. This list is the DOM parallel to the pins, so it owes a
@@ -172,6 +176,14 @@ function mapVenueListLensPrice(
 
 export function mapVenueListPintAnchor(venue: Venue, venueSignals: MapVenueListVenueSignals | null): CompactVenueAnchor | null {
   return isObservedPintLane(mapVenuePintLane(venue, venueSignals, null)) ? null : compactVenueAnchor(venue);
+}
+
+export function mapVenueListPintIsObserved(
+  venue: Venue,
+  venueSignals: MapVenueListVenueSignals | null,
+  zoneIndex: ZonePintIndex | null,
+): boolean {
+  return isObservedPintLane(mapVenuePintLane(venue, venueSignals, zoneIndex));
 }
 
 /** The lanes whose own figure is the pub's pint, as the pin reads them (components/map/canvas/geojson.ts). */

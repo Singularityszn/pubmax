@@ -2,22 +2,10 @@
 // Returns ONLY the public projection fields - never email, DOB, userId, or
 // tombstone/ownership internals. Rate-limited; errors via publicApiError.
 
+import { readProfileSearch } from "@/lib/profileSearch.server";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { followStore, type FollowEdges } from "@/lib/followStore";
-import { resolveFollowRelation, type FollowRelation } from "@/lib/followRelation";
 import { isLimited } from "@/lib/pintDrops";
-import { normalizeHandle } from "@/lib/profiles";
-import {
-  filterProfilesWithdrawnFromPublic,
-  withdrawnHandles,
-} from "@/lib/accountPublicAccess.server";
-import {
-  isProfileTombstoned,
-  profileStore,
-  publicOwnedImageUrl,
-  type ProfileRecord,
-} from "@/lib/profileStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import {
@@ -30,66 +18,7 @@ import { clientIp, hashIp, isSupabaseConfigured, requiresSupabaseStore } from "@
 
 assertServerEnv();
 
-const SEARCH_LIMIT = 8;
 const MIN_PREFIX = 2;
-
-type PublicMatch = {
-  id: string;
-  handle: string;
-  displayName?: string;
-  avatarUrl?: string;
-  /** What the asking viewer is to this match; absent when nobody was named. */
-  relation?: FollowRelation;
-};
-
-function toPublicMatch(profile: ProfileRecord): PublicMatch {
-  const avatarUrl = publicOwnedImageUrl(profile, "avatar");
-  return {
-    id: profile.id,
-    handle: profile.handle,
-    ...(profile.displayName ? { displayName: profile.displayName } : {}),
-    ...(avatarUrl ? { avatarUrl } : {}),
-  };
-}
-
-/**
- * Where each match stands with the viewer, from the two follow edges.
- *
- * `?viewer=` is the follow control's own convenience, self-asserted exactly as
- * it is on the public profile read, and it may decide what a button says and
- * never what a body carries. Both edges are already public through
- * `/following` and `/lot`, so this adds a round trip's worth of convenience and
- * no disclosure. A withdrawn viewer answers like one who never existed.
- */
-async function withRelations(
-  matches: PublicMatch[],
-  viewer: string,
-): Promise<PublicMatch[]> {
-  if (!viewer || matches.length === 0) return matches;
-  let edges: FollowEdges;
-  try {
-    if ((await withdrawnHandles([viewer])).has(viewer)) return matches;
-    edges = await followStore().edgesWith(
-      viewer,
-      matches.map((match) => match.handle),
-    );
-  } catch {
-    // A follow state that could not be read is no state: the match still shows,
-    // and its button says what it said before relations existed.
-    return matches;
-  }
-  return matches.map((match) =>
-    match.handle === viewer
-      ? match
-      : {
-          ...match,
-          relation: resolveFollowRelation({
-            viewerFollowing: edges.following.has(match.handle),
-            followsViewer: edges.followers.has(match.handle),
-          }),
-        },
-  );
-}
 
 export async function GET(request: Request): Promise<Response> {
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
@@ -114,7 +43,8 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const url = new URL(request.url);
-  const q = normalizeHandle(url.searchParams.get("q") ?? "");
+  const raw = (url.searchParams.get("q") ?? "").trim().replace(/^@+/, "").toLowerCase();
+  const q = /^[a-z0-9._-]{2,100}$/.test(raw) ? raw : "";
   if (!q || q.length < MIN_PREFIX) {
     return publicApiError(
       "Type at least two characters of a handle.",
@@ -124,13 +54,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    const rows = await profileStore().searchClaimedByHandlePrefix(q, SEARCH_LIMIT);
-    const live = rows.filter(
-      (row) => Boolean(row.userId) && !isProfileTombstoned(row),
-    );
-    const matches = (await filterProfilesWithdrawnFromPublic(live)).map(toPublicMatch);
-    const viewer = normalizeHandle(url.searchParams.get("viewer") ?? "");
-    return jsonNoStore({ matches: await withRelations(matches, viewer) }, { status: 200 });
+    return jsonNoStore({ matches: await readProfileSearch(request, q) }, { status: 200 });
   } catch {
     return publicApiError(
       "Profile search is unavailable right now.",

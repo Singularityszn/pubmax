@@ -5,7 +5,7 @@ import type { Venue } from "@/lib/venues";
 const station = { name: "Example", lat: 51.5, lng: -0.1, zone: 1 };
 function pub(id: string, price: number | null, lat: number, source = "Menu"): Venue {
   return { id, name: id, latitude: lat, longitude: -0.1, kind: "pub", cheapestPrice: price,
-    priceSource: source, priceObservedAt: "2026-01-01", cheapestPint: "Lager" } as Venue;
+    priceSource: source, priceObservedAt: "2026-01-01", cheapestPint: "Lager", measure: "pint" } as Venue;
 }
 
 describe("station pages", () => {
@@ -31,11 +31,19 @@ describe("station pages", () => {
     expect(stationFromSlug(slug)).toBeNull();
   });
 
-  it("sorts comparable nearby pints first and keeps unknown prices last", () => {
+  it("sorts recorded nearby pints and omits unknown prices", () => {
     const rows = nearbyStationPubs(station, [pub("unknown", null, 51.501), pub("expensive", 6, 51.501), pub("cheap", 4, 51.502), pub("far", 3, 51.6), pub("undated", 2, 51.501, "")]);
-    expect(rows.map((row) => row.venue.id)).toEqual(["cheap", "expensive", "undated", "unknown"]);
+    expect(rows.map((row) => row.venue.id)).toEqual(["cheap", "expensive"]);
     expect(rows[0]?.distanceMetres).toBeGreaterThan(0);
     expect(rows[0]?.street).toBe(false);
+  });
+
+  it("ranks unrecorded servings as pints and excludes non-pints", () => {
+    const unknownServing = { ...pub("Crosse Keys", 2.99, 51.501), measure: undefined };
+    const pint = pub("Recorded pint", 5, 51.501);
+    const half = { ...pub("Half", 2, 51.501), measure: "half" as const };
+    const third = { ...pub("Third", 1, 51.501), cheapestPint: "Third of lager" };
+    expect(nearbyStationPubs(station, [unknownServing, pint, half, third]).map((row) => row.venue.id)).toEqual(["Crosse Keys", "Recorded pint"]);
   });
 
   it("does not list restaurants as pubs", () => {

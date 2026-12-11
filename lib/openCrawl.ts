@@ -14,11 +14,13 @@
 // This module is a pure leaf: the rules and the words, no fetch and no store,
 // so the route, the store, the client and the tests read one answer.
 
+import { parseOpenCrawlTags, type OpenCrawlTag } from "@/lib/openCrawlTags";
 import { CREW_MAX_MEMBERS } from "@/lib/crew";
 import { formatGbp } from "@/lib/formatGbp";
 import { PLAN_STOP_MAX } from "@/lib/plan";
 import { londonDateTimeInputToIso } from "@/lib/planIntake";
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
+import { isRecord } from "@/lib/isRecord";
 
 /** The smallest open crawl worth listing for strangers. */
 export const OPEN_CRAWL_CAPACITY_MIN = 4;
@@ -128,6 +130,8 @@ function isOpenCrawlCapacity(value: unknown): value is number {
 export type OpenCrawlStop = { venueId: string; venueName: string; position: number };
 
 type OpenCrawlInput = {
+  tags: OpenCrawlTag[];
+  newFacesWelcome: boolean;
   capacity: number;
   meetingVenueId: string;
   description: string;
@@ -135,16 +139,21 @@ type OpenCrawlInput = {
 
 export type OpenCrawlInputResult =
   | { ok: true; value: OpenCrawlInput }
-  | { ok: false; field: "capacity" | "meetingVenueId" | "description"; line: string };
+  | { ok: false; field: "capacity" | "meetingVenueId" | "description" | "tags" | "newFacesWelcome"; line: string };
 
 /**
  * The host's three answers against the plan's own stops. The meeting pub must
  * be one of them: a stranger is never sent somewhere the plan does not go.
  */
 export function validateOpenCrawlInput(
-  body: { capacity?: unknown; meetingVenueId?: unknown; description?: unknown },
+  body: { capacity?: unknown; meetingVenueId?: unknown; description?: unknown; tags?: unknown; newFacesWelcome?: unknown },
   stops: readonly OpenCrawlStop[],
 ): OpenCrawlInputResult {
+  const tags = parseOpenCrawlTags(body.tags === undefined ? [] : body.tags);
+  if (!tags) return { ok: false, field: "tags", line: "Choose up to three different tags from the list." };
+  if (body.newFacesWelcome !== undefined && typeof body.newFacesWelcome !== "boolean") {
+    return { ok: false, field: "newFacesWelcome", line: "Choose whether new faces are welcome." };
+  }
   if (!isOpenCrawlCapacity(body.capacity)) {
     return { ok: false, field: "capacity", line: OPEN_CRAWL_CAPACITY_LINE };
   }
@@ -156,7 +165,7 @@ export function validateOpenCrawlInput(
   if (!description.ok) return { ok: false, field: "description", line: description.line };
   return {
     ok: true,
-    value: { capacity: body.capacity, meetingVenueId, description: description.text },
+    value: { capacity: body.capacity, meetingVenueId, description: description.text, tags, newFacesWelcome: body.newFacesWelcome === true },
   };
 }
 
@@ -168,6 +177,8 @@ export function defaultMeetingVenueId(stops: readonly OpenCrawlStop[]): string |
 
 /** What a member reads about an open crawl, beside the plan the crew carries. */
 export type OpenCrawlDetails = {
+  tags?: OpenCrawlTag[];
+  newFacesWelcome?: boolean;
   capacity: number;
   meetingVenueId: string;
   meetingVenueName: string;
@@ -188,7 +199,11 @@ export function parseOpenCrawlDetails(value: unknown): OpenCrawlDetails | null {
   ) {
     return null;
   }
+  const tags = parseOpenCrawlTags(row.tags === undefined ? [] : row.tags);
+  if (!tags || (row.newFacesWelcome !== undefined && typeof row.newFacesWelcome !== "boolean")) return null;
   return {
+    tags,
+    newFacesWelcome: row.newFacesWelcome === true,
     capacity: row.capacity,
     meetingVenueId: row.meetingVenueId,
     meetingVenueName: row.meetingVenueName,
@@ -425,10 +440,6 @@ export function stillTrueHeadcountLines(counts: {
     lines.push(`${countWords(counts.markedHere, "marked here")}.`);
   }
   return lines;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function exactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {

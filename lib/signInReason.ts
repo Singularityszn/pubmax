@@ -16,7 +16,7 @@ export function signInReason(from: string | null): SignInReason {
   const path = from?.startsWith("/") ? from : "";
   const pathname = path.split(/[?#]/, 1)[0] ?? "";
   if (under(pathname, ["/pal"])) {
-    return { title: "Sign in to ask Pal", lead: `Pal plans a crawl from real drinker prices. ${ONCE}` };
+    return { title: "Sign in to ask Pal", lead: `Pal plans a crawl from listed prices. ${ONCE}` };
   }
   if (path.includes(`${PINT_DROP_SIGN_IN_RETURN_PARAM}=`)) {
     return { title: "Sign in to keep your prices", lead: `Every price you log stays on your list. ${ONCE}` };

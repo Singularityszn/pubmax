@@ -47,7 +47,7 @@ export default function TodayQuietPintCard({ module }: Props) {
             </div>
             {typeof row.priceGbp === "number" ? <>
               <p className="todayPriceEvidence">
-                {row.priceEvidence?.drinkLabel || "Drink not recorded"} · {row.priceEvidence?.servingSize || "Serving not recorded"}
+                {row.priceEvidence?.drinkLabel || "Drink not recorded"}{row.priceEvidence?.servingSize ? ` · ${row.priceEvidence?.servingSize}` : ""}
               </p>
 
             </> : null}

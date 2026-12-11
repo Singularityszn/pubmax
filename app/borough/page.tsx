@@ -91,7 +91,7 @@ export default async function BoroughIndexPage() {
                     </>
                   }
                   detail={borough.cheapestPint ? <>
-                    <p>{borough.cheapestPint.venueName} · {borough.cheapestPint.evidence.drinkLabel ?? "Drink not recorded"} · {borough.cheapestPint.evidence.servingSize || "Serving not recorded"}</p>
+                    <p>{borough.cheapestPint.venueName} · {borough.cheapestPint.evidence.drinkLabel ?? "Drink not recorded"}{borough.cheapestPint.evidence.servingSize ? ` · ${borough.cheapestPint.evidence.servingSize}` : ""}</p>
 
                   </> : undefined}
                   trailing={

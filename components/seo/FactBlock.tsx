@@ -12,7 +12,7 @@ import {
 function PintReceipt({ evidence }: { evidence: VenuePriceEvidence | null }) {
   if (!evidence) return null;
   return <div className="factStatEvidence">
-    <p>{evidence.drinkLabel ?? "Pint name unavailable"} · {evidence.servingSize ?? "Serving size not recorded"}</p>
+    <p>{evidence.drinkLabel ?? "Pint name unavailable"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p>
 
   </div>;
 }

@@ -64,14 +64,14 @@ describe("a price is dated by its own row's read", () => {
     const stats = pintFactStats([venue("cheap", 3.5, JULY), venue("dear", 7, OCTOBER)], "Camden", "camden");
     const [cheapest] = faqItems(stats, { monthYear: "October 2026", year: "2026" });
     expect(defined(cheapest).answer).toBe(
-      "The cheapest tracked pint in Camden is £3.50 at The cheap. Guinness (Serving size not recorded).",
+      "The cheapest tracked pint in Camden is £3.50 at The cheap. Guinness.",
     );
     const unread = faqItems(
       pintFactStats([venue("cheap", 3.5, undefined)], "Camden", "camden"),
       { monthYear: "October 2026", year: "2026" },
     );
     expect(unread.find((item) => item.question === "What is the cheapest pint in Camden?")?.answer).toBe(
-      "The cheapest tracked pint in Camden is £3.50 at The cheap. Guinness (Serving size not recorded).",
+      "The cheapest tracked pint in Camden is £3.50 at The cheap. Guinness.",
     );
   });
 

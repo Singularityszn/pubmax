@@ -26,6 +26,31 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  window.history.replaceState(null, "", "/");
+});
+
+it("leaves a wine contribution to the category form", async () => {
+  window.history.replaceState(null, "", "/map/bristol?sel=chosen&drink=wine&contribute=price");
+  const props: IntentProps = {
+    hasLogIntent: false, hasCategoryPriceIntent: true, loaded: true,
+    firstFilteredVenueId: "", firstRouteId: "", selectedVenueId: "chosen",
+    selectedVenueResolvable: true, selectedVenueIsPub: true,
+    selectVenue: vi.fn(), openComposerForLog: vi.fn(), setFallbackVisible: vi.fn(),
+  };
+  await act(async () => root.render(createElement(Harness, props)));
+  expect(props.openComposerForLog).not.toHaveBeenCalled();
+});
+
+it("opens the Pint Drop composer for a beer contribution", async () => {
+  window.history.replaceState(null, "", "/map/bristol?sel=chosen&drink=beer&contribute=price");
+  const props: IntentProps = {
+    hasLogIntent: false, hasCategoryPriceIntent: true, loaded: true,
+    firstFilteredVenueId: "", firstRouteId: "", selectedVenueId: "chosen",
+    selectedVenueResolvable: true, selectedVenueIsPub: true,
+    selectVenue: vi.fn(), openComposerForLog: vi.fn(), setFallbackVisible: vi.fn(),
+  };
+  await act(async () => root.render(createElement(Harness, props)));
+  expect(props.openComposerForLog).toHaveBeenCalledOnce();
 });
 
 it("opens a restored price form once when mount effects replay", async () => {
@@ -90,12 +115,12 @@ it.each([false, true])("keeps search open until venue selection, category intent
 
   await render({ selectedVenueResolvable: true, selectedVenueIsPub: true });
   expect(props.setFallbackVisible).toHaveBeenCalledExactlyOnceWith(false);
-  expect(props.openComposerForLog).toHaveBeenCalledTimes(category ? 0 : 1);
-  expect(props.selectVenue).toHaveBeenCalledTimes(category ? 0 : 1);
-  if (!category) expect(props.selectVenue).toHaveBeenCalledWith("chosen");
+  expect(props.openComposerForLog).toHaveBeenCalledTimes(1);
+  expect(props.selectVenue).toHaveBeenCalledTimes(1);
+  expect(props.selectVenue).toHaveBeenCalledWith("chosen");
 
   await render({ firstFilteredVenueId: "third" });
-  expect(props.openComposerForLog).toHaveBeenCalledTimes(category ? 0 : 1);
+  expect(props.openComposerForLog).toHaveBeenCalledTimes(1);
   await render({ hasLogIntent: false, hasCategoryPriceIntent: false });
   vi.mocked(props.setFallbackVisible).mockClear();
   await render({

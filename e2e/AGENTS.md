@@ -20,7 +20,8 @@ Playwright: the server it drives, the state it clears, and how an agent takes br
 
 - Use `npm run e2e:cli -- <command>` with `--browser=chromium` against a private-port production build. Write shots and snapshots under the gitignored artifacts folder.
 - `npm run proof:design` takes a design proof sheet: each page at 390 and 1440 wide, light and dark.
-- Upload evidence to the PR. Never commit it.
+- Upload evidence to the PR. Never commit it. `.agents/skills/verify-pubmax/SKILL.md` has the steps, including the image upload.
+- With no Playwright browser cache, set `UI_UX_BROWSER_CHANNEL=chrome` for `proof:design`. Never download a browser.
 - Use `chrome-devtools-axi` only for Lighthouse, traces and heap snapshots.
 
 ## Detail

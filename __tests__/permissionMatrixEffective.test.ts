@@ -33,6 +33,7 @@ import { billFixtureFile } from "./helpers/billFixture";
 import { assertCrewChatEdits, CREW_CHAT_LINK } from "./helpers/crewChatPermissionCases";
 import { completedPlanRecap } from "./helpers/planSeatPermissionCases";
 import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
+import { addLinkInvitePermissionCases } from "./helpers/addLinkInvitePermissionCases";
 import { listingRsvpPermissionCases } from "./helpers/listingRsvpPermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
@@ -666,6 +667,7 @@ function planStopOrder(): string {
 }
 
 listingRsvpPermissionCases({ actors: ACTORS, truth, visibleRows, request });
+addLinkInvitePermissionCases({ actors: ACTORS, truth, attemptAsRole, request });
 
 describe("private Plan: read", () => {
   it("anonymous, user B, and a bare Supabase bearer all get the preview and never the route", async () => {

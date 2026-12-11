@@ -28,9 +28,11 @@ export function nearbyStationPubs(station: Station, venues: readonly Venue[]) {
     if (!Number.isFinite(venue.latitude) || !Number.isFinite(venue.longitude)) return [];
     const straight = haversineMeters(station.lat, station.lng, venue.latitude, venue.longitude);
     if (straight > 1000) return [];
+    const price = comparableVenuePint(venue);
+    if (price === null) return [];
     const street = walkStationNames.has(station.name)
       ? streetWalkMetres({ lat: venue.latitude, lng: venue.longitude }, station)
       : null;
-    return [{ venue, price: comparableVenuePint(venue), distanceMetres: street ?? straight, street: street !== null }];
+    return [{ venue, price, distanceMetres: street ?? straight, street: street !== null }];
   }).sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || a.venue.name.localeCompare(b.venue.name) || a.venue.id.localeCompare(b.venue.id));
 }

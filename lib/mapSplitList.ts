@@ -26,7 +26,9 @@ import type {
   UkBasePubListModel,
 } from "@/lib/mapVenueList";
 import { dropLaneInputsFor, type PintTrustState } from "@/lib/pintTrust";
+import { hasDrinkListPrice } from "@/lib/mapDrinkList";
 import { peekPriceChip } from "@/lib/pubMap";
+import { filterVenuesByDrinkMax } from "@/lib/pourBudgetFilter";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { isPubVenueKind, venueKindLabel } from "@/lib/venueKindFilters";
 import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
@@ -318,6 +320,8 @@ export type MapSplitListInput = {
   /** Where the reader is, when they have shared it. */
   reader: Point | null;
   sort: MapSplitListSort;
+  drinkList?: boolean;
+  maxDrinkPence?: number | null;
 };
 
 export type MapSplitListGroups = {
@@ -357,7 +361,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     venue,
     basePub: null,
   }));
-  const baseRows = input.basePubs.map<MapSplitListRow>((row) => ({
+  const baseRows = (input.drinkList ? [] : input.basePubs).map<MapSplitListRow>((row) => ({
     id: row.id,
     name: row.name,
     lng: row.pub.lng,
@@ -370,7 +374,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     venue: null,
     basePub: row.pub,
   }));
-  const restaurantRows = input.restaurants.map<MapSplitListRow>((row) => ({
+  const restaurantRows = (input.drinkList ? [] : input.restaurants).map<MapSplitListRow>((row) => ({
     id: row.id,
     name: row.name,
     lng: row.lng ?? Number.NaN,
@@ -383,12 +387,20 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     venue: null,
     basePub: null,
   }));
+  const pricedRows = input.drinkList ? venueRows.filter((row) => {
+    return hasDrinkListPrice(row.price, input.lensPrices != null);
+  }) : venueRows;
+  const prices = new Map(pricedRows.flatMap((row) => {
+    const value = row.price?.rankGbp ?? row.price?.bandGbp;
+    return value == null ? [] : [[row.id, Math.round(value * 100)] as const];
+  }));
+  const selectedRows = filterVenuesByDrinkMax(pricedRows, prices, input.maxDrinkPence ?? null);
   return {
-    venues: sortMapSplitListRows(venueRows, input.sort),
+    venues: sortMapSplitListRows(selectedRows, input.sort),
     // The unpriced groups have nothing to rank, so they are always nearest first.
     basePubs: [...baseRows].sort(byDistance),
     restaurants: [...restaurantRows].sort(byDistance),
-    total: venueRows.length + baseRows.length + restaurantRows.length,
+    total: selectedRows.length + baseRows.length + restaurantRows.length,
   };
 }
 

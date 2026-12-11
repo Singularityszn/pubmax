@@ -457,21 +457,21 @@ export const supabasePlanStore: PlanStore = {
       const expectedRouteRevision = update.expectedRouteRevision;
       if (!stops || typeof expectedRouteRevision !== "number" || !Number.isInteger(expectedRouteRevision) || expectedRouteRevision < 1 || update.status) return { ok: false, error: "invalid" };
       try {
-        const { data, error } = await admin.rpc("replace_plan_route_atomic", {
-          p_plan_id: id,
-          p_token_hash: hashPlanMemberToken(rawToken),
+        const routeArgs = {
+          p_plan_id: id, p_token_hash: hashPlanMemberToken(rawToken),
           p_expected_route_revision: expectedRouteRevision,
           p_stops: stops.map(({ venueId, venueName, selectedDrinkPriceEvidence }) => ({
             venueId, venueName,
             ...(selectedDrinkPriceEvidence ? { selectedDrinkPriceEvidence } : {}),
           })),
           p_context: persistedContext,
-          // Anchored Plans upgrade to a grounded route only after proof verification.
-          p_grounded_upgrade: update.groundedUpgrade === true,
-        });
+          p_grounded_upgrade: update.groundedUpgrade === true, // Anchored Plans need proof before a grounded upgrade.
+        };
+        const { data, error } = update.editDetails
+          ? await admin.rpc("replace_plan_route_with_details_atomic", { ...routeArgs, p_title: update.editDetails.title, p_start_time: update.editDetails.startTime })
+          : await admin.rpc("replace_plan_route_atomic", routeArgs);
         if (error) throw new Error(error.message);
         if (data !== "ok") return { ok: false, error: data === "not_found" ? "not_found" : data === "forbidden" ? "forbidden" : data === "conflict" ? "conflict" : "invalid" };
-        await saveEditColumns();
         const plan = await this.get(id);
         return plan ? { ok: true, plan } : { ok: false, error: "error" };
       } catch (error) {

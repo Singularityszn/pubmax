@@ -18,7 +18,7 @@ describe("parsePlanDraft", () => {
     expect(appendMapPubToManualDraft(appended, { venueId: "venue-b", venueName: "Pub B", cityId: "london" })).toBe(appended);
   });
 
-  it("ignores a cross-city map arrival so an existing draft keeps its own city", () => {
+  it("explains a cross-city map arrival and keeps the existing draft unchanged", () => {
     const draft = {
       title: "Manchester crawl", creatorName: "Captain", startTime: "", conciergeQuery: "",
       cityId: "manchester" as const, entryMode: "manual" as const,
@@ -35,7 +35,15 @@ describe("parsePlanDraft", () => {
       recoveredDraft: draft,
       handoff: null,
     });
-    expect(arrival).toEqual({ active: false, acceptedVenueId: null, cityId: null, draft, intent: null });
+    expect(arrival).toEqual({
+      active: false,
+      acceptedVenueId: null,
+      cityId: null,
+      draft,
+      intent: null,
+      notice: "That pub is in London, a different city, so it wasn’t added. Your plan stays in Manchester.",
+    });
+    expect(arrival.draft).toBe(draft);
   });
 
   it("keeps guided fields and stops while placing the map pub first", () => {

@@ -1,6 +1,8 @@
 "use client";
 
 
+import type { ReactNode } from "react";
+
 import { useTrailingEdgeFade } from "@/lib/useTrailingEdgeFade";
 import type { Venue } from "@/lib/venues";
 import type { TabKey } from "@/lib/venueInspectorTabs";
@@ -9,6 +11,8 @@ import { venueAreaLabel } from "@/lib/venueDisplay";
 import VenueTonightChips from "@/components/map/VenueTonightChips";
 import VenueImage from "@/components/media/VenueImage";
 import { TabButton } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
 
 import VenueDirectionsButton from "./VenueDirectionsButton";
 import VenueHeroActions from "./VenueHeroActions";
@@ -18,6 +22,7 @@ type TabDef = { key: TabKey; label: string };
 
 type VenueInspectorHeaderProps = {
   venue: Venue;
+  sheetNotices?: ReactNode;
   /** Most recent community Pint Drop photo for this venue (E3′ fallback source). */
   communityPhotoUrl?: string | null;
   TABS: TabDef[];
@@ -31,6 +36,7 @@ type VenueInspectorHeaderProps = {
   onTabStripScroll?: () => void;
   /** Receives the element beside the name that shows the price (venueHeroPriceSlot). */
   priceSlotRef?: (element: HTMLElement | null) => void;
+  onLogPrice?: () => void;
   shareVenue: () => Promise<void>;
   revealBloom?: boolean;
   revealRecord?: boolean;
@@ -39,6 +45,7 @@ type VenueInspectorHeaderProps = {
 
 export default function VenueInspectorHeader({
   venue,
+  sheetNotices,
   communityPhotoUrl,
   TABS,
   tab,
@@ -50,6 +57,7 @@ export default function VenueInspectorHeader({
   onGrabDragEnd,
   onTabStripScroll,
   priceSlotRef,
+  onLogPrice,
   shareVenue,
   revealBloom = false,
   revealRecord = false,
@@ -90,6 +98,8 @@ export default function VenueInspectorHeader({
         <VenueHeroActions venue={venue} shareVenue={shareVenue} />
       </div>
 
+      {sheetNotices}
+
       {/* The name, what and where it is, and the price beside them. The
           kicker is brand, never a label for the panel itself. */}
       <div className="venueHeroHead">
@@ -98,7 +108,10 @@ export default function VenueInspectorHeader({
           <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${venueAreaLabel(venue)}`}</p>
           <VenueDirectionsButton venue={venue} />
         </div>
-        <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="" />
+        <div className="venueHeroPriceActions">
+          <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="" />
+          {onLogPrice ? <Button type="button" variant="secondary" className="venueHeroLog" onClick={onLogPrice}>{LOG_PRICE_DOOR_LABEL}</Button> : null}
+        </div>
       </div>
 
       {/* What's on at this venue tonight (A1) — pure sheet DOM, fail-soft. */}

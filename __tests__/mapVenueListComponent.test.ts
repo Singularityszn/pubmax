@@ -298,7 +298,10 @@ describe("MapVenueList", () => {
   });
 
   it("says the pubs did not load, never that nothing matches, when the venue read failed", () => {
-    const curated: MapVenueListModel = { rows: [], total: 0, shown: 0, truncated: false, coverageNote: null };
+    const curated: MapVenueListModel = {
+      rows: [], total: 0, shown: 0, truncated: false, coverageNote: null,
+      drinkList: true, emptyMessage: "No pint prices in view.",
+    };
     const html = renderToStaticMarkup(
       createElement(MapVenueList, {
         model: curated,
@@ -317,6 +320,8 @@ describe("MapVenueList", () => {
     const panel = new JSDOM(html).window.document;
 
     expect(panel.querySelector('[role="status"]')?.textContent).toBe("Pubs didn’t load");
+    expect(panel.querySelector(".mapVenueListFailed")?.textContent).toBe("The pub list hasn’t loaded, so we can’t say what’s in view.Retry");
+    expect(html).not.toContain("No pint prices in view.");
     expect(html).not.toContain("Nothing matches");
     expect(html).not.toContain("Nothing in view fits that");
     expect([...panel.querySelectorAll("button")].map((button) => button.textContent)).toContain("Retry");

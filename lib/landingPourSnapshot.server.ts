@@ -9,6 +9,7 @@ import { isLivePintBundleRow, isLivePintPriceRow } from "@/lib/priceRowEligibili
 import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 import { selectListedPourObservations, listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import { priceObservationSupersedes } from "@/lib/priceObservationDate";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 type SnapshotRow = PourDrinkRow & { venueId: string; source: string; observedAt: string };
 type SlimVenue = { id: string; name: string; borough: string; lat: number; lng: number };
@@ -53,7 +54,7 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
     readTextOrNull(path.join(process.cwd(), "public", "data", "pint_prices_app_dataset.json")),
     readTextOrNull(path.join(process.cwd(), "public", "data", "uk_prices", "rows.json")),
   ]);
-  const slimRows = (slimData && typeof slimData === "object" && "rows" in slimData && Array.isArray(slimData.rows) ? slimData.rows : []) as SlimVenue[];
+  const slimRows = ((slimData && typeof slimData === "object" && "rows" in slimData && Array.isArray(slimData.rows) ? slimData.rows : []) as SlimVenue[]).filter((venue) => !isVerifiedClosedVenue(venue.id));
   const venues = new Map(slimRows.filter((venue) => typeof venue.id === "string" && typeof venue.name === "string").map((venue) => [venue.id, venue]));
   const venueByPoint = new Map(slimRows.map((venue) => [`${venue.name?.toLowerCase()}|${venue.lat}|${venue.lng}`, venue]));
   const rows: Record<PourLaneId, SnapshotRow[]> = { beer: [], wine: [], cocktail: [], af: [], coffee: [] };

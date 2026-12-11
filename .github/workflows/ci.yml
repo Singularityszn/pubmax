@@ -475,11 +475,12 @@ jobs:
     name: Local Supabase dogfood smoke
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       DOCKER_HOST: unix:///var/run/docker.sock
       CI: "1"
+      UI_UX_BROWSER_CHANNEL: chrome
       # The Typecheck (TypeScript 6) step of Production build checks the same commit.
       PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
     steps:
@@ -529,12 +530,9 @@ jobs:
         run: |
           npm ci
           npm run deps:install-scripts
-      - name: Restore Playwright's browsers
+      - name: Check Chrome
         if: steps.scope.outputs.scope != 'docs'
-        uses: ./.github/actions/pubmax-playwright-browsers
-      - name: Install Chromium
-        if: steps.scope.outputs.scope != 'docs'
-        run: npx playwright install --with-deps chromium
+        run: google-chrome --version
       - name: Run local production journeys and API contracts
         if: steps.scope.outputs.scope != 'docs'
         run: npm exec --yes --package=supabase@3.5.0 -- node scripts/e2e/run-disposable-plan-auth.mjs --reliability
@@ -550,11 +548,12 @@ jobs:
     name: Local Supabase Plan journeys
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       DOCKER_HOST: unix:///var/run/docker.sock
       CI: "1"
+      UI_UX_BROWSER_CHANNEL: chrome
       # The Typecheck (TypeScript 6) step of Production build checks the same commit.
       PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
     steps:
@@ -604,12 +603,9 @@ jobs:
         run: |
           npm ci
           npm run deps:install-scripts
-      - name: Restore Playwright's browsers
+      - name: Check Chrome
         if: steps.scope.outputs.scope != 'docs'
-        uses: ./.github/actions/pubmax-playwright-browsers
-      - name: Install Chromium
-        if: steps.scope.outputs.scope != 'docs'
-        run: npx playwright install --with-deps chromium
+        run: google-chrome --version
       - name: Run real Plan host, guest and onboarding journeys
         if: steps.scope.outputs.scope != 'docs'
         run: npm exec --yes --package=supabase@3.5.0 -- node scripts/e2e/run-disposable-plan-auth.mjs plan
@@ -696,14 +692,9 @@ jobs:
           npm ci
           npm run deps:install-scripts
 
-      - name: Keep apt mirrors that resolve
+      - name: Check Chrome
         if: steps.area.outputs.run == 'true'
-        uses: ./.github/actions/pubmax-apt-mirrors
-
-      - name: Install Chromium
-        if: steps.area.outputs.run == 'true'
-        timeout-minutes: 15
-        run: npx playwright install --with-deps chromium
+        run: google-chrome --version
 
       - name: Choose Playwright port
         if: steps.area.outputs.run == 'true'
@@ -720,6 +711,7 @@ jobs:
           # job checks a wider set (docs/CI_RUNBOOK.md, "Build cache and type check").
           PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
           PUBMAX_E2E_KEYLESS: "1"
+          UI_UX_BROWSER_CHANNEL: chrome
           PW_SKIP_KEYLESS_WEBSERVER: "1"
           # The gate below judges the RUN, so the run has to write a report.
           PLAYWRIGHT_JSON_OUTPUT_NAME: "playwright-law-pins.json"

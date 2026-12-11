@@ -29,6 +29,7 @@ import { boroughNameForPoint } from "@/lib/londonBoroughPoint.mjs";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 // A failed read supplies no winners or city results. It is not an empty city.
 const UNREAD: CheapestHunt = { britain: null, cities: [], londonDearest: null };
@@ -53,15 +54,17 @@ async function readHunt(): Promise<HuntRead> {
       .filter((pub) => !pub.closed)
       .map((pub) => [pub.id, { name: pub.name, address: pub.address, lat: pub.lat, lng: pub.lng }] as const),
   );
-  const placeOf = huntPlaceResolver({
+  const resolvePlace = huntPlaceResolver({
     londonPubs: new Map(
       venues.map((venue) => [venue.id, { name: venue.name, address: venue.address, lat: venue.latitude, lng: venue.longitude }] as const),
     ),
     basePubs,
     inLondon,
   });
+  const placeOf: typeof resolvePlace = (venueId, rows) =>
+    isVerifiedClosedVenue(venueId) ? null : resolvePlace(venueId, rows);
   return {
-    pints: [...londonHuntPints(venues, inLondon), ...bundleHuntPints(bundle.byVenue, placeOf)],
+    pints: [...londonHuntPints(venues.filter((venue) => !isVerifiedClosedVenue(venue.id)), inLondon), ...bundleHuntPints(bundle.byVenue, placeOf)],
     unnamedPriceCities: citiesWithUnnamedPints(bundle.byVenue, placeOf),
   };
 }

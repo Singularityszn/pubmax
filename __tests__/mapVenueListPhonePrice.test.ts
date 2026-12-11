@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
 import { buildPhoneMapVenueListModel } from "@/lib/mapPhoneVenueList";
+import { usesDrinkPriceList } from "@/lib/mapDrinkList";
 import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
 import { zoneEstimatePinStandings } from "@/lib/zonePriceEstimate";
 import type { Venue } from "@/lib/venues";
@@ -21,6 +22,29 @@ function venue(overrides: Partial<Venue> & { id: string }): Venue {
 
 describe("phone list price evidence", () => {
   const phoneRow = (...input: Parameters<typeof buildPhoneMapVenueListModel>) => buildPhoneMapVenueListModel(...input).rows[0];
+  it("limits drink lists to priced venues within budget and keeps Wine selected when the budget clears", () => {
+    const venues = [venue({ id: "at-cap" }), venue({ id: "over-cap" }), venue({ id: "unknown" })];
+    const prices = new Map([
+      [venues[0]!.id, { venueId: venues[0]!.id, category: "wine" as const, categoryLabel: "Wine", priceGbp: 5, source: "community" as const }],
+      [venues[1]!.id, { venueId: venues[1]!.id, category: "wine" as const, categoryLabel: "Wine", priceGbp: 5.01, source: "community" as const }],
+    ]);
+    const build = (maxDrinkPence: number | null) => buildPhoneMapVenueListModel(
+      venues, null, undefined, prices, "wine", "ready", "nearest", null, null, undefined,
+      { maxDrinkPence, noun: "wine", status: "ready" },
+    );
+    expect(usesDrinkPriceList("wine", "all")).toBe(true);
+    expect(build(500).rows.map((row) => row.id)).toEqual(["at-cap"]);
+    expect(build(null).rows.map((row) => row.id)).toEqual(["at-cap", "over-cap"]);
+    expect(build(null).drinkList).toBe(true);
+    const empty = buildPhoneMapVenueListModel(
+      [venues[2]!], null, undefined, prices, "wine", "ready", "nearest", null, null, undefined,
+      { maxDrinkPence: 500, noun: "wine", status: "ready" },
+    );
+    expect(empty.emptyMessage).toBe("No wine prices in view.");
+  });
+  it.each(["beer", "wine", "coffee", "alcohol-free"] as const)("uses drink-priced rows for the %s lane", (lane) => {
+    expect(usesDrinkPriceList(lane, "all")).toBe(true);
+  });
   it("prints the figure the desktop row prints beside a listed bundle row", () => {
     const pub = { ...venue({ id: "listed", cheapestPrice: 4, prices: [] }), bundlePrices: { listed: {
       priceGbp: 6.45, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: RECENT_READ,

@@ -1,0 +1,6 @@
+.dropComposer.spillComposer .composerActions > button[type="submit"],
+.dropComposer.spillComposer .composerActions > .spillSubmitLink {
+  border-color: var(--brass);
+  background: var(--brass);
+  color: var(--color-on-accent-strong);
+}

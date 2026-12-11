@@ -8,6 +8,9 @@ import { focusForArea } from "@/lib/nightAreaFocus";
 import { PLAN_TIME_WINDOWS } from "@/lib/planIntake";
 import type { ParsedPlanGenerationIntake } from "@/lib/planGenerationIntake";
 import { DEFAULT_PLAN_STOP_COUNT } from "@/lib/planStopCount";
+import { getNightArea, type NightArea } from "@/lib/nightAreas";
+import { CITIES, type CityId } from "@/lib/cities";
+import { planCityHasAreas } from "@/lib/planDestinationCity";
 
 type PlanContextSource = "query" | "context" | "intake" | "default";
 export type ReconciledPlanContext = {
@@ -16,6 +19,33 @@ export type ReconciledPlanContext = {
   reasons: ContextReason[];
   fieldSources: Partial<Record<keyof NightContext, PlanContextSource>>;
 };
+
+type AreaGenerationError = {
+  error: string;
+  code: "NIGHT_AREA_REQUIRED" | "NIGHT_AREA_CITY_MISMATCH";
+};
+
+export function nightAreaCityMismatchMessage(area: Pick<NightArea, "name" | "cityId">, cityId: CityId): string {
+  const cityName = CITIES[cityId].displayName;
+  return planCityHasAreas(cityId)
+    ? `We only know ${area.name} in ${CITIES[area.cityId].displayName}, not ${cityName}. Pick a ${cityName} area.`
+    : `We only know ${area.name} in ${CITIES[area.cityId].displayName}, not ${cityName}. Add pubs by name.`;
+}
+
+export function discardForeignInferredArea(reconciled: ReconciledPlanContext, cityId: CityId) {
+  const { context, fieldSources } = reconciled;
+  const inferredArea = context.nightArea && fieldSources.nightArea === "query"
+    ? getNightArea(context.nightArea)
+    : null;
+  if (!inferredArea || inferredArea.cityId === cityId) {
+    return { error: "Choose an area.", code: "NIGHT_AREA_REQUIRED" } satisfies AreaGenerationError;
+  }
+  context.nightArea = null;
+  return {
+    error: nightAreaCityMismatchMessage(inferredArea, cityId),
+    code: "NIGHT_AREA_CITY_MISMATCH",
+  } satisfies AreaGenerationError;
+}
 
 function intakePatch(intake: ParsedPlanGenerationIntake): Partial<NightContext> {
   const skipped = new Set(intake.handoff.skipped);

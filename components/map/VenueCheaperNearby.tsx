@@ -60,7 +60,7 @@ export default function VenueCheaperNearby({
         {formatPrice(evidence.priceGbp)}
       </PriceBadge>
       <small id={detailId}>
-        {drink ? `${drink} · ` : ""}{answer.km.toFixed(1)} km away
+        {drink ? `${drink} · ` : ""}{answer.km < 0.05 ? "Less than 0.1" : answer.km.toFixed(1)} km away
       </small>
     </button>
   );

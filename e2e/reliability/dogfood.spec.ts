@@ -23,9 +23,10 @@ async function contract(response: ContractResponse, status: number, shape: unkno
   return body;
 }
 
-async function action(page: Page, path: string, method: string, perform: () => Promise<unknown>) {
-  const result = page.waitForResponse(response => new URL(response.url()).pathname === path
-    && response.request().method() === method).then(async response => {
+async function action(page: Page, path: string, method: string, perform: () => Promise<unknown>, fromPage?: string) {
+  const result = page.waitForResponse(async response => new URL(response.url()).pathname === path
+    && response.request().method() === method
+    && (fromPage === undefined || new URL(await response.request().headerValue("referer") ?? "about:blank").pathname === fromPage)).then(async response => {
       const body = await response.json();
       return { json: async () => body, status: () => response.status(), url: () => response.url(), headers: () => response.headers() };
     });
@@ -183,7 +184,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await guest.goto(`/u/${hostHandle}`);
       await contract(await action(guest, `/api/profiles/${hostHandle}/follow`, "POST", () =>
         guest.getByRole("button", { name: `Follow @${hostHandle}.`, exact: true }).click()), 200, { following: true, counts: expect.any(Object) });
-      await contract(await action(page, "/api/notifications", "GET", () => page.goto("/activity")), 200, {
+      await contract(await action(page, "/api/notifications", "GET", () => page.goto("/activity"), "/activity"), 200, {
         notifications: expect.any(Array), unread: expect.any(Number),
       });
       await expect(page.getByText(`@${guestHandle}`, { exact: false }).first()).toBeVisible();
@@ -198,7 +199,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
       const sent = await action(guest, new URL(guest.url()).pathname.replace("/messages/", "/api/messages/"), "POST", () =>
         guest.getByRole("button", { name: "Send", exact: true }).click());
       await contract(sent, 201, { message: { id: expect.any(String), body: "See you at the first pub." } });
-      await contract(await action(page, "/api/messages", "GET", () => page.goto("/messages")), 200, {
+      await contract(await action(page, "/api/messages", "GET", () => page.goto("/messages"), "/messages"), 200, {
         conversations: expect.any(Array), status: "ready",
       });
       await page.locator(".conversationLink").filter({ hasText: guestHandle }).click();

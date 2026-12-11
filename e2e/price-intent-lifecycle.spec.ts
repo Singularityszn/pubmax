@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { mobileMapShellControl, tapMapLogPrice } from "./helpers/mobileMapShell";
+import { readPriceSubmission } from "./helpers/priceBill";
 
 test.use({ serviceWorkers: "block" });
 test.setTimeout(90_000);
@@ -31,6 +32,31 @@ async function openMapLogAPrice(page: Page) {
   await tapMapLogPrice(page);
   await expect(page.getByText("Pick a pub to log a price", { exact: true })).toBeVisible({ timeout: 45_000 });
 }
+
+test("a Bristol wine intent posts to the wine price lane", async ({ page }) => {
+  await seedSignedIn(page, "A");
+  const submissions: ReturnType<typeof readPriceSubmission>[] = [];
+  await page.route("**/api/price-submit**", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const body = readPriceSubmission(route.request());
+    submissions.push(body);
+    await route.fulfill({ status: 201, json: {
+      price: { venueId: body.venueId, drinkCategory: body.drinkCategory, priceGbp: body.priceGbp, submittedAt: Date.now(), source: "community", corroborations: 1 },
+      attribution: { status: "credited", handle: "karan" },
+    } });
+  });
+  await page.goto("/map/bristol?drink=wine&contribute=price");
+  const nearby = page.locator(".logIntentNearbyBtn").first();
+  await expect(nearby).toBeVisible();
+  await nearby.click();
+  const price = page.getByRole("textbox", { name: /Price of a wine at/ });
+  await expect(price).toBeVisible();
+  await expect(page.getByTestId("spill-price-step")).toHaveCount(0);
+  await price.fill("6.50");
+  await page.locator(".venuePriceSubmit").getByRole("button", { name: "Log it" }).click();
+  await expect.poll(() => submissions.length).toBe(1);
+  expect(submissions[0]).toMatchObject({ drinkCategory: "wine", priceGbp: 6.5 });
+});
 
 test("a consumed price intent retires on Home and Log a price starts another contribution", async ({ page }) => {
   await seedSignedIn(page, "A");

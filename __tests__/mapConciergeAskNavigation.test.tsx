@@ -75,7 +75,7 @@ describe("map Ask proposal navigation", () => {
     if (!confirm) throw new Error("Plan proposal not found");
     await act(async () => confirm.click());
 
-    expect(router.push).toHaveBeenCalledWith("/plan");
+    expect(router.push).toHaveBeenCalledWith("/plan?city=london");
     expect(sessionStorage.getItem("pubmax:ask-plan-draft:v1")).toContain("venue-a");
   });
 });

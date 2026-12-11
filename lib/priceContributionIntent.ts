@@ -1,3 +1,5 @@
+import { isMapLensDrinkCategory } from "@/lib/drinks";
+
 const PRICE_CONTRIBUTION_INTENT_PARAM = "contribute";
 const PRICE_CONTRIBUTION_INTENT_VALUE = "price";
 const PRICE_CONTRIBUTION_STORAGE_KEY =
@@ -26,6 +28,11 @@ function parseUrl(input: string): URL | null {
 
 function relativeUrl(url: URL): string {
   return `${url.pathname}${url.search}${url.hash}`;
+}
+
+export function hasNonBeerPriceLens(input: string): boolean {
+  const drink = parseUrl(input)?.searchParams.get("drink");
+  return isMapLensDrinkCategory(drink) && drink !== "beer";
 }
 
 export function withPriceContributionIntent(input: string): string {

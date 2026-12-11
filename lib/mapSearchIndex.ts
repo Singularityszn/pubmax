@@ -35,6 +35,7 @@ type MapSearchVenue = {
   priceObservedAt?: string;
   searchNames?: string[];
   searchArea?: string;
+  postcode?: string;
 };
 
 export type MapSearchPack = {
@@ -54,6 +55,13 @@ type MapSearchIndexVenue = MapSearchVenue & {
 export type MapSearchIndexResult =
   | MapSearchCityResult
   | MapSearchVenueResult;
+
+export function mapSearchPostcode(searchText: string | undefined): string | undefined {
+  if (!searchText) return undefined;
+  const match = searchText.match(/\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i);
+  const postcode = match?.[1];
+  return postcode ? postcode.replace(/\s+/g, " ").toUpperCase() : undefined;
+}
 
 type MapSearchCityResult = {
   kind: "city";
@@ -109,6 +117,7 @@ export function buildMapSearchIndex(
         name: venue.name,
         ...(venue.sourceName ? { sourceName: venue.sourceName } : {}),
         area: venue.area ?? "",
+        ...(venue.postcode ? { postcode: venue.postcode } : {}),
         ...(venue.venueKind !== undefined ? { venueKind: venue.venueKind } : {}),
         ...(venue.pintPrice !== undefined ? { pintPrice: venue.pintPrice } : {}),
         ...(venue.hasPintPrice ? { hasPintPrice: true } : {}),

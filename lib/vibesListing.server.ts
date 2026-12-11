@@ -10,6 +10,8 @@ import { outRowSourceCredit } from "@/lib/out/attribution";
 import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import { listingOccurrence } from "@/lib/listingRsvp";
 import { canAnswerListing } from "@/lib/listingRsvpStore";
+import { loadTodayOutAnswer } from "@/lib/todayListings.server";
+import { mergeTonightListingRows } from "@/lib/tonightOutListings";
 
 export async function loadVibesListing(
   listingId: string,
@@ -21,11 +23,11 @@ export async function loadVibesListing(
   if (at ? !isValidIso(at) : !on || !/^\d{4}-\d{2}-\d{2}$/.test(on)) return null;
   const index = await loadOutVenueMatchIndex("london");
   const answer = await loadWhatsOn(index ? { venueMatchIndex: index } : {}, { now });
-  const row = answer.rows.find((candidate) =>
+  const sameOccurrence = (candidate: WhatsOnRow) =>
     candidate.id === listingId && (at
       ? candidate.startsAt && Date.parse(candidate.startsAt) === Date.parse(at)
-      : !candidate.startsAt && candidate.startsDate === on),
-  );
+      : !candidate.startsAt && candidate.startsDate === on);
+  const row = answer.rows.find(sameOccurrence) ?? await loadVibesOutRows(now).then((rows) => rows.find(sameOccurrence));
   if (!row) return null;
   const venue = row.venueId ? await getVenueDetail(row.venueId) : null;
   let price = venue ? mapVenueListPriceEvidence(venue, null, null, null)?.priceGbp ?? null : null;
@@ -48,6 +50,11 @@ export async function loadVibesListing(
     source: credit,
     dateLine: listingDateLine(row),
   };
+}
+
+async function loadVibesOutRows(now: number): Promise<WhatsOnRow[]> {
+  const out = await loadTodayOutAnswer(now);
+  return mergeTonightListingRows([], out.body?.events ?? [], now, "empty");
 }
 
 const DAY = new Intl.DateTimeFormat("en-GB", {

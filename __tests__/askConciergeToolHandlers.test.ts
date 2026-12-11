@@ -1111,7 +1111,7 @@ describe("cheapest_pint_near", () => {
     expect(result.answerHint).toContain("The Crown at £4.50");
     for (const card of result.cards) {
       expect(card.provenance?.label).toBe("Pub menu. Link unavailable.");
-      expect(card.note).toContain("Drink not recorded · Serving not recorded");
+      expect(card.note).toContain("Drink not recorded");
     }
   });
 
@@ -1123,7 +1123,7 @@ describe("cheapest_pint_near", () => {
     const result = await runAskTool("cheapest_pint_near", { area: "Camden" }, ctx());
     expect(result.cards.map((card) => [card.venueId, card.price])).toEqual([["first", 5], ["second", 5]]);
     expect(result.cards[0]).toMatchObject({ note: "First lager · Pint", provenance: { label: "First menu. Link unavailable." } });
-    expect(result.cards[1]).toMatchObject({ note: "Second ale · Serving not recorded", provenance: { label: "Second menu. Link unavailable." } });
+    expect(result.cards[1]).toMatchObject({ note: "Second ale", provenance: { label: "Second menu. Link unavailable." } });
     expect(result.provenance.map((source) => source.label)).toEqual([
       "First menu. Link unavailable.",
       "Second menu. Link unavailable.",
