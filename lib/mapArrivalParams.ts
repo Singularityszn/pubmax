@@ -15,20 +15,6 @@ export function requestsManualPlanEntry(search: string): boolean {
     .get(PLAN_MANUAL_ENTRY_PARAM) === "1";
 }
 
-export function planManualEntryHref(pubName: string): string {
-  const params = new URLSearchParams({
-    [PLAN_MANUAL_ENTRY_PARAM]: "1",
-    pubName,
-  });
-  return `/plan?${params.toString()}`;
-}
-
-export function requestedPlanManualEntryPubName(search: string): string | null {
-  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const name = params.get("pubName")?.trim();
-  return name ? name.slice(0, 160) : null;
-}
-
 export function searchHasArrivalParam(search: string, keys: readonly string[]): boolean {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   for (const key of keys) if (params.has(key)) return true;

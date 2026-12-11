@@ -34,7 +34,6 @@ describe("parsePlanDraft", () => {
       },
       recoveredDraft: draft,
       handoff: null,
-      venueName: "The Prince of Wales",
     });
     expect(arrival).toEqual({
       active: false,
@@ -42,7 +41,7 @@ describe("parsePlanDraft", () => {
       cityId: null,
       draft,
       intent: null,
-      notice: "The Prince of Wales is in London, a different city, so it wasn’t added. Your plan stays in Manchester.",
+      notice: "That pub is in London, a different city, so it wasn’t added. Your plan stays in Manchester.",
     });
     expect(arrival.draft).toBe(draft);
   });

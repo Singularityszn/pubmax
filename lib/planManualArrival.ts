@@ -18,7 +18,6 @@ export function resolvePlanManualArrival(input: {
   planningIntent: PlanningIntentV1 | null;
   recoveredDraft: StoredPlanDraft | null;
   handoff: ArrivalHandoff;
-  venueName?: string | null;
 }) {
   const intent = input.requested && input.planningIntent?.source === "map-search"
     ? input.planningIntent : null;
@@ -33,12 +32,11 @@ export function resolvePlanManualArrival(input: {
     && input.recoveredDraft.cityId !== cityId,
   );
   if (crossCityDraft) {
-    const venueName = input.venueName?.trim() || "That pub";
     const arrivalCity = cityId ? getCity(cityId).displayName : "another city";
     const draftCity = input.recoveredDraft?.cityId ? getCity(input.recoveredDraft.cityId).displayName : "your city";
     return {
       active: false, acceptedVenueId: null, cityId: null, draft: input.recoveredDraft, intent: null,
-      notice: `${venueName} is in ${arrivalCity}, a different city, so it wasn’t added. Your plan stays in ${draftCity}.`,
+      notice: `That pub is in ${arrivalCity}, a different city, so it wasn’t added. Your plan stays in ${draftCity}.`,
     };
   }
   const active = Boolean(input.requested && acceptedVenueId && cityId && (intent || handoffMapArrival));
