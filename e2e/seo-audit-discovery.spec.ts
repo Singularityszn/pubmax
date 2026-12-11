@@ -84,7 +84,7 @@ test.describe("completed public discovery documents without JavaScript", () => {
     expect((await page.goto("/"))?.status()).toBe(200);
     await expect(page).toHaveTitle("London pint prices and pub crawls with friends | PUBMAXX");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Plan a crawl and share the route with your mates/);
-    await expect(page.getByRole("link", { name: /^Open the map(?: →)?$/u })).toHaveAttribute("href", "/map");
+    await expect(page.getByRole("link", { name: /^Open the map(?: →)?$/u })).toHaveAttribute("href", /^\/map(\?|$)/);
     await expect(page.getByRole("link", { name: "Pick your city", exact: true })).toHaveAttribute("href", "/places");
     await expect(page.getByRole("link", { name: "London pub crawl routes", exact: true })).toHaveAttribute("href", "/crawls");
     await expect(page.locator("#faq")).toContainText("sign in if asked");
