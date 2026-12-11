@@ -22,7 +22,7 @@ import {
 } from "@/lib/landingPourData";
 import { BUBBLE_COUNT, clamp, CX, ICE_SPECS, LUMP_INDICES, N_WAVE, usePourVesselEngine, VESSEL_SPECS } from "@/lib/pourVesselEngine";
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import { buildPourMapHref, buildPourPlanHref } from "@/lib/landingPourLinks";
+import { buildPourMapHref, buildPourPlanHref, pourPlanStopsForLaneChange } from "@/lib/landingPourLinks";
 import PourRightFlipCard from "./PourRightFlipCard";
 import "./desktopPourHero.css";
 import "./desktopPourResponsive.css";
@@ -162,7 +162,7 @@ export default function DesktopPourHero({
   };
   const crawlTotalPence = crawlStops.reduce((sum, s) => sum + s.pricePence, 0);
   const mapHref = buildPourMapHref(lane.id, budgetPence);
-  const planHref = buildPourPlanHref(crawlStops);
+  const planHref = buildPourPlanHref(crawlStops, lane.id, budgetPence);
   const activeSpec = VESSEL_SPECS[laneIndex] ?? VESSEL_SPECS[0]!;
   return (
     <section className="dpHero" aria-labelledby="dp-hero-title"><header className="dpTopBar">
@@ -211,7 +211,10 @@ export default function DesktopPourHero({
                   type="button"
                   aria-pressed={active}
                   className={active ? "dpDrinkTab isSelected" : "dpDrinkTab"}
-                  onClick={() => setLaneId(item.id)}
+                  onClick={() => {
+                    setCrawlStops((stops) => pourPlanStopsForLaneChange(stops, lane.id, item.id));
+                    setLaneId(item.id);
+                  }}
                 >
                   <span className="dpDrinkTabLabel">{item.label}</span>
                   <span className="dpDrinkTabSub">{sub}</span>

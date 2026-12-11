@@ -17,7 +17,7 @@ vi.mock("node:fs/promises", () => ({
 }));
 
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
-import { buildPourMapHref } from "@/lib/landingPourLinks";
+import { buildPourMapHref, buildPourPlanHref, pourPlanStopsForLaneChange } from "@/lib/landingPourLinks";
 import { countPourPubs, snapPourBudget } from "@/lib/landingPourData";
 
 describe("landing pour snapshot", () => {
@@ -42,6 +42,29 @@ describe("landing pour budgets and counts", () => {
   it("snaps budgets to ten pence before handing them to the map", () => {
     expect(snapPourBudget(505)).toBe(510);
     expect(buildPourMapHref("beer", 505)).toContain("max=5.10");
+  });
+
+  it.each([
+    ["wine", "wine", undefined],
+    ["cocktail", "cocktail", undefined],
+    ["af", "alcohol-free", "mocktail"],
+    ["coffee", "coffee", "coffee"],
+  ] as const)("keeps the %s drink and its budget in the selected stops handoff", (lane, category, style) => {
+    const href = new URL(buildPourPlanHref([
+      { id: "greyhound", venueId: "venue-1ynmd1u", pricePence: 220, drink: "Flat White", pub: "The Greyhound", borough: "Sutton" },
+      { id: "coopers", venueId: "venue-uwqipn", pricePence: 350, drink: "Flat White", pub: "The Jolly Coopers", borough: "Kingston upon Thames" },
+    ], lane, 570), "https://pubmaxxing.com");
+    expect(href.searchParams.get("mode")).toBe("build");
+    expect(href.searchParams.get("pubs")).toBe("venue-1ynmd1u,venue-uwqipn");
+    expect(href.searchParams.get("drink")).toBe(category);
+    expect(href.searchParams.get("drinkMax")).toBe("5.70");
+    expect(href.searchParams.get("alt")).toBe(style ?? null);
+  });
+
+  it("clears selected stops when the Pour tab changes drink lanes", () => {
+    const stops = [{ venueId: "greyhound" }];
+    expect(pourPlanStopsForLaneChange(stops, "coffee", "coffee")).toBe(stops);
+    expect(pourPlanStopsForLaneChange(stops, "coffee", "beer")).toEqual([]);
   });
 
   it("counts every pub at or below the cap, including prices between steps", () => {
