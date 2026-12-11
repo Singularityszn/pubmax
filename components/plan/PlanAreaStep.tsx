@@ -1,11 +1,12 @@
 "use client";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
-import { Sparkles } from "lucide-react";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
+import { IconButton } from "@/components/ui/icon-button";
 import { formatPence } from "@/lib/formatGbp";
 import type { NightArea } from "@/lib/nightAreas";
 import { planAreaMapPoints, planAreaPubs, planAreaSuggestedRoute } from "@/lib/planAreaPubs";
@@ -61,6 +62,29 @@ export default function PlanAreaStep({
   const cards = useRef<HTMLDivElement>(null);
   const initialCard = useRef<HTMLButtonElement>(null);
   const initialScrolled = useRef(false);
+  const [canScrollPrevious, setCanScrollPrevious] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
+  const scrollAreas = (direction: -1 | 1) => {
+    const container = cards.current;
+    if (!container) return;
+    container.scrollBy({ left: direction * container.clientWidth * 0.8, behavior: "smooth" });
+  };
+  useEffect(() => {
+    const container = cards.current;
+    if (!container) return;
+    const updateScrollState = () => {
+      setCanScrollPrevious(container.scrollLeft > 1);
+      setCanScrollNext(container.scrollLeft + container.clientWidth < container.scrollWidth - 1);
+    };
+    updateScrollState();
+    container.addEventListener("scroll", updateScrollState, { passive: true });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateScrollState);
+    observer?.observe(container);
+    return () => {
+      container.removeEventListener("scroll", updateScrollState);
+      observer?.disconnect();
+    };
+  }, [areas.length]);
   useLayoutEffect(() => {
     const container = cards.current;
     const card = initialCard.current;
@@ -89,17 +113,27 @@ export default function PlanAreaStep({
   return (
     <section className="planArea" aria-labelledby="plan-area-title">
       <h2 id="plan-area-title" className="planArea__label">Area</h2>
-      <div ref={cards} className="planArea__cards">
-        {areas.map((candidate) => {
-          const count = indexStatus === "read" ? byArea.get(candidate.slug)?.pricedCount ?? 0 : null;
-          return (
-            <button key={candidate.slug} ref={candidate.slug === initialArea ? initialCard : undefined} type="button" className="planArea__card" aria-pressed={candidate.slug === selected} onClick={() => onSelect(candidate.slug)}>
-              <span className="planArea__emoji" aria-hidden="true">{AREA_EMOJI[candidate.slug] ?? "🍺"}</span>
-              <strong>{candidate.name}</strong>
-              <small>{count === null ? "\u00a0" : `${count} priced ${count === 1 ? "pub" : "pubs"}`}</small>
-            </button>
-          );
-        })}
+      <div className="planArea__rail" data-can-scroll-previous={canScrollPrevious} data-can-scroll-next={canScrollNext}>
+        <IconButton type="button" className="planArea__scrollButton" aria-label="Show previous areas" aria-hidden={!canScrollPrevious} tabIndex={canScrollPrevious ? 0 : -1} onClick={() => scrollAreas(-1)}>
+          <ChevronLeft size={20} aria-hidden="true" />
+        </IconButton>
+        <div className="planArea__viewport">
+          <div ref={cards} className="planArea__cards">
+            {areas.map((candidate) => {
+              const count = indexStatus === "read" ? byArea.get(candidate.slug)?.pricedCount ?? 0 : null;
+              return (
+                <button key={candidate.slug} ref={candidate.slug === initialArea ? initialCard : undefined} type="button" className="planArea__card" aria-pressed={candidate.slug === selected} onClick={() => onSelect(candidate.slug)}>
+                  <span className="planArea__emoji" aria-hidden="true">{AREA_EMOJI[candidate.slug] ?? "🍺"}</span>
+                  <strong>{candidate.name}</strong>
+                  <small>{count === null ? "\u00a0" : `${count} priced ${count === 1 ? "pub" : "pubs"}`}</small>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <IconButton type="button" className="planArea__scrollButton" aria-label="Show next areas" aria-hidden={!canScrollNext} tabIndex={canScrollNext ? 0 : -1} onClick={() => scrollAreas(1)}>
+          <ChevronRight size={20} aria-hidden="true" />
+        </IconButton>
       </div>
       {!area ? null : indexStatus === "reading" ? (
         <p className="planArea__status" role="status">Loading pubs…</p>
