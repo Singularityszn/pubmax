@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { UI_UX_CHROMIUM_ARGS } from "./scripts/lib/uiUxBattleTestBrowser.mjs";
+import { uiUxChromiumProjectUse } from "./scripts/lib/uiUxBattleTestBrowser.mjs";
 
 // The production smoke suite: real journeys against a deployed site, nothing
 // mocked and no server started here. e2e/prod-smoke/README.md is the runbook.
@@ -48,7 +48,7 @@ export default defineConfig({
     viewport: { width: 1280, height: 900 },
     // SwiftShader gives headless Chromium a real WebGL2 context, so the map
     // paints pins instead of taking its no-GL fallback.
-    launchOptions: { args: [...UI_UX_CHROMIUM_ARGS] },
+    ...uiUxChromiumProjectUse(process.env.UI_UX_BROWSER_CHANNEL),
     screenshot: "only-on-failure",
     // Trace screenshots read pixels back from the SwiftShader canvas on every
     // frame, and that stall alone held the London map past its readiness

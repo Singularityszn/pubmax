@@ -42,9 +42,11 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.deployment_status.state == 'success' &&
        startsWith(github.event.deployment.environment, 'Production'))
-    # Proved on macOS, and runs on the pubmax-mac self-hosted pool. It runs
-    # once per production deploy, outside the pull request path.
-    runs-on: pubmax-mac
+    # Nothing here needs macOS. The hosted runner's own Chrome avoids a
+    # Playwright browser download and a self-hosted pool that may be offline.
+    runs-on: ubuntu-24.04
+    env:
+      UI_UX_BROWSER_CHANNEL: chrome
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -68,11 +70,8 @@ jobs:
           npm ci
           npm run deps:install-scripts
 
-      - name: Restore Playwright's browsers
-        uses: ./.github/actions/pubmax-playwright-browsers
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Check Chrome
+        run: google-chrome --version
 
       # Generated deployment URLs can require Vercel Authentication. Read
       # identity from the public production origin instead. A named dispatch
