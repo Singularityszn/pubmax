@@ -190,6 +190,11 @@ describe("the words", () => {
     expect(estimatedRouteSteps(0)).toBeNull();
     expect(estimatedRouteSteps(750)).toBe(1000);
     expect(legWalkSummary({ kind: "walk", estimate: false, walkMetres: 1234 })).toBe("1.2 km · about 1,650 steps");
+    expect(legWalkSummary({ kind: "walk", estimate: false, walkMetres: 949 })).toBe("950 m · about 1,270 steps");
+    expect(legWalkSummary({ kind: "walk", estimate: false, walkMetres: 950 })).toBe("950 m · about 1,270 steps");
+    expect(legWalkSummary({ kind: "walk", estimate: false, walkMetres: 999 })).toBe("1.0 km · about 1,330 steps");
+    expect(legWalkSummary({ kind: "walk", estimate: false, walkMetres: 999.6 })).toBe("1.0 km · about 1,330 steps");
+    expect(legWalkSummary({ kind: "walk", estimate: false, walkMetres: 1000 })).toBe("1.0 km · about 1,330 steps");
     expect(legWalkSummary({ kind: "walk", estimate: true, walkMetres: 2100 })).toBe("~2.1 km straight line · about 2,800 steps");
     expect(legWalkSummary({ kind: "transit", estimate: false, walkMetres: 448 })).toBe("450 m on foot · about 600 steps");
     expect(legWalkSummary({ kind: "transit", estimate: false, walkMetres: 0 })).toBeNull();

@@ -6,6 +6,7 @@
 // components/map/MapSearchSuggest.tsx. No fs, serverEnv or route imports, so the
 // client can import these models and unit tests need no DOM.
 
+import { formatDistance } from "@/lib/formatDistance";
 import {
   areaCoverageLabel,
   type AreaCoverageLabel,
@@ -406,8 +407,11 @@ function distanceKmFrom(origin: [number, number], point: [number, number]): numb
 export function formatSuggestDistance(km: number, origin: SuggestOrigin): string {
   if (origin !== "user" || !Number.isFinite(km) || km < 0) return "";
   if (km < 0.1) return "right here";
-  if (km < 1) return `${Math.round(km * 1000)} m away`;
-  return `${km.toFixed(1)} km away`;
+  return formatDistance(km * 1000, {
+    roundToMetres: 1,
+    metres: (metres) => `${metres} m away`,
+    kilometres: (kilometres) => `${kilometres.toFixed(1)} km away`,
+  });
 }
 
 /**

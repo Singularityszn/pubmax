@@ -16,6 +16,8 @@
 //   counted step total belongs to the phone, not to this answer.
 // - A departure is "now" unless TfL confirms the later time it was asked for.
 
+import { formatDistance } from "@/lib/formatDistance";
+
 export type LegMode = "walking" | "tube" | "bus" | "overground" | "elizabeth-line" | "dlr" | "national-rail" | "tram" | "other";
 
 /** One part of an option: walk to the station, ride the Central line, and so on. */
@@ -71,7 +73,11 @@ export function estimatedRouteSteps(metres: number | null): number | null {
 }
 
 function formatWalkDistance(metres: number): string {
-  return metres < 1000 ? `${Math.max(10, Math.round(metres / 10) * 10)} m` : `${(metres / 1000).toFixed(1)} km`;
+  return formatDistance(metres, {
+    roundToMetres: 10,
+    metres: (roundedMetres) => `${Math.max(10, roundedMetres)} m`,
+    kilometres: (kilometres) => `${kilometres.toFixed(1)} km`,
+  });
 }
 
 /**
