@@ -21,8 +21,7 @@ clears on account changes or when the form remounts.
 ## Read contract
 
 `GET /api/pub-comparison?venues=<comma-separated IDs>` returns public pub labels,
-drink/serving choices and public meeting points. Beer without a recorded size can
-appear as **size not stated**. An empty selection
+explicit drink/serving choices and public meeting points. An empty selection
 returns the meeting points. Choices are the union of recorded items, so a drink
 can be missing at another selected pub.
 
@@ -39,10 +38,9 @@ the common API envelope. No source URL from the request is fetched.
 
 Each item retains its source, publisher, read date, branch and serving. Exact
 case/space normalisation does not substitute brands or serving sizes. Unknown
-volume is not comparable. An eligible beer price with no stated size can appear
-with **Size not stated**, but it does not contribute to an order total or a
-lowest-price comparison. Qualified legacy rows from Pint Prices count as pints
-when their measure is absent. Explicit non-pint labels remain excluded.
+volume is not comparable. A beer with no recorded serving always counts as a
+pint, including in totals and lowest-price comparisons, unless its label names a
+half, bottle, can or other measure.
 
 The existing listed-price age policy decides eligibility. Missing or aged
 evidence remains visible with a reason, but contributes no line total. A complete

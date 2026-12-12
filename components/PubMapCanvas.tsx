@@ -4919,7 +4919,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         <MapFallbackCard
           key="map-fallback"
           heading={heading}
-          message={`${error.message} The pub list and crawl planner beside it still work as ever.`}
+          message={error.message}
           detail={error.detail}
           venues={fallbackVenues}
           onSelectVenue={onVenueClick}

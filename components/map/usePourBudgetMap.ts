@@ -3,13 +3,21 @@
 import { useCallback, useMemo } from "react";
 import { CATEGORY_META, type DrinkCategory } from "@/lib/drinks";
 import { filterVenuesByDrinkMax, isDrinkBudgetCapActive } from "@/lib/pourBudgetFilter";
-import { trustedDrinkLensPrices } from "@/lib/mapExperienceLens";
+import { trustedDrinkLensPrices, type CategoryPriceIndexStatus } from "@/lib/mapExperienceLens";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { useNonBeerListedPrices } from "@/components/map/useNonBeerListedPrices";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import type { Filters } from "@/lib/venues";
 import { nonBeerPourLane, type ListedPourObservation } from "@/lib/landingNonBeerEligibility";
 import type { PourLaneId } from "@/lib/landingPourData";
+
+export function combinedDrinkIndexStatus(community: CategoryPriceIndexStatus, listed: CategoryPriceIndexStatus, namedServingBudget: boolean): CategoryPriceIndexStatus {
+  if (namedServingBudget) return listed;
+  if (listed === "idle") return community;
+  if (community === "degraded" || listed === "degraded") return "degraded";
+  if (community === "idle" || community === "loading" || listed === "loading") return "loading";
+  return community === "partial" || listed === "partial" ? "partial" : "ready";
+}
 
 export function mergeListedDrinkLensPrices(
   prices: ReturnType<typeof trustedDrinkLensPrices>,
@@ -67,5 +75,5 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
     } else setDrinkMaxPence(null);
   }, [budgetLane, setDrinkMaxPence, setFilters]);
   const budgetReadStatus = namedServingBudget ? listedStatus : "ready";
-  return { retry, namedServingBudget, budgetReadStatus, drinkLensPrices, filterVenues, capActive, budgetLane, activeBudgetPence, onClear, pricePence };
+  return { retry, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues, capActive, budgetLane, activeBudgetPence, onClear, pricePence };
 }

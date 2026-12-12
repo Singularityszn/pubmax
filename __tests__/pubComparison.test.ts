@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comparePubOrders, comparisonCatalogueDrinks, parsePubComparisonRequest, type PubComparisonEvidence, type PubComparisonVenueInput } from "@/lib/pubComparison";
+import { comparePubOrders, comparisonCatalogueDrinks, comparisonEvidenceEligible, parsePubComparisonRequest, type PubComparisonEvidence, type PubComparisonVenueInput } from "@/lib/pubComparison";
 
 const order = [{ category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 2 }];
 function evidence(overrides: Partial<PubComparisonEvidence> = {}): PubComparisonEvidence {
@@ -10,33 +10,22 @@ function venue(id: string, prices: PubComparisonEvidence[]): PubComparisonVenueI
 }
 
 describe("pub order comparison", () => {
-  it("keeps an unstated beer size visible without treating it as a pint", () => {
+  it("offers and matches beer with no serving while keeping other servings separate", () => {
     const pubs = [venue("a", [evidence({ serving: null })]), venue("b", [evidence({ serving: "half" })])];
-    expect(comparisonCatalogueDrinks(pubs).map((drink) => drink.serving)).toEqual(["half", "size not stated"]);
-    const result = comparePubOrders({ venueIds: ["a", "b"], order }, pubs);
-    expect(result.venues.map((pub) => pub.totalPence)).toEqual([null, null]);
-    expect(result.venues[0]?.items[0]).toMatchObject({ status: "unstated", evidence: { serving: null, pricePence: 500 }, lineTotalPence: null });
-    const unknownOrder = [{ ...order[0]!, serving: "size not stated" }];
-    expect(comparePubOrders({ venueIds: ["a"], order: unknownOrder }, pubs).venues[0]?.totalPence).toBeNull();
-    for (const serving of ["Pint", " SIZE NOT STATED "]) {
-      const result = comparePubOrders({ venueIds: ["a"], order: [{ ...order[0]!, serving }] }, pubs);
-      expect(result.venues[0]?.items[0]).toMatchObject({ status: "unstated", evidence: { serving: null, pricePence: 500 }, lineTotalPence: null });
-      expect(result.venues[0]?.totalPence).toBeNull();
+    expect(comparisonCatalogueDrinks(pubs).map((drink) => drink.serving)).toEqual(["half", "pint"]);
+    expect(comparePubOrders({ venueIds: ["a", "b"], order }, pubs).venues.map((pub) => pub.totalPence)).toEqual([1000, null]);
+    expect(comparePubOrders({ venueIds: ["d"], order }, [venue("d", [evidence({ serving: "unknown" })])]).venues[0]?.totalPence).toBe(1000);
+    for (const [drinkLabel, serving] of [["Guinness bottle", "pint"], ["Guinness 12oz", null], ["Guinness 12 fl oz", "unknown"], ["2 pints Guinness", null],
+      ["Guinness 12-oz", null], ["Guinness 12 ounces", null], ["Guinness two pints", null], ["Guinness 2-pint jug", null], ["Guinness 2 x 568ml", null], ["Guinness 330 millilitres", null], ["Guinness half litre", null], ["Guinness ½pt", null], ["Guinness 2/3pt", null], ["IPA 2/3rds", null], ["IPA 1x330ml", null], ["Lager 2x pint", null], ["Lager 1.5 pint", null], ["Lager 568ml x 2", null], ["IPA 330mls", null], ["IPA btl", null], ["IPA half 4.5%", null], ["Guinness 2pt", null], ["Guinness (flight)", null], ["Guinness tin", null]] as const) {
+      expect(comparisonEvidenceEligible(evidence({ drinkLabel, serving })), drinkLabel).toBe(false);
     }
-  });
-
-  it("only treats a recorded pint or a pint label as a pint", () => {
-    const cases = [
-      [evidence(), "pint"],
-      [evidence({ serving: null, drinkLabel: "Guinness pint" }), "pint"],
-      [evidence({ serving: "half" }), "half"],
-      [evidence({ serving: null, drinkLabel: "Guinness half" }), null],
-      [evidence({ serving: null, drinkLabel: "Guinness bottle" }), null],
-      [evidence({ serving: null }), "size not stated"],
-    ] as const;
-    for (const [row, expected] of cases) {
-      expect(comparisonCatalogueDrinks([venue("a", [row])])[0]?.serving ?? null).toBe(expected);
+    for (const drinkLabel of ["Guinness 20oz", "Guinness 1 pint", "Guinness 1pt", "Guinness pt", "IPA 1 x 568ml", "Kronenbourg 1664 pint", "Wadworth 6X pint", "Wadworth 6x pint", "Tin Man", "Other Half Green Diamond", "Guinness 568ml", "Session IPA, 4.0%, Two by Two"]) {
+      expect(comparisonEvidenceEligible(evidence({ drinkLabel, serving: null })), drinkLabel).toBe(true);
     }
+    expect(comparisonCatalogueDrinks([venue("c", [
+      evidence({ serving: null, drinkLabel: "Guinness half" }),
+      evidence({ serving: null, category: "wine", drinkLabel: "Merlot" }),
+    ])])).toEqual([]);
   });
   it("totals the requested serving at each exact branch without ranking incomplete orders", () => {
     const result = comparePubOrders({ venueIds: ["a", "b"], order }, [venue("a", [evidence()]), venue("b", [evidence({ serving: "half", pricePence: 280 })])]);

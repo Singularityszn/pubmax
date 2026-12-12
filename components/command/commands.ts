@@ -26,7 +26,7 @@ export const commands: Command[] = [
   },
   {
     id: "nav-tonight",
-    label: "Tonight",
+    label: "Vibes",
     hint: "/tonight",
     // /out folded into /tonight (16 Oct 2026), so its words find Tonight.
     keywords: [

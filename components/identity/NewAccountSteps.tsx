@@ -15,8 +15,8 @@ type Step = "name" | "birthday" | "done" | "tips";
 
 const TIPS: readonly { title: string; body: string; art: ReactNode }[] = [
   {
-    title: "Every pub shows a price",
-    body: "Tap a pin for the pint price and what's cheaper nearby.",
+    title: "Check the price",
+    body: "Tap a pub to check the price.",
     art: (
       <div className="newAccountTipPrices" aria-hidden="true">
         <span className="is-cheap">£3.15</span>
@@ -27,7 +27,7 @@ const TIPS: readonly { title: string; body: string; art: ReactNode }[] = [
   },
   {
     title: "Log what you paid",
-    body: "Your price lands on the map for everyone who drinks there next.",
+    body: "No price yet? Log what you paid. It helps the next person choose.",
     art: <div className="newAccountTipLog" aria-hidden="true"><span>+</span> £4.80</div>,
   },
   {
