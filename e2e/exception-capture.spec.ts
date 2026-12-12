@@ -86,7 +86,9 @@ test("an uncaught crash reaches PostHog, named by surface and carrying no user t
   expect(properties.$pathname).toBe("/");
 
   // Identity and device context still travel, exactly as /privacy describes.
-  expect(properties.distinct_id).toMatch(/^anon_[a-f0-9-]{16,64}$/);
+  expect(properties.distinct_id).toBe("$posthog_cookieless");
+  expect(properties.$cookieless_mode).toBe(true);
+  expect(properties.$process_person_profile).toBe(false);
   expect(properties.$device_id).toBe(properties.distinct_id);
   expect(properties.$browser).toBeTruthy();
   expect(properties.$os).toBeTruthy();
