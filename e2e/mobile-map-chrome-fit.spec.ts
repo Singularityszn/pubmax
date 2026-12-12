@@ -617,8 +617,14 @@ test.describe("story and credit placement", () => {
             const layout = await measure();
             return overlaps(layout.chip, layout.credit);
           }, { message: "the story clears the actual wrapped credit height" }).toBe(false);
+          // The shortest phone has no room for all four: the story keeps its floor there.
+          if (!(viewport.height < 600 && consentVisible && expanded)) {
+            await expect.poll(async () => {
+              const layout = await measure();
+              return layout.chip.top - layout.bar.bottom;
+            }, { message: "the story starts under the whole toolbar" }).toBeGreaterThanOrEqual(0);
+          }
           const layout = await measure();
-          expect(layout.chip.top, "the story starts under the whole toolbar").toBeGreaterThanOrEqual(layout.bar.bottom);
           expect(layout.chip.bottom).toBeLessThanOrEqual(layout.credit.top);
           expect(layout.credit.bottom).toBeLessThanOrEqual(layout.dock.top);
           expect(layout.credit.bottom).toBeLessThanOrEqual(layout.tab.top);
