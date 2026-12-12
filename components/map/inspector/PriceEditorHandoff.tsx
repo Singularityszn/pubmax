@@ -8,7 +8,7 @@ import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import type { DrinkCategory } from "@/lib/drinks";
 
 type Owner = { venueId: string; category: DrinkCategory; accountId: string; revision: number };
-type Editor = ReactElement<{ onLogged?: (venueId: string) => void }>;
+type Editor = ReactElement<{ onLogged?: (venueId: string) => void; onDraftChange?: () => void }>;
 type Entry = { owner: Owner; host: HTMLDivElement; slot: HTMLElement | null; mobile: boolean; completed: boolean; editor: Editor };
 type Handoff = {
   restore: (venueId: string, category: DrinkCategory | null) => boolean;
@@ -46,10 +46,16 @@ export function PriceEditorHandoff({ children }: { children: ReactNode }) {
         current.slot = slot;
         current.mobile = window.matchMedia(MOBILE_MEDIA_QUERY).matches;
         const active = current;
-        current.editor = cloneElement(editor, { onLogged: (id) => {
-          if (entry.current === active) active.completed = true;
-          editor.props.onLogged?.(id);
-        } });
+        current.editor = cloneElement(editor, {
+          onLogged: (id) => {
+            if (entry.current === active) active.completed = true;
+            editor.props.onLogged?.(id);
+          },
+          onDraftChange: () => {
+            if (entry.current === active) active.completed = false;
+            editor.props.onDraftChange?.();
+          },
+        });
         if (current.host.parentNode !== slot) slot.appendChild(current.host);
         entry.current = current;
         setRendered({ ...current });

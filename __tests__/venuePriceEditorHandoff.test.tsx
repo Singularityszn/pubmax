@@ -82,6 +82,9 @@ it("keeps one pending submission and its bill through resize", async () => {
   const amount = input.value;
   await act(async () => host.querySelector<HTMLButtonElement>(".vpsubLog")!.click());
   expect(submit).toHaveBeenCalledTimes(1);
+  const otherDrink = host.querySelector<HTMLButtonElement>('[role="radio"][aria-checked="false"]')!;
+  expect(otherDrink.disabled).toBe(true);
+  expect(input.disabled).toBe(true);
   mobile = false; await act(async () => root.render(renderLayout()));
   expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
   expect(input.value).toBe(amount);
@@ -118,6 +121,34 @@ it("does not let an earlier submission retire a later editor", async () => {
   const input = host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
   const amount = input.value;
   await act(async () => finish({ ok: true, attribution: { status: "credited", handle: "alice" }, price: null }));
+  mobile = false; await act(async () => root.render(renderLayout()));
+  expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
+  expect(input.value).toBe(amount);
+});
+
+it("does not carry a wine amount or bill to another drink", async () => {
+  await act(async () => root.render(renderLayout()));
+  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
+  await attachBill(host);
+  const otherDrink = host.querySelector<HTMLButtonElement>('[role="radio"][aria-checked="false"]');
+  expect(otherDrink).not.toBeNull();
+  await act(async () => otherDrink!.click());
+  expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.value).toBe("");
+  expect(host.textContent).not.toContain("Change the bill");
+  expect(submit).not.toHaveBeenCalled();
+});
+
+
+it("keeps a new amount entered after a successful submission", async () => {
+  submit.mockResolvedValue({ ok: true, attribution: { status: "credited", handle: "alice" }, price: null });
+  await act(async () => root.render(renderLayout()));
+  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
+  await attachBill(host);
+  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubLog")!.click());
+  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
+  const input = host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+  const amount = input.value;
+  expect(amount).not.toBe("");
   mobile = false; await act(async () => root.render(renderLayout()));
   expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
   expect(input.value).toBe(amount);
