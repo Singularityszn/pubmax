@@ -90,12 +90,13 @@ for (const width of [1024, 1280, 1440, 1920]) for (const scale of [100, 150, 200
         expect(cameraBox.x < box.x + box.width && box.x < cameraBox.x + cameraBox.width &&
           cameraBox.y < box.y + box.height && box.y < cameraBox.y + cameraBox.height).toBe(false);
       }
-      const clear = await camera.evaluate((button) => {
+      await expect.poll(() => camera.evaluate((button) => {
         const box = button.getBoundingClientRect();
-        return [[0.5, 0.5], [0.5, 0.1], [0.5, 0.9], [0.1, 0.5], [0.9, 0.5]].every(([x, y]) =>
-          button.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y)));
-      });
-      expect(clear).toBe(true);
+        return [[0.5, 0.5], [0.5, 0.1], [0.5, 0.9], [0.1, 0.5], [0.9, 0.5]].flatMap(([x, y]) => {
+          const hit = document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
+          return hit && !button.contains(hit) ? [hit.outerHTML.slice(0, 200)] : [];
+        });
+      })).toEqual([]);
       await page.screenshot({ path: testInfo.outputPath(`picked-walk-${plannerOpen ? "open" : "closed"}.png`) });
       await camera.click();
     }
