@@ -56,7 +56,6 @@ import VenueDrinkPrices, { VenueDrinkAbsence } from "@/components/map/VenueDrink
 import { VenueDealPricesView } from "@/components/map/VenueDealPrices";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import VenuePriceEntryPanel from "./VenuePriceEntryPanel";
-import ListedPriceLine from "./ListedPriceLine";
 import { canReplaceEstimate } from "@/lib/communityPrice";
 import VenueSpoonsValueRow from "./VenueSpoonsValueRow";
 import OverviewFold from "./OverviewFold";
@@ -563,7 +562,6 @@ function VenuePriceSummary({
         <PriceBadge band={priceBand(lane.listed.priceGbp, bandArea)}>
           {formatPrice(lane.listed.priceGbp)}
         </PriceBadge>
-        <ListedPriceLine listed={lane.listed} />
         {door}
       </div>
     );
