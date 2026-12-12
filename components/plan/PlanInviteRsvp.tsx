@@ -341,6 +341,23 @@ export default function PlanInviteRsvp({
   anchorVenueId?: string | null;
 }) {
   const [rsvp, setRsvp] = useState(initialRsvp);
+  const [retryingReplies, setRetryingReplies] = useState(false);
+  const retryController = useRef<AbortController | null>(null);
+  useEffect(() => () => retryController.current?.abort(), [token, planId]);
+  const retryReplies = useCallback(() => {
+    if (retryController.current) return;
+    const controller = new AbortController();
+    retryController.current = controller;
+    setRetryingReplies(true);
+    void fetch(`/api/invite/${encodeURIComponent(token)}/rsvp`, { cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) { discardBody(response); return; }
+        const data = await response.json() as { summary?: unknown };
+        if (!controller.signal.aborted && isPlanInviteRsvpSummary(data.summary)) setRsvp(current => current ?? data.summary as PlanInviteRsvpSummary);
+      }).catch(() => undefined).finally(() => {
+        if (retryController.current === controller) { retryController.current = null; setRetryingReplies(false); }
+      });
+  }, [token]);
   const [reactions, setReactions] = useState<ReactionSummary>({ ...initialReactions, mine: [] });
   const { user, handle, account, accountReady } = useInviteAccount();
   const [selectedStatus, setStatus] = useState<RsvpStatus | null>(null);
@@ -704,7 +721,7 @@ export default function PlanInviteRsvp({
         </p>
       ) : null}
 
-      <InviteReplySummary rsvp={rsvp} stamp={stamp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} />
+      <InviteReplySummary rsvp={rsvp} stamp={stamp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} retry={retryReplies} retrying={retryingReplies} />
 
       {removeError ? (
         <p className="inviteRsvp__error" role="status">

@@ -1,11 +1,14 @@
+import { Button } from "@/components/ui/button";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 
-export default function InviteReplySummary({ rsvp, stamp, isHost, removingId, removeGuest }: {
+export default function InviteReplySummary({ rsvp, stamp, isHost, removingId, removeGuest, retry, retrying }: {
   rsvp: PlanInviteRsvpSummary | null;
   stamp: { id: string; revision: number } | null;
   isHost: boolean;
   removingId: string | null;
   removeGuest: (id: string) => Promise<void>;
+  retry: () => void;
+  retrying: boolean;
 }) {
   return rsvp ? <>
       <div className="inviteRsvp__summary">
@@ -53,6 +56,6 @@ export default function InviteReplySummary({ rsvp, stamp, isHost, removingId, re
         <p className="inviteRsvp__empty">No public replies yet.</p>
       ) : null}
 
-  </> : <p className="inviteRsvp__error" role="status">We couldn’t load the replies. Try again.</p>;
+  </> : <div className="inviteRsvp__error"><p role="status">We couldn’t load the replies.</p><Button type="button" variant="ghost" onClick={retry} disabled={retrying} aria-busy={retrying}>{retrying ? "Trying again…" : "Try again"}</Button></div>;
 
 }

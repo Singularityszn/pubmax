@@ -3,7 +3,16 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { NightCrawlMode } from "@/app/plan/[id]/PlanDetailTools";
+vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
+vi.mock("@/components/plan/PlanMemberNight", () => ({ default: () => null }));
+vi.mock("@/components/plan/PlanInviteOpened", () => ({ default: () => null }));
+vi.mock("@/components/plan/LastCrewInvite", () => ({ default: () => null }));
+vi.mock("@/app/plan/[id]/PlanDetailTools", () => ({
+  CompletedPlanUsualLot: () => null, PlanCard: () => null, PlanCrew: () => null, PlanInviteNextStep: () => null,
+  PlanNightReceipt: () => null, PlanShortlistHost: () => null, PlanSummary: () => null, PlanVibe: () => null,
+}));
+import PlanMemberNight from "@/components/plan/PlanMemberNight";
+import { renderToStaticMarkup } from "react-dom/server";
 import PlanPage from "@/app/plan/[id]/page";
 import type { PlanState } from "@/lib/plan";
 import { planStore } from "@/lib/planStore";
@@ -44,21 +53,33 @@ it("the public Plan page withholds an accepted anchor from client inputs", async
     searchParams: Promise.resolve({}),
   });
   const pending: ReactNode[] = [tree];
-  let clientState: Omit<PlanState, "stops" | "crew"> | undefined;
+  let clientState: unknown;
   while (pending.length) {
     const node = pending.pop();
     if (!isValidElement<{ children?: ReactNode; initialState?: Omit<PlanState, "stops" | "crew"> }>(node)) continue;
-    if (node.type === NightCrawlMode) {
-      clientState = node.props.initialState;
+    if (node.type === PlanMemberNight) {
+      clientState = node.props;
       break;
     }
     pending.push(...Children.toArray(node.props.children));
   }
-  expect(clientState, "Night-crawl client input must exist for an unfinished Plan").toBeDefined();
+  expect(clientState, "Member night client input must exist for an unfinished Plan").toBeDefined();
   const clientInput = JSON.stringify(clientState);
-  for (const privateValue of [anchorId, anchorName, title, created.memberToken]) {
+  for (const privateValue of [anchorId, anchorName, title, created.memberToken, created.plan.plan.startTime, created.plan.plan.createdAt]) {
     expect(clientInput).not.toContain(privateValue);
   }
+  const seen = new WeakSet<object>();
+  const flightProps = JSON.stringify(tree, (key, value: unknown) => {
+    if (key === "type" || key === "_owner") return undefined;
+    if (value && typeof value === "object") {
+      if (seen.has(value)) return undefined;
+      seen.add(value);
+    }
+    return value;
+  });
+  expect(flightProps).not.toContain("2026-10-02");
+  const html = renderToStaticMarkup(tree);
+  expect(html).not.toContain("2026-10-02");
   // The public preview contract omits private fields, even when they are empty.
   mkdirSync(join(process.cwd(), "artifacts"), { recursive: true });
   const directory = mkdtempSync(join(process.cwd(), "artifacts/plan-client-privacy-"));

@@ -15,7 +15,7 @@ import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const token = "0123456789abcdef0123456789abcdef";
-afterEach(() => { window.history.replaceState(null, "", "/"); state.signedIn = false; });
+afterEach(() => { window.history.replaceState(null, "", "/"); state.signedIn = false; vi.unstubAllGlobals(); });
 
 it.each(["Going", "Maybe", "Can't go"])("warns before sign-in and on return when storage blocks %s", async (choice) => {
   const container = document.createElement("div");
@@ -46,9 +46,25 @@ it("does not show zero replies when the initial read failed", async () => {
   document.body.append(container);
   const root = createRoot(container);
   await act(async () => root.render(createElement(PlanInviteRsvp, { token, planId: "plan", initialRsvp: null, initialReactions: { counts: {}, mine: [] }, venueIds: [] })));
-  expect(container.textContent).toContain("We couldn’t load the replies. Try again.");
+  expect(container.textContent).toContain("We couldn’t load the replies.");
   expect(container.querySelector(".inviteRsvp__summary")).toBeNull();
   expect(container.textContent).not.toContain("No public replies yet.");
+  await act(async () => root.unmount());
+  container.remove();
+});
+
+
+it("retries unavailable replies and displays the refreshed counts", async () => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const props = { token, planId: "plan", initialRsvp: null, initialReactions: { counts: {}, mine: [] }, venueIds: [] };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ summary: { counts: { going: 2, maybe: 1 }, guests: [] } }), { status: 200 })));
+  await act(async () => root.render(createElement(PlanInviteRsvp, props)));
+  const retry = [...container.querySelectorAll("button")].find(button => button.textContent === "Try again");
+  expect(retry).toBeDefined();
+  await act(async () => retry!.click());
+  expect(container.querySelector(".inviteRsvp__summary")?.textContent).toContain("2 going");
   await act(async () => root.unmount());
   container.remove();
 });

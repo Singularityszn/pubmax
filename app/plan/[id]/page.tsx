@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 
 import PlacePhoto from "@/components/listing/PlacePhoto";
 import { areaRoutePlacePhoto, type PlacePhoto as PlacePhotoData } from "@/components/listing/placePhotoRules";
-import ActivePlanMarker from "@/components/plan/ActivePlanMarker";
+import PlanMemberNight from "@/components/plan/PlanMemberNight";
 import PlanInviteOpened from "@/components/plan/PlanInviteOpened";
 import PlanReadUnavailable from "@/components/plan/PlanReadUnavailable";
 import LastCrewInvite from "@/components/plan/LastCrewInvite";
@@ -19,13 +19,11 @@ import { buildPlanPrivacyPreview, type PlanPrivacyPreviewDTO } from "@/lib/planP
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { planStore } from "@/lib/planStore";
 import { buildPlanInviteShareText } from "@/lib/shareArtifacts";
-import { formatPlanStartLabel } from "@/lib/planPresentation";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { shareVibeSlug, VIBE_SLUGS } from "@/lib/vibeChips";
 import type { VibeTally } from "@/lib/vibeTally";
 import {
   CompletedPlanUsualLot,
-  NightCrawlMode,
   PlanCard,
   PlanCrew,
   PlanInviteNextStep,
@@ -44,32 +42,12 @@ function safePlanTitle(preview: PlanPrivacyPreviewDTO): string {
 }
 
 /** Preview-safe invite text: area + stop count + time, never the title or venues. */
-function previewShareText(preview: PlanPrivacyPreviewDTO, startTime: string): string {
+function previewShareText(preview: PlanPrivacyPreviewDTO): string {
   return buildPlanInviteShareText({
     title: preview.areaName ? `a night out in ${preview.areaName}` : "a night out",
     stopCount: preview.stopCount,
-    startClock: Number.isFinite(Date.parse(startTime)) ? formatPlanStartLabel(startTime).replace(", ", " at ") : null,
+    startClock: preview.startLabel === "Time to be confirmed" ? null : preview.startLabel,
   });
-}
-
-/**
- * §4.10: client components receive no route. NightCrawlMode still takes a
- * plan header, so explicitly project the public fields instead of
- * spreading PlanDTO; future optional route fields must stay private. Its own
- * capability-gated mount fetch still upgrades a member.
- */
-function redactedInitialState(state: PlanState, safeTitle: string): Omit<PlanState, "stops" | "crew"> {
-  return {
-    plan: {
-      id: state.plan.id,
-      title: safeTitle,
-      startTime: state.plan.startTime,
-      createdAt: state.plan.createdAt,
-    },
-    context: null,
-    actions: [],
-    ending: null,
-  };
 }
 
 type Props = {
@@ -125,7 +103,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // the venue route.
   const preview = buildPlanPrivacyPreview(state, tally);
   const safeTitle = safePlanTitle(preview);
-  const description = previewShareText(preview, state.plan.startTime);
+  const description = previewShareText(preview);
   const vibe = shareVibeSlug(query.vibe, tally?.top ?? null);
   const card = `/api/plan-card?id=${encodeURIComponent(id)}${vibe ? `&vibe=${encodeURIComponent(vibe)}` : ""}`;
   return {
@@ -203,7 +181,7 @@ export default async function PlanPage({ params }: Props) {
   // client-side via the capability-gated /api/plans/[id] inside each component.
   const preview = buildPlanPrivacyPreview(state, vibeTally);
   const safeTitle = safePlanTitle(preview);
-  const shareText = previewShareText(preview, state.plan.startTime);
+  const shareText = previewShareText(preview);
   // A finished night must not still read like it's about to happen. Reflect the
   // server's own completion state so re-opening the plan the morning after
   // acknowledges the night and points onward to the recap, instead of stopping.
@@ -214,7 +192,7 @@ export default async function PlanPage({ params }: Props) {
     <main id="main" className="planPage">
       {/* Marks this plan as "on tonight" so the shell's Night Mode card can
           follow it across screens (client-only pointer, no backend). */}
-      <ActivePlanMarker id={id} startTime={state.plan.startTime} />
+      <PlanMemberNight planId={id} title={safeTitle} completed={completed} />
       <PlanInviteOpened planId={id} />
       {/* Standard site navigation — a shared plan link is many people's first
           screen; it must route onward, not dead-end on a wordmark. SiteNav
@@ -260,7 +238,6 @@ export default async function PlanPage({ params }: Props) {
       {/* Night-crawl mode (U7): while this plan's night is on, it becomes the
           default full-screen surface on mobile and offers an inline entry
           otherwise. Client-only gating, no new route. */}
-      {!completed ? <NightCrawlMode planId={id} initialState={redactedInitialState(state, safeTitle)} /> : null}
       {completed ? <CompletedPlanUsualLot /> : null}
       <div className="planPage__grid">
         <PlanSummary planId={id} initialPreview={preview} vibeTally={vibeTally} />
@@ -280,6 +257,7 @@ export default async function PlanPage({ params }: Props) {
                 planId={id}
                 title={safeTitle}
                 text={shareText}
+                startClock={preview.startLabel === "Time to be confirmed" ? null : preview.startLabel}
                 initialVibeSlug={topVibeSlug}
                 showSavedLink={!isPlanTerminal(state.plan.status)}
               />
