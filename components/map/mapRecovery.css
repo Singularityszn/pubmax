@@ -1,0 +1,28 @@
+.mapRecoveryPanel {
+  position: absolute;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  z-index: 25;
+  inset: calc(var(--mobile-map-chrome-full-h, 170px) + 12px) 16px calc(var(--float-stack-top-plan, 136px) + 12px);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-raised);
+  color: var(--ink);
+  pointer-events: auto;
+}
+
+.mapRecoveryPanel > strong { display: block; }
+.mapStage:has(.mapRecoveryPanel) .mapLoading :is(.mapLoadingCopy, .mapLoadingProgress) { visibility: hidden; }
+.mapRecoveryRows { display: grid; gap: 8px; }
+.mapRecoveryRows p { margin: 0; }
+.mapRecoveryPanel .mapFallbackVenue { color: inherit; background: var(--panel-raised); border-color: var(--line); }
+.mapRecoveryPanel .mapFallbackVenueName { min-width: 0; overflow-wrap: anywhere; }
+.mapRecoveryPanel .mapFallbackVenueMeta { color: inherit; }
+.mapRecoveryPanel .mapFallbackRetry { color: inherit; border-color: var(--line); }
+
+@media (min-width: 641px) {
+  .mapRecoveryPanel { inset: auto 24px 24px auto; max-height: min(60vh, 480px); width: min(360px, calc(100% - 48px)); }
+}

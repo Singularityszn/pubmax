@@ -125,8 +125,8 @@ export function mapSurfaceSearch(search: string, surfaceId: string): string {
   return params.toString();
 }
 
-export function mobileShellIsReady(mapLoading: boolean, overlay: MapOverlay): boolean {
-  return !mapLoading || overlay !== "none";
+export function mobileShellIsReady(mapLoading: boolean, overlay: MapOverlay, recoverySlow = false): boolean {
+  return !mapLoading || recoverySlow || overlay !== "none";
 }
 
 export function logPickerStateOf(

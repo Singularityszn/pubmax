@@ -78,6 +78,7 @@ type ProbeWindow = Window & {
     trace?: typeof pubHitTrace;
     state?: () => PaintedMapLoadingState;
     frame?: () => PaintedMapTapPoint[];
+    priced?: () => PaintedMapTapPoint[];
   };
   [PAINTED_LONDON_PLACE_PROBE_KEY]?: () => PaintedMapTapPoint[];
 };
@@ -156,6 +157,7 @@ function paintedMapTapPoints(
   pinLayerIds: readonly string[] = PIN_LAYERS,
   clusterLayerIds: readonly string[] = [CLUSTER_LAYER],
   requireLoaded = true,
+  pricedOnly = false,
 ): PaintedMapTapPoint[] {
   const pinLayers = pinLayerIds.filter((id) => Boolean(map.getLayer(id)));
   const clusterLayers = clusterLayerIds.filter((id) => Boolean(map.getLayer(id)));
@@ -182,6 +184,7 @@ function paintedMapTapPoints(
     if (!layers.length) return;
     const seen = new Set<string>();
     for (const feature of map.queryRenderedFeatures({ layers })) {
+      if (pricedOnly && !markPrice(feature, kind).priceGbp) continue;
       const id = markId(feature, kind);
       if (!id || seen.has(id)) continue;
       seen.add(id);
@@ -256,6 +259,7 @@ function paintedLondonPlaceTapPoints(map: maplibregl.Map): PaintedMapTapPoint[] 
  */
 export function installPaintedPinProbe(map: maplibregl.Map): () => void {
   const probeWindow = window as ProbeWindow;
+  const priceLayers = (layers: string[]) => layers.filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none" && map.getPaintProperty(id, "text-opacity") !== 0);
   probeWindow[PAINTED_MAP_PROBE_KEY] = Object.assign(
     () => paintedMapTapPoints(map),
     {
@@ -264,6 +268,7 @@ export function installPaintedPinProbe(map: maplibregl.Map): () => void {
       // The handoff observer needs this painted frame, even when a queued
       // style update makes loaded() false. Click journeys keep the stable gate.
       frame: () => paintedMapTapPoints(map, PIN_LAYERS, [CLUSTER_LAYER], false),
+      priced: () => paintedMapTapPoints(map, priceLayers(["pubs-price-pill", "pubs-price-pill-selected"]), priceLayers(["cluster-count"]), false, true),
     },
   );
   probeWindow[PAINTED_LONDON_PLACE_PROBE_KEY] = () => paintedLondonPlaceTapPoints(map);

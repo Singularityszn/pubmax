@@ -2,8 +2,8 @@
 // from the same `pubmax:*` performance marks the local profiles use, so the
 // owner's p99 time-to-pins is measured on real visitors rather than one rig.
 //
-// The visit ends in exactly one outcome: `painted` when the pin layers first
-// become visible, `timeout` when they have not after MAP_LOAD_TIMEOUT_MS, or
+// The visit ends in exactly one outcome: `painted` when a priced mark is seen,
+// `timeout` when it has not after MAP_LOAD_TIMEOUT_MS, or
 // `abandoned` when the page is hidden for good or the map unmounts first. The
 // last two are the tail a paint-only metric would never see.
 //
@@ -26,8 +26,9 @@ import {
   type MapLoadOutcome,
   type MapLoadTimingProps,
 } from "@/lib/mapLoadTimingEvent";
-import { FIRST_PINS_SEEN_KEY, PINS_VISIBLE_EVENT } from "@/lib/performanceMarks";
+import { FIRST_PINS_SEEN_KEY, PRICED_PIN_PAINTED_EVENT } from "@/lib/performanceMarks";
 import { capturePosthogMapLoadTiming } from "@/lib/posthogClient";
+import { watchPaintedPrice } from "@/lib/watchPaintedPrice";
 
 type NavigatorWithHints = Navigator & {
   connection?: { effectiveType?: unknown; saveData?: unknown };
@@ -129,6 +130,7 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
   let hiddenBeforePins = document.visibilityState === "hidden";
   let done = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let stopPaintWatcher: () => void = () => {};
 
   const onVisibility = () => {
     if (document.visibilityState === "hidden") hiddenBeforePins = true;
@@ -136,7 +138,8 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
   const detach = () => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
-    window.removeEventListener(PINS_VISIBLE_EVENT, onPinsVisible);
+    stopPaintWatcher();
+    window.removeEventListener(PRICED_PIN_PAINTED_EVENT, onPinsVisible);
     window.removeEventListener("pagehide", onPageHide);
     document.removeEventListener("visibilitychange", onVisibility);
   };
@@ -172,9 +175,9 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
         if (at !== null) props[key] = Math.round(at);
       }
       if (outcome === "painted") {
-        props.pins_visible_ms ??= Math.round(now);
+        props.priced_pin_painted_ms ??= Math.round(now);
       } else {
-        delete props.pins_visible_ms;
+        delete props.priced_pin_painted_ms;
       }
       if (typeof nav.connection?.saveData === "boolean") props.save_data = nav.connection.saveData;
       if (typeof nav.deviceMemory === "number") props.device_memory = nav.deviceMemory;
@@ -196,13 +199,15 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
     report("abandoned", true);
   }
 
-  if (firstMarkSince(MAP_LOAD_MILESTONES.pins_visible_ms, mountMs) !== null) {
+  if (firstMarkSince(MAP_LOAD_MILESTONES.priced_pin_painted_ms, mountMs) !== null) {
     report("painted");
     return () => {};
   }
-  window.addEventListener(PINS_VISIBLE_EVENT, onPinsVisible);
+  window.addEventListener(PRICED_PIN_PAINTED_EVENT, onPinsVisible);
   window.addEventListener("pagehide", onPageHide);
   document.addEventListener("visibilitychange", onVisibility);
+  stopPaintWatcher = watchPaintedPrice(Math.max(0, mountMs + timeoutMs - performance.now()), mountMs);
+  if (done) return () => {};
   // The clock runs from the visit's first render, not from this effect.
   timer = setTimeout(
     () => report("timeout"),

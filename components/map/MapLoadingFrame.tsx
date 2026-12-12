@@ -3,6 +3,7 @@
 import { useContext, useEffect, useState } from "react";
 
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
+import { MapRecoveryPanel, useMapRecovery } from "@/components/map/MapRecovery";
 import PintLoader from "@/components/ui/pint-loader";
 import {
   MAP_LOADING_SLOW_AFTER_MS,
@@ -24,13 +25,14 @@ export default function MapLoadingFrame({
 }) {
   const [slow, setSlow] = useState(false);
   const pricesRead = useContext(MapPricesReadContext);
+  const hasRecovery = useMapRecovery();
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSlow(true), MAP_LOADING_SLOW_AFTER_MS);
     return () => window.clearTimeout(timer);
   }, []);
 
-  return (
+  return (<>
     <div
       className="mapLoading"
       role="status"
@@ -63,5 +65,6 @@ export default function MapLoadingFrame({
         <span className="mapLoadingProgressBar" style={{ width: `${progress}%` }} />
       </div>
     </div>
-  );
+    {slow && hasRecovery ? <MapRecoveryPanel /> : null}
+  </>);
 }

@@ -141,5 +141,6 @@ it("keeps active phone surfaces reachable while the map is loading", () => {
     expect(mobileShellIsReady(true, mapSurfaceOverlay(state))).toBe(true);
   }
   expect(mobileShellIsReady(true, "none")).toBe(false);
+  expect(mobileShellIsReady(true, "none", true)).toBe(true);
   expect(mobileShellIsReady(false, "none")).toBe(true);
 });
