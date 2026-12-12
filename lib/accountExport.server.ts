@@ -1,3 +1,4 @@
+import { supabaseHandlesForProfile, supabaseOwnMessageIds } from "@/lib/accountExportMessages.server";
 import { accountActivityDays, type AccountActivityDay } from "@/lib/accountActivity.server";
 import { createCrewSeeAgainStore, type SeeAgainExportRead, type SeeAgainConnectionExportRead } from "@/lib/crewSeeAgainStore.server";
 import type { SeeAgainOwnRecord, SeeAgainVisibleConnection } from "@/lib/crewSeeAgain";
@@ -13,6 +14,9 @@ import type { LeagueExportRecord } from "@/lib/leagues";
 import { listPubListNightDrafts } from "@/lib/pubListImportDraftStore.server";
 import type { PubListNightDraft } from "@/lib/pubListImport";
 
+// The reads behind an account's own export, assembled into the ONE document
+// `lib/accountExport.ts` defines.
+//
 // EVERY OWNER-KEYED STORE IS A LANE OR A NAMED EXCLUSION, and the table is
 // `ACCOUNT_EXPORT_LANES` with `__tests__/accountExport.test.ts` as the fence.
 //
@@ -37,6 +41,10 @@ import type { PubListNightDraft } from "@/lib/pubListImport";
 // messages are kept by `sender_profile_id` as well as by sender handle. A
 // handle list that cannot be read refuses every lane that needs it.
 //
+// A lane that could not be run is `unavailable` and the route refuses the
+// whole export; a lane that answered nothing is `complete` with no items.
+// The two are different findings and only the store can tell them apart, so
+// the seams below carry the store's own degraded flag where it has one.
 
 import {
   ACCOUNT_EXPORT_LANE_CAP,
@@ -69,7 +77,7 @@ import {
 import type { CheckIn } from "@/lib/checkIn";
 import { checkInStore } from "@/lib/checkInStore";
 import { followStore } from "@/lib/followStore";
-import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import { normalizeHandle } from "@/lib/handleNormalize";
 import type { MessageDTO } from "@/lib/messages";
 import { messagesStore, type InboxRead } from "@/lib/messagesStore";
@@ -232,55 +240,6 @@ export type AccountExportDeps = {
    */
   ownMessageIds(profileId: string, conversationIds: readonly string[]): Promise<Set<string> | null>;
 };
-
-/** PostgREST's undefined-column answer for the one column 0151 adds. */
-function isMissingSenderProfileColumn(error: { code?: unknown; message?: unknown }): boolean {
-  if (error.code === "42703") return true;
-  return (
-    typeof error.message === "string"
-    && /sender_profile_id/.test(error.message)
-    && /does not exist|schema cache/i.test(error.message)
-  );
-}
-
-const OWN_MESSAGE_CONVERSATION_CHUNK = 100;
-const OWN_MESSAGE_PAGE = 1000;
-
-async function supabaseHandlesForProfile(profileId: string): Promise<string[]> {
-  const { data, error } = await requireSupabaseAdmin()
-    .from("profile_handle_aliases")
-    .select("handle")
-    .eq("profile_id", profileId);
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((row) => row.handle).filter((handle): handle is string => typeof handle === "string");
-}
-
-async function supabaseOwnMessageIds(
-  profileId: string,
-  conversationIds: readonly string[],
-): Promise<Set<string> | null> {
-  const ids = new Set<string>();
-  for (let start = 0; start < conversationIds.length; start += OWN_MESSAGE_CONVERSATION_CHUNK) {
-    const chunk = conversationIds.slice(start, start + OWN_MESSAGE_CONVERSATION_CHUNK);
-    for (let from = 0; ; from += OWN_MESSAGE_PAGE) {
-      const { data, error } = await requireSupabaseAdmin()
-        .from("messages")
-        .select("id")
-        .eq("sender_profile_id", profileId)
-        .in("conversation_id", chunk)
-        .order("id")
-        .range(from, from + OWN_MESSAGE_PAGE - 1);
-      if (error) {
-        if (isMissingSenderProfileColumn(error)) return null;
-        throw new Error(error.message);
-      }
-      const rows = data ?? [];
-      for (const row of rows) ids.add(row.id);
-      if (rows.length < OWN_MESSAGE_PAGE) break;
-    }
-  }
-  return ids;
-}
 
 function storeDeps(): AccountExportDeps {
   return {

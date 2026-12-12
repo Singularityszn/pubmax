@@ -1,7 +1,9 @@
 import type { AccountActivityMetrics } from "@/lib/accountActivity.server";
 
 function split(values: Record<string, number>): string {
-  return Object.entries(values).map(([name, count]) => `${name}: ${count}`).join(", ") || "None yet";
+  const labels: Record<string, string> = { phone: "Phone", tablet: "Tablet", desktop: "Desktop", unknown: "Unknown", web: "Web", ios: "iOS", android: "Android", safari: "Safari", chrome: "Chrome", firefox: "Firefox", edge: "Edge", other: "Other" };
+  return Object.entries(values).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name, count]) => `${labels[name] ?? name}: ${count}`).join(", ") || "None yet";
 }
 
 export default function AccountActivitySection({ metrics }: { metrics?: AccountActivityMetrics | null }) {
@@ -17,7 +19,8 @@ export default function AccountActivitySection({ metrics }: { metrics?: AccountA
         <p>Accounts created today: {metrics.new_accounts}</p>
         <p>Accounts that signed in today: {metrics.signed_in_accounts}</p>
         <p>Device types, up to 30 days: {metrics.started ? split(metrics.device_types) : "Not counted yet"}</p>
-        <p>Shells, up to 30 days: {metrics.started ? split(metrics.shells) : "Not counted yet"}</p>
+        <p>App or web, up to 30 days: {metrics.started ? split(metrics.shells) : "Not counted yet"}</p>
+        <p>iPads can appear as desktop because iPad Safari can identify itself as a Mac.</p>
         <p>Browsers, up to 30 days: {metrics.started ? split(metrics.browsers) : "Not counted yet"}</p>
       </div>
     </> : <p className="admin-empty">Not counted yet</p>}
