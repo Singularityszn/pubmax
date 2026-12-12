@@ -39,3 +39,16 @@ it.each(["Going", "Maybe", "Can't go"])("warns before sign-in and on return when
   await act(async () => returned.unmount());
   container.remove();
 });
+
+
+it("does not show zero replies when the initial read failed", async () => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => root.render(createElement(PlanInviteRsvp, { token, planId: "plan", initialRsvp: null, initialReactions: { counts: {}, mine: [] }, venueIds: [] })));
+  expect(container.textContent).toContain("We couldn’t load the replies. Try again.");
+  expect(container.querySelector(".inviteRsvp__summary")).toBeNull();
+  expect(container.textContent).not.toContain("No public replies yet.");
+  await act(async () => root.unmount());
+  container.remove();
+});
