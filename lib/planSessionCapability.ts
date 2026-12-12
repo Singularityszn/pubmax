@@ -314,8 +314,6 @@ async function renewPlanSeatAccount(planId: string, signal?: AbortSignal): Promi
 }
 
 type PlanSeatSendOptions = {
-  /** A read that was refused must not renew and repeat its request. */
-  retryUnauthorized?: boolean;
   /** Runs right before each send. Throwing stops the request. */
   beforeSend?: () => void;
   /** Runs before each send and before the renewal, so a caller can time each step. */
@@ -338,7 +336,7 @@ export async function fetchPlanSeat(input: string, init?: RequestInit, options: 
     return fetch(input, init);
   };
   const response = await send();
-  if (response.status !== 401 || options.retryUnauthorized === false) return response;
+  if (response.status !== 401) return response;
   const planId = /^\/api\/plans\/([^/?#]+)/.exec(input)?.[1];
   const body = await response.clone().json().catch(() => null) as { code?: unknown } | null;
   if (!planId || body?.code !== "PLAN_SIGN_IN_REQUIRED") return response;
