@@ -519,12 +519,15 @@ recovered only if it is a heading or the page has no headings.
   The reader emits explicit glass measures separately from the wine name. The
   [bundle reference](../public/data/uk_prices/README.md#what-a-row-is) owns the
   serving field and its publication contract.
-* **Beer servings from the shared crawl reader must be pints.**
-  `pintServingDrop` checks the complete printed item before a beer price can publish.
+* **Beer readings preserve serving evidence.**
+  The shared reader marks a stated pint as `pint` and an unstated serving as
+  `unknown`. It can retain packaged beer with its printed size, or `unknown`
+  when the package has no size. The chain lane selects only stated pints.
+  `pintServingDrop` checks the complete printed item for conflicting measures.
   Recognised halves, fractions, schooners, and uncertain serving descriptions withhold
   the price.
-  The guard also rejects bottles, cans, and any detected millilitre amount
-  other than 568ml. A conflicting 284ml and 568ml item therefore remains excluded.
+  Packaged readings with conflicting pint wording or ambiguous printed sizes
+  remain excluded. A conflicting 284ml and 568ml item therefore remains excluded.
   Fractional holds apply before punctuation splits a line into separate items.
   Every beer price in the same paragraph, list item, or table row is withheld
   when that block contains a recognised fractional qualifier.
@@ -534,8 +537,9 @@ recovered only if it is a heading or the page has no headings.
   a fractional price into a pint price.
   A bottle or can section applies until the next recognised heading.
   `On Draught`, `Draught Beer`, `Draught Beers`, and the `Draft` variants end
-  bottle scope regardless of letter case (`inBottledSection`).
-  Successful model judgments also pass through `pintServingDrop`.
+  bottle scope regardless of letter case (`packageHeading`).
+  Successful model judgments also check the serving and preserve the shared
+  reader's beer measure.
   Regressions are in `__tests__/subPintMenuGuard.test.ts`,
   `__tests__/subPintHarvestPaths.test.ts`, and
   `__tests__/fractionalMeasureOwnership.test.ts`.
