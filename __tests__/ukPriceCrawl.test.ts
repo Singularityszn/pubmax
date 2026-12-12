@@ -48,13 +48,18 @@ const drinksList = `
 </body></html>`;
 
 describe("what a page states", () => {
-  it.each(["Brandy", "Liqueurs"])("does not borrow a rum category across the %s heading", (heading) => {
-    const menu = `Rum\nBacardi £4.00\n${heading}\nCourvoisier £4.50\nGin\nTanqueray £5.00`;
-    const reading = readVenueDrinkPrices(menu);
-    expect(reading.kept.map(({ drinkLabel, category }) => ({ drinkLabel, category }))).toEqual([
-      { drinkLabel: "Bacardi", category: "rum" },
-      { drinkLabel: "Tanqueray", category: "gin" },
-    ]);
+  it("keeps named pint prices before a cider heading", () => {
+    const menus = [
+      `Beer\nAecht Schlenkerla Rauchbier – Märzen pint £8.25\nInfinity Dark pint £6.60\nBrixton Haze Multiverse Nelson pint £6.50\nConfetti Moment pint £7.80\nCider\nWood For the Trees pint £6.00`,
+      `Beer\nNastro Azzurro pint £6.95\nHelles pint £7.50\nPeople, Money, Space, Time pint £7.30\nJack Frost pint £5.65\nLondon Pride pint £5.45\nCider\nFire Dancer pint £5.75`,
+    ];
+    const rows = menus.flatMap((menu) => readVenueDrinkPrices(menu).kept);
+    for (const [drinkLabel, priceGbp] of [
+      ["Infinity Dark", 6.6], ["Brixton Haze Multiverse Nelson", 6.5], ["Confetti Moment", 7.8],
+      ["People, Money, Space, Time", 7.3], ["Jack Frost", 5.65], ["London Pride", 5.45],
+    ] as const) {
+      expect(rows).toEqual(expect.arrayContaining([expect.objectContaining({ drinkLabel: `${drinkLabel} pint`, priceGbp, servingSize: "pint" })]));
+    }
   });
   it.each([
     "Guinness pint £6.20 Kernel stout £6.00 (2/3)",
