@@ -153,6 +153,11 @@ test("screen rules keep the visible position and detect a clipped centre", async
   `);
   expect(await coveredControls(page.locator("#under"))).toEqual([]);
   await page.evaluate(() => {
+    document.querySelector<HTMLElement>("#under")!.style.marginTop = "896px";
+    window.scrollTo(0, document.body.scrollHeight);
+  });
+  expect(await coveredControls(page.locator("#under"))).not.toEqual([]);
+  await page.evaluate(() => {
     const button = document.querySelector<HTMLElement>("#under")!;
     button.style.cssText = "position: relative; margin-top: 955px";
     window.scrollTo(0, document.body.scrollHeight);

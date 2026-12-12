@@ -166,8 +166,8 @@ export async function coveredControls(
         const moved = element.getBoundingClientRect();
         const x = moved.left + moved.width / 2;
         const y = moved.top + moved.height / 2;
-        const hit = x >= 0 && x < innerWidth && y >= 0 && y < innerHeight ? document.elementFromPoint(x, y) : null;
-        if (hit && (element.contains(hit) || hit.closest("label")?.control === element)) hits = [];
+        const afterScroll = covers(element);
+        if (x >= 0 && x < innerWidth && y >= 0 && y < innerHeight && afterScroll?.length === 0) hits = [];
         window.scrollTo({ left: start.x, top: start.y, behavior: "instant" });
       }
       const behindOverlay = overlay !== null && !overlay.contains(element);
