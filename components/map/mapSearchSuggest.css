@@ -21,6 +21,35 @@
   max-width: 100%;
 }
 
+.discoveryIntentChoices--explore-search {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.discoveryIntentChoices--explore-search .discoveryIntentTagline,
+.discoveryIntentChoices--explore-search .discoveryIntentCoverage {
+  margin: 0;
+}
+
+.discoveryIntentChoices--explore-search .discoveryIntentTagline {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.discoveryIntentChoices--explore-search .discoveryIntentLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.discoveryIntentChoices--explore-search .discoveryIntentCoverage {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
 .mapSearchSuggest--overlay .mapSearchSuggestPanel {
   max-width: 100%;
 }
