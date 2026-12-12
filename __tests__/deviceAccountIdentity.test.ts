@@ -23,6 +23,7 @@ import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
 import { markDeviceRsvpCommitted, readDeviceRsvpCommitment } from "@/lib/planInvite";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, ownedPlanActionReturn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo, subscribePlanAction } from "@/lib/planSignIn";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planningIntent";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -78,6 +79,15 @@ describe("device account identity", () => {
     device = deviceAfterAccountA();
   });
 
+  it.each(["switch", "sign-out", "tab-departure"])("clears a pending Plan intent on %s", (transition) => {
+    const local = fakeStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a" });
+    const session = fakeStorage({ [PLANNING_INTENT_STORAGE_KEY]: "account-a intent" });
+    if (transition === "switch") bindDeviceAccountOwner("user-b", local, session);
+    else if (transition === "sign-out") releaseDeviceAccountOwner(local, session);
+    else clearDepartedTabSession(session);
+    expect(session.getItem(PLANNING_INTENT_STORAGE_KEY)).toBeNull();
+  });
+
   it("keeps a guest add intent through first sign-in but removes it on account switch", () => {
     const local = sweepableStorage();
     const now = Date.now();
@@ -123,6 +133,7 @@ describe("device account identity", () => {
       "pubmax:plan-draft:v2": "guest request",
       "pubmax:plan-draft:v1": "legacy request",
       "pubmax:ask-plan-draft:v1": '{"query":"soho"}',
+      [PLANNING_INTENT_STORAGE_KEY]: "guest intent",
     });
     expect(keepGuestPlanForSignIn(local, session)).toBe(true);
     // The Plan page mounts again before sign-in resolves and saves its draft.
@@ -133,6 +144,7 @@ describe("device account identity", () => {
     expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request, saved again");
     expect(session.getItem("pubmax:plan-draft:v1")).toBeNull();
     expect(session.getItem("pubmax:ask-plan-draft:v1")).toBe('{"query":"soho"}');
+    expect(session.getItem(PLANNING_INTENT_STORAGE_KEY)).toBe("guest intent");
     expect(local.getItem("pubmax_handle")).toBeNull();
     expect(session.getItem("pubmax:plan-sign-in:v1")).toBeNull();
   });
