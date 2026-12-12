@@ -1,10 +1,9 @@
-import { effectiveBeerServing } from "@/lib/beerPintServing";
+import { beerPintServing, effectiveBeerServing } from "@/lib/beerPintServing";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import type { DrinkCategory } from "@/lib/drinks";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
 import { priceStandingFor } from "@/lib/priceTier";
 import { observationOrderOf } from "@/lib/priceObservationDate";
-import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 
 export const PUB_COMPARISON_MAX_VENUES = 3;
 export const PUB_COMPARISON_MAX_LINES = 10;
@@ -188,7 +187,7 @@ function evidenceServing(evidence: PubComparisonEvidence): string | null {
 export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boolean {
   const serving = evidenceServing(evidence);
   if (evidence.category === "beer" && serving !== null && comparisonServingKey(serving) === "pint"
-    && !isComparablePintServing({ cheapestPint: evidence.drinkLabel })) return false;
+    && !beerPintServing(evidence.category, serving, evidence.drinkLabel)) return false;
   if (!namesComparisonDrink(evidence) || !comparisonServingIsExplicit(serving) || !evidence.sourceUrl
     || !Number.isSafeInteger(evidence.pricePence) || evidence.pricePence <= 0 || evidence.pricePence > 100_000) return false;
   try {
@@ -246,6 +245,8 @@ export function comparisonCatalogueDrinks(venues: readonly PubComparisonVenueInp
   const drinks = new Map<string, PubComparisonDrink>();
   for (const venue of venues) for (const row of venue.evidence) {
     const serving = evidenceServing(row);
+    if (row.category === "beer" && serving !== null && comparisonServingKey(serving) === "pint"
+      && !beerPintServing(row.category, serving, row.drinkLabel)) continue;
     if (!namesComparisonDrink(row) || !text(row.drinkLabel, DRINK_LABEL_MAX) || !text(serving, SERVING_MAX)
       || !comparisonServingIsExplicit(serving)) continue;
     const drink = { category: row.category, drinkLabel: row.drinkLabel, serving };

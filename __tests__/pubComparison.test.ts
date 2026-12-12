@@ -30,6 +30,11 @@ describe("pub order comparison", () => {
       evidence({ serving: null, category: "wine", drinkLabel: "Merlot" }),
     ])])).toEqual([]);
   });
+  it("does not compare a coffee filed as a pint of beer", () => {
+    const drinkLabel = "BELFAST COFFEE Bán Poitín, Cold Brew Coffee, Cream, Demerara, Nutmeg";
+    const request = { venueIds: ["a"], order: [{ ...order[0]!, drinkLabel }] };
+    expect(comparePubOrders(request, [venue("a", [evidence({ drinkLabel })])]).venues[0]?.totalPence).toBeNull();
+  });
   it("totals the requested serving at each exact branch without ranking incomplete orders", () => {
     const result = comparePubOrders({ venueIds: ["a", "b"], order }, [venue("a", [evidence()]), venue("b", [evidence({ serving: "half", pricePence: 280 })])]);
     expect(result.venues[0]?.totalPence).toBe(1000);
