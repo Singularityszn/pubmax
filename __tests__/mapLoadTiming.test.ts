@@ -24,9 +24,6 @@ vi.mock("@/lib/analyticsStartup", () => ({
 vi.mock("posthog-js", () => ({
   get default() {
     return {
-    _send_request: vi.fn(),
-    kd: { unload: vi.fn() },
-    xd: { retriableRequest: vi.fn() },
     set_config: (config: Record<string, unknown>) => { posthogState.optedOut = config.capture_pageleave !== true; },
     capture: (name: string, properties: Record<string, unknown>, options?: unknown) => {
       if (!posthogState.optedOut) posthogState.captures.push([name, properties, options]);

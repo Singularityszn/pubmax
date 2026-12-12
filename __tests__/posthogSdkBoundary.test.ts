@@ -262,14 +262,16 @@ describe("consent epochs at the real SDK boundary", () => {
 
       syncPosthogConsent(false);
       window.localStorage.removeItem("pubmaxx:analytics-id:v1");
-      const countAtWithdrawal = sent.length;
       sent.length = 0;
       vi.setSystemTime(start + 120_000);
+      capturePosthogPageview("/privacy", firstId);
+      posthog.capture("$pageview", { $pathname: "/privacy", $pubmaxx_anonymous_id: firstId });
       window.dispatchEvent(new Event("scroll"));
       window.dispatchEvent(new Event("pagehide"));
       await settle(10);
       expect(sent).toHaveLength(0);
-      void countAtWithdrawal;
+      expect(Object.keys(window.localStorage).filter((key) => key.startsWith("ph_"))).toEqual([]);
+      expect(document.cookie).not.toMatch(/ph_/);
 
       window.localStorage.setItem("pubmaxx:analytics-id:v1", renewedId);
       syncPosthogConsent(true);

@@ -71,8 +71,7 @@ const STANDARD_BROWSER_PROPERTIES = new Set([
 ]);
 const WEB_VITAL_METRICS = ["CLS", "FCP", "INP", "LCP"] as const;
 const WEB_VITAL_RATINGS = new Set(["good", "needs-improvement", "poor"]);
-type SdkClient = (typeof import("posthog-js"))["default"];
-type PostHogClient = SdkClient & { kd?: SdkClient["_requestQueue"]; xd?: SdkClient["_retryQueue"] };
+type PostHogClient = (typeof import("posthog-js"))["default"];
 type PendingPageview = {
   pathname: string;
   anonymousId: string;
@@ -87,8 +86,6 @@ let consentRevision = 0;
 let initialized = false;
 let consentAllowedNow = false;
 let captureEnabled = false;
-let dispatchGateInstalled = false;
-let sdkGateFailed = false;
 let cancelStartup: (() => void) | null = null;
 let earlyExitInstalled = false;
 const pendingPageviews: PendingPageview[] = [];
@@ -113,7 +110,7 @@ function rememberCampaign(): void {
 }
 
 function flushEarlyPageviews(): void {
-  if (initialized || sdkGateFailed || !consentAllowedNow || !analyticsCollectionAllowed()) return;
+  if (initialized || !consentAllowedNow || !analyticsCollectionAllowed()) return;
   const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim();
   if (!token || !pendingPageviews.length) return;
   const now = Date.now();
@@ -460,7 +457,7 @@ export const posthogBrowserConfig = {
     ? { opt_out_useragent_filter: true }
     : {}),
   respect_dnt: true,
-  before_send: (event) => dispatchGateInstalled && consentAllowedNow && analyticsCollectionAllowed() ? sanitizePosthogEvent(event) : null,
+  before_send: (event) => consentAllowedNow && analyticsCollectionAllowed() ? sanitizePosthogEvent(event) : null,
 } satisfies Partial<PostHogConfig>;
 
 function loadPosthogClient(): Promise<PostHogClient | null> {
@@ -479,32 +476,6 @@ function loadPosthogClient(): Promise<PostHogClient | null> {
   return clientLoad;
 }
 
-function installDispatchGate(loadedClient: PostHogClient, token: string): boolean {
-  if (typeof loadedClient._send_request !== "function") return false;
-  const send = loadedClient._send_request.bind(loadedClient);
-  // Pinned 1.456.4 distribution names its request/retry queues kd/xd.
-  // The real-SDK test guards this boundary and upgrades.
-  const guardedSend: PostHogClient["_send_request"] = (request) => {
-    if (!dispatchGateInstalled || !consentAllowedNow || !analyticsCollectionAllowed()) return;
-    if (typeof loadedClient.kd?.unload !== "function" || !("xd" in loadedClient) || loadedClient.xd !== undefined) {
-      sdkGateFailed = true;
-      consentAllowedNow = false;
-      captureEnabled = false;
-      return;
-    }
-    const rows = Array.isArray(request.data) ? request.data : [request.data];
-    const today = new Date().toISOString().slice(0, 10);
-    if (rows.some((row) => row?.timestamp && new Date(row.timestamp).toISOString().slice(0, 10) !== today)) return;
-    send(request);
-  };
-  loadedClient._send_request = guardedSend;
-  loadedClient.init(token, { ...posthogBrowserConfig, capture_pageleave: false, capture_exceptions: false, capture_performance: false });
-  if (loadedClient._send_request !== guardedSend || typeof loadedClient.kd?.unload !== "function" || typeof loadedClient.xd?.retriableRequest !== "function") return false;
-  loadedClient.xd = undefined;
-  dispatchGateInstalled = true;
-  return true;
-}
-
 export function syncPosthogConsent(consentAllowed: boolean): void {
   const revision = ++consentRevision;
   cancelStartup?.();
@@ -517,13 +488,12 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
     pendingMapLoadTiming = null;
     lastObservedPageviewPathname = null;
     for (const key of CAMPAIGN_KEYS) delete campaign[key];
-    if (typeof client?.kd?.unload === "function") client.kd.unload();
     if (initialized) client?.set_config({ capture_pageleave: false, capture_exceptions: false, capture_performance: false });
     return;
   }
 
   const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim();
-  if (!token || sdkGateFailed) return;
+  if (!token) return;
   rememberCampaign();
   installEarlyExit();
 
@@ -531,11 +501,7 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
     void loadPosthogClient().then((loadedClient) => {
       if (!loadedClient || revision !== consentRevision) return;
       if (!initialized) {
-        if (!installDispatchGate(loadedClient, token)) {
-          sdkGateFailed = true;
-          consentAllowedNow = false;
-          return;
-        }
+        loadedClient.init(token, posthogBrowserConfig);
         initialized = true;
       }
       if (revision !== consentRevision) return;
