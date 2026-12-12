@@ -21,7 +21,10 @@ export function signInReason(from: string | null): SignInReason {
   if (path.includes(`${PINT_DROP_SIGN_IN_RETURN_PARAM}=`)) {
     return { title: "Sign in to keep your prices", lead: `Every price you log stays on your list. ${ONCE}` };
   }
-  if (under(pathname, ["/plan", "/crawls", "/p"])) {
+  if (under(pathname, ["/plan"])) {
+    return { title: "Sign in to plan a crawl", lead: "You’ll get a link for your mates. They can open it without an account." };
+  }
+  if (under(pathname, ["/crawls", "/p"])) {
     return { title: "Sign in to send your plan", lead: `Your mates get a link. They don't need the app. ${ONCE}` };
   }
   if (under(pathname, ["/social", "/u", "/messages", "/activity", "/add", "/rounds", "/profile"])) {

@@ -206,7 +206,7 @@ describe("Tonight's completed server document", () => {
     const html = documentFor(whatsOn);
     expect(html).toContain("Friday pub quiz");
     expect(html).toContain("/tonight/listing/independent-quiz?at=2026-10-16T18%3A00%3A00Z");
-    expect(html).toContain("Picked for you");
+    expect(html).toContain("What’s on");
   });
 
   it("describes an unavailable read instead of claiming an empty city", () => {

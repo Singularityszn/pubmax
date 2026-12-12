@@ -798,7 +798,7 @@ test("/map spends its one bounded style reload, then surfaces the honest tile ca
   await expect(fallback).toBeVisible({ timeout: 3_500 });
   expect(Date.now() - fallbackRequestedAt).toBeLessThan(4_000);
   await expect(fallback).toContainText("Map tiles unavailable");
-  await expect(fallback).toContainText("The map couldn't load its tiles right now.");
+  await expect(fallback).toContainText("The map couldn’t load.");
   // SETTLED, not transient. Nothing drew, so the 10s first-frame watchdog lapses
   // too - and it must not overwrite this diagnosis with "this browser cannot
   // show the map", which blames the device for a server that refused.
