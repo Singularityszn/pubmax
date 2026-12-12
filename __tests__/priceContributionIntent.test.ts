@@ -1,23 +1,50 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
-  clearRememberedPriceContribution,
   hasPriceContributionIntent,
-  hasRememberedPriceContribution,
-  rememberPriceContribution,
   runPriceContributionRequest,
   runPriceContributionReturn,
   withPriceContributionIntent,
   withoutPriceContributionIntent,
+  priceContributionSignInReturnTo,
+  safePriceContributionReturnTo,
 } from "@/lib/priceContributionIntent";
 
 describe("price contribution return intent", () => {
+  it.each(["wine", "gin", "soft-drink"])("builds a validated return for %s", (drink) => {
+    const door = `/map/bristol?sel=venue-bri-1ft7fge&drink=${drink}&contribute=price`;
+    expect(priceContributionSignInReturnTo(`https://pubmaxxing.com/map/bristol?drink=${drink}&sel=old&extra=1`, "venue-bri-1ft7fge")).toBe(door);
+    expect(safePriceContributionReturnTo(door)).toBe(door);
+  });
+
+  it.each([
+    "//evil.example/map?sel=venue-1&drink=wine&contribute=price",
+    "/map/notacity?sel=venue-1&drink=wine&contribute=price",
+    "/map?sel=venue-1&drink=beer&contribute=price",
+    "/map?sel=venue-1&drink=wine&contribute=price&next=https://evil.example",
+    "/map?sel=venue-1&sel=venue-2&drink=wine&contribute=price",
+    "/map?sel=venue-1&drink=wine&contribute=price#fragment",
+    "/map?sel=venue-1&drink=unknown&contribute=price",
+  ])("rejects an unsafe or malformed return: %s", (door) => {
+    expect(safePriceContributionReturnTo(door)).toBeNull();
+  });
+
   it("adds the price intent without losing the selected venue or fragment", () => {
     expect(
       withPriceContributionIntent(
         "https://pubmaxxing.com/map?sel=venue-16pnwmm#sheet",
       ),
     ).toBe("/map?sel=venue-16pnwmm&contribute=price#sheet");
+  });
+
+  it("puts the selected venue in the current URL before canonical sign-in", () => {
+    const replaceUrl = vi.fn();
+    runPriceContributionRequest({
+      authConfigured: true, userPresent: false, venueId: "venue-2",
+      currentUrl: "https://pubmaxxing.com/map/bristol?drink=wine&sel=venue-1",
+      actions: { replaceUrl, showSignIn: () => {}, openForm: () => {} },
+    });
+    expect(replaceUrl).toHaveBeenCalledWith("/map/bristol?drink=wine&sel=venue-2&contribute=price");
   });
 
   it("consumes only the price intent after sign-in", () => {
@@ -47,44 +74,7 @@ describe("price contribution return intent", () => {
     expect(withoutPriceContributionIntent("not a URL")).toBe("not a URL");
   });
 
-  it("remembers the venue across an auth reload and expires the intent", () => {
-    const values = new Map<string, string>();
-    const storage = {
-      getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => values.set(key, value),
-      removeItem: (key: string) => values.delete(key),
-    };
-    const startedAt = Date.parse("2026-07-29T18:00:00.000Z");
-
-    rememberPriceContribution(storage, "venue-16pnwmm", startedAt);
-
-    expect(
-      hasRememberedPriceContribution(storage, "venue-16pnwmm", startedAt),
-    ).toBe(true);
-    expect(
-      hasRememberedPriceContribution(storage, "venue-other", startedAt),
-    ).toBe(false);
-    expect(
-      hasRememberedPriceContribution(
-        storage,
-        "venue-16pnwmm",
-        startedAt + 60 * 60 * 1000 + 1,
-      ),
-    ).toBe(false);
-
-    clearRememberedPriceContribution(storage);
-    expect(
-      hasRememberedPriceContribution(storage, "venue-16pnwmm", startedAt),
-    ).toBe(false);
-  });
-
   it("runs the signed-out gate and resumes the same venue after injected sign-in", () => {
-    const values = new Map<string, string>();
-    const storage = {
-      getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => values.set(key, value),
-      removeItem: (key: string) => values.delete(key),
-    };
     const events: string[] = [];
     let currentUrl =
       "https://pubmaxxing.com/map/bristol?drink=wine&sel=venue-16pnwmm";
@@ -102,7 +92,6 @@ describe("price contribution return intent", () => {
       userPresent: false,
       venueId: "venue-16pnwmm",
       currentUrl,
-      storage,
       actions,
     });
 
@@ -110,9 +99,6 @@ describe("price contribution return intent", () => {
       "url:/map/bristol?drink=wine&sel=venue-16pnwmm&contribute=price",
       "sign-in",
     ]);
-    expect(
-      hasRememberedPriceContribution(storage, "venue-16pnwmm"),
-    ).toBe(true);
 
     events.length = 0;
     runPriceContributionReturn({
@@ -122,7 +108,6 @@ describe("price contribution return intent", () => {
       venueId: "venue-16pnwmm",
       requestedVenueId: null,
       currentUrl,
-      storage,
       actions,
     });
 
@@ -130,19 +115,9 @@ describe("price contribution return intent", () => {
       "url:/map/bristol?drink=wine&sel=venue-16pnwmm",
       "form",
     ]);
-    expect(
-      hasRememberedPriceContribution(storage, "venue-16pnwmm"),
-    ).toBe(false);
   });
 
   it("abandons a pending contribution rather than moving it to another venue", () => {
-    const values = new Map<string, string>();
-    const storage = {
-      getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => values.set(key, value),
-      removeItem: (key: string) => values.delete(key),
-    };
-    rememberPriceContribution(storage, "venue-original");
     const events: string[] = [];
 
     runPriceContributionReturn({
@@ -153,7 +128,6 @@ describe("price contribution return intent", () => {
       requestedVenueId: "venue-original",
       currentUrl:
         "https://pubmaxxing.com/map?sel=venue-other&contribute=price",
-      storage,
       actions: {
         replaceUrl: (url) => events.push(`url:${url}`),
         showSignIn: () => events.push("sign-in"),
@@ -166,9 +140,6 @@ describe("price contribution return intent", () => {
       "url:/map?sel=venue-other",
       "abandon",
     ]);
-    expect(
-      hasRememberedPriceContribution(storage, "venue-original"),
-    ).toBe(false);
   });
 
   it("does not reopen a sign-in gate already shown for the same venue", () => {
@@ -182,7 +153,6 @@ describe("price contribution return intent", () => {
       requestedVenueId: "venue-16pnwmm",
       currentUrl:
         "https://pubmaxxing.com/map?sel=venue-16pnwmm&contribute=price",
-      storage: null,
       actions: {
         replaceUrl: (url) => events.push(`url:${url}`),
         showSignIn: () => events.push("sign-in"),
@@ -191,5 +161,16 @@ describe("price contribution return intent", () => {
     });
 
     expect(events).toEqual([]);
+  });
+
+  it("does not reopen a request without its URL intent", () => {
+    const openForm = vi.fn();
+    runPriceContributionReturn({
+      authConfigured: true, authLoading: false, userPresent: true,
+      venueId: "venue-1", requestedVenueId: null,
+      currentUrl: "https://pubmaxxing.com/map?sel=venue-1&drink=wine",
+      actions: { replaceUrl: () => {}, showSignIn: () => {}, openForm },
+    });
+    expect(openForm).not.toHaveBeenCalled();
   });
 });

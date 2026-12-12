@@ -181,14 +181,6 @@ function focusPriceDestination(id: string, pending: PendingFocus): void {
   };
 }
 
-function browserStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 function inspectorRevealPresentation(
   reveal: VenueRevealState | null,
   request: VenueRevealRequest | null,
@@ -391,7 +383,7 @@ export default function VenueInspector({
       }
       runPriceContributionRequest({
         authConfigured, userPresent: Boolean(user), venueId: venue.id,
-        currentUrl: window.location.href, storage: browserStorage(),
+        currentUrl: window.location.href,
         actions: {
           replaceUrl: (url) => window.history.replaceState(window.history.state, "", url),
           showSignIn: () => {
@@ -419,7 +411,6 @@ export default function VenueInspector({
         venueId: venue.id,
         requestedVenueId: priceSignInVenueId,
         currentUrl: window.location.href,
-        storage: browserStorage(),
         actions: {
           replaceUrl: (url) => {
             window.history.replaceState(window.history.state, "", url);
