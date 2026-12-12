@@ -11,6 +11,25 @@ Tanqueray 0.0%, Lyre’s Italian Spritz
 *(46 kcal)*`;
 
 describe("published menu markdown", () => {
+  it("rejects food containing a drink name at admission", () => {
+    expect(readVenueDrinkPrices("Fanta cake £5\nGin cake £6\nCoke cake £4").kept).toEqual([]);
+  });
+
+  it("retains the governing section across named items and ends it at food", () => {
+    const menu = `Whisky
+Yamazaki 12 Years £10.50
+Bardstown Discovery Series #8 £15
+Evan Williams Black Label £5.40
+Desserts
+Fanta cake £5`;
+    expect(readVenueDrinkPrices(menu).kept.map(({ drinkLabel, category, priceGbp }) =>
+      [drinkLabel, category, priceGbp])).toEqual([
+      ["Yamazaki 12 Years", "whisky", 10.5],
+      ["Bardstown Discovery Series #8", "whisky", 15],
+      ["Evan Williams Black Label", "whisky", 5.4],
+    ]);
+  });
+
   it("rejects dish prices even when a garnish or the next dish names a drink", () => {
     const menu = `**Sausage rolls |** BBQ sauce … £8
 
