@@ -1,3 +1,4 @@
+import { accountActivityPermissionCases } from "./helpers/accountActivityPermissionCases";
 // The permission matrix, proved rather than probed.
 //
 // The live audit (2026-09-05, section 11) and the core-loop battle test (section
@@ -239,7 +240,6 @@ function requireSession(): Session {
   return session;
 }
 
-/** A scalar SQL read as the table owner (bypasses RLS): the ground truth a cell is checked against. */
 function truth(statement: string): string {
   const result = requireSession().sql(statement);
   if (!result.ok) throw new Error(`truth read failed: ${result.err}`);
@@ -260,7 +260,6 @@ function visibleRows(role: "anon" | "authenticated", sub: string | null, stateme
   return Number(result.out);
 }
 
-/** A write attempted as a browser role: refused outright, or allowed through to zero rows. */
 function attemptAsRole(
   role: "anon" | "authenticated",
   sub: string | null,
@@ -3879,6 +3878,7 @@ describe("the whole public schema: row level security is never off", () => {
   });
 });
 
+accountActivityPermissionCases(attemptAsRole, ALICE, BOB);
 describe("payday pint consent records and the price snapshot archive (0307)", () => {
   it("denies browser roles access to records, the archive and confirmation", () => {
     for (const [role, sub] of [["anon", null], ["authenticated", ALICE], ["authenticated", BOB]] as const) {

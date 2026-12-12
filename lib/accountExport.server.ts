@@ -1,3 +1,4 @@
+import { accountActivityDays, type AccountActivityDay } from "@/lib/accountActivity.server";
 import { createCrewSeeAgainStore, type SeeAgainExportRead, type SeeAgainConnectionExportRead } from "@/lib/crewSeeAgainStore.server";
 import type { SeeAgainOwnRecord, SeeAgainVisibleConnection } from "@/lib/crewSeeAgain";
 import { crewAttendanceExportStore, type CrewAttendanceExportRead } from "@/lib/crewAttendanceStore.server";
@@ -12,9 +13,6 @@ import type { LeagueExportRecord } from "@/lib/leagues";
 import { listPubListNightDrafts } from "@/lib/pubListImportDraftStore.server";
 import type { PubListNightDraft } from "@/lib/pubListImport";
 
-// The reads behind an account's own export, assembled into the ONE document
-// `lib/accountExport.ts` defines.
-//
 // EVERY OWNER-KEYED STORE IS A LANE OR A NAMED EXCLUSION, and the table is
 // `ACCOUNT_EXPORT_LANES` with `__tests__/accountExport.test.ts` as the fence.
 //
@@ -39,10 +37,6 @@ import type { PubListNightDraft } from "@/lib/pubListImport";
 // messages are kept by `sender_profile_id` as well as by sender handle. A
 // handle list that cannot be read refuses every lane that needs it.
 //
-// A lane that could not be run is `unavailable` and the route refuses the
-// whole export; a lane that answered nothing is `complete` with no items.
-// The two are different findings and only the store can tell them apart, so
-// the seams below carry the store's own degraded flag where it has one.
 
 import {
   ACCOUNT_EXPORT_LANE_CAP,
@@ -163,6 +157,7 @@ type AccountExportProfileRow = {
  * a test hands in fakes and asserts the document.
  */
 export type AccountExportDeps = {
+  activityDays(userId: string): Promise<AccountActivityDay[]>;
   profileForUser(userId: string): Promise<AccountExportProfileRow | null>;
   /** The private card, or null for an account that never saved one. */
   identity(userId: string): Promise<AccountExportIdentity | null>;
@@ -289,6 +284,7 @@ async function supabaseOwnMessageIds(
 
 function storeDeps(): AccountExportDeps {
   return {
+    activityDays: accountActivityDays,
     async profileForUser(userId) {
       const profile = await profileStore().getByUserId(userId);
       return profile
@@ -584,6 +580,8 @@ export async function buildAccountExport(
     return out;
   });
   handles.catch(() => undefined);
+
+  const activityDays = await lane<AccountActivityDay>(async () => ({ degraded: false, items: await deps.activityDays(userId) }));
 
   const memories = await (async () => {
     try {
@@ -948,6 +946,7 @@ export async function buildAccountExport(
     },
     profile: profileLane,
     identity,
+    activityDays,
     memories,
     prices,
     deals,
