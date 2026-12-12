@@ -7,9 +7,9 @@ import { PriceEditorHandoff, PriceEditorScope } from "@/components/map/inspector
 import VenuePriceEntryPanel from "@/components/map/inspector/VenuePriceEntryPanel";
 import { attachBill } from "./helpers/oneTapBill";
 
-const account = vi.hoisted(() => ({ user: { id: "account-a" } as { id: string } | null, accountRevision: 0 }));
+const account = vi.hoisted(() => ({ user: { id: "account-a" } as { id: string } | null, accountRevision: 7, storeRevision: 0 }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => account }));
-vi.mock("@/lib/authProviderRevision", async (original) => ({ ...await original<typeof import("@/lib/authProviderRevision")>(), readProviderAccountRevision: () => account.accountRevision }));
+vi.mock("@/lib/authProviderRevision", async (original) => ({ ...await original<typeof import("@/lib/authProviderRevision")>(), readProviderAccountRevision: () => account.storeRevision }));
 const submit = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/components/identity/ContributionGateDialog", () => ({
@@ -31,7 +31,7 @@ function renderLayout() {
 }
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  mobile = true; open = true; venueId = "venue-1"; category = "wine"; account.user = { id: "account-a" }; account.accountRevision = 0;
+  mobile = true; open = true; venueId = "venue-1"; category = "wine"; account.user = { id: "account-a" }; account.accountRevision = 7; account.storeRevision = 0;
   vi.stubGlobal("matchMedia", () => ({ matches: mobile, addEventListener: () => {}, removeEventListener: () => {} }));
   submit.mockReset(); host = document.body.appendChild(document.createElement("div")); root = createRoot(host);
 });
@@ -58,14 +58,14 @@ it("clears the editor on account, venue, category and explicit exit", async () =
     await act(async () => root.render(renderLayout()));
     await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
     expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.value).not.toBe("");
-    if (boundary === "account") { account.user = { id: "account-b" }; account.accountRevision++; }
-    if (boundary === "sign-out") { account.user = null; account.accountRevision++; }
+    if (boundary === "account") { account.user = { id: "account-b" }; account.accountRevision++; account.storeRevision++; }
+    if (boundary === "sign-out") { account.user = null; account.accountRevision++; account.storeRevision++; }
     if (boundary === "venue") venueId = "venue-2";
     if (boundary === "category") category = "gin";
     if (boundary === "exit") open = false;
     await act(async () => root.render(renderLayout()));
     if (boundary === "exit") { open = true; await act(async () => root.render(renderLayout())); }
-    if (boundary === "sign-out") { account.user = { id: "account-c" }; account.accountRevision++; await act(async () => root.render(renderLayout())); }
+    if (boundary === "sign-out") { account.user = { id: "account-c" }; account.accountRevision++; account.storeRevision++; await act(async () => root.render(renderLayout())); }
     expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.value, boundary).toBe("");
     open = false; await act(async () => root.render(renderLayout())); open = true;
   }

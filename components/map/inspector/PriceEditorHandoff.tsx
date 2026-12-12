@@ -1,9 +1,9 @@
 "use client";
 
-import { cloneElement, createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type ReactElement } from "react";
+import { cloneElement, createContext, useContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { readProviderAccountRevision } from "@/lib/authProviderRevision";
+import { readProviderAccountRevision, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import type { DrinkCategory } from "@/lib/drinks";
 
@@ -22,9 +22,9 @@ function sameOwner(a: Owner, b: Owner) {
 }
 
 export function PriceEditorHandoff({ children }: { children: ReactNode }) {
-  const { user, accountRevision } = useAuth();
+  const { user } = useAuth();
   const accountId = user?.id ?? null;
-  const revision = accountRevision ?? 0;
+  const revision = useSyncExternalStore(subscribeProviderIdentityRevision, readProviderAccountRevision, () => 0);
   const entry = useRef<Entry | null>(null);
   const [rendered, setRendered] = useState<Entry | null>(null);
   const handoff = useMemo<Handoff>(() => {
