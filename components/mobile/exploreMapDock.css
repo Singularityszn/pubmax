@@ -17,6 +17,29 @@
     --float-stack-top-plan: calc(var(--explore-dock-top) + 10px + var(--explore-edge-height, var(--map-corner-locate-size)));
   }
 
+  /* Open, the credit is wide enough to run under Roulette and List, so it
+     stands above that row. Its own 10px margin is the gap. A short phone has
+     no room to lift it, so there the two step aside until the credit closes. */
+  @media (min-height: 601px) {
+    :is(body, body:has(.analyticsConsentPrompt)) .appShell .mapStage:has(.exploreMapDock):has(.maplibregl-compact-show) {
+      --mobile-map-credit-bottom: calc(var(--float-stack-top-plan) - 10px);
+    }
+  }
+
+  @media (max-height: 600px) {
+    body:has(.mapStage .maplibregl-compact-show) .exploreMapEdge :is(.pintRouletteDice, .exploreMapListControl) {
+      visibility: hidden;
+    }
+
+    body:has(.mapStage .maplibregl-compact-show) .exploreMapEdgeActions {
+      pointer-events: none;
+    }
+
+    body:has(.mapStage .maplibregl-compact-show) .exploreMapEdgeActions .mobileMapLocateFab {
+      pointer-events: auto;
+    }
+  }
+
   :is(body, body:has(.analyticsConsentPrompt)) .appShell .mapStage:has(.exploreMapDock) .maplibregl-ctrl-bottom-right {
     bottom: var(--mobile-map-credit-bottom);
   }

@@ -136,12 +136,13 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
-function DrinkPricesSection({ prices, hasAnyPriceShown }: {
+function DrinkPricesSection({ prices, hasPriceRecord = false }: {
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
-  hasAnyPriceShown: boolean;
+  /** The page's Price record says whether the pub has a price, so this section never repeats that it has none. */
+  hasPriceRecord?: boolean;
 }) {
   const rows = authoritativeBundleRows(prices.rows);
-  if (prices.status === "ready" && rows.length === 0 && hasAnyPriceShown) return null;
+  if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">Drink prices</h2>
@@ -166,19 +167,16 @@ function DrinkPricesSection({ prices, hasAnyPriceShown }: {
   );
 }
 
-function PubPriceSections({ venueId, prices, sourcePints, hasPublishedPrice }: {
+function PubPriceSections({ venueId, prices, sourcePints }: {
   venueId: string;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
   sourcePints: Venue["prices"];
-  hasPublishedPrice: boolean;
 }) {
   const pints = pubPintRows(sourcePints);
   const shownPints = pints.slice(0, SHOWN_PINTS);
-  const hasBundlePrices = prices.status === "ready" && authoritativeBundleRows(prices.rows).length > 0;
-  const hasAnyPriceShown = Boolean(hasPublishedPrice || pints.length > 0 || hasBundlePrices);
   return (
     <>
-      <DrinkPricesSection prices={prices} hasAnyPriceShown={hasAnyPriceShown} />
+      <DrinkPricesSection prices={prices} hasPriceRecord />
       {pints.length > 0 ? (
         <section className="pubPage__section" aria-labelledby="pub-pints-title">
           <h2 id="pub-pints-title">Pints and prices</h2>
@@ -227,7 +225,7 @@ function BasePubPage({ pub, prices }: {
           answer={pub.address ? <p>{pub.address}</p> : undefined}
           primary={<Link<string> href={mapHref} prefetch={false}>Open on the map</Link>}
         />
-        <DrinkPricesSection prices={prices} hasAnyPriceShown={authoritativeBundleRows(prices.rows).length > 0} />
+        <DrinkPricesSection prices={prices} />
         <p className="pubPage__note">
           Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
         </p>
@@ -415,7 +413,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
 
         {priceRecord}
 
-        <PubPriceSections venueId={venue.id} prices={prices} sourcePints={venue.prices} hasPublishedPrice={Boolean(listedPint)} />
+        <PubPriceSections venueId={venue.id} prices={prices} sourcePints={venue.prices} />
 
         {hours ? (
           <section className="pubPage__section" aria-labelledby="pub-hours-title">

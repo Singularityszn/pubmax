@@ -62,8 +62,8 @@
 
   /* Use the rendered toolbar height because its panels can increase it.
      max() also keeps the camera stack clear when it extends lower. */
-  .appShell .mapStage .maplibregl-ctrl-top-right {
-    top: max(
+  .appShell {
+    --map-zoom-column-top: max(
       calc(
         var(--map-camera-stack-top) + var(--map-camera-stack-height) +
           var(--map-chrome-gap)
@@ -73,6 +73,10 @@
           var(--map-chrome-gap)
       )
     );
+  }
+
+  .appShell .mapStage .maplibregl-ctrl-top-right {
+    top: var(--map-zoom-column-top);
   }
 }
 

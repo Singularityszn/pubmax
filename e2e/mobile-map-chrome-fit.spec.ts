@@ -4,6 +4,7 @@ import { PHONE_NAV_ITEMS } from "../components/nav/navigationModel";
 import { PERFORMANCE_BUDGETS } from "../lib/performanceBudgets";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { coveredControls } from "./helpers/screenRules";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 import {
   expectMobileMapShellReady,
@@ -529,23 +530,19 @@ for (const width of [641, 1440]) {
     const layers = page.locator(".mapLayersControl > button").first();
     const pal = page.locator(".palSummon");
     await expect(pal).toBeVisible({ timeout: 30_000 });
-    const ownsHit = (control: Locator) => control.evaluate((element) => {
-      const rect = element.getBoundingClientRect();
-      return element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
-    });
     for (const expanded of [false, true, false]) {
       if (expanded !== (await credit.evaluate((element) => element.classList.contains("maplibregl-compact-show")))) await toggle.click();
       await expect.poll(() => credit.evaluate((element) => element.getAnimations().length)).toBe(0);
       for (const control of [toggle, layers, pal]) {
         await expect(control).toBeVisible();
-        expect(await ownsHit(control)).toBe(true);
+        expect(await coveredControls(control, { atRest: true })).toEqual([]);
       }
       if (expanded) await expect(credit).toContainText("Pub data © OpenStreetMap contributors (ODbL)");
     }
     await page.goto("/map/london?sel=venue-xjf3n0");
     const share = page.locator(".mapDrawer.right [data-venue-share]");
     await expect(share).toBeVisible({ timeout: 45_000 });
-    await expect.poll(() => ownsHit(share)).toBe(true);
+    await expect.poll(() => coveredControls(share, { atRest: true })).toEqual([]);
   });
 }
 
@@ -599,6 +596,7 @@ test.describe("story and credit placement", () => {
             const ownsHit = (element: Element, rect = element.getBoundingClientRect()) => element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
             return {
               chip: box(".bandOnboardingChip"),
+              bar: box(".mapTopBar"),
               credit: box(".maplibregl-ctrl-attrib"),
               tab: box(".mobileTabBar"),
               dock: box(".exploreMapDock"),
@@ -619,6 +617,13 @@ test.describe("story and credit placement", () => {
             const layout = await measure();
             return overlaps(layout.chip, layout.credit);
           }, { message: "the story clears the actual wrapped credit height" }).toBe(false);
+          // The shortest phone has no room for all four: the story keeps its floor there.
+          if (!(viewport.height < 600 && consentVisible && expanded)) {
+            await expect.poll(async () => {
+              const layout = await measure();
+              return layout.chip.top - layout.bar.bottom;
+            }, { message: "the story starts under the whole toolbar" }).toBeGreaterThanOrEqual(0);
+          }
           const layout = await measure();
           expect(layout.chip.bottom).toBeLessThanOrEqual(layout.credit.top);
           expect(layout.credit.bottom).toBeLessThanOrEqual(layout.dock.top);
@@ -697,10 +702,7 @@ test.describe("story and credit placement", () => {
             const box = (await action.boundingBox())!;
             expect(box.width).toBeGreaterThanOrEqual(44);
             expect(box.height).toBeGreaterThanOrEqual(44);
-            expect(await action.evaluate(element => {
-              const box = element.getBoundingClientRect();
-              return element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
-            })).toBe(true);
+            expect(await coveredControls(action, { atRest: true })).toEqual([]);
           }
           for (const other of [layout.nearMe, layout.consent, ...(expanded ? [] : [layout.pal])].filter((box): box is Rect => !!box)) {
             expect(overlaps(layout.credit, other)).toBe(false);
@@ -722,10 +724,7 @@ test.describe("story and credit placement", () => {
         await expect(chip).toHaveCount(0);
         await toggle.click();
         await expect(credit).toHaveClass(/maplibregl-compact-show/);
-        await expect.poll(() => toggle.evaluate((button) => {
-          const rect = button.getBoundingClientRect();
-          return button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
-        })).toBe(true);
+        await expect.poll(() => coveredControls(toggle, { atRest: true })).toEqual([]);
       });
     }
   }
