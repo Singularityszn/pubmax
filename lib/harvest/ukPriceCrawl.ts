@@ -5,11 +5,16 @@ import {
   coffeePriceLabelExcluded,
 } from "@/lib/coffeePricePilot";
 import type { DrinkCategory } from "@/lib/drinks";
-import { hasFoodWords } from "@/lib/nonDrinkMenuItem.mjs";
+import { hasFoodWords as hasSharedFoodWords } from "@/lib/nonDrinkMenuItem.mjs";
 import { parse, parseFragment, serializeOuter, type DefaultTreeAdapterTypes } from "parse5";
 import { UK_PRICE_PATTERN, printedMeasurePairs, listedWinePrices } from "./printedMeasures";
 
-export { hasFoodWords };
+// Menu descriptions can name a drink as an ingredient or a dish as a spirit.
+const FOOD_DESCRIPTION = /\b(?:gravy|scotch eggs?|bangers (?:and|&) mash|mashed potatoes|sausage rolls?|bar snacks?|smoked anchovies)\b/i;
+
+export function hasFoodWords(text: string): boolean {
+  return hasSharedFoodWords(text) || FOOD_DESCRIPTION.test(text);
+}
 
 /** Why a candidate figure on a permitted page did not become a row. */
 export const UK_PRICE_DROP_REASONS = [
