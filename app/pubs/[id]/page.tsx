@@ -369,7 +369,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
                 <div className="pubPage__price">
                   <PintPriceBadge size="display" priceGbp={listedPint.priceGbp} venueId={venue.id} />
                   <p className="pubPage__priceLabel">
-                    <span>Cheapest pint</span>
+                    <span>Pint price</span>
                     {listedPint.pintName ? <strong>{pintDisplayName(listedPint.pintName)}</strong> : null}
                     {recordedPriceDay ? <time dateTime={listedPint.observedOn ?? undefined} data-price-day="">{recordedPriceDay}</time> : null}
                   </p>
