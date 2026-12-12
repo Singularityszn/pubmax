@@ -110,7 +110,7 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
       {state === "sign-in" ? (
         <>
           <EmptyState pageHeading title={vote ? "Sign in to host the vote" : pubName ? `Sign in to add ${pubName}` : "Sign in to plan a crawl"}>
-            {vote ? "You can share the link, see the votes and confirm the pub." : "Your crew gets the plan from your handle."}
+            {vote ? "You can share the link, see the votes and confirm the pub." : "You’ll get a link for your mates. They can open it without an account."}
           </EmptyState>
           <Button asChild variant="primary" shape="pill">
             <Link<string>

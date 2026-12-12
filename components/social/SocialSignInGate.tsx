@@ -6,7 +6,7 @@ import PubStreetArt from "./PubStreetArt";
 import "./socialSignInGate.css";
 
 /** Social for a signed-out reader: what is behind the door, then one way in. */
-export default function SocialSignInGate({ signInHref }: { signInHref: Route }) {
+export default function SocialSignInGate({ signInHref, inbox = false }: { signInHref: Route; inbox?: boolean }) {
   return (
     <main className="socialGate" id="main">
       <div className="socialGateArt">
@@ -14,9 +14,9 @@ export default function SocialSignInGate({ signInHref }: { signInHref: Route }) 
       </div>
       <Screen
         as="div"
-        title="Your mates, their pints"
+        title={inbox ? "Messages" : "Your mates, their pints"}
         titleId="social-gate-title"
-        lede="See what your mates are up to, and share your own pub nights."
+        lede={inbox ? "Sign in to read and send messages." : "See what your mates are up to, and share your own pub nights."}
         primary={<Link<string> prefetch={false} href={signInHref}>Sign in</Link>}
         primaryShape="pill"
         secondary={<Link prefetch={false} href="/map">Explore</Link>}

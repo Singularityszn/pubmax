@@ -13,7 +13,7 @@ import {
   venueAreaPriceCompareLine,
   venueAreaPriceCompareSample,
 } from "@/lib/venueAreaPriceCompare";
-import { overviewDisplayablePintGbp } from "@/lib/overviewDisplayablePint";
+import { mapPaintedPint } from "@/lib/overviewDisplayablePint";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import {
   buildLeagueTable,
@@ -317,7 +317,7 @@ describe("venueAreaPriceCompare helper", () => {
   });
 });
 
-describe("overviewDisplayablePintGbp", () => {
+describe("mapPaintedPint", () => {
   const NOW = 1_700_000_000_000;
 
   function beerRow(
@@ -332,9 +332,8 @@ describe("overviewDisplayablePintGbp", () => {
     };
   }
 
-  it("prefers corroborated community map authority over curated cheapest", () => {
-    const price = overviewDisplayablePintGbp({
-      cheapestPrice: 5.4,
+  it("paints a corroborated community pint", () => {
+    const price = mapPaintedPint({
       latestContributorPrice: null,
       communityRows: [
         beerRow({
@@ -345,12 +344,11 @@ describe("overviewDisplayablePintGbp", () => {
       ],
       now: NOW,
     });
-    expect(price).toBe(6.2);
+    expect(price?.priceGbp).toBe(6.2);
   });
 
-  it("keeps curated cheapest when community is only sheet-visible", () => {
-    const price = overviewDisplayablePintGbp({
-      cheapestPrice: 5.4,
+  it("leaves out a community pint that is only sheet-visible", () => {
+    const price = mapPaintedPint({
       latestContributorPrice: null,
       communityRows: [
         beerRow({
@@ -361,24 +359,23 @@ describe("overviewDisplayablePintGbp", () => {
       ],
       now: NOW,
     });
-    expect(price).toBe(5.4);
+    expect(price).toBeNull();
   });
 
   it("shows the account report the pin shows when the pub has only an estimate", () => {
     const communityRows = [
       { ...beerRow({ priceGbp: 4.6, submittedAt: NOW - 60_000 }), accountVerified: true as const },
     ];
-    const base = { cheapestPrice: null, latestContributorPrice: null, communityRows, now: NOW };
-    expect(overviewDisplayablePintGbp({ ...base, replacesEstimate: true })).toBe(4.6);
-    expect(overviewDisplayablePintGbp(base)).toBeNull();
+    const base = { latestContributorPrice: null, communityRows, now: NOW };
+    expect(mapPaintedPint({ ...base, replacesEstimate: true })?.priceGbp).toBe(4.6);
+    expect(mapPaintedPint(base)).toBeNull();
     const covering = beerRow({ priceGbp: 4.2, submittedAt: NOW - 1_000, pending: true, confirmed: communityRows[0] });
-    expect(overviewDisplayablePintGbp({ ...base, communityRows: [covering], replacesEstimate: true })).toBe(4.6);
+    expect(mapPaintedPint({ ...base, communityRows: [covering], replacesEstimate: true })?.priceGbp).toBe(4.6);
   });
 
   it("lets a newer pint drop outrank corroborated community", () => {
     const dropAt = NOW - 30_000;
-    const price = overviewDisplayablePintGbp({
-      cheapestPrice: 5.4,
+    const price = mapPaintedPint({
       latestContributorPrice: 5.9,
       latestPintDropAt: dropAt,
       communityRows: [
@@ -390,7 +387,7 @@ describe("overviewDisplayablePintGbp", () => {
       ],
       now: NOW,
     });
-    expect(price).toBe(5.9);
+    expect(price?.priceGbp).toBe(5.9);
   });
 });
 
@@ -506,9 +503,14 @@ describe("VenueOverviewTab area-price compare mount", () => {
     expect(overviewSource).toContain('from "@/components/map/VenueAreaPriceCompare"');
     const start = overviewSource.indexOf("<VenueAreaPriceCompare");
     expect(start, "Overview must mount the area compare line").toBeGreaterThan(-1);
-    expect(overviewSource).toMatch(/priceGbp=\{overviewPintGbp\}/);
-    expect(overviewSource).toContain("overviewDisplayablePintGbp");
     expect(overviewSource).toMatch(/isPubVenue\(venue\)/);
+  });
+
+  it("points the dial at the headline pint, not a cheaper pint on record", () => {
+    const listed = { priceGbp: 4.19, sourceUrl: "https://example.com/menu", observedAt: "2026-11-11", drinkLabel: "Guinness", servingSize: "Pint" };
+    const html = renderOverview({ ...baseVenue({ cheapestPrice: 2.9 }), bundlePrices: { listed } } as Venue);
+    const dial = html.match(/class="venuePintNeedleDial"[^>]*aria-label="([^"]*)"/)?.[1];
+    expect(dial).toMatch(/^£4\.19 /);
   });
 
   it("holds the line's room on first paint with no yardstick in it until the league settles", () => {

@@ -17,7 +17,7 @@ export type DrinkListOptions = {
 
 /** The selected lanes whose lists must show only prices for that drink. */
 export function usesDrinkPriceList(lane: DrinkCategory, experience: MapExperienceLens): boolean {
-  return experience === "all" && (lane === "beer" || lane === "wine" || lane === "coffee" || lane === "alcohol-free");
+  return experience === "all" && (lane === "beer" || lane === "wine" || lane === "cocktail" || lane === "coffee" || lane === "alcohol-free");
 }
 
 export function drinkListOptionsFor(

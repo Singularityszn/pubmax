@@ -25,7 +25,10 @@ export function signInReason(from: string | null): SignInReason {
   if (isComparisonVotePath(path)) {
     return { title: "Sign in to host the vote", lead: "Check the pubs first. You choose when to share the link." };
   }
-  if (under(pathname, ["/plan", "/crawls", "/p"])) {
+  if (under(pathname, ["/plan"])) {
+    return { title: "Sign in to plan a crawl", lead: "You’ll get a link for your mates. They can open it without an account." };
+  }
+  if (under(pathname, ["/crawls", "/p"])) {
     return { title: "Sign in to send your plan", lead: `Your mates get a link. They don't need the app. ${ONCE}` };
   }
   if (under(pathname, ["/social", "/u", "/messages", "/activity", "/add", "/rounds", "/profile"])) {

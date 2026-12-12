@@ -475,7 +475,7 @@ export function DiscoverBody({
               hub: every surface reachable in two taps from a tab. */}
           <nav className="discoverHubRow" aria-label="More stories">
             <Link href="/tonight" className="discoverHubLink">
-              What&rsquo;s on tonight
+              Tonight on Vibes
             </Link>
             <Link prefetch={false} href="/social" className="discoverHubLink">
               Social

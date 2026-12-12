@@ -502,7 +502,7 @@ test('a stranger gets the sign-in door, which returns to the same planner addres
   await page.goto('/plan?occasion=birthday');
   await expect(signInDoor(page)).toBeVisible();
   const gate = page.locator('.planAccountGate');
-  await expect(gate.getByText('Your crew gets the plan from your handle.')).toBeVisible();
+  await expect(gate.getByText('You’ll get a link for your mates. They can open it without an account.')).toBeVisible();
   await expect(gate.getByRole('link', { name: 'Sign in', exact: true }))
     .toHaveAttribute('href', '/login?from=%2Fplan%3Foccasion%3Dbirthday');
   await expect(page.locator('form.planComposer')).toHaveCount(0);

@@ -148,8 +148,8 @@ export function mapCanvasUnavailableHeading(
  */
 export function mapCanvasUnavailableLine(reason: MapCanvasUnavailableReason): string {
   return reason === "module"
-    ? "The map's own code never arrived. The pub list and crawl planner beside it still work as ever."
-    : "The map is taking longer than it should. The pub list and crawl planner beside it still work as ever.";
+    ? "The map's own code never arrived."
+    : "The map is taking longer than it should.";
 }
 
 /** The one control on that card. Same word the canvas's own card uses. */
