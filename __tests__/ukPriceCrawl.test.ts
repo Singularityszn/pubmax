@@ -48,6 +48,14 @@ const drinksList = `
 </body></html>`;
 
 describe("what a page states", () => {
+  it.each(["Brandy", "Liqueurs"])("does not borrow a rum category across the %s heading", (heading) => {
+    const menu = `Rum\nBacardi £4.00\n${heading}\nCourvoisier £4.50\nGin\nTanqueray £5.00`;
+    const reading = readVenueDrinkPrices(menu);
+    expect(reading.kept.map(({ drinkLabel, category }) => ({ drinkLabel, category }))).toEqual([
+      { drinkLabel: "Bacardi", category: "rum" },
+      { drinkLabel: "Tanqueray", category: "gin" },
+    ]);
+  });
   it.each([
     "Guinness pint £6.20 Kernel stout £6.00 (2/3)",
     "Guinness pint £6.20 Kernel stout (2/3) £6.00",

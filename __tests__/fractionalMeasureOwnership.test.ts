@@ -883,7 +883,7 @@ describe("item evidence and reader policy", () => {
   it("keeps a shared refusal tied to its own category evidence", () => {
     const layout = printedPriceLayout(printedPageText("<p>Affogato espresso 25ml £4.20</p>", "html"));
     expect([...layout.prices.values()].map(({ admission }) => admission)).toMatchObject([
-      { kind: "refused", drop: "no-category-word-nearby", category: { category: "coffee", source: "item" } },
+      { kind: "refused", drop: "food-word-nearby", category: { category: "coffee", source: "item" } },
     ]);
   });
 

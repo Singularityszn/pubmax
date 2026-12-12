@@ -1230,6 +1230,7 @@ type PriceAdmission =
 
 export type PrintedPriceEvidence = {
   raw: UkPriceRawCandidate;
+  categoryContext?: PrintedSpan;
   inBeerSection?: boolean;
   inPintSection?: boolean;
   line: PrintedSpan;
@@ -1869,6 +1870,13 @@ export function printedPriceLayout(
     const menuHeadings: Array<ScopedHeading & { value: "beer" | "drinks" | "food" | "plates" | undefined }> = [];
     let menuDepth = 0;
     let inPints = false;
+    const categoryBoundaries = lines.filter((line) => {
+      const title = line.text.trim().replace(/:$/, "");
+      return !nameLines.has(line.start) && !descriptionLines.has(line.start)
+        && !title.includes("£")
+        && (isPrintedSectionHeading(title)
+          || /^(?:brand(?:y|ies)|liqueurs?)$/i.test(title));
+    }).map((line) => line.start);
     for (const line of lines) {
       const container = containerBreaks.get(line.start - 1);
       if (container) {
@@ -1893,6 +1901,12 @@ export function printedPriceLayout(
       let priceOffsets: number[] = [];
       for (const price of selected) {
         const evidence = prices.get(price.raw.at);
+        if (evidence) {
+          evidence.categoryContext = {
+            start: categoryBoundaries.findLast((boundary) => boundary <= price.raw.at) ?? 0,
+            end: categoryBoundaries.find((boundary) => boundary > price.raw.at) ?? text.length,
+          };
+        }
         if (inPints && selected.length === 1 && evidence && !SERVING_SIZE.test(line.text)) evidence.inPintSection = true;
         if (section === "beer" && evidence) evidence.inBeerSection = true;
         if (evidence && (menuSection === "food" || (section === "plates" && !categoryFor(evidence.label)))) {
@@ -1982,8 +1996,10 @@ function decideKeylessPrice(text: string, evidence: PrintedPriceEvidence, offerT
   // UK checks for a drink category and its price band before reporting food.
   const ownCategory = "category" in admission && admission.category?.source !== "pint"
     ? admission.category?.category : undefined;
+  const categoryStart = Math.max(contextStart, evidence.categoryContext?.start ?? 0);
+  const categoryEnd = Math.min(contextEnd, evidence.categoryContext?.end ?? text.length);
   const fallback = !ownCategory && "allowUkContext" in admission && admission.allowUkContext
-    ? categoryDecisionFor(context, raw.at - contextStart) : null;
+    ? categoryDecisionFor(text.slice(categoryStart, categoryEnd), raw.at - categoryStart) : null;
   if (fallback?.fromMixer) return { drop: "mixer-serve-not-one-drink" };
   const category = ownCategory ?? fallback?.category;
   if (!category) return { drop: "no-category-word-nearby" };
