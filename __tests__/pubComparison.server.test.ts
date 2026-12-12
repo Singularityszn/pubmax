@@ -12,7 +12,7 @@ vi.mock("@/lib/walkRouteBudget", () => ({ reserveOrsBudget: data.reserve }));
 import { loadPubComparison, loadPubComparisonCatalogue } from "@/lib/pubComparison.server";
 
 const request = { venueIds: ["venue-a"], order: [{ category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 1 }] };
-const price = { pint_name: "Guinness", measure: "pint", price_gbp: 5, pub_url: "https://example.com/pub/a", scraped_at_values: "2026-10-01" };
+const price = { pint_name: "Guinness", price_gbp: 5, pub_url: "https://pint-prices.com/pub/a", scraped_at_values: "2026-10-01" };
 const priced = [{ id: "venue-a", name: "The Crown", kind: "pub", address: "1 Upper Street", prices: [price] }];
 
 beforeEach(() => {
@@ -48,8 +48,15 @@ describe("comparison service", () => {
     expect(result.venues[0]?.items[0]?.evidence).toMatchObject({ date: "2026-10-01T00:00:00.000Z", dateMeaning: "source-read", sourceKind: "directory" });
   });
 
-  it("keeps a legacy price without a recorded measure outside pint totals", async () => {
-    data.prices.mockResolvedValue([{ ...priced[0], prices: [{ ...price, measure: undefined }] }]);
+  it("treats a directory price without a measure as a pint", async () => {
+    const result = await loadPubComparison(request);
+    expect(result.venues[0]?.items[0]).toMatchObject({ status: "matched", evidence: { serving: "pint", pricePence: 500 } });
+    expect(result.venues[0]?.totalPence).toBe(500);
+    expect((await loadPubComparisonCatalogue(request.venueIds)).drinks[0]?.serving).toBe("pint");
+  });
+
+  it("keeps another source without a recorded measure outside pint totals", async () => {
+    data.prices.mockResolvedValue([{ ...priced[0], prices: [{ ...price, pub_url: "https://example.com/pub/a" }] }]);
     const result = await loadPubComparison(request);
     expect(result.venues[0]?.items[0]).toMatchObject({ status: "unstated", evidence: { serving: null, pricePence: 500 } });
     expect(result.venues[0]?.totalPence).toBeNull();
