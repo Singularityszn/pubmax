@@ -20,6 +20,7 @@ import SurfaceNav from "@/components/ui/surface-nav";
 import { Button } from "@/components/ui/button";
 import { homeActionLabel } from "@/lib/surfaceStack";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
+import { useMapSplitListPointerHold } from "./useMapSplitListPointerHold";
 
 import "./mapVenueList.css";
 
@@ -123,6 +124,7 @@ export default function MapVenueList({
   onPrefetchVenue,
   sortMode = "nearest",
   onSortModeChange,
+  filterState,
   backLabel = null,
   onBack,
   onHome,
@@ -149,6 +151,7 @@ export default function MapVenueList({
   /** How the listed pubs are ordered. Default stays nearest. */
   sortMode?: MapVenueListSortMode;
   onSortModeChange?: (mode: MapVenueListSortMode) => void;
+  filterState?: object;
   /** The way out, shared with every other surface. See MobileSharedSheet. */
   backLabel?: string | null;
   onBack?: () => void;
@@ -156,12 +159,12 @@ export default function MapVenueList({
   homeTitle?: string;
 }) {
   const panelId = useId();
-  const [pageState, setPageState] = useState({ sort: sortMode, page: 0 });
-  if (pageState.sort !== sortMode) setPageState({ sort: sortMode, page: 0 });
+  const [pageState, setPageState] = useState<{ sort: MapVenueListSortMode; page: number; anchors: string[] }>({ sort: sortMode, page: 0, anchors: [] });
+  if (pageState.sort !== sortMode) setPageState({ sort: sortMode, page: 0, anchors: [] });
   const page = pageState.sort === sortMode ? pageState.page : 0;
   const visibleUkBaseModel = model.drinkList ? EMPTY_UK_BASE_MODEL : ukBaseModel;
   const visibleRestaurantModel = model.drinkList ? EMPTY_RESTAURANT_MODEL : restaurantModel;
-  const orderedRows = useMemo(() => {
+  const liveOrderedRows = useMemo(() => {
     if (!model.uncappedPints) return null;
     const entries = [
       ...model.rows.map((row) => ({ kind: "venue" as const, row, rank: row.rankGbp ?? null })),
@@ -177,10 +180,25 @@ export default function MapVenueList({
       return (a.row.distanceKm ?? Infinity) - (b.row.distanceKm ?? Infinity) || a.row.name.localeCompare(b.row.name) || a.row.id.localeCompare(b.row.id);
     });
   }, [model.uncappedPints, model.rows, sortMode, visibleRestaurantModel.rows, visibleUkBaseModel.rows]);
-  const rowCount = model.rows.length + visibleUkBaseModel.rows.length + visibleRestaurantModel.rows.length;
+  const liveRowCount = model.rows.length + visibleUkBaseModel.rows.length + visibleRestaurantModel.rows.length;
+  const [pointerOnRows, setPointerOnRows] = useState(false);
+  const [pressedRow, setPressedRow] = useState(false);
+  const [keyboardInRows, setKeyboardInRows] = useState(false);
+  const automaticFocus = useRef(false);
+  const groupsRef = useRef<HTMLDivElement>(null);
+  const holdKey = useMemo(() => ({ sortMode, page, filterState, open, uncapped: model.uncappedPints }), [sortMode, page, filterState, open, model.uncappedPints]);
+  const currentView = useMemo(() => ({ groups: { total: liveRowCount, rows: liveOrderedRows } }), [liveRowCount, liveOrderedRows]);
+  const { displayed, release: releaseRows } = useMapSplitListPointerHold({
+    current: currentView, pointerInside: pointerOnRows || pressedRow || keyboardInRows,
+    loaded: loaded && open && model.uncappedPints === true, releaseKey: holdKey,
+  });
+  const orderedRows = displayed.groups.rows;
+  const rowCount = orderedRows?.length ?? liveRowCount;
   const pageCount = Math.max(1, Math.ceil(rowCount / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
-  const start = currentPage * PAGE_SIZE;
+  const anchor = currentPage > 0 ? pageState.anchors[currentPage] : undefined;
+  const anchorIndex = anchor && orderedRows ? orderedRows.findIndex((entry) => entry.row.id === anchor) : -1;
+  const start = anchorIndex >= 0 ? anchorIndex + 1 : currentPage * PAGE_SIZE;
   const rows = model.rows.slice(start, start + PAGE_SIZE);
   const baseStart = Math.max(0, start - model.rows.length);
   const baseEnd = Math.max(0, start + PAGE_SIZE - model.rows.length);
@@ -188,11 +206,14 @@ export default function MapVenueList({
   const restaurantStart = Math.max(0, start - model.rows.length - ukBaseModel.rows.length);
   const restaurantEnd = Math.max(0, start + PAGE_SIZE - model.rows.length - ukBaseModel.rows.length);
   const restaurantRows = visibleRestaurantModel.rows.slice(restaurantStart, restaurantEnd);
-  const { total, shown, truncated, firstRowId: groupedFirstRowId } = summarizeListGroups([
+  const { total: groupedTotal, shown: groupedShown, truncated: groupedTruncated, firstRowId: groupedFirstRowId } = summarizeListGroups([
     model,
     visibleUkBaseModel,
     visibleRestaurantModel,
   ]);
+  const total = orderedRows ? rowCount : groupedTotal;
+  const shown = orderedRows ? rowCount : groupedShown;
+  const truncated = orderedRows ? false : groupedTruncated;
   const firstRowId = orderedRows?.[0]?.row.id ?? groupedFirstRowId;
   const firstVenueRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -217,7 +238,9 @@ export default function MapVenueList({
     const frame = requestAnimationFrame(() => {
       if (venueFocusAssignedRef.current) return;
       if (firstVenueRef.current) {
+        automaticFocus.current = true;
         firstVenueRef.current.focus();
+        automaticFocus.current = false;
         venueFocusAssignedRef.current = true;
       } else {
         closeButtonRef.current?.focus();
@@ -246,6 +269,15 @@ export default function MapVenueList({
       ? VENUE_LIST_READ_FAILED.line
       : model.emptyMessage ?? defaultEmptyMessage;
 
+  const resetList = (keepPointer = false) => {
+    releaseRows();
+    if (!keepPointer) setPointerOnRows(false);
+    setPressedRow(false);
+    setKeyboardInRows(false);
+    const scroll = phone ? groupsRef.current?.closest<HTMLElement>(".mobileSharedSheetBody") : groupsRef.current;
+    if (scroll) scroll.scrollTop = 0;
+  };
+
   const content = <>
           {mapUnavailable ? (
             <p className="mapVenueListEmpty">
@@ -256,13 +288,13 @@ export default function MapVenueList({
             <div className="mapVenueListSort" role="group" aria-label="Sort venues on the map">
               <Chip
                 aria-pressed={sortMode === "nearest"}
-                onClick={() => onSortModeChange("nearest")}
+                onClick={() => { if (sortMode !== "nearest") resetList(); onSortModeChange("nearest"); }}
               >
                 Nearest
               </Chip>
               <Chip
                 aria-pressed={sortMode === "cheapest"}
-                onClick={() => onSortModeChange("cheapest")}
+                onClick={() => { if (sortMode !== "cheapest") resetList(); onSortModeChange("cheapest"); }}
               >
                 Cheapest
               </Chip>
@@ -291,11 +323,19 @@ export default function MapVenueList({
               {emptyMessage}
             </p>
           ) : (
-            <div className="mapVenueListGroups">
+            <div className="mapVenueListGroups" ref={groupsRef}
+              onPointerEnter={(event) => { if (event.pointerType !== "touch") setPointerOnRows(true); }}
+              onPointerLeave={() => setPointerOnRows(false)}>
               {orderedRows ? (
                 <section className="mapVenueListGroup" aria-label="Places">
                   <h3 className="mapVenueListGroupTitle">Places</h3>
-                  <ul className="mapVenueListItems" aria-label="Places">
+                  <ul className="mapVenueListItems" aria-label="Places"
+                    onPointerDownCapture={() => setPressedRow(true)}
+                    onPointerUpCapture={() => setPressedRow(false)}
+                    onPointerCancel={() => setPressedRow(false)}
+                    onClickCapture={() => setPressedRow(false)}
+                    onFocusCapture={(event) => { if (!automaticFocus.current && !pressedRow && event.target.matches(":focus-visible")) setKeyboardInRows(true); }}
+                    onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardInRows(false); }}>
                     {orderedRows.slice(start, start + PAGE_SIZE).map((entry) => {
                       const row = entry.row;
                       return (
@@ -437,9 +477,15 @@ export default function MapVenueList({
               </>}
               {pageCount > 1 ? (
                 <nav className="mapVenueListPages" aria-label="Venue list pages">
-                  <Button type="button" variant="secondary" disabled={currentPage === 0} onClick={() => setPageState({ sort: sortMode, page: currentPage - 1 })}>Previous page</Button>
+                  <Button type="button" variant="secondary" disabled={currentPage === 0} onClick={() => { resetList(true); setPageState({ sort: sortMode, page: currentPage - 1, anchors: pageState.anchors }); }}>Previous page</Button>
                   <span aria-live="polite">Page {currentPage + 1} of {pageCount}</span>
-                  <Button type="button" variant="secondary" disabled={currentPage === pageCount - 1} onClick={() => setPageState({ sort: sortMode, page: currentPage + 1 })}>Next page</Button>
+                  <Button type="button" variant="secondary" disabled={currentPage === pageCount - 1} onClick={() => {
+                    const last = orderedRows?.slice(start, start + PAGE_SIZE).at(-1)?.row.id;
+                    const anchors = [...pageState.anchors];
+                    if (last) anchors[currentPage + 1] = last;
+                    resetList(true);
+                    setPageState({ sort: sortMode, page: currentPage + 1, anchors });
+                  }}>Next page</Button>
                 </nav>
               ) : null}
             </div>

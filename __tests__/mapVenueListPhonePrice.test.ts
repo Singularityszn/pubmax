@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { comparablePintAlternative } from "@/lib/comparableVenuePint";
 import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
 import { buildPhoneMapVenueListModel } from "@/lib/mapPhoneVenueList";
 import { drinkListOptionsFor, usesDrinkPriceList } from "@/lib/mapDrinkList";
@@ -130,13 +131,19 @@ describe("phone list price evidence", () => {
     { servingSize: undefined, drinkLabel: "Lager 330ml" },
   ])("does not rank a listed non-pint as a cheapest pint: %o", (serving) => {
     const half = { ...venue({ id: "listed-half", cheapestPrice: 3, prices: [] }), bundlePrices: { listed: {
-      priceGbp: 3, sourceUrl: "https://example.com/menu", observedAt: RECENT_READ, ...serving,
+      priceGbp: 3, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: RECENT_READ, ...serving,
     } } };
     const pint = venue({ id: "pint", cheapestPrice: 5 });
     const venues = [half, pint];
     expect(buildPhoneMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["pint", "listed-half"]);
     expect(buildMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["pint", "listed-half"]);
     expect(mapVenueListCheapest(venues)).toMatchObject({ venue: { id: "pint" }, priceGbp: 5 });
+  });
+  it("keeps a separately sourced pint at the same price as a listed half", () => {
+    const pub = { ...venue({ id: "same-price", cheapestPrice: 3, prices: [] }), sourcedPrice: { provenance: "sourced" as const, sourceLabel: "Pub menu", sourceUrl: "https://example.com/menu", observedAt: RECENT_READ }, bundlePrices: { listed: { priceGbp: 3, servingSize: "half pint", sourceUrl: "https://example.com/half" } } };
+    expect(comparablePintAlternative(pub, null, pub.bundlePrices.listed)).toBe(3);
+    expect(buildMapVenueListModel([pub], null).rows[0]?.priceLabel).toBe("£3.00");
+    expect(phoneRow([pub], null)?.priceEvidence?.priceLabel).toBe("£3.00");
   });
   it("shows a comparable pint instead of a listed half on both list models", () => {
     const half = { ...venue({ id: "half-with-pint", cheapestPrice: 5, priceSource: "Pub menu", prices: [] }), bundlePrices: { listed: { priceGbp: 3, servingSize: "half pint", sourceUrl: "https://example.com/menu" } } };

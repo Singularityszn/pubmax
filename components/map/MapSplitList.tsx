@@ -528,7 +528,10 @@ export default function MapSplitList({
   const changeSort = (next: MapSplitListSort) => {
     releaseInspection();
     releasePointerView();
-    if (next !== sort) setLimit(MAP_SPLIT_LIST_PAGE_SIZE);
+    if (next !== sort) {
+      setLimit(MAP_SPLIT_LIST_PAGE_SIZE);
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    }
     setSort(next);
   };
   const toggleFollow = (next: boolean) => {

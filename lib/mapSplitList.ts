@@ -35,7 +35,6 @@ import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPr
 import {
   venueBundlePrices,
   venuePriceLane,
-  venuePriceLaneObservedGbp,
   venueSourcedPrice,
   type VenuePriceLane,
 } from "@/lib/venuePriceLane";
@@ -193,11 +192,11 @@ export function mapSplitListPrice(
     cheapestPrice: lane.listed.priceGbp, priceSource: lane.listed.sourceUrl, cheapestPint: lane.listed.drinkLabel,
     measure: lane.listed.servingSize === undefined ? undefined : measureFromServingSize(lane.listed.servingSize) ?? (/^568 ?ml$/i.test(lane.listed.servingSize) ? "pint" : "other"),
   }) === null) {
-    const fallback = lens.uncappedPints === false ? null : comparablePintAlternative(venue, signal, lane.listed.priceGbp);
+    const fallback = lens.uncappedPints === false ? null : comparablePintAlternative(venue, signal, lane.listed);
     return fallback === null ? NO_PRICE : { ...NO_PRICE, figure: formatPrice(fallback), bandGbp: fallback, observed: true, caption: "", rankGbp: fallback };
   }
   if (lane?.lane === "baseline" && !isComparablePintServing(selectedVenuePintEvidence(venue))) {
-    const fallback = lens.uncappedPints === false ? null : comparablePintAlternative(venue, signal, venuePriceLaneObservedGbp(lane) ?? undefined);
+    const fallback = lens.uncappedPints === false ? null : comparablePintAlternative(venue, signal);
     return fallback === null ? NO_PRICE : { ...NO_PRICE, figure: formatPrice(fallback), bandGbp: fallback, observed: true, caption: "", rankGbp: fallback };
   }
   const chip = peekPriceChip(lane, bundle, signal?.pintTrust ?? null);

@@ -213,8 +213,8 @@ export function mapVenueListPintFigure(
   const price = mapVenueListPintPrice(venue, venueSignals);
   const signal = venueSignals?.get(venue.id);
   const lane = resolvedLane === undefined ? mapVenuePintLane(venue, venueSignals, zoneIndex) : resolvedLane;
-  if (lane?.lane === "listed" && !listedPintComparable(lane.listed)) return comparablePintAlternative(venue, signal, lane.listed.priceGbp);
-  if (lane?.lane === "baseline" && !isComparablePintServing(selectedVenuePintEvidence(venue))) return comparablePintAlternative(venue, signal, venuePriceLaneObservedGbp(lane) ?? undefined);
+  if (lane?.lane === "listed" && !listedPintComparable(lane.listed)) return comparablePintAlternative(venue, signal, lane.listed);
+  if (lane?.lane === "baseline" && !isComparablePintServing(selectedVenuePintEvidence(venue))) return comparablePintAlternative(venue, signal);
   if (isObservedPintLane(lane)) return venuePriceLaneObservedGbp(lane);
   if (!isPubVenueKind(venue.kind)) return price;
   if (price !== null || hasPintPriceCap(maxPrice)) return price;
@@ -246,8 +246,8 @@ export function mapVenueListSortPrice(
   if (!isPubVenueKind(venue.kind) && (lane?.lane === "anchor" || (!lane && venue.anchorLabel))) return null;
   if (lane?.lane === "estimate" && isPubVenueKind(venue.kind) && mapVenueListPintPrice(venue, venueSignals) === null) return null;
   const listed = lane?.lane === "listed" ? lane.listed : null;
-  if (listed && !listedPintComparable(listed)) return hasPintPriceCap(maxPrice) ? null : resolvedFigure === undefined ? comparablePintAlternative(venue, venueSignals?.get(venue.id), listed.priceGbp) : resolvedFigure;
-  if (lane?.lane === "baseline" && !isComparablePintServing(selectedVenuePintEvidence(venue))) return hasPintPriceCap(maxPrice) ? null : resolvedFigure === undefined ? comparablePintAlternative(venue, venueSignals?.get(venue.id), venuePriceLaneObservedGbp(lane) ?? undefined) : resolvedFigure;
+  if (listed && !listedPintComparable(listed)) return hasPintPriceCap(maxPrice) ? null : resolvedFigure === undefined ? comparablePintAlternative(venue, venueSignals?.get(venue.id), listed) : resolvedFigure;
+  if (lane?.lane === "baseline" && !isComparablePintServing(selectedVenuePintEvidence(venue))) return hasPintPriceCap(maxPrice) ? null : resolvedFigure === undefined ? comparablePintAlternative(venue, venueSignals?.get(venue.id)) : resolvedFigure;
   const comparable = lane?.lane === "contributor" || (listed
     ? true
     : (lane?.lane === "sourced" || measureNamedInDrinkText(venue.anchorLabel) === null) &&
