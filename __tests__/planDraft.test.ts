@@ -41,9 +41,29 @@ describe("parsePlanDraft", () => {
       cityId: null,
       draft,
       intent: null,
+      rejectedIntent: expect.objectContaining({ acceptedVenueId: "ldn-1" }),
+      rejectedVenueId: "ldn-1",
       notice: "That pub is in London, a different city, so it wasn’t added. Your plan stays in Manchester.",
     });
     expect(arrival.draft).toBe(draft);
+  });
+
+  it("refuses a Manchester arrival for an older London manual draft", () => {
+    const draft = { title: "Night", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual" as const,
+      stops: [{ key: 1, venueId: "venue-1otcj9u", venueName: "The Hand in Hand" }] };
+    const arrival = resolvePlanManualArrival({ requested: true, recoveredDraft: draft, handoff: null,
+      planningIntent: { version: 1, source: "map-search", cityId: "manchester", acceptedVenueId: "venue-mcr-1xpt8oe",
+        acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null },
+        acceptedAt: "2026-07-24T18:00:00.000Z", expiresAt: "2026-07-24T20:00:00.000Z" } });
+    expect(arrival).toMatchObject({ active: false, cityId: null, draft, intent: null,
+      notice: "That pub is in Manchester, a different city, so it wasn’t added. Your plan stays in London." });
+  });
+
+  it("adds a Manchester pub to an older Manchester draft", () => {
+    const draft = { title: "Night", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual" as const,
+      stops: [{ key: 1, venueId: "venue-mcr-1xpt8oe", venueName: "The Bank" }] };
+    expect(appendMapPubToManualDraft(draft, { venueId: "venue-mcr-123", venueName: "Another pub", cityId: "manchester" }))
+      .toMatchObject({ cityId: "manchester", stops: [{ venueId: "venue-mcr-1xpt8oe" }, { venueId: "venue-mcr-123" }] });
   });
 
   it("keeps guided fields and stops while placing the map pub first", () => {

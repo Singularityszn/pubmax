@@ -1,5 +1,5 @@
 import { getCity, type CityId } from "@/lib/cities";
-import { appendMapPubToManualDraft, type StoredPlanDraft } from "@/lib/planDraft";
+import { appendMapPubToManualDraft, planDraftCityId, type StoredPlanDraft } from "@/lib/planDraft";
 import {
   clearPlanningIntent,
   readPlanningIntent,
@@ -25,17 +25,18 @@ export function resolvePlanManualArrival(input: {
     ? input.handoff : null;
   const acceptedVenueId = intent?.acceptedVenueId ?? input.handoff?.heldVenueId ?? null;
   const cityId = intent?.cityId ?? handoffMapArrival?.acceptedAnchor?.cityId ?? null;
+  const draftCityId = planDraftCityId(input.recoveredDraft);
   const crossCityDraft = Boolean(
     input.recoveredDraft?.stops.length
-    && input.recoveredDraft.cityId
+    && draftCityId
     && cityId
-    && input.recoveredDraft.cityId !== cityId,
+    && draftCityId !== cityId,
   );
   if (crossCityDraft) {
     const arrivalCity = cityId ? getCity(cityId).displayName : "another city";
-    const draftCity = input.recoveredDraft?.cityId ? getCity(input.recoveredDraft.cityId).displayName : "your city";
+    const draftCity = draftCityId ? getCity(draftCityId).displayName : "your city";
     return {
-      active: false, acceptedVenueId: null, cityId: null, draft: input.recoveredDraft, intent: null,
+      active: false, acceptedVenueId: null, cityId: null, draft: input.recoveredDraft, intent: null, rejectedIntent: intent, rejectedVenueId: acceptedVenueId,
       notice: `That pub is in ${arrivalCity}, a different city, so it wasn’t added. Your plan stays in ${draftCity}.`,
     };
   }
@@ -47,7 +48,7 @@ export function resolvePlanManualArrival(input: {
       cityId,
     })
     : input.recoveredDraft;
-  return { active, acceptedVenueId, cityId, draft, intent, notice: null };
+  return { active, acceptedVenueId, cityId, draft, intent, rejectedIntent: null, rejectedVenueId: null, notice: null };
 }
 
 export function consumePlanManualArrivalIntent(
