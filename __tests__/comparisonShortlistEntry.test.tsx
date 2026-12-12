@@ -40,6 +40,20 @@ it("retains guest choices for sign-in and clears them when that account leaves",
     await act(async () => render());
     expect(node.textContent).toContain("Planner");
     expect(window.location.search).not.toContain("comparison=");
+    await act(async () => render());
+    window.history.pushState(null, "", "/plan?shortlist=1&comparison=pub-b%2Cpub-c");
+    await act(async () => render());
+    expect(node.textContent).toContain("Vote form");
+    state.user = null;
+    state.providerAuthState = "signed-out";
+    state.accountRevision++;
+    await act(async () => render());
+    expect(node.textContent).toContain("Planner");
+    expect(window.location.search).toBe("");
+    await act(async () => render());
+    window.history.pushState(null, "", "/plan?shortlist=1&comparison=pub-b%2Cpub-c");
+    await act(async () => render());
+    expect(node.textContent).toContain("Vote form");
   } finally {
     await act(async () => root.unmount());
     node.remove();

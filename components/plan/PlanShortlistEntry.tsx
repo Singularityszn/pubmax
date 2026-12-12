@@ -29,19 +29,23 @@ export default function PlanShortlistEntry({
   if (currentOwner !== lastOwner) setLastOwner(currentOwner);
   const generation = useLiveAccountGeneration(currentOwner);
   const ready = useClientReady();
+  const [clearedGeneration, setClearedGeneration] = useState(generation);
+  const hasComparison = query?.has("comparison");
+  if (!hasComparison && clearedGeneration !== generation) setClearedGeneration(generation);
   useLayoutEffect(() => {
     if (!generation) return;
     const url = new URL(window.location.href);
     if (!url.searchParams.has("comparison")) return;
     url.searchParams.delete("comparison");
     url.searchParams.delete("shortlist");
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    // Next must publish the cleared query before another account can start a vote.
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   }, [generation]);
-  if (generation && query?.has("comparison")) return children;
+  if (hasComparison && generation !== clearedGeneration) return children;
   if (!ready || !query?.has("shortlist")) return children;
   return (
     <PlanAccountGate>
-      {query.has("comparison")
+      {hasComparison
         ? <ComparisonShortlist key={`${query.toString()}:${user?.id}:${accountRevision}`} comparison={query.get("comparison") ?? ""} />
         : <ShortlistForm key={query.toString()} matchDay={query.has("match")} areas={areas} anchor={query.get("pub")} initialArea={query.get("area") ?? ""} />}
     </PlanAccountGate>
