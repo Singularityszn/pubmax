@@ -32,6 +32,8 @@ type ScreenRuleOptions = {
    * behind it may be covered by it. Its own controls may not be covered.
    */
   openOverlay?: string;
+  /** The controls must answer where they stand, with no scroll to clear them. */
+  atRest?: boolean;
 };
 
 /**
@@ -39,14 +41,14 @@ type ScreenRuleOptions = {
  *
  * A control is read where it rests, and again in the middle of its scroller
  * when it is covered or off screen: content may pass under a fixed bar as long
- * as a person can scroll it clear. The centre and the middle of each side must
+ * as a person can scroll it clear. `atRest` drops that second read. The centre and the middle of each side must
  * answer, so a bar over the lower edge of a button counts.
  */
 export async function coveredControls(
   controls: Locator,
-  { openOverlay }: ScreenRuleOptions = {},
+  { openOverlay, atRest = false }: ScreenRuleOptions = {},
 ): Promise<string[]> {
-  return controls.evaluateAll((elements, overlaySelector) => {
+  return controls.evaluateAll((elements, { overlaySelector, atRest }) => {
     const name = (element: Element) => {
       const label =
         element.getAttribute("aria-label") ||
@@ -99,9 +101,11 @@ export async function coveredControls(
           [x, box.bottom - 3],
           [box.left + 3, y],
           [box.right - 3, y],
-        ].flatMap(([pointX, pointY]) => {
+        ].flatMap(([pointX, pointY], index) => {
           const hit = document.elementFromPoint(pointX, pointY);
-          if (!hit || element.contains(hit) || hit.contains(element)) return [];
+          if (!hit || element.contains(hit)) return [];
+          // A rounded side can show the parent. The centre cannot.
+          if (index > 0 && hit.contains(element)) return [];
           if (hit.closest("label")?.control === element) return [];
           return [hit];
         });
@@ -112,10 +116,12 @@ export async function coveredControls(
     const start = { x: window.scrollX, y: window.scrollY };
     const found: string[] = [];
     for (const element of elements) {
-      if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-      if (element.closest("[inert]") || getComputedStyle(element).pointerEvents === "none") continue;
-      let hits = covers(element);
-      if (hits === null || hits.length > 0) {
+      const live = element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+        !element.closest("[inert]") && getComputedStyle(element).pointerEvents !== "none";
+      if (!live && !atRest) continue;
+      let hits = live ? covers(element) : null;
+      if (atRest && hits === null) found.push(`${name(element)} <- nothing painted to press`);
+      if (!atRest && (hits === null || hits.length > 0)) {
         element.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
         hits = covers(element);
       }
@@ -125,7 +131,7 @@ export async function coveredControls(
     }
     window.scrollTo({ left: start.x, top: start.y, behavior: "instant" });
     return found;
-  }, openOverlay ?? null);
+  }, { overlaySelector: openOverlay ?? null, atRest });
 }
 
 /**

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
-import { expectScreenRules } from "./helpers/screenRules";
+import { coveredControls, expectScreenRules, priceContradictions } from "./helpers/screenRules";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 import { installVibesFixtures } from "./helpers/vibesFixtures";
 
@@ -74,6 +74,37 @@ for (const route of CORE_ROUTES) {
   });
 }
 
+test("the screen rules catch a page broken on purpose and clear when it is restored", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/pubs/venue-p7p18j");
+  await expectStreamedPageSettled(page);
+  const visit = page.getByRole("link", { name: "Open on the map" }).first();
+  await expect(visit).toBeVisible();
+  expect(await coveredControls(visit)).toEqual([]);
+  expect(await priceContradictions(page)).toEqual([]);
+
+  // A bar over the lowest few pixels of the link, and a false empty line.
+  await visit.evaluate((link) => {
+    const bar = document.createElement("div");
+    bar.className = "brokenBar";
+    const box = link.getBoundingClientRect();
+    bar.style.cssText = `position:absolute;left:0;right:0;height:10px;z-index:9;top:${box.bottom + scrollY - 10}px`;
+    const line = document.createElement("p");
+    line.className = "brokenLine";
+    line.textContent = "No drink prices here yet.";
+    document.body.append(bar);
+    document.querySelector("main")?.append(line);
+  });
+  expect(await coveredControls(visit)).toEqual([expect.stringMatching(/Open on the map" <- div\.brokenBar/)]);
+  expect(await priceContradictions(page)).toEqual([expect.stringMatching(/^"No drink prices here yet\." beside "£/)]);
+  // Only the overlay a screen names may cover a control.
+  expect(await coveredControls(visit, { openOverlay: ".siteNavBarFloating" })).toHaveLength(1);
+  expect(await coveredControls(visit, { openOverlay: ".brokenBar" })).toEqual([]);
+
+  await page.evaluate(() => document.querySelectorAll(".brokenBar, .brokenLine").forEach((node) => node.remove()));
+  await expectScreenRules(page);
+});
+
 type RuledScreen = {
   name: string;
   path: string;
@@ -121,7 +152,21 @@ const readyOn = (selector: string) => (page: Page) =>
 const pubPriceReady = (page: Page) =>
   expect(page.getByRole("region", { name: "Price record" })).toContainText("£", { timeout: 20_000 });
 
+/** The analytics choice docks on the phone tab bar, whose height large text changes. */
+async function installLargeTextConsent(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    localStorage.removeItem("pubmaxx:analytics-consent:v1");
+    sessionStorage.setItem("pubmax:consent-answer-moment:v1", "venue-sheet");
+  });
+}
+
+async function largeTextConsentReady(page: Page): Promise<void> {
+  await page.addStyleTag({ content: "html { font-size: 150% !important; }" });
+  await expect(page.locator(".analyticsConsentPrompt")).toBeVisible();
+}
+
 const RULED_SCREENS: RuledScreen[] = [
+  { name: "Home with large text and the analytics choice", path: "/?home=1", ready: largeTextConsentReady, fixtures: installLargeTextConsent },
   { name: "Map", path: "/map", ready: expectMapLoadingFrameReleased, fixtures: (page) => installMapFixtures(page) },
   { name: "Map with tube delays", path: "/map", ready: tubeDelaysReady, fixtures: installTubeDelays },
   { name: "Search", path: "/map", ready: searchReady, fixtures: (page) => installMapFixtures(page), openOverlay: ".mapSearchSuggestPanel" },
@@ -151,7 +196,6 @@ for (const viewport of [
       await page.goto(screen.path);
       await expectStreamedPageSettled(page);
       await screen.ready(page);
-      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${screen.name}-${viewport.width}.png` });
       await expectScreenRules(page, { openOverlay: screen.openOverlay });
     });
   }
