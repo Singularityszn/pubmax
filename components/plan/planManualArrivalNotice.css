@@ -1,0 +1,3 @@
+.planManualArrivalNotice { align-items: flex-start; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.planManualArrivalNotice p { margin: 0; color: var(--ink); font-size: var(--text-base); line-height: 1.5; }
+.planManualArrivalNotice a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 700; text-decoration: underline; }
