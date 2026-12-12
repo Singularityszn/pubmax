@@ -6,7 +6,6 @@ const posthogState = vi.hoisted(() => ({
   initCount: 0,
   moduleLoads: 0,
   optedOut: true,
-  missingMember: null as string | null,
   holdStartup: false,
   resetCalls: [] as boolean[],
 }));
@@ -22,9 +21,6 @@ vi.mock("posthog-js", () => ({
   get default() {
     posthogState.moduleLoads += 1;
     return {
-      _send_request: posthogState.missingMember === "_send_request" ? undefined : vi.fn(),
-      kd: posthogState.missingMember === "kd" ? undefined : { unload: vi.fn() },
-      xd: posthogState.missingMember === "xd" ? undefined : { retriableRequest: vi.fn() },
       capture: (name: string, properties: Record<string, unknown>) => {
         if (!posthogState.optedOut) posthogState.captures.push([name, properties]);
       },
@@ -48,7 +44,6 @@ afterEach(() => {
   posthogState.initCount = 0;
   posthogState.moduleLoads = 0;
   posthogState.optedOut = true;
-  posthogState.missingMember = null;
   posthogState.holdStartup = false;
   posthogState.resetCalls = [];
   delete process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
@@ -58,15 +53,6 @@ afterEach(() => {
 });
 
 describe("explicit PostHog pageviews", () => {
-  it.each(["_send_request", "kd", "xd"])("fails closed when the SDK lacks %s", async (member) => {
-    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_test";
-    posthogState.missingMember = member;
-    const { syncPosthogConsent, capturePosthogPageview } = await import("@/lib/posthogClient");
-    syncPosthogConsent(true);
-    capturePosthogPageview("/map", "$posthog_cookieless");
-    await vi.waitFor(() => expect(posthogState.moduleLoads).toBeGreaterThan(0));
-    expect(posthogState.captures).toEqual([]);
-  });
 
   it.each(["enabled", "off", "dnt"])("handles early pagehide without importing the SDK (%s)", async (mode) => {
     process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_test";

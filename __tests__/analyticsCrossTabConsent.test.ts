@@ -19,9 +19,6 @@ vi.mock("posthog-js", () => ({
   get default() {
     posthogState.moduleLoads += 1;
     return {
-      _send_request: vi.fn(),
-      kd: { unload: vi.fn() },
-      xd: { retriableRequest: vi.fn() },
       reset: vi.fn(),
       capture: vi.fn(),
       get_distinct_id: () => "$posthog_cookieless",
