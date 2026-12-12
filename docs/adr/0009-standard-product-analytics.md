@@ -1,49 +1,44 @@
-# ADR 0009: Standard product analytics supersedes privacy-minimal PostHog collection
+# ADR 0009: Daily cookieless usage statistics
 
 ## Status
 
-Accepted
-
-## Context
-
-ADR 0008 deliberately moved product analytics to PostHog, but its implementation
-used memory-only browser identity, disabled person profiles, and removed standard
-browser context. Refreshing a page therefore created a new stranger, so unique
-users and retention could not be measured.
-
-On 28 July 2026, the captain chose standard product analytics: persistent device
-identity, browser and operating system, device type, screen and viewport size,
-referrer and campaign parameters, Web Vitals, unique users, and retention.
+Accepted. The captain changed the analytics decision on 12 December 2026.
+This replaces the earlier opt-in and persistent device identity contract.
 
 ## Decision
 
-- Analytics remains off until explicit consent, and Do Not Track still fails
-  closed.
-- Consent creates one pseudonymous device identifier that persists across page
-  loads and browser sessions. PostHog person/device profiles are enabled so
-  unique users and retention are answerable. Account identity is not joined to
-  this identifier.
-- Standard browser context, referrer and campaign attribution, and Web Vitals
-  may accompany consented analytics. Named events still cross `/api/events`,
-  where the server re-validates the closed registry and bounded context before
-  forwarding it. Browser SDK traffic still uses the first-party `/ingest`
-  proxy.
-- The analytics route may forward the request IP address and user agent to
-  PostHog for product analytics. PUBMAXX does not store or log the raw values.
-  The existing abuse limiter continues to hash IP addresses and never stores
-  them in raw form.
-- Autocapture and session recording remain disabled. Product events use a
-  closed named registry. The [browser SDK contract](../analytics/POSTHOG_SAMPLING.md)
-  owns the allowed browser events and bounded page-exit measurements.
-  The [privacy notice](../../app/privacy/page.tsx) describes this collection.
-- Events must be deleted 12 months after collection. Pseudonymous person/device
-  profiles must be deleted 12 months after their last activity. Provider-side
-  configuration and verification are release gates, not assumptions made by
-  application code.
+- Collection serves grouped statistics only. Never act on an individual.
+- The browser uses `cookieless_mode: "always"` and `person_profiles: "never"`.
+  No identify, alias, replay, autocapture, heatmaps, surveys or feature flags.
+- Collection starts by default. The off switch on `/privacy` works signed out.
+  The same switch appears in account settings. Do Not Track and a previous
+  No thanks keep collection off across PostHog, named events and Vercel metrics.
+- The UK statistical purposes exception replaces the opt-in popup. The notice
+  names PostHog as our processor and explains collection and the off switch.
+  Legitimate interests is the UK GDPR basis for grouped usage statistics.
+- PostHog hashes calendar day, user agent, visitor address and site host.
+  The visitor estimate changes daily. Never join visitors to accounts or
+  across days. No analytics identity or event outbox persists in the browser.
+  Remove the previous analytics identifiers, cookies and stored events.
+- The browser sends `$posthog_cookieless` and `$cookieless_mode: true`.
+  The closed browser filter retains `$raw_user_agent` and `$host`.
+  `/ingest` forwards only the trusted address as `X-Forwarded-For`, without
+  cookies or account headers. Assets receive no visitor address.
+- `/api/events` validates the closed event registry and sends the same sentinel,
+  mode, user agent, host and visitor address with a fresh server timestamp.
+  No raw address or user agent enters our analytics logs or database.
+- The off switch gates SDK dispatch as well as `before_send`. SDK retries are
+  disabled because delayed requests cannot safely reuse daily identity.
+- Schema 3 marks this identity contract. Keep schema 2 device statistics separate.
+- The existing PostHog project already has cookieless hashing and IP
+  anonymisation enabled. This change makes no project settings changes.
+- The Free plan retains events for about a year. Deletion can happen later.
+  Shorter retention requires a paid plan. The captain decides before deploy
+  whether the current retention is acceptable. Never promise exact deletion.
 
 ## Consequences
 
-The privacy-minimal identity and context restrictions in ADR 0008, and the
-conflicting analytics restrictions in ADR 0007, no longer apply. Their provider
-boundaries, consent requirement, identity separation, closed event registry,
-and prohibitions on autocapture and session recording still stand.
+Daily unique visitors are estimates. Shared network and browser combinations
+can merge. A network change can count one person twice. Weekly visitor totals
+count visitor-days, not weekly people or retention. Account DAU and WAU must
+come from our database in separate work. No analytics identity can supply them.

@@ -17,7 +17,7 @@ export type SpeedInsightsBeforeSendEvent = {
   route?: string;
 };
 
-/** Vercel Speed Insights vitals stay disabled until explicit analytics consent. */
+/** The shared visitor preference gates every measurement. */
 export function consentAwareSpeedInsightsBeforeSend(
   event: SpeedInsightsBeforeSendEvent,
 ): SpeedInsightsBeforeSendEvent | null {
@@ -28,7 +28,7 @@ export function consentAwareSpeedInsightsBeforeSend(
     : { type: event.type, url: event.url, route: event.route };
 }
 
-/** Mount on Vercel after consent. Recheck consent before every measurement. */
+/** Mount on Vercel while analytics is enabled. */
 export default function ConsentAwareVercelSpeedInsights() {
   const allowed = useSyncExternalStore(subscribeAnalyticsConsent, analyticsCollectionAllowed, serverConsent);
   if (!allowed || !shouldMountVercelAnalytics(process.env.NODE_ENV, process.env.VERCEL)) return null;

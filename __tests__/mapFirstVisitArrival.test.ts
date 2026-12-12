@@ -160,21 +160,20 @@ describe("mapFirstVisitArrival", () => {
     ).toBe(false);
   });
 
-  it("blocks analytics consent while the card is visible", () => {
+  it("blocks install prompts while the arrival card is visible", () => {
     const session = makeMemoryStorage();
-    const consent = makeMemoryStorage();
     expect(locationAllowsInterruptivePrompt()).toBe(true);
-    expect(hasPromptBudgetFor("analytics-consent", session, consent)).toBe(true);
+    expect(hasPromptBudgetFor("a2hs", session)).toBe(true);
     setMapFirstVisitArrivalCardVisible(true);
     expect(mapFirstVisitArrivalBlocksConsent()).toBe(true);
     expect(locationAllowsInterruptivePrompt()).toBe(false);
-    expect(hasPromptBudgetFor("analytics-consent", session, consent)).toBe(
+    expect(hasPromptBudgetFor("a2hs", session)).toBe(
       false,
     );
-    expect(claimPromptBudget("analytics-consent", session, consent)).toBe(false);
+    expect(claimPromptBudget("a2hs", session)).toBe(false);
     setMapFirstVisitArrivalCardVisible(false);
     expect(locationAllowsInterruptivePrompt()).toBe(true);
-    expect(claimPromptBudget("analytics-consent", session, consent)).toBe(true);
+    expect(claimPromptBudget("a2hs", session)).toBe(true);
   });
 });
 

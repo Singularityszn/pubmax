@@ -13,6 +13,7 @@ vi.mock("posthog-js", () => {
   return {
     default: {
       _send_request: vi.fn(),
+      reset: vi.fn(),
       get_distinct_id: () => "$posthog_cookieless",
       init: () => { posthogState.initCount += 1; },
       set_config: (config: Record<string, unknown>) => { posthogState.optedIn = config.capture_pageleave === true; },
@@ -175,7 +176,7 @@ describe("verified analytics cross-tab consent", () => {
       });
       await vi.waitFor(() => expect(posthogState.optedIn).toBe(true));
 
-      await inWindow(tabB, () => tabB.localStorage.removeItem(CONSENT_KEY));
+      await inWindow(tabB, () => tabB.localStorage.setItem(CONSENT_KEY, "denied"));
 
       expect(posthogState.optedIn).toBe(false);
     } finally {

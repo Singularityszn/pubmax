@@ -8,7 +8,7 @@ Issue: [#1361](https://github.com/Singularityszn/pubmax/issues/1361).
 
 ## Pub comparisons
 
-These events use the existing consent gate and carry no custom properties.
+These events use the shared off switch and carry no custom properties.
 They exclude venue IDs, orders, meeting points, conversation IDs and poll answers.
 
 | Event | Meaning |
@@ -39,16 +39,14 @@ Two reader transports, one consent gate, plus server telemetry that no reader is
 
 Four facts that decide how every query below is written.
 
-1. **Consent gates both.** `trackEvent()` no-ops without explicit analytics consent,
-   and `/api/events` re-checks consent plus the pseudonymous id before it forwards
-   anything. Every rate in this plan is a rate over CONSENTED visitors. It is not a
-   rate over all traffic, and it may never be reported as one.
-2. **A named event carries `$session_id` only when the browser SDK had one.**
-   `trackEvent` sends the SDK's session id once consent has started the SDK, and
-   `capturePosthogEvent` forwards it with `$lib: "pubmaxx-events-relay"`. An event
-   sent before the SDK booted, or before 15 October 2026, has none. A session-scoped
-   funnel over named events therefore undercounts; a time-window funnel on
-   `distinct_id` stays the reliable shape.
+1. **One off switch gates all visitor transports.** Collection is on by default.
+   The switch on `/privacy` and account settings, earlier No thanks, and Do Not
+   Track stop collection. No account is needed to turn it off.
+2. **Identity is a daily estimate.** Both transports send the cookieless sentinel,
+   `$cookieless_mode: true`, original user agent and site host. The proxy forwards
+   the trusted visitor address. The relay sends it as `$ip` with a fresh timestamp.
+   No browser session ID or persistent visitor identity is sent. Same-day funnels
+   can use `distinct_id`. Never join identities across days or to accounts.
 3. **A named event's page is `path`, and `$pathname` repeats it.** Both hold the
    product-event surface from `lib/analyticsSurface.ts`, which is narrower than the
    pageview vocabulary a browser SDK event's `$pathname` uses (`lib/analyticsPath.ts`).
@@ -61,8 +59,14 @@ Four facts that decide how every query below is written.
    (`production`, `preview`, `development`, `internal-test`), `release` (the short
    commit) and `schema_version`, from `lib/analyticsAttribution.mjs`. A product figure
    filters `properties.environment = 'production'`, never `$host`: a named event is
-   sent from the server and carries no host at all. A row with no `schema_version` is
+   sent from the server and carries the original site host for hashing. A row with no `schema_version` is
    version 1 and is unattributed, so it may not be read as production.
+
+The acquisition funnel has these live emitters: map open is `$pageview` on
+`/map` from `PosthogPageviews`, pub open is `venue_sheet_opened` from
+`useVenueSheetOpened`, sign-in start is `sign_in_initiated` from the sign-in
+controls, and account creation is `user_signed_up` from `AuthProvider` after
+its new-account check. No account ID is attached to these events.
 
 What each NUMBER means, and what it is divided by, lives in
 `docs/analytics/METRICS.md`: the north star and every supporting measure with its own
@@ -159,7 +163,7 @@ seven insights: tile 2 ships its funnel companion beside the figure it answers w
 
 | # | Tile | Reads |
 |---|---|---|
-| 1 | Weekly active visitors | Unique `distinct_id` over all events, weekly |
+| 1 | Weekly visitor-days | Sum of daily unique estimates, never weekly unique people |
 | 2 | First action within 60 seconds | The HogQL in 2.1, plus the funnel in 2.2 |
 | 3 | Landing to Map to venue sheet | `discovery_viewed` (landing), `$pageview` (`/map`), `venue_sheet_opened` |
 | 4 | Pint Drop submissions and corroboration | `price_submitted`, `price_submit_outcome`, `price_submit_failed` |
@@ -259,7 +263,7 @@ vocabularies. The column here is the question the event exists to answer.
 |---|---|
 | `discovery_viewed` | How many landings happened, and at what time of day. The release metric's denominator. |
 | `landing_cta_clicked` | Which front door a visitor took. |
-| `poster_landing` | Which poster or beer mat brought a consented visit to `/near`, by minted code when present. A visit does not prove installation. |
+| `poster_landing` | Which poster or beer mat brought a visit with analytics enabled to `/near`, by minted code when present. A visit does not prove installation. |
 | `poster_shared` | A poster or card was shared out of a surface. |
 | `pint_index_viewed` | A press arrival on the live Index or a dated edition, and whether the browser had been before. |
 | `pint_index_area_opened` | The arrival tapped through to an area. |
@@ -287,7 +291,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `whats_on_filter` | A what's-on filter was used. |
 | `event_chip_view` | A tonight chip was shown on a venue. |
 | `booking_click` | A booking link was taken. |
-| `table_request_sent` | Did a completed table request reach the pub, or need the reader to contact it directly, and did the request start in Pal or the venue sheet? Counts consented completed requests, not bookings, seated groups or revenue. |
+| `table_request_sent` | Did a completed table request reach the pub, or need the reader to contact it directly, and did the request start in Pal or the venue sheet? Counts completed requests with analytics enabled, not bookings, seated groups or revenue. |
 | `price_submit_viewed` | A price entry panel was seen. The contribution funnel's denominator. |
 | `price_submitted` | A price landed. The product's core action. |
 | `price_submit_outcome` | What that price turned out to be worth: trusted, still one voice, or kept on the page. |
@@ -504,12 +508,12 @@ that was missing: all 18 failed at this bar, and nobody noticed for months.
 - **Engagement on excluded pages.** The [browser SDK contract](POSTHOG_SAMPLING.md)
   owns page-exit measurements and their privacy limits. These measurements do not
   add duration or scroll properties to the named product-event registry.
-- **Traffic without consent.** Every figure here is a figure about consented visitors.
+- **All traffic.** Off choices, DNT, blockers and delivery failures leave gaps. Daily uniques are estimates.
 
 ## Imported pub lists
 
 `pub_list_import_started` counts submitted pasted lists.
 `pub_list_import_matched` reports the matched, ambiguous and unmatched line counts after matching succeeds.
 `pub_list_import_routed` counts generated crawls that contain only pubs from the selected cluster.
-These events measure the consented import funnel. They contain no pasted text, source URL, handle, venue ID or coordinates.
+These events measure the import funnel with analytics enabled. They contain no pasted text, source URL, handle, venue ID or coordinates.
 A saved import is a private night draft. It does not count as an accepted plan.

@@ -105,15 +105,13 @@ export default function TermsPage() {
       <section className="legalSection" aria-labelledby="account">
         <h2 id="account" className="legalH2">Your account</h2>
         <p className="legalBody">
-          Browsing doesn&rsquo;t need an account or analytics. On your first
-          visit we ask you to tap Allow or No thanks for optional usage
-          analytics. You
-          get the same app either way. If you allow them, we use a persistent
-          device identifier and collect browser, operating system and device type,
-          screen size, referrer and campaign details, plus app performance and
-          the closed product events described in our privacy notice. PostHog
-          deletes analytics events 12 months after collection and pseudonymous
-          person and device records 12 months after their last activity. You need
+          Browsing doesn&rsquo;t need an account or analytics. Grouped usage
+          statistics are on by default, with no analytics cookies or stored
+          visitor identifier. You can turn them off on the privacy page without
+          signing in. Do Not Track also turns them off. PostHog processes the
+          statistics for us in its EU project and keeps events for about a year
+          on our current plan. Deletion can take longer. We never link the daily
+          identifier to your account or join visits across days. You need
           a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
           You can add, change or clear your date of birth in your private account details.
           Your date of birth stays private and never limits or changes what you

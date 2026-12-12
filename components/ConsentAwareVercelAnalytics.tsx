@@ -56,7 +56,7 @@ export function shouldMountVercelAnalytics(
   return environment === "production" && vercelDeployment === "1";
 }
 
-/** Vercel pageviews remain disabled until explicit analytics consent. */
+/** The shared visitor preference gates mounting and every pageview. */
 export default function ConsentAwareVercelAnalytics() {
   const allowed = useSyncExternalStore(subscribeAnalyticsConsent, analyticsCollectionAllowed, serverConsent);
   useEffect(() => { void flushVerifiedAnalyticsOutbox(); }, []);

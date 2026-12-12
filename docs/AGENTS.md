@@ -9,8 +9,8 @@ What the documentation governs: how copy reads, and what a number means. Repo-wi
 - **Jokes live in empty states, loading lines and the 404.** Never put one beside a figure, a date, a source, a legal term or an accessible name.
 - **`lib/analyticsEvents.ts` owns the event names.** `docs/analytics/TRACKING_PLAN.md` owns what each one answers. `docs/analytics/METRICS.md` owns what each number means.
 - **An event name lands with its emitter in the same commit.**
-- **Filter product queries on `properties.environment = 'production'`, never on `$host`.** Server events carry no host. `lib/analyticsAttribution.mjs` stamps the lane and the build.
-- **Two transports share one consent gate.** Named events go through `POST /api/events`. Browser SDK events go through the `/ingest` proxy. Every rate is over consented visitors.
+- **Filter product queries on `properties.environment = 'production'`, never on `$host`.** Both visitor transports carry the host for the daily hash. `lib/analyticsAttribution.mjs` stamps the lane and the build.
+- **Visitor transports share one off switch and DNT gate.** Named events go through `POST /api/events`. Browser SDK events go through the `/ingest` proxy. Daily unique visitors are estimates. Never join visitor identities across days.
 - **No per-plan key or plan id in an event.** It would link two devices to one night.
 
 ## Detail

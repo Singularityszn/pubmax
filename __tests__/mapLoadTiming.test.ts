@@ -29,7 +29,6 @@ vi.mock("posthog-js", () => ({
   },
 }));
 
-const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
 const ANON = "$posthog_cookieless";
 const UUID = "018f47a2-8e71-7a7a-9f18-8b953d45b2da";
 

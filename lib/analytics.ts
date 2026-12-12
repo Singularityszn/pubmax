@@ -28,6 +28,7 @@ let verifiedFlush: Promise<void> | null = null;
 let verifiedFlushAbort: AbortController | null = null;
 let analyticsConsentEpoch = 0;
 let analyticsStorageListenerWindow: Window | null = null;
+let legacyCleanupWindow: Window | null = null;
 
 type TrackEventOptions = { deliveryToken?: string };
 type AnalyticsBrowserContext = {
@@ -146,6 +147,8 @@ export function anonymousAnalyticsId(): string | null {
 
 /** Remove identifiers left by previous releases, without touching app or auth storage. */
 function clearLegacyAnalyticsStorage(): void {
+  if (legacyCleanupWindow === window) return;
+  legacyCleanupWindow = window;
   for (const storageName of ["localStorage", "sessionStorage"] as const) {
     try {
       const storage = window[storageName];
@@ -253,7 +256,7 @@ export function analyticsCollectionAllowed(): boolean {
   ensureAnalyticsStorageListener();
   clearLegacyAnalyticsStorage();
   if (doNotTrack()) return false;
-  return readAnalyticsConsentDecision() === "granted";
+  return readAnalyticsConsentDecision() !== "denied";
 }
 
 function analyticsBrowserContext(): AnalyticsBrowserContext {

@@ -164,7 +164,6 @@ export const ANALYTICS_EVENTS = {
   // Return rate (daily basis) — one coarse, low-cardinality signal per
   // identity per UTC calendar day (days-since-epoch, deduped client-side
   // before it is ever sent). No timestamp, no session length, no fingerprint.
-  activity_pulse: ["dayBucket"],
   // A2HS installs — beforeinstallprompt eligibility, the appinstalled
   // completion event (Android/Chrome), and standalone display-mode at launch
   // as the iOS-compatible proxy for "already installed". No props needed.
@@ -236,7 +235,7 @@ export const ANALYTICS_EVENTS = {
   // REACHED A MAP VIEW of an area from there (pint_index_area_opened is the
   // tap, pint_index_map_reached is the map actually loading with the arrival
   // marker, so an abandoned navigation cannot inflate the reach), and how many
-  // CAME BACK (`visit`, plus the existing activity_pulse day rail for the
+  // CAME BACK (`visit`, for the
   // second session; see docs/METRICS_FUNNEL.md).
   //
   // Props stay at the registry's usual bar. `surface` is a two-value enum,

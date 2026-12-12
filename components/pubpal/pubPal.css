@@ -218,7 +218,7 @@ button.palSummon {
     );
     right: calc(max(12px, env(safe-area-inset-right, 0px)) + 52px + 12px);
   }
-  body:has(.bandOnboardingChip):not(:has(.analyticsConsentPrompt)) .palSummon {
+  body:has(.bandOnboardingChip) .palSummon {
     bottom: var(--float-stack-base);
   }
   /* The OpenStreetMap credit opens across that band, so the pill yields to it. */
