@@ -35,7 +35,6 @@ function venue(overrides: Partial<Venue> & { id: string }): Venue {
   } as Venue;
 }
 
-
 it("uses a loaded pub's known price when an area match is rendered from the index", () => {
   const result = mergeMapSearchVenueSuggestions({
     query: "Reviewland",
