@@ -101,6 +101,14 @@ test("the screen rules catch a page broken on purpose and clear when it is resto
   expect(await coveredControls(visit, { openOverlay: ".siteNavBarFloating" })).toHaveLength(1);
   expect(await coveredControls(visit, { openOverlay: ".brokenBar" })).toEqual([]);
 
+  await page.evaluate(() => {
+    const row = document.createElement("li");
+    row.className = "brokenLine";
+    row.textContent = "No prices yet. £5.50";
+    document.querySelector("main")?.append(row);
+  });
+  expect(await priceContradictions(page)).toContain('"No prices yet. £5.50" beside "No prices yet. £5.50"');
+
   await page.evaluate(() => document.querySelectorAll(".brokenBar, .brokenLine").forEach((node) => node.remove()));
   await expectScreenRules(page);
 });
@@ -152,6 +160,13 @@ const readyOn = (selector: string) => (page: Page) =>
 const pubPriceReady = (page: Page) =>
   expect(page.getByRole("region", { name: "Price record" })).toContainText("£", { timeout: 20_000 });
 
+async function venueSheetReady(page: Page): Promise<void> {
+  await expectMapLoadingFrameReleased(page);
+  const sheet = page.locator(".mapDrawer.right.open");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator("[data-venue-hero-price]")).toContainText("£");
+}
+
 /** The analytics choice docks on the phone tab bar, whose height large text changes. */
 async function installLargeTextConsent(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -170,6 +185,7 @@ const RULED_SCREENS: RuledScreen[] = [
   { name: "Map", path: "/map", ready: expectMapLoadingFrameReleased, fixtures: (page) => installMapFixtures(page) },
   { name: "Map with tube delays", path: "/map", ready: tubeDelaysReady, fixtures: installTubeDelays },
   { name: "Search", path: "/map", ready: searchReady, fixtures: (page) => installMapFixtures(page), openOverlay: ".mapSearchSuggestPanel" },
+  { name: "Venue sheet with prices", path: "/map?sel=venue-p7p18j", ready: venueSheetReady, fixtures: (page) => installMapFixtures(page), openOverlay: ".mapDrawer.right.open" },
   { name: "Pub with prices", path: "/pubs/venue-p7p18j", ready: pubPriceReady },
   { name: "Pub without prices", path: "/pubs/venue-60y3sa", ready: pubPriceReady },
   { name: "Social", path: "/social", ready: readyOn("h1.screenTitle"), signedIn: true },
