@@ -90,6 +90,12 @@ it("returns a listed beer whose serving was not recorded", async () => {
     publisher: "Pub menu", observedAt: "2026-11-22T12:00:00Z", basis: null, sampleSize: null,
     drinkLabel: "Amstel", servingSize: "unknown",
   }] });
-  vi.spyOn(updatesReader, "venuePriceUpdatesFor").mockResolvedValue({ food: [], drink: [] });
-  expect((await publicPubDetails(id, false))?.prices).toContainEqual(expect.objectContaining({ drink: "Amstel", priceGbp: 5, status: "recorded" }));
+  vi.spyOn(updatesReader, "venuePriceUpdatesFor").mockResolvedValue({ food: [], drink: [{
+    venueKey: id, drinkName: "Amstel", category: "beer", servingSize: "unknown", priceGbp: 5,
+    lane: "publisher", source: { label: "Pub menu", url: "https://pub.example/menu", licence: "Public facts" },
+    observedAt: "2026-11-22T12:00:00Z",
+  }] });
+  const prices = (await publicPubDetails(id, false))?.prices ?? [];
+  expect(prices).toContainEqual(expect.objectContaining({ drink: "Amstel", priceGbp: 5, status: "recorded" }));
+  expect(prices.filter((price) => price.drink === "Amstel")).toHaveLength(1);
 });

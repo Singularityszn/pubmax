@@ -46,7 +46,9 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
     }));
   const { estimate } = bundlePricesForCategory(bundle.rows, "beer");
   const listed = currentBaseListedPint(bundle.rows);
-  if (listed) {
+  if (listed && !prices.some((price) => price.drink === (listed.drinkLabel || "Pint").slice(0, 160)
+    && price.priceGbp === listed.priceGbp && price.observedAt === listed.observedAt
+    && price.publisher?.url === httpsUrl(listed.sourceUrl))) {
     prices.push({
       drink: (listed.drinkLabel || "Pint").slice(0, 160), priceGbp: listed.priceGbp,
       observedAt: listed.observedAt, status: "recorded",
