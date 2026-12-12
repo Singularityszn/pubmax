@@ -1,21 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type ReactNode, type RefObject } from "react";
 
+import { composerAcceptanceStorage, ownsAcceptance, type ComposerRequestOwner } from "@/lib/planComposerHandoff";
 import { consumePlanManualArrivalIntent, type resolvePlanManualArrival } from "@/lib/planManualArrival";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import "./planManualArrivalNotice.css";
 
-export default function PlanManualArrivalNotice({ arrival, children }: {
+export default function PlanManualArrivalNotice({ arrival, children, owner }: {
   arrival: ReturnType<typeof resolvePlanManualArrival>;
   children: ReactNode;
+  owner: RefObject<ComposerRequestOwner | null>;
 }) {
   useEffect(() => {
-    consumePlanManualArrivalIntent(arrival.rejectedIntent, safeSessionStorage());
-  }, [arrival.rejectedIntent]);
+    if (!ownsAcceptance(owner.current)) return;
+    consumePlanManualArrivalIntent(arrival.rejectedIntent, composerAcceptanceStorage(safeSessionStorage(), owner.current, "session"));
+  }, [arrival.rejectedIntent, owner]);
 
   return <>
     {arrival.notice ? <div className="planComposer__routeStale planManualArrivalNotice" role="status">

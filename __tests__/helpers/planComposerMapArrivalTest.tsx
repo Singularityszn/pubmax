@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { acceptMapVenue } from "@/lib/mapAcceptance";
+import { readComposerAcceptanceRecords } from "@/lib/planComposerHandoff";
 import { readPlanningIntent } from "@/lib/planningIntent";
 import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { resolvePlanManualArrival } from "@/lib/planManualArrival";
 import { planComposerVenueIndexPath } from "@/components/plan/PlanComposer";
+import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
 
 function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === "string") return input;
@@ -11,6 +16,7 @@ function requestUrl(input: RequestInfo | URL): string {
 
 export function registerPlanComposerMapArrivalTests(input: {
   mountComposer: () => Promise<void>;
+  unmountComposer: () => Promise<void>;
   fetchMock: () => ReturnType<typeof vi.fn<typeof fetch>>;
 }) {
   function saveDraft(entryMode: "manual" | "wizard" = "manual") {
@@ -43,6 +49,52 @@ export function registerPlanComposerMapArrivalTests(input: {
   }
 
   describe("map arrival in the Plan builder", () => {
+    it("submits the draft while the rejected arrival notice is visible", async () => {
+      saveDraft();
+      expect(acceptMapVenue({ cityId: "manchester", acceptedVenueId: "venue-mcr-1xpt8oe" }, { storage: sessionStorage }).accepted).toBe(true);
+      window.history.replaceState({}, "", "/plan?build=1");
+      await input.mountComposer();
+      expect(document.body.textContent).toContain("a different city, so it wasn’t added");
+      const time = document.querySelector<HTMLInputElement>("#plan-time")!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(time, new Date(Date.now() + 86400000).toISOString().slice(0, 16));
+        time.dispatchEvent(new Event("input", { bubbles: true }));
+        document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit();
+      });
+      await vi.waitFor(() => expect(input.fetchMock().mock.calls.some(([url, init]) => requestUrl(url) === "/api/plans" && init?.method === "POST")).toBe(true));
+    });
+    it("does not consume an arrival when another tab changed the draft", async () => {
+      saveDraft();
+      expect(acceptMapVenue({ cityId: "manchester", acceptedVenueId: "venue-mcr-1xpt8oe" }, { storage: sessionStorage }).accepted).toBe(true);
+      const intent = readPlanningIntent({ storage: sessionStorage })!;
+      const arrival = resolvePlanManualArrival({ requested: true, planningIntent: intent, recoveredDraft: readPlanDraftEnvelope(sessionStorage)!.draft, handoff: null });
+      const owner = { current: { identity: null, ...readComposerAcceptanceRecords() } };
+      localStorage.setItem("pubmax:plan-intake:v1", "newer draft");
+      const host = document.createElement("div");
+      const root = createRoot(host);
+      await act(async () => root.render(<PlanManualArrivalNotice arrival={arrival} owner={owner}>{null}</PlanManualArrivalNotice>));
+      expect(readPlanningIntent({ storage: sessionStorage })).toEqual(intent);
+      await act(async () => root.unmount());
+    });
+    it("keeps title edits after rejecting a pub from another city", async () => {
+      saveDraft();
+      expect(acceptMapVenue({ cityId: "manchester", acceptedVenueId: "venue-mcr-1xpt8oe" }, { storage: sessionStorage }).accepted).toBe(true);
+      window.history.replaceState({}, "", "/plan?build=1");
+      await input.mountComposer();
+      expect(document.body.textContent).toContain("a different city, so it wasn’t added");
+      expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();
+      const title = document.querySelector<HTMLInputElement>("#plan-title")!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(title, "Edited Plan");
+        title.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await vi.waitFor(() => expect(readPlanDraftEnvelope(sessionStorage)?.draft.title).toBe("Edited Plan"));
+      expect(readPlanDraftEnvelope(sessionStorage)?.draft.cityId).toBe("london");
+      await input.unmountComposer();
+      await input.mountComposer();
+      expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Edited Plan");
+      expect(document.body.textContent).not.toContain("a different city, so it wasn’t added");
+    });
     it("appends a pending map pub to a saved manual draft and consumes the intent", async () => {
       saveDraft();
       await mapArrival("pub-c");
