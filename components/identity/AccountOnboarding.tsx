@@ -41,7 +41,8 @@ import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { accountClaimReturnToFromUrl, isCrewPagePath } from "@/lib/accountClaimReturnTo";
 import { parseSocialShellSearch } from "@/lib/socialShell";
 import { planActionDefersHandleClaim, subscribePlanAction } from "@/lib/planSignIn";
-import { safeSessionStorage } from "@/lib/safeStorage";
+import { hasPendingPlanShortlistVoteClaimReturn } from "@/lib/planShortlistVoteReturn";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import NewAccountSteps from "./NewAccountSteps";
 
@@ -495,6 +496,11 @@ function AccountOnboardingForUser({
         // an account identifier in a payload that carries none.
         if (parseFoundingMemberNumber(body.foundingMemberNumber) !== null) {
           trackEvent("founding_grant");
+        }
+        const currentUrl = typeof window.location?.href === "string" ? window.location.href : "";
+        if (hasPendingPlanShortlistVoteClaimReturn(currentUrl, safeLocalStorage(), auth.userId)) {
+          finish();
+          return;
         }
         // A new account meets its name, birthday and tips before it moves on.
         setClaimedHandle(claimed);

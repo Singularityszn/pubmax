@@ -53,6 +53,7 @@ import AccountOnboarding, {
 import { readStrictModalFocusTrap } from "@/lib/useFocusTrap";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { buildAuthCallbackUrl, defaultEmailAuthNext, HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
+import { markPlanShortlistVoteDoorTaken } from "@/lib/planShortlistVoteReturn";
 import * as authedFetch from "@/lib/authedFetch";
 
 let root: Root | null = null;
@@ -185,6 +186,39 @@ describe("AccountOnboarding cold-open identity race", () => {
     const returned = new URL(location.assign.mock.calls[0]![0], "https://pubmaxxing.com");
     expect(returned.pathname).toBe("/pal/chat");
     expect(returned.searchParams.get("draft")).toBe(question);
+  });
+
+  it("returns to a pending shortlist vote before optional account steps", async () => {
+    vi.useFakeTimers();
+    const token = "0123456789abcdef0123456789abcdef";
+    const invite = `/invite/${token}?vote=pub-a`;
+    const claimUrl = `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(invite)}`;
+    const location = { href: claimUrl, assign: vi.fn() };
+    vi.stubGlobal("window", new Proxy(window, {
+      get: (target, key) => key === "location" ? location : Reflect.get(target, key, target),
+    }));
+    markPlanShortlistVoteDoorTaken(localStorage, token, "plan-1", "pub-a", null, Date.now());
+    vi.spyOn(authedFetch, "authedActionFetch").mockResolvedValue(Response.json({ available: true }));
+    requestState.responses = [
+      Response.json({ complete: false }),
+      Response.json({ handle: "night_owl" }),
+    ];
+    authState.current.identityResolved = true;
+    navigationState.pathname = "/u/you";
+
+    await commit(() => root?.render(createElement(AccountOnboarding)));
+    await settleOnboarding();
+    const input = document.querySelector<HTMLInputElement>('[role="dialog"] input')!;
+    await commit(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "night_owl");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await commit(async () => { await vi.advanceTimersByTimeAsync(300); });
+    await commit(() => document.querySelector<HTMLFormElement>('.accountOnboarding form')!.requestSubmit());
+
+    expect(location.assign).toHaveBeenCalledWith(invite);
+    expect(document.querySelector('[data-new-account-step]')).toBeNull();
+    vi.useRealTimers();
   });
 
   it("releases the guidelines page and restores the unfinished claim on return", async () => {
