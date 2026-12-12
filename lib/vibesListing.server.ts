@@ -3,6 +3,7 @@ import "server-only";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { loadWhatsOn } from "@/lib/whatsOnStore";
 import { isValidIso, type WhatsOnRow } from "@/lib/whatsOn";
+import { listingHasStarted } from "@/lib/listingTiming";
 import { attachPintBefore } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
@@ -46,7 +47,8 @@ export async function loadVibesListing(
       lat: venue.latitude, lng: venue.longitude,
       price,
     } : null,
-    pintBefore: paired?.pintBefore ?? null,
+    pintBefore: !row.startsAt || listingHasStarted(row, now) ? null : paired?.pintBefore ?? null,
+    renderedAt: now,
     source: credit,
     dateLine: listingDateLine(row),
   };

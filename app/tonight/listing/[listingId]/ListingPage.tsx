@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Route } from "next";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { FootballDataCredit } from "@/components/out/FootballDataCredit";
@@ -10,6 +9,7 @@ import type { loadVibesListing } from "@/lib/vibesListing.server";
 import ListingActions, { ListingToolbar } from "./ListingActions";
 import ListingCover from "./ListingCover";
 import ListingMap from "./ListingMap";
+import ListingPintBefore from "./ListingPintBefore";
 import "./listing.css";
 
 type Listing = NonNullable<Awaited<ReturnType<typeof loadVibesListing>>>;
@@ -38,13 +38,7 @@ export default function ListingPage({ listing }: { listing: Listing }) {
         : <p className="listingMuted">This place is not matched to a pub on our map.</p>}
     </section>
     {row.detail ? <section className="listingBlock" aria-labelledby="listing-about"><h2 id="listing-about">About this night</h2><p>{row.detail}</p></section> : null}
-    {pintBefore ? <section className="listingBlock" aria-labelledby="listing-pint-before">
-      <h2 id="listing-pint-before">A pint before</h2>
-      <Link<string> className="listingBefore pressable" href={venueMapUrl(pintBefore.venueId)} prefetch={false}>
-        <span><b>{pintBefore.name}</b><span className="listingMuted">{pintBefore.walkMinutes} min walk</span></span>
-        <PintPriceBadge priceGbp={pintBefore.priceGbp} venueId={pintBefore.venueId} />
-      </Link>
-    </section> : null}
+    {pintBefore ? <ListingPintBefore pintBefore={pintBefore} startsAt={row.startsAt} renderedAt={listing.renderedAt} /> : null}
     <footer className="listingBlock listingSource">
       <p>Listed by {source.href ? <a href={source.href} target="_blank" rel="noopener noreferrer">{source.label}</a> : source.label} · {new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" }).format(new Date(row.observedAt))}</p>
       {row.confidence === "derived" ? <p>This screening is inferred. Check with the pub before you go.</p> : null}
