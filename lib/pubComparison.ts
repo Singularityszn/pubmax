@@ -151,13 +151,17 @@ function comparisonServingIsExplicit(serving: string | null): serving is string 
 }
 
 function evidenceServing(evidence: PubComparisonEvidence): string | null {
-  if (evidence.serving === null && evidence.category === "beer"
+  const unrecorded = evidence.serving === null || comparisonTextKey(evidence.serving) === "unknown";
+  if (unrecorded && evidence.category === "beer"
     && isComparablePintServing({ cheapestPint: evidence.drinkLabel })) return "pint";
   return evidence.serving;
 }
 
 export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boolean {
-  if (!namesComparisonDrink(evidence) || !comparisonServingIsExplicit(evidenceServing(evidence)) || !evidence.sourceUrl
+  const serving = evidenceServing(evidence);
+  if (evidence.category === "beer" && serving !== null && comparisonServingKey(serving) === "pint"
+    && !isComparablePintServing({ cheapestPint: evidence.drinkLabel })) return false;
+  if (!namesComparisonDrink(evidence) || !comparisonServingIsExplicit(serving) || !evidence.sourceUrl
     || !Number.isSafeInteger(evidence.pricePence) || evidence.pricePence <= 0 || evidence.pricePence > 100_000) return false;
   try {
     const url = new URL(evidence.sourceUrl);

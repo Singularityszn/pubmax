@@ -14,6 +14,9 @@ describe("pub order comparison", () => {
     const pubs = [venue("a", [evidence({ serving: null })]), venue("b", [evidence({ serving: "half" })])];
     expect(comparisonCatalogueDrinks(pubs).map((drink) => drink.serving)).toEqual(["half", "pint"]);
     expect(comparePubOrders({ venueIds: ["a", "b"], order }, pubs).venues.map((pub) => pub.totalPence)).toEqual([1000, null]);
+    expect(comparePubOrders({ venueIds: ["d"], order }, [venue("d", [evidence({ serving: "unknown" })])]).venues[0]?.totalPence).toBe(1000);
+    const bottle = [{ ...order[0]!, drinkLabel: "Guinness bottle" }];
+    expect(comparePubOrders({ venueIds: ["e"], order: bottle }, [venue("e", [evidence({ drinkLabel: "Guinness bottle" })])]).venues[0]?.totalPence).toBeNull();
     expect(comparisonCatalogueDrinks([venue("c", [
       evidence({ serving: null, drinkLabel: "Guinness half" }),
       evidence({ serving: null, category: "wine", drinkLabel: "Merlot" }),
