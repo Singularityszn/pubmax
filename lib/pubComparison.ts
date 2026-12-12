@@ -10,6 +10,7 @@ export const PUB_COMPARISON_MAX_LINES = 10;
 export const PUB_COMPARISON_MAX_QUANTITY = 12;
 const DRINK_LABEL_MAX = 160;
 const SERVING_MAX = 40;
+const UNSTATED_SERVING = "size not stated";
 
 export type PubComparisonOrderLine = {
   category: DrinkCategory;
@@ -55,7 +56,7 @@ export type PubComparisonVenueInput = PubComparisonVenue & {
 };
 type PubComparisonItem = {
   requested: PubComparisonOrderLine;
-  status: "matched" | "missing";
+  status: "matched" | "missing" | "unstated";
   evidence: PubComparisonEvidence | null;
   reason: string | null;
   lineTotalPence: number | null;
@@ -152,12 +153,13 @@ function comparisonServingIsExplicit(serving: string | null): serving is string 
 
 function evidenceServing(evidence: PubComparisonEvidence): string | null {
   if (evidence.serving === null && evidence.category === "beer"
+    && /\bpints?\b/i.test(evidence.drinkLabel)
     && isComparablePintServing({ cheapestPint: evidence.drinkLabel })) return "pint";
   return evidence.serving;
 }
 
-export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boolean {
-  if (!namesComparisonDrink(evidence) || !comparisonServingIsExplicit(evidenceServing(evidence)) || !evidence.sourceUrl
+function comparisonPriceEligible(evidence: PubComparisonEvidence): boolean {
+  if (!namesComparisonDrink(evidence) || !evidence.sourceUrl
     || !Number.isSafeInteger(evidence.pricePence) || evidence.pricePence <= 0 || evidence.pricePence > 100_000) return false;
   try {
     const url = new URL(evidence.sourceUrl);
@@ -168,6 +170,18 @@ export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boo
     sourceUrl: evidence.sourceUrl,
     observedAt: evidence.date ?? "",
   } }).standing === "listed";
+}
+
+export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boolean {
+  const serving = evidenceServing(evidence);
+  return comparisonServingIsExplicit(serving) && comparisonPriceEligible(evidence)
+    && (evidence.category !== "beer" || comparisonServingKey(serving) !== "pint"
+      || isComparablePintServing({ cheapestPint: evidence.drinkLabel }));
+}
+
+function comparisonUnstatedEvidenceEligible(evidence: PubComparisonEvidence): boolean {
+  return evidence.category === "beer" && evidenceServing(evidence) === null
+    && isComparablePintServing({ cheapestPint: evidence.drinkLabel }) && comparisonPriceEligible(evidence);
 }
 
 function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenueInput): PubComparisonItem {
@@ -181,6 +195,13 @@ function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenu
       || a.pricePence - b.pricePence);
   const evidence = exact[0] ?? null;
   if (evidence?.eligible) return { requested, status: "matched", evidence, reason: null, lineTotalPence: evidence.pricePence * requested.quantity };
+  const servingKey = comparisonServingKey(requested.serving);
+  const unstated = (servingKey === "pint" || servingKey === UNSTATED_SERVING)
+    ? sameDrink.filter(comparisonUnstatedEvidenceEligible)
+      .sort((a, b) => observationOrderOf(b.date) - observationOrderOf(a.date) || a.pricePence - b.pricePence)[0]
+    : undefined;
+  if (!evidence && unstated) return { requested, status: "unstated", evidence: unstated,
+    reason: "Size not stated.", lineTotalPence: null };
   let reason = "This drink is not recorded for this pub.";
   if (venue.readUnavailable) reason = "Some price records could not be read.";
   else if (sameDrink.length && !exact.length) reason = sameDrink.every((row) => !row.serving)
@@ -213,9 +234,9 @@ export function comparePubOrders(request: PubComparisonRequest, venues: readonly
 export function comparisonCatalogueDrinks(venues: readonly PubComparisonVenueInput[]): PubComparisonDrink[] {
   const drinks = new Map<string, PubComparisonDrink>();
   for (const venue of venues) for (const row of venue.evidence) {
-    const serving = evidenceServing(row);
+    const serving = evidenceServing(row) ?? (comparisonUnstatedEvidenceEligible(row) ? UNSTATED_SERVING : null);
     if (!namesComparisonDrink(row) || !text(row.drinkLabel, DRINK_LABEL_MAX) || !text(serving, SERVING_MAX)
-      || !comparisonServingIsExplicit(serving)) continue;
+      || (serving !== UNSTATED_SERVING && !comparisonServingIsExplicit(serving))) continue;
     const drink = { category: row.category, drinkLabel: row.drinkLabel, serving };
     const key = comparisonDrinkKey(drink);
     if (!drinks.has(key)) drinks.set(key, { ...drink, key });

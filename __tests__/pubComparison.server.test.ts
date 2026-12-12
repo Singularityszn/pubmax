@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
+import { parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 
 const data = vi.hoisted(() => ({ lookup: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -12,7 +15,7 @@ vi.mock("@/lib/walkRouteBudget", () => ({ reserveOrsBudget: data.reserve }));
 import { loadPubComparison, loadPubComparisonCatalogue } from "@/lib/pubComparison.server";
 
 const request = { venueIds: ["venue-a"], order: [{ category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 1 }] };
-const price = { pint_name: "Guinness", price_gbp: 5, pub_url: "https://example.com/pub/a", scraped_at_values: "2026-10-01" };
+const price = { pint_name: "Guinness", price_gbp: 5, pub_url: "https://pint-prices.com/pub/a", scraped_at_values: "2026-10-01" };
 const priced = [{ id: "venue-a", name: "The Crown", kind: "pub", address: "1 Upper Street", prices: [price] }];
 
 beforeEach(() => {
@@ -29,6 +32,27 @@ beforeEach(() => {
 });
 
 describe("comparison service", () => {
+  it("compares published London rows using their recorded serving and source", async () => {
+    const legacy = JSON.parse(readFileSync("public/data/pint_prices_app_dataset.json", "utf8")) as VenuePrice[];
+    const directoryRow = legacy.find((row) => row.app_price_id === "app_price_000001")!;
+    expect(directoryRow.measure).toBeFalsy();
+    const directoryVenue = groupVenuePrices([directoryRow])[0]!;
+    const bundle = parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")));
+    const stated = bundle.find((row) => row.venueId === "venue-10j13wn" && row.publisher === "Guinndex" && row.drinkLabel === "Guinness")!;
+    const unstated = bundle.find((row) => row.venueId === "venue-13ouo08" && row.publisher === "windmillclapham.co.uk" && row.category === "beer" && row.drinkLabel === "Draught Cask Ales, Beers & Cider Young's Original" && !row.servingSize)!;
+    expect([stated.servingSize, unstated.servingSize ?? null]).toEqual(["Pint", null]);
+    data.prices.mockResolvedValue([directoryVenue]);
+    data.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([[stated.venueId, [stated]], [unstated.venueId, [unstated]]]) });
+    for (const [id, label, expectedStatus, expectedTotal] of [
+      [directoryVenue.id, directoryRow.pint_name, "matched", 550],
+      [stated.venueId, stated.drinkLabel, "matched", 770],
+      [unstated.venueId, unstated.drinkLabel, "unstated", null],
+    ] as const) {
+      const result = await loadPubComparison({ venueIds: [id], order: [{ category: "beer", drinkLabel: label!, serving: "pint", quantity: 1 }] });
+      expect(result.venues[0]?.items[0]?.status).toBe(expectedStatus);
+      expect(result.venues[0]?.totalPence).toBe(expectedTotal);
+    }
+  });
   it("compares an undated listed bundle price", async () => {
     data.prices.mockResolvedValue([]);
     data.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["venue-a", [{
@@ -46,6 +70,20 @@ describe("comparison service", () => {
     const result = await loadPubComparison(request, undefined);
     expect(result.venues[0]).toMatchObject({ name: "The Crown", address: "1 Upper Street", totalPence: 500, mapHref: "/map?sel=venue-a" });
     expect(result.venues[0]?.items[0]?.evidence).toMatchObject({ date: "2026-10-01T00:00:00.000Z", dateMeaning: "source-read", sourceKind: "directory" });
+  });
+
+  it("treats a directory price without a measure as a pint", async () => {
+    const result = await loadPubComparison(request);
+    expect(result.venues[0]?.items[0]).toMatchObject({ status: "matched", evidence: { serving: "pint", pricePence: 500 } });
+    expect(result.venues[0]?.totalPence).toBe(500);
+    expect((await loadPubComparisonCatalogue(request.venueIds)).drinks[0]?.serving).toBe("pint");
+  });
+
+  it("keeps another source without a recorded measure outside pint totals", async () => {
+    data.prices.mockResolvedValue([{ ...priced[0], prices: [{ ...price, pub_url: "https://example.com/pub/a" }] }]);
+    const result = await loadPubComparison(request);
+    expect(result.venues[0]?.items[0]).toMatchObject({ status: "unstated", evidence: { serving: null, pricePence: 500 } });
+    expect(result.venues[0]?.totalPence).toBeNull();
   });
 
   it("does not convert a bottle or half in the legacy pint list into a pint", async () => {
