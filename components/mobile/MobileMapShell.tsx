@@ -96,7 +96,7 @@ export default function MobileMapShell({
   onBack, onHome, activeQuery, onClearQuery, onNearMe, nearMeStatus, nearMeError,
   onDismissNearMeError, nearbyCount, pin, onDismissPin, drinkFiltersActive,
   drinkLaneLabel, experienceFilterLabel, priceCap, zoneActive, savedOnlyActive = false,
-  openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, mapNotice, rouletteControl,
+  openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, mapNotice, rouletteControl, plan,
   searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent,
   layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent,
   chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, pintsActive, onDrinkChip, onList, listOpen = false, budgetChip,
@@ -154,6 +154,7 @@ export default function MobileMapShell({
   priceCap: number | null;
   onOpenControls: (tab: "prices" | "key") => void;
   mapNotice?: React.ReactNode;
+  plan?: import("@/lib/planActivationPill").PlanDoor;
   /** Pint Roulette control for the resting beer map. */
   rouletteControl?: React.ReactNode;
   searchProps?: MapSearchSuggestProps | null;
@@ -303,6 +304,7 @@ export default function MobileMapShell({
         )}
       </div>
       <ExploreMapDock
+        plan={plan}
         searchOpen={overlay === "search"}
         locate={nearMe}
         onLocate={onNearMe}

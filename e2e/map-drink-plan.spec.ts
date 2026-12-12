@@ -41,7 +41,12 @@ for (const drink of ["beer", "wine", "gin"] as const) {
       await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(1);
     } else {
       await expect(route.getByRole("heading", { name: `${drink === "wine" ? "Wine" : "Gin"} plan`, exact: true })).toBeVisible();
-      await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
+      if (drink === "wine") {
+        await expect(route.locator(".routeMetrics")).toContainText("£7.30");
+        await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
+      } else {
+        await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
+      }
       await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
       await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(0);
     }
@@ -83,7 +88,12 @@ for (const drink of ["beer", "wine", "gin"] as const) {
       await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(1);
     } else {
       await expect(route.getByRole("heading", { name: `${drink === "wine" ? "Wine" : "Gin"} plan`, exact: true })).toBeVisible();
-      await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
+      if (drink === "wine") {
+        await expect(route.locator(".routeMetrics")).toContainText("£7.30");
+        await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
+      } else {
+        await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
+      }
       await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
       await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(0);
     }
