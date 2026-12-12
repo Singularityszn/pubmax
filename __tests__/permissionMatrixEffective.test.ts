@@ -35,6 +35,7 @@ import { completedPlanRecap } from "./helpers/planSeatPermissionCases";
 import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
 import { addLinkInvitePermissionCases } from "./helpers/addLinkInvitePermissionCases";
 import { listingRsvpPermissionCases } from "./helpers/listingRsvpPermissionCases";
+import { assertOnlineTablePrivacy } from "./helpers/messageOnlinePermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 
@@ -2622,7 +2623,7 @@ describe("private conversation: taking words back", () => {
     expect(truth("select count(*) from public.conversation_deletions")).toBe("0");
   });
 
-  it("at the table: nobody's delete marks are any browser's to read or write", () => {
+  it("at the table: browser roles cannot access chat delete marks or online status", () => {
     expect(visibleRows("anon", null, "select count(*) from public.conversation_deletions")).toBe(0);
     for (const sub of [ALICE, BOB, CAROL, DAVE]) {
       const read = attemptAsRole(
@@ -2633,14 +2634,10 @@ describe("private conversation: taking words back", () => {
       expect(read.ok).toBe(false);
       expect(read.err).toMatch(/permission denied/i);
     }
-    const written = attemptAsRole(
-      "authenticated",
-      ALICE,
-      `insert into public.conversation_deletions (conversation_id, handle)
-         values ('${CONVERSATION_ID}', 'alicepm')`,
-    );
+    const written = attemptAsRole("authenticated", ALICE, `insert into public.conversation_deletions (conversation_id, handle) values ('${CONVERSATION_ID}', 'alicepm')`);
     expect(written.ok).toBe(false);
     expect(truth("select count(*) from public.conversation_deletions")).toBe("0");
+    assertOnlineTablePrivacy(attemptAsRole, ALICE, BOB);
   });
 });
 
