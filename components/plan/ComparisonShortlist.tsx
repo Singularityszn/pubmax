@@ -81,7 +81,7 @@ export default function ComparisonShortlist({ comparison }: { comparison: string
       {message ? <p role="status">{message}</p> : null}
       {valid && !options && message ? <Button variant="secondary" onClick={() => { setMessage(""); setRetry((value) => value + 1); }}>Try again</Button> : null}
       {options && ids && options.length === ids.length ? <Button type="button" disabled={busy} onClick={() => void publish()}>{busy ? "Creating vote…" : "Create vote"}</Button> : null}
-      <Link href="/plan#compare-pubs">Back to pub comparison</Link>
+      <Link href="/plan#compare-pubs" prefetch={false}>Back to pub comparison</Link>
     </div>
   </Screen>;
 }
