@@ -16,10 +16,10 @@ describe("pub order comparison", () => {
     expect(comparePubOrders({ venueIds: ["a", "b"], order }, pubs).venues.map((pub) => pub.totalPence)).toEqual([1000, null]);
     expect(comparePubOrders({ venueIds: ["d"], order }, [venue("d", [evidence({ serving: "unknown" })])]).venues[0]?.totalPence).toBe(1000);
     for (const [drinkLabel, serving] of [["Guinness bottle", "pint"], ["Guinness 12oz", null], ["Guinness 12 fl oz", "unknown"], ["2 pints Guinness", null],
-      ["Guinness 12-oz", null], ["Guinness 12 ounces", null], ["Guinness two pints", null], ["Guinness 2-pint jug", null], ["Guinness 2 x 568ml", null], ["Guinness 330 millilitres", null], ["Guinness half litre", null], ["Guinness ½pt", null], ["Guinness 2/3pt", null], ["IPA 2/3rds", null], ["IPA 1x330ml", null], ["Lager 2x pint", null], ["Lager 1.5 pint", null], ["Lager 568ml x 2", null], ["IPA 330mls", null], ["IPA btl", null], ["IPA half 4.5%", null], ["Guinness 2pt", null]] as const) {
+      ["Guinness 12-oz", null], ["Guinness 12 ounces", null], ["Guinness two pints", null], ["Guinness 2-pint jug", null], ["Guinness 2 x 568ml", null], ["Guinness 330 millilitres", null], ["Guinness half litre", null], ["Guinness ½pt", null], ["Guinness 2/3pt", null], ["IPA 2/3rds", null], ["IPA 1x330ml", null], ["Lager 2x pint", null], ["Lager 1.5 pint", null], ["Lager 568ml x 2", null], ["IPA 330mls", null], ["IPA btl", null], ["IPA half 4.5%", null], ["Guinness 2pt", null], ["Guinness (flight)", null], ["Guinness tin", null]] as const) {
       expect(comparisonEvidenceEligible(evidence({ drinkLabel, serving })), drinkLabel).toBe(false);
     }
-    for (const drinkLabel of ["Guinness 20oz", "Guinness 1 pint", "Guinness 1pt", "Guinness pt", "IPA 1 x 568ml", "Kronenbourg 1664 pint", "Wadworth 6X pint", "Wadworth 6x pint", "Other Half Green Diamond", "Guinness 568ml", "Session IPA, 4.0%, Two by Two"]) {
+    for (const drinkLabel of ["Guinness 20oz", "Guinness 1 pint", "Guinness 1pt", "Guinness pt", "IPA 1 x 568ml", "Kronenbourg 1664 pint", "Wadworth 6X pint", "Wadworth 6x pint", "Tin Man", "Other Half Green Diamond", "Guinness 568ml", "Session IPA, 4.0%, Two by Two"]) {
       expect(comparisonEvidenceEligible(evidence({ drinkLabel, serving: null })), drinkLabel).toBe(true);
     }
     expect(comparisonCatalogueDrinks([venue("c", [
