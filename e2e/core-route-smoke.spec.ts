@@ -49,6 +49,8 @@ test.beforeEach(async ({ page }) => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
+    window.localStorage.setItem("pubmax_analytics_consent", "denied");
+    window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
   });
 });
 
@@ -199,17 +201,9 @@ async function venueSheetReady(page: Page): Promise<void> {
   await expect(sheet.locator("[data-venue-hero-price]")).toContainText("£");
 }
 
-/** The analytics choice docks on the phone tab bar, whose height large text changes. */
-async function installLargeTextConsent(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    localStorage.removeItem("pubmaxx:analytics-consent:v1");
-    sessionStorage.setItem("pubmax:consent-answer-moment:v1", "venue-sheet");
-  });
-}
-
-async function largeTextConsentReady(page: Page): Promise<void> {
+async function largeTextHomeReady(page: Page): Promise<void> {
   await page.addStyleTag({ content: "html { font-size: 150% !important; }" });
-  await expect(page.locator(".analyticsConsentPrompt")).toBeVisible();
+  await expect(page.locator(".analyticsConsentPrompt")).toHaveCount(0);
 }
 
 async function answeredPalReady(page: Page): Promise<void> {
@@ -227,7 +221,7 @@ async function emptyPalReady(page: Page): Promise<void> {
 }
 
 const RULED_SCREENS: RuledScreen[] = [
-  { name: "Home with large text and the analytics choice", path: "/?home=1", ready: largeTextConsentReady, fixtures: installLargeTextConsent },
+  { name: "Home with large text", path: "/?home=1", ready: largeTextHomeReady },
   { name: "Map", path: "/map", ready: expectMapLoadingFrameReleased, fixtures: (page) => installMapFixtures(page) },
   { name: "Map with tube delays and a price limit", path: "/map?max=5.00", ready: tubeDelaysReady, fixtures: installTubeDelays },
   { name: "Search", path: "/map", ready: searchReady, fixtures: (page) => installMapFixtures(page), openOverlay: ".mapSearchSuggestPanel" },
@@ -258,6 +252,7 @@ for (const viewport of [
       if (screen.signedIn) await signInForPlanner(page);
       await page.goto(screen.path);
       await screen.ready(page);
+      await expect(page.locator(".analyticsConsentPrompt")).toHaveCount(0);
       await expectScreenRules(page, { openOverlay: screen.openOverlay });
     });
   }
