@@ -116,7 +116,7 @@ describe("launch routes (group b) carry one primary action", () => {
     // Chat first (ADR 0006): a form screen, so the chat box's own send is the
     // one primary, under the question it answers (#3363). Setup is optional.
     expect(rendered).toMatch(/<form[^>]*action="\/pal\/chat"[^>]*>.*<button type="submit"[^>]*data-primary-action=""/);
-    expect(rendered).toMatch(/class="screenSecondary"><button[^>]*>Meet your Pub Pal<\/button><a[^>]*href="\/map"[^>]*>Back to the map<\/a>/);
+    expect(rendered).toMatch(/class="screenSecondary"><button[^>]*>Meet your Pub Pal<\/button><p>[^<]*<\/p><a[^>]*href="\/map"[^>]*>Back to the map<\/a>/);
   });
 
   it("/social carries one primary action over the sign-in wall", () => {

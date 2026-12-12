@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 test("a signed-out reader can browse Vibes and start a plan", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/tonight");
-  await expect(page.getByRole("heading", { name: "Picked for you" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What’s on" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Plan a pub crawl Pick an area, tap pubs, invite your mates" })).toHaveAttribute("href", "/plan");
   await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute("href", "/tonight");
   await expect(page.getByRole("region", { name: "Your nights", exact: true }).getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
