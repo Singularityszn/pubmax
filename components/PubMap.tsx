@@ -4761,7 +4761,7 @@ export default function PubMap({
     mapSurfaceId,
     basePubOpen,
     basePub: selectedBasePub,
-    selectedVenue,
+    selectedVenue: selectedCoffeeCafe ?? selectedVenue,
     detailLabel: selectedVenueLabels.detailLabel,
     landmarkName: activeLandmark?.name ?? null,
     sheetTitles: MAP_SHEET_TITLES,

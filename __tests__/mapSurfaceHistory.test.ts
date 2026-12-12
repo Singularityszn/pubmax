@@ -507,10 +507,16 @@ describe("characterisation: map surface open, back, home and reorder", () => {
     expect(mergeCrawlUrlSearch("drink=coffee&sel=other", live)).toBe("drink=coffee&sel=other");
     expect(mergeCrawlUrlSearch("drink=wine&sel=pub", live)).toBe("drink=wine&sel=pub");
     expect(readEntriesAboveRoot(window.history.state)).toBe(2);
+    expect(navigation.backLabel).toBe("Back to Holy Shot");
+    expect(trail()?.map((entry) => entry.state?.venueId)).toEqual(["cafe", "pub"]);
     await traverse(() => navigation.back());
     expect(trail()?.at(-1)?.state?.venueId).toBe("cafe");
+    expect(navigation.backLabel).toBeNull();
     expect(navigation.pairedPintVenueId).toBe("");
     expect(window.location.search).toBe("?drink=coffee&sel=cafe");
+    await traverse(() => window.history.forward());
+    expect(navigation.backLabel).toBe("Back to Holy Shot");
+    expect(navigation.pairedPintVenueId).toBe("pub");
   });
 
   it("today: Back restores the planner after opening a venue", async () => {
