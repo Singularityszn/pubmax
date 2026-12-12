@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
 import { buildPhoneMapVenueListModel } from "@/lib/mapPhoneVenueList";
-import { usesDrinkPriceList } from "@/lib/mapDrinkList";
+import { drinkListOptionsFor, usesDrinkPriceList } from "@/lib/mapDrinkList";
 import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
 import { zoneEstimatePinStandings } from "@/lib/zonePriceEstimate";
 import type { Venue } from "@/lib/venues";
@@ -47,8 +47,16 @@ describe("phone list price evidence", () => {
     );
     expect(empty.emptyMessage).toBe("No wine prices in view.");
   });
-  it.each(["beer", "wine", "cocktail", "coffee", "alcohol-free"] as const)("uses drink-priced rows for the %s lane", (lane) => {
-    expect(usesDrinkPriceList(lane, "all")).toBe(true);
+  it("keeps unpriced pubs in the uncapped pint list", () => {
+    const options = drinkListOptionsFor("beer", "all", null, "pint", "ready");
+    expect(options).toBeUndefined();
+    const pubs = [venue({ id: "unpriced" }), venue({ id: "priced", cheapestPrice: 4.2 })];
+    const model = buildPhoneMapVenueListModel(pubs, null, undefined, null, "pint", "ready", "cheapest", null, null, undefined, options);
+    expect(model.rows.map((row) => row.id)).toEqual(["priced", "unpriced"]);
+    expect(drinkListOptionsFor("beer", "all", 400, "pint", "ready")).toBeDefined();
+  });
+  it.each(["wine", "cocktail", "coffee", "alcohol-free"] as const)("uses drink-priced rows for the %s lane", (lane) => {
+    expect(usesDrinkPriceList(lane, "all", null)).toBe(true);
   });
   it("prints the figure the desktop row prints beside a listed bundle row", () => {
     const pub = { ...venue({ id: "listed", cheapestPrice: 4, prices: [] }), bundlePrices: { listed: {

@@ -262,7 +262,7 @@ describe("MapVenueList", () => {
 
     expect(html).toContain("Nothing matches");
     expect(html).toContain(
-      "Nothing in view fits that, which takes some doing round here",
+      "No places in view. Move the map to look somewhere else.",
     );
     expect(html).not.toContain('aria-label="Sort venues on the map"');
   });
@@ -293,7 +293,7 @@ describe("MapVenueList", () => {
 
     expect(html).toContain("Unlisted pubs could not load");
     expect(html).not.toContain("Nothing matches");
-    expect(html).not.toContain("Nothing in view fits that");
+    expect(html).not.toContain("No places in view. Move the map to look somewhere else.");
     expect(html.match(/role="status"/g)).toHaveLength(1);
   });
 
@@ -323,7 +323,7 @@ describe("MapVenueList", () => {
     expect(panel.querySelector(".mapVenueListFailed")?.textContent).toBe("The pub list hasn’t loaded, so we can’t say what’s in view.Retry");
     expect(html).not.toContain("No pint prices in view.");
     expect(html).not.toContain("Nothing matches");
-    expect(html).not.toContain("Nothing in view fits that");
+    expect(html).not.toContain("No places in view. Move the map to look somewhere else.");
     expect([...panel.querySelectorAll("button")].map((button) => button.textContent)).toContain("Retry");
   });
 
@@ -386,7 +386,7 @@ describe("MapVenueList", () => {
 
     expect(html).toContain("Counting them up…");
     expect(html).not.toContain("Nothing matches");
-    expect(html).not.toContain("Nothing in view fits that");
+    expect(html).not.toContain("No places in view. Move the map to look somewhere else.");
     expect(html.match(/role="status"/g)).toHaveLength(1);
   });
 

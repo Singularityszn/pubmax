@@ -723,7 +723,7 @@ describe("the list beside the map, at desktop width", () => {
     render({ visibleVenues: [], loaded: true });
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     expect(status()).toBe("Nothing in view");
-    expect(host.querySelector(".mapSplitListEmpty")?.textContent).toMatch(/^Nothing in view fits that/);
+    expect(host.querySelector(".mapSplitListEmpty")?.textContent).toBe("No places in view. Move the map to look somewhere else.");
   });
 
   it("never says nothing is in view before its read of the current view has answered", () => {

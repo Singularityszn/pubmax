@@ -698,7 +698,7 @@ export default function MapSplitList({
                 ? "Unlisted pubs could not load. Try the map again."
                 : drinkList && lensPrices !== null
                   ? lensStatus === "ready" ? `No ${lensNoun?.toLowerCase() ?? "drink"} prices in view.` : (coverageNote ?? "Loading…")
-                : "Nothing in view fits that, which takes some doing round here. Move the map, push the price cap up or drop a filter and the pubs come back."}
+                : "No places in view. Move the map to look somewhere else."}
             </p>
           )
         ) : (

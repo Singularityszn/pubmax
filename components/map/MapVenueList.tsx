@@ -88,7 +88,7 @@ function venueListStatus({
       : zoomRequired
         ? "Zoom in on the map to load pubs in this view."
         : loaded
-          ? "Nothing in view fits that, which takes some doing round here. Push the price cap up or drop a filter and the pubs come back."
+          ? "No places in view. Move the map to look somewhere else."
           : "Counting them up…";
 
   return { status, emptyMessage };
