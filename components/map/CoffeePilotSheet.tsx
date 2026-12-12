@@ -2,6 +2,7 @@
 
 import { Coffee, MapPin } from "lucide-react";
 
+import CoffeePintPairings from "@/components/map/CoffeePintPairings";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import PriceBadge from "@/components/PriceBadge";
 import {
@@ -37,6 +38,8 @@ export default function CoffeePilotSheet({ cafe }: { cafe: CoffeePilotCafe }) {
           </li>
         ))}
       </ul>
+
+      <CoffeePintPairings key={cafe.id} cafe={cafe} />
 
       <p className="coffeePilotSource">
         Cafe location from{" "}
