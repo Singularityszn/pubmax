@@ -138,11 +138,11 @@ describe("Social first view dated pints", () => {
 });
 
 describe("Social empty-state pint prices from the published price bundle", () => {
-  it("keeps a pub's published wine list out and says no dated price is held", () => {
+  it("keeps a pub's wine list out while showing its unrecorded beer serving", () => {
     expect(rows.some((row) => row.venueId === LORE.id && row.category === "wine")).toBe(true);
     const { alternatives, section } = pricesSection(LORE);
-    expect(alternatives).toMatchObject({ priceRead: "ready", prices: [] });
-    expect(section?.querySelector(".socialAlternativeMeta")?.textContent).toBe("No dated menu prices to show here yet.");
+    expect(alternatives).toMatchObject({ priceRead: "ready", prices: [{ drink: "Pint", serving: "pint", priceGbp: 6.5 }] });
+    expect(section?.querySelector(".socialAlternativeMeta")?.textContent).toBe("Pint · £6.50");
   });
 
   it("prints the pint name, serving and price without attribution", () => {

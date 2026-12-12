@@ -1,8 +1,9 @@
 import type { Route } from "next";
 
 import boundaries from "@/data/london_boroughs_simplified.json";
-import { isComparablePintServing } from "@/lib/comparablePint.mjs";
+import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
 import { beerPintServing, effectiveBeerServing } from "@/lib/beerPintServing";
+import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { firstHttp } from "@/lib/httpUrl";
@@ -110,7 +111,10 @@ function projectSocialAlternatives(
     || (a.servingSize ?? "").localeCompare(b.servingSize ?? ""));
   for (const update of newest) {
     const venue = byKey.get(update.venueKey);
-    const serving = beerPintServing(update.category, update.servingSize, update.drinkName)
+    const ciderPint = update.category === "other" && isPintServingField(update.servingSize)
+      && drinkSubtypeFromText(update.drinkName)?.id === "beer-cider"
+      && beerPintServing("beer", update.servingSize, update.drinkName);
+    const serving = beerPintServing(update.category, update.servingSize, update.drinkName) || ciderPint
       ? effectiveBeerServing(update.category, update.servingSize ?? null, update.drinkName)?.trim() : null;
     const publisher = update.publisher.trim();
     const sourceUrl = firstHttp(update.sourceUrl);

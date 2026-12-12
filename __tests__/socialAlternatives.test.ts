@@ -52,6 +52,12 @@ describe("public alternatives for an empty London feed", () => {
     expect(buildSocialAlternatives([VENUE], [{ ...UPDATE, servingSize: undefined }], NOW).prices[0]?.serving).toBe("pint");
   });
 
+  it("keeps a stated cider pint without defaulting an unrecorded cider serving", () => {
+    const cider = { ...UPDATE, category: "other" as const, drinkName: "Inches Cider" };
+    expect(buildSocialAlternatives([VENUE], [cider], NOW).prices[0]?.serving).toBe("pint");
+    expect(buildSocialAlternatives([VENUE], [{ ...cider, servingSize: undefined }], NOW).prices).toEqual([]);
+  });
+
   it("omits incomplete, future, demo and unmatched observations", () => {
     const rejected: DrinkPriceUpdate[] = [
       { ...UPDATE, source: { ...UPDATE.source, label: " " } },
