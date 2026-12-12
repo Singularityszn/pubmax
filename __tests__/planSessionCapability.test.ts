@@ -400,4 +400,14 @@ describe("plan session capabilities", () => {
       expect(refused).toHaveBeenCalledTimes(1);
     }
   });
+
+  it("does not renew or repeat a refused read when retry is disabled", async () => {
+    const { fetchPlanSeat } = await import("@/lib/planSessionCapability");
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ code: "PLAN_SIGN_IN_REQUIRED" }, { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await fetchPlanSeat("/api/plans/lapsed-plan", undefined, { retryUnauthorized: false });
+    expect(response.status).toBe(401);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(signedInActionFetch).not.toHaveBeenCalled();
+  });
 });

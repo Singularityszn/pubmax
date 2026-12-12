@@ -3,7 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { useAuth } from "@/components/auth/authContext";
-import ActivePlanMarker, { PlanAccountClaim } from "@/components/plan/ActivePlanMarker";
+import { PlanAccountClaim, PlanActiveMark } from "@/components/plan/ActivePlanMarker";
 import { useMemberPlanForShare } from "@/components/plan/useMemberPlanForShare";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 
@@ -22,7 +22,8 @@ export default function PlanMemberNight({ planId, title, completed }: { planId: 
     ? { plan: state.plan, context: state.context, actions: state.actions, ending: state.ending }
     : { plan: { id: planId, title, startTime: "", createdAt: "" }, context: null, actions: [], ending: null }, [state, planId, title]);
   return <>
-    {state ? <ActivePlanMarker id={planId} startTime={state.plan.startTime} /> : <PlanAccountClaim id={planId} />}
+    <PlanAccountClaim id={planId} />
+    {state ? <PlanActiveMark id={planId} startTime={state.plan.startTime} /> : null}
     {!completed ? <NightCrawlMode planId={planId} initialState={initialState} /> : null}
   </>;
 }

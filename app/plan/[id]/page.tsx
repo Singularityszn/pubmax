@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import PlacePhoto from "@/components/listing/PlacePhoto";
 import { areaRoutePlacePhoto, type PlacePhoto as PlacePhotoData } from "@/components/listing/placePhotoRules";
 import PlanMemberNight from "@/components/plan/PlanMemberNight";
+import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import PlanInviteOpened from "@/components/plan/PlanInviteOpened";
 import PlanReadUnavailable from "@/components/plan/PlanReadUnavailable";
 import LastCrewInvite from "@/components/plan/LastCrewInvite";
@@ -190,6 +191,7 @@ export default async function PlanPage({ params }: Props) {
 
   return (
     <main id="main" className="planPage">
+      <MemberPlanProvider planId={id}>
       {/* Marks this plan as "on tonight" so the shell's Night Mode card can
           follow it across screens (client-only pointer, no backend). */}
       <PlanMemberNight planId={id} title={safeTitle} completed={completed} />
@@ -269,6 +271,7 @@ export default async function PlanPage({ params }: Props) {
         </aside>
       </div>
       {completed ? <PlanNightReceipt planId={id} /> : null}
+      </MemberPlanProvider>
     </main>
   );
 }
