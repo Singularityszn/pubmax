@@ -21,9 +21,10 @@ test("a streamed answer lands as one bubble with its cards", async ({ page }) =>
   await page.getByRole("textbox", { name: /Where, how many, what budget/i }).fill("cheapest pint in Soho");
   await page.getByRole("button", { name: "Ask" }).click();
 
-  const bubbles = page.locator(".palChatRow--pal .palChatBubble").filter({ hasText: PAL_ANSWER });
-  await expect(bubbles).toHaveCount(1);
-  await expect(bubbles.first()).toHaveText(PAL_ANSWER);
+  const bubbles = page.locator(".palChatRow--pal .palChatBubble");
+  await expect(bubbles).toHaveCount(2);
+  await expect(bubbles.nth(0)).toContainText("What kind of night are you planning?");
+  await expect(bubbles.nth(1)).toHaveText(PAL_ANSWER);
   await expect(page.locator(".palChatBubble--pending")).toHaveCount(0);
   await expect(page.getByTestId("pal-streaming-answer")).toHaveCount(0);
   await expect(page.locator(".palChatCard")).toHaveCount(1);

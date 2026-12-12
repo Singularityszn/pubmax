@@ -159,7 +159,7 @@ async function preparePhoneMap(
 
 async function openPhoneMap(
   page: Page,
-  viewport: (typeof VIEWPORTS)[number],
+  viewport: { width: number; height: number },
   reducedMotion: "reduce" | "no-preference" = "reduce",
   path = "/map",
   tube: "urgent" | "routine" = "routine",
@@ -341,6 +341,16 @@ for (const viewport of VIEWPORTS) {
     await expect(page.locator('.mobileSheetPortal[data-sheet-kind="filters"]')).toBeVisible();
   });
 }
+
+test("List stays usable when map credit opens on a short phone", async ({ page }) => {
+  await seedAnsweredConsentAndPal(page);
+  await openPhoneMap(page, { width: 390, height: 568 });
+  await page.locator(".maplibregl-ctrl-attrib-button").click();
+  const list = page.getByRole("button", { name: "List view of venues on the map" });
+  await expect(list).toBeVisible();
+  await list.click();
+  await expect(page.getByRole("heading", { name: "Pubs in this view" })).toBeVisible();
+});
 
 test("390px recorded map journey reaches Filters and a painted pin", async ({
   page,

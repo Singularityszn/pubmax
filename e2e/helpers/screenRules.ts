@@ -139,6 +139,10 @@ export async function coveredControls(
       let hits = live ? covers(element) : null;
       if (atRest && hits === null) found.push(`${name(element)} <- nothing painted to press`);
       const rect = element.getBoundingClientRect();
+      if (atRest && hits !== null && (rect.left + rect.width / 2 < 0 || rect.left + rect.width / 2 >= innerWidth ||
+          rect.top + rect.height / 2 < 0 || rect.top + rect.height / 2 >= innerHeight)) {
+        found.push(`${name(element)} <- centre outside viewport`);
+      }
       const outsideViewport = rect.right <= 0 || rect.left >= innerWidth || rect.bottom <= 0 || rect.top >= innerHeight;
       if (!atRest && hits === null && outsideViewport) {
         const scrolls: { node: Element; left: number; top: number }[] = [];
@@ -148,6 +152,22 @@ export async function coveredControls(
         element.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
         hits = covers(element);
         for (const { node, left, top } of scrolls) node.scrollTo({ left, top, behavior: "instant" });
+        window.scrollTo({ left: start.x, top: start.y, behavior: "instant" });
+      }
+      if (!atRest && hits?.length && hits.every((hit) => {
+        const nav = hit.closest(".mobileTabBar");
+        return nav && getComputedStyle(nav).position === "fixed";
+      }) &&
+          !document.querySelector(".mapStage") && document.scrollingElement &&
+          document.scrollingElement.scrollHeight > innerHeight &&
+          !Array.from((function* () { for (let node: Element | null = element; node; node = node.parentElement) yield node; })())
+            .some((node) => ["absolute", "fixed", "sticky"].includes(getComputedStyle(node).position))) {
+        window.scrollBy({ top: rect.top + rect.height / 2 - innerHeight / 2, behavior: "instant" });
+        const moved = element.getBoundingClientRect();
+        const x = moved.left + moved.width / 2;
+        const y = moved.top + moved.height / 2;
+        const hit = x >= 0 && x < innerWidth && y >= 0 && y < innerHeight ? document.elementFromPoint(x, y) : null;
+        if (hit && (element.contains(hit) || hit.closest("label")?.control === element)) hits = [];
         window.scrollTo({ left: start.x, top: start.y, behavior: "instant" });
       }
       const behindOverlay = overlay !== null && !overlay.contains(element);

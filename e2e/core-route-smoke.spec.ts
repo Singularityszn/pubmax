@@ -134,14 +134,30 @@ test("screen rules keep the visible position and detect a clipped centre", async
       footer { position: fixed; bottom: 0; height: 50px; width: 100%; background: white }
       #clip { position: absolute; top: 100px; height: 17px; overflow: hidden }
       #list { position: absolute; top: 200px; height: 17px; overflow: auto }
+      #viewport-edge { position: fixed; top: 655px; left: 250px }
     </style>
     <div id="clip"><button>Clipped</button></div>
     <div id="list"><button>List row</button></div>
-    <button id="covered">Covered</button><footer></footer>
+    <button id="covered">Covered</button><footer></footer><button id="viewport-edge">Viewport edge</button>
   `);
   expect(await coveredControls(page.locator("#covered"))).toEqual([expect.stringContaining("footer")]);
   expect(await coveredControls(page.getByRole("button", { name: "Clipped" }))).not.toEqual([]);
   expect(await coveredControls(page.getByRole("button", { name: "List row" }))).toEqual([]);
+  expect(await coveredControls(page.getByRole("button", { name: "Viewport edge" }), { atRest: true })).not.toEqual([]);
+  expect(await coveredControls(page.getByRole("button", { name: "List row" }), { atRest: true })).toEqual([]);
+  await page.setContent(`
+    <style>body { margin: 0; height: 1000px } button { height: 44px }
+      .mobileTabBar { position: fixed; bottom: 0; height: 70px; width: 100%; background: white }
+      #under { position: relative; margin-top: 620px }
+    </style><button id="under">Scrollable</button><nav class="mobileTabBar"></nav>
+  `);
+  expect(await coveredControls(page.locator("#under"))).toEqual([]);
+  await page.evaluate(() => {
+    const button = document.querySelector<HTMLElement>("#under")!;
+    button.style.cssText = "position: relative; margin-top: 955px";
+    window.scrollTo(0, document.body.scrollHeight);
+  });
+  expect(await coveredControls(page.locator("#under"))).not.toEqual([]);
 });
 
 type RuledScreen = {
