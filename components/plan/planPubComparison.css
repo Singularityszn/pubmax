@@ -43,3 +43,5 @@
 .pubComparisonActions a, .pubToolsMethod nav a { display: inline-flex; align-items: center; min-height: var(--control-height); }
 .pubComparisonShare, .pubComparisonPoll, .pubToolsMethod { border-top: 1px solid var(--hairline); padding-block: var(--space-6); }
 .pubComparisonPoll select { margin-block-end: var(--space-4); }
+.pubComparisonVotePreview { display: grid; gap: var(--space-3); margin-block-start: var(--space-4); }
+.pubComparisonVotePreview :is(h3, p, ul) { margin: 0; }

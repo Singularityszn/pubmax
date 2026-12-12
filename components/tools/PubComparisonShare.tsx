@@ -146,12 +146,12 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
       <Button type="button" variant="secondary" aria-expanded={votePreview} onClick={() => setVotePreview((open) => !open)}>
         Let my mates choose
       </Button>
-      {votePreview ? <div>
+      {votePreview ? <div className="pubComparisonVotePreview">
         <h3>Preview your vote</h3>
         <p>Your mates can vote for one of these pubs.</p>
         <ul>{venues.map((venue) => <li key={venue.id}>{comparisonPubLabel(venue)}</li>)}</ul>
         <p>{session.signedIn && handle ? "Create a vote to share with your mates." : "Sign in or create an account to publish and manage the vote."}</p>
-        <Link<string> href={`/plan?shortlist=1&comparison=${encodeURIComponent(venues.map((venue) => venue.id).join(","))}`}>Continue to vote</Link>
+        <Button asChild variant="secondary"><Link<string> href={`/plan?shortlist=1&comparison=${encodeURIComponent(venues.map((venue) => venue.id).join(","))}`}>Continue to vote</Link></Button>
       </div> : null}
     </div> : null}
     {session.signedIn && user && handle ? <PrivatePoll key={`${accountRevision}:${user.id}:${handle}`} venues={venues} handle={handle} /> : null}
