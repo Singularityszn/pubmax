@@ -264,6 +264,7 @@ import type { VenueTabRequest } from "@/lib/venueInspectorTabs";
 import type { UkBaseRestoreFailure } from "@/components/map/pubmap/useUkBaseStreaming";
 import VenueSheetSkeleton from "@/components/map/VenueSheetSkeleton";
 import VenueInspector from "@/components/map/LazyVenueInspector";
+import { PriceEditorScope } from "@/components/map/inspector/PriceEditorHandoff";
 // Only ever mounted for a tapped UK base pin, so it stays off the map's
 // critical chunk exactly like the curated inspector above it.
 const UnverifiedPubSheet = dynamic(
@@ -6698,7 +6699,6 @@ export default function PubMap({
       })}
     >
       {renderSiteNav()}
-
       {/* From 1024px the list sits beside the map, before it in reading order;
           the stage starts at its right edge (components/map/mapSplitList.css). */}
       {renderDesktopSplitList()}
@@ -6730,7 +6730,7 @@ export default function PubMap({
         {renderMapStageFooter()}
       </section>
 
-      {renderPhoneSheet()}
+      {renderPhoneSheet()}<PriceEditorScope open={detailOpen} venueId={selectedVenueId} category={mapDrinkLensCategory} />
 
       {/* Left drawer: the whole crawl planner, on demand.
           On mobile (≤640px) this is a drag bottom-sheet with the same snap

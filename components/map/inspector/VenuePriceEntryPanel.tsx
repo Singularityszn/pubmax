@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 import VenueCommunitySignals from "@/components/map/VenueCommunitySignals";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
@@ -18,6 +19,7 @@ import type { PriceEvidenceMission } from "@/lib/priceEvidenceMissions";
 import { missionAnalyticsProps, missionHeading } from "@/lib/priceEvidenceMissions";
 
 import VenuePriceSignInGate from "./VenuePriceSignInGate";
+import { PriceEditorSlot, usePriceEditorHandoff } from "./PriceEditorHandoff";
 import "../venuePriceSubmit.css";
 import "@/components/nearme/priceEvidenceMission.css";
 
@@ -86,6 +88,8 @@ export default function VenuePriceEntryPanel({
   onMissionFulfilled,
   onLogged,
 }: VenuePriceEntryPanelProps) {
+  const priceHandoff = usePriceEditorHandoff();
+  const { user } = useAuth();
   const viewedVenueId = useRef<string | null>(null);
   const openedMissionKey = useRef<string | null>(null);
   useEffect(() => {
@@ -194,7 +198,9 @@ export default function VenuePriceEntryPanel({
   return (
     <div className="venuePriceEntryPanel">
       {missionSlot}
-      {priceEntry}
+      {priceEntry && canSubmitPrice && laneCategory !== "beer" && user && priceHandoff ? (
+        <PriceEditorSlot venueId={venueId} category={laneCategory}>{priceEntry}</PriceEditorSlot>
+      ) : priceEntry}
       {signals}
     </div>
   );
