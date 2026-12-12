@@ -184,7 +184,6 @@ for (const viewport of [
 ]) {
   for (const screen of RULED_SCREENS) {
     test(`${screen.name} keeps the screen rules at ${viewport.width}`, async ({ page }) => {
-      test.setTimeout(90_000);
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: "reduce" });
       if (screen.signedIn) {
