@@ -102,6 +102,7 @@ import type { PresenceState } from "./usePresence";
 import { useSheetPromptSlot } from "./useSheetPromptSlot";
 import {
   NO_ALCOHOL_LENS_PRICE_NOUN,
+  type CategoryPriceIndexStatus,
   type MapExperienceLens,
   type VenuePriceReadStatus,
 } from "@/lib/mapExperienceLens";
@@ -805,6 +806,8 @@ export default function VenueOverviewTab({
   communityPrices,
   experienceLens,
   drinkLensCategory = null,
+  lensPriceShown = false,
+  lensPriceStatus = "ready",
   presenceState,
   markPresenceHere,
   leavePresenceHere,
@@ -857,6 +860,8 @@ export default function VenueOverviewTab({
   experienceLens: MapExperienceLens;
   /** Selected-drink map lens (e.g. coffee). Never the no-alcohol experience. */
   drinkLensCategory?: DrinkCategory | null;
+  lensPriceShown?: boolean;
+  lensPriceStatus?: CategoryPriceIndexStatus;
   presenceState: PresenceState;
   markPresenceHere: () => void;
   leavePresenceHere: () => void;
@@ -969,6 +974,9 @@ export default function VenueOverviewTab({
   // joins two categories, so it keeps its own shared noun rather than naming
   // one of them and hiding the other.
   const leadLaneNoun = overviewLeadLaneNoun(experienceLens, leadLane);
+  const drinkReadStatus = drinkLensCategory && lensPriceStatus !== "ready"
+    ? lensPriceStatus === "degraded" ? "degraded" : "loading"
+    : overviewDrinkPriceReadStatus(pub, leadLane, venueReadStatus, dropReadStatus);
 
   const replacesEstimate = canReplaceEstimate(venue, latestContributorPrice, zoneIndex);
   const paintedPint = {
@@ -1057,8 +1065,8 @@ export default function VenueOverviewTab({
         rows={drinkPriceRows}
         activeLane={leadLane}
         laneNoun={`regular ${leadLaneNoun}`}
-        readStatus={overviewDrinkPriceReadStatus(pub, leadLane, venueReadStatus, dropReadStatus)}
-        laneLoggedPriceShown={laneLoggedPriceShown}
+        readStatus={drinkReadStatus}
+        laneLoggedPriceShown={laneLoggedPriceShown || lensPriceShown}
         absenceBelowPrice={priceShownFromAnotherLane}
         inviteOwnedElsewhere={drinkInviteOwnedElsewhere}
         communityPrices={communityPrices}
