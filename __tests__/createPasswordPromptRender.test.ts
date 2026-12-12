@@ -141,9 +141,13 @@ describe("CreatePasswordPrompt rendered behavior", () => {
     expect(container.querySelector('[role="dialog"]')).not.toBeNull();
   });
 
-  it("neither claims nor paints on a phone-width map route", async () => {
-    navigation.pathname = "/map/london";
-    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+  it.each([
+    ["a phone-width map", "/map/london", 390],
+    ["an open conversation on a phone", "/messages/conversation-1", 390],
+    ["an open conversation on a desktop", "/messages/conversation-1", 1440],
+  ])("neither claims nor paints on %s", async (_label, pathname, width) => {
+    navigation.pathname = pathname;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
     await renderPrompt();
 
     expect(authedActionFetch).toHaveBeenCalled();
