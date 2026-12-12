@@ -59,7 +59,7 @@ export type MapVenueListModel = {
    * Rows to render. Default order is nearest-first to the viewport centre when
    * known; "cheapest" ranks priced pubs ascending and leaves unpriced pubs last.
    */
-  rows: (LogNearbyCandidate & { capQualification?: PintCapQualification; priceEvidence?: MapListPriceEvidence | null })[];
+  rows: (LogNearbyCandidate & { capQualification?: PintCapQualification; priceEvidence?: MapListPriceEvidence | null; rankGbp?: number | null })[];
   /** Total venues in the list before its row limit. */
   total: number;
   /** Rows actually shown (post-cap). */
@@ -68,6 +68,7 @@ export type MapVenueListModel = {
   truncated: boolean;
   /** The phone model applies exact drink-price membership and cheapest order. */
   drinkList?: boolean;
+  uncappedPints?: boolean;
   /** The phone list's honest empty state while a drink owns the list. */
   emptyMessage?: string;
   /**
@@ -83,6 +84,7 @@ type UkBasePubListRow = {
   id: string;
   name: string;
   priceLabel: string;
+  rankGbp?: number | null;
   distanceKm?: number;
   pub: UkBasePub;
 };
@@ -334,8 +336,11 @@ export function buildMapVenueListModel(
     const item = venueById.get(row.id)!;
     return { ...row, capQualification: pintCapQualification(item, maxPrice, venueSignals?.get(row.id)) };
   }) : limitedRows;
+  const rankedRows = sortMode === "cheapest" ? qualifiedRows.map((row) => ({
+    ...row, rankGbp: mapVenueListSortPrice(venueById.get(row.id)!, lensPrices, venueSignals, zoneIndex, maxPrice),
+  })) : qualifiedRows;
   return {
-    rows: qualifiedRows,
+    rows: rankedRows,
     total,
     shown: qualifiedRows.length,
     truncated: total > qualifiedRows.length,
@@ -457,6 +462,7 @@ export function buildUkBasePubListModel(
       id: pub.id,
       name: pub.name,
       priceLabel: pint ? formatPence(pint[0]) : `Other ${pub.kind === "bar" ? "bar" : "pub"}`,
+      rankGbp: pint ? pint[0] / 100 : null,
       ...(origin ? { distanceKm: haversineKm([origin.lng, origin.lat], [pub.lng, pub.lat]) } : {}),
       pub,
     };

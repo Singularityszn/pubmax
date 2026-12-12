@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ForkKnife, MapPin } from "lucide-react";
 
@@ -159,6 +159,20 @@ export default function MapVenueList({
   const [page, setPage] = useState(0);
   const visibleUkBaseModel = model.drinkList ? EMPTY_UK_BASE_MODEL : ukBaseModel;
   const visibleRestaurantModel = model.drinkList ? EMPTY_RESTAURANT_MODEL : restaurantModel;
+  const cheapestRows = useMemo(() => {
+    if (sortMode !== "cheapest" || !model.uncappedPints) return null;
+    const entries = [
+      ...model.rows.map((row) => ({ kind: "venue" as const, row, rank: row.rankGbp ?? null })),
+      ...visibleUkBaseModel.rows.map((row) => ({ kind: "base" as const, row, rank: row.rankGbp ?? null })),
+      ...visibleRestaurantModel.rows.map((row) => ({ kind: "restaurant" as const, row, rank: null })),
+    ];
+    return entries.sort((a, b) => {
+      if (a.rank !== null && b.rank !== null) return a.rank - b.rank || a.row.name.localeCompare(b.row.name) || a.row.id.localeCompare(b.row.id);
+      if (a.rank !== null) return -1;
+      if (b.rank !== null) return 1;
+      return (a.row.distanceKm ?? Infinity) - (b.row.distanceKm ?? Infinity) || a.row.name.localeCompare(b.row.name) || a.row.id.localeCompare(b.row.id);
+    });
+  }, [model.uncappedPints, model.rows, sortMode, visibleRestaurantModel.rows, visibleUkBaseModel.rows]);
   const rowCount = model.rows.length + visibleUkBaseModel.rows.length + visibleRestaurantModel.rows.length;
   const pageCount = Math.max(1, Math.ceil(rowCount / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
@@ -170,11 +184,12 @@ export default function MapVenueList({
   const restaurantStart = Math.max(0, start - model.rows.length - ukBaseModel.rows.length);
   const restaurantEnd = Math.max(0, start + PAGE_SIZE - model.rows.length - ukBaseModel.rows.length);
   const restaurantRows = visibleRestaurantModel.rows.slice(restaurantStart, restaurantEnd);
-  const { total, shown, truncated, firstRowId } = summarizeListGroups([
+  const { total, shown, truncated, firstRowId: groupedFirstRowId } = summarizeListGroups([
     model,
     visibleUkBaseModel,
     visibleRestaurantModel,
   ]);
+  const firstRowId = cheapestRows?.[0]?.row.id ?? groupedFirstRowId;
   const firstVenueRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const venueFocusAssignedRef = useRef(false);
@@ -273,6 +288,34 @@ export default function MapVenueList({
             </p>
           ) : (
             <div className="mapVenueListGroups">
+              {cheapestRows ? (
+                <section className="mapVenueListGroup" aria-label="Places">
+                  <h3 className="mapVenueListGroupTitle">Places</h3>
+                  <ul className="mapVenueListItems" aria-label="Places">
+                    {cheapestRows.slice(start, start + PAGE_SIZE).map((entry) => {
+                      const row = entry.row;
+                      return (
+                        <li key={row.id}>
+                          <button ref={row.id === firstRowId ? firstVenueRef : undefined} id={`map-venue-list-item-${row.id}`} type="button" className="mapVenueListItem" data-venue-id={row.id}
+                            onClick={() => entry.kind === "base" ? onSelectUkBasePub(entry.row.pub) : onSelectVenue(row.id)}
+                            onPointerEnter={() => { if (entry.kind === "venue") onPrefetchVenue(row.id); }}
+                            onFocus={() => { if (entry.kind === "venue") onPrefetchVenue(row.id); }}>
+                            <span className="mapVenueListItemName">
+                              {entry.kind === "restaurant" ? <ForkKnife size={14} aria-hidden="true" /> : <MapPin size={14} aria-hidden="true" />}
+                              {row.name}
+                            </span>
+                            <span className="mapVenueListItemMeta">
+                              {entry.kind === "venue" ? <span>{entry.row.typeLabel}</span> : null}
+                              {typeof row.distanceKm === "number" ? <span className="mapVenueListItemDist">{formatLogNearbyDistance(row.distanceKm)}</span> : null}
+                              {entry.kind === "venue" && !phone ? <CompactVenuePrice priceLabel={entry.row.priceLabel} anchor={entry.row.anchor} band={entry.row.priceBand ?? null} className="mapVenueListCompactPrice" /> : <span>{entry.kind === "venue" && phone ? entry.row.priceEvidence?.priceLabel ?? "No price yet" : row.priceLabel}</span>}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ) : <>
               {[
                 { title: "Pints within your cap", rows: rows.filter((row) => row.capQualification === "match") },
                 { title: "Cap not verified · no comparable pint price", rows: rows.filter((row) => row.capQualification === "unknown") },
@@ -387,6 +430,7 @@ export default function MapVenueList({
                   </ul>
                 </section>
               ) : null}
+              </>}
               {pageCount > 1 ? (
                 <nav className="mapVenueListPages" aria-label="Venue list pages">
                   <Button type="button" variant="secondary" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous page</Button>

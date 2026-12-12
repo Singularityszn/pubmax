@@ -57,6 +57,7 @@ export function buildPhoneMapVenueListModel(
     : rows;
   return {
     ...model,
+    uncappedPints: !drinkListOptions && lensPrices === null && category === "this view" && maxPrice === NO_PINT_PRICE_CAP,
     rows: limitedRows,
     shown: limitedRows.length,
     truncated: model.total > limitedRows.length,

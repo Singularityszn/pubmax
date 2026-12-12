@@ -328,6 +328,7 @@ export type MapSplitListGroups = {
   venues: MapSplitListRow[];
   basePubs: MapSplitListRow[];
   restaurants: MapSplitListRow[];
+  orderedRows?: MapSplitListRow[];
   total: number;
 };
 
@@ -372,8 +373,8 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     group: "base",
     distanceKm: distanceFrom(origin, row.pub.lng, row.pub.lat),
     walkMinutes: walkFrom(reader, row.pub.lng, row.pub.lat),
-    price: null,
-    unpricedLabel: row.priceLabel,
+    price: row.rankGbp != null ? { figure: null, bandGbp: null, observed: false, caption: row.priceLabel, trust: null, rankGbp: row.rankGbp } : null,
+    unpricedLabel: row.rankGbp != null ? null : row.priceLabel,
     venue: null,
     basePub: row.pub,
   }));
@@ -398,11 +399,15 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     return value == null ? [] : [[row.id, Math.round(value * 100)] as const];
   }));
   const selectedRows = noCocktailPrices ? venueRows : filterVenuesByDrinkMax(pricedRows, prices, input.maxDrinkPence ?? null);
+  const venues = sortMapSplitListRows(selectedRows, input.sort);
+  const orderedRows = input.sort === "cheapest" && !input.drinkList && input.lensNoun == null && input.maxDrinkPence == null
+    ? sortMapSplitListRows([...venues, ...baseRows, ...restaurantRows], "cheapest") : undefined;
   return {
-    venues: sortMapSplitListRows(selectedRows, input.sort),
+    venues,
     // The unpriced groups have nothing to rank, so they are always nearest first.
     basePubs: [...baseRows].sort(byDistance),
     restaurants: [...restaurantRows].sort(byDistance),
+    ...(orderedRows ? { orderedRows } : {}),
     total: selectedRows.length + baseRows.length + restaurantRows.length,
   };
 }
@@ -415,6 +420,10 @@ export function pageMapSplitListGroups(
   groups: MapSplitListGroups,
   limit: number,
 ): MapSplitListGroups & { shown: number; more: number } {
+  if (groups.orderedRows) {
+    const orderedRows = groups.orderedRows.slice(0, Math.max(0, Math.floor(limit)));
+    return { venues: orderedRows.filter((row) => row.group === "venue"), basePubs: orderedRows.filter((row) => row.group === "base"), restaurants: orderedRows.filter((row) => row.group === "restaurant"), orderedRows, total: groups.total, shown: orderedRows.length, more: groups.total - orderedRows.length };
+  }
   let budget = Math.max(0, Math.floor(limit));
   const take = (rows: MapSplitListRow[]) => {
     const page = rows.slice(0, budget);

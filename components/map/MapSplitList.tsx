@@ -234,6 +234,7 @@ const GROUP_TITLES = {
   venue: "Listed pubs and venues",
   base: "Other pubs and bars",
   restaurant: "Restaurants · no listed price",
+  all: "Places",
 } as const;
 
 /**
@@ -434,7 +435,7 @@ export default function MapSplitList({
   }
   const paged = useMemo(() => pageMapSplitListGroups(groups, limit), [groups, limit]);
   const shownRows = useMemo(
-    () => [...paged.venues, ...paged.basePubs, ...paged.restaurants],
+    () => paged.orderedRows ?? [...paged.venues, ...paged.basePubs, ...paged.restaurants],
     [paged],
   );
   const generation = useNewListGeneration(shownRows);
@@ -547,7 +548,7 @@ export default function MapSplitList({
   const emptyState = total === 0 ? emptyListState(venueDataFailed, loaded, !busy, ukBaseStatus) : null;
   const status = listStatusLine(total, emptyState, shownView !== null, order);
 
-  const renderGroup = (group: MapSplitListRow["group"], rows: MapSplitListRow[]) =>
+  const renderGroup = (group: MapSplitListRow["group"] | "all", rows: MapSplitListRow[]) =>
     rows.length === 0 ? null : (
       <section
         className="mapSplitListGroup"
@@ -705,9 +706,10 @@ export default function MapSplitList({
           <Fragment key={generation}>
             {venueDataFailed ? readFailed(VENUE_LIST_READ_FAILED.partialLine) : null}
             <p className="sr-only">Use the up and down arrow keys to move between places.</p>
-            {renderGroup("venue", paged.venues)}
-            {renderGroup("base", paged.basePubs)}
-            {renderGroup("restaurant", paged.restaurants)}
+            {renderGroup("all", paged.orderedRows ?? [])}
+            {renderGroup("venue", paged.orderedRows ? [] : paged.venues)}
+            {renderGroup("base", paged.orderedRows ? [] : paged.basePubs)}
+            {renderGroup("restaurant", paged.orderedRows ? [] : paged.restaurants)}
             {paged.more > 0 ? (
               <button
                 type="button"

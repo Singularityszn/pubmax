@@ -110,6 +110,12 @@ describe("which venues the list shows", () => {
     expect(groups.venues.map((row) => row.id)).toEqual(["priced", "unpriced"]);
     expect(groups.basePubs.map((row) => row.id)).toEqual(["base"]);
   });
+  it("orders priced base pubs ahead of unpriced curated pubs when sorted by cheapest", () => {
+    const pub = { id: "base", name: "Base", lng: -0.13, lat: 51.513, listedPint: [410, "2026-10-20"] } as UkBasePub;
+    const groups = buildMapSplitListGroups(input({ venues: [venue({ id: "unpriced" })], basePubs: [{ id: "base", name: "Base", priceLabel: "£4.10", rankGbp: 4.1, pub }] }));
+    const page = pageMapSplitListGroups(groups, 40);
+    expect(page.orderedRows?.map((row) => row.id)).toEqual(["base", "unpriced"]);
+  });
   it("keeps an unpriced cocktail list when no venue has a cocktail price", () => {
     const pub = { id: "base", name: "Base", lng: -0.13, lat: 51.513 } as UkBasePub;
     const groups = buildMapSplitListGroups(input({ venues: [venue({ id: "unknown" })], basePubs: [{ id: "base", name: "Base", priceLabel: "Other pub", pub }], lensPrices: new Map(), lensNoun: "cocktail", lensStatus: "ready", drinkList: true, maxDrinkPence: 500 }));
