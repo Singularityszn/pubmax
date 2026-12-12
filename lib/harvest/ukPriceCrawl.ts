@@ -1231,7 +1231,7 @@ type PriceAdmission =
 export type PrintedPriceEvidence = {
   raw: UkPriceRawCandidate;
   inBeerSection?: boolean;
-  inPintSection?: boolean;
+  pintHeading?: string;
   line: PrintedSpan;
   name: PrintedSpan;
   description: PrintedSpan;
@@ -1868,23 +1868,32 @@ export function printedPriceLayout(
   function projectParts(): void {
     const menuHeadings: Array<ScopedHeading & { value: "beer" | "drinks" | "food" | "plates" | undefined }> = [];
     let menuDepth = 0;
-    let inPints = false;
-    for (const line of lines) {
+    let pintHeading: string | undefined;
+    function updatePintHeading(line: PrintedMenuLine, plates: boolean, next?: PrintedMenuLine): void {
+      const item = next && PRICE_ONLY_LINE.test(next.text.trim()) && canContinue(line);
+      if (plates || isPrintedSectionHeading(line.text) || unpricedFraction(line)
+        || (!item && (headings.has(line.start) || /^spirits$/i.test(line.text.trim())))) {
+        pintHeading = /^pints?$/i.test(line.text.trim()) ? line.text.trim() : undefined;
+      }
+    }
+    for (const [index, line] of lines.entries()) {
       const container = containerBreaks.get(line.start - 1);
       if (container) {
         trimHeadings(menuHeadings, container.sharedDepth);
         menuDepth = container.nextDepth;
+        pintHeading = undefined;
       }
-      if (container || headings.has(line.start) || !line.text.includes("£")) inPints = /^pints?$/i.test(line.text.trim());
       if (nameLines.has(line.start) || descriptionLines.has(line.start) || blockOfferCues.has(line.start)) continue;
       const level = headings.get(line.start);
       const heading = printedMenuHeading(line.text);
       const beerHeading = BEER_SECTION_HEADING.test(line.text.trim());
       const plates = /^(?:bar snacks|(?:small|large|big) plates)$/i.test(line.text.trim());
+      updatePintHeading(line, plates, lines[index + 1]);
       if (level !== undefined || heading || beerHeading || plates) {
+        const plateSection = scopedHeadingValue(menuHeadings) === "food" ? "food" : "plates";
         const headingLevel = level ?? 7;
         trimHeadings(menuHeadings, menuDepth, headingLevel);
-        menuHeadings.push({ value: beerHeading ? "beer" : plates ? "plates" : heading?.kind, depth: menuDepth, level: headingLevel });
+        menuHeadings.push({ value: beerHeading ? "beer" : plates ? plateSection : heading?.kind, depth: menuDepth, level: headingLevel });
       }
       const section = scopedHeadingValue(menuHeadings);
       const menuSection = section === "beer" ? "drinks" : section === "plates" ? null : section ?? null;
@@ -1893,7 +1902,7 @@ export function printedPriceLayout(
       let priceOffsets: number[] = [];
       for (const price of selected) {
         const evidence = prices.get(price.raw.at);
-        if (inPints && selected.length === 1 && evidence && !SERVING_SIZE.test(line.text)) evidence.inPintSection = true;
+        if (pintHeading && selected.length === 1 && evidence && !SERVING_SIZE.test(line.text)) evidence.pintHeading = pintHeading;
         if (section === "beer" && evidence) evidence.inBeerSection = true;
         if (evidence && (menuSection === "food" || (section === "plates" && !categoryFor(evidence.label)))) {
           evidence.admission = { kind: "refused", drop: "food-word-nearby", allowUkContext: true };
@@ -1928,7 +1937,7 @@ export function printedPriceItem(text: string, evidence: PrintedPriceEvidence): 
   return {
     label: printedLabel || label,
     text: `${printedLabel} ${raw.verbatim}${tail} ${continuation} ${serving} ${leading}`.trim(),
-    pintColumn: Boolean(evidence.inPintSection),
+    pintColumn: Boolean(evidence.pintHeading),
     ...(packaged ? { packaged, packageSize: printedPackageSize(packageLabel, heading) } : {}),
   };
 }
@@ -1951,7 +1960,7 @@ type KeylessPriceDecision = { kept?: UkPriceCandidate; drop?: UkPriceDropReason 
 
 function beerServingSize(item: PrintedPriceItem, evidence: PrintedPriceEvidence): string {
   if (item.packaged) return item.packageSize ?? "unknown";
-  return evidence.inPintSection || namesFullPint(evidence.label, evidence.tail) ? "pint" : "unknown";
+  return evidence.pintHeading || namesFullPint(evidence.label, evidence.tail) ? "pint" : "unknown";
 }
 
 function beerPriceDrop(text: string, evidence: PrintedPriceEvidence, item: PrintedPriceItem, ownCategory: boolean): UkPriceDropReason | null {
@@ -2074,7 +2083,7 @@ export function pricedMenuSnippets(markdown: string): string[] {
       snippet = snippet.replace("\n", " ") + " " + header.split("|")[1]!.trim();
     }
     const first = items[0];
-    const heading = first && packageHeading(page.text, first.raw.at);
+    const heading = first && (packageHeading(page.text, first.raw.at) || first.pintHeading);
     if (heading) snippet = heading + "\n" + snippet;
     snippets.push(snippet.replaceAll("\n", "<br>"));
   }

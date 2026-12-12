@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { chainPintReadingFromUk, cheapestStatedPint } from "@/lib/harvest/chainMenuPrices";
+import { extractPintPrices } from "@/lib/harvest/tavilyPintPrices";
 import { findUkPriceCandidates, pageStatesADrinksList, readVenueDrinkPrices } from "@/lib/harvest/ukPriceCrawl";
 
 // Exact price lines from The Eagle's permission-checked PDF read on 13 October 2026.
@@ -60,6 +62,21 @@ Portillo Malbec, Uco Valley, Menoza, Argentina
       ...[10.85, 8, 7].map((price, index) =>
         ["Portillo Malbec, Uco Valley, Menoza, Argentina", ["250ml", "175ml", "125ml"][index], price]),
     ]);
+  });
+
+  it("keeps a food subsection closed to dishes named after drinks", () => {
+    const menu = "Food\nSmall plates\nGuinness mousse £6\nDrinks\nGuinness £6.20";
+    const reading = readVenueDrinkPrices(menu);
+    expect(reading.drops).toEqual(["food-word-nearby"]);
+    expect(reading.kept.map((row) => row.priceGbp)).toEqual([6.2]);
+  });
+
+  it("keeps the pint heading across names and descriptions until the next section", () => {
+    const menu = "Pints\nGuinness\n£6.20\nLight and fresh\nCarling £6.40\nOn Draught\nPeroni £5";
+    const reading = readVenueDrinkPrices(menu);
+    expect(reading.kept.map((row) => row.servingSize)).toEqual(["pint", "pint", "unknown"]);
+    expect(cheapestStatedPint(chainPintReadingFromUk(reading))).toBe(6.2);
+    expect(extractPintPrices(menu).map((row) => row.priceGbp)).toEqual([6.2, 6.4]);
   });
 
   it("retains the explicit Pints unit and ends it at Bottles", () => {
