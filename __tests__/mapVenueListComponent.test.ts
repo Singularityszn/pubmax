@@ -102,6 +102,7 @@ describe("MapVenueList", () => {
       if (kind === "keyboard") act(() => row.focus());
       render(true);
       expect(host.querySelector(".mapVenueListItem")?.getAttribute("data-venue-id")).toBe("venue-0");
+      if (kind === "touch") act(() => window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true })));
       act(() => row.click());
       expect(selected).toHaveBeenCalledWith("venue-0");
       if (kind === "pointer") act(() => list.dispatchEvent(new MouseEvent("pointerout", { bubbles: true })));
@@ -128,10 +129,10 @@ describe("MapVenueList", () => {
       list.scrollTop = 300;
       act(() => [...host.querySelectorAll("button")].find((button) => button.textContent === "Next page")!.click());
       expect(list.scrollTop).toBe(0);
-      expect(host.querySelector(".mapVenueListItem")?.getAttribute("data-venue-id")).toBe("page-40");
-      expect([...host.querySelectorAll(".mapVenueListItem")].every((row) => !firstPage.has(row.getAttribute("data-venue-id")))).toBe(true);
+      expect(host.querySelector(".mapVenueListItem")?.getAttribute("data-venue-id")).toBe("page-39");
+      expect(firstPage.has(host.querySelector(".mapVenueListItem")?.getAttribute("data-venue-id") ?? null)).toBe(true);
       render(true, {});
-      expect(host.querySelector(".mapVenueListItem")?.getAttribute("data-venue-id")).toBe("page-40");
+      expect(host.querySelector(".mapVenueListItem")?.getAttribute("data-venue-id")).toBe("page-39");
     } finally { act(() => root.unmount()); host.remove(); }
   });
 
@@ -145,9 +146,8 @@ describe("MapVenueList", () => {
       act(() => [...host.querySelectorAll("button")].find((button) => button.textContent === "Next page")!.click());
       render(rows.slice(10));
       const next = [...host.querySelectorAll("button")].find((button) => button.textContent === "Next page")!;
-      expect(next.disabled).toBe(false);
-      expect(host.textContent).toContain("Page 2 of 3");
-      act(() => next.click());
+      expect(next.disabled).toBe(true);
+      expect(host.textContent).toContain("Page 2 of 2");
       expect(host.querySelector('[data-venue-id="item-80"]')).not.toBeNull();
     } finally { act(() => root.unmount()); host.remove(); }
   });
@@ -163,6 +163,26 @@ describe("MapVenueList", () => {
       if (ending === "close") { render("£4.00", false); render("£4.00"); }
       else act(() => window.dispatchEvent(new MouseEvent(ending === "outside pointerup" ? "pointerup" : "pointercancel", { bubbles: true })));
       render("£9.00");
+      act(() => vi.advanceTimersByTime(300));
+      expect(host.textContent).toContain("£9.00");
+    } finally { act(() => root.unmount()); host.remove(); vi.useRealTimers(); }
+  });
+
+  it.each(["touchend", "touchcancel"])("holds rows through touch pointer cancellation until %s", (ending) => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.useFakeTimers();
+    const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+    const render = (price: string) => act(() => root.render(createElement(MapVenueList, { model: { rows: [{ id: "pub", name: "Pub", typeLabel: "Pub", priceLabel: price, anchor: null }], total: 1, shown: 1, truncated: false, coverageNote: null, uncappedPints: true }, ukBaseModel: emptyBase, cityName: "London", open: true, loaded: true, onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {} })));
+    try {
+      render("£4.00");
+      const down = new MouseEvent("pointerdown", { bubbles: true }); Object.defineProperty(down, "pointerType", { value: "touch" });
+      act(() => host.querySelector(".mapVenueListItem")!.dispatchEvent(down));
+      const cancel = new MouseEvent("pointercancel", { bubbles: true }); Object.defineProperty(cancel, "pointerType", { value: "touch" });
+      act(() => window.dispatchEvent(cancel));
+      render("£9.00");
+      act(() => vi.advanceTimersByTime(300));
+      expect(host.textContent).toContain("£4.00");
+      act(() => window.dispatchEvent(new Event(ending)));
       act(() => vi.advanceTimersByTime(300));
       expect(host.textContent).toContain("£9.00");
     } finally { act(() => root.unmount()); host.remove(); vi.useRealTimers(); }

@@ -85,16 +85,18 @@ export function comparableVenuePint(
 }
 
 /** Find a comparable pint when the selected listing has another serving. */
-export function comparablePintAlternative(venue: ComparablePintVenue, signal?: ComparablePintSignal | null, excludedListing?: { sourceUrl: string; publisher?: string | null }): number | null {
+export function comparablePintAlternative(venue: ComparablePintVenue, signal?: ComparablePintSignal | null): number | null {
   const evidence = selectedComparableVenuePint(venue, signal, false);
   const selected = evidence ? comparablePint(evidence) : null;
   const alternatives = (venue.prices ?? []).map((row) => comparablePint({
     cheapestPrice: row.price_gbp, priceSource: row.pub_url, measure: row.measure, cheapestPint: row.pint_name,
   })).filter((price): price is number => price !== null);
-  const source = evidence?.priceSource?.trim().toLowerCase();
-  const listedSources = [excludedListing?.sourceUrl, excludedListing?.publisher].filter((value): value is string => Boolean(value)).map((value) => value.trim().toLowerCase());
-  const sameListing = venue.sourcedPrice == null && source != null && listedSources.includes(source);
-  if (selected !== null && !sameListing) alternatives.push(selected);
+  if (selected !== null) alternatives.push(selected);
+  if (venue.cheapestPint?.trim()) {
+    const named = selectedComparableVenuePint({ ...venue, prices: [] }, signal, false);
+    const namedPrice = named ? comparablePint(named) : null;
+    if (namedPrice !== null) alternatives.push(namedPrice);
+  }
   return alternatives.length ? Math.min(...alternatives) : null;
 }
 

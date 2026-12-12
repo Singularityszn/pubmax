@@ -159,8 +159,8 @@ export default function MapVenueList({
   homeTitle?: string;
 }) {
   const panelId = useId();
-  const [pageState, setPageState] = useState<{ sort: MapVenueListSortMode; page: number; anchors: string[] }>({ sort: sortMode, page: 0, anchors: [] });
-  if (pageState.sort !== sortMode) setPageState({ sort: sortMode, page: 0, anchors: [] });
+  const [pageState, setPageState] = useState<{ sort: MapVenueListSortMode; page: number }>({ sort: sortMode, page: 0 });
+  if (pageState.sort !== sortMode) setPageState({ sort: sortMode, page: 0 });
   const page = pageState.sort === sortMode ? pageState.page : 0;
   const visibleUkBaseModel = model.drinkList ? EMPTY_UK_BASE_MODEL : ukBaseModel;
   const visibleRestaurantModel = model.drinkList ? EMPTY_RESTAURANT_MODEL : restaurantModel;
@@ -182,21 +182,20 @@ export default function MapVenueList({
   }, [model.uncappedPints, model.rows, sortMode, visibleRestaurantModel.rows, visibleUkBaseModel.rows]);
   const liveRowCount = model.rows.length + visibleUkBaseModel.rows.length + visibleRestaurantModel.rows.length;
   const [pointerOnRows, setPointerOnRows] = useState(false);
-  const [pressedRow, setPressedRow] = useState(false);
+  const [pressedRow, setPressedRow] = useState<"pointer" | "touch" | null>(null);
   const [keyboardInRows, setKeyboardInRows] = useState(false);
   if (!open && (pointerOnRows || pressedRow || keyboardInRows)) {
     setPointerOnRows(false);
-    setPressedRow(false);
+    setPressedRow(null);
     setKeyboardInRows(false);
   }
   useEffect(() => {
     if (!pressedRow) return;
-    const releasePress = () => setPressedRow(false);
-    window.addEventListener("pointerup", releasePress);
-    window.addEventListener("pointercancel", releasePress);
+    const releasePress = () => setPressedRow(null);
+    const endEvents = pressedRow === "touch" ? ["touchend", "touchcancel"] : ["pointerup", "pointercancel"];
+    for (const event of endEvents) window.addEventListener(event, releasePress);
     return () => {
-      window.removeEventListener("pointerup", releasePress);
-      window.removeEventListener("pointercancel", releasePress);
+      for (const event of endEvents) window.removeEventListener(event, releasePress);
     };
   }, [pressedRow]);
   const automaticFocus = useRef(false);
@@ -204,23 +203,14 @@ export default function MapVenueList({
   const holdKey = useMemo(() => ({ sortMode, page, filterState, open, uncapped: model.uncappedPints }), [sortMode, page, filterState, open, model.uncappedPints]);
   const currentView = useMemo(() => ({ groups: { total: liveRowCount, rows: liveOrderedRows } }), [liveRowCount, liveOrderedRows]);
   const { displayed, release: releaseRows } = useMapSplitListPointerHold({
-    current: currentView, pointerInside: pointerOnRows || pressedRow || keyboardInRows,
+    current: currentView, pointerInside: pointerOnRows || pressedRow !== null || keyboardInRows,
     loaded: loaded && open && model.uncappedPints === true, releaseKey: holdKey,
   });
   const orderedRows = displayed.groups.rows;
   const rowCount = orderedRows?.length ?? liveRowCount;
-  const pageStart = (index: number) => {
-    const anchor = index > 0 ? pageState.anchors[index] : undefined;
-    const anchorIndex = anchor && orderedRows ? orderedRows.findIndex((entry) => entry.row.id === anchor) : -1;
-    return anchorIndex >= 0 ? anchorIndex + 1 : index * PAGE_SIZE;
-  };
-  let currentPage = page;
-  let start = pageStart(currentPage);
-  while (currentPage > 0 && start >= rowCount) {
-    currentPage -= 1;
-    start = pageStart(currentPage);
-  }
-  const pageCount = currentPage + 1 + Math.ceil(Math.max(0, rowCount - start - PAGE_SIZE) / PAGE_SIZE);
+  const pageCount = Math.max(1, Math.ceil(rowCount / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const start = currentPage * PAGE_SIZE;
   const rows = model.rows.slice(start, start + PAGE_SIZE);
   const baseStart = Math.max(0, start - model.rows.length);
   const baseEnd = Math.max(0, start + PAGE_SIZE - model.rows.length);
@@ -294,7 +284,7 @@ export default function MapVenueList({
   const resetList = (keepPointer = false) => {
     releaseRows();
     if (!keepPointer) setPointerOnRows(false);
-    setPressedRow(false);
+    setPressedRow(null);
     setKeyboardInRows(false);
     const scroll = phone ? groupsRef.current?.closest<HTMLElement>(".mobileSharedSheetBody") : groupsRef.current;
     if (scroll) scroll.scrollTop = 0;
@@ -352,10 +342,7 @@ export default function MapVenueList({
                 <section className="mapVenueListGroup" aria-label="Places">
                   <h3 className="mapVenueListGroupTitle">Places</h3>
                   <ul className="mapVenueListItems" aria-label="Places"
-                    onPointerDownCapture={() => setPressedRow(true)}
-                    onPointerUpCapture={() => setPressedRow(false)}
-                    onPointerCancel={() => setPressedRow(false)}
-                    onClickCapture={() => setPressedRow(false)}
+                    onPointerDownCapture={(event) => setPressedRow(event.pointerType === "touch" ? "touch" : "pointer")}
                     onFocusCapture={(event) => { if (!automaticFocus.current && !pressedRow && event.target.matches(":focus-visible")) setKeyboardInRows(true); }}
                     onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardInRows(false); }}>
                     {orderedRows.slice(start, start + PAGE_SIZE).map((entry) => {
@@ -499,15 +486,9 @@ export default function MapVenueList({
               </>}
               {pageCount > 1 ? (
                 <nav className="mapVenueListPages" aria-label="Venue list pages">
-                  <Button type="button" variant="secondary" disabled={currentPage === 0} onClick={() => { resetList(true); setPageState({ sort: sortMode, page: currentPage - 1, anchors: pageState.anchors }); }}>Previous page</Button>
+                  <Button type="button" variant="secondary" disabled={currentPage === 0} onClick={() => { resetList(true); setPageState({ sort: sortMode, page: currentPage - 1 }); }}>Previous page</Button>
                   <span aria-live="polite">Page {currentPage + 1} of {pageCount}</span>
-                  <Button type="button" variant="secondary" disabled={currentPage === pageCount - 1} onClick={() => {
-                    const last = orderedRows?.slice(start, start + PAGE_SIZE).at(-1)?.row.id;
-                    const anchors = [...pageState.anchors];
-                    if (last) anchors[currentPage + 1] = last;
-                    resetList(true);
-                    setPageState({ sort: sortMode, page: currentPage + 1, anchors });
-                  }}>Next page</Button>
+                  <Button type="button" variant="secondary" disabled={currentPage === pageCount - 1} onClick={() => { resetList(true); setPageState({ sort: sortMode, page: currentPage + 1 }); }}>Next page</Button>
                 </nav>
               ) : null}
             </div>
