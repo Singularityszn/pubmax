@@ -367,7 +367,11 @@ describe.each([
     expect(historic.querySelector("time")).toBeNull();
   });
 
-  it.each(["venue-uk-w234967160", "venue-1137z1c"])("distinguishes unavailable and empty drink records for %s", async (id) => {
+  it.each([
+    { id: "venue-uk-w234967160", emptyLine: true },
+    // The page's Price record owns the answer, so the empty section stands down.
+    { id: "venue-1137z1c", emptyLine: false },
+  ])("distinguishes unavailable and empty drink records for $id", async ({ id, emptyLine }) => {
     bundleRead.fail = true;
     const failed = await render(page, id);
     expect(failed).toContain("The price record did not answer just now");
@@ -375,7 +379,7 @@ describe.each([
     bundleRead.fail = false;
     bundleRead.rows = [];
     const recovered = await render(page, id);
-    expect(recovered).toContain("No drink prices here yet");
+    expect(recovered.includes("No drink prices here yet")).toBe(emptyLine);
     expect(recovered).not.toContain("No published drink prices recorded here yet");
     expect(recovered).not.toContain("The price record did not answer just now");
   });
@@ -442,7 +446,7 @@ describe.each([
     expect(pints.textContent).toContain("£7.89");
     expect(pints.querySelector("a")).toBeNull();
     expect(pints.textContent).not.toContain("22 November 2026");
-    expect(document.body.textContent).toContain("No drink prices here yet");
+    expect(document.body.textContent).not.toContain("No drink prices here yet");
     expect(document.body.textContent).not.toContain("No published drink prices recorded here yet");
   });
 

@@ -19,6 +19,18 @@
   --city-status-desktop-bottom: calc(var(--city-status-desktop-top) + var(--city-status-desktop-height));
 }
 
+/* From 1024px the zoom column stands left of the map rail or the venue drawer,
+   inside the lane this strip centres on, and the strip covered both buttons.
+   The strip docks under the column instead: MapLibre's own 10px control margin
+   and the 90px pair. The lane keeps its full width for the headline. */
+@media (min-width: 1024px) {
+  .appShell {
+    --city-status-desktop-floor: calc(
+      var(--map-zoom-column-top) + 100px + var(--map-chrome-gap)
+    );
+  }
+}
+
 .cityStatusStack {
   position: absolute;
   top: var(--city-status-desktop-top);
