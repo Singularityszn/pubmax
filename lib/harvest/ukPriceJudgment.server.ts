@@ -15,6 +15,7 @@ import {
 import {
   coffeePriceExcludedAt,
   findUkPriceCandidates,
+  hasPrintedName,
   readKeylessUkPriceDecisions,
   readPrintedPriceLayout,
   printedPriceItem,
@@ -293,9 +294,13 @@ export async function readVenueDrinkPricesJudged(
         drops.push("not-verbatim-on-page");
         continue;
       }
+      if (!hasPrintedName(evidence.label)) {
+        drops.push("no-category-word-nearby");
+        continue;
+      }
       const outcome = applyJudgmentToCandidate(raw, probs, ctx, evidence);
       const servingDrop = outcome.kept?.category === "beer" ? pintServingDrop(text, evidence) : null;
-      if (servingDrop) {
+      if (servingDrop && servingDrop !== "bottled-measure-not-a-pint") {
         drops.push(servingDrop);
         continue;
       }

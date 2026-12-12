@@ -48,7 +48,7 @@ export function pintPricesFromUkReading(
     if (row.category !== "beer") continue;
 
     const item = row.item;
-    if (!item || (!namesAPint(item.text) && !item.pintColumn)) continue;
+    if (!item || item.packaged || (!namesAPint(item.text) && !item.pintColumn)) continue;
     const sizeMatch = /\b(pint|568\s*ml)\b/i.exec(item.label);
     const drinkName = cleanDrinkName(item.label, sizeMatch?.index ?? item.label.length);
 
