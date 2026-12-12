@@ -518,7 +518,7 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
           $pubmaxx_anonymous_id: pageview.anonymousId,
           // Replayed views cannot measure earlier routes' scroll or duration.
           ...((pageview.skipPreviousEngagement || index > 0) ? { $pubmaxx_skip_previous_engagement: true } : {}),
-        });
+        }, { timestamp: new Date(pageview.at) });
       }
       const pending = pendingMapLoadTiming;
       pendingMapLoadTiming = null;
