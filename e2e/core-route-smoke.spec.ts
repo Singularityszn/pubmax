@@ -1,6 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
+import { expectScreenRules } from "./helpers/screenRules";
+import { expectStreamedPageSettled } from "./helpers/streamedPage";
+import { installVibesFixtures } from "./helpers/vibesFixtures";
 
+// The map paints only with software WebGL on a machine with no GPU.
+test.use({
+  serviceWorkers: "block",
+  launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+});
 
 type CoreRoute = {
   name: string;
@@ -62,4 +72,87 @@ for (const route of CORE_ROUTES) {
     // clean here.
     if (!route.allowMapTeardownErrors) expect(errors, `${route.path} page errors`).toEqual([]);
   });
+}
+
+type RuledScreen = {
+  name: string;
+  path: string;
+  ready: (page: Page) => Promise<void>;
+  signedIn?: boolean;
+  fixtures?: (page: Page) => Promise<void>;
+  /** The overlay this screen opens on purpose. It may cover what is behind it. */
+  openOverlay?: string;
+};
+
+async function installMapFixtures(page: Page, tubeLines: string[] = []): Promise<void> {
+  await installDeterministicMapBasemap(page);
+  await page.route("**/api/citymcp/status**", (route) => route.fulfill({ json: {
+    asOf: null,
+    weather: null,
+    signals: [],
+    tubeLines: tubeLines.map((line) => ({ line, status: "Severe Delays" })),
+  } }));
+}
+
+/** The status strip takes the berth the city suggestion leaves. */
+async function installTubeDelays(page: Page): Promise<void> {
+  await installMapFixtures(page, ["Bakerloo", "Central", "Jubilee"]);
+  await page.addInitScript(() => sessionStorage.setItem("pubmax:citySuggestDismiss:v1", "1"));
+}
+
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) <= 640;
+
+async function tubeDelaysReady(page: Page): Promise<void> {
+  await expectMapLoadingFrameReleased(page);
+  if (!isPhone(page)) await expect(page.locator(".cityStatusBanner")).toBeVisible();
+}
+
+async function searchReady(page: Page): Promise<void> {
+  await expectMapLoadingFrameReleased(page);
+  if (isPhone(page)) await (await mobileMapShellControl(page, "search")).click();
+  await page.getByRole("combobox", { name: "Search pubs" }).fill("red lion");
+  await expect(page.getByRole("listbox", { name: "Search suggestions" }).getByRole("option").first()).toBeVisible();
+}
+
+const readyOn = (selector: string) => (page: Page) =>
+  expect(page.locator(selector).first()).toBeVisible({ timeout: 20_000 });
+
+/** A pub's price arrives after its page: the estimate waits for the logbook to say nobody has logged one. */
+const pubPriceReady = (page: Page) =>
+  expect(page.getByRole("region", { name: "Price record" })).toContainText("£", { timeout: 20_000 });
+
+const RULED_SCREENS: RuledScreen[] = [
+  { name: "Map", path: "/map", ready: expectMapLoadingFrameReleased, fixtures: (page) => installMapFixtures(page) },
+  { name: "Map with tube delays", path: "/map", ready: tubeDelaysReady, fixtures: installTubeDelays },
+  { name: "Search", path: "/map", ready: searchReady, fixtures: (page) => installMapFixtures(page), openOverlay: ".mapSearchSuggestPanel" },
+  { name: "Pub with prices", path: "/pubs/venue-p7p18j", ready: pubPriceReady },
+  { name: "Pub without prices", path: "/pubs/venue-60y3sa", ready: pubPriceReady },
+  { name: "Social", path: "/social", ready: readyOn("h1.screenTitle"), signedIn: true },
+  { name: "Tonight", path: "/tonight", ready: readyOn('[data-testid="tonight-screen"] h1'), signedIn: true, fixtures: installVibesFixtures },
+  { name: "Plan", path: "/plan", ready: readyOn("main.planPage h1"), signedIn: true, openOverlay: ".planCreateOverlay" },
+];
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1440, height: 900 },
+]) {
+  for (const screen of RULED_SCREENS) {
+    test(`${screen.name} keeps the screen rules at ${viewport.width}`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      if (screen.signedIn) {
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      }
+      await screen.fixtures?.(page);
+      if (screen.signedIn) await signInForPlanner(page);
+      await page.goto(screen.path);
+      await expectStreamedPageSettled(page);
+      await screen.ready(page);
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${screen.name}-${viewport.width}.png` });
+      await expectScreenRules(page, { openOverlay: screen.openOverlay });
+    });
+  }
 }
