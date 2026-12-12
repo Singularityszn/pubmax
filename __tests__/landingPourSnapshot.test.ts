@@ -39,9 +39,9 @@ describe("landing pour snapshot", () => {
 });
 
 describe("landing pour budgets and counts", () => {
-  it("opens the named matching drink pub with the selected budget", () => {
-    const href = new URL(buildPourMapHref("coffee", 300, "venue-1ynmd1u"), "https://pubmaxxing.com");
-    expect(href.searchParams.get("drink")).toBe("coffee");
+  it.each([["coffee", "coffee"], ["af", "alcohol-free"], ["wine", "wine"], ["cocktail", "cocktail"]] as const)("opens the named %s pub with the selected budget", (lane, category) => {
+    const href = new URL(buildPourMapHref(lane, 300, "venue-1ynmd1u"), "https://pubmaxxing.com");
+    expect(href.searchParams.get("drink")).toBe(category);
     expect(href.searchParams.get("drinkMax")).toBe("3.00");
     expect(href.searchParams.get("sel")).toBe("venue-1ynmd1u");
   });

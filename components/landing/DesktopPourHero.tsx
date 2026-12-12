@@ -510,7 +510,7 @@ export default function DesktopPourHero({
                 return (
                   <li key={item.id} className="dpPubRow">
                     <div className="dpRowCopy">
-                      <strong><Link<string> href={venueMapUrl(item.venueId)} prefetch={false}>{item.pub}</Link></strong>
+                      <strong><Link<string> href={lane.id === "beer" ? venueMapUrl(item.venueId) : buildPourMapHref(lane.id, budgetPence, item.venueId)} prefetch={false}>{item.pub}</Link></strong>
                       <span>{item.drink} · {item.borough}</span>
                     </div>
                     <span className="dpRowPrice">{formatPenceGbp(item.pricePence)}</span>
