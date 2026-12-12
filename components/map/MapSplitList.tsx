@@ -420,7 +420,9 @@ export default function MapSplitList({
       if (event.originalEvent) setKeyboardInRows(false);
     };
     map.on("movestart", moved);
-    return () => map.off("movestart", moved);
+    return () => {
+      map.off("movestart", moved);
+    };
   }, [keyboardInRows, map]);
 
   // A new view starts at its first page again.
