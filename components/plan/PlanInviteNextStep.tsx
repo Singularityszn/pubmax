@@ -50,12 +50,15 @@ import { finishPlanActionShare } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { useAuth } from "@/components/auth/authContext";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
+import { formatPlanStartLabel } from "@/lib/planPresentation";
+import { useMemberPlanForShare } from "@/components/plan/useMemberPlanForShare";
 import { siteOrigin } from "@/lib/siteUrl";
 
 type PlanInviteNextStepProps = {
   planId: string;
   title: string;
   text: string;
+  startClock?: string | null;
   initialVibeSlug: string | null;
   showSavedLink?: boolean;
 };
@@ -78,12 +81,13 @@ export default function PlanInviteNextStep({
   planId,
   title,
   text,
+  startClock,
   initialVibeSlug,
   showSavedLink,
 }: PlanInviteNextStepProps) {
   const { signedIn } = useViewerSession();
   const recoveringOwner = usePlanActionRecovery();
-  const { user } = useAuth();
+  const { user, accountRevision } = useAuth();
   const userId = user?.id;
   const [slug, setSlug] = useState(initialVibeSlug);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -112,6 +116,10 @@ export default function PlanInviteNextStep({
     () => "|0|",
   );
   const { token: memberToken, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
+  const memberPlan = useMemberPlanForShare(planId, memberToken, `${user?.id ?? "guest"}:${accountRevision ?? 0}`);
+  const fullStart = memberPlan ? formatPlanStartLabel(memberPlan.plan.startTime).replace(", ", " at ") : null;
+  const shareText = fullStart && fullStart !== "Time to be confirmed" && startClock
+    ? text.replace(` · ${startClock} ·`, ` · ${fullStart} ·`) : text;
 
   useEffect(() => {
     if (memberToken) return;
@@ -155,7 +163,7 @@ export default function PlanInviteNextStep({
     setShareError("");
     const absolute = toAbsoluteUrl(relativeUrl);
     try {
-      const opened = openExternalTab(whatsappShareHref(text, absolute), resume ? "_self" : undefined);
+      const opened = openExternalTab(whatsappShareHref(shareText, absolute), resume ? "_self" : undefined);
       if (!opened) {
         setShareError(
           offlineOrMessage("Could not open WhatsApp. Try again.")
@@ -169,7 +177,7 @@ export default function PlanInviteNextStep({
         offlineOrMessage("Could not open WhatsApp. Try again.")
       );
     }
-  }, [inviteToken, relativeUrl, text, requireAccount, userId, planId]);
+  }, [inviteToken, relativeUrl, shareText, requireAccount, userId, planId]);
 
   // A reader with no crew session is not the host: the WhatsApp slot, the
   // link tools and the "more" controls are theirs alone. One notice, printed
@@ -197,7 +205,7 @@ export default function PlanInviteNextStep({
       {inviteToken ? (
         <a
           className="planInviteNext__whatsapp"
-          href={signedIn ? whatsappShareHref(text, toAbsoluteUrl(relativeUrl)) : `/login?from=${encodeURIComponent(`/plan/${planId}#share`)}`}
+          href={signedIn ? whatsappShareHref(shareText, toAbsoluteUrl(relativeUrl)) : `/login?from=${encodeURIComponent(`/plan/${planId}#share`)}`}
           onClick={(event) => {
             event.preventDefault();
             openWhatsApp();
@@ -240,7 +248,7 @@ export default function PlanInviteNextStep({
         <PlanInviteShareBar
           planId={planId}
           title={title}
-          text={text}
+          text={shareText}
           initialVibeSlug={slug}
           inviteToken={inviteToken}
           allowRecovery={recoveringOwner}

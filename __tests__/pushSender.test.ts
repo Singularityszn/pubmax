@@ -224,7 +224,7 @@ it("sends Plan updates only to opted-in current members", async () => {
   const payload = { planId: id, reason: "proposal_accepted" as const, title: "Plan", body: "Updated" };
   expect((await notifyPlanUpdate(payload)).targeted).toBe(2);
   expect(sendMock.mock.calls[0]?.[0]).toEqual(["fake-host-device", "fake-guest-device"]);
-  expect(sendMock.mock.calls[0]?.[1]).toMatchObject({ title: "Plan update", body: "Open your Plans to see what changed." });
+  expect(sendMock.mock.calls[0]?.[1]).toMatchObject({ title: "Plan update", body: "The route’s changed. See the new stops.", data: { kind: "plan_update", url: `/plan/${id}` } });
   const guestSeat = guest.plan.crew.find(member => member.name === "Guest");
   if (!guestSeat) throw new Error("Guest seat missing");
   removeMemoryPlanInviteRsvpMember(id, guestSeat.id);
@@ -251,6 +251,7 @@ it("skips a member who turned Plan alerts off in a proposal decision push", asyn
   try {
     expect((await notifyPlanUpdate({ planId: id, reason: "proposal_rejected", title: "Plan", body: "Updated" })).targeted).toBe(1);
     expect(sendMock.mock.calls[0]?.[0]).toEqual(["decision-host-device"]);
+    expect(sendMock.mock.calls[0]?.[1]).toMatchObject({ body: "The route’s staying as it is.", data: { kind: "plan_update", url: `/plan/${id}` } });
   } finally {
     await memoryMessageNotificationStore.setPlanAlertsOff("decision-guest", false);
   }

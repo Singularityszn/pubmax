@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 
 export const CompletedPlanUsualLot = dynamic(() => import("@/components/plan/CompletedPlanUsualLot"));
-export const NightCrawlMode = dynamic(() => import("@/components/plan/NightCrawlMode"));
 export const PlanCard = dynamic(() => import("@/components/plan/PlanCard"));
 export const PlanCrew = dynamic(() => import("@/components/plan/PlanCrew"));
 export const PlanInviteNextStep = dynamic(() => import("@/components/plan/PlanInviteNextStep"));

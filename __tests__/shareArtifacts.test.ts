@@ -18,18 +18,18 @@ describe("buildPlanInviteShareText", () => {
   it("carries title, stop count and start clock", () => {
     expect(
       buildPlanInviteShareText({ title: "Friday in Soho", stopCount: 3, startClock: "19:00" }),
-    ).toBe("Friday in Soho · 3 stops · starts 19:00. Open the link and tap Going.");
+    ).toBe("Friday in Soho · 19:00 · 3 stops. Can you make it?");
   });
 
   it("singularises one stop", () => {
     expect(
       buildPlanInviteShareText({ title: "Quick one", stopCount: 1, startClock: "18:30" }),
-    ).toContain("1 stop ·");
+    ).toContain("1 stop");
   });
 
   it("omits the start clause when the start time is unknown — never invented", () => {
     const text = buildPlanInviteShareText({ title: "Friday in Soho", stopCount: 2, startClock: null });
-    expect(text).toBe("Friday in Soho · 2 stops. Open the link and tap Going.");
+    expect(text).toBe("Friday in Soho · 2 stops. Can you make it?");
     expect(text).not.toContain("starts");
   });
 
@@ -42,7 +42,7 @@ describe("buildPlanInviteShareText", () => {
         spendBand: { minGbp: 4.5, maxGbp: 6 },
       }),
     ).toBe(
-      "Friday in Soho · 3 stops · starts 19:00 · £4.50–£6.00 per pint. Open the link and tap Going.",
+      "Friday in Soho · 19:00 · 3 stops · £4.50–£6.00 per pint. Can you make it?",
     );
   });
 
@@ -59,7 +59,7 @@ describe("buildPlanInviteShareText", () => {
         startClock: "19:00",
         spendBand: planInviteSpendBandFromListedPrices([4.5, null, 6]),
       }),
-    ).toBe("Friday in Soho · 3 stops · starts 19:00. Open the link and tap Going.");
+    ).toBe("Friday in Soho · 19:00 · 3 stops. Can you make it?");
   });
 });
 
