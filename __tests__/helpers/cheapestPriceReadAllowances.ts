@@ -267,7 +267,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "components/map/inspector/VenueOverviewTab.tsx": [
     {"owner": "VenuePriceSummary", "count": 5, "reason": "Displays a selected venue price lane."},
-    {"owner": "VenueOverviewTab", "count": 2, "reason": "Passes selected display prices to history and share views."},
+    {"owner": "VenueOverviewTab", "count": 1, "reason": "Seeds the report composer with the displayed price."},
   ],
   "components/map/inspector/VenuePintsTab.tsx": [
     {"owner": "VenuePintsTab", "count": 1, "reason": "Gives the Pint Drop composer the recorded pint for its far-price ask."},
