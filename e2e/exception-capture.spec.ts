@@ -98,7 +98,7 @@ test("an uncaught crash reaches PostHog, named by surface and carrying no user t
   expect(properties.distinct_id).toBe("$posthog_cookieless");
   expect(properties.$cookieless_mode).toBe(true);
   expect(properties.$process_person_profile).toBe(false);
-  expect(properties.$device_id).toBeUndefined();
+  expect(properties.$device_id).toBeNull();
   expect(properties.$session_id).toBeUndefined();
   expect(properties.$window_id).toBeUndefined();
   expect(properties.$browser).toBeTruthy();
