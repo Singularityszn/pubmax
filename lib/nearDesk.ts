@@ -68,6 +68,7 @@ export type LaptopState = "allowed" | "unknown";
 export type InternetAccessEvidence = "wlan" | "internet" | "wired" | "terminal" | "customers" | "no";
 export type VerifiedWorkAccessEvidence = {
   statement: string;
+  topic?: "wifi";
   sourceName: string;
   sourceUrl: string;
   observedAt: string;

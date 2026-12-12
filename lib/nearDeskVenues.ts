@@ -30,6 +30,7 @@ import { londonVenueIdFor } from "@/lib/londonVenueShards";
 import { parseOsmOpeningHours } from "@/lib/osmOpeningHours";
 import { verifiedClosedOsmRefs } from "@/lib/verifiedClosedPubs";
 import { isVenueKind, type VenueKind } from "@/lib/venues";
+import { workSpotAccessFor } from "@/lib/workSpotAccess";
 
 export const DESK_PACK_PATH = "/data/london_desks/desks.json";
 export const DESK_PACK_VERSION = 1;
@@ -102,6 +103,7 @@ function toDeskPoint(row: DeskPackRow): DeskPoint | null {
     kind,
     wifi,
     internetAccess,
+    verifiedWorkAccess: workSpotAccessFor(row[0]),
     laptop,
     hoursRaw: hoursRaw || null,
     openingHours: parseOsmOpeningHours(hoursRaw),

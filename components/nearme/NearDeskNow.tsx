@@ -126,13 +126,17 @@ function DeskDirections({ card }: { card: DeskCard }) {
 }
 
 function DeskFacts({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }) {
+  const hasListedWifi = card.verifiedWorkAccess.some((fact) => fact.topic === "wifi");
   return (
     <>
       <ul className="ndnFacts">
         {card.address ? <li>{card.address}</li> : null}
-        {card.amenityLines.map((line) => (
+        {card.amenityLines.filter((line) => !(hasListedWifi && line === "Wi-Fi not stated")).map((line) => (
           <li key={line}>{line}</li>
         ))}
+        {card.verifiedWorkAccess.length > 0
+          ? card.verifiedWorkAccess.map((fact) => <li key={fact.statement}>{fact.statement}</li>)
+          : <li>Work access terms and costs not stated</li>}
         <li>{hoursFresh ? card.hoursCaption : "Hours unknown"}</li>
       </ul>
       {hoursFresh && card.hoursRaw ? (
