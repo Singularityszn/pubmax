@@ -23,10 +23,12 @@ function headlineDay(observedAt: string | number | null): string | null {
   return date.toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year });
 }
 
-function PeekPriceFigure({ venueId, price, compact, noun, day }: {
+function PeekPriceFigure({ venueId, price, compact, noun, drink, day }: {
   venueId: string;
   /** What the figure buys, under it. Null off a pub. */
   noun: string | null;
+  /** The drink the figure buys. A long name is cut short so it cannot push the card's button down. */
+  drink: string | null;
   /** The headline's date line. Null where no day is held. */
   day: string | null;
   price: Pick<NonNullable<ReturnType<typeof peekPriceChip>>, "figure" | "priceGbp" | "observed" | "trust">;
@@ -44,7 +46,9 @@ function PeekPriceFigure({ venueId, price, compact, noun, day }: {
   return (
     <span className={compact ? "venueCompactPrice" : undefined} {...trust}>
       {figure}
-      {noun ? <small>{noun}</small> : null}
+      {noun && drink ? (
+        <small className="venuePeekDrink"><span>{drink}</span><span> · {noun}</span></small>
+      ) : noun ? <small>{noun}</small> : null}
       {day ? <small data-price-day="">{day}</small> : null}
     </span>
   );
@@ -93,8 +97,8 @@ export default function VenuePeekPintPrice({
   }
   if (price) {
     const day = isPub && lane ? headlineDay(venuePriceLaneObservedAt(lane, contributorAt)) : null;
-    const drink = lane?.lane === "listed" ? lane.listed.drinkLabel?.trim() : null;
-    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? (drink ? `${drink} · Pint` : "Pint") : null} day={day} />;
+    const drink = lane?.lane === "listed" ? lane.listed.drinkLabel?.trim() || null : null;
+    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? "Pint" : null} drink={drink} day={day} />;
   }
   if (!isPub) return null;
   if (deals.status !== "ready") {

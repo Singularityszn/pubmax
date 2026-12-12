@@ -343,3 +343,21 @@
     font-weight: 700;
   }
 }
+
+/* A menu's drink name can run long. It stays on one line with its measure in
+   view, so the card's button keeps its place. */
+.mobileVenuePeekSummary small.venuePeekDrink {
+  display: flex;
+  max-inline-size: 22ch;
+  white-space: pre;
+}
+
+.venuePeekDrink > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.venuePeekDrink > span:last-child {
+  flex: none;
+}
