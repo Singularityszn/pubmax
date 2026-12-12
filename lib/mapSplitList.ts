@@ -14,7 +14,7 @@ import type { VenueSignal } from "@/components/map/canvas/types";
 import { BEERS, favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import { comparablePint, isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { comparableLensPrice, comparablePintAlternative, comparableVenuePint, selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
-import { measureFromServingSize } from "@/lib/drinkMeasure";
+import { beerPintServing } from "@/lib/beerPintServing";
 import { haversineKm } from "@/lib/haversine";
 import {
   drinkLensUnknownRowLabel,
@@ -188,10 +188,9 @@ export function mapSplitListPrice(
     dropLanes.provisional,
     dropLanes.disputed,
   );
-  if (lane?.lane === "listed" && comparablePint({
-    cheapestPrice: lane.listed.priceGbp, priceSource: lane.listed.sourceUrl, cheapestPint: lane.listed.drinkLabel,
-    measure: lane.listed.servingSize === undefined ? undefined : measureFromServingSize(lane.listed.servingSize) ?? (/^568 ?ml$/i.test(lane.listed.servingSize) ? "pint" : "other"),
-  }) === null) {
+  if (lane?.lane === "listed" && (!beerPintServing("beer", lane.listed.servingSize, lane.listed.drinkLabel) || comparablePint({
+    cheapestPrice: lane.listed.priceGbp, priceSource: lane.listed.sourceUrl, cheapestPint: lane.listed.drinkLabel, measure: "pint",
+  }) === null)) {
     const fallback = lens.uncappedPints === false ? null : comparablePintAlternative(venue, signal);
     return fallback === null ? NO_PRICE : { ...NO_PRICE, figure: formatPrice(fallback), bandGbp: fallback, observed: true, caption: "", rankGbp: fallback };
   }
@@ -210,13 +209,12 @@ export function mapSplitListPrice(
     caption: "",
     trust: chip.trust,
     rankGbp: !RANKED_LANES.has(lane.lane) ? null : lane.lane === "listed"
-      ? comparablePint({
+      ? beerPintServing("beer", lane.listed.servingSize, lane.listed.drinkLabel) ? comparablePint({
           cheapestPrice: lane.listed.priceGbp,
           priceSource: lane.listed.sourceUrl,
           cheapestPint: lane.listed.drinkLabel,
-          measure: lane.listed.servingSize === undefined ? undefined
-            : measureFromServingSize(lane.listed.servingSize) ?? (/^568 ?ml$/i.test(lane.listed.servingSize) ? "pint" : "other"),
-        })
+          measure: "pint",
+        }) : null
       : comparableVenuePint(venue, signal, false),
   };
 }

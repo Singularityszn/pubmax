@@ -1,3 +1,4 @@
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 // Night OS Ask tool registry (ADR 0014). Server-only handlers with typed I/O
 // and provenance. No tool invents a price.
@@ -41,7 +42,7 @@ import {
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { withZoneEstimate } from "@/lib/zonePriceEstimate";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
+import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { venuePriceLane, venuePriceLaneObservedGbp } from "@/lib/venuePriceLane";
 import {
@@ -477,7 +478,7 @@ async function toolVenuePrices(
 
   const communityRead = await readCommunityPricesWithStatus(venue.id);
   const bundleRead = await ukPriceBundleRowsFor(venue.id);
-  const bundle = bundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
+  const bundle = runtimeBundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
   const lane = venuePriceLane({ cheapestPrice: venue.cheapestPrice }, null, null, bundle);
   const recordedPrice = lane ? venuePriceLaneObservedGbp(lane) : null;
   const listing = lane?.lane === "listed" ? lane.listed : null;

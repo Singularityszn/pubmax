@@ -1,3 +1,4 @@
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 // GET /api/venue/[id] - the full venue detail (prices or typed anchors,
 // amenities, and curation)
 // for a single id, loaded server-side so it never rides in the client bundle.
@@ -20,7 +21,7 @@ import { publicApiError } from "@/lib/apiError";
 import { canGroupGetIn, estimateBusyness, resolveBookingOption } from "@/lib/busyness";
 import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
-import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
+import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { VENUE_DETAIL_INCLUDE_RETIRED_PARAM } from "@/lib/prefetchVenue";
@@ -61,7 +62,7 @@ export async function GET(
   const bundlePrices =
     bundle.status === "unavailable"
       ? null
-      : bundlePricesForCategory(bundle.rows, BUNDLE_DEFAULT_CATEGORY);
+      : runtimeBundlePricesForCategory(bundle.rows, BUNDLE_DEFAULT_CATEGORY);
 
   // WHAT THE TWO OBSERVED PACKS HOLD ABOUT THIS PUB, scoped here for the same
   // reason the bundle is: the Drinks tab drew a handful of rows about one pub

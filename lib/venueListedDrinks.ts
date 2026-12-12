@@ -1,3 +1,4 @@
+import { beerPintServing } from "@/lib/beerPintServing";
 import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 import type { Drink } from "@/lib/drinks";
 import { MAP_DRINK_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips";
@@ -24,7 +25,8 @@ function chipOf(drink: Drink): MapDrinkChipId | null {
   const serving = drink.servingSize?.trim() ?? "";
   if (drink.category === "wine") return WINE_GLASS.test(serving) ? "wine" : null;
   // A harvested menu files cider under "other".
-  if ((drink.category !== "beer" && drink.category !== "other") || !PINT.test(serving)) return null;
+  if (drink.category === "beer" ? !beerPintServing(drink.category, drink.servingSize, drink.name)
+    : drink.category !== "other" || !PINT.test(serving)) return null;
   const subtype = drinkSubtypeFromText(drink.name)?.id;
   if (subtype === "beer-cider") return "cider";
   if (drink.category !== "beer") return null;

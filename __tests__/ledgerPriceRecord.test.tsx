@@ -248,6 +248,10 @@ describe("Ledger price record", () => {
     } };
     expect(ledgerPublishedPrice(venue, {}).publishedPint).toMatchObject({ priceGbp: 5.85, observedOn: null });
   });
+  it("uses an unrecorded beer serving for the pub headline", () => {
+    const bundle = { listed: { priceGbp: 6, drinkLabel: "Amstel", servingSize: "unknown", sourceUrl: "https://example.com/drinks", observedAt: "2024-01-01" } };
+    expect(ledgerPublishedPrice(priceVenue(null, "venue-1137z1c"), bundle).publishedPint).toMatchObject({ priceGbp: 6, pintName: "Amstel" });
+  });
   it("does not use an old half-pint price for the pub headline", () => {
     const bundle = { listed: { priceGbp: 3, drinkLabel: "Lager", servingSize: "half pint", sourceUrl: "https://example.com/drinks", observedAt: "2024-01-01" } };
     expect(ledgerPublishedPrice(priceVenue(null, "venue-19mn6ss"), bundle).publishedPint).toBeNull();
