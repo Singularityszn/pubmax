@@ -15,10 +15,13 @@ describe("pub order comparison", () => {
     expect(comparisonCatalogueDrinks(pubs).map((drink) => drink.serving)).toEqual(["half", "pint"]);
     expect(comparePubOrders({ venueIds: ["a", "b"], order }, pubs).venues.map((pub) => pub.totalPence)).toEqual([1000, null]);
     expect(comparePubOrders({ venueIds: ["d"], order }, [venue("d", [evidence({ serving: "unknown" })])]).venues[0]?.totalPence).toBe(1000);
-    for (const [drinkLabel, serving] of [["Guinness bottle", "pint"], ["Guinness 12oz", null], ["Guinness 12 fl oz", "unknown"], ["2 pints Guinness", null]] as const) {
+    for (const [drinkLabel, serving] of [["Guinness bottle", "pint"], ["Guinness 12oz", null], ["Guinness 12 fl oz", "unknown"], ["2 pints Guinness", null],
+      ["Guinness 12-oz", null], ["Guinness 12 ounces", null], ["Guinness two pints", null], ["Guinness 2-pint jug", null], ["Guinness 2 x 568ml", null], ["Guinness 330 millilitres", null], ["Guinness half litre", null]] as const) {
       expect(comparisonEvidenceEligible(evidence({ drinkLabel, serving })), drinkLabel).toBe(false);
     }
-    expect(comparisonEvidenceEligible(evidence({ drinkLabel: "Guinness 20oz", serving: null }))).toBe(true);
+    for (const drinkLabel of ["Guinness 20oz", "Guinness 1 pint", "Guinness 568ml", "Session IPA, 4.0%, Two by Two"]) {
+      expect(comparisonEvidenceEligible(evidence({ drinkLabel, serving: null })), drinkLabel).toBe(true);
+    }
     expect(comparisonCatalogueDrinks([venue("c", [
       evidence({ serving: null, drinkLabel: "Guinness half" }),
       evidence({ serving: null, category: "wine", drinkLabel: "Merlot" }),
