@@ -44,6 +44,7 @@ import {
 } from "@/components/nearme/NearMeNow";
 
 import DeskDataCredit from "./DeskDataCredit";
+import WorkSessionCheck from "./WorkSessionCheck";
 import "./nearMeNow.css";
 import "./nearDeskNow.css";
 
@@ -145,6 +146,7 @@ function DeskFacts({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }
           <p className="ndnHoursRaw">{card.hoursRaw}</p>
         </details>
       ) : null}
+      <WorkSessionCheck evidence={card.verifiedWorkAccess} />
     </>
   );
 }
@@ -167,22 +169,29 @@ function DeskHero({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean })
 function DeskCardList({ cards, hoursFresh }: { cards: DeskCard[]; hoursFresh: boolean }) {
   const rest = cards.slice(1);
   if (rest.length === 0) return null;
+  const renderCards = (items: DeskCard[]) => items.map((card) => (
+    <li key={card.id}>
+      <article className="ndnCard">
+        <p className="ndnKind">{card.kindLabel}</p>
+        <p className="ndnCardName">{card.name}</p>
+        {typeof card.walkMinutes === "number" ? (
+          <p className="ndnCardFact">{card.walkMinutes} min walk</p>
+        ) : null}
+        <DeskFacts card={card} hoursFresh={hoursFresh} />
+        <DeskDirections card={card} />
+      </article>
+    </li>
+  ));
   return (
-    <ol className="nmnList" aria-label="More work spots nearby">
-      {rest.map((card) => (
-        <li key={card.id}>
-          <article className="ndnCard">
-            <p className="ndnKind">{card.kindLabel}</p>
-            <p className="ndnCardName">{card.name}</p>
-            {typeof card.walkMinutes === "number" ? (
-              <p className="ndnCardFact">{card.walkMinutes} min walk</p>
-            ) : null}
-            <DeskFacts card={card} hoursFresh={hoursFresh} />
-            <DeskDirections card={card} />
-          </article>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="nmnList" aria-label="More work spots nearby">{renderCards(rest.slice(0, 4))}</ol>
+      {rest.length > 4 ? (
+        <details className="ndnMore">
+          <summary>Show more coworking spaces</summary>
+          <ol className="nmnList" aria-label="Other coworking spaces">{renderCards(rest.slice(4))}</ol>
+        </details>
+      ) : null}
+    </>
   );
 }
 
@@ -283,6 +292,7 @@ export default function NearDeskNow({
         observedAt: loaded.observedAt,
         timeZone: DESK_TIME_ZONE,
         kindFilter: kindFilterRef.current,
+        maxAnswers: kindFilterRef.current === "coworking" ? loaded.venues.length : undefined,
       });
       applyAnswer(generation, loaded, ranked, next, reason, { lat: next.lat, lng: next.lng });
       writeRememberedArea({ kind: "patch", id: next.id });
@@ -341,6 +351,7 @@ export default function NearDeskNow({
               observedAt: loaded.observedAt,
               timeZone: DESK_TIME_ZONE,
               kindFilter: kindFilterRef.current,
+              maxAnswers: kindFilterRef.current === "coworking" ? loaded.venues.length : undefined,
             },
           );
           applyAnswer(generation, loaded, ranked, null, null, anchor);
@@ -365,6 +376,7 @@ export default function NearDeskNow({
       observedAt: loaded.observedAt,
       timeZone: DESK_TIME_ZONE,
       kindFilter: next,
+      maxAnswers: next === "coworking" ? loaded.venues.length : undefined,
     }));
   }, []);
 

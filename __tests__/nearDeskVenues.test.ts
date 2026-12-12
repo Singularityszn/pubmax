@@ -9,6 +9,7 @@ import {
   type DeskPackJson,
 } from "@/lib/nearDeskVenues";
 import { isDeskEligible } from "@/lib/nearDesk";
+import { checkWorkSession, workSpotAccessFor } from "@/lib/workSpotAccess";
 
 function row(
   extras: Partial<{
@@ -47,6 +48,17 @@ function pack(venues: unknown[], extras: Partial<DeskPackJson> = {}): unknown {
 }
 
 describe("parseDeskPack", () => {
+  it("checks day-pass boundaries without inventing a covered stay or a total", () => {
+    const secondHome = workSpotAccessFor("w217340531");
+    expect(checkWorkSession(secondHome, "2027-07-02T16:00", "2027-07-02T18:01")).toBe("ends-after-access");
+    expect(checkWorkSession(secondHome, "2027-07-02T17:00", "2027-07-03T01:00")).toBe("ends-after-access");
+    expect(checkWorkSession(secondHome, "2027-07-02T16:00", "2027-07-02T18:00")).toBe("unknown");
+    expect(checkWorkSession(secondHome, "", "2027-07-02T19:00")).toBe("incomplete");
+    expect(checkWorkSession(secondHome, "2027-03-28T01:30", "2027-03-28T19:00")).toBe("invalid");
+    expect(checkWorkSession(workSpotAccessFor("w157314591"), "2027-07-02T16:00", "2027-07-02T19:00")).toBe("unknown");
+    expect(checkWorkSession(workSpotAccessFor("n252524762"), "2027-07-02T16:00", "2027-07-02T19:00")).toBe("unknown");
+    expect(checkWorkSession(secondHome, "2027-07-03T16:00", "2027-07-02T19:00")).toBe("invalid");
+  });
   it("joins access evidence only to the exact venue identity", () => {
     const parsed = parseDeskPack(pack([
       row({ ref: "w217340531", name: "Second Home", kind: "coworking" }),

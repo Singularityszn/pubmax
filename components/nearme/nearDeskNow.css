@@ -95,6 +95,40 @@
   margin-top: var(--space-2);
 }
 
+.ndnSession,
+.ndnMore {
+  width: 100%;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.ndnSession summary,
+.ndnMore summary {
+  min-height: 44px;
+  padding-block: var(--space-3);
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.ndnSession label {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+
+.ndnSession input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+  color: var(--ink);
+  font: inherit;
+}
+
 .ndnHoursMore {
   margin: 0;
 }
