@@ -149,6 +149,15 @@ test("ordinary Beer plans keep their default URL after synchronization and copyi
   expect(copied.searchParams.get("pubs")).toBe(stops);
 });
 
+test("phone Beer plans keep the pub discovery controls", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await dismissMapOnboarding(page);
+  await page.goto("/map?mode=build&pubs=venue-149rmv7,venue-1vle947");
+  await expect(page.getByRole("button", { name: "Show whole walk", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Find pubs", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "List view of venues on the map" })).toBeVisible();
+});
+
 for (const curated of [
   { id: "victorian-soho", radio: "Pint", style: "heritage", alt: null },
   { id: "soho-food-crawl", radio: "Food", style: null, alt: "food" },
@@ -334,7 +343,7 @@ test("generated Gin replaces the previous Wine map context", async ({ page }, te
   await shared.click();
   await landed;
   await page.reload();
-  await openPhonePlanFromLayers(page, "Edit your crawl, 2 stops picked", route);
+  await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
   await expect(route.getByRole("heading", { name: "Gin plan", exact: true })).toBeVisible();
   await expect(route.locator(".routeList > li")).toHaveCount(2);
   await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
@@ -435,7 +444,7 @@ test("generated Soft drinks shares ordered stops and exports its drink", async (
   await shared.click();
   await landed;
   await page.reload();
-  await openPhonePlanFromLayers(page, "Edit your crawl, 2 stops picked", route);
+  await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
   await expect(route.getByRole("heading", { name: "Soft drinks plan", exact: true })).toBeVisible();
   await expect(route.locator(".routeList > li")).toHaveCount(2);
   await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
@@ -787,7 +796,7 @@ for (const scenario of [
     expect((await page.goto(copied.href))?.status()).toBe(200);
     await page.reload();
     expect(new URL(page.url()).searchParams.get("drink")).toBe(scenario.drink);
-    await openPhonePlanFromLayers(page, "Edit your crawl, 2 stops picked", route);
+    await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
     await expect(route.getByRole("heading", { name: scenario.heading, exact: true })).toBeVisible();
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText(names[0]!);
