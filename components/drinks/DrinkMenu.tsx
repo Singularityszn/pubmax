@@ -2,6 +2,7 @@ import { categoryColor } from "@/lib/categoryColors";
 
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { isPintDrinkServing } from "@/lib/drinkMeasure";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 
 import { formatPrice } from "@/lib/venues";
 import PriceBadge from "@/components/PriceBadge";
@@ -15,6 +16,7 @@ import {
 
 import { DrinkGlyph } from "./DrinkGlyph";
 import DrinkRowMain from "./DrinkRowMain";
+import ComparisonEntry from "@/components/tools/ComparisonEntry";
 
 import "./drinkMenu.css";
 
@@ -47,7 +49,8 @@ function DrinkRow({ drink, venueId }: { drink: Drink; venueId?: string }) {
           {formatPrice(drink.priceGbp)}
         </PriceBadge>
         {isDemoDrinkProvenance(drink.provenance) ? <span className="drinkProvChip demo">Demo</span> : null}
-
+        {venueId && cityIdFromVenueId(venueId) === null && !isNationalBaseVenueId(venueId) && !isDemoDrinkProvenance(drink.provenance) ? <ComparisonEntry
+          seed={{ venueId, category: drink.category, drinkLabel: drink.name, ...(drink.servingSize ? { serving: drink.servingSize } : {}) }} /> : null}
       </div>
     </li>
   );

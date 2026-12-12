@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/authContext";
 import { readComparisonDraft, saveComparisonDraft } from "@/lib/pubComparisonDraft";
+import { clearComparisonSeed, readComparisonSeed } from "@/lib/pubComparisonSeed";
 import { trackEvent } from "@/lib/analytics";
 import { categoryLabel } from "@/lib/drinks";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import {
   comparisonDrinkKey, PUB_COMPARISON_MAX_LINES, PUB_COMPARISON_MAX_QUANTITY, PUB_COMPARISON_MAX_VENUES,
-  type PubComparisonOrderLine, type PubComparisonRequest, type PubComparisonResponse,
+  type PubComparisonOrderLine, type PubComparisonRequest, type PubComparisonResponse, type PubComparisonSeedResult,
 } from "@/lib/pubComparison";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 import PubComparisonResults from "./PubComparisonResults";
@@ -34,6 +35,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const [result, setResult] = useState<{ key: string; value: PubComparisonResponse } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [starting, setStarting] = useState(false);
   const submitRef = useRef<AbortController | null>(null);
   const viewedRef = useRef(false);
   const restoredOwnerRef = useRef<string | null>(null);
@@ -57,6 +59,37 @@ function ComparisonSession({ owner }: { owner: string | null }) {
 
   useEffect(() => {
     if (!owner || restoredOwnerRef.current === owner) return;
+    const seed = readComparisonSeed();
+    if (seed) {
+      const controller = new AbortController();
+      void Promise.resolve().then(() => {
+        if (!controller.signal.aborted && !inputsChangedRef.current) {
+          setStarting(true);
+          setSelected([{ id: seed.venueId, name: "Selected pub", area: "" }]);
+        }
+      });
+      void fetch("/api/pub-comparison", { method: "POST", headers: { "content-type": "application/json" },
+        cache: "no-store", body: JSON.stringify({ seed }), signal: controller.signal })
+        .then(async (response) => {
+          const body = await response.json();
+          if (!response.ok) throw new Error(errorMessageFrom(body, "Could not start the comparison."));
+          return body as PubComparisonSeedResult;
+        }).then((body) => {
+          if (controller.signal.aborted) return;
+          clearComparisonSeed();
+          restoredOwnerRef.current = owner;
+          if (inputsChangedRef.current) return;
+          setSelected(body.venues.map((venue) => ({ id: venue.id, name: venue.name, area: venue.address ?? venue.borough })));
+          setOrder(body.request.order);
+          if (!body.request.order.length) setError("Choose a listed drink and serving for this pub.");
+        }).catch((cause: unknown) => {
+          if (controller.signal.aborted) return;
+          clearComparisonSeed();
+          restoredOwnerRef.current = owner;
+          setError(offlineOrMessage(cause instanceof Error ? cause.message : "Could not start the comparison."));
+        }).finally(() => { if (!controller.signal.aborted) setStarting(false); });
+      return () => controller.abort();
+    }
     const draft = readComparisonDraft(owner);
     if (!draft) return;
     let active = true;
@@ -130,6 +163,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   }
 
   return <>
+    {starting ? <p role="status">Finding nearby pubs with this drink…</p> : null}
     <form className="pubComparisonForm" onSubmit={(event) => void compare(event)}>
       <fieldset>
         <legend>Choose two or three pubs</legend>
