@@ -87,7 +87,7 @@ type VenuePriceSubmitProps = {
   venueId: string;
   venueName: string;
   /** Community prices layer - owns the restamp and the POST. */
-  communityPrices: CommunityPricesState;
+  communityPrices: Pick<CommunityPricesState, "byVenueId" | "submit" | "submitting">;
   /** The venue's price on record, used to lead the quick-tap chips. */
   baselinePriceGbp?: number | null;
   replaceEstimate?: boolean;

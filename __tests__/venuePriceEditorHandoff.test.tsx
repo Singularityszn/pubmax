@@ -16,23 +16,26 @@ vi.mock("@/components/identity/ContributionGateDialog", () => ({
   useContributionGate: () => ({ requestContribution: async (action: (auth: object) => unknown) => action({}), contributionGateDialog: null }),
 }));
 vi.mock("@/components/map/PriceContributionImpact", () => ({ default: () => null }));
-const prices = { byVenueId: new Map(), signalsByVenueId: new Map(), venuePriceStatus: new Map(), loadVenue: vi.fn(), submit, submitting: false } as unknown as CommunityPricesState;
+let prices = { byVenueId: new Map(), signalsByVenueId: new Map(), venuePriceStatus: new Map(), loadVenue: vi.fn(), submit, submitting: false } as unknown as CommunityPricesState;
 let host: HTMLDivElement;
 let root: Root;
 let mobile = true;
 let open = true;
 let venueId = "venue-1";
 let category: "wine" | "gin" = "wine";
+let onLogged = vi.fn();
 function renderLayout() {
+  const currentOnLogged = onLogged;
   return createElement(PriceEditorHandoff, null, createElement(PriceEditorScope, { venueId: open ? venueId : null, category }), createElement("div", { key: mobile ? "phone" : "desktop" }, createElement(VenuePriceEntryPanel, {
     venueId, venueName: "The Test Arms", communityPrices: prices,
-    canSubmitPrice: true, showSignInGate: false, authLoading: false, includeSignals: false, open, laneCategory: category,
+    canSubmitPrice: true, showSignInGate: false, authLoading: false, includeSignals: false, open, laneCategory: category, onLogged: (id: string) => currentOnLogged(id),
   })));
 }
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  mobile = true; open = true; venueId = "venue-1"; category = "wine"; account.user = { id: "account-a" }; account.accountRevision = 7; account.storeRevision = 0;
+  mobile = true; open = true; onLogged = vi.fn(); venueId = "venue-1"; category = "wine"; account.user = { id: "account-a" }; account.accountRevision = 7; account.storeRevision = 0;
   vi.stubGlobal("matchMedia", () => ({ matches: mobile, addEventListener: () => {}, removeEventListener: () => {} }));
+  prices = { ...prices, submitting: false, byVenueId: new Map() };
   submit.mockReset(); host = document.body.appendChild(document.createElement("div")); root = createRoot(host);
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
@@ -152,4 +155,34 @@ it("keeps a new amount entered after a successful submission", async () => {
   mobile = false; await act(async () => root.render(renderLayout()));
   expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
   expect(input.value).toBe(amount);
+});
+
+
+it("uses the current callback after the parent renders again", async () => {
+  submit.mockResolvedValue({ ok: true, attribution: { status: "credited", handle: "alice" }, price: null });
+  const original = onLogged;
+  await act(async () => root.render(renderLayout()));
+  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
+  await attachBill(host);
+  const input = host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+  onLogged = vi.fn();
+  await act(async () => root.render(renderLayout()));
+  expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
+  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubLog")!.click());
+  expect(original).not.toHaveBeenCalled();
+  expect(onLogged).toHaveBeenCalledWith("venue-1");
+});
+
+
+it("updates the mounted editor when submission state changes", async () => {
+  await act(async () => root.render(renderLayout()));
+  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
+  const input = host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+  prices = { ...prices, submitting: true };
+  await act(async () => root.render(renderLayout()));
+  expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
+  expect(host.querySelector<HTMLButtonElement>(".vpsubLog")!.disabled).toBe(true);
+  prices = { ...prices, submitting: false };
+  await act(async () => root.render(renderLayout()));
+  expect(host.querySelector<HTMLButtonElement>(".vpsubLog")!.disabled).toBe(false);
 });

@@ -1,15 +1,17 @@
 "use client";
 
-import { cloneElement, createContext, useContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type ReactElement } from "react";
+import { cloneElement, createContext, useContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type ReactElement, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { readProviderAccountRevision, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import type { DrinkCategory } from "@/lib/drinks";
+import type VenuePriceSubmit from "@/components/map/VenuePriceSubmit";
 
 type Owner = { venueId: string; category: DrinkCategory; accountId: string; revision: number };
-type Editor = ReactElement<{ onLogged?: (venueId: string) => void; onDraftChange?: () => void }>;
-type Entry = { owner: Owner; host: HTMLDivElement; slot: HTMLElement | null; mobile: boolean; completed: boolean; editor: Editor };
+type EditorProps = ComponentProps<typeof VenuePriceSubmit>;
+type Editor = ReactElement<EditorProps>;
+type Entry = { owner: Owner; host: HTMLDivElement; slot: HTMLElement | null; mobile: boolean; completed: boolean; editor: Editor; source: Editor };
 type Handoff = {
   restore: (venueId: string, category: DrinkCategory | null) => boolean;
   attach: (slot: HTMLElement, venueId: string, category: DrinkCategory, editor: Editor) => () => void;
@@ -19,6 +21,20 @@ const Context = createContext<Handoff | null>(null);
 
 function sameOwner(a: Owner, b: Owner) {
   return a.venueId === b.venueId && a.category === b.category && a.accountId === b.accountId && a.revision === b.revision;
+}
+
+function sameEditor(a: Editor, b: Editor): boolean {
+  const x = a.props, y = b.props;
+  const omit = new Set(["communityPrices", "mission", "onLogged", "onDraftChange"]);
+  const left = x as unknown as Record<string, unknown>, right = y as unknown as Record<string, unknown>;
+  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+  return [...keys].every((key) => omit.has(key) || Object.is(left[key], right[key])) &&
+    x.communityPrices.byVenueId === y.communityPrices.byVenueId &&
+    x.communityPrices.submit === y.communityPrices.submit &&
+    x.communityPrices.submitting === y.communityPrices.submitting &&
+    x.mission?.reason === y.mission?.reason &&
+    x.mission?.drinkCategory === y.mission?.drinkCategory &&
+    x.mission?.surface === y.mission?.surface;
 }
 
 export function PriceEditorHandoff({ children }: { children: ReactNode }) {
@@ -40,25 +56,31 @@ export function PriceEditorHandoff({ children }: { children: ReactNode }) {
         const owner = ownerFor(venueId, category);
         if (!owner) return () => {};
         let current = entry.current;
-        if (!current || !sameOwner(owner, current.owner) || (current.completed && current.host.parentElement !== slot)) {
-          current = { owner, host: document.createElement("div"), slot: null, mobile: window.matchMedia(MOBILE_MEDIA_QUERY).matches, completed: false, editor };
+        const newEditor = !current || !sameOwner(owner, current.owner) || (current.completed && current.host.parentElement !== slot);
+        if (newEditor) {
+          current = { owner, host: document.createElement("div"), slot: null, mobile: window.matchMedia(MOBILE_MEDIA_QUERY).matches, completed: false, editor, source: editor };
         }
+        if (!current) return () => {};
+        const changed = newEditor || !sameEditor(current.source, editor);
+        current.source = editor;
         current.slot = slot;
         current.mobile = window.matchMedia(MOBILE_MEDIA_QUERY).matches;
         const active = current;
-        current.editor = cloneElement(editor, {
-          onLogged: (id) => {
-            if (entry.current === active) active.completed = true;
-            editor.props.onLogged?.(id);
-          },
-          onDraftChange: () => {
-            if (entry.current === active) active.completed = false;
-            editor.props.onDraftChange?.();
-          },
-        });
+        if (changed) {
+          current.editor = cloneElement(editor, {
+            onLogged: (id) => {
+              if (entry.current === active) active.completed = true;
+              active.source.props.onLogged?.(id);
+            },
+            onDraftChange: () => {
+              if (entry.current === active) active.completed = false;
+              active.source.props.onDraftChange?.();
+            },
+          });
+        }
         if (current.host.parentNode !== slot) slot.appendChild(current.host);
         entry.current = current;
-        setRendered({ ...current });
+        if (changed) setRendered({ ...current });
         return () => {
           if (entry.current !== current || current.slot !== slot) return;
           current.slot = null;
