@@ -12,8 +12,8 @@
 
 import type { VenueSignal } from "@/components/map/canvas/types";
 import { BEERS, favoritePintPriceEvidence, type Beer } from "@/lib/beers";
-import { comparablePint } from "@/lib/comparablePint.mjs";
-import { comparableLensPrice, comparableVenuePint } from "@/lib/comparableVenuePint";
+import { comparablePint, isComparablePintServing } from "@/lib/comparablePint.mjs";
+import { comparableLensPrice, comparablePintAlternative, comparableVenuePint, selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import { haversineKm } from "@/lib/haversine";
 import {
@@ -35,6 +35,7 @@ import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPr
 import {
   venueBundlePrices,
   venuePriceLane,
+  venuePriceLaneObservedGbp,
   venueSourcedPrice,
   type VenuePriceLane,
 } from "@/lib/venuePriceLane";
@@ -150,6 +151,7 @@ export function mapSplitListPrice(
     noun: string | null;
     status: CategoryPriceIndexStatus;
     beer?: Beer;
+    uncappedPints?: boolean;
   } = { prices: null, noun: null, status: "ready" },
   zoneIndex: ZonePintIndex | null = null,
 ): MapSplitListPrice {
@@ -187,6 +189,17 @@ export function mapSplitListPrice(
     dropLanes.provisional,
     dropLanes.disputed,
   );
+  if (lane?.lane === "listed" && comparablePint({
+    cheapestPrice: lane.listed.priceGbp, priceSource: lane.listed.sourceUrl, cheapestPint: lane.listed.drinkLabel,
+    measure: lane.listed.servingSize === undefined ? undefined : measureFromServingSize(lane.listed.servingSize) ?? (/^568 ?ml$/i.test(lane.listed.servingSize) ? "pint" : "other"),
+  }) === null) {
+    const fallback = lens.uncappedPints === false ? null : comparablePintAlternative(venue, signal, lane.listed.priceGbp);
+    return fallback === null ? NO_PRICE : { ...NO_PRICE, figure: formatPrice(fallback), bandGbp: fallback, observed: true, caption: "", rankGbp: fallback };
+  }
+  if (lane?.lane === "baseline" && !isComparablePintServing(selectedVenuePintEvidence(venue))) {
+    const fallback = lens.uncappedPints === false ? null : comparablePintAlternative(venue, signal, venuePriceLaneObservedGbp(lane) ?? undefined);
+    return fallback === null ? NO_PRICE : { ...NO_PRICE, figure: formatPrice(fallback), bandGbp: fallback, observed: true, caption: "", rankGbp: fallback };
+  }
   const chip = peekPriceChip(lane, bundle, signal?.pintTrust ?? null);
   if (!lane || !chip) return NO_PRICE;
 
@@ -348,6 +361,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     noun: input.lensNoun ?? null,
     status: input.lensStatus ?? "ready",
     beer: BEERS.find(({ id }) => id === input.favoritePint),
+    uncappedPints: !input.drinkList && input.maxDrinkPence == null,
   };
   const venueRows = input.venues.map<MapSplitListRow>((venue) => ({
     id: venue.id,
@@ -400,8 +414,8 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
   }));
   const selectedRows = noCocktailPrices ? venueRows : filterVenuesByDrinkMax(pricedRows, prices, input.maxDrinkPence ?? null);
   const venues = sortMapSplitListRows(selectedRows, input.sort);
-  const orderedRows = input.sort === "cheapest" && !input.drinkList && input.lensNoun == null && input.maxDrinkPence == null
-    ? sortMapSplitListRows([...venues, ...baseRows, ...restaurantRows], "cheapest") : undefined;
+  const orderedRows = !input.drinkList && input.lensNoun == null && input.maxDrinkPence == null
+    ? sortMapSplitListRows([...venues, ...baseRows, ...restaurantRows], input.sort) : undefined;
   return {
     venues,
     // The unpriced groups have nothing to rank, so they are always nearest first.

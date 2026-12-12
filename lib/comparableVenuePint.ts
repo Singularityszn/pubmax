@@ -84,6 +84,16 @@ export function comparableVenuePint(
   return selected ? comparablePint(selected) : null;
 }
 
+/** Find a comparable pint when the selected listing has another serving. */
+export function comparablePintAlternative(venue: ComparablePintVenue, signal?: ComparablePintSignal | null, excludedPrice?: number): number | null {
+  const selected = comparableVenuePint(venue, signal, false);
+  const alternatives = (venue.prices ?? []).map((row) => comparablePint({
+    cheapestPrice: row.price_gbp, priceSource: row.pub_url, measure: row.measure, cheapestPint: row.pint_name,
+  })).filter((price): price is number => price !== null);
+  if (selected !== null && selected !== excludedPrice) alternatives.push(selected);
+  return alternatives.length ? Math.min(...alternatives) : null;
+}
+
 export type PintCapQualification = "match" | "over" | "unknown" | "not-pint" | "off";
 
 export function pintCapQualification(

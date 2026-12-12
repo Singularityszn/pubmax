@@ -156,20 +156,24 @@ export default function MapVenueList({
   homeTitle?: string;
 }) {
   const panelId = useId();
-  const [page, setPage] = useState(0);
+  const [pageState, setPageState] = useState({ sort: sortMode, page: 0 });
+  if (pageState.sort !== sortMode) setPageState({ sort: sortMode, page: 0 });
+  const page = pageState.sort === sortMode ? pageState.page : 0;
   const visibleUkBaseModel = model.drinkList ? EMPTY_UK_BASE_MODEL : ukBaseModel;
   const visibleRestaurantModel = model.drinkList ? EMPTY_RESTAURANT_MODEL : restaurantModel;
-  const cheapestRows = useMemo(() => {
-    if (sortMode !== "cheapest" || !model.uncappedPints) return null;
+  const orderedRows = useMemo(() => {
+    if (!model.uncappedPints) return null;
     const entries = [
       ...model.rows.map((row) => ({ kind: "venue" as const, row, rank: row.rankGbp ?? null })),
       ...visibleUkBaseModel.rows.map((row) => ({ kind: "base" as const, row, rank: row.rankGbp ?? null })),
       ...visibleRestaurantModel.rows.map((row) => ({ kind: "restaurant" as const, row, rank: null })),
     ];
     return entries.sort((a, b) => {
-      if (a.rank !== null && b.rank !== null) return a.rank - b.rank || a.row.name.localeCompare(b.row.name) || a.row.id.localeCompare(b.row.id);
-      if (a.rank !== null) return -1;
-      if (b.rank !== null) return 1;
+      if (sortMode === "cheapest") {
+        if (a.rank !== null && b.rank !== null) return a.rank - b.rank || a.row.name.localeCompare(b.row.name) || a.row.id.localeCompare(b.row.id);
+        if (a.rank !== null) return -1;
+        if (b.rank !== null) return 1;
+      }
       return (a.row.distanceKm ?? Infinity) - (b.row.distanceKm ?? Infinity) || a.row.name.localeCompare(b.row.name) || a.row.id.localeCompare(b.row.id);
     });
   }, [model.uncappedPints, model.rows, sortMode, visibleRestaurantModel.rows, visibleUkBaseModel.rows]);
@@ -189,7 +193,7 @@ export default function MapVenueList({
     visibleUkBaseModel,
     visibleRestaurantModel,
   ]);
-  const firstRowId = cheapestRows?.[0]?.row.id ?? groupedFirstRowId;
+  const firstRowId = orderedRows?.[0]?.row.id ?? groupedFirstRowId;
   const firstVenueRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const venueFocusAssignedRef = useRef(false);
@@ -288,11 +292,11 @@ export default function MapVenueList({
             </p>
           ) : (
             <div className="mapVenueListGroups">
-              {cheapestRows ? (
+              {orderedRows ? (
                 <section className="mapVenueListGroup" aria-label="Places">
                   <h3 className="mapVenueListGroupTitle">Places</h3>
                   <ul className="mapVenueListItems" aria-label="Places">
-                    {cheapestRows.slice(start, start + PAGE_SIZE).map((entry) => {
+                    {orderedRows.slice(start, start + PAGE_SIZE).map((entry) => {
                       const row = entry.row;
                       return (
                         <li key={row.id}>
@@ -433,9 +437,9 @@ export default function MapVenueList({
               </>}
               {pageCount > 1 ? (
                 <nav className="mapVenueListPages" aria-label="Venue list pages">
-                  <Button type="button" variant="secondary" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous page</Button>
+                  <Button type="button" variant="secondary" disabled={currentPage === 0} onClick={() => setPageState({ sort: sortMode, page: currentPage - 1 })}>Previous page</Button>
                   <span aria-live="polite">Page {currentPage + 1} of {pageCount}</span>
-                  <Button type="button" variant="secondary" disabled={currentPage === pageCount - 1} onClick={() => setPage(currentPage + 1)}>Next page</Button>
+                  <Button type="button" variant="secondary" disabled={currentPage === pageCount - 1} onClick={() => setPageState({ sort: sortMode, page: currentPage + 1 })}>Next page</Button>
                 </nav>
               ) : null}
             </div>

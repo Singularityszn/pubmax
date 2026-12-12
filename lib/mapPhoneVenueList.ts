@@ -1,4 +1,5 @@
 import { buildMapVenueListModel, mapVenueListPintAnchor, mapVenueListPintFigure, mapVenueListPintIsObserved, mapVenueListSortPrice, type MapVenueListModel, type MapVenueListVenueSignals } from "@/lib/mapVenueList";
+import { formatGbp } from "@/lib/formatGbp";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { filterVenuesByDrinkMax } from "@/lib/pourBudgetFilter";
 import { hasDrinkListPrice, type DrinkListOptions, type DrinkListPrice } from "@/lib/mapDrinkList";
@@ -34,12 +35,14 @@ export function buildPhoneMapVenueListModel(
   const byId = new Map(venues.map((venue) => [venue.id, venue]));
   const rows = model.rows.map((row) => ({
     ...row,
-    priceEvidence: mapVenueListPriceEvidence(byId.get(row.id)!, signals, lensPrices, zoneIndex, maxPrice),
+    priceEvidence: lensPrices === null
+      ? row.pintFigure == null ? null : { priceGbp: row.pintFigure, priceLabel: row.anchor ? `${row.anchor.label} · ${formatGbp(row.pintFigure)}` : formatGbp(row.pintFigure) }
+      : mapVenueListPriceEvidence(byId.get(row.id)!, signals, lensPrices, zoneIndex, maxPrice),
   }));
   if (effectiveSort === "cheapest") {
     rows.sort((left, right) => {
-      const leftPrice = mapVenueListSortPrice(byId.get(left.id)!, lensPrices, signals, zoneIndex, maxPrice);
-      const rightPrice = mapVenueListSortPrice(byId.get(right.id)!, lensPrices, signals, zoneIndex, maxPrice);
+      const leftPrice = left.rankGbp ?? null;
+      const rightPrice = right.rankGbp ?? null;
       if (leftPrice === null && rightPrice !== null) return 1;
       if (rightPrice === null && leftPrice !== null) return -1;
       if (leftPrice === null || rightPrice === null) {

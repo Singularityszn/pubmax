@@ -66,6 +66,38 @@ describe("MapVenueList", () => {
     }
   });
 
+  it("returns to page one when the sort changes", () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const rows = Array.from({ length: 60 }, (_, i) => ({ id: `page-${i}`, name: `Pub ${i}`, typeLabel: "Pub", priceLabel: "No price", anchor: null }));
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const props = { model: { rows, total: 60, shown: 60, truncated: false, coverageNote: null, uncappedPints: true }, ukBaseModel: emptyBase, cityName: "London", open: true, loaded: true, onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {} };
+    try {
+      act(() => root.render(createElement(MapVenueList, { ...props, sortMode: "nearest" })));
+      act(() => [...host.querySelectorAll("button")].find((button) => button.textContent === "Next page")!.click());
+      expect(host.textContent).toContain("Page 2 of 2");
+      act(() => root.render(createElement(MapVenueList, { ...props, sortMode: "cheapest" })));
+      expect(host.textContent).toContain("Page 1 of 2");
+      act(() => root.render(createElement(MapVenueList, { ...props, sortMode: "nearest" })));
+      expect(host.textContent).toContain("Page 1 of 2");
+    } finally { act(() => root.unmount()); host.remove(); }
+  });
+
+  it("places the nearest base pub before forty farther curated pubs", () => {
+    const rows = Array.from({ length: 40 }, (_, i) => ({ id: `far-${i}`, name: `Far ${i}`, typeLabel: "Pub", priceLabel: "No price", anchor: null, distanceKm: 1 }));
+    const base = { id: "base", name: "Near", priceLabel: "Other pub", distanceKm: 0, pub: { id: "base", name: "Near", lng: -0.13, lat: 51.513, address: "", curatedVenueId: "", kind: "pub" as const } };
+    const html = renderToStaticMarkup(createElement(MapVenueList, {
+      model: { rows, total: 40, shown: 40, truncated: false, coverageNote: null, uncappedPints: true },
+      ukBaseModel: { rows: [base], total: 1, shown: 1, truncated: false }, cityName: "London", open: true, loaded: true,
+      onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
+    }));
+    const dom = new JSDOM(html);
+    expect(dom.window.document.querySelector(".mapVenueListItem")?.getAttribute("data-venue-id")).toBe("base");
+    expect(dom.window.document.querySelectorAll(".mapVenueListItem")).toHaveLength(40);
+    dom.window.close();
+  });
+
   it("explains how to list pubs when the national map is below the shard zoom gate", () => {
     const html = renderToStaticMarkup(
       createElement(MapVenueList, {
