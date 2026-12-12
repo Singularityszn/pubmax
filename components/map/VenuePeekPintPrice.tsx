@@ -24,7 +24,7 @@ function headlineDay(observedAt: string | number | null): string | null {
 }
 
 // Some published labels hold a page's menu text, or only a strength, instead of a name.
-const MENU_TEXT = /[£☘↓]|\b(?:menus?|draught (?:beer|cask)|price range|loading)/i;
+const MENU_TEXT = /[£☘↓]|\b(?:menus?|draught (?:beer|cask)|price range|loading)|^(?:now|copenhagen\s*,\s*denmark)$/i;
 
 /** The listed drink's name, or null where the label does not give one. */
 function headlineDrink(label: string | null | undefined): string | null {

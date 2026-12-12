@@ -115,7 +115,7 @@ describe("held pint evidence while venue details load", () => {
   it("names the listed pint beside its headline price", async () => {
     await render({ lane: { lane: "listed", listed: { priceGbp: 4.19, sourceUrl: "https://example.com", observedAt: NOW, drinkLabel: "Guinness", servingSize: "Pint" } }, detailLoading: false });
     expect(host.textContent).toContain("£4.19Guinness · Pint");
-    for (const drinkLabel of ["Share Menu DRAUGHT BEERS AND CIDERS Young's original", "4.6%", "Pint"]) {
+    for (const drinkLabel of ["Share Menu DRAUGHT BEERS AND CIDERS Young's original", "Now", "Copenhagen , Denmark", "4.6%", "Pint"]) {
       await render({ lane: { lane: "listed", listed: { priceGbp: 4.19, sourceUrl: "https://example.com", observedAt: NOW, drinkLabel } }, detailLoading: false });
       expect(document.querySelector("small")?.textContent, drinkLabel).toBe("Pint");
     }
