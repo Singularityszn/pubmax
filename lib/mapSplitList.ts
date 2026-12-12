@@ -361,7 +361,10 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     venue,
     basePub: null,
   }));
-  const baseRows = (input.drinkList ? [] : input.basePubs).map<MapSplitListRow>((row) => ({
+  const noCocktailPrices = input.drinkList && input.lensNoun?.toLowerCase() === "cocktail" &&
+    input.lensStatus === "ready" && input.lensPrices != null &&
+    !venueRows.some((row) => hasDrinkListPrice(row.price, true));
+  const baseRows = (input.drinkList && !noCocktailPrices ? [] : input.basePubs).map<MapSplitListRow>((row) => ({
     id: row.id,
     name: row.name,
     lng: row.pub.lng,
@@ -374,7 +377,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     venue: null,
     basePub: row.pub,
   }));
-  const restaurantRows = (input.drinkList ? [] : input.restaurants).map<MapSplitListRow>((row) => ({
+  const restaurantRows = (input.drinkList && !noCocktailPrices ? [] : input.restaurants).map<MapSplitListRow>((row) => ({
     id: row.id,
     name: row.name,
     lng: row.lng ?? Number.NaN,
@@ -394,8 +397,6 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     const value = row.price?.rankGbp ?? row.price?.bandGbp;
     return value == null ? [] : [[row.id, Math.round(value * 100)] as const];
   }));
-  const noCocktailPrices = input.drinkList && input.lensNoun?.toLowerCase() === "cocktail" &&
-    input.lensStatus === "ready" && input.lensPrices != null && pricedRows.length === 0;
   const selectedRows = noCocktailPrices ? venueRows : filterVenuesByDrinkMax(pricedRows, prices, input.maxDrinkPence ?? null);
   return {
     venues: sortMapSplitListRows(selectedRows, input.sort),

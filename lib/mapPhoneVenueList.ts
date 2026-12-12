@@ -61,7 +61,7 @@ export function buildPhoneMapVenueListModel(
     shown: limitedRows.length,
     truncated: model.total > limitedRows.length,
     ...(drinkListOptions ? {
-      drinkList: true,
+      drinkList: !noCocktailPrices,
       ...(limitedRows.length === 0 ? {
         emptyMessage: status === "ready"
           ? `No ${drinkListOptions.noun.toLowerCase()} prices in view.`
