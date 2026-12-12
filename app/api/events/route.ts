@@ -1,27 +1,6 @@
-// POST /api/events - self-owned, consent-gated product analytics ingest.
-//
-// The client beacon (lib/analytics.ts) posts a single registry-known event with
-// allow-listed primitive props plus bounded screen, viewport, and original
-// referrer context. This route re-validates both shapes (never trust the
-// client), drops anything unknown or unsafe, and records the named event. When
-// PostHog is configured, the provider receives the persistent consent-created
-// device id, browser screen context, original referrer, request user agent, and
-// client IP so standard browser/OS/device analytics and person-level retention
-// work. Account identity, handles, free text, query-bearing app paths, and
-// precise location are never attached.
-//
-// Events are also emitted as a structured server log line
-// (`[pubmax-analytics] ...`) for release diagnosis. That owned log deliberately
-// excludes the IP, user agent, and referrer. Both sinks fail soft:
-// malformed input or a provider outage returns 204 and never breaks a journey.
-// Verified loop outcomes add a response header so the bounded client outbox can
-// retry without exposing transport failures to the product UI.
-//
-// This is a public, unauthenticated endpoint, so it also carries its own
-// abuse guards: a per-hashed-IP rate limit (isEventsRateLimited) and a
-// server-side DNT check, both below. PUBMAXX never stores or logs the raw IP:
-// the limiter stores only its hash, while this consented request passes the raw
-// value straight through to PostHog.
+// Closed product-event relay. The browser preference and DNT gate collection.
+// The provider hashes the original visitor context into a daily estimate.
+// Raw addresses and user agents pass to PostHog without entering our logs.
 
 import { isIP } from "node:net";
 import { currentAnalyticsAttribution } from "@/lib/analyticsAttribution.mjs";
@@ -79,13 +58,6 @@ function safeUserAgent(value: string | null): string | undefined {
 
 function safeReferrer(value: unknown, currentUrl: string): string | undefined {
   return analyticsReferrerFromUrl(value, currentUrl) ?? undefined;
-}
-
-// posthog-js session ids are UUIDv7; anything else is not one of ours.
-const POSTHOG_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function safeSessionId(value: unknown): string | undefined {
-  return typeof value === "string" && POSTHOG_SESSION_ID.test(value) ? value : undefined;
 }
 
 function safeClientIp(request: Request): string | undefined {
@@ -200,7 +172,6 @@ export async function POST(req: Request): Promise<Response> {
       anonymousId,
       analyticsConsent,
       origin: new URL(req.url).origin,
-      sessionId: safeSessionId(browserContext.sessionId),
       clientIp: safeClientIp(req),
       userAgent: safeUserAgent(req.headers.get("user-agent")),
       referrer: safeReferrer(browserContext.referrer, req.url),
@@ -209,7 +180,6 @@ export async function POST(req: Request): Promise<Response> {
       viewportWidth: safeDimension(browserContext.viewportWidth),
       viewportHeight: safeDimension(browserContext.viewportHeight),
       ...(delivery ? { insertId: delivery.eventId } : {}),
-      ...(delivery ? { occurredAt: new Date(delivery.issuedAt).toISOString() } : {}),
     });
 
     if (delivery) {

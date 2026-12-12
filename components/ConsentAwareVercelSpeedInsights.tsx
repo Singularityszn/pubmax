@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, useSyncExternalStore } from "react";
 
+import { analyticsStartupReady, subscribeAnalyticsStartup } from "@/lib/analyticsStartup";
 import { isPasswordRecoveryUrl } from "@/lib/passwordRecovery";
 
 import { analyticsCollectionAllowed, subscribeAnalyticsConsent } from "@/lib/analytics";
@@ -17,7 +18,7 @@ export type SpeedInsightsBeforeSendEvent = {
   route?: string;
 };
 
-/** Vercel Speed Insights vitals stay disabled until explicit analytics consent. */
+/** Vercel Speed Insights vitals stay disabled until analytics are allowed and startup work is complete. */
 export function consentAwareSpeedInsightsBeforeSend(
   event: SpeedInsightsBeforeSendEvent,
 ): SpeedInsightsBeforeSendEvent | null {
@@ -31,7 +32,8 @@ export function consentAwareSpeedInsightsBeforeSend(
 /** Mount on Vercel after consent. Recheck consent before every measurement. */
 export default function ConsentAwareVercelSpeedInsights() {
   const allowed = useSyncExternalStore(subscribeAnalyticsConsent, analyticsCollectionAllowed, serverConsent);
-  if (!allowed || !shouldMountVercelAnalytics(process.env.NODE_ENV, process.env.VERCEL)) return null;
+  const started = useSyncExternalStore(subscribeAnalyticsStartup, analyticsStartupReady, serverConsent);
+  if (!allowed || !started || !shouldMountVercelAnalytics(process.env.NODE_ENV, process.env.VERCEL)) return null;
   return (
     <Suspense fallback={null}><SpeedInsights beforeSend={consentAwareSpeedInsightsBeforeSend} /></Suspense>
   );

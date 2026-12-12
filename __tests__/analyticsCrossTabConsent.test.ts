@@ -8,18 +8,28 @@ const posthogState = vi.hoisted(() => ({
   optedIn: false,
 }));
 
-vi.mock("posthog-js", () => {
-  posthogState.moduleLoads += 1;
-  return {
-    default: {
-      get_distinct_id: () => "anon_0123456789abcdef",
+vi.mock("@/lib/analyticsStartup", () => ({
+  afterAnalyticsStartup: (callback: () => void) => {
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) callback(); });
+    return () => { cancelled = true; };
+  },
+}));
+vi.mock("posthog-js", () => ({
+  get default() {
+    posthogState.moduleLoads += 1;
+    return {
+      reset: vi.fn(),
+      capture: vi.fn(),
+      get_distinct_id: () => "$posthog_cookieless",
       init: () => { posthogState.initCount += 1; },
+      set_config: (config: Record<string, unknown>) => { posthogState.optedIn = config.capture_pageleave === true; },
       opt_in_capturing: () => { posthogState.optedIn = true; },
       opt_out_capturing: () => { posthogState.optedIn = false; },
       has_opted_in_capturing: () => posthogState.optedIn,
-    },
-  };
-});
+    };
+  },
+}));
 
 type StorageListener = (event: StorageEvent) => void;
 type TestWindow = Window & {
@@ -204,7 +214,7 @@ describe("verified analytics cross-tab consent", () => {
       }, { deliveryToken: "signed-token-tab-a" });
       await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     });
-    expect(tabA.localStorage.getItem(OUTBOX_KEY)).toContain("signed-token-tab-a");
+    expect(tabA.localStorage.getItem(OUTBOX_KEY)).toBeNull();
 
     vi.resetModules();
     const analyticsB = await inWindow(tabB, () => import("@/lib/analytics"));
