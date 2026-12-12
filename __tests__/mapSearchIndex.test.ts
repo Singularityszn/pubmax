@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildMapSearchIndex,
+  prepareMapSearchIndex,
   searchMapSearchIndex,
   type MapSearchPack,
 } from "@/lib/mapSearchIndex";
@@ -25,6 +26,13 @@ const packs: MapSearchPack[] = [
 ];
 
 describe("map search index", () => {
+  it("keeps postcodes for same-name venues with different capitalisation", () => {
+    const index = buildMapSearchIndex(cities, [{ cityId: "bath", venues: [
+      { id: "one", name: "Duke of York", area: "Bath", postcode: "BA1 1AA" },
+      { id: "two", name: "Duke Of York", area: "Bath", postcode: "BA1 2BB" },
+    ] }]);
+    expect(prepareMapSearchIndex(index).venues.map((venue) => venue.postcode)).toEqual(["BA1 1AA", "BA1 2BB"]);
+  });
   it.each([
     ["The Coach & Horses", "coach horses"],
     ["Lamb & Flag", "lamb flag"],
