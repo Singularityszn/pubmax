@@ -4,6 +4,7 @@ import { haversineKm } from "@/lib/haversine";
 import { londonNightServiceDate } from "@/lib/nightServiceDay";
 import { vibesListingPriority } from "@/lib/vibesListingPresentation";
 import type { OpenCrawlListing } from "@/lib/openCrawl";
+import { compareListingStartState } from "@/lib/listingTiming";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
 export type TonightPick = {
@@ -22,6 +23,7 @@ export function rankTonightPicks(
   center: [number, number] | null,
   venues: readonly TonightPlace[],
   destinationCity: string | null = null,
+  now: number = Date.now(),
 ): LocatedTonightPick[] {
   const points = new Map(venues.map((venue) => [venue.id, venue]));
   return picks.map((pick) => {
@@ -38,7 +40,8 @@ export function rankTonightPicks(
     const bTime = Date.parse(b.at);
     const aDay = Number.isFinite(aTime) ? londonNightServiceDate(aTime).toISOString() : "9999-99-99";
     const bDay = Number.isFinite(bTime) ? londonNightServiceDate(bTime).toISOString() : "9999-99-99";
-    return aDay.localeCompare(bDay) || Number(b.mate) - Number(a.mate)
+    return compareListingStartState(a.listing ?? {}, b.listing ?? {}, now)
+    || aDay.localeCompare(bDay) || Number(b.mate) - Number(a.mate)
     || (a.listing ? vibesListingPriority(a.listing) : 0) - (b.listing ? vibesListingPriority(b.listing) : 0)
     || (center ? (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity) : 0)
     || (Number.isFinite(aTime) ? aTime : Number.MAX_SAFE_INTEGER) - (Number.isFinite(bTime) ? bTime : Number.MAX_SAFE_INTEGER)

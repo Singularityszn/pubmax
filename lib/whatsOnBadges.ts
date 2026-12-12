@@ -13,6 +13,7 @@
 // priority for a venue with several rows: quiz > sport > deal > music.
 
 import { normaliseText } from "@/lib/dealsDigest";
+import { compareListingStartState, listingHasStarted } from "@/lib/listingTiming";
 import { walkLabel, walkMinutes } from "@/lib/tonight";
 import {
   WHATS_ON_KINDS,
@@ -187,10 +188,11 @@ function laneFamilyKey(row: WhatsOnRow): string {
  */
 export function laneCardsFromRows(
   rows: readonly WhatsOnRow[],
-  opts: { limit?: number; near?: { lat: number; lng: number } | null } = {},
+  opts: { limit?: number; near?: { lat: number; lng: number } | null; now?: number } = {},
 ): WhatsOnLaneCard[] {
   const limit = typeof opts.limit === "number" && opts.limit > 0 ? opts.limit : 5;
   const near = opts.near ?? null;
+  const now = opts.now ?? Date.now();
   const seenFamilies = new Set<string>();
   const firstOfFamily: WhatsOnRow[] = [];
   const repeats: WhatsOnRow[] = [];
@@ -204,7 +206,7 @@ export function laneCardsFromRows(
     }
   }
   const cards: WhatsOnLaneCard[] = [];
-  for (const row of [...firstOfFamily, ...repeats]) {
+  for (const row of [...firstOfFamily, ...repeats].sort((a, b) => compareListingStartState(a, b, now))) {
     const meta = WHATS_ON_KIND_META[row.kind];
     const card: WhatsOnLaneCard = {
       id: row.id,
@@ -213,7 +215,7 @@ export function laneCardsFromRows(
       badgeLabel: meta.badgeLabel,
       title: row.title,
       placeName: row.placeName,
-      timeLabel: laneTimeLabel(row),
+      timeLabel: row.endsAt && listingHasStarted(row, now) ? "On now" : laneTimeLabel(row),
       confidence: row.confidence,
     };
     if (typeof row.venueId === "string" && row.venueId.length > 0) card.venueId = row.venueId;

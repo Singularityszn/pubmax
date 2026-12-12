@@ -47,10 +47,24 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 describe("map Tonight pub eligibility", () => {
+  it("moves a started event below upcoming events at its start time", () => {
+    vi.restoreAllMocks();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-12T16:59:30Z"));
+    const common = { kind: "music" as const, observedAt: "2026-12-12T12:00:00Z" };
+    const first = listing("first", { ...common, title: "First", startsAt: "2026-12-12T17:00:00Z", endsAt: "2026-12-12T20:00:00Z" });
+    const second = listing("second", { ...common, title: "Second", startsAt: "2026-12-12T18:00:00Z", endsAt: "2026-12-12T21:00:00Z" });
+    render([first, second], 0, true);
+    const titles = () => [...container.querySelectorAll(".tonightLaneCard")].map((card) => card.textContent);
+    expect(titles()).toEqual([expect.stringContaining("First"), expect.stringContaining("Second")]);
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(titles()).toEqual([expect.stringContaining("Second"), expect.stringContaining("First")]);
+  });
   it.each([0, 7])("offers a retry for failed listings with %i overlay pins", (pins) => {
     const retry = vi.fn();
     render([], pins, true, { status: "error", onRetry: retry });

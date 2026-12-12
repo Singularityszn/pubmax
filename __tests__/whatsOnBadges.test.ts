@@ -81,6 +81,14 @@ describe("lane filtering + facets", () => {
 });
 
 describe("laneCardsFromRows", () => {
+  it("puts upcoming events before known live events on the map", () => {
+    const now = Date.parse("2026-12-12T17:05:00Z");
+    const started = row({ kind: "music", title: "Started", startsAt: "2026-12-12T17:00:00Z", endsAt: "2026-12-12T20:00:00Z" });
+    const future = row({ kind: "music", title: "Upcoming", startsAt: "2026-12-12T18:00:00Z" });
+    const cards = laneCardsFromRows([started, future], { now });
+    expect(cards.map((card) => card.title)).toEqual(["Upcoming", "Started"]);
+    expect(cards[1]?.timeLabel).toBe("On now");
+  });
   it("caps at the limit and preserves order", () => {
     const rows = Array.from({ length: 8 }, (_, i) =>
       row({ kind: "quiz", venueId: `v${i}`, title: `Quiz ${i}` }),

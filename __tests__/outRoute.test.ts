@@ -434,7 +434,7 @@ describe("buildOutResponse", () => {
     expect(vibes.events.map((row) => row.id)).toEqual(["evening", "late"]);
     const general = await buildOutResponse({ city: "london", day: "today" }, options);
     expect(general.events).toHaveLength(MAX_OUT_EVENTS);
-    expect(general.events.every((row) => row.id.startsWith("day-"))).toBe(true);
+    expect(general.events.slice(0, 3).map((row) => row.id)).toEqual(["evening", "family", "late"]);
   });
 
   it("counts a whitespace-only venueId as unmatched when matching is unavailable", async () => {

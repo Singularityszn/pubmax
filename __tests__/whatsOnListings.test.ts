@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { vibesDay } from "@/lib/vibes";
+import { filterTonightPubSurfaceRows } from "@/lib/tonightOutListings";
 import { preferDurableWhatsOn } from "@/lib/whatsOnListings";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { defined } from "@/__tests__/helpers/defined";
@@ -25,6 +26,13 @@ function row(over: Partial<WhatsOnRow> = {}): WhatsOnRow {
 }
 
 describe("preferDurableWhatsOn", () => {
+  it("keeps a known live interval but does not claim a point event is still on", () => {
+    const live = row({ id: "live", venueId: "venue-live" });
+    const unknown = row({ id: "unknown", venueId: "venue-unknown", endsAt: undefined });
+    expect(filterTonightPubSurfaceRows([live, unknown], NOW).map((item) => item.id)).toEqual(["live"]);
+    expect(filterTonightPubSurfaceRows([unknown], Date.parse("2026-08-24T18:00:00Z"))).toHaveLength(1);
+  });
+
   it("keeps only evening starts and removes child genres from Vibes", () => {
     expect(isVibesListingForTonight(row({ startsAt: "2026-08-24T15:59:00.000Z" }))).toBe(false);
     expect(isVibesListingForTonight(row({ startsAt: "2026-08-24T16:00:00.000Z" }))).toBe(true);
