@@ -217,7 +217,7 @@ body:has(.mapStage):has(.palSummon, .palVoiceBar) {
      of a page ends a gap above the rail instead of touching it. Nothing else
      floats over the foot of the page since the create disc left (1 Nov 2026). */
   :root:has(.mobileTabBar, .mobileTabBarClearance):not(:has(.mapStage)) {
-    --chrome-bottom-edge: 0px;
+    --chrome-bottom-edge: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
     --chrome-bottom-clearance: calc(var(--chrome-bottom-edge) + var(--float-stack-gap));
   }
   body:has(.mobileTabBar, .mobileTabBarClearance):not(:has(.mapStage)) {
