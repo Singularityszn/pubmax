@@ -29,6 +29,7 @@ import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
 import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
 import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
+import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planShortlistVoteReturn";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
@@ -240,7 +241,7 @@ export function bindDeviceAccountOwner(
   }
   const guestPlan = previousOwner === null ? takeGuestPlanForSignIn(local, session) : null;
   if (previousOwner !== null) {
-    removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX]);
+    removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX]);
     removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   }
   clearDeviceAccountArtifacts(local, session);
@@ -260,7 +261,7 @@ export function releaseDeviceAccountOwner(
   session: SweepableStorage | null = null,
 ): void {
   removeKey(local, PINT_DROP_SIGN_IN_HANDOFF_KEY);
-  removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX]);
+  removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX]);
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   clearDeviceAccountArtifacts(local, session);
   removeKey(local, DEVICE_ACCOUNT_OWNER_KEY);
