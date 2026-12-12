@@ -242,8 +242,9 @@ describe("the list beside the map, at desktop width", () => {
 
   it("draws a new list for each settled view instead of moving rows, and keeps a focused row focused", () => {
     const cheaper = venue("venue-mitre", "The Mitre", 3.9);
+    const fake = fakeMap();
     const settle = (visibleVenues: Venue[]) => {
-      render({ visibleVenues, filteredVenues: visibleVenues });
+      render({ map: fake.map, visibleVenues, filteredVenues: visibleVenues });
       act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     };
     const crownRow = () => rows().find((row) => row.dataset.venueId === CROWN.id);
@@ -253,6 +254,12 @@ describe("the list beside the map, at desktop width", () => {
     // A cheaper pub joining the top would push every kept row down.
     act(() => crown.focus());
     settle([CROWN, ANCHOR, cheaper]);
+    expect(rowNames()).toEqual(["The Anchor", "The Crown"]);
+    expect(document.activeElement).toBe(crown);
+
+    // Moving the map asks for the new view, so the list follows with focus still on the row.
+    act(() => fake.emit("movestart", { originalEvent: new Event("wheel") }));
+    act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     expect(rowNames()).toEqual(["The Mitre", "The Anchor", "The Crown"]);
     expect(crown.isConnected).toBe(false);
     expect(document.activeElement).toBe(crownRow());
@@ -551,6 +558,7 @@ describe("the list beside the map, at desktop width", () => {
     act(() => rows()[0]!.focus());
     expect(fake.halo()?.hidden).toBe(false);
 
+    act(() => fake.emit("movestart", { originalEvent: new Event("wheel") }));
     render({ map: fake.map, visibleVenues: [LAMB] });
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     expect(rowNames()).toEqual(["The Lamb"]);

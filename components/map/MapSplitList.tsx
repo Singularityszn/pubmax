@@ -324,11 +324,15 @@ export default function MapSplitList({
   const [pointerInside, setPointerInside] = useState(false);
   // The controls never move, so a pointer resting on them must not freeze the rows below.
   const [pointerOnControls, setPointerOnControls] = useState(false);
+  // A keyboard reader on a row must not lose it when a new list draws without it.
+  const [keyboardInRows, setKeyboardInRows] = useState(false);
+  if (!loaded && keyboardInRows) setKeyboardInRows(false);
   const halo = usePinHalo(map);
   const pointedIdRef = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const focusAfterMoreRef = useRef<number | null>(null);
   const focusedRowIdRef = useRef<string | null>(null);
+  const restoringFocusRef = useRef(false);
 
   // The view, as it stood once the camera stopped settling. A pan can settle
   // several times in a row, and the list re-reads once.
@@ -403,11 +407,21 @@ export default function MapSplitList({
       coverageNote: liveCoverageNote,
       heldIsStale: liveHeldIsStale,
     },
-    pointerInside: pointerInside && !pointerOnControls,
+    pointerInside: keyboardInRows || (pointerInside && !pointerOnControls),
     loaded,
   });
   const { displayed: { groups, key: listKey, order, coverageNote, heldIsStale }, release: releaseInspection } =
     useMapSplitListInspectionHold({ current: pointerView, detailOpen, filterState, map, scrollRef, viewSettled: !viewLanding && settled === live && pointerView.groups === liveGroups });
+
+  // Moving the map asks for its new view, even with focus left on a row.
+  useEffect(() => {
+    if (!map || !keyboardInRows) return;
+    const moved = (event: { originalEvent?: unknown }) => {
+      if (event.originalEvent) setKeyboardInRows(false);
+    };
+    map.on("movestart", moved);
+    return () => map.off("movestart", moved);
+  }, [keyboardInRows, map]);
 
   // A new view starts at its first page again.
   const [limit, setLimit] = useState(MAP_SPLIT_LIST_PAGE_SIZE);
@@ -447,9 +461,11 @@ export default function MapSplitList({
     const scroll = scrollRef.current;
     if (id === null || !scroll || scroll.contains(document.activeElement)) return;
     focusedRowIdRef.current = null;
+    restoringFocusRef.current = true;
     Array.from(scroll.querySelectorAll<HTMLElement>("[data-split-row]"))
       .find((row) => row.dataset.venueId === id)
       ?.focus();
+    restoringFocusRef.current = false;
   }, [generation]);
 
   // "Show more" hands focus to the first row it revealed.
@@ -560,7 +576,10 @@ export default function MapSplitList({
                     focusedRowIdRef.current = row.id;
                     setActiveId(row.id);
                     // Closing a pub with the mouse hands focus back here. Only keyboard focus rings the pin.
-                    if (event.currentTarget.matches(":focus-visible")) point(row);
+                    if (event.currentTarget.matches(":focus-visible")) {
+                      if (!restoringFocusRef.current) setKeyboardInRows(true);
+                      point(row);
+                    }
                     if (row.group !== "base") onPrefetchVenue(row.id);
                   }}
                   onBlur={(event) => {
@@ -568,7 +587,9 @@ export default function MapSplitList({
                     // Chrome also blurs a row as a new list removes it. Only a row still drawn lost focus.
                     const left = event.currentTarget;
                     queueMicrotask(() => {
-                      if (left.isConnected && focusedRowIdRef.current === row.id) focusedRowIdRef.current = null;
+                      if (!left.isConnected || focusedRowIdRef.current !== row.id) return;
+                      focusedRowIdRef.current = null;
+                      setKeyboardInRows(false);
                     });
                   }}
                 >
