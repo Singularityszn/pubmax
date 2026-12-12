@@ -27,10 +27,10 @@ vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: async (id: string) =>
 }) }));
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({ loadPintPriceLandingVenuesOrThrow: async () => [
   { id: "venue-122cuu1", name: "The Queen's Head", kind: "pub", address: "15 Denman Street", prices: [
-    { pint_name: "Guinness", measure: "pint", price_gbp: 7, pub_url: "https://example.org/queen", scraped_at_values: "2026-10-26" },
+    { pint_name: "Guinness", price_gbp: 7, pub_url: "https://www.pint-prices.com/pub/queen", scraped_at_values: "2026-10-26" },
   ] },
   { id: "venue-s2ppfm", name: "The Devonshire", kind: "pub", address: "17 Denman Street", prices: [
-    { pint_name: "Guinness", measure: "pint", price_gbp: 5, pub_url: "https://example.org/devonshire", scraped_at_values: "2026-10-26" },
+    { pint_name: "Guinness", price_gbp: 5, pub_url: "https://www.pint-prices.com/pub/devonshire", scraped_at_values: "2026-10-26" },
   ] },
 ] }));
 vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleRowsByVenue: async () => ({ status: "ready", byVenue: new Map() }) }));
