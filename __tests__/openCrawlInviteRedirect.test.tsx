@@ -65,11 +65,11 @@ describe("an invite whose plan was opened up", () => {
     expect(state.crewAsks).toEqual(["plan-opened", "plan-opened"]);
   });
 
-  it("offers the planner when an invite has no Plan or Crew", async () => {
+  it("offers the map when an invite has no Plan or Crew", async () => {
     state.crew = { ok: true, crewId: null };
     const html = await renderPage();
     expect(html).toContain("This invite link isn’t valid");
-    expect(html).toContain('href="/plan"');
+    expect(html).toContain('href="/map"');
     expect((await generateMetadata(params)).title).toBe("This invite link isn't valid");
   });
 

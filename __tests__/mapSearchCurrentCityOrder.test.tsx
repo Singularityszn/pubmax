@@ -65,6 +65,22 @@ function londonVenue(): Venue {
 }
 
 describe("Map search current-city priority", () => {
+  it("labels the pint price in a wine search result", async () => {
+    const venue = { ...londonVenue(), id: "priced", name: "The Riverside Arms", cheapestPrice: 5.2 };
+    vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({ cities: [], venues: [] });
+    container = document.createElement("div");
+    document.body.append(container);
+    await act(async () => {
+      root = createRoot(container);
+      root.render(createElement(MapSearchSuggest, {
+        id: "map-search", mode: "overlay", cityId: "london", query: "Riverside", drinkCategory: "wine",
+        onQueryChange: () => {}, venues: [venue], localities: [], userLocation: null,
+        mapCenter: [-0.1, 51.5], placeholder: "Search", onSelectVenue: () => {}, onFlyToArea: () => {},
+      }));
+      await Promise.resolve();
+    });
+    expect(container.querySelector('[data-venue-id="priced"]')?.textContent).toContain("Pint");
+  });
   it.each(["beer", "wine"])("uses known prices before the index limit only in Pints: %s", async (drinkCategory) => {
     vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({
       cities: [],

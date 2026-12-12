@@ -343,11 +343,14 @@ export async function notifyPlanUpdate(
   const targets = await resolvePlanTokens(payload.planId, recipients);
   if (targets.length === 0) return { ...EMPTY_SUMMARY };
   if (beforeDelivery && !await beforeDelivery()) return { ...EMPTY_SUMMARY };
+  const decision = payload.reason === "proposal_accepted" || payload.reason === "proposal_rejected";
   return sendPushToTokens(targets, {
-    title: payload.useCallerCopy ? payload.title : "Plan update",
-    body: payload.useCallerCopy ? payload.body : "Open your Plans to see what changed.",
+    title: !decision && payload.useCallerCopy ? payload.title : "Plan update",
+    body: payload.reason === "proposal_accepted" ? "The route’s changed. See the new stops."
+      : payload.reason === "proposal_rejected" ? "The route’s staying as it is."
+      : payload.useCallerCopy ? payload.body : "Open your Plans to see what changed.",
     threadId: "plans",
-    data: { kind: "plan_update", url: payload.reason === "start_changed" ? `/plan/${encodeURIComponent(payload.planId)}` : "/plan" },
+    data: { kind: "plan_update", url: decision || payload.reason === "start_changed" ? `/plan/${encodeURIComponent(payload.planId)}` : "/plan" },
   }, recipients ? invalidateSocialTarget : undefined);
 }
 

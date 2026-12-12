@@ -23,9 +23,12 @@ export function buildPhoneMapVenueListModel(
   maxPrice = NO_PINT_PRICE_CAP,
   drinkListOptions?: PhoneDrinkListOptions,
 ): MapVenueListModel {
-  const selectedVenues = drinkListOptions
+  const pricedVenues = drinkListOptions
     ? filterPhoneDrinkRows(venues, lensPrices, signals, zoneIndex, maxPrice, drinkListOptions.maxDrinkPence)
     : venues;
+  const noCocktailPrices = drinkListOptions?.noun.toLowerCase() === "cocktail" &&
+    status === "ready" && lensPrices !== null && !venues.some((venue) => lensPrices.has(venue.id));
+  const selectedVenues = noCocktailPrices ? venues : pricedVenues;
   const effectiveSort = drinkListOptions ? "cheapest" : sortMode;
   const model = buildMapVenueListModel(selectedVenues, center, effectiveSort === "cheapest" ? selectedVenues.length : limit, lensPrices, category, status, effectiveSort, signals, zoneIndex, maxPrice);
   const byId = new Map(venues.map((venue) => [venue.id, venue]));
@@ -58,7 +61,7 @@ export function buildPhoneMapVenueListModel(
     shown: limitedRows.length,
     truncated: model.total > limitedRows.length,
     ...(drinkListOptions ? {
-      drinkList: true,
+      drinkList: !noCocktailPrices,
       ...(limitedRows.length === 0 ? {
         emptyMessage: status === "ready"
           ? `No ${drinkListOptions.noun.toLowerCase()} prices in view.`

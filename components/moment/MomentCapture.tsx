@@ -777,7 +777,7 @@ export default function MomentCapture(): React.JSX.Element {
             <p>Add more Moments, choose which to include, and shape a Story when you&apos;re ready.</p>
             <div className="momentSavedActions">
               <Link href="/u/you#night-memories" className="momentSavedPrimary">Build your Story</Link>
-              <Link href="/tonight" className="momentSavedSecondary">Back to Tonight</Link>
+              <Link href="/tonight" className="momentSavedSecondary">Back to Vibes</Link>
             </div>
           </section>
         ) : null}

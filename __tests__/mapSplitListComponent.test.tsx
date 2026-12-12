@@ -242,8 +242,9 @@ describe("the list beside the map, at desktop width", () => {
 
   it("draws a new list for each settled view instead of moving rows, and keeps a focused row focused", () => {
     const cheaper = venue("venue-mitre", "The Mitre", 3.9);
+    const fake = fakeMap();
     const settle = (visibleVenues: Venue[]) => {
-      render({ visibleVenues, filteredVenues: visibleVenues });
+      render({ map: fake.map, visibleVenues, filteredVenues: visibleVenues });
       act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     };
     const crownRow = () => rows().find((row) => row.dataset.venueId === CROWN.id);
@@ -253,6 +254,12 @@ describe("the list beside the map, at desktop width", () => {
     // A cheaper pub joining the top would push every kept row down.
     act(() => crown.focus());
     settle([CROWN, ANCHOR, cheaper]);
+    expect(rowNames()).toEqual(["The Anchor", "The Crown"]);
+    expect(document.activeElement).toBe(crown);
+
+    // Moving the map asks for the new view, so the list follows with focus still on the row.
+    act(() => fake.emit("movestart", { originalEvent: new Event("wheel") }));
+    act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     expect(rowNames()).toEqual(["The Mitre", "The Anchor", "The Crown"]);
     expect(crown.isConnected).toBe(false);
     expect(document.activeElement).toBe(crownRow());
@@ -282,6 +289,24 @@ describe("the list beside the map, at desktop width", () => {
     pointer(list, "pointerout");
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     expect(rowNames()).toEqual(["The Boot", "The Anchor", "The Crown"]);
+  });
+
+  it("follows the map while the pointer rests on Cheapest, and holds again over the rows", () => {
+    render({ visibleVenues: [CROWN], viewLanding: true }, "nearest");
+    const cheapest = button("Cheapest");
+    pointer(cheapest, "pointerover");
+    act(() => cheapest.click());
+    render({ visibleVenues: [CROWN, ANCHOR], viewLanding: false });
+    act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
+    expect(rowNames()).toEqual(["The Anchor", "The Crown"]);
+    const row = rows()[0]!;
+    act(() => {
+      cheapest.dispatchEvent(new MouseEvent("pointerout", { bubbles: true, relatedTarget: row }));
+      row.dispatchEvent(new MouseEvent("pointerover", { bubbles: true, relatedTarget: cheapest }));
+    });
+    render({ visibleVenues: [CROWN], viewLanding: false });
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(rowNames()).toEqual(["The Anchor", "The Crown"]);
   });
 
   it("holds a row's price and position when Pint Drops arrive during a press", () => {
@@ -533,6 +558,7 @@ describe("the list beside the map, at desktop width", () => {
     act(() => rows()[0]!.focus());
     expect(fake.halo()?.hidden).toBe(false);
 
+    act(() => fake.emit("movestart", { originalEvent: new Event("wheel") }));
     render({ map: fake.map, visibleVenues: [LAMB] });
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     expect(rowNames()).toEqual(["The Lamb"]);

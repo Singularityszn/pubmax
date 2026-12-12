@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const planSession = vi.hoisted(() => ({
   role: "host" as "host" | "guest" | null,
   restorePlanCapability: vi.fn(),
+  memberRead: vi.fn(),
+  token: "",
 }));
 
 const state = vi.hoisted(() => ({
@@ -28,6 +30,7 @@ vi.mock("@/components/auth/AuthProvider", () => ({
     getCurrentUserId: () => state.user?.id ?? null,
   }),
 }));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: state.user, accountRevision: 0 }) }));
 vi.mock("@/lib/accountBoundFetch", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/accountBoundFetch")>()),
   accountBoundFetch: state.accountBoundFetch,
@@ -45,10 +48,11 @@ vi.mock("@/lib/crewRealtime", () => ({
 vi.mock("@/lib/planSessionCapability", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/planSessionCapability")>()),
   parsePlanCapabilitySnapshot: () => ({
-    token: "",
+    token: planSession.token,
     collaborationAuthorized: true,
     role: planSession.role,
   }),
+  fetchPlanSeat: planSession.memberRead,
   planCapabilityEvent: (id: string) => `pubmax:plan-capability:${id}`,
   readPlanCapabilitySnapshot: () => planSession.role ? `|1|${planSession.role}` : "|0|",
   restorePlanCapability: planSession.restorePlanCapability,
@@ -57,7 +61,10 @@ vi.mock("@/lib/planSessionCapability", async (importOriginal) => ({
 
 import ActivePlanMarker from "@/components/plan/ActivePlanMarker";
 import PlanCrew from "@/components/plan/PlanCrew";
+import PlanMemberNight from "@/components/plan/PlanMemberNight";
+import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
+import { markActivePlan } from "@/lib/activePlan";
 import { planAccountClaimEvent } from "@/lib/planSessionCapability";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
@@ -69,6 +76,8 @@ let rootUnmounted = false;
 
 beforeEach(() => {
   planSession.role = "host";
+  planSession.token = "";
+  planSession.memberRead.mockReset();
   planSession.restorePlanCapability.mockReset().mockResolvedValue({ role: "host" });
   state.user = { id: "11111111-1111-4111-8111-111111111111" };
   state.session = {
@@ -647,4 +656,19 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
     expect(sent()).toBe(1);
     expect(announced).toBe(0);
   });
+});
+
+
+it("keeps one account claim request when the member read arrives", async () => {
+  const PLAN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  planSession.token = "member";
+  let resolveRead!: (response: Response) => void;
+  planSession.memberRead.mockImplementation(() => new Promise<Response>(resolve => { resolveRead = resolve; }));
+  await act(async () => {
+    root.render(createElement(MemberPlanProvider, { planId: PLAN_ID }, createElement(PlanMemberNight, { planId: PLAN_ID, title: "Night", completed: true })));
+  });
+  expect(state.accountBoundFetch).toHaveBeenCalledTimes(1);
+  await act(async () => { resolveRead(Response.json({ plan: { id: PLAN_ID, startTime: "2026-11-14T19:00:00.000Z" }, stops: [] })); });
+  expect(state.accountBoundFetch).toHaveBeenCalledTimes(1);
+  expect(markActivePlan).toHaveBeenCalledWith(PLAN_ID, "2026-11-14T19:00:00.000Z", expect.any(Number), state.user?.id);
 });

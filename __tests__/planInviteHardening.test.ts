@@ -29,7 +29,7 @@ import { GET as GET_PLAN } from "@/app/api/plans/[id]/route";
 import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
 import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
 import { POST as ROTATE } from "@/app/api/plans/[id]/invite-rotate/route";
-import { POST as RSVP } from "@/app/api/invite/[token]/rsvp/route";
+import { GET as READ_RSVP, POST as RSVP } from "@/app/api/invite/[token]/rsvp/route";
 import { GET as READ_REACTIONS, POST as REACT } from "@/app/api/invite/[token]/reactions/route";
 import { DELETE as REMOVE_RSVP, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
 import { GET as SESSION } from "@/app/api/plans/[id]/session/route";
@@ -87,6 +87,23 @@ async function ownInviteToken(planId: string, memberToken: string, hostUserId = 
   expect(body.inviteToken).toBeTruthy();
   return body.inviteToken as string;
 }
+
+it("reads replies only through a live invite", async () => {
+  const host = await createPlan();
+  const id = host.plan.plan.id;
+  const token = await ownInviteToken(id, host.memberToken);
+  expect((await reply(token, "retry_guest", "going")).status).toBe(200);
+  const request = () => new Request(`http://localhost/api/invite/${token}/rsvp`);
+  const response = await READ_RSVP(request(), tokenCtx(token));
+  expect(await response.json()).toMatchObject({ summary: { counts: { going: 1 } } });
+    const rotated = await ROTATE(new Request(`${PLANS_URL}/${id}/invite-rotate`, {
+      method: "POST",
+      headers: { cookie: await readCredentialCookie("test-host") },
+      body: JSON.stringify({ memberToken: host.memberToken }),
+    }), ctx(id));
+    expect(rotated.status).toBe(200);
+  expect((await READ_RSVP(request(), tokenCtx(token))).status).toBe(404);
+});
 
 describe("a stale seat cookie on a shared device", () => {
   const readCredential = (userId: string) => `${AUTH_READ_COOKIE}=${encodeURIComponent(mintAuthReadCredential(userId)!)}`;

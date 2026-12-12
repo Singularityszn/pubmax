@@ -129,9 +129,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "isOgCityPriceBandVenue", "count": 2, "reason": "Counts map band membership without cheapest selection."},
     {"owner": "countOgCityPriceBands", "count": 1, "reason": "Counts map bands without cheapest selection."},
   ],
-  "lib/overviewDisplayablePint.ts": [
-    {"owner": "overviewDisplayablePintGbp", "count": 1, "reason": "Preserves ordinary venue-sheet display prices."},
-  ],
   "lib/palChat.ts": [
     {"owner": "venueCard", "count": 1, "reason": "Decodes a server-selected card."},
   ],
@@ -270,7 +267,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "components/map/inspector/VenueOverviewTab.tsx": [
     {"owner": "VenuePriceSummary", "count": 5, "reason": "Displays a selected venue price lane."},
-    {"owner": "VenueOverviewTab", "count": 2, "reason": "Passes selected display prices to history and share views."},
+    {"owner": "VenueOverviewTab", "count": 1, "reason": "Seeds the report composer with the displayed price."},
   ],
   "components/map/inspector/VenuePintsTab.tsx": [
     {"owner": "VenuePintsTab", "count": 1, "reason": "Gives the Pint Drop composer the recorded pint for its far-price ask."},

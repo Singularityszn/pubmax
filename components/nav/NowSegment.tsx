@@ -35,7 +35,7 @@ export default function NowSegment({ current }: { current: NowBeat }) {
         aria-current={current === "tonight" ? "page" : undefined}
         onKeyDown={handleSegmentLinkKeyDown}
       >
-        Tonight
+        Vibes
       </IntentLink>
     </nav>
   );

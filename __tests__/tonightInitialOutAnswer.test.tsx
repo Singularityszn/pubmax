@@ -98,7 +98,7 @@ describe("Vibes serialized listings", () => {
       sourceObservedAt: null, sourceFreshnessKind: "unknown", kindObservedAt: {}, retry: vi.fn() });
     const html = renderToStaticMarkup(createElement(TonightClient, { initialListings: { whatsOn, out: answer, renderedAt: NOW } }));
     expect(html).toContain("Thursday pub quiz");
-    expect(html).toContain("Picked for you");
+    expect(html).toContain("What’s on");
     expect(html).not.toContain("No pub nights listed here yet.");
     expect(html).not.toContain("Theatre show");
   });
