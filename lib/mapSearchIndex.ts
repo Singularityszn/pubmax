@@ -2,6 +2,7 @@ import {
   mapSearchNameTierForQuery,
   mapSearchPreparedNameTier,
   normaliseMapSearchText,
+  prepareMapSearchNames,
   prepareMapSearchQuery,
   type MapSearchQuery,
 } from "@/lib/mapSearchNameMatch";
@@ -10,7 +11,7 @@ import type { CityId } from "@/lib/cities";
 import type { VenueKind } from "@/lib/venues";
 import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
-import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { isPubVenueKind, venueKindLabel } from "@/lib/venueKindFilters";
 
 type MapSearchCity = {
   id: CityId;
@@ -130,6 +131,32 @@ export function buildMapSearchIndex(
   return {
     cities: cities.map(({ id, displayName }) => ({ id, name: displayName })),
     venues,
+  };
+}
+
+export function mapSearchLabelName(name: string): string {
+  return name.toLocaleLowerCase("en-GB");
+}
+
+export function prepareMapSearchIndex(index: MapSearchIndex): MapSearchIndex {
+  const labelKey = (venue: MapSearchIndexVenue) =>
+    `${venue.cityId}\u0000${mapSearchLabelName(venue.name)}\u0000${venueKindLabel(venue.venueKind)}\u0000${venue.area}`;
+  const counts = new Map<string, number>();
+  for (const venue of index.venues) {
+    const key = labelKey(venue);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return {
+    ...index,
+    venues: index.venues.map((venue) => {
+      const { postcode, ...base } = venue;
+      return {
+        ...base,
+        ...((counts.get(labelKey(venue)) ?? 0) > 1 && postcode ? { postcode } : {}),
+        searchNames: prepareMapSearchNames(venueSearchNames(venue)),
+        searchArea: normaliseMapSearchText(venue.area),
+      };
+    }),
   };
 }
 

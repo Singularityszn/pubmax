@@ -27,7 +27,8 @@ import { venueAreaLabel } from "@/lib/venueDisplay";
 // v5: preserve venue kinds so an indexed bar or restaurant names itself.
 // v6 carries pint evidence so unloaded pubs use the same ranking as map shards.
 // v7 refreshes the venue identities and locations used to join the base map.
-const SEARCH_INDEX_CACHE_KEY = "map-search-index:v9";
+// v10 refreshes postcode qualifiers for names that differ only by case.
+const SEARCH_INDEX_CACHE_KEY = "map-search-index:v10";
 const SEARCH_INDEX_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SEARCH_INDEX_TIMEOUT_MS = 4000;
 
