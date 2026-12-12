@@ -269,7 +269,7 @@ async function tapRenderedCentre(
  */
 for (const viewport of VIEWPORTS) {
   test(`${viewport.width}px Explore fits a top bar, pub list controls, a locate button and map credit`, async ({ page }) => {
-    await seedAnsweredConsentAndPal(page);
+    await seedPalWithAnalyticsPreference(page);
     await openPhoneMap(page, viewport);
     const dock = page.getByRole("region", { name: "Explore controls" });
     const locate = await mobileMapShellControl(page, "nearMe");
@@ -446,17 +446,10 @@ test("390px recorded map journey reaches Filters and a painted pin", async ({
     .toBe(tappedPinId);
 });
 
-async function seedAnsweredConsentAndPal(page: Page, consentVisible = false): Promise<void> {
+async function seedPalWithAnalyticsPreference(page: Page, analyticsEnabled = false): Promise<void> {
   // The pill wears a stored Pal only for the signed-in account that owns it.
-  await installAuthDoubles(page, { analyticsConsent: consentVisible ? "pending" : "denied" });
-  await page.addInitScript(({ visibleConsent, ownerId }) => {
-    if (visibleConsent) {
-      window.localStorage.removeItem("pubmaxx:analytics-consent:v1");
-      window.sessionStorage.removeItem("pubmax:prompt-budget:v1");
-      window.sessionStorage.setItem("pubmax:consent-answer-moment:v1", "venue-sheet");
-    } else {
-      window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
-    }
+  await installAuthDoubles(page, { analyticsConsent: analyticsEnabled ? "pending" : "denied" });
+  await page.addInitScript(({ ownerId }) => {
     window.localStorage.setItem("pubmax:e2e-defer-shell:v1", "now");
     const now = "2026-01-01T00:00:00.000Z";
     window.localStorage.setItem("pubmax_account_owner", ownerId);
@@ -477,7 +470,7 @@ async function seedAnsweredConsentAndPal(page: Page, consentVisible = false): Pr
         updatedAt: now,
       }),
     );
-  }, { visibleConsent: consentVisible, ownerId: ACCOUNTS.A.id });
+  }, { ownerId: ACCOUNTS.A.id });
   // The auth doubles have no server session, so answer GET /api/pub-pal for
   // the same stored Pal, as the server does for its owner.
   await page.route("**/api/pub-pal", (route) => route.request().method() === "GET"
@@ -515,7 +508,7 @@ async function scrollAndSettle(scroller: Locator, scroll: () => Promise<unknown>
 
 for (const width of [641, 1440]) {
   test(`${width}px desktop credit and Share keep their hits`, async ({ page }) => {
-    await seedAnsweredConsentAndPal(page);
+    await seedPalWithAnalyticsPreference(page);
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(() => {
@@ -565,18 +558,17 @@ test.describe("story and credit placement", () => {
   test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: "block" });
 
   for (const viewport of VIEWPORTS) {
-    for (const consentVisible of [false, true]) {
-      test(`${viewport.width}px story and credit stay clear with consent ${consentVisible ? "visible" : "answered"}`, async ({
+    for (const analyticsEnabled of [false, true]) {
+      test(`${viewport.width}px story and credit stay clear with analytics ${analyticsEnabled ? "on" : "off"}`, async ({
         page,
       }, testInfo) => {
-        await seedAnsweredConsentAndPal(page, consentVisible);
+        await seedPalWithAnalyticsPreference(page, analyticsEnabled);
         await installDeterministicMapBasemap(page);
         await preparePhoneMap(page, viewport, "reduce", "/map/glasgow?band=subcrawl");
         await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
         const chip = page.locator(".bandOnboardingChip");
         await expect(chip).toBeVisible();
         await expect(chip.locator("strong")).toHaveText("Subcrawl: Clockwork Orange loop");
-        await expect(page.locator(".analyticsConsentPrompt")).toHaveCount(consentVisible ? 1 : 0);
         const credit = page.locator(".appShell .mapStage .maplibregl-ctrl-attrib");
         const toggle = credit.locator(".maplibregl-ctrl-attrib-button");
         await expect(toggle).toBeVisible();
@@ -604,7 +596,6 @@ test.describe("story and credit placement", () => {
               dock: box(".exploreMapDock"),
               nearMe: box(".mobileMapLocateFab"),
               pal: document.querySelector(".palSummon")?.getBoundingClientRect().toJSON() as Rect | undefined,
-              consent: document.querySelector(".analyticsConsentPrompt")?.getBoundingClientRect().toJSON() as Rect | undefined,
               button: buttonBox.toJSON() as Rect,
               buttonHit: ownsHit(button),
               storyHits: Array.from(chip.querySelectorAll("button")).map((action) => ownsHit(action)),
@@ -702,7 +693,7 @@ test.describe("story and credit placement", () => {
               return element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
             })).toBe(true);
           }
-          for (const other of [layout.nearMe, layout.consent, ...(expanded ? [] : [layout.pal])].filter((box): box is Rect => !!box)) {
+          for (const other of [layout.nearMe, ...(expanded ? [] : [layout.pal])].filter((box): box is Rect => !!box)) {
             expect(overlaps(layout.credit, other)).toBe(false);
             expect(overlaps(layout.chip, other)).toBe(false);
           }
