@@ -1,4 +1,5 @@
 import "server-only";
+import { beerPintServing } from "@/lib/beerPintServing";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
@@ -34,7 +35,7 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
     venuePriceUpdatesFor(venueMenuLookupKeys(pub)),
   ]);
   const prices: PublicPub["prices"] = venueMenuForInspector(pub, updates?.drink ?? [])
-    .filter((drink) => drink.category === "beer" && drink.servingSize?.toLowerCase() === "pint"
+    .filter((drink) => beerPintServing(drink.category, drink.servingSize, drink.name)
       && !isDemoDrinkProvenance(drink.provenance) && Number.isFinite(drink.priceGbp) && drink.priceGbp > 0)
     .map((drink) => ({
       drink: drink.name.slice(0, 160), priceGbp: drink.priceGbp,

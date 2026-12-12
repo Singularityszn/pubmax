@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { parseUkBaseShard, ukBasePubsForDrawableVenues, ukBasePubsToGeoJSON } from "@/lib/ukBasePubs";
 import { ukBaseListedPintsMatchShard } from "@/lib/ukBaseListedPrice.mjs";
 
@@ -35,4 +37,13 @@ describe("listed prices on UK base pubs", () => {
     expect(ukBaseListedPintsMatchShard(shard.listedPints, shard.pubs)).toBe(true);
     expect(ukBaseListedPintsMatchShard({ n99: [520, observedAt] }, shard.pubs)).toBe(false);
   });
+});
+
+
+it("uses unrecorded beer servings while retaining named non-pint measures", () => {
+  const row: UkPriceBundleRow = { venueId: "venue-1137z1c", name: "The Lexington", category: "beer", priceGbp: 6, lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu", publisher: "Menu", observedAt: "2026-11-22", basis: null, sampleSize: null, drinkLabel: "Amstel", servingSize: "unknown" };
+  expect(currentBaseListedPint([row])?.priceGbp).toBe(6);
+  for (const changes of [{ servingSize: "half" }, { servingSize: "bottle" }, { drinkLabel: "Amstel can" }, { category: "wine" }]) {
+    expect(currentBaseListedPint([{ ...row, ...changes } as UkPriceBundleRow])).toBeNull();
+  }
 });

@@ -22,6 +22,9 @@ describe("pub order comparison", () => {
     for (const drinkLabel of ["Guinness 20oz", "Guinness 1 pint", "Guinness 1pt", "Guinness pt", "IPA 1 x 568ml", "Kronenbourg 1664 pint", "Wadworth 6X pint", "Wadworth 6x pint", "Tin Man", "Other Half Green Diamond", "Guinness 568ml", "Session IPA, 4.0%, Two by Two"]) {
       expect(comparisonEvidenceEligible(evidence({ drinkLabel, serving: null })), drinkLabel).toBe(true);
     }
+    expect(comparePubOrders({ venueIds: ["e"], order }, [venue("e", [evidence({ serving: "" })])]).venues[0]?.totalPence).toBe(1000);
+    const bottle = [{ ...order[0]!, drinkLabel: "Guinness bottle" }];
+    expect(comparePubOrders({ venueIds: ["e"], order: bottle }, [venue("e", [evidence({ drinkLabel: "Guinness bottle" })])]).venues[0]?.totalPence).toBeNull();
     expect(comparisonCatalogueDrinks([venue("c", [
       evidence({ serving: null, drinkLabel: "Guinness half" }),
       evidence({ serving: null, category: "wine", drinkLabel: "Merlot" }),

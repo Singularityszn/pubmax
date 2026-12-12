@@ -2,7 +2,7 @@ import type { Route } from "next";
 
 import boundaries from "@/data/london_boroughs_simplified.json";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
-import { measureFromServingSize } from "@/lib/drinkMeasure";
+import { beerPintServing, effectiveBeerServing } from "@/lib/beerPintServing";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { firstHttp } from "@/lib/httpUrl";
@@ -92,7 +92,7 @@ function projectSocialAlternatives(
         || !isComparablePintServing({ measure: row.measure, cheapestPint: row.pint_name })
         || typeof row.price_gbp !== "number") return [];
       return [{
-        venueKey: venue.id, drinkName: row.pint_name, servingSize: "pint", priceGbp: row.price_gbp,
+        venueKey: venue.id, category: "beer", drinkName: row.pint_name, servingSize: "pint", priceGbp: row.price_gbp,
         observedAt, publisher: source.label, sourceUrl: source.url,
       }];
     })),
@@ -100,7 +100,7 @@ function projectSocialAlternatives(
       ...update, publisher: update.source.label, sourceUrl: update.source.url,
     })),
     ...authoritativeBundleRows(bundleRows).filter((row) => row.standing === "listed" && row.lane !== "estimate" && row.lane !== "listing-site").map((row) => ({
-      venueKey: row.venueId, drinkName: row.drinkLabel ?? "", servingSize: row.servingSize,
+      venueKey: row.venueId, category: row.category, drinkName: row.drinkLabel ?? "", servingSize: row.servingSize,
       priceGbp: row.priceGbp, observedAt: row.observedAt, publisher: row.publisher ?? "", sourceUrl: row.sourceUrl,
     })),
   ];
@@ -110,12 +110,13 @@ function projectSocialAlternatives(
     || (a.servingSize ?? "").localeCompare(b.servingSize ?? ""));
   for (const update of newest) {
     const venue = byKey.get(update.venueKey);
-    const serving = update.servingSize?.trim();
+    const serving = beerPintServing(update.category, update.servingSize, update.drinkName)
+      ? effectiveBeerServing(update.category, update.servingSize ?? null, update.drinkName)?.trim() : null;
     const publisher = update.publisher.trim();
     const sourceUrl = firstHttp(update.sourceUrl);
     if (!venue || seen.has(venue.id) || !isPublicRankablePub(venue)
       || isVerifiedClosedCuratedVenue(venue.id) || isVerifiedClosedPub(venue.id)
-      || !serving || measureFromServingSize(serving) !== "pint" || !isComparablePintServing({ cheapestPint: update.drinkName })
+      || !serving
       || !publisher || !sourceUrl || !update.drinkName.trim()
       || !Number.isFinite(update.priceGbp) || update.priceGbp <= 0 || !isValidObservedAt(update.observedAt, now)
       || !boroughNameForPoint(venue.latitude, venue.longitude, boundaries as BoroughBoundaryCollection)) continue;

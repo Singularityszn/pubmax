@@ -1,4 +1,4 @@
-import { isPintServingField } from "@/lib/comparablePint.mjs";
+import { beerPintServing } from "@/lib/beerPintServing";
 import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
 import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory, strongestBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
@@ -42,6 +42,7 @@ export function curatedReviewedPriceKeys(pubs: readonly UkBasePriceIdentity[], r
 
 export function currentBaseListedPint(rows: readonly UkPriceBundleRow[]) {
   const currentPints = rows.filter((row) => row.category === BUNDLE_DEFAULT_CATEGORY &&
-    isPintServingField(row.servingSize) && strongestBundleRow([row]).standing === "listed");
+    beerPintServing(row.category, row.servingSize, row.drinkLabel) && strongestBundleRow([row]).standing === "listed")
+    .map((row) => ({ ...row, servingSize: "pint" }));
   return bundlePricesForCategory(currentPints, BUNDLE_DEFAULT_CATEGORY).listed;
 }

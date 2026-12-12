@@ -1,3 +1,4 @@
+import { effectiveBeerServing } from "@/lib/beerPintServing";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import type { DrinkCategory } from "@/lib/drinks";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
@@ -181,10 +182,7 @@ function comparisonServingIsExplicit(serving: string | null): serving is string 
 }
 
 function evidenceServing(evidence: PubComparisonEvidence): string | null {
-  const unrecorded = evidence.serving === null || comparisonTextKey(evidence.serving) === "unknown";
-  if (unrecorded && evidence.category === "beer"
-    && isComparablePintServing({ cheapestPint: evidence.drinkLabel })) return "pint";
-  return evidence.serving;
+  return effectiveBeerServing(evidence.category, evidence.serving, evidence.drinkLabel);
 }
 
 export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boolean {
