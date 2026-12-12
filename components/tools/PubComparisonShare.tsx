@@ -9,7 +9,7 @@ import { trackEvent } from "@/lib/analytics";
 import { authedActionJson } from "@/lib/authedFetch";
 import { conversationAcceptsMessages, conversationRowName, type ConversationDTO } from "@/lib/messages";
 import type { PubComparisonResultVenue } from "@/lib/pubComparison";
-import { comparisonPoll, comparisonShareText } from "@/lib/pubComparisonPresentation";
+import { comparisonPoll, comparisonPubLabel, comparisonShareText } from "@/lib/pubComparisonPresentation";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 
 function PrivatePoll({ venues, handle }: { venues: PubComparisonResultVenue[]; handle: string }) {
@@ -111,6 +111,7 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
   const session = useViewerSession();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [votePreview, setVotePreview] = useState(false);
   const text = comparisonShareText(venues);
 
   async function share(copy: boolean) {
@@ -141,6 +142,18 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
       <Button variant="secondary" type="button" disabled={busy} onClick={() => void share(true)}>Copy pub links</Button>
     </div>
     {message ? <p role="status">{message}</p> : null}
+    {venues.length >= 2 ? <div className="pubComparisonPoll">
+      <Button type="button" variant="secondary" aria-expanded={votePreview} onClick={() => setVotePreview((open) => !open)}>
+        Let my mates choose
+      </Button>
+      {votePreview ? <div>
+        <h3>Preview your vote</h3>
+        <p>Your mates can vote for one of these pubs.</p>
+        <ul>{venues.map((venue) => <li key={venue.id}>{comparisonPubLabel(venue)}</li>)}</ul>
+        <p>{session.signedIn && handle ? "Create a vote to share with your mates." : "Sign in or create an account to publish and manage the vote."}</p>
+        <Link<string> href={`/plan?shortlist=1&comparison=${encodeURIComponent(venues.map((venue) => venue.id).join(","))}`}>Continue to vote</Link>
+      </div> : null}
+    </div> : null}
     {session.signedIn && user && handle ? <PrivatePoll key={`${accountRevision}:${user.id}:${handle}`} venues={venues} handle={handle} /> : null}
     {/* Only an answered session that named nobody may invite a sign-in. */}
     {session.signedOut ? <p><Link href="/login?from=%2Fplan%23compare-pubs">Sign in</Link> to send a private poll. You can compare and share pub links without an account.</p> : null}
