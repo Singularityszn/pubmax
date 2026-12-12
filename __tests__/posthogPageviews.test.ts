@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const posthogState = vi.hoisted(() => ({
   captures: [] as Array<[string, Record<string, unknown>]>,
+  captureTimestamps: [] as Array<number | null>,
   initConfig: null as Record<string, unknown> | null,
   initCount: 0,
   moduleLoads: 0,
@@ -21,8 +22,11 @@ vi.mock("posthog-js", () => ({
   get default() {
     posthogState.moduleLoads += 1;
     return {
-      capture: (name: string, properties: Record<string, unknown>) => {
-        if (!posthogState.optedOut) posthogState.captures.push([name, properties]);
+      capture: (name: string, properties: Record<string, unknown>, options?: { timestamp?: Date }) => {
+        if (!posthogState.optedOut) {
+          posthogState.captures.push([name, properties]);
+          posthogState.captureTimestamps.push(options?.timestamp?.getTime() ?? null);
+        }
       },
       get_distinct_id: () => "$posthog_cookieless",
       init: (_token: string, config: Record<string, unknown>) => {
@@ -40,6 +44,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   posthogState.captures = [];
+  posthogState.captureTimestamps = [];
   posthogState.initConfig = null;
   posthogState.initCount = 0;
   posthogState.moduleLoads = 0;
@@ -131,10 +136,15 @@ describe("explicit PostHog pageviews", () => {
     } = await import("@/lib/posthogClient");
     const anonymousId = "$posthog_cookieless";
 
+    const start = Date.UTC(2026, 11, 12, 12);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
     syncPosthogConsent(true);
     capturePosthogPageview("/tonight", anonymousId);
+    clock.mockReturnValue(start + 1_000);
     capturePosthogPageview("/map", anonymousId);
+    clock.mockReturnValue(start + 2_000);
     capturePosthogPageview("/privacy", anonymousId);
+    clock.mockReturnValue(start + 15_000);
     expect(posthogState.captures).toEqual([]);
 
     await vi.waitFor(() => {
@@ -156,6 +166,8 @@ describe("explicit PostHog pageviews", () => {
         }],
       ]);
     });
+
+    expect(posthogState.captureTimestamps).toEqual([start, start + 1_000, start + 2_000]);
 
     capturePosthogPageview("/privacy", anonymousId);
     capturePosthogPageview("/terms", anonymousId);
