@@ -52,7 +52,7 @@ describe("visitor analytics startup", () => {
     expect(idle).not.toHaveBeenCalled();
     window.dispatchEvent(new Event("load"));
     expect(start).not.toHaveBeenCalled();
-    idle.mock.calls[0][0]();
+    idle.mock.calls[0]![0]();
     expect(start).toHaveBeenCalledOnce();
   });
 

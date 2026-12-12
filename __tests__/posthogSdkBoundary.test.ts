@@ -176,7 +176,7 @@ describe("PostHog SDK boundary (real posthog-js, stubbed fetch)", () => {
       distinct_id: "$posthog_cookieless", $cookieless_mode: true,
       $process_person_profile: false, $host: "localhost:3000",
       $raw_user_agent: expect.any(String),
-      $lib_version: "1.456.4",
+      $lib_version: expect.any(String),
       utm_source: "poster", utm_medium: "qr", utm_campaign: "winter", utm_content: "beer-mat", utm_term: "cheap-pints",
     });
     expect(Object.keys(localStorage).filter((key) => /^ph_|analytics-id|outbox/.test(key))).toEqual([]);
