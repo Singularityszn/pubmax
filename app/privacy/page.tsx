@@ -1129,9 +1129,9 @@ export default function PrivacyPage() {
             deletion queue.
           </li>
           <li>
-            <strong>Analytics events:</strong>{" "}PostHog keeps events for about
-            a year on our current plan. Deletion can take longer than that
-            period. There are no person profiles. We cannot link a daily
+            <strong>Analytics events:</strong>{" "}We intend to keep analytics
+            events for about one year, although deletion can take longer.
+            There are no person profiles. We cannot link a daily
             analytics identifier to your account or find your events individually.
           </li>
           <li>

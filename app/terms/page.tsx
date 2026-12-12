@@ -109,8 +109,8 @@ export default function TermsPage() {
           statistics are on by default, with no analytics cookies or stored
           visitor identifier. You can turn them off on the privacy page without
           signing in. Do Not Track also turns them off. PostHog processes the
-          statistics for us in its EU project and keeps events for about a year
-          on our current plan. Deletion can take longer. We never link the daily
+          statistics for us in its EU project. The privacy notice explains
+          the intended retention period. We never link the daily
           identifier to your account or join visits across days. You need
           a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
           You can add, change or clear your date of birth in your private account details.

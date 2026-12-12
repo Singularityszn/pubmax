@@ -32,9 +32,11 @@ This replaces the earlier opt-in and persistent device identity contract.
 - Schema 3 marks this identity contract. Keep schema 2 device statistics separate.
 - The existing PostHog project already has cookieless hashing and IP
   anonymisation enabled. This change makes no project settings changes.
-- The Free plan retains events for about a year. Deletion can happen later.
-  Shorter retention requires a paid plan. The captain decides before deploy
-  whether the current retention is acceptable. Never promise exact deletion.
+- The organisation is on a paid plan with an event retention limit of up to
+  7 years. The currently configured period is unconfirmed. Before deploy, the
+  captain must set and confirm 1 year under Settings > Project > Product
+  analytics > Events retention. The draft privacy sentence describes that
+  intended period. Deletion can take longer. Never promise exact deletion.
 
 ## Consequences
 

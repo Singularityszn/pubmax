@@ -230,10 +230,11 @@ describe("legal content pages", () => {
     expect(privacyText).toMatch(/private removal\s+audit/i);
   });
 
-  it("states approximate retention without promising an exact deletion date", () => {
+  it("describes intended retention without claiming a confirmed provider setting", () => {
+    expect(privacyText).toMatch(/We intend to keep analytics\s+events for about one year, although deletion can take longer\./i);
+    expect(privacyText).not.toMatch(/a year on our current plan/);
+    expect(termsText).toMatch(/privacy notice explains\s+the intended retention period/i);
     for (const page of [privacyText, termsText]) {
-      expect(page).toMatch(/about a year/);
-      expect(page).toMatch(/Deletion can take longer/i);
       expect(page).not.toMatch(/12 months after collection/);
     }
   });

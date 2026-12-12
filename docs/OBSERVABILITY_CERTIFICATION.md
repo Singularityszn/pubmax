@@ -15,9 +15,9 @@ ADR 0007 owns provider boundaries. ADR 0009 owns visitor analytics. Code and loc
 
 ## Provider facts
 
-The captain's read-only check on 12 December 2026 found PostHog cookieless tracking and IP anonymisation enabled. Current Free-plan event retention is about a year, with deletion potentially later. No code change shortens provider retention.
+The captain's read-only check on 12 December 2026 found PostHog cookieless tracking and IP anonymisation enabled. The organisation uses a paid plan with an event retention limit of up to 7 years. The period currently configured is unconfirmed. No code change shortens provider retention.
 
-The captain must decide before deploy whether to accept the current retention or change plan. No provider setting, migration or deployment is authorised by this document.
+Before deploy, the captain must set and confirm 1 year under Settings > Project > Product analytics > Events retention. The draft privacy sentence describes that intended setting, with deletion potentially later. No provider setting, migration or deployment is authorised by this document.
 
 ## Deployment proof still needed
 
