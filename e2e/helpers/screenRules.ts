@@ -39,10 +39,9 @@ type ScreenRuleOptions = {
 /**
  * Describe each control that another element covers, as "control <- cover".
  *
- * A control is read where it rests, and again in the middle of its scroller
- * when it is covered or off screen: content may pass under a fixed bar as long
- * as a person can scroll it clear. `atRest` drops that second read. The centre and the middle of each side must
- * answer, so a bar over the lower edge of a button counts.
+ * A control is read where it rests. Only controls with nothing painted are
+ * scrolled into view, unless `atRest` is set. The centre and the middle of
+ * each visible side must answer, so a bar over a button edge counts.
  */
 export async function coveredControls(
   controls: Locator,
@@ -85,22 +84,40 @@ export async function coveredControls(
         top: Math.max(top, box.top),
         right: Math.min(right, box.right),
         bottom: Math.min(bottom, box.bottom),
-      })).filter((box) => box.right - box.left >= 8 && box.bottom - box.top >= 8);
+      })).filter((box) => box.right > box.left && box.bottom > box.top);
     };
 
     /** null: nothing painted here. []: clear. Otherwise what covers it. */
     const covers = (element: Element): Element[] | null => {
       const boxes = paintedBoxes(element);
       if (boxes.length === 0) return null;
-      return boxes.flatMap((box) => {
+      const rect = element.getBoundingClientRect();
+      const centreX = rect.left + rect.width / 2;
+      const centreY = rect.top + rect.height / 2;
+      const clippedByScroller = Array.from((function* () {
+        for (let node = element.parentElement; node; node = node.parentElement) yield node;
+      })()).some((node) => {
+        const style = getComputedStyle(node);
+        const box = node.getBoundingClientRect();
+        return ((/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight) ||
+          (/(auto|scroll)/.test(style.overflowX) && node.scrollWidth > node.clientWidth)) &&
+          (centreX < box.left || centreX >= box.right || centreY < box.top || centreY >= box.bottom);
+      });
+      const centreHit = centreX >= 0 && centreX < innerWidth && centreY >= 0 && centreY < innerHeight && !clippedByScroller
+        ? document.elementFromPoint(centreX, centreY) : null;
+      const centreCovers = centreHit && !element.contains(centreHit) && centreHit.closest("label")?.control !== element
+        ? [centreHit] : [];
+      return centreCovers.concat(boxes.flatMap((box) => {
         const x = (box.left + box.right) / 2;
         const y = (box.top + box.bottom) / 2;
+        const insetX = Math.min(3, (box.right - box.left) / 2);
+        const insetY = Math.min(3, (box.bottom - box.top) / 2);
         return [
           [x, y],
-          [x, box.top + 3],
-          [x, box.bottom - 3],
-          [box.left + 3, y],
-          [box.right - 3, y],
+          [x, box.top + insetY],
+          [x, box.bottom - insetY],
+          [box.left + insetX, y],
+          [box.right - insetX, y],
         ].flatMap(([pointX, pointY], index) => {
           const hit = document.elementFromPoint(pointX, pointY);
           if (!hit || element.contains(hit)) return [];
@@ -109,7 +126,7 @@ export async function coveredControls(
           if (hit.closest("label")?.control === element) return [];
           return [hit];
         });
-      });
+      }));
     };
 
     const overlay = overlaySelector ? document.querySelector(overlaySelector) : null;
@@ -121,9 +138,17 @@ export async function coveredControls(
       if (!live && !atRest) continue;
       let hits = live ? covers(element) : null;
       if (atRest && hits === null) found.push(`${name(element)} <- nothing painted to press`);
-      if (!atRest && (hits === null || hits.length > 0)) {
+      const rect = element.getBoundingClientRect();
+      const outsideViewport = rect.right <= 0 || rect.left >= innerWidth || rect.bottom <= 0 || rect.top >= innerHeight;
+      if (!atRest && hits === null && outsideViewport) {
+        const scrolls: { node: Element; left: number; top: number }[] = [];
+        for (let node = element.parentElement; node; node = node.parentElement) {
+          scrolls.push({ node, left: node.scrollLeft, top: node.scrollTop });
+        }
         element.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
         hits = covers(element);
+        for (const { node, left, top } of scrolls) node.scrollTo({ left, top, behavior: "instant" });
+        window.scrollTo({ left: start.x, top: start.y, behavior: "instant" });
       }
       const behindOverlay = overlay !== null && !overlay.contains(element);
       const cover = hits?.find((hit) => !(behindOverlay && overlay.contains(hit)));

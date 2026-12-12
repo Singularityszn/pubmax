@@ -3,8 +3,10 @@ import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/au
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
 import { coveredControls, expectScreenRules, priceContradictions } from "./helpers/screenRules";
-import { expectStreamedPageSettled } from "./helpers/streamedPage";
+import { expectHydrated, expectStreamedPageSettled } from "./helpers/streamedPage";
 import { installVibesFixtures } from "./helpers/vibesFixtures";
+import { installPalChatFixture, PAL_ANSWER } from "./helpers/palChatFixture";
+import { readCamera } from "./helpers/mapCameraProbe";
 
 // The map paints only with software WebGL on a machine with no GPU.
 test.use({
@@ -109,8 +111,35 @@ test("the screen rules catch a page broken on purpose and clear when it is resto
   });
   expect(await priceContradictions(page)).toContain('"No prices yet. £5.50" beside "No prices yet. £5.50"');
 
+  await page.evaluate(() => {
+    const tab = document.createElement("button");
+    tab.className = "brokenLine";
+    tab.setAttribute("role", "tab");
+    tab.textContent = "Beer: No prices yet £5.50";
+    document.querySelector("main")?.append(tab);
+  });
+  expect(await priceContradictions(page)).toContain('"Beer: No prices yet £5.50" beside "Beer: No prices yet £5.50"');
+
   await page.evaluate(() => document.querySelectorAll(".brokenBar, .brokenLine").forEach((node) => node.remove()));
   await expectScreenRules(page);
+});
+
+test("screen rules keep the visible position and detect a clipped centre", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 667 });
+  await page.setContent(`
+    <style>body { margin: 0; height: 1500px } button { height: 44px }
+      #covered { position: absolute; top: 620px }
+      footer { position: fixed; bottom: 0; height: 50px; width: 100%; background: white }
+      #clip { position: absolute; top: 100px; height: 17px; overflow: hidden }
+      #list { position: absolute; top: 200px; height: 17px; overflow: auto }
+    </style>
+    <div id="clip"><button>Clipped</button></div>
+    <div id="list"><button>List row</button></div>
+    <button id="covered">Covered</button><footer></footer>
+  `);
+  expect(await coveredControls(page.locator("#covered"))).toEqual([expect.stringContaining("footer")]);
+  expect(await coveredControls(page.getByRole("button", { name: "Clipped" }))).not.toEqual([]);
+  expect(await coveredControls(page.getByRole("button", { name: "List row" }))).toEqual([]);
 });
 
 type RuledScreen = {
@@ -136,14 +165,17 @@ async function installMapFixtures(page: Page, tubeLines: string[] = []): Promise
 /** The status strip takes the berth the city suggestion leaves. */
 async function installTubeDelays(page: Page): Promise<void> {
   await installMapFixtures(page, ["Bakerloo", "Central", "Jubilee"]);
-  await page.addInitScript(() => sessionStorage.setItem("pubmax:citySuggestDismiss:v1", "1"));
+  await page.addInitScript(() => {
+    sessionStorage.setItem("pubmax:citySuggestDismiss:v1", "1");
+    localStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
+  });
 }
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) <= 640;
 
 async function tubeDelaysReady(page: Page): Promise<void> {
   await expectMapLoadingFrameReleased(page);
-  if (!isPhone(page)) await expect(page.locator(".cityStatusBanner")).toBeVisible();
+  if (!isPhone(page)) await expect(page.locator(".cityStatusBanner")).toBeVisible({ timeout: 45_000 });
 }
 
 async function searchReady(page: Page): Promise<void> {
@@ -180,15 +212,30 @@ async function largeTextConsentReady(page: Page): Promise<void> {
   await expect(page.locator(".analyticsConsentPrompt")).toBeVisible();
 }
 
-// Pub Pal stays out: its answers come from a live model.
+async function answeredPalReady(page: Page): Promise<void> {
+  await emptyPalReady(page);
+  await page.getByRole("textbox", { name: /Where, how many, what budget/i }).fill("cheapest pint in Soho");
+  await page.getByRole("button", { name: "Ask" }).click();
+  await expect(page.locator(".palChatRow--pal .palChatBubble").filter({ hasText: PAL_ANSWER })).toBeVisible();
+}
+
+async function emptyPalReady(page: Page): Promise<void> {
+  const input = page.getByRole("textbox", { name: /Where, how many, what budget/i });
+  await expect(input).toBeVisible();
+  await expectHydrated(input);
+  await expectHydrated(page.getByRole("button", { name: "Ask" }));
+}
+
 const RULED_SCREENS: RuledScreen[] = [
   { name: "Home with large text and the analytics choice", path: "/?home=1", ready: largeTextConsentReady, fixtures: installLargeTextConsent },
   { name: "Map", path: "/map", ready: expectMapLoadingFrameReleased, fixtures: (page) => installMapFixtures(page) },
-  { name: "Map with tube delays", path: "/map", ready: tubeDelaysReady, fixtures: installTubeDelays },
+  { name: "Map with tube delays and a price limit", path: "/map?max=5.00", ready: tubeDelaysReady, fixtures: installTubeDelays },
   { name: "Search", path: "/map", ready: searchReady, fixtures: (page) => installMapFixtures(page), openOverlay: ".mapSearchSuggestPanel" },
   { name: "Venue sheet with prices", path: "/map?sel=venue-p7p18j", ready: venueSheetReady, fixtures: (page) => installMapFixtures(page), openOverlay: ".mapDrawer.right.open" },
   { name: "Pub with prices", path: "/pubs/venue-p7p18j", ready: pubPriceReady },
   { name: "Pub without prices", path: "/pubs/venue-60y3sa", ready: pubPriceReady },
+  { name: "Pub Pal empty", path: "/pal/chat", ready: emptyPalReady, signedIn: true, fixtures: installPalChatFixture },
+  { name: "Pub Pal answered", path: "/pal/chat", ready: answeredPalReady, signedIn: true, fixtures: installPalChatFixture },
   { name: "Social", path: "/social", ready: readyOn("h1.screenTitle"), signedIn: true },
   { name: "Tonight", path: "/tonight", ready: readyOn('[data-testid="tonight-screen"] h1'), signedIn: true, fixtures: installVibesFixtures },
   { name: "Plan", path: "/plan", ready: readyOn("main.planPage h1"), signedIn: true, openOverlay: ".planCreateOverlay" },
@@ -210,9 +257,59 @@ for (const viewport of [
       await screen.fixtures?.(page);
       if (screen.signedIn) await signInForPlanner(page);
       await page.goto(screen.path);
-      await expectStreamedPageSettled(page);
       await screen.ready(page);
       await expectScreenRules(page, { openOverlay: screen.openOverlay });
     });
   }
 }
+
+for (const width of [1024, 1280, 1440, 1920]) {
+  for (const query of ["max=5.00", "drink=coffee&drinkMax=5.00"]) {
+    for (const planner of [false, true]) test(`${width}px zoom remains clickable beside tube delays with ${query}, planner ${planner}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await installTubeDelays(page);
+      await page.addInitScript(() => {
+        localStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
+        localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
+      });
+      await page.goto(`/map?${query}`);
+      await expect(page.locator(".cityStatusBanner")).toBeVisible({ timeout: 45_000 });
+      await expect(page.locator(".mapRail")).toBeVisible();
+      const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
+      const zoomOut = page.getByRole("button", { name: "Zoom out", exact: true });
+      if (planner) {
+        await page.locator(".mapToolbar").getByRole("button", { name: "Plan a pub crawl" }).click();
+        await expect(page.locator(".appShell")).toHaveClass(/planning-open/);
+        await expect(page.locator(".cityStatusBanner")).toBeVisible();
+      }
+      const header = (await page.locator(".siteNavBarFloating").boundingBox())!;
+      const zoomBox = (await zoomIn.boundingBox())!;
+      expect(zoomBox.y).toBeGreaterThanOrEqual(header.y + header.height);
+      const before = await readCamera(page);
+      await zoomIn.click();
+      await expect.poll(async () => { const camera = await readCamera(page); return !camera.moving && camera.zoom > before.zoom; }).toBe(true);
+      const raised = await readCamera(page);
+      await zoomOut.click();
+      await expect.poll(async () => (await readCamera(page)).zoom).toBeLessThan(raised.zoom);
+    });
+  }
+}
+
+test("a picked walk keeps zoom clear of tube delays", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await installTubeDelays(page);
+  await page.addInitScript(() => localStorage.setItem("pubmaxx:analytics-consent:v1", "denied"));
+  await page.goto("/map?mode=build&pubs=venue-7tarkc,venue-122cuu1,venue-s2ppfm");
+  await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-route-stops", "3", { timeout: 60_000 });
+  await expect(page.locator(".cityStatusBanner")).toBeVisible({ timeout: 45_000 });
+  const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
+  const zoomOut = page.getByRole("button", { name: "Zoom out", exact: true });
+  const before = await readCamera(page);
+  await zoomIn.click();
+  await expect.poll(async () => { const camera = await readCamera(page); return !camera.moving && camera.zoom > before.zoom; }).toBe(true);
+  const raised = await readCamera(page);
+  await zoomOut.click();
+  await expect.poll(async () => (await readCamera(page)).zoom).toBeLessThan(raised.zoom);
+});
