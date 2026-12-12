@@ -58,11 +58,12 @@ async function stubCityStatus(page: Page) {
   );
 }
 
-for (const width of [1024, 1440]) {
-  test(`${width}px picked walk keeps the camera control clear of area news`, async ({ page }, testInfo) => {
+for (const width of [1024, 1280, 1440, 1920]) for (const scale of [100, 150, 200]) {
+  test(`${width}px picked walk keeps the camera control clear of area news at ${scale}% text`, async ({ page }, testInfo) => {
     await prepareDesktopMap(page, width);
     await storeThemeChoice(page, "light");
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript((size) => { document.documentElement.style.fontSize = `${size}%`; }, scale);
     await stubCityStatus(page);
     await page.route("**/api/area-news?**", (route) => route.fulfill({ status: 503, json: { status: "unavailable" } }));
     await page.goto("/map?mode=build&pubs=venue-7tarkc,venue-122cuu1,venue-s2ppfm");
@@ -73,17 +74,31 @@ for (const width of [1024, 1440]) {
     const news = page.getByRole("region", { name: "New round here" });
     await expect(camera).toBeVisible();
     await expect(news).toBeVisible();
-    await page.screenshot({ path: testInfo.outputPath("picked-walk.png") });
-    const cameraBox = (await camera.boundingBox())!;
-    const newsBox = (await news.boundingBox())!;
-    const overlap = cameraBox.x < newsBox.x + newsBox.width && newsBox.x < cameraBox.x + cameraBox.width &&
-      cameraBox.y < newsBox.y + newsBox.height && newsBox.y < cameraBox.y + cameraBox.height;
-    expect(overlap).toBe(false);
-    await camera.click();
-    await page.locator(".mapToolbar").getByRole("button", { name: "Plan a pub crawl" }).click();
-    await expect(page.locator(".appShell")).toHaveClass(/planning-open/);
-    await expect(camera).toBeVisible();
-    await camera.click();
+    for (const plannerOpen of [false, true]) {
+      if (plannerOpen) {
+        await page.locator(".mapToolbar").getByRole("button", { name: "Plan a pub crawl" }).click();
+        await expect(page.locator(".appShell")).toHaveClass(/planning-open/);
+        await expect(page.locator(".mapDrawer.left.open")).toHaveCSS("will-change", "auto");
+      }
+      await expect(camera).toBeVisible();
+      const cameraBox = (await camera.boundingBox())!;
+      expect(cameraBox.x).toBeGreaterThanOrEqual(0);
+      expect(cameraBox.x + cameraBox.width).toBeLessThanOrEqual(width);
+      for (const obstacle of [news, page.locator(".mapDrawer.left.open")]) {
+        if (!(await obstacle.isVisible())) continue;
+        const box = (await obstacle.boundingBox())!;
+        expect(cameraBox.x < box.x + box.width && box.x < cameraBox.x + cameraBox.width &&
+          cameraBox.y < box.y + box.height && box.y < cameraBox.y + cameraBox.height).toBe(false);
+      }
+      const clear = await camera.evaluate((button) => {
+        const box = button.getBoundingClientRect();
+        return [[0.5, 0.5], [0.5, 0.1], [0.5, 0.9], [0.1, 0.5], [0.9, 0.5]].every(([x, y]) =>
+          button.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y)));
+      });
+      expect(clear).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath(`picked-walk-${plannerOpen ? "open" : "closed"}.png`) });
+      await camera.click();
+    }
   });
 }
 

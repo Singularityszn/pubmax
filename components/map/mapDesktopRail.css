@@ -34,6 +34,21 @@
   right: calc(300px + 16px + var(--map-chrome-gap));
 }
 
+.appShell:has(.mapRail) .mapStage .mapCameraControls {
+  left: var(--map-chrome-inset, 10px);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.appShell:has(.mapRail):is(.planning-open, .story-open) .mapStage .mapCameraControls {
+  left: calc(var(--desktop-planner-rail-width, 376px) + var(--map-chrome-gap));
+}
+
+.appShell:has(.mapRail) .mapStage .mapRecenterBtn {
+  max-width: 100%;
+  min-width: 0;
+  line-height: 1.2;
+}
+
 @media (min-width: 1024px) and (max-width: 1371px) {
   /* At these widths the centred city suggestion can reach the rail-side
      column. Use the open map edge while that banner occupies the centre. */
