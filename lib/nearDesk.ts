@@ -234,12 +234,13 @@ export function deskAmenityLines(
     : wifi === "yes" ? ["wlan"]
       : wifi === "no" ? ["no"]
         : [];
+  const wifiNote = evidence.includes("wlan") ? "" : ", Wi-Fi not stated";
   const lines: string[] = [...new Set(evidence)].map((item) => {
     if (item === "wlan") return "Wi-Fi listed";
-    if (item === "internet") return "Internet access listed, Wi-Fi not stated";
-    if (item === "wired") return "Wired internet listed, Wi-Fi not stated";
-    if (item === "terminal") return "Internet terminal listed, Wi-Fi not stated";
-    if (item === "customers") return "Internet access for customers listed, Wi-Fi not stated";
+    if (item === "internet") return `Internet access listed${wifiNote}`;
+    if (item === "wired") return `Wired internet listed${wifiNote}`;
+    if (item === "terminal") return `Internet terminal listed${wifiNote}`;
+    if (item === "customers") return `Internet access for customers listed${wifiNote}`;
     return "Internet access marked no";
   });
   if (lines.length === 0) lines.push(deskWifiCaption(wifi));

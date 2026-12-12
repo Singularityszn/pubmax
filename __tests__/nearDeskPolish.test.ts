@@ -317,6 +317,8 @@ describe("deskAmenityLines", () => {
       .toEqual(["Internet access listed, Wi-Fi not stated"]);
     expect(deskAmenityLines("unknown", "unknown", ["wired", "terminal"]))
       .toEqual(["Wired internet listed, Wi-Fi not stated", "Internet terminal listed, Wi-Fi not stated"]);
+    expect(deskAmenityLines("yes", "unknown", ["wlan", "terminal"]))
+      .toEqual(["Wi-Fi listed", "Internet terminal listed"]);
     expect(deskAmenityLines("no", "unknown")).toEqual(["Internet access marked no"]);
     expect(deskAmenityLines("unknown", "allowed")).toEqual(["Wi-Fi not stated", "Laptop use listed"]);
     expect(deskAmenityLines("unknown", "unknown")).toEqual(["Wi-Fi not stated"]);
