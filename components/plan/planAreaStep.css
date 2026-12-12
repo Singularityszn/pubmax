@@ -124,7 +124,8 @@
     padding: 0;
   }
 
-  .planArea__scrollButton[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+  .planArea__scrollButton[aria-disabled="true"] { opacity: 1; cursor: default; }
+  .planArea__scrollButton[aria-disabled="true"] > svg { opacity: 0.4; }
 
   .planArea__cards {
     display: flex;
