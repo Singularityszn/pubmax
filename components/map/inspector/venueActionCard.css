@@ -346,6 +346,7 @@
 
 /* A menu's drink name can run long. It stays on one line with its measure in
    view, so the card's button keeps its place. */
+.venueHeroPrice small.venuePeekDrink,
 .mobileVenuePeekSummary small.venuePeekDrink {
   display: flex;
   max-inline-size: 22ch;
