@@ -19,7 +19,7 @@ Social must:
 - follow the [Social image rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks) for publication;
 - preserve enough case evidence for accountable moderation while honouring export and erasure;
 - avoid presenting AI, contextual data, or safety tools as people or emergency monitoring;
-- keep analytics consented, low-cardinality, and detached from content or precise location.
+- keep analytics subject to the off switch and Do Not Track, low-cardinality, and detached from content or precise location.
 
 Availability matters, but confidentiality and consent win. A failed protected dependency may reduce Social to safe metadata preview. It must not open content or allow writes.
 
@@ -205,7 +205,7 @@ Threats include events before consent, raw coordinates, handles or free text in 
 
 Controls:
 
-- Emit Social events only after analytics consent through a closed registry.
+- Emit Social events through a closed registry only while analytics is enabled.
 - Drop unknown properties before transmission.
 - Exclude raw viewer coordinates, precise location, handles, content, hashtags, media, imports, verification references, and direct-message data.
 - Keep push opt-in. Use generic lock-screen copy for protected activity and fetch authorised detail after open.
@@ -237,7 +237,7 @@ Task 9 cannot enable invite-beta flags until each gate has evidence:
 | Moderation                      | Held-on-outage proof, edit recheck, report dedupe, hide and restore audit, P1 escalation drill, named primary and backup |
 | Consent                         | Photo-tag approval and withdrawal, Night Story contributor approval, safe-home grant and revocation                      |
 | Retention and erasure           | 30-day crawl-chat expiry, complete export, complete erasure, media revocation, restore and retry proof                   |
-| Analytics                       | Consent-off silence, property allowlist rejection, no raw coordinates, deletion of identifiers                           |
+| Analytics                       | Off-switch silence, property allowlist rejection, no raw coordinates, deletion of identifiers                           |
 | Mobile and accessibility        | 320px, 390px, and 430px layouts, no horizontal overflow, keyboard, screen reader, reduced motion                         |
 | Operational quality             | `npm run verify`, `npm run ci`, focused Playwright, migration forward and rollback proof, no P1 defects                  |
 

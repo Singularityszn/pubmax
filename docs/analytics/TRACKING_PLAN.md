@@ -265,7 +265,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `landing_cta_clicked` | Which front door a visitor took. |
 | `poster_landing` | Which poster or beer mat brought a visit with analytics enabled to `/near`, by minted code when present. A visit does not prove installation. |
 | `poster_shared` | A poster or card was shared out of a surface. |
-| `pint_index_viewed` | A press arrival on the live Index or a dated edition, and whether the browser had been before. |
+| `pint_index_viewed` | A page view on the live Index or a dated edition. No persistent first/repeat marker. |
 | `pint_index_area_opened` | The arrival tapped through to an area. |
 | `pint_index_map_reached` | The Map really loaded from that tap, so an abandoned navigation cannot inflate reach. |
 | `add_link_viewed` | A share link at the table was opened. |
@@ -432,7 +432,6 @@ vocabularies. The column here is the question the event exists to answer.
 | `pwa_install_prompt_available` | The browser offered an install. |
 | `pwa_install_completed` | The install landed. |
 | `pwa_standalone_launch` | The app opened installed. |
-| `activity_pulse` | One coarse day bucket per identity per day. The return-rate rail. |
 | `error_shown` | An error notice was put in front of a reader, on which surface, and of which kind. |
 
 ### 5.10 The four loop moments

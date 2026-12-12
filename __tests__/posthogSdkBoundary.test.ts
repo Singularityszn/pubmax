@@ -97,6 +97,7 @@ beforeAll(async () => {
   window.history.replaceState(null, "", LANDING);
   window.localStorage.setItem("pubmaxx:analytics-consent:v1", "granted");
   window.localStorage.setItem("pubmaxx:analytics-id:v1", ANON);
+  window.localStorage.setItem("pubmaxx:pint-index-seen:v1", "seen");
   // The release before this fix called identify(<account id>) after sign-in,
   // and posthog-js persisted that person in its cookie and localStorage.
   const identified = JSON.stringify({
@@ -177,6 +178,7 @@ describe("PostHog SDK boundary (real posthog-js, stubbed fetch)", () => {
       $raw_user_agent: expect.any(String),
     });
     expect(Object.keys(localStorage).filter((key) => /^ph_|analytics-id|outbox/.test(key))).toEqual([]);
+    expect(localStorage.getItem("pubmaxx:pint-index-seen:v1")).toBeNull();
     expect(document.cookie).not.toMatch(/ph_/);
   });
 

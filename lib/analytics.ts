@@ -156,7 +156,8 @@ function clearLegacyAnalyticsStorage(): void {
         const key = storage.key(index);
         if (key && (/^ph_/.test(key) || key.startsWith("__ph_opt_in_out_")
           || [ANONYMOUS_ANALYTICS_STORAGE_KEY, VERIFIED_OUTBOX_KEY,
-            "pubmaxx:last-activity-day:v1", "pubmaxx:map-load-timing-outbox:v1"].includes(key))) {
+            "pubmaxx:last-activity-day:v1", "pubmaxx:map-load-timing-outbox:v1",
+            "pubmaxx:pint-index-seen:v1"].includes(key))) {
           storage.removeItem(key);
         }
       }
