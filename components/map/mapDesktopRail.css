@@ -29,9 +29,8 @@
   z-index: var(--z-map-hover);
 }
 
-/* The zoom controls share the map's top-right corner when no drawer is open.
-   Keep their column just left of this rail so both overlays remain clickable. */
-.appShell:has(.mapRail) .mapStage .maplibregl-ctrl-top-right {
+/* Keep the zoom and walk controls left of the rail so both remain clear. */
+.appShell:has(.mapRail) .mapStage :is(.maplibregl-ctrl-top-right, .mapCameraControls) {
   right: calc(300px + 16px + var(--map-chrome-gap));
 }
 
@@ -41,5 +40,11 @@
   .appShell:has(.mapRail):has(.citySuggestBanner) .mapStage .maplibregl-ctrl-top-right {
     left: var(--map-chrome-inset, 10px);
     right: auto;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .appShell:has(> .mapSplitList):is(.planning-open, .story-open) .mapStage .mapCameraControls {
+    right: var(--map-chrome-inset, 10px);
   }
 }

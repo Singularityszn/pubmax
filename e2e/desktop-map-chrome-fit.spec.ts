@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { expectSoleDesktopDrawer } from "./helpers/mapSurfaceDrawers";
+import { storeThemeChoice } from "./helpers/themeClock";
 
 const DESKTOP = { width: 1440, height: 900 };
 const EDGE_GUTTER = 16;
@@ -55,6 +56,35 @@ async function stubCityStatus(page: Page) {
       }),
     }),
   );
+}
+
+for (const width of [1024, 1440]) {
+  test(`${width}px picked walk keeps the camera control clear of area news`, async ({ page }, testInfo) => {
+    await prepareDesktopMap(page, width);
+    await storeThemeChoice(page, "light");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await stubCityStatus(page);
+    await page.route("**/api/area-news?**", (route) => route.fulfill({ status: 503, json: { status: "unavailable" } }));
+    await page.goto("/map?mode=build&pubs=venue-7tarkc,venue-122cuu1,venue-s2ppfm");
+    await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-route-stops", "3", { timeout: 60_000 });
+    await expect(page.locator(".mapCanvasWrap canvas")).toBeVisible();
+    await expect(page.locator(".mapLoading")).toHaveCount(0, { timeout: 45_000 });
+    const camera = page.getByRole("button", { name: "Show whole walk", exact: true });
+    const news = page.getByRole("region", { name: "New round here" });
+    await expect(camera).toBeVisible();
+    await expect(news).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("picked-walk.png") });
+    const cameraBox = (await camera.boundingBox())!;
+    const newsBox = (await news.boundingBox())!;
+    const overlap = cameraBox.x < newsBox.x + newsBox.width && newsBox.x < cameraBox.x + cameraBox.width &&
+      cameraBox.y < newsBox.y + newsBox.height && newsBox.y < cameraBox.y + cameraBox.height;
+    expect(overlap).toBe(false);
+    await camera.click();
+    await page.locator(".mapToolbar").getByRole("button", { name: "Plan a pub crawl" }).click();
+    await expect(page.locator(".appShell")).toHaveClass(/planning-open/);
+    await expect(camera).toBeVisible();
+    await camera.click();
+  });
 }
 
 async function toolbarPubOption(page: Page, query: string, name: string | RegExp) {
