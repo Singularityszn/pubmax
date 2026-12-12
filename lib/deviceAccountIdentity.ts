@@ -33,6 +33,7 @@ import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planningIntent";
 
 /** Which account the device-cached identity artifacts below belong to. */
 export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
@@ -85,6 +86,7 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
 
 /** The sessionStorage half of the same set. */
 export const DEVICE_IDENTITY_SESSION_KEYS = [
+  PLANNING_INTENT_STORAGE_KEY,
   PLAN_SIGN_IN_KEY,
   PLAN_ACTION_RETURN_KEY,
   PUB_IMPORT_REVIEW_KEY,
@@ -186,7 +188,7 @@ export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | n
   showLegRouteOnMap(null);
   if (!preservePlan) removeKey(session, TAB_ACCOUNT_OWNER_KEY);
   for (const key of DEVICE_IDENTITY_SESSION_KEYS) {
-    if (preservePlan && [PUB_IMPORT_REVIEW_KEY, "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PLAN_ONBOARDING_ALTERNATIVE_KEY, "pubmax:ask-plan-draft:v1"].includes(key)) continue;
+    if (preservePlan && [PUB_IMPORT_REVIEW_KEY, "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PLAN_ONBOARDING_ALTERNATIVE_KEY, "pubmax:ask-plan-draft:v1", PLANNING_INTENT_STORAGE_KEY].includes(key)) continue;
     removeKey(session, key);
   }
   removePrefixed(session, DEVICE_IDENTITY_SESSION_PREFIXES);
