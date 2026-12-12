@@ -21,7 +21,7 @@ Change a policy and change this file in the same commit.
 | Read aggregate activity metrics | Admin gate | Admin gate | Admin gate | Allowed |
 | Export own activity days | Allowed | Own account only | Denied | Allowed |
 
-The server verifies the account before recording a signal. The activity table and RPCs deny browser roles. The PostgreSQL migration proof checks the grants, deletion and rollback.
+The server verifies the account before recording a signal. The activity table and RPCs deny browser roles. `pubmax_private.account_activity_start` holds only the first counted day and denies direct access, including to the service role. The PostgreSQL migration proof checks the grants, deletion and rollback.
 
 ## Mutual add links
 

@@ -65,7 +65,14 @@ describe.skipIf(postgresSkipReason())("account active days migration", () => {
     expect((await pg.attempt("set role anon; select public.account_activity_metrics()")).ok).toBe(false);
     pg.sql(`delete from auth.users where id = '${owner}'`);
     expect(pg.sql("select count(*) from public.account_active_days")).toBe("0");
+    // Deleting every counted account leaves a count of zero, not an uncounted window.
+    expect(pg.sql("select public.account_activity_metrics()->>'daily'")).toBe("0");
+    expect(pg.sql("select public.account_activity_metrics()->>'weekly' is null")).toBe("t");
+    pg.sql("update pubmax_private.account_activity_start set started_on = started_on - 29");
+    expect(pg.sql("select concat_ws(':', m->>'weekly', m->>'returning', m->>'monthly') from public.account_activity_metrics() m")).toBe("0:0:0");
+    expect((await pg.attempt("set role service_role; select * from pubmax_private.account_activity_start")).ok).toBe(false);
     pg.applyFile(path(`rollback/${migration.replace(/\.sql$/, "_rollback.sql")}`));
+    expect(pg.sql("select to_regclass('pubmax_private.account_activity_start') is null")).toBe("t");
     expect((await pg.attempt("select * from public.account_active_days")).ok).toBe(false);
     expect(pg.sql("select count(*) from cron.job where jobname = 'pubmax-prune-account-active-days'")).toBe("0");
     expect(pg.sql("select count(*) from pg_trigger where tgrelid = 'auth.users'::regclass and tgname = 'n_account_activity_before_archive'")).toBe("0");

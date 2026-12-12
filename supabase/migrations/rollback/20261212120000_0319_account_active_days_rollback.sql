@@ -10,4 +10,5 @@ drop function pubmax_private.delete_account_activity_before_archive();
 drop function public.account_activity_metrics();
 drop function public.record_account_active_day(uuid, text, text, text);
 drop table public.account_active_days;
+drop table pubmax_private.account_activity_start;
 commit;

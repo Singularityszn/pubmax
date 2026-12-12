@@ -18,6 +18,14 @@ create policy account_active_days_client_deny on public.account_active_days
 revoke all on public.account_active_days from public, anon, authenticated, service_role;
 grant select, insert, update, delete on public.account_active_days to service_role;
 
+-- The first counted day, kept apart from the rows so deletion and retention cannot move it.
+create table pubmax_private.account_activity_start (
+  singleton boolean primary key default true check (singleton),
+  started_on date not null
+);
+alter table pubmax_private.account_activity_start enable row level security;
+revoke all on pubmax_private.account_activity_start from public, anon, authenticated, service_role;
+
 -- Keep the deletion lock first, then remove these rows before 0306 archives the account.
 create function pubmax_private.delete_account_activity_before_archive()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -45,6 +53,9 @@ returns void language sql security definer set search_path = '' as $$
     visit_count = least(48, public.account_active_days.visit_count +
       case when public.account_active_days.last_seen_at <= now() - interval '30 minutes' then 1 else 0 end),
     device_type = excluded.device_type, shell = excluded.shell, browser_family = excluded.browser_family;
+  insert into pubmax_private.account_activity_start (started_on)
+  select (now() at time zone 'UTC')::date where exists (select 1 from public.account_active_days)
+  on conflict (singleton) do nothing;
 $$;
 revoke all on function public.record_account_active_day(uuid, text, text, text) from public, anon, authenticated;
 grant execute on function public.record_account_active_day(uuid, text, text, text) to service_role;
@@ -53,7 +64,7 @@ create function public.account_activity_metrics()
 returns jsonb language sql stable security definer set search_path = '' as $$
   with bounds as (
     select (now() at time zone 'UTC')::date as today,
-      (select min(active_day) from public.account_active_days) as started
+      (select started_on from pubmax_private.account_activity_start) as started
   ), recent as (
     select d.* from public.account_active_days d, bounds b where d.active_day >= b.today - 29
   ), latest as (
