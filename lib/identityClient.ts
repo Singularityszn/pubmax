@@ -23,6 +23,7 @@ import { planActionDefersHandleClaim } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { clearClaimedRoundAnonymousHandle } from "@/lib/roundRequest";
 import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
+import { safePriceAlertReturnTo } from "@/lib/priceAlertIntent";
 
 import {
   IDENTITY_HANDLE_CHANGED_EVENT,
@@ -179,6 +180,7 @@ export async function handleClaimRouteAfterSignIn(
     const destination = `${landed.pathname}${landed.search}`;
     returnTo = safePintDropDoorReturnTo(destination)
       ?? safePriceContributionReturnTo(destination)
+      ?? safePriceAlertReturnTo(destination)
       ?? safeSocialReturnTo(destination)
       ?? safePalChatReturnTo(destination)
       ?? safePlanComposerReturnTo(destination)
