@@ -19,7 +19,7 @@ export function registerPlanComposerMapArrivalTests(input: {
   unmountComposer: () => Promise<void>;
   fetchMock: () => ReturnType<typeof vi.fn<typeof fetch>>;
 }) {
-  function saveDraft(entryMode: "manual" | "wizard" = "manual") {
+  function saveDraft(entryMode: "manual" | "wizard" = "manual", anchored = false) {
     writePlanDraftEnvelope({
       title: "Friday Plan",
       creatorName: "K",
@@ -27,11 +27,12 @@ export function registerPlanComposerMapArrivalTests(input: {
       conciergeQuery: "",
       cityId: "london",
       entryMode,
+      ...(anchored ? { acceptedAnchor: { venueId: "pub-a", source: "map-search" as const, cityId: "london" as const, acceptedArea: null, startsAt: null, expiresAt: new Date(Date.now() + 3600000).toISOString() } } : {}),
       stops: [
         { key: 1, venueId: "pub-a", venueName: "Pub A" },
         { key: 2, venueId: "pub-b", venueName: "Pub B" },
       ],
-    }, "manual", sessionStorage);
+    }, "manual", sessionStorage, Date.now() - 1000);
   }
 
   async function mapArrival(pubId: string) {
@@ -50,7 +51,7 @@ export function registerPlanComposerMapArrivalTests(input: {
 
   describe("map arrival in the Plan builder", () => {
     it("submits the draft while the rejected arrival notice is visible", async () => {
-      saveDraft();
+      saveDraft("manual", true);
       expect(acceptMapVenue({ cityId: "manchester", acceptedVenueId: "venue-mcr-1xpt8oe" }, { storage: sessionStorage }).accepted).toBe(true);
       window.history.replaceState({}, "", "/plan?build=1");
       await input.mountComposer();
@@ -64,7 +65,7 @@ export function registerPlanComposerMapArrivalTests(input: {
       await vi.waitFor(() => expect(input.fetchMock().mock.calls.some(([url, init]) => requestUrl(url) === "/api/plans" && init?.method === "POST")).toBe(true));
     });
     it("does not consume an arrival when another tab changed the draft", async () => {
-      saveDraft();
+      saveDraft("manual", true);
       expect(acceptMapVenue({ cityId: "manchester", acceptedVenueId: "venue-mcr-1xpt8oe" }, { storage: sessionStorage }).accepted).toBe(true);
       const intent = readPlanningIntent({ storage: sessionStorage })!;
       const arrival = resolvePlanManualArrival({ requested: true, planningIntent: intent, recoveredDraft: readPlanDraftEnvelope(sessionStorage)!.draft, handoff: null });
@@ -76,8 +77,21 @@ export function registerPlanComposerMapArrivalTests(input: {
       expect(readPlanningIntent({ storage: sessionStorage })).toEqual(intent);
       await act(async () => root.unmount());
     });
+    it("does not consume a newer map request", async () => {
+      saveDraft("manual", true);
+      expect(acceptMapVenue({ cityId: "manchester", acceptedVenueId: "venue-mcr-1xpt8oe" }, { storage: sessionStorage }).accepted).toBe(true);
+      const intent = readPlanningIntent({ storage: sessionStorage })!;
+      const arrival = resolvePlanManualArrival({ requested: true, planningIntent: intent, recoveredDraft: readPlanDraftEnvelope(sessionStorage)!.draft, handoff: null });
+      const owner = { current: { identity: null, ...readComposerAcceptanceRecords(), pendingMapIntent: sessionStorage.getItem("pubmax:planning-intent:v1")! } };
+      expect(acceptMapVenue({ cityId: "london", acceptedVenueId: "pub-c" }, { storage: sessionStorage }).accepted).toBe(true);
+      const newer = readPlanningIntent({ storage: sessionStorage });
+      const root = createRoot(document.createElement("div"));
+      await act(async () => root.render(<PlanManualArrivalNotice arrival={arrival} owner={owner}>{null}</PlanManualArrivalNotice>));
+      expect(readPlanningIntent({ storage: sessionStorage })).toEqual(newer);
+      await act(async () => root.unmount());
+    });
     it("keeps title edits after rejecting a pub from another city", async () => {
-      saveDraft();
+      saveDraft("manual", true);
       expect(acceptMapVenue({ cityId: "manchester", acceptedVenueId: "venue-mcr-1xpt8oe" }, { storage: sessionStorage }).accepted).toBe(true);
       window.history.replaceState({}, "", "/plan?build=1");
       await input.mountComposer();
@@ -104,6 +118,16 @@ export function registerPlanComposerMapArrivalTests(input: {
       await vi.waitFor(() => expect(document.querySelectorAll(".planStop__name")).toHaveLength(3));
       expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent?.trim())).toEqual(["Pub A", "Pub B", "Pub C"]);
       await vi.waitFor(() => expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops.map((stop) => stop.venueName)).toEqual(["Pub A", "Pub B", "Pub C"]));
+    });
+
+    it("persists a same-city arrival on an anchored draft", async () => {
+      saveDraft("manual", true);
+      await mapArrival("pub-c");
+      expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops.map((stop) => stop.venueId)).toEqual(["pub-a", "pub-b", "pub-c"]);
+      expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();
+      await input.unmountComposer();
+      await input.mountComposer();
+      expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent?.trim())).toEqual(["Pub A", "Pub B", "Pub C"]);
     });
 
     it("does not duplicate a pub that is already in the draft", async () => {

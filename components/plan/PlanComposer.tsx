@@ -2160,6 +2160,10 @@ function PlanComposerForm({
     recoveredDraft,
     handoff,
   }));
+  useLayoutEffect(() => {
+    const owner = requestOwner.current, raw = owner?.session?.[PLANNING_INTENT_STORAGE_KEY], arrival = manualArrival.intent ?? manualArrival.rejectedIntent;
+    if (owner && raw && arrival && JSON.stringify(parsePlanningIntent(raw)) === JSON.stringify(arrival)) owner.pendingMapIntent = raw;
+  }, [manualArrival]);
   const manualMapArrival = manualArrival.active;
   const [stops, setStops] = useState<DraftStop[]>(initialPlanManualArrivalStops({ routeStops: recoveredRouteDraft?.stops ?? null, recoveredDraft, arrival: manualArrival }));
   const [venues, setVenues] = useState<PlanVenueOption[]>([]);

@@ -446,6 +446,7 @@ export type ComposerRequestOwner = {
   identity: ComposerHydration["acceptedAnchor"];
   session: Record<string, string | null | undefined> | null;
   local: Record<string, string | null | undefined> | null;
+  pendingMapIntent?: string;
 };
 
 export function readComposerAcceptanceRecords(): Omit<ComposerRequestOwner, "identity"> {
@@ -466,7 +467,7 @@ export function ownsAcceptance(owner: ComposerRequestOwner | null, pendingIntent
   const current = readComposerAcceptanceRecords();
   const rawIntent = current.session?.[PLANNING_INTENT_STORAGE_KEY];
   const intent = rawIntent ? parsePlanningIntent(rawIntent) : null;
-  if (intent && owner.identity && rawIntent !== pendingIntent) {
+  if (intent && owner.identity && rawIntent !== pendingIntent && rawIntent !== owner.pendingMapIntent) {
     const anchor = owner.identity;
     if (anchor.venueId !== intent.acceptedVenueId || anchor.source !== intent.source
       || anchor.cityId !== intent.cityId || anchor.startsAt !== intent.startsAt

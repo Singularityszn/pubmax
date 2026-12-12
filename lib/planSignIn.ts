@@ -1,5 +1,6 @@
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planningIntent";
 import {
   IDLE_PLAN_CONTINUATION,
   PLAN_CONTINUATION_MAX_AGE_MS,
@@ -26,7 +27,7 @@ export const PLAN_ACTION_RETURN_PARAM = "resumePlanAction";
 const PLAN_ACTION_SHARE_OPENED = "pubmax:plan-action-share-opened";
 export const PUB_IMPORT_REVIEW_KEY = "pubmax:pub-import-review:v1";
 const LOCAL_KEYS = ["pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2", "pubmax:plan-intake:v1"];
-const SESSION_KEYS = ["pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PUB_IMPORT_REVIEW_KEY, "pubmax:ask-plan-draft:v1"];
+const SESSION_KEYS = ["pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PUB_IMPORT_REVIEW_KEY, "pubmax:ask-plan-draft:v1", PLANNING_INTENT_STORAGE_KEY];
 const MAX_AGE = PLAN_CONTINUATION_MAX_AGE_MS;
 
 export function openPlanSignIn(href: string): void {
