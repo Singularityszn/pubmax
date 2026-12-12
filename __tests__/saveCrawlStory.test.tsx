@@ -37,6 +37,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
   gateAuth.user = null;
   gateAuth.contributionAuth = null;
   setProviderIdentity("supabase", null);
@@ -50,6 +51,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
+  localStorage.removeItem("pubmaxx:analytics-consent:v1");
   document.body.innerHTML = "";
   setProviderIdentity("supabase", null);
   publishAuthActionState({ status: "signed-out", identityResolved: true });
