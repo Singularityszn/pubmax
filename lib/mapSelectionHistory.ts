@@ -32,9 +32,9 @@ const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet", "paired
 const ACCEPTANCE_PARAMS = ["accept", "src"] as const;
 
 export function isPairedPint(
-  coffeeLens: boolean, params: Pick<URLSearchParams, "get"> | null, venueId: string | null,
+  coffeeLens: boolean, params: Pick<URLSearchParams, "get"> | null, venueId: string | null, pairedVenueId = "",
 ): boolean {
-  return coffeeLens && !!venueId && params?.get("pairedPint") === venueId;
+  return coffeeLens && !!venueId && (pairedVenueId === venueId || params?.get("pairedPint") === venueId);
 }
 
 /**

@@ -39,6 +39,7 @@ export type MapSurfaceId = MapOverlay | "venue-list";
 export type MapSurfaceState = {
   venueTab: string;
   venueId: string;
+  pairedPint?: boolean;
   areaTargetKey: string;
   areaTarget: unknown;
   layersTab: string;
@@ -144,6 +145,10 @@ function urlForStack(
   const params = new URLSearchParams(mapSurfaceSearch(window.location.search, shown?.id ?? "none"));
   if (shown?.id === "landmark" && shown.state?.landmarkId) params.set(LANDMARK_PARAM, shown.state.landmarkId);
   else params.delete(LANDMARK_PARAM);
+  if (shown?.id === "venue" && shown.state?.pairedPint) {
+    params.set("drink", "coffee");
+    params.set("pairedPint", shown.state.venueId);
+  }
   const search = params.toString() ? `?${params}` : "";
   const venueId = selectedVenueId(stack);
   const liveVenueId = new URLSearchParams(search).get("sel");
@@ -239,17 +244,20 @@ export function useMapSurfaceNavigation({
       if (typeof window === "undefined") return;
       if (stackRef.current.length === 0) rootStateRef.current = entry.state;
       const transition = mapSurfaceOpenTransition(stackRef.current, entry);
-      if (transition.kind === "push") onSurfaceCloseRef.current();
+      // A pub opened from a café needs a way back, even though both use the venue sheet.
+      const push = transition.kind === "push" || (entry.id === "venue" && entry.state?.pairedPint
+        && entry.state.venueId !== selectedVenueId(stackRef.current));
+      if (push) onSurfaceCloseRef.current();
       const above = readEntriesAboveRoot(window.history.state) ?? stackRef.current.length;
       publishStack(transition.stack);
       const state = stampMapSurfaceHistory(
         window.history.state,
         transition.stack,
         selectedVenueId(transition.stack),
-        transition.kind === "push" ? above + 1 : above,
+        push ? above + 1 : above,
       );
       const url = urlForStack(transition.stack, selectionHintRef.current);
-      if (transition.kind === "push") {
+      if (push) {
         window.history.pushState(state, "", url);
       } else {
         window.history.replaceState(state, "", url);
@@ -397,7 +405,11 @@ export function useMapSurfaceNavigation({
     ) {
       return;
     }
-    open(shown);
+    if (shown.id === "venue" && current?.state?.pairedPint && current.state.venueId === shown.state.venueId) {
+      open({ ...shown, state: { ...shown.state, pairedPint: true } });
+    } else {
+      open(shown);
+    }
   }, [open, surfaceId, surfaceState, surfaceTitle]);
 
   useEffect(() => {
@@ -572,6 +584,7 @@ export function useMapSurfaceNavigation({
   return useMemo(
     () => ({
       backLabel: backActionLabel(stack),
+      pairedPintVenueId: currentSurface(stack)?.state?.pairedPint ? selectedVenueId(stack) : "",
       complete,
       back,
       home,

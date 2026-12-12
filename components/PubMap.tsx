@@ -1953,9 +1953,7 @@ export default function PubMap({
   const surfaceBackRef = useRef<() => void>(() => {});
   const surfaceCompleteRef = useRef<(id: MapOverlay) => void>(() => {});
   const surfaceLeaveRef = useRef<(id: MapSurfaceId, close: () => void) => void>((_id, close) => close());
-  const surfaceOpenRef = useRef<
-    (entry: SurfaceEntry<MapSurfaceState>) => void
-  >(() => {});
+  const surfaceOpenRef = useRef<(entry: SurfaceEntry<MapSurfaceState>) => void>(() => {});
   const surfaceStateRef = useRef<MapSurfaceState>(EMPTY_MAP_SURFACE_STATE);
   const {
     sheetSnap,
@@ -3170,7 +3168,6 @@ export default function PubMap({
   const selectedVenueResolvable = mapSelection.resolvable;
   const selectedVenueIsPub = mapSelection.isPub;
   const selectedVenueLabels = venueSheetLabels(selectedVenue);
-  const pairedPint = isPairedPint(coffeePilotLensOn, searchParams, selectedVenueId);
   const selectedRetiredName = retiredSelectionNameFor(selectedVenueId, detailById);
 
   const venueIdByNormalisedName = useMemo(() => {
@@ -3262,6 +3259,7 @@ export default function PubMap({
       id: string,
       initialTab: VenueTabRequest = "overview",
       requestToken = nextCameraRequestToken(),
+      fromCoffee = false,
     ) => {
       if (!id) return;
       claimMapCamera();
@@ -3282,6 +3280,7 @@ export default function PubMap({
           ...surfaceStateRef.current,
           venueId: id,
           venueTab: initialTab,
+          ...(fromCoffee ? { pairedPint: true } : {}),
         },
       });
       if (typeof document !== "undefined") {
@@ -4862,6 +4861,7 @@ export default function PubMap({
     onSurfaceClose: syncLandedCrawlContext,
     landedEntry: landedWalkEntry,
   });
+  const pairedPint = isPairedPint(coffeePilotLensOn, searchParams, selectedVenueId, mapSurfaceTrail.pairedPintVenueId);
   const {
     rejectSelection: rejectMapSelection,
     resolveSelection: resolveMapSelection,
@@ -5462,7 +5462,7 @@ export default function PubMap({
   }
 
   function renderSelectedPlacePanel() {
-    if (selectedCoffeeCafe) return <CoffeePilotSheet cafe={selectedCoffeeCafe} />;
+    if (selectedCoffeeCafe) return <CoffeePilotSheet cafe={selectedCoffeeCafe} onOpenPub={(id) => selectVenue(id, "overview", undefined, true)} />;
     if (selectedLondonRestaurant) {
       return <LondonRestaurantSheet restaurant={selectedLondonRestaurant} />;
     }

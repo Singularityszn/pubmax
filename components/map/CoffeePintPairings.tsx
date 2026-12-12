@@ -5,13 +5,12 @@ import { Button } from "@/components/ui/button";
 import { coffeePilotDrinkLabel, type CoffeePilotCafe, type CoffeePilotDrink } from "@/lib/coffeePilot";
 import { coffeePintPairings } from "@/lib/coffeePintPairing";
 import { formatPence } from "@/lib/formatGbp";
-import { browseSelectionUrl } from "@/lib/mapSelectionHistory";
 import { loadCoffeePintVenues } from "@/lib/loadCoffeePintVenues";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
 type Read = { status: "loading" | "failed" } | { status: "ready"; venues: SlimVenue[]; incomplete: boolean };
 
-export default function CoffeePintPairings({ cafe }: { cafe: CoffeePilotCafe }) {
+export default function CoffeePintPairings({ cafe, onOpenPub }: { cafe: CoffeePilotCafe; onOpenPub: (id: string) => void }) {
   const [drink, setDrink] = useState<CoffeePilotDrink | "">(cafe.prices[0]?.drink ?? "");
   const [budget, setBudget] = useState("10.00");
   const [read, setRead] = useState<Read>({ status: "loading" });
@@ -46,11 +45,7 @@ export default function CoffeePintPairings({ cafe }: { cafe: CoffeePilotCafe }) 
 
   function openPub(id: string) {
     saveChoice(drink, budget);
-    const params = new URLSearchParams(window.location.search);
-    params.set("drink", "coffee");
-    params.set("pairedPint", id);
-    const { pathname, hash } = window.location;
-    window.history.pushState(null, "", browseSelectionUrl(pathname, params.toString(), id, hash));
+    onOpenPub(id);
   }
 
   return (

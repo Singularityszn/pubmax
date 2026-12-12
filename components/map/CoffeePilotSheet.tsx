@@ -13,7 +13,7 @@ import { formatGbp } from "@/lib/formatGbp";
 
 import "./coffeePilotSheet.css";
 
-export default function CoffeePilotSheet({ cafe }: { cafe: CoffeePilotCafe }) {
+export default function CoffeePilotSheet({ cafe, onOpenPub }: { cafe: CoffeePilotCafe; onOpenPub?: (id: string) => void }) {
   return (
     <div className="coffeePilot" data-coffee-pilot-cafe={cafe.id}>
       <div className="coffeePilotHead">
@@ -39,7 +39,7 @@ export default function CoffeePilotSheet({ cafe }: { cafe: CoffeePilotCafe }) {
         ))}
       </ul>
 
-      <CoffeePintPairings key={cafe.id} cafe={cafe} />
+      {onOpenPub ? <CoffeePintPairings key={cafe.id} cafe={cafe} onOpenPub={onOpenPub} /> : null}
 
       <p className="coffeePilotSource">
         Cafe location from{" "}
