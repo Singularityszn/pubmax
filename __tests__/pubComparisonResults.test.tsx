@@ -46,6 +46,17 @@ describe("comparison answer", () => {
     expect(html).not.toContain("Save £5");
   });
 
+  it("shows an unstated serving price without a total", () => {
+    const first = result.venues[0]!;
+    const item = first.items[0]!;
+    const unknown: PubComparisonResponse = { ...result, completeVenueCount: 0, venues: [{ ...first,
+      totalPence: null, knownSubtotalPence: 0, items: [{ ...item, status: "unstated", lineTotalPence: null,
+        evidence: { ...item.evidence!, serving: null, eligible: false }, reason: "Size not stated." }] }] };
+    const html = renderToStaticMarkup(createElement(PubComparisonResults, { result: unknown }));
+    expect(html).toContain("£5.00 per drink. Size not stated.");
+    expect(html).toContain("Known subtotal £0.00. Order incomplete.");
+  });
+
   it("offers public sharing without requiring an account or loading a map", () => {
     const html = renderToStaticMarkup(createElement(PubComparisonResults, { result }));
     expect(html).toContain("Share pub links");

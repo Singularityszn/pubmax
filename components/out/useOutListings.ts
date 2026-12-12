@@ -67,7 +67,7 @@ export function useOutListings(
     let cancelled = false;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), OUT_FETCH_TIMEOUT_MS);
-    const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}`;
+    const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}${options.shareCurrentNight ? "&audience=vibes" : ""}`;
     void (async () => {
       try {
         if (sharedTonight) {
@@ -122,7 +122,7 @@ export function useOutListings(
       clearTimeout(timer);
       controller.abort();
     };
-  }, [apiDay, authenticated, city, generation, providerAuthState, sharedTonight, viewer]);
+  }, [apiDay, authenticated, city, generation, options.shareCurrentNight, providerAuthState, sharedTonight, viewer]);
 
   return { ...view, retry };
 }

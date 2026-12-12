@@ -181,7 +181,7 @@ describe("About outings story (Wave S1)", () => {
     expect(text).toContain("planning crawls with friends and sharing routes");
     expect(text).toContain("Browse and save pubs on this device without an account");
     expect(text).toContain("Sign in to plan a crawl, send its invite link");
-    expect(text).toContain("sync saves, log prices and use Social when it is available");
+    expect(text).toContain("sync saves, log prices and use Social");
   });
 
   it("links AboutPage to the site's single organization and website identities", async () => {

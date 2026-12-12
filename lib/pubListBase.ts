@@ -8,5 +8,5 @@ export const PUB_LIST_BASE = "our London pub list";
 
 /** "939 pubs in our London pub list with a listed price", the base of an average. */
 export function averageBasePhrase(cohortSize: number): string {
-  return `${cohortSize.toLocaleString("en-GB")} ${cohortSize === 1 ? "pub" : "pubs"} in ${PUB_LIST_BASE} with a listed price`;
+  return `${cohortSize.toLocaleString("en-GB")} ${cohortSize === 1 ? "pub" : "pubs"} in ${PUB_LIST_BASE} with a listed cheapest pint`;
 }

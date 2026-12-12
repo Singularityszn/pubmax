@@ -24,7 +24,7 @@ import { DEFAULT_CITY_ID } from "@/lib/cities";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { cityAwareMapPath, crawlShareMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { downloadIcs } from "@/lib/routePanelIcs";
-import { mapPlanDrinkPresentation, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
+import { mapPlanDrinkPresentation, mapPlanDrinkPricePence, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import { drinkLensCoverageNote, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
 import RouteHeader from "@/components/map/route/RouteHeader";
 import RouteMetrics from "@/components/map/route/RouteMetrics";
@@ -132,7 +132,13 @@ export default function RoutePanel({
 }: RoutePanelProps) {
   const summary = useMemo(() => crawlSummary(route), [route]);
   const drinkPresentation = mapPlanDrinkPresentation(drinkSelection);
-  const pricedStopCount = route.filter((venue) => typeof venue.cheapestPrice === "number").length;
+  const drinkPricePence = drinkPresentation
+    ? route.map((venue) => mapPlanDrinkPricePence(drinkPresentation, venue.id, drinkPrices))
+    : [];
+  const pricedStopCount = drinkPresentation
+    ? drinkPricePence.filter((price): price is number => price !== null).length
+    : route.filter((venue) => typeof venue.cheapestPrice === "number").length;
+  const drinkTotal = drinkPricePence.reduce<number>((sum, price) => sum + (price ?? 0), 0) / 100;
   const drinkCoverageNote = drinkPresentation && !drinkPresentation.refined
     ? drinkLensCoverageNote(drinkPresentation.priceNoun, drinkPriceStatus)
     : null;
@@ -239,7 +245,9 @@ export default function RoutePanel({
       {stopsFirst ? stopsList : null}
 
       <RouteMetrics
-        summaryTotal={drinkPresentation || pricedStopCount === 0 ? null : summary.total}
+        summaryTotal={drinkPresentation
+          ? pricedStopCount === 0 ? null : drinkTotal
+          : pricedStopCount === 0 ? null : summary.total}
         legSummary={legSummary}
         pace={pace}
         journeyTotalMinutes={journeyTotalMinutes}

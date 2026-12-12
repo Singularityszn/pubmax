@@ -28,3 +28,18 @@
      rail is unmounted when a drawer opens, so it never needs to sit above one. */
   z-index: var(--z-map-hover);
 }
+
+/* The zoom controls share the map's top-right corner when no drawer is open.
+   Keep their column just left of this rail so both overlays remain clickable. */
+.appShell:has(.mapRail) .mapStage .maplibregl-ctrl-top-right {
+  right: calc(300px + 16px + var(--map-chrome-gap));
+}
+
+@media (min-width: 1024px) and (max-width: 1371px) {
+  /* At these widths the centred city suggestion can reach the rail-side
+     column. Use the open map edge while that banner occupies the centre. */
+  .appShell:has(.mapRail):has(.citySuggestBanner) .mapStage .maplibregl-ctrl-top-right {
+    left: var(--map-chrome-inset, 10px);
+    right: auto;
+  }
+}

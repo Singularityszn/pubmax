@@ -26,7 +26,8 @@ export default function PubComparisonResults({ result }: { result: PubComparison
               <p>{item.requested.quantity} × {item.requested.drinkLabel}, {item.requested.serving}
                 {item.lineTotalPence !== null ? `: ${comparisonMoney(item.lineTotalPence)}` : ""}</p>
 
-              {item.reason ? <p>{item.reason}</p> : null}
+              {item.status === "unstated" && item.evidence ? <p>{comparisonMoney(item.evidence.pricePence)} per drink. Size not stated.</p>
+                : item.reason ? <p>{item.reason}</p> : null}
             </li>)}
           </ul>
           {venue.walk.status === "routed" ? <p>{venue.walk.minutes} minutes on a walking route.</p>

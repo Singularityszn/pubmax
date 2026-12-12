@@ -88,7 +88,7 @@ export async function loadTodayWhatsOnAnswer(
 export async function loadTodayOutAnswer(now: number): Promise<TonightOutAnswer> {
   try {
     const body = await buildOutResponse(
-      { city: "london", day: outWindowToApiDay("tonight") },
+      { city: "london", day: outWindowToApiDay("tonight"), audience: "vibes" },
       { now },
     );
     return { body, failed: false, pending: false };

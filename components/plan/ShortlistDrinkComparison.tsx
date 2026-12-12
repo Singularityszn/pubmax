@@ -66,7 +66,8 @@ function DrinkPrices({ venueKey, drink }: { venueKey: string; drink: PubComparis
   const rows = answer.venues.map((venue) => {
     const item = venue.items[0];
     const evidence = item?.status === "matched" && item.evidence && comparisonEvidenceEligible(item.evidence) ? item.evidence : null;
-    return { venue, evidence };
+    const unstated = item?.status === "unstated" && item.evidence ? item.evidence : null;
+    return { venue, evidence, unstated };
   });
   const known = rows.flatMap(({ evidence }) => evidence ? [evidence.pricePence] : []);
   const lowest = known.length >= 2 ? Math.min(...known) : null;
@@ -74,7 +75,7 @@ function DrinkPrices({ venueKey, drink }: { venueKey: string; drink: PubComparis
   return <table className="shortlistComparison__prices">
     <caption className="sr-only">{drinkLabel}, {serving}</caption>
     <thead><tr><th scope="col">Pub</th><th scope="col">Price</th></tr></thead>
-    <tbody>{rows.map(({ venue, evidence }) => {
+    <tbody>{rows.map(({ venue, evidence, unstated }) => {
       const duplicateName = rows.some((other) => other.venue.id !== venue.id && other.venue.name === venue.name);
       return <tr key={venue.id}>
         <th scope="row">{venue.name}
@@ -83,7 +84,7 @@ function DrinkPrices({ venueKey, drink }: { venueKey: string; drink: PubComparis
         </th>
         <td>{evidence ? <><strong>{formatPence(evidence.pricePence)}</strong>
           {evidence.pricePence === lowest ? <small>{tied ? "Joint lowest" : "Lowest"}</small> : null}
-        </> : "Unknown"}</td>
+        </> : unstated ? <><strong>{formatPence(unstated.pricePence)}</strong><small>Size not stated</small></> : "Unknown"}</td>
       </tr>;
     })}</tbody>
   </table>;

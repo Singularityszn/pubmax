@@ -9,6 +9,8 @@ import { MobileWalkEntries } from "@/components/plan/MobilePlanEntry";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { NightAreaSlug } from "@/lib/nightAreas";
 import { phonePlannerOrder, plannerDefaultDrinkSelection } from "@/lib/pubMap";
+import { applyDrinkLane } from "@/lib/drinkLanes";
+import { planDrinkCategoryForAltStyle } from "@/lib/mapPlanDrinkPresentation";
 import type { Filters, Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
@@ -85,6 +87,11 @@ export default function MapPlannerPanel({
   const [plannerHead, plannerFoot] = builtCrawlLeads
     ? [null, phoneDescribeForm]
     : [phoneDescribeForm, null];
+  const onAltStyleChange = (style: ComponentProps<typeof RoutePanel>["altStyle"]) => {
+    panel.onAltStyleChange(style);
+    const category = planDrinkCategoryForAltStyle(style);
+    if (category) controls.onFiltersChange(applyDrinkLane(filters, category, { clearRefinements: true }));
+  };
 
   return (
     <>
@@ -100,6 +107,7 @@ export default function MapPlannerPanel({
       ) : null}
       <RoutePanel
         {...panel}
+        onAltStyleChange={onAltStyleChange}
         activeVenueId={selectedVenue?.id}
         crawlBlurb={activeCrawl?.blurb}
         crawlName={activeCrawl?.name}

@@ -31,6 +31,7 @@ type SharedSheetKind = MapSheetKind | "venue-list" | "roulette";
 // test read its stacking as NaN (#1490). Next dedupes a global stylesheet by
 // module, so the shell's own import of the same file costs nothing twice.
 import "@/components/mobile/mobileMapShell.css";
+import "@/components/mobile/mobileSharedSheet.css";
 
 // Logical ownership and the retained exit presentation have separate lifetimes.
 function useSheetExit({ kind, title, kicker, children, sheetRef, sheetHeight, cancelDismiss }: {

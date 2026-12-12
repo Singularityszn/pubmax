@@ -11,6 +11,7 @@ export type OutDay = (typeof OUT_DAYS)[number];
 export type OutQuery = {
   city: string;
   day: OutDay;
+  audience?: "vibes";
 };
 
 /**

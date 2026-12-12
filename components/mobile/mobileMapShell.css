@@ -616,17 +616,6 @@ html:has(.appShell) {
     overflow: visible;
   }
   .mobileSharedSheet[data-sheet-cramped] > .mobileSharedSheetHeader { touch-action: pan-y; }
-  .mobileSharedSheetBody {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-    /* Keep the final body row clear of the sheet edge and make focus
-       scrolling use the same gutter. */
-    padding: 8px 16px 16px;
-    scroll-padding-block: 8px 16px;
-  }
   /* THE HEAD TAKES AN EDGE ONLY ONCE THE BODY SCROLLS UNDER IT. Without one, a
      scrolled venue sheet cut its rows flat against the title (a coral price
      door read sliced in half), and an always-on rule doubled the body's own

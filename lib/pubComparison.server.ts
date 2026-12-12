@@ -40,6 +40,10 @@ function sourceDate(value: string | null | undefined): string | null {
   return value && Number.isFinite(Date.parse(value)) ? value : null;
 }
 
+function legacyServing(price: Parameters<typeof namedLegacyPintPriceSource>[0], publisher: string | undefined): string | null {
+  return price.measure?.trim() || (publisher === "Pint Prices" && isLivePintPriceRow(price) ? "pint" : null);
+}
+
 async function readComparisonVenues(ids: readonly string[]): Promise<LocatedVenue[]> {
   if (!ids.length) return [];
   const [lookups, priced, bundle] = await Promise.all([
@@ -64,9 +68,8 @@ async function readComparisonVenues(ids: readonly string[]): Promise<LocatedVenu
       if (!isLivePriceRow(price) || typeof price.price_gbp !== "number" || !price.pint_name?.trim()
         || measureNamedInDrinkText(price.pint_name) !== null
         || /\b(?:bottles?|bottled|cans?)\b|\d\s*(?:ml|cl|litres?)\b/i.test(price.pint_name)) continue;
-      const serving = price.measure === "half" ? "half" : isLivePintPriceRow(price) ? "pint" : null;
-      if (!serving) continue;
       const publisher = namedLegacyPintPriceSource(price);
+      const serving = legacyServing(price, publisher?.label);
       evidence.push({ category: "beer", drinkLabel: price.pint_name.trim(), serving,
         pricePence: Math.round(price.price_gbp * 100), sourceClass: "listed", sourceKind: "directory",
         sourceUrl: sourceUrl(publisher?.url), publisher: publisher?.label ?? null,
