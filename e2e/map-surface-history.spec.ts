@@ -12,6 +12,7 @@ import {
 } from "./helpers/mapToolbar";
 import { holdLondonAfternoon } from "./helpers/themeClock";
 import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
+import { coveredControls } from "./helpers/screenRules";
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
@@ -291,14 +292,7 @@ test.describe("one Map surface history owner", () => {
     const searchCell = toolbar.locator(".mapToolbarSearch");
     const clearSearch = searchCell.getByRole("button", { name: "Clear search" });
     await expect(clearSearch).toBeEnabled();
-    await expect(async () => {
-      const reachable = await clearSearch.evaluate((element) => {
-        const box = element.getBoundingClientRect();
-        const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-        return top === element || element.contains(top);
-      });
-      expect(reachable).toBe(true);
-    }).toPass({ timeout: 30_000 });
+    await expect.poll(() => coveredControls(clearSearch, { atRest: true }), { timeout: 30_000 }).toEqual([]);
     await expect(async () => {
       await clearSearch.click();
       await expect(search).toHaveValue("", { timeout: 2_000 });

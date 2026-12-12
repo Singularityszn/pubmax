@@ -4,6 +4,7 @@ import { PHONE_NAV_ITEMS } from "../components/nav/navigationModel";
 import { PERFORMANCE_BUDGETS } from "../lib/performanceBudgets";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { coveredControls } from "./helpers/screenRules";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 import {
   expectMobileMapShellReady,
@@ -115,7 +116,7 @@ test("cold /map/london paints tappable pins within the pin-ready SLA", async ({
 
 async function preparePhoneMap(
   page: Page,
-  viewport: (typeof VIEWPORTS)[number],
+  viewport: { width: number; height: number },
   reducedMotion: "reduce" | "no-preference" = "reduce",
   path = "/map",
   tube: "urgent" | "routine" = "routine",
@@ -152,12 +153,13 @@ async function preparePhoneMap(
 
   const response = await page.goto(path);
   expect(response?.status()).toBe(200);
-  await expectMobileMapShellReady(page, 45_000);
+  if (viewport.width <= 640) await expectMobileMapShellReady(page, 45_000);
+  else await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
 }
 
 async function openPhoneMap(
   page: Page,
-  viewport: (typeof VIEWPORTS)[number],
+  viewport: { width: number; height: number },
   reducedMotion: "reduce" | "no-preference" = "reduce",
   path = "/map",
   tube: "urgent" | "routine" = "routine",
@@ -340,6 +342,16 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
+test("List stays usable when map credit opens on a short phone", async ({ page }) => {
+  await seedAnsweredConsentAndPal(page);
+  await openPhoneMap(page, { width: 390, height: 568 });
+  await page.locator(".maplibregl-ctrl-attrib-button").click();
+  const list = page.getByRole("button", { name: "List view of venues on the map" });
+  await expect(list).toBeVisible();
+  await list.click();
+  await expect(page.getByRole("heading", { name: "Pubs in this view" })).toBeVisible();
+});
+
 test("390px recorded map journey reaches Filters and a painted pin", async ({
   page,
 }) => {
@@ -498,19 +510,31 @@ function overlaps(a: Rect, b: Rect): boolean {
   );
 }
 
-type SettlingScroller = HTMLElement & { scrollSettled?: boolean };
+type SettlingScroller = HTMLElement & { scrollSettled?: Promise<void> };
 
-// Chromium runs key and touch scrolls as compositor animations. A key pressed
-// while one still runs is lost, and a key pressed before the compositor has a
-// just-resized scroller's new extent ends where it started. So each scroll
-// waits for its scrollend before the next input.
-async function scrollAndSettle(scroller: Locator, scroll: () => Promise<unknown>): Promise<void> {
-  await scroller.evaluate((element: SettlingScroller) => {
-    element.scrollSettled = false;
-    element.addEventListener("scrollend", () => { element.scrollSettled = true; }, { once: true });
-  });
+// A preceding resize can emit scrollend before the key's own scroll starts.
+// Wait for the scroll event that reaches the requested position instead.
+async function scrollAndSettle(scroller: Locator, scroll: () => Promise<unknown>, target: "start" | "end" | "moved"): Promise<void> {
+  await scroller.evaluate((element: SettlingScroller, target) => {
+    element.scrollSettled = new Promise((resolve) => {
+      let reached = false;
+      const onScroll = () => {
+        reached = target === "start" ? element.scrollTop <= 1
+          : target === "end" ? element.scrollHeight - element.clientHeight - element.scrollTop <= 1
+            : element.scrollTop > 0;
+      };
+      const onEnd = () => {
+        if (!reached) return;
+        element.removeEventListener("scroll", onScroll);
+        element.removeEventListener("scrollend", onEnd);
+        resolve();
+      };
+      element.addEventListener("scroll", onScroll);
+      element.addEventListener("scrollend", onEnd);
+    });
+  }, target);
   await scroll();
-  await expect.poll(() => scroller.evaluate((element: SettlingScroller) => element.scrollSettled)).toBe(true);
+  await scroller.evaluate((element: SettlingScroller) => element.scrollSettled);
 }
 
 for (const width of [641, 1440]) {
@@ -529,23 +553,35 @@ for (const width of [641, 1440]) {
     const layers = page.locator(".mapLayersControl > button").first();
     const pal = page.locator(".palSummon");
     await expect(pal).toBeVisible({ timeout: 30_000 });
-    const ownsHit = (control: Locator) => control.evaluate((element) => {
-      const rect = element.getBoundingClientRect();
-      return element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
-    });
     for (const expanded of [false, true, false]) {
       if (expanded !== (await credit.evaluate((element) => element.classList.contains("maplibregl-compact-show")))) await toggle.click();
       await expect.poll(() => credit.evaluate((element) => element.getAnimations().length)).toBe(0);
       for (const control of [toggle, layers, pal]) {
         await expect(control).toBeVisible();
-        expect(await ownsHit(control)).toBe(true);
+        await control.evaluate((element) => new Promise<void>((resolve) => {
+          const observer = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting && entry.intersectionRect.width >= 8 && entry.intersectionRect.height >= 8) {
+              observer.disconnect();
+              resolve();
+            }
+          });
+          observer.observe(element);
+        }));
+        expect(await coveredControls(control, { atRest: true })).toEqual([]);
       }
       if (expanded) await expect(credit).toContainText("Pub data © OpenStreetMap contributors (ODbL)");
     }
     await page.goto("/map/london?sel=venue-xjf3n0");
     const share = page.locator(".mapDrawer.right [data-venue-share]");
     await expect(share).toBeVisible({ timeout: 45_000 });
-    await expect.poll(() => ownsHit(share)).toBe(true);
+    await share.evaluate((element) => new Promise<void>((resolve) => {
+      const drawer = element.closest<HTMLElement>(".springDrawer")!;
+      const settled = () => drawer.style.getPropertyValue("--drawer-spring-transform") !== "" && drawer.style.willChange === "auto";
+      if (settled()) return resolve();
+      const observer = new MutationObserver(() => { if (settled()) { observer.disconnect(); resolve(); } });
+      observer.observe(drawer, { attributes: true, attributeFilter: ["style"] });
+    }));
+    expect(await coveredControls(share, { atRest: true })).toEqual([]);
   });
 }
 
@@ -579,7 +615,7 @@ test.describe("story and credit placement", () => {
         await expect(page.locator(".analyticsConsentPrompt")).toHaveCount(consentVisible ? 1 : 0);
         const credit = page.locator(".appShell .mapStage .maplibregl-ctrl-attrib");
         const toggle = credit.locator(".maplibregl-ctrl-attrib-button");
-        await expect(toggle).toBeVisible();
+        await expect(toggle).toBeVisible({ timeout: 45_000 });
 
         for (const expanded of [false, true, false]) {
           if (expanded !== (await credit.evaluate((element) => element.classList.contains("maplibregl-compact-show")))) {
@@ -599,6 +635,7 @@ test.describe("story and credit placement", () => {
             const ownsHit = (element: Element, rect = element.getBoundingClientRect()) => element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
             return {
               chip: box(".bandOnboardingChip"),
+              bar: box(".mapTopBar"),
               credit: box(".maplibregl-ctrl-attrib"),
               tab: box(".mobileTabBar"),
               dock: box(".exploreMapDock"),
@@ -619,6 +656,13 @@ test.describe("story and credit placement", () => {
             const layout = await measure();
             return overlaps(layout.chip, layout.credit);
           }, { message: "the story clears the actual wrapped credit height" }).toBe(false);
+          // The shortest phone has no room for all four: the story keeps its floor there.
+          if (!(viewport.height < 600 && consentVisible && expanded)) {
+            await expect.poll(async () => {
+              const layout = await measure();
+              return layout.chip.top - layout.bar.bottom;
+            }, { message: "the story starts under the whole toolbar" }).toBeGreaterThanOrEqual(0);
+          }
           const layout = await measure();
           expect(layout.chip.bottom).toBeLessThanOrEqual(layout.credit.top);
           expect(layout.credit.bottom).toBeLessThanOrEqual(layout.dock.top);
@@ -645,16 +689,15 @@ test.describe("story and credit placement", () => {
           const pressInStory = async (key: "End" | "Home") => {
             await storyText.focus();
             await expect(storyText).toBeFocused();
+            const atTarget = await storyText.evaluate((element, direction) => direction === "Home"
+              ? element.scrollTop <= 1
+              : element.scrollHeight - element.clientHeight - element.scrollTop <= 1, key);
             const press = () => page.keyboard.press(key);
-            await (storyScrolls ? scrollAndSettle(storyText, press) : press());
+            await (storyScrolls && !atTarget ? scrollAndSettle(storyText, press, key === "Home" ? "start" : "end") : press());
           };
-          // The compositor can briefly retain the scroller's previous extent.
-          // Retry the key if no scrollend arrives or the scroll stops short.
-          await expect(async () => {
-            await pressInStory("End");
-            expect(await storyText.evaluate(element =>
-              element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThanOrEqual(1);
-          }).toPass();
+          await pressInStory("End");
+          expect(await storyText.evaluate(element =>
+            element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThanOrEqual(1);
           const lastLine = await storyText.locator("span").evaluate(element => {
             const range = document.createRange();
             range.selectNodeContents(element);
@@ -668,10 +711,8 @@ test.describe("story and credit placement", () => {
           expect(lastLine.bottom).toBeLessThanOrEqual(lastLine.viewportBottom + 1);
           expect(await page.evaluate(() => ({ x: scrollX, y: scrollY }))).toEqual(documentScroll);
           const pressHome = async () => {
-            await expect(async () => {
-              await pressInStory("Home");
-              expect(await storyText.evaluate(element => element.scrollTop)).toBe(0);
-            }).toPass();
+            await pressInStory("Home");
+            expect(await storyText.evaluate(element => element.scrollTop)).toBe(0);
           };
           await pressHome();
           if (storyScrolls) {
@@ -684,7 +725,7 @@ test.describe("story and credit placement", () => {
                 yDistance: -160,
                 gestureSourceType: "touch",
                 speed: 300,
-              }));
+              }), "moved");
               expect(await storyText.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
               expect(await page.evaluate(() => ({ x: scrollX, y: scrollY }))).toEqual(documentScroll);
               await testInfo.attach("story-touch-scroll", { body: await page.screenshot(), contentType: "image/png" });
@@ -697,10 +738,7 @@ test.describe("story and credit placement", () => {
             const box = (await action.boundingBox())!;
             expect(box.width).toBeGreaterThanOrEqual(44);
             expect(box.height).toBeGreaterThanOrEqual(44);
-            expect(await action.evaluate(element => {
-              const box = element.getBoundingClientRect();
-              return element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
-            })).toBe(true);
+            expect(await coveredControls(action, { atRest: true })).toEqual([]);
           }
           for (const other of [layout.nearMe, layout.consent, ...(expanded ? [] : [layout.pal])].filter((box): box is Rect => !!box)) {
             expect(overlaps(layout.credit, other)).toBe(false);
@@ -722,14 +760,49 @@ test.describe("story and credit placement", () => {
         await expect(chip).toHaveCount(0);
         await toggle.click();
         await expect(credit).toHaveClass(/maplibregl-compact-show/);
-        await expect.poll(() => toggle.evaluate((button) => {
-          const rect = button.getBoundingClientRect();
-          return button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
-        })).toBe(true);
+        await expect.poll(() => coveredControls(toggle, { atRest: true })).toEqual([]);
       });
     }
   }
 });
+
+for (const viewport of [
+  { width: 320, height: 568 }, { width: 375, height: 667 },
+  { width: 390, height: 667 }, { width: 390, height: 844 },
+  { width: 768, height: 1024 }, { width: 1440, height: 900 },
+]) {
+  for (const largeText of [false, true]) {
+    test(`${viewport.width}x${viewport.height} story and credit clear with ${largeText ? "large" : "normal"} text`, async ({ page }, testInfo) => {
+      await seedAnsweredConsentAndPal(page, true);
+      await installDeterministicMapBasemap(page);
+      await preparePhoneMap(page, viewport, "reduce", "/map/glasgow?band=subcrawl");
+      if (largeText) await page.addStyleTag({ content: "html { font-size: 150% !important; }" });
+      const chip = page.locator(".bandOnboardingChip");
+      await expect(chip).toBeVisible({ timeout: 45_000 });
+      const toggle = page.locator(".maplibregl-ctrl-attrib-button");
+      if (await toggle.isVisible()) await toggle.click();
+      const heading = chip.locator("strong");
+      const close = chip.getByRole("button", { name: "Dismiss Place story intro" });
+      const bar = page.locator(".mapTopBar");
+      const headingState = await heading.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const parent = element.parentElement!.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return { top: box.top, bottom: box.bottom, parentTop: parent.top, parentBottom: parent.bottom, clear: hit === element || !!hit && element.contains(hit) };
+      });
+      expect(headingState.top).toBeGreaterThanOrEqual(headingState.parentTop);
+      expect(headingState.bottom).toBeLessThanOrEqual(headingState.parentBottom + 1);
+      expect(headingState.clear).toBe(true);
+      if (await bar.isVisible()) {
+        const headingBox = (await heading.boundingBox())!;
+        const barBox = (await bar.boundingBox())!;
+        expect(headingBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+      }
+      expect(await coveredControls(close, { atRest: true })).toEqual([]);
+      await page.screenshot({ path: testInfo.outputPath("story.png") });
+    });
+  }
+}
 
 // The DEFAULT berth, which no map case can reach.
 //
