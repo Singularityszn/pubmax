@@ -12,7 +12,6 @@ import { useNowHref } from "@/lib/useNowHref";
 import { trackEvent } from "@/lib/analytics";
 import {
   countPourPubs,
-  formatPenceGbp,
   snapPourBudget,
   POUR_LANES,
   POUR_MIN_PENCE,
@@ -20,6 +19,7 @@ import {
   type PourLane,
   type PourLaneId,
 } from "@/lib/landingPourData";
+import { formatPence } from "@/lib/formatGbp";
 import { BUBBLE_COUNT, clamp, CX, ICE_SPECS, LUMP_INDICES, N_WAVE, usePourVesselEngine, VESSEL_SPECS } from "@/lib/pourVesselEngine";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { buildPourMapHref, buildPourPlanHref, pourPlanStopsForLaneChange } from "@/lib/landingPourLinks";
@@ -204,7 +204,7 @@ export default function DesktopPourHero({
               const sub =
                 matchCount > 0
                   ? `${matchCount} ${matchCount === 1 ? "pub" : "pubs"}`
-                  : item.rows.length ? `from ${formatPenceGbp(minPence)}` : "No prices yet";
+                  : item.rows.length ? `from ${formatPence(minPence)}` : "No prices yet";
               return (
                 <button
                   key={item.id}
@@ -251,13 +251,13 @@ export default function DesktopPourHero({
               {matchingCount > 0 ? (
                 <>
                   <strong>
-                    Of {totalCount.toLocaleString("en-GB")} pubs with a listed {lane.noun} price checked in the past 12 months, {matchingCount.toLocaleString("en-GB")} have their latest price at {formatPenceGbp(budgetPence)} or less
+                    Of {totalCount.toLocaleString("en-GB")} pubs with a listed {lane.noun} price checked in the past 12 months, {matchingCount.toLocaleString("en-GB")} have their latest price at {formatPence(budgetPence)} or less
                   </strong>. Prices within budget are listed in {litBoroughs.size} London {litBoroughs.size === 1 ? "borough" : "boroughs"}.
                 </>
               ) : (
                 <>
-                  {lane.rows.length ? `No ${lane.noun} at ${formatPenceGbp(budgetPence)} among listed pubs.` : `No ${lane.label.toLowerCase()} prices listed yet.`}{" "}
-                  {nextRow ? `Next starts at ${formatPenceGbp(nextRow.pricePence)}.` : ""}
+                  {lane.rows.length ? `No ${lane.noun} at ${formatPence(budgetPence)} among listed pubs.` : `No ${lane.label.toLowerCase()} prices listed yet.`}{" "}
+                  {nextRow ? `Next starts at ${formatPence(nextRow.pricePence)}.` : ""}
                 </>
               )}
             </p>
@@ -286,7 +286,7 @@ export default function DesktopPourHero({
             className={pouring ? "dpArchSvg isPouring" : "dpArchSvg"}
             viewBox="510 110 480 790"
             role="group"
-            aria-label={`Interactive ${lane.label} glass poured to ${formatPenceGbp(budgetPence)}`}
+            aria-label={`Interactive ${lane.label} glass poured to ${formatPence(budgetPence)}`}
             onPointerDown={handleStagePointerDown}
             onPointerMove={handleStagePointerMove}
             onPointerUp={handleStagePointerUp}
@@ -472,7 +472,7 @@ export default function DesktopPourHero({
               aria-valuemin={POUR_MIN_PENCE / 100}
               aria-valuemax={rulerMaxPence / 100}
               aria-valuenow={Number((budgetPence / 100).toFixed(2))}
-              aria-valuetext={`${formatPenceGbp(budgetPence)} for ${lane.one}`}
+              aria-valuetext={`${formatPence(budgetPence)} for ${lane.one}`}
               onKeyDown={handleKnobKeyDown}
             >
               <circle cx="576" cy="0" r="22" fill="#EC5677" fillOpacity="0.22" />
@@ -487,7 +487,7 @@ export default function DesktopPourHero({
                 fill="#FFFFFF"
                 className="dpKnobPriceText"
               >
-                {formatPenceGbp(budgetPence)}
+                {formatPence(budgetPence)}
               </text>
             </g>
           </svg></div>
@@ -501,7 +501,7 @@ export default function DesktopPourHero({
           />
           <div className="dpPanelSection dpDrinksListWrap">
             <div className="dpPanelHead">
-              <span className="dpPanelKicker">What {formatPenceGbp(budgetPence)} gets you</span>
+              <span className="dpPanelKicker">What {formatPence(budgetPence)} gets you</span>
               <span className="dpPanelSub">{lane.label}</span>
             </div>
             <ul className="dpRowList">
@@ -513,7 +513,7 @@ export default function DesktopPourHero({
                       <strong><Link<string> href={venueMapUrl(item.venueId)} prefetch={false}>{item.pub}</Link></strong>
                       <span>{item.drink} · {item.borough}</span>
                     </div>
-                    <span className="dpRowPrice">{formatPenceGbp(item.pricePence)}</span>
+                    <span className="dpRowPrice">{formatPence(item.pricePence)}</span>
                     <button
                       type="button"
                       className={added ? "dpAddBtn isAdded" : "dpAddBtn"}
@@ -535,13 +535,13 @@ export default function DesktopPourHero({
               </Link>
             ) : null}
             {nextRow ? (
-              <div className="dpNextRow" aria-label={`Next threshold ${formatPenceGbp(nextRow.pricePence)}`}>
+              <div className="dpNextRow" aria-label={`Next threshold ${formatPence(nextRow.pricePence)}`}>
                 <span className="dpNextTag">NEXT</span>
                 <div className="dpRowCopy">
                   <strong>{nextRow.pub}</strong>
                   <span>{nextRow.drink} · {nextRow.borough}</span>
                 </div>
-                <span className="dpRowPrice">{formatPenceGbp(nextRow.pricePence)}</span>
+                <span className="dpRowPrice">{formatPence(nextRow.pricePence)}</span>
               </div>
             ) : null}
           </div>
@@ -553,7 +553,7 @@ export default function DesktopPourHero({
                 <div className="dpCrawlTop">
                   <strong>
                     {crawlStops.length} {crawlStops.length === 1 ? "stop" : "stops"} · Total{" "}
-                    {formatPenceGbp(crawlTotalPence)}
+                    {formatPence(crawlTotalPence)}
                   </strong>
                   <Link<string> href={planHref} prefetch={false} className="dpCrawlGo">
                     Open Plan →
