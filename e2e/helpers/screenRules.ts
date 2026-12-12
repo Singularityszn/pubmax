@@ -142,7 +142,9 @@ export async function coveredControls(
  */
 export async function priceContradictions(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const ABSENCE = /\b(?:no (?:[a-z-]+ ){0,4}?prices?|(?:we )?don['’]t list prices)\b/i;
+    // "We don't list prices where you are yet" stays out: it is about the
+    // visitor's location and can correctly sit beside London prices.
+    const ABSENCE = /\bno (?:[a-z-]+ ){0,4}?prices?\b/i;
     const PRICE = /£\s?\d/;
     const lines: { element: Element; text: string }[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
