@@ -16,3 +16,7 @@
     padding-top: calc(var(--mobile-map-chrome-full-h, 118px) + 18px);
   }
 }
+
+.mapFallback .mapFallbackBrowse {
+  justify-self: center;
+}

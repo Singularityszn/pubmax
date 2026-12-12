@@ -201,7 +201,7 @@ test("/map still says so when both style URLs refuse", async ({ page }) => {
   // the toast (`basemapFailureSurface`), and no silent source retry can help:
   // there is no source to re-ask.
   await expect(page.locator(".mapFallback")).toContainText(
-    "The map couldn’t load.",
+    "The map couldn't load its tiles right now.",
     { timeout: 45_000 },
   );
 });
