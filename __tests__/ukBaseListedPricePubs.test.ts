@@ -43,7 +43,8 @@ describe("listed prices on UK base pubs", () => {
 it("uses unrecorded beer servings while retaining named non-pint measures", () => {
   const row: UkPriceBundleRow = { venueId: "venue-1137z1c", name: "The Lexington", category: "beer", priceGbp: 6, lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu", publisher: "Menu", observedAt: "2026-11-22", basis: null, sampleSize: null, drinkLabel: "Amstel", servingSize: "unknown" };
   expect(currentBaseListedPint([row])?.priceGbp).toBe(6);
-  for (const changes of [{ servingSize: "half" }, { servingSize: "bottle" }, { drinkLabel: "Amstel can" }, { category: "wine" }]) {
+  expect(currentBaseListedPint([{ ...row, drinkLabel: "Coffee Stout" }])?.priceGbp).toBe(6);
+  for (const changes of [{ servingSize: "half" }, { servingSize: "bottle" }, { drinkLabel: "Amstel can" }, { drinkLabel: "BELFAST COFFEE Bán Poitín, Cold Brew Coffee, Cream, Demerara, Nutmeg" }, { drinkLabel: "Coke" }, { category: "wine" }]) {
     expect(currentBaseListedPint([{ ...row, ...changes } as UkPriceBundleRow])).toBeNull();
   }
 });
