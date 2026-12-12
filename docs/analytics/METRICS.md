@@ -50,7 +50,11 @@ No account identity joins these analytics events. Never join visitor identities
 across days, calculate individual retention, or act on one visitor.
 Collection is on by default, except for the off switch, earlier No thanks,
 Do Not Track, blockers and failed delivery. Counts therefore do not prove
-that every visit arrived. PostHog processes grouped statistics in the EU.
+that every visit arrived. Startup waits for the first map pin frame (or the
+existing readiness ceiling), or load plus idle elsewhere. Early exits get a
+best-effort pageview beacon. The off switch stops new measurements, while
+already collected batches can finish sending. PostHog processes grouped
+statistics in the EU.
 
 ### 1.2 What may count as a kept action
 

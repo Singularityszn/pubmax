@@ -41,7 +41,8 @@ Four facts that decide how every query below is written.
 
 1. **One off switch gates all visitor transports.** Collection is on by default.
    The switch on `/privacy` and account settings, earlier No thanks, and Do Not
-   Track stop collection. No account is needed to turn it off.
+   Track stop new collection. Already collected batches can finish sending.
+   No account is needed to turn it off.
 2. **Identity is a daily estimate.** Both transports send the cookieless sentinel,
    `$cookieless_mode: true`, original user agent and site host. The proxy forwards
    the trusted visitor address. The relay sends it as `$ip` with a fresh timestamp.

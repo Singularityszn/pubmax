@@ -27,8 +27,15 @@ This replaces the earlier opt-in and persistent device identity contract.
 - `/api/events` validates the closed event registry and sends the same sentinel,
   mode, user agent, host and visitor address with a fresh server timestamp.
   No raw address or user agent enters our analytics logs or database.
-- The off switch gates SDK dispatch as well as `before_send`. SDK retries are
-  disabled because delayed requests cannot safely reuse daily identity.
+- The off switch and `before_send` stop new measurements. Already collected
+  batches and retries may finish sending. Only public SDK APIs are used.
+  PostHog hashes the original timestamp's day and drops out-of-range dates.
+- PostHog and Vercel SDKs wait for the first map pin frame, or the existing
+  map readiness ceiling. Other pages wait for load and idle. An early hide
+  attempts a small cookieless pageview beacon without loading the SDK.
+- Only five bounded campaign labels enter page memory. Advertising click IDs,
+  browser language and time zone are excluded. Cookieless processing removes
+  addresses before GeoIP enrichment, so it supplies no country or city.
 - Schema 3 marks this identity contract. Keep schema 2 device statistics separate.
 - The existing PostHog project already has cookieless hashing and IP
   anonymisation enabled. This change makes no project settings changes.

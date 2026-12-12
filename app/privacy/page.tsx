@@ -481,9 +481,13 @@ export default function PrivacyPage() {
           <li>
             Page visits and events include browser and version, operating
             system, device type, screen and viewport size, the referrer and
-            coarse app paths. Page exits, time on a page and scroll proportions
-            help us understand how people use the site. Message, account, admin
-            and password recovery pages stay out of browser measurements.
+            coarse app paths. Five short campaign tags tell us which poster or link
+            brought a visit. Advertising click identifiers stay out. Page exits,
+            time on a page and scroll proportions help us understand how people
+            use the site. Messages, Activity and profile pages send only a coarse
+            page visit, with no handle, message identifier, duration or scroll
+            measurement. Account settings, admin, sign-in, authentication and
+            password recovery pages stay out of browser measurements.
             Web Vitals and map loading times help us find slow pages.
             No account identity, handles, free text, Plan identifiers or precise
             location are attached.
@@ -503,14 +507,18 @@ export default function PrivacyPage() {
             and raw IP address to PostHog for the same daily calculation.
             PUBMAXX never stores raw IP addresses in its own analytics logs or
             database. Its rate limiter keeps a salted hash, never the address itself.
-            PostHog has IP anonymisation enabled.
+            PostHog has IP anonymisation enabled. In this cookieless mode it
+            removes the address before looking up a country or city, so these
+            statistics include neither. Browser language and time zone stay out.
           </li>
           <li>
-            Do Not Track always means off. Turning analytics off stops browser
+            Do Not Track always means off. Turning analytics off stops new browser
             measurements, named product events, Vercel pageviews and Speed
-            Insights. Your browser remembers the choice. We remove analytics
-            identifiers, cookies and stored events left by earlier releases.
-            Pending events stay in memory only and are lost when you leave.
+            Insights. Measurements collected while on can still finish sending.
+            Your browser remembers the choice. We remove analytics identifiers,
+            cookies and stored events left by earlier releases. Pending events
+            stay in memory only. We try to send queued page visits when you
+            leave early, but delivery is not guaranteed.
           </li>
         </ul>
 
