@@ -39,7 +39,7 @@ describe("comparison service", () => {
     const directoryVenue = groupVenuePrices([directoryRow])[0]!;
     const bundle = parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")));
     const stated = bundle.find((row) => row.venueId === "venue-10j13wn" && row.publisher === "Guinndex" && row.drinkLabel === "Guinness")!;
-    const unstated = bundle.find((row) => row.venueId === "venue-13ouo08" && row.publisher === "windmillclapham.co.uk" && !row.servingSize)!;
+    const unstated = bundle.find((row) => row.venueId === "venue-13ouo08" && row.publisher === "windmillclapham.co.uk" && row.category === "beer" && row.drinkLabel === "Draught Cask Ales, Beers & Cider Young's Original" && !row.servingSize)!;
     expect([stated.servingSize, unstated.servingSize ?? null]).toEqual(["Pint", null]);
     data.prices.mockResolvedValue([directoryVenue]);
     data.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([[stated.venueId, [stated]], [unstated.venueId, [unstated]]]) });
