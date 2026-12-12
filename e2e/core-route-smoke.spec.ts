@@ -109,6 +109,14 @@ test("the screen rules catch a page broken on purpose and clear when it is resto
   });
   expect(await priceContradictions(page)).toContain('"No prices yet. £5.50" beside "No prices yet. £5.50"');
 
+  await page.evaluate(() => {
+    const line = document.createElement("p");
+    line.className = "brokenLine";
+    line.textContent = "We don't list prices where you are yet";
+    document.querySelector("main")?.append(line);
+  });
+  expect(await priceContradictions(page)).toContainEqual(expect.stringMatching(/^"We don't list prices where you are yet" beside "£/));
+
   await page.evaluate(() => document.querySelectorAll(".brokenBar, .brokenLine").forEach((node) => node.remove()));
   await expectScreenRules(page);
 });
@@ -188,6 +196,7 @@ const RULED_SCREENS: RuledScreen[] = [
   { name: "Venue sheet with prices", path: "/map?sel=venue-p7p18j", ready: venueSheetReady, fixtures: (page) => installMapFixtures(page), openOverlay: ".mapDrawer.right.open" },
   { name: "Pub with prices", path: "/pubs/venue-p7p18j", ready: pubPriceReady },
   { name: "Pub without prices", path: "/pubs/venue-60y3sa", ready: pubPriceReady },
+  { name: "Pub Pal", path: "/pal", ready: readyOn("h1") },
   { name: "Social", path: "/social", ready: readyOn("h1.screenTitle"), signedIn: true },
   { name: "Tonight", path: "/tonight", ready: readyOn('[data-testid="tonight-screen"] h1'), signedIn: true, fixtures: installVibesFixtures },
   { name: "Plan", path: "/plan", ready: readyOn("main.planPage h1"), signedIn: true, openOverlay: ".planCreateOverlay" },
