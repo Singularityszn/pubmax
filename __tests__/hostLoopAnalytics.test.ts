@@ -115,7 +115,7 @@ async function setStatus(planId: string, memberToken: string, status: CrewPresen
 async function ingest(receipt: Receipt, anonymousId = "$posthog_cookieless"): Promise<string | null> {
   const response = await EVENTS(new Request("http://localhost/api/events", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "x-real-ip": "198.51.100.80", "user-agent": "Mozilla/5.0" },
     body: JSON.stringify({
       name: "crew_arrived",
       props: { guestsArrived: receipt.guestsArrived },

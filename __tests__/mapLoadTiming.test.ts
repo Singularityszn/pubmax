@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CaptureResult } from "posthog-js";
 
 import {
-  MAP_LOAD_TIMEOUT_MS,
   MAP_LOAD_TIMING_EVENT,
   mapLoadDeviceClass,
   sanitizeMapLoadTimingProps,
@@ -17,6 +16,8 @@ const posthogState = vi.hoisted(() => ({
 
 vi.mock("posthog-js", () => ({
   default: {
+    _send_request: vi.fn(),
+    set_config: (config: Record<string, unknown>) => { posthogState.optedOut = config.capture_pageleave !== true; },
     capture: (name: string, properties: Record<string, unknown>, options?: unknown) => {
       if (!posthogState.optedOut) posthogState.captures.push([name, properties, options]);
     },
@@ -56,10 +57,6 @@ const PAINTED: MapLoadTimingProps = {
   device_memory: 4,
   hardware_concurrency: 8,
 };
-
-function grantConsent(): void {
-  window.localStorage.setItem(CONSENT_KEY, "granted");
-}
 
 beforeEach(() => {
   performance.clearMarks();
@@ -240,9 +237,7 @@ describe("map_load_timing at the browser SDK boundary", () => {
         $current_url: "https://pubmaxxing.com/u/private-handle",
       },
     });
-    expect(sanitized?.properties.surface).toBe("other");
-    expect(sanitized?.properties).not.toHaveProperty("$current_url");
-    expect(sanitized?.properties).not.toHaveProperty("$pathname");
+    expect(sanitized).toBeNull();
   });
 
   it("drops the event without a consented anonymous device id or with a bad shape", async () => {
