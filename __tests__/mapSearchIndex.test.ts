@@ -7,6 +7,7 @@ import {
   type MapSearchPack,
 } from "@/lib/mapSearchIndex";
 import { defined } from "@/__tests__/helpers/defined";
+import { mapSearchDuplicateVenueLabelKeys, mapSearchDuplicateVenuePostcode } from "@/lib/mapSearchSuggest";
 
 const cities = [
   { id: "bath" as const, displayName: "Bath" },
@@ -26,6 +27,16 @@ const packs: MapSearchPack[] = [
 ];
 
 describe("map search index", () => {
+  it("shows each postcode when matching venue names differ only in case", () => {
+    const cities = [{ id: "london" as const, name: "London" }, { id: "manchester" as const, name: "Manchester" }];
+    const entries = [
+      { type: "indexedVenue" as const, item: { kind: "venue" as const, id: "one", cityId: "manchester" as const, name: "Duke of York", area: "Manchester", postcode: "SK2 6LR" } },
+      { type: "indexedVenue" as const, item: { kind: "venue" as const, id: "two", cityId: "manchester" as const, name: "Duke Of York", area: "Manchester", postcode: "M30 0EJ" } },
+    ];
+    const duplicates = mapSearchDuplicateVenueLabelKeys(entries, "london", cities);
+    expect(entries.map((entry) => mapSearchDuplicateVenuePostcode(entry, duplicates, "london", cities, [])))
+      .toEqual(["SK2 6LR", "M30 0EJ"]);
+  });
   it("keeps postcodes for same-name venues with different capitalisation", () => {
     const index = buildMapSearchIndex(cities, [{ cityId: "bath", venues: [
       { id: "one", name: "Duke of York", area: "Bath", postcode: "BA1 1AA" },

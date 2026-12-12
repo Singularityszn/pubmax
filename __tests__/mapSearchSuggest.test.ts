@@ -6,8 +6,6 @@ import {
   formatSuggestDistance,
   LOCALITY_FLY_ZOOM,
   mapSearchVenuesLeadAreas,
-  mapSearchDuplicateVenueLabelKeys,
-  mapSearchDuplicateVenuePostcode,
   mergeMapSearchVenueSuggestions,
   SUGGEST_PUB_LIMIT,
 } from "@/lib/mapSearchSuggest";
@@ -37,16 +35,6 @@ function venue(overrides: Partial<Venue> & { id: string }): Venue {
   } as Venue;
 }
 
-it("shows each postcode when matching venue names differ only in case", () => {
-  const cities = [{ id: "london" as const, name: "London" }, { id: "manchester" as const, name: "Manchester" }];
-  const entries = [
-    { type: "indexedVenue" as const, item: { kind: "venue" as const, id: "one", cityId: "manchester" as const, name: "Duke of York", area: "Manchester", postcode: "SK2 6LR" } },
-    { type: "indexedVenue" as const, item: { kind: "venue" as const, id: "two", cityId: "manchester" as const, name: "Duke Of York", area: "Manchester", postcode: "M30 0EJ" } },
-  ];
-  const duplicates = mapSearchDuplicateVenueLabelKeys(entries, "london", cities);
-  expect(entries.map((entry) => mapSearchDuplicateVenuePostcode(entry, duplicates, "london", cities, [])))
-    .toEqual(["SK2 6LR", "M30 0EJ"]);
-});
 
 it("uses a loaded pub's known price when an area match is rendered from the index", () => {
   const result = mergeMapSearchVenueSuggestions({
