@@ -246,8 +246,8 @@ if (PREBUILT && (SCREENSHOT_RUN || DISPOSABLE_PLAN_DB || E2E_LOGIN || PUBLIC_EVI
 // joins it with spaces, so each token stays free of shell syntax.
 const BUILD_ARGV = ["node", "scripts/run-with-restored-next-env.mjs", "npm", "run", "build"] as const;
 // Playwright pools API connections across UI steps. Next closes an idle one after
-// five seconds, and a request sent at that moment fails with ECONNRESET. Keep
-// idle connections open for longer than any test runs.
+// five seconds, and a request sent at that moment fails with ECONNRESET. Ten
+// minutes is longer than any journey leaves a connection idle.
 const startServer = (port: number) => `npm run start -- --port ${port} --keepAliveTimeout 600000`;
 const buildThenStart = (start: string) => (PREBUILT ? start : `${BUILD_ARGV.join(" ")} && ${start}`);
 
