@@ -8,21 +8,31 @@ const posthogState = vi.hoisted(() => ({
   optedIn: false,
 }));
 
-vi.mock("posthog-js", () => {
-  posthogState.moduleLoads += 1;
-  return {
-    default: {
+vi.mock("@/lib/analyticsStartup", () => ({
+  afterAnalyticsStartup: (callback: () => void) => {
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) callback(); });
+    return () => { cancelled = true; };
+  },
+}));
+vi.mock("posthog-js", () => ({
+  get default() {
+    posthogState.moduleLoads += 1;
+    return {
       _send_request: vi.fn(),
+      kd: { unload: vi.fn() },
+      xd: { retriableRequest: vi.fn() },
       reset: vi.fn(),
+      capture: vi.fn(),
       get_distinct_id: () => "$posthog_cookieless",
       init: () => { posthogState.initCount += 1; },
       set_config: (config: Record<string, unknown>) => { posthogState.optedIn = config.capture_pageleave === true; },
       opt_in_capturing: () => { posthogState.optedIn = true; },
       opt_out_capturing: () => { posthogState.optedIn = false; },
       has_opted_in_capturing: () => posthogState.optedIn,
-    },
-  };
-});
+    };
+  },
+}));
 
 type StorageListener = (event: StorageEvent) => void;
 type TestWindow = Window & {

@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 const TOKEN = "phc_boundary_test";
 const ANON = "$posthog_cookieless";
 const ACCOUNT_ID = "018f47a2-8e71-7a7a-9f18-8b953d45b2da";
-const LANDING = "/map?authAttempt=abc123&next=%2Fyou#access_token=SECRETTOKEN";
+const LANDING = "/map?utm_source=poster&utm_medium=qr&utm_campaign=winter&utm_content=beer-mat&utm_term=cheap-pints&gclid=unique-click&utm_id=unique-click&authAttempt=abc123#access_token=SECRETTOKEN";
 // What the ingest host would answer if a project switched every feature on.
 // The browser config alone must keep them off.
 const PERMISSIVE_REMOTE_CONFIG = {
@@ -115,6 +115,7 @@ beforeAll(async () => {
     disable_compression: true,
   });
   syncPosthogConsent(true);
+  window.dispatchEvent(new Event("pubmax:pin-reveal"));
   posthog = (await import("posthog-js")).default;
   await vi.waitFor(() => expect(posthog.__loaded).toBe(true));
 
@@ -176,9 +177,11 @@ describe("PostHog SDK boundary (real posthog-js, stubbed fetch)", () => {
       distinct_id: "$posthog_cookieless", $cookieless_mode: true,
       $process_person_profile: false, $host: "localhost:3000",
       $raw_user_agent: expect.any(String),
+      $lib_version: "1.456.4",
+      utm_source: "poster", utm_medium: "qr", utm_campaign: "winter", utm_content: "beer-mat", utm_term: "cheap-pints",
     });
     expect(Object.keys(localStorage).filter((key) => /^ph_|analytics-id|outbox/.test(key))).toEqual([]);
-    expect(localStorage.getItem("pubmaxx:pint-index-seen:v1")).toBeNull();
+    expect(JSON.stringify(pageview)).not.toMatch(/unique-click|browser_language|timezone/);
     expect(document.cookie).not.toMatch(/ph_/);
   });
 
@@ -329,7 +332,7 @@ describe("Activity privacy at the real SDK boundary", () => {
       vi.setSystemTime(start + 2_000);
       window.history.replaceState(null, "", "/activity");
       capturePosthogPageview("/activity", anonymousId);
-      await vi.waitFor(() => expect(events()).toHaveLength(1));
+      await vi.waitFor(() => expect(events()).toHaveLength(2));
       vi.setSystemTime(start + 32_000);
       window.dispatchEvent(new Event("scroll"));
       if (mode === "final exit") window.dispatchEvent(new Event("pagehide"));
@@ -352,7 +355,8 @@ describe("Activity privacy at the real SDK boundary", () => {
       expect(activityExits).toEqual([]);
       expect(Object.keys(termsView.properties).filter((key) => key.startsWith("$prev_pageview_"))).toEqual([]);
       const activityView = events().find(({ event, properties }) => event === "$pageview" && properties.$pathname === "/activity")!;
-      expect(activityView).toBeUndefined();
+      expect(activityView?.properties.$pathname).toBe("/activity");
+      expect(Object.keys(activityView!.properties).filter(key => /pageview_|duration|scroll/.test(key))).toEqual([]);
       const aboutView = events().find(({ event, properties }) => event === "$pageview" && properties.$pathname === "/about")!;
       expect(aboutView.properties).toMatchObject({
         $prev_pageview_id: termsView.properties.$pageview_id,

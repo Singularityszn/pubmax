@@ -160,7 +160,7 @@ async function mountComposer(): Promise<void> {
   }
 }
 
-registerPlanComposerMapArrivalTests({ mountComposer, fetchMock: () => fetchMock });
+registerPlanComposerMapArrivalTests({ mountComposer, unmountComposer: async () => { await act(async () => root!.unmount()); root = null; host?.remove(); host = null; }, fetchMock: () => fetchMock });
 
 describe("onboarding after a kept pub", () => {
   beforeEach(() => {

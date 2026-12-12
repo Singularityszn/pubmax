@@ -6,14 +6,25 @@ const posthogState = vi.hoisted(() => ({
   initCount: 0,
   moduleLoads: 0,
   optedOut: true,
+  missingMember: null as string | null,
+  holdStartup: false,
   resetCalls: [] as boolean[],
 }));
 
-vi.mock("posthog-js", () => {
-  posthogState.moduleLoads += 1;
-  return {
-    default: {
-      _send_request: vi.fn(),
+vi.mock("@/lib/analyticsStartup", () => ({
+  afterAnalyticsStartup: (callback: () => void) => {
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled && !posthogState.holdStartup) callback(); });
+    return () => { cancelled = true; };
+  },
+}));
+vi.mock("posthog-js", () => ({
+  get default() {
+    posthogState.moduleLoads += 1;
+    return {
+      _send_request: posthogState.missingMember === "_send_request" ? undefined : vi.fn(),
+      kd: posthogState.missingMember === "kd" ? undefined : { unload: vi.fn() },
+      xd: posthogState.missingMember === "xd" ? undefined : { retriableRequest: vi.fn() },
       capture: (name: string, properties: Record<string, unknown>) => {
         if (!posthogState.optedOut) posthogState.captures.push([name, properties]);
       },
@@ -23,14 +34,10 @@ vi.mock("posthog-js", () => {
         posthogState.initConfig = config;
       },
       set_config: (config: Record<string, unknown>) => { posthogState.optedOut = config.capture_pageleave !== true; },
-      opt_in_capturing: () => { posthogState.optedOut = false; },
-      opt_out_capturing: () => { posthogState.optedOut = true; },
-      reset: (resetDeviceId?: boolean) => {
-        posthogState.resetCalls.push(resetDeviceId === true);
-      },
-    },
-  };
-});
+      reset: (resetDeviceId?: boolean) => { posthogState.resetCalls.push(resetDeviceId === true); },
+    };
+  },
+}));
 
 afterEach(() => {
   vi.resetModules();
@@ -41,13 +48,57 @@ afterEach(() => {
   posthogState.initCount = 0;
   posthogState.moduleLoads = 0;
   posthogState.optedOut = true;
+  posthogState.missingMember = null;
+  posthogState.holdStartup = false;
   posthogState.resetCalls = [];
   delete process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
   delete (globalThis as { window?: unknown }).window;
   delete (globalThis as { navigator?: unknown }).navigator;
+  delete (globalThis as { document?: unknown }).document;
 });
 
 describe("explicit PostHog pageviews", () => {
+  it.each(["_send_request", "kd", "xd"])("fails closed when the SDK lacks %s", async (member) => {
+    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_test";
+    posthogState.missingMember = member;
+    const { syncPosthogConsent, capturePosthogPageview } = await import("@/lib/posthogClient");
+    syncPosthogConsent(true);
+    capturePosthogPageview("/map", "$posthog_cookieless");
+    await vi.waitFor(() => expect(posthogState.moduleLoads).toBeGreaterThan(0));
+    expect(posthogState.captures).toEqual([]);
+  });
+
+  it.each(["enabled", "off", "dnt"])("handles early pagehide without importing the SDK (%s)", async (mode) => {
+    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_test";
+    posthogState.holdStartup = true;
+    const values = new Map([["pubmaxx:analytics-consent:v1", "granted"]]);
+    const win = Object.assign(new EventTarget(), {
+      location: { pathname: "/map", search: "?utm_source=poster&gclid=click", origin: "https://pubmaxxing.com", host: "pubmaxxing.com" },
+      localStorage: { getItem: (key: string) => values.get(key) ?? null },
+    });
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "hidden", referrer: "" }));
+    const beacon = vi.fn<(url: string, body: Blob) => boolean>(() => true);
+    vi.stubGlobal("navigator", { doNotTrack: "0", userAgent: "test browser", sendBeacon: beacon });
+    const { syncPosthogConsent, capturePosthogPageview } = await import("@/lib/posthogClient");
+    syncPosthogConsent(true);
+    capturePosthogPageview("/map", "$posthog_cookieless");
+    if (mode === "off") syncPosthogConsent(false);
+    if (mode === "dnt") Object.defineProperty(navigator, "doNotTrack", { value: "1" });
+    win.dispatchEvent(new Event("pagehide"));
+    if (mode !== "enabled") {
+      expect(beacon).not.toHaveBeenCalled();
+      expect(posthogState.moduleLoads).toBe(0);
+      return;
+    }
+    const body = JSON.parse(await (beacon.mock.calls[0]![1] as Blob).text());
+    expect(body.batch[0].properties).toMatchObject({ distinct_id: "$posthog_cookieless", $cookieless_mode: true, $raw_user_agent: "test browser", $host: "pubmaxxing.com", $pathname: "/map", utm_source: "poster" });
+    expect(JSON.stringify(body)).not.toContain("gclid");
+    expect(posthogState.moduleLoads).toBe(0);
+    win.dispatchEvent(new Event("pagehide"));
+    expect(beacon).toHaveBeenCalledOnce();
+  });
+
   it("boots a returning consented session with its persisted device identity", async () => {
     process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_test";
     const anonymousId = "$posthog_cookieless";
