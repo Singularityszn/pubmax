@@ -35,6 +35,13 @@ import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
 import { omitClosedCuratedVenues, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
 
 describe("pint receipts on venue pages", () => {
+  it("does not call the published pint cheapest when a lower pint is displayed", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-19vregq" }) }));
+    expect(root.textContent).toContain("£4.19");
+    expect(root.textContent).toContain("£2.90");
+    expect(root.querySelector(".pubPage__answer")?.textContent).not.toContain("Cheapest pint");
+  });
   it("shows one price list and the same recorded pint date without a false empty state", async () => {
     const id = "venue-10ilrk3";
     const read = await lookupVenueDetail(id);

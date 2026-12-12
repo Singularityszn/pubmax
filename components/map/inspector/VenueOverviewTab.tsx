@@ -108,7 +108,7 @@ import {
 } from "@/lib/mapExperienceLens";
 import { drinkLaneNoun, venueDrinkPriceView } from "@/lib/drinkLanes";
 import { type DrinkCategory } from "@/lib/drinks";
-import { mapPaintedPint, overviewDisplayablePintGbp } from "@/lib/overviewDisplayablePint";
+import { mapPaintedPint } from "@/lib/overviewDisplayablePint";
 import { confirmPintActionName } from "@/lib/pintDropSecondDrinker";
 import type { ZonePintIndex } from "@/lib/zones";
 import SunChaserVenueLine from "@/components/map/sunChaser/SunChaserVenueLine";
@@ -985,10 +985,6 @@ export default function VenueOverviewTab({
     communityRows: communityRows,
     replacesEstimate,
   };
-  const overviewPintGbp = overviewDisplayablePintGbp({
-    cheapestPrice: venue.cheapestPrice,
-    ...paintedPint,
-  });
   const lanePint = mapPaintedPint(paintedPint);
 
   // Sourced attribution from mergePriceUpdates (optional field on the runtime
@@ -1006,6 +1002,9 @@ export default function VenueOverviewTab({
     provisionalPrice,
     disputedPrice,
   );
+  // The dial, the area line and the history line compare the headline's own pint.
+  // A report that has not earned the map is not compared.
+  const comparedPintGbp = priceLane && priceLane.lane !== "provisional" ? venuePriceLaneObservedGbp(priceLane) : null;
   const { showsPriceSummary, laneLoggedPriceShown, priceShownFromAnotherLane } = overviewPriceAreaReach(
     venue,
     experienceLens,
@@ -1079,7 +1078,7 @@ export default function VenueOverviewTab({
     );
   const areaCompare = restingPintView && isPubVenue(venue) ? (
     <VenueAreaPriceCompare
-      priceGbp={overviewPintGbp}
+      priceGbp={comparedPintGbp}
       primaryBorough={venue.primaryBorough}
       zone={venue.zone}
       zoneIndex={zoneIndex}
@@ -1184,7 +1183,7 @@ export default function VenueOverviewTab({
             // "Now" is only offered where today's figure is a pint. A bar or
             // food venue's cheapestPrice is an anchor price (a cocktail, a
             // dish), so it is withheld rather than compared against an old pint.
-            currentPriceGbp={isPubVenue(venue) ? overviewPintGbp : null}
+            currentPriceGbp={isPubVenue(venue) ? comparedPintGbp : null}
           />
         ) : null}
         {/* Patch yardstick: this pint against the borough Pint Index average,
@@ -1195,7 +1194,7 @@ export default function VenueOverviewTab({
             city's three price bands, read through lib/priceBand.ts like the
             pin, so the two can never disagree. Renders nothing without a pint. */}
         {phonePrice ? null : areaCompare}
-        {restingPintView && isPubVenue(venue) ? <VenuePintNeedle venueId={venue.id} priceGbp={overviewPintGbp} /> : null}
+        {restingPintView && isPubVenue(venue) ? <VenuePintNeedle venueId={venue.id} priceGbp={comparedPintGbp} /> : null}
       </OverviewFold>
       {/* No plan action here at any width: the action card's ONE plan door
           (components/map/inspector/VenueActionCard.tsx, lib/venuePlanDoor.ts)
