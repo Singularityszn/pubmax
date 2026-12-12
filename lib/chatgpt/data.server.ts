@@ -7,6 +7,7 @@ import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { bundlePricesForCategory } from "@/lib/ukPriceBundle";
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { retrieveHeritageWithStatus } from "@/lib/heritage";
 import { nightAreaForMapQuery } from "@/lib/nightAreas";
@@ -43,7 +44,8 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
       publisher: drink.provenance.source === "app-dataset" ? null
         : { label: drink.provenance.source.slice(0, 160), url: httpsUrl(drink.provenance.sourceUrl) },
     }));
-  const { listed, estimate } = bundlePricesForCategory(bundle.rows, "beer");
+  const { estimate } = bundlePricesForCategory(bundle.rows, "beer");
+  const listed = currentBaseListedPint(bundle.rows);
   if (listed) {
     prices.push({
       drink: (listed.drinkLabel || "Pint").slice(0, 160), priceGbp: listed.priceGbp,

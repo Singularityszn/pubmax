@@ -82,3 +82,14 @@ it("labels an undated listed pint as recorded, not as an estimate", async () => 
     publisher: { label: "Pub menu", url: "https://pub.example/menu" },
   }));
 });
+
+it("returns a listed beer whose serving was not recorded", async () => {
+  vi.spyOn(bundleReader, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [{
+    venueId: id, name: "Fox and Pheasant", category: "beer", priceGbp: 5,
+    lane: "site-harvest", standing: "listed", sourceUrl: "https://pub.example/menu",
+    publisher: "Pub menu", observedAt: "2026-11-22T12:00:00Z", basis: null, sampleSize: null,
+    drinkLabel: "Amstel", servingSize: "unknown",
+  }] });
+  vi.spyOn(updatesReader, "venuePriceUpdatesFor").mockResolvedValue({ food: [], drink: [] });
+  expect((await publicPubDetails(id, false))?.prices).toContainEqual(expect.objectContaining({ drink: "Amstel", priceGbp: 5, status: "recorded" }));
+});
