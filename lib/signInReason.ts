@@ -1,4 +1,5 @@
 import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropSignInKeys";
+import { isComparisonVotePath } from "@/lib/planAccountGate";
 
 export type SignInReason = { title: string; lead: string };
 
@@ -20,6 +21,9 @@ export function signInReason(from: string | null): SignInReason {
   }
   if (path.includes(`${PINT_DROP_SIGN_IN_RETURN_PARAM}=`)) {
     return { title: "Sign in to keep your prices", lead: `Every price you log stays on your list. ${ONCE}` };
+  }
+  if (isComparisonVotePath(path)) {
+    return { title: "Sign in to host the vote", lead: "Check the pubs first. You choose when to share the link." };
   }
   if (under(pathname, ["/plan", "/crawls", "/p"])) {
     return { title: "Sign in to send your plan", lead: `Your mates get a link. They don't need the app. ${ONCE}` };

@@ -45,7 +45,7 @@ export async function comparisonShortlistCandidates(ids: string[]): Promise<Shor
   const venues = (await loadConciergeVenues(DEFAULT_CITY_ID)).filter((venue) => !venue.promoted && isPublicRankablePub(venue));
   const selected = ids.flatMap((id) => {
     const venue = venues.find((item) => item.id === id);
-    return venue ? [{ venue, reasons: ["From your pub comparison"] }] : [];
+    return venue ? [{ venue, reasons: [] }] : [];
   });
   return shortlistOptions(selected);
 }

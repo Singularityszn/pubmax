@@ -68,7 +68,7 @@ it("keeps an open draft during recovery only for its owner", async () => {
   host.remove();
 });
 
-it("carries the canonical pub id when a signed-out visitor selected an alias", async () => {
+it("keeps the canonical pub for a crawl and out of a separate comparison vote", async () => {
   const { writePlanningIntent, readPlanningIntent } = await import("@/lib/planningIntent");
   history.replaceState(null, "", "/plan?build=1");
   auth.user = null;
@@ -85,6 +85,13 @@ it("carries the canonical pub id when a signed-out visitor selected an alias", a
   expect(readPlanningIntent()).toMatchObject({ acceptedVenueId: "venue-canonical", source: "near" });
   const href = host.querySelector("a")?.getAttribute("href") ?? "";
   expect(new URL(href, location.origin).searchParams.get("from")).toContain("add=venue-canonical");
+
+  const vote = "/plan?shortlist=1&comparison=venue-a%2Cvenue-b";
+  history.replaceState(null, "", vote);
+  await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
+  const voteHref = host.querySelector("a")?.getAttribute("href") ?? "";
+  expect(new URL(voteHref, location.origin).searchParams.get("from")).toBe(vote);
+  expect(readPlanningIntent()?.acceptedVenueId).toBe("venue-canonical");
   await act(async () => { root.unmount(); });
   host.remove();
   vi.unstubAllGlobals();

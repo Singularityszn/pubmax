@@ -68,7 +68,7 @@ export default function ComparisonShortlist({ comparison }: { comparison: string
     }
   }
 
-  return <Screen title="Your pub vote" lede="Check the pubs before you publish. You can share the vote after it is created.">
+  return <Screen title="Your pub vote" lede="Each price is for the pint shown. Your order stays private. You choose when to share the vote.">
     <div className="planShortlist">
       {!valid ? <p>This vote needs two or three different pubs.</p> : null}
       {options ? <div className="planShortlist__options" aria-label="Pubs in your vote">
