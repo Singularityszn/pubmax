@@ -13,14 +13,16 @@ vi.mock("posthog-js", () => {
   posthogState.moduleLoads += 1;
   return {
     default: {
+      _send_request: vi.fn(),
       capture: (name: string, properties: Record<string, unknown>) => {
         if (!posthogState.optedOut) posthogState.captures.push([name, properties]);
       },
-      get_distinct_id: () => "anon_0123456789abcdef",
+      get_distinct_id: () => "$posthog_cookieless",
       init: (_token: string, config: Record<string, unknown>) => {
         posthogState.initCount += 1;
         posthogState.initConfig = config;
       },
+      set_config: (config: Record<string, unknown>) => { posthogState.optedOut = config.capture_pageleave !== true; },
       opt_in_capturing: () => { posthogState.optedOut = false; },
       opt_out_capturing: () => { posthogState.optedOut = true; },
       reset: (resetDeviceId?: boolean) => {
@@ -48,7 +50,7 @@ afterEach(() => {
 describe("explicit PostHog pageviews", () => {
   it("boots a returning consented session with its persisted device identity", async () => {
     process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_test";
-    const anonymousId = "anon_018f47a2-8e71-7a7a-9f18-8b953d45b2da";
+    const anonymousId = "$posthog_cookieless";
     const values = new Map([
       ["pubmaxx:analytics-consent:v1", "granted"],
       ["pubmaxx:analytics-id:v1", anonymousId],
@@ -81,7 +83,7 @@ describe("explicit PostHog pageviews", () => {
     const getDeviceId = posthogState.initConfig?.get_device_id as
       | ((generatedId: string) => string)
       | undefined;
-    expect(getDeviceId?.("generated-after-reload")).toBe(anonymousId);
+    expect(getDeviceId).toBeUndefined();
   });
 
   it("preserves post-consent route order while the SDK initializes", async () => {
@@ -90,7 +92,7 @@ describe("explicit PostHog pageviews", () => {
       capturePosthogPageview,
       syncPosthogConsent,
     } = await import("@/lib/posthogClient");
-    const anonymousId = "anon_018f47a2-8e71-7a7a-9f18-8b953d45b2da";
+    const anonymousId = "$posthog_cookieless";
 
     syncPosthogConsent(true);
     capturePosthogPageview("/tonight", anonymousId);
@@ -150,7 +152,7 @@ describe("explicit PostHog pageviews", () => {
       capturePosthogPageview,
       syncPosthogConsent,
     } = await import("@/lib/posthogClient");
-    const anonymousId = "anon_018f47a2-8e71-7a7a-9f18-8b953d45b2da";
+    const anonymousId = "$posthog_cookieless";
 
     capturePosthogPageview("/map", anonymousId);
     syncPosthogConsent(true);
@@ -175,7 +177,7 @@ describe("explicit PostHog pageviews", () => {
     } = await import("@/lib/posthogClient");
 
     syncPosthogConsent(true);
-    capturePosthogPageview("/map", "anon_018f47a2-8e71-7a7a-9f18-8b953d45b2da");
+    capturePosthogPageview("/map", "$posthog_cookieless");
     syncPosthogConsent(false);
     syncPosthogConsent(true);
 
@@ -189,7 +191,7 @@ describe("explicit PostHog pageviews", () => {
       capturePosthogPageview,
       syncPosthogConsent,
     } = await import("@/lib/posthogClient");
-    const anonymousId = "anon_018f47a2-8e71-7a7a-9f18-8b953d45b2da";
+    const anonymousId = "$posthog_cookieless";
 
     syncPosthogConsent(true);
     capturePosthogPageview("/tonight", anonymousId);
@@ -209,7 +211,7 @@ describe("explicit PostHog pageviews", () => {
         },
       ]);
     });
-    expect(posthogState.resetCalls).toEqual([true]);
+    expect(posthogState.resetCalls).toEqual([true, true]);
   });
 
   it("does not count query-only navigation and never sends query data", async () => {
@@ -218,7 +220,7 @@ describe("explicit PostHog pageviews", () => {
       capturePosthogPageview,
       syncPosthogConsent,
     } = await import("@/lib/posthogClient");
-    const anonymousId = "anon_018f47a2-8e71-7a7a-9f18-8b953d45b2da";
+    const anonymousId = "$posthog_cookieless";
 
     syncPosthogConsent(true);
     capturePosthogPageview("/map", anonymousId);
@@ -242,7 +244,7 @@ describe("explicit PostHog pageviews", () => {
       capturePosthogPageview,
       syncPosthogConsent,
     } = await import("@/lib/posthogClient");
-    const anonymousId = "anon_018f47a2-8e71-7a7a-9f18-8b953d45b2da";
+    const anonymousId = "$posthog_cookieless";
 
     syncPosthogConsent(true);
     capturePosthogPageview("/admin", anonymousId);
@@ -260,7 +262,7 @@ describe("explicit PostHog pageviews", () => {
         capturePosthogPageview,
         syncPosthogConsent,
       } = await import("@/lib/posthogClient");
-      const anonymousId = "anon_018f47a2-8e71-7a7a-9f18-8b953d45b2da";
+      const anonymousId = "$posthog_cookieless";
 
       syncPosthogConsent(true);
       capturePosthogPageview("/map", anonymousId);
@@ -291,7 +293,7 @@ describe("explicit PostHog pageviews", () => {
       capturePosthogPageview,
       syncPosthogConsent,
     } = await import("@/lib/posthogClient");
-    const anonymousId = "anon_018f47a2-8e71-7a7a-9f18-8b953d45b2da";
+    const anonymousId = "$posthog_cookieless";
 
     syncPosthogConsent(true);
     capturePosthogPageview("/messages/private-thread", anonymousId);

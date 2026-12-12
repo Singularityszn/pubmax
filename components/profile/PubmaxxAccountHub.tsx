@@ -11,13 +11,8 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import FoundersWallLink from "@/components/founding/FoundersWallLink";
 import FoundingMemberCard from "@/components/founding/FoundingMemberCard";
-import {
-  analyticsConsentDecision,
-  setAnalyticsConsent,
-  subscribeAnalyticsConsent,
-  trackEvent,
-} from "@/lib/analytics";
-import type { AnalyticsConsentDecision } from "@/lib/analyticsIdentity";
+import { trackEvent } from "@/lib/analytics";
+import AnalyticsSwitch from "@/components/AnalyticsSwitch";
 import {
   accountBoundFetch,
   captureAccountAuth,
@@ -303,40 +298,6 @@ function AccountHandleEditor({
   );
 }
 
-function renderAnalyticsControls(
-  analyticsConsent: AnalyticsConsentDecision | null,
-  updateAnalyticsConsent: (granted: boolean) => void,
-) {
-  return (
-    <div id="analytics-settings">
-      <h3>Optional usage analytics</h3>
-      {analyticsConsent === null ? (
-        <>
-          <p>Help us see which parts of the app work, using a persistent device ID, standard browser details and allow-listed product events. It&apos;s optional, and you can withdraw it here.</p>
-          <div className="accountHubActions">
-            <Button variant="secondary" type="button" onClick={() => updateAnalyticsConsent(true)}>Allow</Button>
-            <Button variant="secondary" type="button" onClick={() => updateAnalyticsConsent(false)}>No thanks</Button>
-          </div>
-        </>
-      ) : (
-        <p className="accountHubConsentStatus" role="status">
-          {analyticsConsent === "granted"
-            ? "Usage analytics on."
-            : "Usage analytics off."}{" "}
-          <Button
-            variant="secondary"
-            type="button"
-            className="accountHubConsentChange"
-            onClick={() => updateAnalyticsConsent(analyticsConsent !== "granted")}
-          >
-            {analyticsConsent === "granted" ? "Withdraw" : "Allow"}
-          </Button>
-        </p>
-      )}
-    </div>
-  );
-}
-
 export default function PubmaxxAccountHub() {
   const { accountRevision, user, loading, session, identityResolved } = useAuth();
   const viewerSession = useViewerSession();
@@ -363,7 +324,6 @@ export default function PubmaxxAccountHub() {
   const [planRecapMergeLoaded, setPlanRecapMergeLoaded] = useState(false);
   const [planRecapMergeDeferred, setPlanRecapMergeDeferred] = useState(false);
   const [message, setMessage] = useState("");
-  const [analyticsConsent, setAnalyticsConsentState] = useState<AnalyticsConsentDecision | null>(null);
   const [referralStatus, setReferralStatus] = useState<ReferralPrivateStatus | null>(null);
   const [referralLink, setReferralLink] = useState<string | null>(null);
   const [referralBusy, setReferralBusy] = useState(false);
@@ -380,26 +340,6 @@ export default function PubmaxxAccountHub() {
     readWebShareAvailable,
     serverWebShareAvailable,
   );
-
-  useEffect(() => {
-    let cancelled = false;
-    const decision = analyticsConsentDecision();
-    void Promise.resolve().then(() => {
-      if (!cancelled) setAnalyticsConsentState(decision);
-    });
-    const unsubscribe = subscribeAnalyticsConsent(() => {
-      if (!cancelled) setAnalyticsConsentState(analyticsConsentDecision());
-    });
-    return () => {
-      cancelled = true;
-      unsubscribe();
-    };
-  }, []);
-
-  function updateAnalyticsConsent(granted: boolean) {
-    setAnalyticsConsent(granted);
-    setAnalyticsConsentState(granted ? "granted" : "denied");
-  }
 
   useEffect(() => {
     void Promise.resolve().then(() => {
@@ -889,7 +829,7 @@ export default function PubmaxxAccountHub() {
           <PlanPushPref key={user.id} />
           <PriceAlertPref />
           <AppearancePref />
-          {renderAnalyticsControls(analyticsConsent, updateAnalyticsConsent)}
+          <AnalyticsSwitch />
         </div>
         <div className="accountHubDataDoors">
           <AccountExportCard />

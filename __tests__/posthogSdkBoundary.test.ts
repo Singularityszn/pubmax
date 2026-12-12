@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
  */
 
 const TOKEN = "phc_boundary_test";
-const ANON = "anon_0123456789abcdef";
+const ANON = "$posthog_cookieless";
 const ACCOUNT_ID = "018f47a2-8e71-7a7a-9f18-8b953d45b2da";
 const LANDING = "/map?authAttempt=abc123&next=%2Fyou#access_token=SECRETTOKEN";
 // What the ingest host would answer if a project switched every feature on.
@@ -95,6 +95,7 @@ beforeAll(async () => {
     _POSTHOG_REMOTE_CONFIG: { [TOKEN]: { config: PERMISSIVE_REMOTE_CONFIG, siteApps: [] } },
   });
   window.history.replaceState(null, "", LANDING);
+  window.localStorage.setItem("pubmaxx:analytics-consent:v1", "granted");
   window.localStorage.setItem("pubmaxx:analytics-id:v1", ANON);
   // The release before this fix called identify(<account id>) after sign-in,
   // and posthog-js persisted that person in its cookie and localStorage.
@@ -168,6 +169,17 @@ describe("PostHog SDK boundary (real posthog-js, stubbed fetch)", () => {
     expect(pageviews[0]).toContain(`"distinct_id":"${ANON}"`);
   });
 
+  it("preserves the daily hash inputs and leaves no analytics identity in storage", () => {
+    const pageview = emittedEvents().find(({ event }) => event === "$pageview");
+    expect(pageview?.properties).toMatchObject({
+      distinct_id: "$posthog_cookieless", $cookieless_mode: true,
+      $process_person_profile: false, $host: "localhost:3000",
+      $raw_user_agent: expect.any(String),
+    });
+    expect(Object.keys(localStorage).filter((key) => /^ph_|analytics-id|outbox/.test(key))).toEqual([]);
+    expect(document.cookie).not.toMatch(/ph_/);
+  });
+
   it("keeps the proxy marker PostHog's reverse-proxy health check reads", () => {
     // before_send used to strip $lib_custom_api_host, so PostHog reported "no
     // reverse proxy detected" although every event already went via /ingest.
@@ -226,14 +238,15 @@ describe("consent epochs at the real SDK boundary", () => {
   it.each(["queued", "direct"])("isolates the first %s view and its exit after renewed consent", async (mode) => {
     const { capturePosthogPageview, syncPosthogConsent } = await import("@/lib/posthogClient");
     const events = emittedEvents;
-    const firstId = mode === "queued" ? "anon_1111111111111111" : "anon_3333333333333333";
-    const renewedId = mode === "queued" ? "anon_2222222222222222" : "anon_4444444444444444";
+    const firstId = mode === "queued" ? "$posthog_cookieless" : "$posthog_cookieless";
+    const renewedId = mode === "queued" ? "$posthog_cookieless" : "$posthog_cookieless";
     const start = Date.now();
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       vi.setSystemTime(start);
       posthog.set_config({ request_batching: false });
       syncPosthogConsent(false);
+      sent.length = 0;
       window.localStorage.setItem("pubmaxx:analytics-id:v1", firstId);
       window.history.replaceState(null, "", "/privacy");
       syncPosthogConsent(true);
@@ -246,11 +259,13 @@ describe("consent epochs at the real SDK boundary", () => {
       syncPosthogConsent(false);
       window.localStorage.removeItem("pubmaxx:analytics-id:v1");
       const countAtWithdrawal = sent.length;
+      sent.length = 0;
       vi.setSystemTime(start + 120_000);
       window.dispatchEvent(new Event("scroll"));
       window.dispatchEvent(new Event("pagehide"));
       await settle(10);
-      expect(sent).toHaveLength(countAtWithdrawal);
+      expect(sent).toHaveLength(0);
+      void countAtWithdrawal;
 
       window.localStorage.setItem("pubmaxx:analytics-id:v1", renewedId);
       syncPosthogConsent(true);
@@ -294,7 +309,7 @@ describe("consent epochs at the real SDK boundary", () => {
 describe("Activity privacy at the real SDK boundary", () => {
   it.each(["navigation", "final exit"])("excludes Activity engagement on %s and resumes public measurements", async (mode) => {
     const { capturePosthogPageview, syncPosthogConsent } = await import("@/lib/posthogClient");
-    const anonymousId = mode === "navigation" ? "anon_5555555555555555" : "anon_6666666666666666";
+    const anonymousId = mode === "navigation" ? "$posthog_cookieless" : "$posthog_cookieless";
     const events = () => emittedEvents().filter(({ properties }) => properties.distinct_id === anonymousId);
     const start = Date.now();
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -302,6 +317,7 @@ describe("Activity privacy at the real SDK boundary", () => {
       vi.setSystemTime(start);
       posthog.set_config({ request_batching: false });
       syncPosthogConsent(false);
+      sent.length = 0;
       window.localStorage.setItem("pubmaxx:analytics-id:v1", anonymousId);
       window.history.replaceState(null, "", "/privacy");
       syncPosthogConsent(true);
@@ -311,7 +327,7 @@ describe("Activity privacy at the real SDK boundary", () => {
       vi.setSystemTime(start + 2_000);
       window.history.replaceState(null, "", "/activity");
       capturePosthogPageview("/activity", anonymousId);
-      await vi.waitFor(() => expect(events()).toHaveLength(2));
+      await vi.waitFor(() => expect(events()).toHaveLength(1));
       vi.setSystemTime(start + 32_000);
       window.dispatchEvent(new Event("scroll"));
       if (mode === "final exit") window.dispatchEvent(new Event("pagehide"));
@@ -334,8 +350,7 @@ describe("Activity privacy at the real SDK boundary", () => {
       expect(activityExits).toEqual([]);
       expect(Object.keys(termsView.properties).filter((key) => key.startsWith("$prev_pageview_"))).toEqual([]);
       const activityView = events().find(({ event, properties }) => event === "$pageview" && properties.$pathname === "/activity")!;
-      expect(activityView.properties).not.toHaveProperty("$pageview_id");
-      expect(Object.keys(activityView.properties).filter((key) => key.startsWith("$prev_pageview_"))).toEqual([]);
+      expect(activityView).toBeUndefined();
       const aboutView = events().find(({ event, properties }) => event === "$pageview" && properties.$pathname === "/about")!;
       expect(aboutView.properties).toMatchObject({
         $prev_pageview_id: termsView.properties.$pageview_id,

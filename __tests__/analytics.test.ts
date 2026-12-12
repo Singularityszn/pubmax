@@ -183,7 +183,7 @@ describe("trackEvent", () => {
     const first = anonymousAnalyticsId();
     const second = anonymousAnalyticsId();
 
-    expect(first).toMatch(/^anon_[a-f0-9-]{16,64}$/);
+    expect(first).toBe("$posthog_cookieless");
     expect(second).toBe(first);
     expect(first).not.toContain("@");
 
@@ -213,7 +213,7 @@ describe("trackEvent", () => {
     expect(anonymousAnalyticsId()).toBeNull();
 
     setAnalyticsConsent(true);
-    expect(anonymousAnalyticsId()).toMatch(/^anon_[a-f0-9-]{16,64}$/);
+    expect(anonymousAnalyticsId()).toBe("$posthog_cookieless");
     expect(analyticsConsentDecision()).toBe("granted");
 
     setAnalyticsConsent(false);

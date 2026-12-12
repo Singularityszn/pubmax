@@ -16,7 +16,7 @@ const VITEST_PLAN_SIGNING_SECRET = process.env.PLAN_IDEMPOTENCY_SECRET;
 function post(body: string, headers: Record<string, string> = {}): Request {
   return new Request("http://localhost/api/events", {
     method: "POST",
-    headers: { "content-type": "application/json", ...headers },
+    headers: { "content-type": "application/json", "x-real-ip": headers["x-forwarded-for"] ?? "198.51.100.90", "user-agent": "Mozilla/5.0 PubmaxxBrowser/18.0", ...headers },
     body,
   });
 }
@@ -54,7 +54,7 @@ describe("POST /api/events", () => {
           name: "tonight_filter_select",
           props: { kind: "gig", secret: "drop-me" },
           path: "/tonight?ref=x",
-          anonymousId: "anon_0123456789abcdef",
+          anonymousId: "$posthog_cookieless",
           analyticsConsent: true,
           ts: 123,
         }),
@@ -89,7 +89,7 @@ describe("POST /api/events", () => {
       const res = await POST(post(JSON.stringify({
         name: "meaningful_core_action",
         props: action === undefined ? {} : { action },
-        anonymousId: "anon_0123456789abcdef",
+        anonymousId: "$posthog_cookieless",
         analyticsConsent: true,
       })));
 
@@ -116,7 +116,7 @@ describe("POST /api/events", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const body = JSON.stringify({
       name: "tonight_screen_view",
-      anonymousId: "anon_0123456789abcdef",
+      anonymousId: "$posthog_cookieless",
       analyticsConsent: true,
     });
     const headers = { "x-forwarded-for": "203.0.113.9" };
@@ -153,7 +153,7 @@ describe("POST /api/events", () => {
         name: "plan_created",
         props: { count: 3, freeText: "do not forward" },
         path: "/plan?memberToken=secret",
-        anonymousId: "anon_0123456789abcdef",
+        anonymousId: "$posthog_cookieless",
         analyticsConsent: true,
         context: {
           screenWidth: 1512,
@@ -189,7 +189,7 @@ describe("POST /api/events", () => {
     expect(payload.properties).toMatchObject({
       count: 3,
       path: "/plan",
-      distinct_id: "anon_0123456789abcdef",
+      distinct_id: "$posthog_cookieless",
       $ip: "203.0.113.24",
       $raw_user_agent: "Mozilla/5.0 PubmaxxBrowser/18.0",
       $referrer: "http://localhost/u/[handle]",
@@ -198,7 +198,7 @@ describe("POST /api/events", () => {
       $viewport_width: 1280,
       $viewport_height: 820,
     });
-    expect(payload.properties).not.toHaveProperty("$process_person_profile");
+    expect(payload.properties.$process_person_profile).toBe(false);
     expect(JSON.stringify(payload)).not.toContain("memberToken");
     expect(JSON.stringify(payload)).not.toContain("freeText");
     expect(JSON.stringify(payload)).not.toContain("ask=");
@@ -206,81 +206,31 @@ describe("POST /api/events", () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain("Mozilla/5.0");
   });
 
-  it("forwards a named event with $lib, the browser session and the coarse $current_url", async () => {
-    // PostHog counted 184 of 313 weekly events with no $lib, and none of them
-    // joined a session: a relayed event must say who sent it and which
-    // browser session it belongs to, on the same coarse path as a $pageview.
+  it("matches cookieless browser identity for two trusted visitor addresses", async () => {
     process.env.POSTHOG_PROJECT_API_KEY = "phc_test_project";
-    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(console, "log").mockImplementation(() => {});
-    const sessionId = "019a1b2c-3d4e-7f60-8a1b-2c3d4e5f6071";
-
-    await POST(new Request("https://pubmaxxing.com/api/events", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        name: "tonight_screen_view",
-        path: "/plan/dave-stag-do?ref=x",
-        anonymousId: "anon_0123456789abcdef",
-        analyticsConsent: true,
-        context: { sessionId },
-      }),
-    }));
-
-    const payload = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));
-    const surface = analyticsSurfaceFromPath("/plan/dave-stag-do");
-    expect(surface).toBe("/plan/[id]");
-    expect(payload.properties).toMatchObject({
-      $lib: "pubmaxx-events-relay",
-      $session_id: sessionId,
-      $current_url: `https://pubmaxxing.com${surface}`,
-      $pathname: surface,
-    });
-    // A named event carries no $host (lib/analyticsAttribution.mjs).
-    expect(payload.properties).not.toHaveProperty("$host");
-    expect(JSON.stringify(payload)).not.toContain("dave-stag-do");
-    expect(JSON.stringify(payload)).not.toContain("ref=x");
-  });
-
-  describe("a visitor clock running ahead of the server", () => {
-    // UUIDv7 carries its mint time in the first 48 bits; posthog-js mints the
-    // session id on the visitor's clock.
-    const sessionIdMintedAt = (ms: number): string => {
-      const hex = ms.toString(16).padStart(12, "0");
-      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-7f60-8a1b-2c3d4e5f6071`;
-    };
-
-    async function forwardedWith(sessionId: string): Promise<{ timestamp: string; properties: Record<string, unknown> }> {
-      process.env.POSTHOG_PROJECT_API_KEY = "phc_test_project";
-      const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
-      vi.stubGlobal("fetch", fetchMock);
-      vi.spyOn(console, "log").mockImplementation(() => {});
+    const outgoing = vi.fn().mockImplementation(() => Promise.resolve(new Response(null, { status: 200 })));
+    vi.stubGlobal("fetch", outgoing);
+    const before = Date.now();
+    for (const address of ["198.51.100.71", "198.51.100.72"]) {
       await POST(post(JSON.stringify({
-        name: "tonight_screen_view",
-        path: "/tonight",
-        anonymousId: "anon_0123456789abcdef",
-        analyticsConsent: true,
-        context: { sessionId },
-      })));
-      return JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));
+        name: "plan_created", props: { count: 3 }, path: "/plan?token=secret",
+        anonymousId: "$posthog_cookieless", analyticsConsent: true,
+        context: { sessionId: "old-session" }, ts: 123,
+      }), { "x-vercel-forwarded-for": address, "x-forwarded-for": "203.0.113.99" }));
     }
-
-    it("moves the event up to its session's start so PostHog keeps it in the session", async () => {
-      const sessionStart = Date.now() + 90_000;
-      const sessionId = sessionIdMintedAt(sessionStart);
-      const payload = await forwardedWith(sessionId);
-      expect(payload.properties.$session_id).toBe(sessionId);
-      expect(Date.parse(payload.timestamp)).toBe(sessionStart);
-    });
-
-    it("drops a session id minted implausibly far in the future", async () => {
-      const before = Date.now();
-      const payload = await forwardedWith(sessionIdMintedAt(before + 60 * 60_000));
+    const payloads = outgoing.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+    expect(payloads.map((payload) => payload.properties.$ip)).toEqual(["198.51.100.71", "198.51.100.72"]);
+    for (const payload of payloads) {
+      expect(payload.properties).toMatchObject({
+        distinct_id: "$posthog_cookieless", $cookieless_mode: true,
+        $process_person_profile: false, $host: "localhost",
+        $raw_user_agent: "Mozilla/5.0 PubmaxxBrowser/18.0",
+        $lib: "pubmaxx-events-relay", $pathname: "/plan", $current_url: "http://localhost/plan",
+      });
       expect(payload.properties).not.toHaveProperty("$session_id");
-      expect(Date.parse(payload.timestamp)).toBeLessThanOrEqual(Date.now());
       expect(Date.parse(payload.timestamp)).toBeGreaterThanOrEqual(before);
-    });
+    }
   });
 
   it("stamps $lib but no session or URL it cannot vouch for", async () => {
@@ -292,7 +242,7 @@ describe("POST /api/events", () => {
     await POST(post(JSON.stringify({
       name: "tonight_screen_view",
       path: "/not-a-known-surface/with/depth",
-      anonymousId: "anon_0123456789abcdef",
+      anonymousId: "$posthog_cookieless",
       analyticsConsent: true,
       context: { sessionId: "person@example.com" },
     })));
@@ -313,7 +263,7 @@ describe("POST /api/events", () => {
 
     await POST(post(JSON.stringify({
       name: "tonight_screen_view",
-      anonymousId: "anon_0123456789abcdef",
+      anonymousId: "$posthog_cookieless",
       analyticsConsent: true,
       context: {
         screenWidth: -1,
@@ -347,14 +297,14 @@ describe("POST /api/events", () => {
         accountId: "supabase-user-id",
         email: "person@example.com",
       },
-      anonymousId: "anon_0123456789abcdef",
+      anonymousId: "$posthog_cookieless",
       analyticsConsent: true,
     })));
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const payload = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));
     expect(payload.api_key).toBe("phc_public_test_project");
-    expect(payload.properties.distinct_id).toBe("anon_0123456789abcdef");
+    expect(payload.properties.distinct_id).toBe("$posthog_cookieless");
     expect(JSON.stringify(payload)).not.toContain("supabase-user-id");
     expect(JSON.stringify(payload)).not.toContain("person@example.com");
   });
@@ -373,7 +323,7 @@ describe("POST /api/events", () => {
       ...event,
       deliveryToken,
       path: "/plan",
-      anonymousId: "anon_0123456789abcdef",
+      anonymousId: "$posthog_cookieless",
       analyticsConsent: true,
     });
 
@@ -390,7 +340,7 @@ describe("POST /api/events", () => {
     expect(JSON.stringify(providerPayload)).not.toContain(deliveryToken);
   });
 
-  it("preserves the signed occurrence timestamp across delayed verified delivery", async () => {
+  it("uses a fresh timestamp for delayed verified delivery", async () => {
     process.env.POSTHOG_PROJECT_API_KEY = "phc_test_project";
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -402,13 +352,13 @@ describe("POST /api/events", () => {
     const response = await POST(post(JSON.stringify({
       ...event,
       deliveryToken,
-      anonymousId: "anon_0123456789abcdef",
+      anonymousId: "$posthog_cookieless",
       analyticsConsent: true,
     })));
 
     expect(response.headers.get("x-analytics-delivery")).toBe("delivered");
     const providerPayload = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));
-    expect(providerPayload.timestamp).toBe(occurredAt);
+    expect(Date.parse(providerPayload.timestamp)).toBeGreaterThan(Date.parse(occurredAt));
   });
 
   it("retains a verified event for retry when the trusted signing key is temporarily unavailable", async () => {
@@ -425,7 +375,7 @@ describe("POST /api/events", () => {
     const response = await POST(post(JSON.stringify({
       ...event,
       deliveryToken,
-      anonymousId: "anon_0123456789abcdef",
+      anonymousId: "$posthog_cookieless",
       analyticsConsent: true,
     })));
 
@@ -451,7 +401,7 @@ describe("POST /api/events", () => {
     const draftResponse = await POST(post(JSON.stringify({
       ...draft,
       deliveryToken: planDraftSavedEventToken({ planId: "plan-draft", savedAt: occurredAt, source: "tonight" }),
-      anonymousId: "anon_0123456789abcdef",
+      anonymousId: "$posthog_cookieless",
       analyticsConsent: true,
     })));
     const crewResponse = await POST(post(JSON.stringify({
@@ -463,7 +413,7 @@ describe("POST /api/events", () => {
         participants: 3,
         routeReady: true,
       }),
-      anonymousId: "anon_0123456789abcdef",
+      anonymousId: "$posthog_cookieless",
       analyticsConsent: true,
     })));
 
@@ -489,7 +439,7 @@ describe("POST /api/events", () => {
 
     const response = await POST(post(JSON.stringify({
       ...event,
-      anonymousId: "anon_0123456789abcdef",
+      anonymousId: "$posthog_cookieless",
       analyticsConsent: true,
     })));
 
@@ -507,7 +457,7 @@ describe("POST /api/events", () => {
     const response = await POST(post(JSON.stringify({
       name: "plan_completed",
       props: { ending: "get_home" },
-      anonymousId: "anon_0123456789abcdef",
+      anonymousId: "$posthog_cookieless",
       analyticsConsent: true,
     })));
 
@@ -543,7 +493,7 @@ describe("POST /api/events", () => {
 
     const res = await POST(post(JSON.stringify({
       name: "tonight_screen_view",
-      anonymousId: "anon_0123456789abcdef",
+      anonymousId: "$posthog_cookieless",
       analyticsConsent: true,
     })));
 

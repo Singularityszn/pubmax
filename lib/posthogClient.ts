@@ -3,9 +3,9 @@ import type {
   PostHogConfig,
 } from "posthog-js";
 import {
-  ANONYMOUS_ANALYTICS_STORAGE_KEY,
   isAnonymousAnalyticsId,
 } from "@/lib/analyticsIdentity";
+import { analyticsCollectionAllowed } from "@/lib/analytics";
 import {
   analyticsPageviewSurfaceFromPath,
   analyticsReferrerFromUrl,
@@ -32,6 +32,8 @@ const SAFE_EXCEPTION_TYPES = new Set([
 const STANDARD_BROWSER_PROPERTIES = new Set([
   "token",
   "distinct_id",
+  "$cookieless_mode",
+  "$process_person_profile",
   "$device_id",
   "$browser",
   "$browser_version",
@@ -106,51 +108,6 @@ const pendingPageviews: PendingPageview[] = [];
 // loaded keeps only its own, so the queue cannot grow.
 type PendingMapLoadTiming = { timing: MapLoadTimingProps; at: number };
 let pendingMapLoadTiming: PendingMapLoadTiming | null = null;
-// A visit abandoned before the SDK loaded cannot leave this page, so it waits
-// here, consent-scoped, and the next consented page sends it through the SDK
-// under its own time. One row, a day at most: an old exit is not this week's.
-const MAP_LOAD_TIMING_OUTBOX_KEY = "pubmaxx:map-load-timing-outbox:v1";
-const MAP_LOAD_TIMING_OUTBOX_MAX_AGE_MS = 86_400_000;
-
-function writeMapLoadTimingOutbox(row: PendingMapLoadTiming): void {
-  try {
-    window.localStorage.setItem(MAP_LOAD_TIMING_OUTBOX_KEY, JSON.stringify(row));
-  } catch { /* storage blocked: the exit is lost, as before */ }
-}
-
-function clearMapLoadTimingOutbox(): void {
-  try {
-    if (typeof window !== "undefined") window.localStorage.removeItem(MAP_LOAD_TIMING_OUTBOX_KEY);
-  } catch { /* best effort */ }
-}
-
-/** Read and remove the stored exit, rebuilt through the closed shape. */
-function takeMapLoadTimingOutbox(now: number): PendingMapLoadTiming | null {
-  if (typeof window === "undefined") return null;
-  let raw: string | null = null;
-  try {
-    raw = window.localStorage.getItem(MAP_LOAD_TIMING_OUTBOX_KEY);
-    window.localStorage.removeItem(MAP_LOAD_TIMING_OUTBOX_KEY);
-  } catch {
-    return null;
-  }
-  if (!raw) return null;
-  try {
-    const row = JSON.parse(raw) as { timing?: unknown; at?: unknown };
-    const timing = sanitizeMapLoadTimingProps(row.timing);
-    const at = row.at;
-    if (
-      !timing
-      || typeof at !== "number"
-      || !Number.isFinite(at)
-      || at > now
-      || now - at > MAP_LOAD_TIMING_OUTBOX_MAX_AGE_MS
-    ) return null;
-    return { timing, at };
-  } catch {
-    return null;
-  }
-}
 let lastObservedPageviewPathname: string | null = null;
 let skipPreviousEngagement = false;
 
@@ -167,6 +124,9 @@ function pageEngagementProperties(properties: CaptureResult["properties"]): Capt
   if (typeof properties.$pageview_id === "string" && POSTHOG_UUID.test(properties.$pageview_id)) {
     result.$pageview_id = properties.$pageview_id;
   }
+  const durationMs = Number(properties.$prev_pageview_duration) * 1000;
+  const dayElapsedMs = Date.now() % 86_400_000;
+  if (durationMs > dayElapsedMs) return result;
   const previous = engagementSurface(properties.$prev_pageview_pathname);
   if (!previous || properties.$pubmaxx_skip_previous_engagement === true) return result;
   if (typeof properties.$prev_pageview_id !== "string" || !POSTHOG_UUID.test(properties.$prev_pageview_id)) return result;
@@ -271,16 +231,6 @@ function standardBrowserProperties(
   return standard;
 }
 
-function resolvePosthogDeviceId(generatedId: string): string {
-  if (typeof window === "undefined") return generatedId;
-  try {
-    const storedId = window.localStorage.getItem(ANONYMOUS_ANALYTICS_STORAGE_KEY);
-    return isAnonymousAnalyticsId(storedId) ? storedId : generatedId;
-  } catch {
-    return generatedId;
-  }
-}
-
 /**
  * Browser SDK owns explicit pageviews, page exits, standard web vitals, and scrubbed
  * exception counts. Its before-send hook is a closed system-event registry:
@@ -291,6 +241,8 @@ function resolvePosthogDeviceId(generatedId: string): string {
  */
 export function sanitizePosthogEvent(event: CaptureResult | null): CaptureResult | null {
   if (!event) return null;
+  const rawPath = event.properties.$pathname;
+  if (typeof rawPath === "string" && /^(?:\/activity|\/messages|\/u|\/you|\/profile|\/account|\/settings|\/login|\/signin|\/auth|\/admin)(?:\/|$)/.test(rawPath)) return null;
 
   if (event.event === "$pageview") {
     const distinctId = event.properties.$pubmaxx_anonymous_id;
@@ -309,7 +261,6 @@ export function sanitizePosthogEvent(event: CaptureResult | null): CaptureResult
         ...standardBrowserProperties(event.properties, pathname),
         ...(engagementSurface(rawPathname) ? pageEngagementProperties(event.properties) : {}),
         distinct_id: distinctId,
-        $device_id: distinctId,
         $pathname: pathname,
       },
     };
@@ -400,7 +351,6 @@ export function sanitizePosthogEvent(event: CaptureResult | null): CaptureResult
     properties: {
       ...properties,
       distinct_id: distinctId,
-      $device_id: distinctId,
       $exception_list: exceptionList,
     },
   };
@@ -440,17 +390,18 @@ export const posthogBrowserConfig = {
   // $web_vitals and any $exception share a request, and each request is a
   // billed function invocation through app/ingest/[...path]/route.ts.
   request_batching: true,
-  persistence: "localStorage+cookie",
-  save_campaign_params: true,
+  cookieless_mode: "always",
+  persistence: "memory",
+  disable_persistence: true,
+  save_campaign_params: false,
   save_referrer: true,
-  get_device_id: resolvePosthogDeviceId,
   opt_in_site_apps: false,
-  person_profiles: "always",
+  person_profiles: "never",
   // No feature-flag request, which before_send never sees, and no URL
   // fragment in captured URLs, including the initial person properties.
   advanced_disable_flags: true,
   disable_capture_url_hashes: true,
-  opt_out_capturing_by_default: true,
+  opt_out_capturing_by_default: false,
   opt_out_persistence_by_default: true,
   // PostHog drops HeadlessChrome before before_send. Production browser tests
   // use an inert public token and opt out of that SDK filter so they can prove
@@ -459,7 +410,7 @@ export const posthogBrowserConfig = {
     ? { opt_out_useragent_filter: true }
     : {}),
   respect_dnt: true,
-  before_send: sanitizePosthogEvent,
+  before_send: (event) => consentAllowedNow && analyticsCollectionAllowed() ? sanitizePosthogEvent(event) : null,
 } satisfies Partial<PostHogConfig>;
 
 function loadPosthogClient(): Promise<PostHogClient | null> {
@@ -486,9 +437,9 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
   if (!consentAllowed) {
     pendingPageviews.length = 0;
     pendingMapLoadTiming = null;
-    clearMapLoadTimingOutbox();
     lastObservedPageviewPathname = null;
-    if (initialized) client?.opt_out_capturing();
+    client?._requestQueue?.unload();
+    if (initialized) client?.set_config({ capture_pageleave: false, capture_exceptions: false, capture_performance: false });
     return;
   }
 
@@ -499,28 +450,25 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
     if (!loadedClient || revision !== consentRevision) return;
     if (!initialized) {
       loadedClient.init(token, posthogBrowserConfig);
+      // Cookieless always ignores SDK opt-out. Gate the actual dispatch too,
+      // because before_send runs before batching and asynchronous compression.
+      // Disable SDK retries so yesterday's failed request cannot join today.
+      loadedClient._retryQueue = undefined;
+      const send = loadedClient._send_request.bind(loadedClient);
+      loadedClient._send_request = (request) => {
+        if (!consentAllowedNow || !analyticsCollectionAllowed()) return;
+        const rows = Array.isArray(request.data) ? request.data : [request.data];
+        const today = new Date().toISOString().slice(0, 10);
+        if (rows.some((row) => row?.timestamp && new Date(row.timestamp).toISOString().slice(0, 10) !== today)) return;
+        send(request);
+      };
       initialized = true;
-      // A release identified signed-in browsers with the account id, which
-      // persisted. before_send drops every event under that id, so start a
-      // fresh anonymous person from the consented device id.
-      if (!isAnonymousAnalyticsId(loadedClient.get_distinct_id())) {
-        loadedClient.reset(true);
-      }
-    } else {
-      // opt-out clears PostHog persistence. Re-seed from the newly created
-      // consent-scoped ID before capture resumes so SDK Web Vitals and named
-      // events keep one device identity after a later opt-in.
-      loadedClient.reset(true);
     }
-    if (revision !== consentRevision) {
-      loadedClient.opt_out_capturing();
-      return;
-    }
-    loadedClient.opt_in_capturing({ captureEventName: false });
-    if (revision !== consentRevision) {
-      loadedClient.opt_out_capturing();
-      return;
-    }
+    if (revision !== consentRevision) return;
+    // Cookieless always ignores the SDK consent APIs. Our before_send gate
+    // checks the current preference, including a cross-tab withdrawal.
+    loadedClient.set_config({ capture_pageleave: true, capture_exceptions: true, capture_performance: true });
+    loadedClient.reset(true);
     captureEnabled = true;
     const pageviews = pendingPageviews.splice(0);
     for (const [index, pageview] of pageviews.entries()) {
@@ -533,11 +481,8 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
     }
     const pending = pendingMapLoadTiming;
     pendingMapLoadTiming = null;
-    const stored = takeMapLoadTimingOutbox(Date.now());
-    for (const row of [stored, pending]) {
-      if (!row || (row === stored && pending && stored.at === pending.at)) continue;
-      loadedClient.capture(MAP_LOAD_TIMING_EVENT, row.timing, { timestamp: new Date(row.at) });
-    }
+    if (pending) loadedClient.capture(MAP_LOAD_TIMING_EVENT, pending.timing);
+
   }).catch(() => undefined);
 }
 
@@ -557,7 +502,6 @@ export function capturePosthogMapLoadTiming(
   if (!timing) return;
   if (!initialized || !client || !captureEnabled) {
     pendingMapLoadTiming = { timing, at: Date.now() };
-    if (options.beacon) writeMapLoadTimingOutbox(pendingMapLoadTiming);
     return;
   }
   client.capture(
@@ -565,22 +509,6 @@ export function capturePosthogMapLoadTiming(
     timing,
     options.beacon ? { transport: "sendBeacon" } : undefined,
   );
-}
-
-/**
- * The browser SDK's current session id, so a named product event forwarded by
- * /api/events joins the same session as the pageviews and $web_vitals around
- * it. Null until consent has started capture. Reading it does not extend the
- * session.
- */
-export function posthogSessionId(): string | null {
-  if (!consentAllowedNow || !initialized || !captureEnabled || !client) return null;
-  try {
-    const sessionId = client.get_session_id();
-    return typeof sessionId === "string" && POSTHOG_UUID.test(sessionId) ? sessionId : null;
-  } catch {
-    return null;
-  }
 }
 
 export function capturePosthogPageview(pathname: string, anonymousId: string | null): void {

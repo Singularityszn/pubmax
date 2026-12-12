@@ -12,8 +12,10 @@ vi.mock("posthog-js", () => {
   posthogState.moduleLoads += 1;
   return {
     default: {
-      get_distinct_id: () => "anon_0123456789abcdef",
+      _send_request: vi.fn(),
+      get_distinct_id: () => "$posthog_cookieless",
       init: () => { posthogState.initCount += 1; },
+      set_config: (config: Record<string, unknown>) => { posthogState.optedIn = config.capture_pageleave === true; },
       opt_in_capturing: () => { posthogState.optedIn = true; },
       opt_out_capturing: () => { posthogState.optedIn = false; },
       has_opted_in_capturing: () => posthogState.optedIn,
@@ -204,7 +206,7 @@ describe("verified analytics cross-tab consent", () => {
       }, { deliveryToken: "signed-token-tab-a" });
       await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     });
-    expect(tabA.localStorage.getItem(OUTBOX_KEY)).toContain("signed-token-tab-a");
+    expect(tabA.localStorage.getItem(OUTBOX_KEY)).toBeNull();
 
     vi.resetModules();
     const analyticsB = await inWindow(tabB, () => import("@/lib/analytics"));
