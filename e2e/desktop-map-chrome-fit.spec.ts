@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { expectLayoutSettled } from "./helpers/layoutSettled";
+import { readCamera } from "./helpers/mapCameraProbe";
 import { expectSoleDesktopDrawer } from "./helpers/mapSurfaceDrawers";
 import { storeThemeChoice } from "./helpers/themeClock";
 
@@ -63,10 +64,11 @@ for (const width of [1024, 1280, 1440, 1920]) for (const scale of [100, 150, 200
     await prepareDesktopMap(page, width);
     await storeThemeChoice(page, "light");
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.addInitScript((size) => { document.documentElement.style.fontSize = `${size}%`; }, scale);
     await stubCityStatus(page);
     await page.route("**/api/area-news?**", (route) => route.fulfill({ status: 503, json: { status: "unavailable" } }));
     await page.goto("/map?mode=build&pubs=venue-7tarkc,venue-122cuu1,venue-s2ppfm");
+    await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
+    await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(16 * scale / 100);
     await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-route-stops", "3", { timeout: 60_000 });
     await expect(page.locator(".mapCanvasWrap canvas")).toBeVisible();
     await expect(page.locator(".mapLoading")).toHaveCount(0, { timeout: 45_000 });
@@ -84,7 +86,7 @@ for (const width of [1024, 1280, 1440, 1920]) for (const scale of [100, 150, 200
       const cameraBox = (await camera.boundingBox())!;
       expect(cameraBox.x).toBeGreaterThanOrEqual(0);
       expect(cameraBox.x + cameraBox.width).toBeLessThanOrEqual(width);
-      for (const obstacle of [news, page.locator(".mapDrawer.left.open")]) {
+      for (const obstacle of [news, page.locator(".mapDrawer.left.open"), page.getByRole("button", { name: "Zoom in" }), page.getByRole("button", { name: "Zoom out" })]) {
         if (!(await obstacle.isVisible())) continue;
         const box = (await obstacle.boundingBox())!;
         expect(cameraBox.x < box.x + box.width && box.x < cameraBox.x + cameraBox.width &&
@@ -98,6 +100,15 @@ for (const width of [1024, 1280, 1440, 1920]) for (const scale of [100, 150, 200
         });
       })).toEqual([]);
       await page.screenshot({ path: testInfo.outputPath(`picked-walk-${plannerOpen ? "open" : "closed"}.png`) });
+      if (width === 1440 && scale === 100 && !plannerOpen) {
+        await expect.poll(async () => (await readCamera(page)).moving).toBe(false);
+        const before = (await readCamera(page)).center;
+        await page.mouse.move(846, 220);
+        await page.mouse.down();
+        await page.mouse.move(906, 250, { steps: 8 });
+        await page.mouse.up();
+        await expect.poll(async () => (await readCamera(page)).center).not.toEqual(before);
+      }
       await camera.click();
     }
   });

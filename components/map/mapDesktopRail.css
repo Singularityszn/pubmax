@@ -37,6 +37,7 @@
 .appShell:has(.mapRail) .mapStage .mapCameraControls {
   left: var(--map-chrome-inset, 10px);
   grid-template-columns: minmax(0, 1fr);
+  pointer-events: none;
 }
 
 .appShell:has(.mapRail):is(.planning-open, .story-open) .mapStage .mapCameraControls {
@@ -47,6 +48,7 @@
   max-width: 100%;
   min-width: 0;
   line-height: 1.2;
+  pointer-events: auto;
 }
 
 @media (min-width: 1024px) and (max-width: 1371px) {
