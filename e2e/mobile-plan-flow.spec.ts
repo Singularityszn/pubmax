@@ -6,6 +6,7 @@ import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { readCamera } from "./helpers/mapCameraProbe";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { installNativeShell } from "./helpers/nativeShell";
+import { coveredControls } from "./helpers/screenRules";
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 
@@ -131,15 +132,7 @@ test("mobile Plan flow stays tappable and usable at 390px", async ({ page }) => 
   // reaches it.
   const lockIn = page.getByRole("button", { name: "Lock it in" });
   await expect(lockIn).toBeInViewport({ ratio: 0.99 });
-  const lockOwner = await lockIn.evaluate((button) => {
-    const rect = button.getBoundingClientRect();
-    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-    if (!hit) return "nothing";
-    if (hit === button || button.contains(hit)) return "lock";
-    if (hit.closest(".mobileTabBar")) return "tab bar";
-    return hit.tagName.toLowerCase();
-  });
-  expect(lockOwner).toBe("lock");
+  expect(await coveredControls(lockIn, { atRest: true })).toEqual([]);
 
   // ONE PAINTED PRIMARY. With a route on the page the concierge control keeps
   // its place and its size and says what it now does, without a second coral
