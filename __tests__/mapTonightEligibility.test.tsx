@@ -64,6 +64,14 @@ describe("map Tonight pub eligibility", () => {
     expect(titles()).toEqual([expect.stringContaining("First"), expect.stringContaining("Second")]);
     act(() => vi.advanceTimersByTime(30_000));
     expect(titles()).toEqual([expect.stringContaining("Second"), expect.stringContaining("First")]);
+
+    // Listings that land just after a start do not wait for the next minute.
+    render([], 0, true);
+    act(() => vi.setSystemTime(new Date("2026-12-12T18:00:01Z")));
+    const third = listing("third", { ...common, title: "Third", startsAt: "2026-12-12T19:00:00Z", endsAt: "2026-12-12T22:00:00Z" });
+    render([second, third], 0, true);
+    act(() => vi.advanceTimersByTime(1));
+    expect(titles()).toEqual([expect.stringContaining("Third"), expect.stringContaining("Second")]);
   });
   it.each([0, 7])("offers a retry for failed listings with %i overlay pins", (pins) => {
     const retry = vi.fn();

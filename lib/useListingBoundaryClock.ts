@@ -8,14 +8,17 @@ export function useListingBoundaryClock(rows: readonly { startsAt?: string; ends
   const [boundaryNow, setBoundaryNow] = useState(0);
   useEffect(() => {
     const times = boundaries.split("|").map(Date.parse).filter(Number.isFinite).sort((a, b) => a - b);
+    const tick = () => { setBoundaryNow(Date.now()); schedule(); };
     let timer: number;
     const schedule = () => {
       const current = Date.now();
       const next = times.find((time) => time > current);
       if (next === undefined) return;
-      timer = window.setTimeout(() => { setBoundaryNow(Date.now()); schedule(); }, Math.min(next - current, 2_147_483_647));
+      timer = window.setTimeout(tick, Math.min(next - current, 2_147_483_647));
     };
-    schedule();
+    // Listings can land after their own start, so a passed boundary refreshes the clock at once.
+    if (times.some((time) => time <= Date.now())) timer = window.setTimeout(tick, 0);
+    else schedule();
     return () => window.clearTimeout(timer);
   }, [boundaries]);
   return Math.max(now, boundaryNow);
