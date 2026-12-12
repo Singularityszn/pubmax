@@ -322,7 +322,8 @@ export default function MapSplitList({
   const [held, setHeld] = useState<HeldView | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [pointerInside, setPointerInside] = useState(false);
-  const [pointerDown, setPointerDown] = useState(false);
+  // The controls never move, so a pointer resting on them must not freeze the rows below.
+  const [pointerOnControls, setPointerOnControls] = useState(false);
   const halo = usePinHalo(map);
   const pointedIdRef = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -402,8 +403,7 @@ export default function MapSplitList({
       coverageNote: liveCoverageNote,
       heldIsStale: liveHeldIsStale,
     },
-    pointerInside,
-    pointerDown,
+    pointerInside: pointerInside && !pointerOnControls,
     loaded,
   });
   const { displayed: { groups, key: listKey, order, coverageNote, heldIsStale }, release: releaseInspection } =
@@ -605,10 +605,7 @@ export default function MapSplitList({
       inert={detailOpen || undefined}
       tabIndex={-1}
       onPointerEnter={() => setPointerInside(true)}
-      onPointerLeave={() => { setPointerInside(false); setPointerDown(false); }}
-      onPointerDown={() => setPointerDown(true)}
-      onPointerUp={() => setPointerDown(false)}
-      onPointerCancel={() => setPointerDown(false)}
+      onPointerLeave={() => setPointerInside(false)}
       {...{ [FOCUS_TRAP_EXEMPT_ATTRIBUTE]: "" }}
     >
       <header className="mapSplitListHead">
@@ -616,7 +613,11 @@ export default function MapSplitList({
           <h2 className="mapSplitListTitle">Pubs in this view</h2>
           <p className="mapSplitListCount" role="status" aria-live="polite">{status}</p>
         </div>
-        <div className="mapSplitListControls">
+        <div
+          className="mapSplitListControls"
+          onPointerEnter={() => setPointerOnControls(true)}
+          onPointerLeave={() => setPointerOnControls(false)}
+        >
           {drinkList && lensPrices !== null ? null : <div className="mapSplitListSort" role="group" aria-label="Sort the list">
             <button
               type="button"
