@@ -83,15 +83,18 @@ for (const width of [1024, 1280, 1440, 1920]) for (const scale of [100, 150, 200
         await expect(page.locator(".mapDrawer.left.open")).toHaveCSS("will-change", "auto");
       }
       await expect(camera).toBeVisible();
-      const cameraBox = (await camera.boundingBox())!;
-      expect(cameraBox.x).toBeGreaterThanOrEqual(0);
-      expect(cameraBox.x + cameraBox.width).toBeLessThanOrEqual(width);
-      for (const obstacle of [news, page.locator(".mapDrawer.left.open"), page.getByRole("button", { name: "Zoom in" }), page.getByRole("button", { name: "Zoom out" })]) {
-        if (!(await obstacle.isVisible())) continue;
-        const box = (await obstacle.boundingBox())!;
-        expect(cameraBox.x < box.x + box.width && box.x < cameraBox.x + cameraBox.width &&
-          cameraBox.y < box.y + box.height && box.y < cameraBox.y + cameraBox.height).toBe(false);
-      }
+      // Zoom moves one frame after the walk button changes height.
+      await expect(async () => {
+        const cameraBox = (await camera.boundingBox())!;
+        expect(cameraBox.x).toBeGreaterThanOrEqual(0);
+        expect(cameraBox.x + cameraBox.width).toBeLessThanOrEqual(width);
+        for (const obstacle of [news, page.locator(".mapDrawer.left.open"), page.getByRole("button", { name: "Zoom in" }), page.getByRole("button", { name: "Zoom out" })]) {
+          if (!(await obstacle.isVisible())) continue;
+          const box = (await obstacle.boundingBox())!;
+          expect(cameraBox.x < box.x + box.width && box.x < cameraBox.x + cameraBox.width &&
+            cameraBox.y < box.y + box.height && box.y < cameraBox.y + cameraBox.height).toBe(false);
+        }
+      }).toPass();
       await expect.poll(() => camera.evaluate((button) => {
         const box = button.getBoundingClientRect();
         return [[0.5, 0.5], [0.5, 0.1], [0.5, 0.9], [0.1, 0.5], [0.9, 0.5]].flatMap(([x, y]) => {
