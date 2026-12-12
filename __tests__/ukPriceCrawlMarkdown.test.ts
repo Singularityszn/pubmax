@@ -19,6 +19,12 @@ describe("published menu markdown", () => {
 
   it("rejects food containing a drink name at admission", () => {
     expect(readVenueDrinkPrices("Fanta cake £5\nGin brownie £6\nGin marinated olives £5\nCoke cake £4").kept).toEqual([]);
+    for (const item of ["Guinness ice cream", "Gin sorbet", "Stout cheesecake", "Coffee affogato", "Cyder battered onion rings"]) {
+      expect(readVenueDrinkPrices(`Small plates\n${item} £6`).kept).toEqual([]);
+    }
+    for (const drink of ["Apple Pie Moonshine whisky", "Salted Caramel vodka", "Chocolate Stout", "Vanilla Porter"]) {
+      expect(readVenueDrinkPrices(`${drink} £6`).kept).toHaveLength(1);
+    }
   });
 
   it("retains the original named drink prices when a flattened list has several items", () => {

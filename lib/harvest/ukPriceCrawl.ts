@@ -10,10 +10,10 @@ import { parse, parseFragment, serializeOuter, type DefaultTreeAdapterTypes } fr
 import { UK_PRICE_PATTERN, printedMeasurePairs, listedWinePrices, pairedCoffeeNames, printedPackageSize } from "./printedMeasures";
 
 // Menu descriptions can name a drink as an ingredient or a dish as a spirit.
-const FOOD_DESCRIPTION = /\b(?:cakes?|brownies?|marinated olives|bbq sauce|gravy|charcuterie board|padron peppers|mini pies|crispy smashed potatoes|chorizo|scotch eggs?|bangers (?:and|&) mash|mashed potatoes|sausage rolls?|bar snacks?|smoked anchovies)\b/i;
+const FOOD_DESCRIPTION = /\b(?:cakes?|brownies?|ice cream|sorbet|cheesecake|affogato|battered|crumble|shortbread|marinated olives|pitted olives|dry roasted peanuts|maple roasted squash|mature cheddar|carved ham|bbq sauce|gravy|charcuterie board|padron peppers|mini pies|crispy smashed potatoes|chorizo|scotch eggs?|bangers (?:and|&) mash|mashed potatoes|sausage rolls?|bar snacks?|smoked anchovies)\b/i;
 
 export function hasFoodWords(text: string): boolean {
-  return hasSharedFoodWords(text) || FOOD_DESCRIPTION.test(text);
+  return hasSharedFoodWords(text.replace(/\bapple pie moonshine\b/gi, "")) || FOOD_DESCRIPTION.test(text);
 }
 
 /** Why a candidate figure on a permitted page did not become a row. */

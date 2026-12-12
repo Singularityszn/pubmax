@@ -343,6 +343,20 @@ describe("explicit servings survive successful model judgment", () => {
       vi.mocked(systemOneOutcome).mockReset();
     }
   });
+  it("excludes a drink-flavoured dessert before model judgment", async () => {
+    vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+    vi.mocked(systemOneOutcome).mockReset();
+    try {
+      const reading = await readVenueDrinkPricesJudged("Small plates\nGuinness ice cream £6", {
+        pubName: "The Crown", pageUrl: "https://thecrown.co.uk/drinks",
+      });
+      expect(reading.kept).toEqual([]);
+      expect(systemOneOutcome).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+      vi.mocked(systemOneOutcome).mockReset();
+    }
+  });
   it.each([
     "Kernel stout £2.10 (1/3 pint)",
     "Kernel stout pint £2.10\n(1/3 pint)",
