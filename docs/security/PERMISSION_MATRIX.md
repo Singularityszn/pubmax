@@ -12,6 +12,17 @@ the table. Message-alert checks live in `__tests__/messageNotificationRoute.test
 `__tests__/messageNotificationsMigrationEffective.test.ts`.
 Change a policy and change this file in the same commit.
 
+## Account activity days
+
+| Operation | Owner | Other signed-in account | Anonymous | Service role |
+| --- | --- | --- | --- | --- |
+| Read or write activity rows directly | Denied | Denied | Denied | Allowed |
+| Record an activity signal | Verified own account | Verified own account | Denied | Allowed |
+| Read aggregate activity metrics | Admin gate | Admin gate | Admin gate | Allowed |
+| Export own activity days | Allowed | Own account only | Denied | Allowed |
+
+The server verifies the account before recording a signal. The activity table and RPCs deny browser roles. `pubmax_private.account_activity_start` holds only the first counted day and denies direct access, including to the service role. The PostgreSQL migration proof checks the grants, deletion and rollback.
+
 ## Mutual add links
 
 The owner creates and revokes invite capabilities through the existing follow route. Bulk revocation needs no token. A recipient can accept a live capability unless either account blocks the other. Private owners can consent through a capability. An own link opens management. Self-follow remains prohibited.

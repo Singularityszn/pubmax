@@ -120,6 +120,7 @@ export default function PrivacyPage() {
           if you sign in with a text code. We use the phone number only to send
           sign-in codes. It is never shown to anybody. You must choose one public handle, which is linked to your
           authenticated account and is the only identity shown with contributions.
+          For your account, we keep each day you were active, the first and last time you were active that day, your visit count, your coarse device and browser type, and whether you used the website or app for about 13 months to understand how people use PUBMAXX.
           You need a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
           You can add, change or clear your date of birth in your private account details.
           Your date of birth stays private and never limits or changes what you

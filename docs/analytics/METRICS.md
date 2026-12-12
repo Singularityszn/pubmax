@@ -295,3 +295,7 @@ consented event. It does not prove that nobody joined or consented.
   emitted, and is now deleted with the other seventeen orphan names
   (TRACKING_PLAN 6). The honest answer is unchanged: guest depth is unmeasured, and
   it stays unmeasured until a surface sends something.
+
+## Account activity
+
+Account DAU, WAU and MAU count distinct signed-in accounts with a visible activity signal in the current UTC day, the last 7 UTC days and the last 30 UTC days, respectively. A window is not counted until its full period follows the start of collection. These signals can miss activity when a browser blocks requests or a person leaves the app before the signal runs.

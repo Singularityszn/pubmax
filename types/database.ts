@@ -14,6 +14,47 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      account_active_days: {
+        Row: {
+          account_id: string;
+          active_day: string;
+          first_seen_at: string;
+          last_seen_at: string;
+          visit_count: number;
+          device_type: string;
+          shell: string;
+          browser_family: string;
+        };
+        Insert: {
+          account_id: string;
+          active_day: string;
+          first_seen_at?: string;
+          last_seen_at?: string;
+          visit_count?: number;
+          device_type: string;
+          shell: string;
+          browser_family: string;
+        };
+        Update: {
+          account_id?: string;
+          active_day?: string;
+          first_seen_at?: string;
+          last_seen_at?: string;
+          visit_count?: number;
+          device_type?: string;
+          shell?: string;
+          browser_family?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "account_active_days_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       add_link_accepts: {
         Row: {
           token_hash: string;
@@ -9271,6 +9312,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      account_activity_metrics: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       account_has_password: {
         Args: {
           p_user_id: string | null;
@@ -11790,6 +11835,15 @@ export type Database = {
           p_actor: string | null;
         };
         Returns: string;
+      };
+      record_account_active_day: {
+        Args: {
+          p_account_id: string | null;
+          p_device_type: string | null;
+          p_shell: string | null;
+          p_browser_family: string | null;
+        };
+        Returns: undefined;
       };
       record_conversation_message_page: {
         Args: {
