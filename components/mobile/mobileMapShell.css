@@ -200,7 +200,10 @@ html:has(.appShell) {
     );
     bottom: var(--band-story-bottom);
     box-sizing: border-box;
-    max-height: calc(100dvh - var(--mobile-map-chrome-full-h) - var(--band-story-bottom));
+    /* Under the whole toolbar. The floor keeps a line of the story and both
+       actions when an unanswered consent card and an opened credit leave a
+       568px phone less room than that. */
+    max-height: max(6.25rem, calc(100dvh - var(--mobile-map-chrome-full-h) - var(--band-story-bottom)));
     grid-template-rows: minmax(0, 1fr) auto;
   }
 
