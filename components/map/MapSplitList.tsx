@@ -322,6 +322,7 @@ export default function MapSplitList({
   const [held, setHeld] = useState<HeldView | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [pointerInside, setPointerInside] = useState(false);
+  const [pointerDown, setPointerDown] = useState(false);
   const halo = usePinHalo(map);
   const pointedIdRef = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -402,6 +403,7 @@ export default function MapSplitList({
       heldIsStale: liveHeldIsStale,
     },
     pointerInside,
+    pointerDown,
     loaded,
   });
   const { displayed: { groups, key: listKey, order, coverageNote, heldIsStale }, release: releaseInspection } =
@@ -603,7 +605,10 @@ export default function MapSplitList({
       inert={detailOpen || undefined}
       tabIndex={-1}
       onPointerEnter={() => setPointerInside(true)}
-      onPointerLeave={() => setPointerInside(false)}
+      onPointerLeave={() => { setPointerInside(false); setPointerDown(false); }}
+      onPointerDown={() => setPointerDown(true)}
+      onPointerUp={() => setPointerDown(false)}
+      onPointerCancel={() => setPointerDown(false)}
       {...{ [FOCUS_TRAP_EXEMPT_ATTRIBUTE]: "" }}
     >
       <header className="mapSplitListHead">

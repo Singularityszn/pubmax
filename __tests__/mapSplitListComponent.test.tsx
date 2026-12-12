@@ -139,6 +139,29 @@ function pointer(target: Element, type: "pointerover" | "pointerout") {
 }
 
 describe("the list beside the map, at desktop width", () => {
+  it("updates the chosen sort when the opening view finishes under the pointer", () => {
+    render({ visibleVenues: [CROWN], viewLanding: true }, "nearest");
+    pointer(host.querySelector(".mapSplitList")!, "pointerover");
+    act(() => button("Cheapest").click());
+    render({ visibleVenues: [CROWN, ANCHOR], viewLanding: false });
+    act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
+    act(() => vi.advanceTimersByTime(2_000));
+    expect(rowNames()).toEqual(["The Anchor", "The Crown"]);
+    expect(button("Cheapest").getAttribute("aria-pressed")).toBe("true");
+  });
+  it("keeps a row stable during a press and releases it after the press", () => {
+    render({ visibleVenues: [CROWN], viewLanding: true }, "nearest");
+    const list = host.querySelector(".mapSplitList")!;
+    pointer(list, "pointerover");
+    act(() => rows()[0]!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })));
+    render({ visibleVenues: [CROWN, ANCHOR], viewLanding: false });
+    act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
+    act(() => vi.advanceTimersByTime(2_000));
+    expect(rowNames()).toEqual(["The Crown"]);
+    act(() => rows()[0]!.dispatchEvent(new MouseEvent("pointerup", { bubbles: true })));
+    act(() => vi.advanceTimersByTime(2_000));
+    expect(rowNames()).toEqual(["The Crown", "The Anchor"]);
+  });
   it.each(["2026-11-01T12:00:00.000Z", "2027-01-01T00:30:00.000Z"])("shows the French House anchor item without attribution at %s", (now) => {
     vi.setSystemTime(new Date(now));
     const french = { ...venue("venue-1kpe609", "The French House", 3.4), kind: "bar" as const,
