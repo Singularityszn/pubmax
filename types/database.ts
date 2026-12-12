@@ -1357,6 +1357,32 @@ export type Database = {
           },
         ];
       };
+      message_online_status: {
+        Row: {
+          user_id: string;
+          show_online: boolean;
+          last_seen_at: string | null;
+        };
+        Insert: {
+          user_id: string;
+          show_online?: boolean;
+          last_seen_at?: string | null;
+        };
+        Update: {
+          user_id?: string;
+          show_online?: boolean;
+          last_seen_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "message_online_status_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       message_poll_votes: {
         Row: {
           message_id: string;
@@ -10632,6 +10658,27 @@ export type Database = {
         Returns: {
           token: string;
         }[];
+      };
+      message_online_beat: {
+        Args: {
+          p_user_id: string | null;
+        };
+        Returns: undefined;
+      };
+      message_online_read: {
+        Args: {
+          p_user_id: string | null;
+        };
+        Returns: {
+          handle: string;
+        }[];
+      };
+      message_online_set_visible: {
+        Args: {
+          p_user_id: string | null;
+          p_visible: boolean | null;
+        };
+        Returns: undefined;
       };
       migrate_social_product_account: {
         Args: {

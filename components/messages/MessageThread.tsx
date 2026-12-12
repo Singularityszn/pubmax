@@ -22,6 +22,7 @@ import MessageAttachmentPicker, {
 } from "@/components/messages/MessageAttachmentPicker";
 import { usePublicProfileCard } from "@/components/auth/usePublicProfileCard";
 import MessageAvatar from "@/components/messages/MessageAvatar";
+import { MessageOnlineThreadCount, MessageOnlineText } from "@/components/messages/MessageOnlineLabels";
 import { personLabel, profileHref } from "@/lib/handleDisplay";
 import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
 import { ThreadLoading, ThreadLoadingShell } from "@/components/messages/MessageLoading";
@@ -1033,7 +1034,7 @@ export default function MessageThread({
           <span className="threadWithGroup">
             <span className="threadWithHandle">{threadName}</span>
             <span className="threadWithMembers">
-              {groupMemberCountLine(identity?.members.length ?? 0)}
+              {groupMemberCountLine(identity?.members.length ?? 0)}<MessageOnlineThreadCount identity={identity} viewer={handle} />
             </span>
           </span>
         </span>
@@ -1041,10 +1042,10 @@ export default function MessageThread({
     }
     if (threadName) {
       const names = (<>
-        <MessageAvatar handle={otherHandle} avatarUrl={card?.avatarUrl} label={card?.displayName} size={36} />
+        <MessageAvatar handle={otherHandle} avatarUrl={card?.avatarUrl} label={card?.displayName} size={36} onlineStatus />
         <span className="threadWithNames">
           <span className="threadWithHandle">{threadName}</span>
-          {threadHandle ? <span className="threadWithSub">{threadHandle}</span> : null}
+          {threadHandle ? <span className="threadWithSub">{threadHandle}</span> : null}<MessageOnlineText handle={otherHandle} />
         </span>
       </>);
       const href = profileHref(otherHandle);
