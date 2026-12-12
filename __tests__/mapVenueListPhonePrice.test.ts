@@ -21,6 +21,10 @@ function venue(overrides: Partial<Venue> & { id: string }): Venue {
 }
 
 describe("phone list price evidence", () => {
+  it("keeps an unpriced cocktail list when no venue has a cocktail price", () => {
+    const model = buildPhoneMapVenueListModel([venue({ id: "unknown" })], null, undefined, new Map(), "cocktail", "ready", "nearest", null, null, undefined, { maxDrinkPence: 500, noun: "cocktail", status: "ready" });
+    expect(model.rows.map((row) => row.id)).toEqual(["unknown"]);
+  });
   const phoneRow = (...input: Parameters<typeof buildPhoneMapVenueListModel>) => buildPhoneMapVenueListModel(...input).rows[0];
   it("limits drink lists to priced venues within budget and keeps Wine selected when the budget clears", () => {
     const venues = [venue({ id: "at-cap" }), venue({ id: "over-cap" }), venue({ id: "unknown" })];

@@ -394,7 +394,9 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     const value = row.price?.rankGbp ?? row.price?.bandGbp;
     return value == null ? [] : [[row.id, Math.round(value * 100)] as const];
   }));
-  const selectedRows = filterVenuesByDrinkMax(pricedRows, prices, input.maxDrinkPence ?? null);
+  const noCocktailPrices = input.drinkList && input.lensNoun?.toLowerCase() === "cocktail" &&
+    input.lensStatus === "ready" && input.lensPrices != null && pricedRows.length === 0;
+  const selectedRows = noCocktailPrices ? venueRows : filterVenuesByDrinkMax(pricedRows, prices, input.maxDrinkPence ?? null);
   return {
     venues: sortMapSplitListRows(selectedRows, input.sort),
     // The unpriced groups have nothing to rank, so they are always nearest first.

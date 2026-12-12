@@ -102,6 +102,10 @@ function input(overrides: Partial<MapSplitListInput>): MapSplitListInput {
 }
 
 describe("which venues the list shows", () => {
+  it("keeps an unpriced cocktail list when no venue has a cocktail price", () => {
+    const groups = buildMapSplitListGroups(input({ venues: [venue({ id: "unknown" })], lensPrices: new Map(), lensNoun: "cocktail", lensStatus: "ready", drinkList: true, maxDrinkPence: 500 }));
+    expect(groups.venues.map((row) => row.id)).toEqual(["unknown"]);
+  });
   it("limits the desktop drink list to priced venues within the budget", () => {
     const venues = [venue({ id: "cheap" }), venue({ id: "dear" }), venue({ id: "unknown" })];
     const lensPrices = new Map([4, 6].map((priceGbp, index) => {
