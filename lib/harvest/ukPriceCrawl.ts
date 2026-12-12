@@ -7,7 +7,7 @@ import {
 import type { DrinkCategory } from "@/lib/drinks";
 import { hasFoodWords as hasSharedFoodWords } from "@/lib/nonDrinkMenuItem.mjs";
 import { parse, parseFragment, serializeOuter, type DefaultTreeAdapterTypes } from "parse5";
-import { UK_PRICE_PATTERN, printedMeasurePairs, listedWinePrices, printedPackageSize } from "./printedMeasures";
+import { UK_PRICE_PATTERN, printedMeasurePairs, listedWinePrices, pairedCoffeeNames, printedPackageSize } from "./printedMeasures";
 
 // Menu descriptions can name a drink as an ingredient or a dish as a spirit.
 const FOOD_DESCRIPTION = /\b(?:cakes?|brownies?|marinated olives|bbq sauce|gravy|charcuterie board|padron peppers|mini pies|crispy smashed potatoes|chorizo|scotch eggs?|bangers (?:and|&) mash|mashed potatoes|sausage rolls?|bar snacks?|smoked anchovies)\b/i;
@@ -984,6 +984,8 @@ function categoryDecisionFor(
   context: string,
   at = Math.floor(context.length / 2),
 ): { category: DrinkCategory; fromMixer: boolean } | null {
+  const name = context.trim().replace(/\s+25\s*ml$/i, "");
+  if (/^(?:pink stout|baby stout|mini beer|baby guinness)$/i.test(name)) return { category: "shot", fromMixer: false };
   let best: { category: DrinkCategory; distance: number; fromMixer: boolean } | null = null;
   for (const row of CATEGORY_WORDS) {
     const pattern = new RegExp(row.pattern.source, `${row.pattern.flags.replace("g", "")}g`);
@@ -1004,13 +1006,6 @@ export function categoryFor(context: string, at = Math.floor(context.length / 2)
   return categoryDecisionFor(context, at)?.category ?? null;
 }
 
-/**
- * Every drink price a page STATES, with each rejection counted.
- *
- * A page with no figure at all answers one `no-price-on-page` drop rather than
- * an empty result, because "we read it and it says nothing" is a finding and an
- * empty list is not.
- */
 /**
  * Every £ figure on a page, with snippet context only. Over-finds on purpose;
  * TypeSafe or the regex table narrows to drink rows.
@@ -1483,20 +1478,20 @@ function buildPriceEvidence(
   previous?: PrintedPriceEvidence,
   pair?: PairedServing,
   malformedPair = false,
-  glassTitle?: PrintedMenuLine,
+  columnTitle?: PrintedMenuLine & { category: "wine" | "coffee" },
 ): PrintedPriceEvidence {
   const { raw, tail } = selected;
   const end = raw.at + raw.verbatim.length;
   const lineEnd = line.start + line.text.length;
   const local = text.slice(nameStart, raw.at).replace(LEADING_PRICE_ITEM_SEPARATORS, "").replaceAll("\n", " ").trim();
   const inherited = pair ? null : inheritedServingLabel(text, selected, local, previous);
-  const before = glassTitle?.text ?? (pair ? pair.label + " " + pair.size : inherited ?? local);
+  const before = columnTitle?.text ?? (pair ? pair.label + " " + pair.size : inherited ?? local);
   const startsScopedLine = selected.startsTitle && line.start > 0 && text[line.start - 1] !== "\n";
   const printed = nameStart < line.start || startsScopedLine
     ? { own: before, preceding: [] }
     : printedItemName(text, raw.at) ?? (selected.startsTitle ? { own: before, preceding: [] } : undefined);
   const identity = priceItemIdentity(before, tail.trim(), printed);
-  if (glassTitle) identity.decision ??= { category: "wine", fromMixer: false };
+  if (columnTitle) identity.decision ??= { category: columnTitle.category, fromMixer: false };
   const label = identity.drinkLabel ?? before;
   const measure = pair
     ? { drinkLabel: pair.label, servingSize: pair.size }
@@ -1517,7 +1512,7 @@ function buildPriceEvidence(
   return {
     raw,
     line: { start: line.start, end: lineEnd },
-    name: glassTitle ? { start: glassTitle.start, end: glassTitle.start + glassTitle.text.length }
+    name: columnTitle ? { start: columnTitle.start, end: columnTitle.start + columnTitle.text.length }
       : pair?.name ?? (inherited && previous ? previous.name : { start: nameStart, end: raw.at }),
     description: { start: descriptionStart, end: selected.continuationEnd ?? descriptionStart + tail.length },
     leadingDescription: selected.leadingDescription,
@@ -1795,6 +1790,7 @@ export function printedPriceLayout(
         if (listed?.kind === "measured" && validTitle && (categoryFor(title.text) === "wine" || /\bverdejo\b/i.test(title.text))) {
           for (const [at, pair] of listed.glasses) paired.set(at, pair);
         }
+        const coffees = pairedCoffeeNames(text, nameStart, selected);
         let previous: PrintedPriceEvidence | undefined;
         for (const [position, price] of selected.entries()) {
           const firstPrice = position === 0;
@@ -1809,7 +1805,7 @@ export function printedPriceLayout(
           const evidence = buildPriceEvidence(
             text, line, owned, firstPrice ? nameStart : price.nameStart,
             wineOffsets.has(price.raw.at) || Boolean(listed?.kind === "measured" && paired.has(price.raw.at)), previous, paired.get(price.raw.at), malformedPairs.has(price.raw.at),
-            firstPrice && validTitle && listed?.kind === "glass" ? title : undefined,
+            firstPrice && validTitle && listed?.kind === "glass" ? { ...title, category: "wine" } : coffees[position],
           );
           prices.set(price.raw.at, evidence);
           previous = evidence;
@@ -1953,6 +1949,24 @@ export function pintServingDrop(text: string, evidence: PrintedPriceEvidence): U
 
 type KeylessPriceDecision = { kept?: UkPriceCandidate; drop?: UkPriceDropReason };
 
+function beerServingSize(item: PrintedPriceItem, evidence: PrintedPriceEvidence): string {
+  if (item.packaged) return item.packageSize ?? "unknown";
+  return evidence.inPintSection || namesFullPint(evidence.label, evidence.tail) ? "pint" : "unknown";
+}
+
+function beerPriceDrop(text: string, evidence: PrintedPriceEvidence, item: PrintedPriceItem, ownCategory: boolean): UkPriceDropReason | null {
+  const measureDrop = pintServingDrop(text, evidence);
+  if (measureDrop) {
+    if (measureDrop !== "bottled-measure-not-a-pint") return measureDrop;
+    if (/\bpints?\b/i.test(item.text) || (!item.packageSize && /\d\s*ml\b/i.test(item.text))) return measureDrop;
+  }
+  if (!ownCategory && !evidence.inBeerSection && categoryFor(item.text) !== "beer") {
+    const before = text.slice(evidence.line.start, evidence.raw.at);
+    if (!/£\s*\d+(?:\.\d{1,2})?\s*[/|]\s*$/.test(before)) return "no-category-word-nearby";
+  }
+  return null;
+}
+
 function decideKeylessPrice(text: string, evidence: PrintedPriceEvidence, offerText = text): KeylessPriceDecision {
   const { admission, raw, label, wine } = evidence;
   const contextStart = Math.max(0, raw.at - PRICE_CONTEXT_CHARS);
@@ -1981,20 +1995,12 @@ function decideKeylessPrice(text: string, evidence: PrintedPriceEvidence, offerT
     if (bandDrop) return { drop: bandDrop };
   }
   if (admission.kind === "refused") return { drop: admission.drop };
+  const item = printedPriceItem(text, evidence);
   if (category === "beer") {
-    const measureDrop = pintServingDrop(text, evidence);
-    if (measureDrop) {
-      if (measureDrop !== "bottled-measure-not-a-pint") return { drop: measureDrop };
-      const item = printedPriceItem(text, evidence);
-      if (/\bpints?\b/i.test(item.text) || (!item.packageSize && /\d\s*ml\b/i.test(item.text))) return { drop: measureDrop };
-    }
-    if (!ownCategory && !evidence.inBeerSection && categoryFor(printedPriceItem(text, evidence).text) !== "beer") {
-      const before = text.slice(evidence.line.start, raw.at);
-      if (!/£\s*\d+(?:\.\d{1,2})?\s*[/|]\s*$/.test(before)) return { drop: "no-category-word-nearby" };
-    }
+    const drop = beerPriceDrop(text, evidence, item, Boolean(ownCategory));
+    if (drop) return { drop };
   }
   if (!hasPrintedName(label)) return { drop: "no-category-word-nearby" };
-  const item = printedPriceItem(text, evidence);
   return {
     kept: {
       priceGbp: raw.priceGbp,
@@ -2004,8 +2010,7 @@ function decideKeylessPrice(text: string, evidence: PrintedPriceEvidence, offerT
       item,
       drinkLabel: category === "wine" ? wine?.drinkLabel ?? label : label || undefined,
       ...(category === "beer" ? {
-        servingSize: item.packaged ? item.packageSize ?? "unknown"
-          : evidence.inPintSection || namesFullPint(label, evidence.tail) ? "pint" : "unknown",
+        servingSize: beerServingSize(item, evidence),
       } : {}),
       ...(category === "wine" && wine ? { servingSize: wine.servingSize } : {}),
     },

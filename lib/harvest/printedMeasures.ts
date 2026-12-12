@@ -1,3 +1,5 @@
+import { canonicalCoffeePilotDrink } from "@/lib/coffeePricePilot";
+
 export const UK_PRICE_PATTERN = /£\s?(\d{1,2}(?:\.\d{1,2})?)(?![\da-z]|\.\d)/gi;
 const JOINED_PRICE_LIST = new RegExp(`^\\s*((?:${UK_PRICE_PATTERN.source})(?:\\s*\\/\\s*(?:${UK_PRICE_PATTERN.source}))*)`, "i");
 
@@ -83,4 +85,26 @@ export function printedPackageSize(label: string, heading: string): string | und
     if (sizes.size) return sizes.size === 1 ? [...sizes][0] : undefined;
   }
   return undefined;
+}
+
+/** Two names in printed order followed by two amounts, with no intervening description. */
+export function pairedCoffeeNames(
+  text: string, start: number, prices: readonly { raw: { at: number; verbatim: string } }[],
+): Array<MenuLine & { category: "coffee" }> {
+  if (prices.length !== 2 || !prices[0] || !prices[1]) return [];
+  const first = prices[0].raw;
+  const second = prices[1].raw.at;
+  if (!/^\s+$/.test(text.slice(first.at + first.verbatim.length, second))) return [];
+  const names = text.slice(start, first.at).trimEnd();
+  for (const gap of names.matchAll(/\s+/g)) {
+    const left = names.slice(0, gap.index);
+    const right = names.slice(gap.index + gap[0].length);
+    if (canonicalCoffeePilotDrink(left) && canonicalCoffeePilotDrink(right)) {
+      return [
+        { start, text: left, category: "coffee" },
+        { start: start + names.length - right.length, text: right, category: "coffee" },
+      ];
+    }
+  }
+  return [];
 }

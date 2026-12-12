@@ -11,6 +11,12 @@ Tanqueray 0.0%, Lyre’s Italian Spritz
 *(46 kcal)*`;
 
 describe("published menu markdown", () => {
+  it("recognises whole shot names without reclassifying longer beer names", () => {
+    const menu = "Pink Stout\n£4.20\nBABY STOUT £3.85\nMini Beer £3.90\nbaby guinness £5\nBaby Guinness 25ml £5\nSession Pink Stout £6";
+    expect(readVenueDrinkPrices(menu).kept.map((row) => row.category))
+      .toEqual(["shot", "shot", "shot", "shot", "shot", "beer"]);
+  });
+
   it("rejects food containing a drink name at admission", () => {
     expect(readVenueDrinkPrices("Fanta cake £5\nGin brownie £6\nGin marinated olives £5\nCoke cake £4").kept).toEqual([]);
   });
