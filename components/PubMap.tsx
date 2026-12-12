@@ -5433,7 +5433,7 @@ export default function PubMap({
           pintDrops={pintDrops}
           communityPrices={communityPrices}
           experienceLens={experienceLens}
-          drinkLensCategory={mapDrinkLensCategory}
+          drinkLensCategory={mapDrinkLensCategory} lensPriceShown={Boolean(activeLensPrices?.get(selectedVenue.id))} lensPriceStatus={drinkIndexStatus}
           onGrabDragStart={mobileViewport ? undefined : onVenueSheetDragStart}
           onGrabDragMove={mobileViewport ? undefined : onVenueSheetDragMove}
           onGrabDragEnd={mobileViewport ? undefined : onVenueSheetDragEnd}

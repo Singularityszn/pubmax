@@ -42,7 +42,7 @@ describe("phone list price evidence", () => {
     );
     expect(empty.emptyMessage).toBe("No wine prices in view.");
   });
-  it.each(["beer", "wine", "coffee", "alcohol-free"] as const)("uses drink-priced rows for the %s lane", (lane) => {
+  it.each(["beer", "wine", "cocktail", "coffee", "alcohol-free"] as const)("uses drink-priced rows for the %s lane", (lane) => {
     expect(usesDrinkPriceList(lane, "all")).toBe(true);
   });
   it("prints the figure the desktop row prints beside a listed bundle row", () => {

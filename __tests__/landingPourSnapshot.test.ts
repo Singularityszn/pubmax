@@ -39,6 +39,12 @@ describe("landing pour snapshot", () => {
 });
 
 describe("landing pour budgets and counts", () => {
+  it("opens the named matching drink pub with the selected budget", () => {
+    const href = new URL(buildPourMapHref("coffee", 300, "venue-1ynmd1u"), "https://pubmaxxing.com");
+    expect(href.searchParams.get("drink")).toBe("coffee");
+    expect(href.searchParams.get("drinkMax")).toBe("3.00");
+    expect(href.searchParams.get("sel")).toBe("venue-1ynmd1u");
+  });
   it("snaps budgets to ten pence before handing them to the map", () => {
     expect(snapPourBudget(505)).toBe(510);
     expect(buildPourMapHref("beer", 505)).toContain("max=5.10");
