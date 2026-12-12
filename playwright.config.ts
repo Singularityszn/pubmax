@@ -245,6 +245,10 @@ if (PREBUILT && (SCREENSHOT_RUN || DISPOSABLE_PLAN_DB || E2E_LOGIN || PUBLIC_EVI
 // The build script spawns this argv without a shell, and the webServer command
 // joins it with spaces, so each token stays free of shell syntax.
 const BUILD_ARGV = ["node", "scripts/run-with-restored-next-env.mjs", "npm", "run", "build"] as const;
+// Playwright pools API connections across UI steps. Next closes an idle one after
+// five seconds, and a request sent at that moment fails with ECONNRESET. Keep
+// idle connections open for longer than any test runs.
+const startServer = (port: number) => `npm run start -- --port ${port} --keepAliveTimeout 600000`;
 const buildThenStart = (start: string) => (PREBUILT ? start : `${BUILD_ARGV.join(" ")} && ${start}`);
 
 /** The servers a PW_PREBUILT run starts, each with the env it is built with. */
@@ -583,10 +587,10 @@ export default defineConfig({
       {
         cwd: PUBLIC_EVIDENCE_PHASE ? PUBLIC_EVIDENCE_ROOT : undefined,
         command: SCREENSHOT_RUN
-          ? `npm run start -- --port ${PORT}`
+          ? startServer(PORT)
           : DISPOSABLE_DEV_SERVER
             ? `npm run prepare:maplibre-worker && npm run build:places-enrichment && next dev --port ${PORT} --hostname localhost`
-            : buildThenStart(`npm run start -- --port ${PORT}${DISPOSABLE_PLAN_DB ? " --hostname 127.0.0.1" : ""}`),
+            : buildThenStart(`${startServer(PORT)}${DISPOSABLE_PLAN_DB ? " --hostname 127.0.0.1" : ""}`),
         // Trusted Plan claims never touch the keyless escape hatch: give each run a
         // fresh process-only signing key via env so it stays out of the command argv.
         env: CHROMIUM_SERVER_ENV,
@@ -601,7 +605,7 @@ export default defineConfig({
       !FIREFOX_DESKTOP_MAP_CHROME_FIT &&
       !SKIP_KEYLESS_WEBSERVER
         ? [{
-            command: buildThenStart(`npm run start -- --port ${KEYLESS_PORT}`),
+            command: buildThenStart(startServer(KEYLESS_PORT)),
             env: KEYLESS_SERVER_ENV,
             url: KEYLESS_BASE_URL,
             reuseExistingServer: false,
@@ -613,7 +617,7 @@ export default defineConfig({
       ...(E2E_LOGIN
         ? [{
             command:
-              `node scripts/run-with-restored-next-env.mjs npm run build && npm run start -- --port ${AUTH_PORT}`,
+              `node scripts/run-with-restored-next-env.mjs npm run build && ${startServer(AUTH_PORT)}`,
             env: {
               NODE_OPTIONS: E2E_NODE_OPTIONS,
               NEXT_DIST_DIR: AUTH_NEXT_DIST_DIR,
