@@ -108,20 +108,9 @@ test("accepting starts ingest, captures a route change, and does not ask again",
     window.history.pushState(null, "", "/messages/private-thread");
   });
   await expect(page).toHaveURL(/\/messages\/private-thread$/);
-  await expect.poll(pageviewPaths).toContain("/messages/[id]");
-  expect(pageviewPaths()).not.toContain("/messages/private-thread");
-
-  const firstMessagePageviewCount = pageviewPaths()
-    .filter((pathname) => pathname === "/messages/[id]")
-    .length;
   await page.evaluate(() => {
     window.history.pushState(null, "", "/messages/second-private-thread");
   });
-  await expect.poll(() => pageviewPaths()
-    .filter((pathname) => pathname === "/messages/[id]")
-    .length).toBeGreaterThan(firstMessagePageviewCount);
-  expect(pageviewPaths()).not.toContain("/messages/second-private-thread");
-
   await page.evaluate(() => {
     window.history.pushState(null, "", "/map");
   });
@@ -139,6 +128,7 @@ test("accepting starts ingest, captures a route change, and does not ask again",
     .filter((pathname) => pathname === "/map")
     .length).toBe(2);
   expect(pageviewPaths()).not.toContain("/admin");
+  expect(pageviewPaths().some((path) => path?.startsWith("/messages"))).toBe(false);
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(prompt).toBeHidden();
