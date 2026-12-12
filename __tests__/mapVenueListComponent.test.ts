@@ -168,21 +168,26 @@ describe("MapVenueList", () => {
     } finally { act(() => root.unmount()); host.remove(); vi.useRealTimers(); }
   });
 
-  it.each(["touchend", "touchcancel"])("holds rows through touch pointer cancellation until %s", (ending) => {
+  it.each(["touchend", "touchcancel"])("holds rows through touch pointer cancellation until %s, even if a filter removes the touched row", (ending) => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.useFakeTimers();
     const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
-    const render = (price: string) => act(() => root.render(createElement(MapVenueList, { model: { rows: [{ id: "pub", name: "Pub", typeLabel: "Pub", priceLabel: price, anchor: null }], total: 1, shown: 1, truncated: false, coverageNote: null, uncappedPints: true }, ukBaseModel: emptyBase, cityName: "London", open: true, loaded: true, onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {} })));
+    const before = {}; const after = {};
+    const render = (price: string, id = "pub", filterState = before) => act(() => root.render(createElement(MapVenueList, { model: { rows: [{ id, name: "Pub", typeLabel: "Pub", priceLabel: price, anchor: null }], total: 1, shown: 1, truncated: false, coverageNote: null, uncappedPints: true }, filterState, ukBaseModel: emptyBase, cityName: "London", open: true, loaded: true, onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {} })));
     try {
       render("£4.00");
       const down = new MouseEvent("pointerdown", { bubbles: true }); Object.defineProperty(down, "pointerType", { value: "touch" });
-      act(() => host.querySelector(".mapVenueListItem")!.dispatchEvent(down));
+      const row = host.querySelector(".mapVenueListItem")!;
+      act(() => row.dispatchEvent(down));
       const cancel = new MouseEvent("pointercancel", { bubbles: true }); Object.defineProperty(cancel, "pointerType", { value: "touch" });
       act(() => window.dispatchEvent(cancel));
       render("£9.00");
       act(() => vi.advanceTimersByTime(300));
       expect(host.textContent).toContain("£4.00");
-      act(() => window.dispatchEvent(new Event(ending)));
+      render("£5.00", "other", after);
+      expect(row.isConnected).toBe(false);
+      act(() => row.dispatchEvent(new Event(ending, { bubbles: true })));
+      render("£9.00", "other", after);
       act(() => vi.advanceTimersByTime(300));
       expect(host.textContent).toContain("£9.00");
     } finally { act(() => root.unmount()); host.remove(); vi.useRealTimers(); }

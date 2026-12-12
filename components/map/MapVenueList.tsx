@@ -182,7 +182,7 @@ export default function MapVenueList({
   }, [model.uncappedPints, model.rows, sortMode, visibleRestaurantModel.rows, visibleUkBaseModel.rows]);
   const liveRowCount = model.rows.length + visibleUkBaseModel.rows.length + visibleRestaurantModel.rows.length;
   const [pointerOnRows, setPointerOnRows] = useState(false);
-  const [pressedRow, setPressedRow] = useState<"pointer" | "touch" | null>(null);
+  const [pressedRow, setPressedRow] = useState<{ target: EventTarget; touch: boolean } | null>(null);
   const [keyboardInRows, setKeyboardInRows] = useState(false);
   if (!open && (pointerOnRows || pressedRow || keyboardInRows)) {
     setPointerOnRows(false);
@@ -192,10 +192,12 @@ export default function MapVenueList({
   useEffect(() => {
     if (!pressedRow) return;
     const releasePress = () => setPressedRow(null);
-    const endEvents = pressedRow === "touch" ? ["touchend", "touchcancel"] : ["pointerup", "pointercancel"];
-    for (const event of endEvents) window.addEventListener(event, releasePress);
+    // A touch ends on the element it began on, even after that element leaves the page.
+    const source = pressedRow.touch ? pressedRow.target : window;
+    const endEvents = pressedRow.touch ? ["touchend", "touchcancel"] : ["pointerup", "pointercancel"];
+    for (const event of endEvents) source.addEventListener(event, releasePress);
     return () => {
-      for (const event of endEvents) window.removeEventListener(event, releasePress);
+      for (const event of endEvents) source.removeEventListener(event, releasePress);
     };
   }, [pressedRow]);
   const automaticFocus = useRef(false);
@@ -342,7 +344,7 @@ export default function MapVenueList({
                 <section className="mapVenueListGroup" aria-label="Places">
                   <h3 className="mapVenueListGroupTitle">Places</h3>
                   <ul className="mapVenueListItems" aria-label="Places"
-                    onPointerDownCapture={(event) => setPressedRow(event.pointerType === "touch" ? "touch" : "pointer")}
+                    onPointerDownCapture={(event) => setPressedRow({ target: event.target, touch: event.pointerType === "touch" })}
                     onFocusCapture={(event) => { if (!automaticFocus.current && !pressedRow && event.target.matches(":focus-visible")) setKeyboardInRows(true); }}
                     onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardInRows(false); }}>
                     {orderedRows.slice(start, start + PAGE_SIZE).map((entry) => {
