@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { readProviderAccountRevision } from "@/lib/authProviderRevision";
+import { discardBody } from "@/lib/responseBody";
 
 export class MessageOnlineRateLimitError extends Error {}
 
@@ -37,11 +38,10 @@ export async function updateMessageOnline(action: "beat" | "setting", visible?: 
       signal: signal ? compositeActionSignal([signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000),
     }, { requiresIdentity: true });
     if (!response.ok) {
-      if (action === "setting" && response.status === 429) {
-        if (attempt === generation && revision === readProviderAccountRevision()) publish(previous);
-        throw new MessageOnlineRateLimitError("Online setting was not saved");
-      }
-      throw new Error("Online status unavailable");
+      discardBody(response);
+      const rateLimited = action === "setting" && response.status === 429;
+      if (rateLimited && attempt === generation && revision === readProviderAccountRevision()) publish(previous);
+      throw rateLimited ? new MessageOnlineRateLimitError("Online setting was not saved") : new Error("Online status unavailable");
     }
     const body: unknown = await response.json();
     if (attempt !== generation || revision !== readProviderAccountRevision() || signal?.aborted) return false;
