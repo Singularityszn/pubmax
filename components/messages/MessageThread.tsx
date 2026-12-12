@@ -1045,7 +1045,7 @@ export default function MessageThread({
         <MessageAvatar handle={otherHandle} avatarUrl={card?.avatarUrl} label={card?.displayName} size={36} onlineStatus />
         <span className="threadWithNames">
           <span className="threadWithHandle">{threadName}</span>
-          {threadHandle ? <span className="threadWithSub">{threadHandle}</span> : null}<MessageOnlineText handle={otherHandle} />
+          <MessageOnlineText handle={otherHandle} displayHandle={threadHandle} />
         </span>
       </>);
       const href = profileHref(otherHandle);

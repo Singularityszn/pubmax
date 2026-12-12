@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import type { Route } from "next";
 import { ArrowRight, MapPin } from "lucide-react";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
-import { formatCrawlStyleLabel, type CuratedCrawl } from "@/lib/curatedCrawls";
+import { curatedCrawlMapHref, formatCrawlStyleLabel, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { tonightCheapPintHref, type TonightCheapPint } from "@/lib/tonightCheapPints";
 
 import "./socialBeliHub.css";
@@ -64,7 +63,7 @@ export default function SocialBeliHub({
                 </div>
                 <span className="socialCrawlCard__style">{formatCrawlStyleLabel(crawl.crawlStyle)}</span>
               </header>
-              <Link<string> href={`/crawls/${crawl.id}` as Route} prefetch={false} className="socialCrawlCard__body">
+              <Link<string> href={curatedCrawlMapHref(crawl)} prefetch={false} className="socialCrawlCard__body">
                 <h3>{crawl.name}</h3>
                 <p>{crawl.blurb}</p>
               </Link>

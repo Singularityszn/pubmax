@@ -41,7 +41,7 @@ import {
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
-import { mapSearchNameTier, mapSearchPintRank, mapSearchPostcode, mapSearchVenueScore, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
+import { mapSearchLabelName, mapSearchNameTier, mapSearchPintRank, mapSearchPostcode, mapSearchVenueScore, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
 import { mapSearchNameTierForQuery, prepareMapSearchQuery } from "@/lib/mapSearchNameMatch";
 
 export type { UkBasePubSuggestion };
@@ -150,10 +150,10 @@ function mapSearchVenueLabelKey(
     const location = item.cityId === cityId
       ? item.area
       : item.area && item.area !== cityName ? `${item.area} · ${cityName ?? ""}`.trim() : item.area || cityName;
-    return `${item.name}\u0000${venueKindLabel(item.venueKind)}\u0000${location ?? ""}`;
+    return `${mapSearchLabelName(item.name)}\u0000${venueKindLabel(item.venueKind)}\u0000${location ?? ""}`;
   }
   const item = entry.item;
-  return `${item.name}\u0000${item.typeLabel}\u0000${item.boroughLabel ?? ""}`;
+  return `${mapSearchLabelName(item.name)}\u0000${item.typeLabel}\u0000${item.boroughLabel ?? ""}`;
 }
 
 export function mapSearchDuplicateVenueLabelKeys(

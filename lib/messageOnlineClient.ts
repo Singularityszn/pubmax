@@ -15,6 +15,9 @@ let savingSetting = false;
 const listeners = new Set<() => void>();
 function publish(next: Snapshot) { current = next; snapshotRevision = readProviderAccountRevision(); for (const listener of listeners) listener(); }
 export function clearMessageOnline() { generation++; publish(empty); }
+export function messageOnlineSettingMatches(visible: boolean): boolean {
+  return snapshotRevision === readProviderAccountRevision() && current.available && current.showOnline === visible;
+}
 export function useMessageOnline(): Snapshot {
   return useSyncExternalStore((listener) => { listeners.add(listener); return () => listeners.delete(listener); }, () => snapshotRevision === readProviderAccountRevision() ? current : empty, () => empty);
 }

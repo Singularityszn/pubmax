@@ -14,3 +14,7 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--pint) 80%, var(--ink));
 }
+
+.threadOnlineLine { display: flex; min-width: 0; min-height: 1.2em; }
+.threadOnlineHandle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.threadOnlineStatus { flex: none; white-space: pre; }

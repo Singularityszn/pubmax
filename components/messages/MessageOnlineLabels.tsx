@@ -8,9 +8,12 @@ export function MessageOnlineCount({ members = [], viewer }: { members?: readonl
   return count > 0 ? <> · {count} online</> : null;
 }
 
-export function MessageOnlineText({ handle }: { handle: string }) {
+export function MessageOnlineText({ handle, displayHandle }: { handle: string; displayHandle: string | null }) {
   const online = useMessageOnline().online.includes(handle);
-  return online ? <span className="threadWithSub">Online</span> : null;
+  return <span className="threadWithSub threadOnlineLine">
+    {displayHandle ? <span className="threadOnlineHandle">{displayHandle}</span> : null}
+    {online ? <span className="threadOnlineStatus">{displayHandle ? " · " : ""}Online</span> : null}
+  </span>;
 }
 
 export function MessageOnlineThreadCount({ identity, viewer }: { identity: { members: readonly string[] } | null; viewer: string }) {
