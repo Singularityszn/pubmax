@@ -67,7 +67,16 @@ export default function PlanAreaStep({
   const scrollAreas = (direction: -1 | 1) => {
     const container = cards.current;
     if (!container) return;
-    container.scrollBy({ left: direction * container.clientWidth * 0.8, behavior: "smooth" });
+    const positions = Array.from(container.children, (card) => (card as HTMLElement).offsetLeft - container.offsetLeft);
+    const current = container.scrollLeft;
+    const target = direction === 1
+      ? positions.find((position) => position > current + 1)
+      : positions.findLast((position) => position < current - 1);
+    if (target === undefined) return;
+    container.scrollTo({
+      left: target,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
   };
   useEffect(() => {
     const container = cards.current;
@@ -114,7 +123,7 @@ export default function PlanAreaStep({
     <section className="planArea" aria-labelledby="plan-area-title">
       <h2 id="plan-area-title" className="planArea__label">Area</h2>
       <div className="planArea__rail" data-can-scroll-previous={canScrollPrevious} data-can-scroll-next={canScrollNext}>
-        <IconButton type="button" className="planArea__scrollButton planArea__scrollButton--previous" aria-label="Show previous areas" aria-hidden={!canScrollPrevious} tabIndex={canScrollPrevious ? 0 : -1} onClick={() => scrollAreas(-1)}>
+        <IconButton type="button" className="planArea__scrollButton planArea__scrollButton--previous" aria-label="Show previous areas" aria-disabled={!canScrollPrevious} onClick={() => { if (canScrollPrevious) scrollAreas(-1); }}>
           <ChevronLeft size={20} aria-hidden="true" />
         </IconButton>
         <div className="planArea__viewport">
@@ -131,7 +140,7 @@ export default function PlanAreaStep({
             })}
           </div>
         </div>
-        <IconButton type="button" className="planArea__scrollButton planArea__scrollButton--next" aria-label="Show next areas" aria-hidden={!canScrollNext} tabIndex={canScrollNext ? 0 : -1} onClick={() => scrollAreas(1)}>
+        <IconButton type="button" className="planArea__scrollButton planArea__scrollButton--next" aria-label="Show next areas" aria-disabled={!canScrollNext} onClick={() => { if (canScrollNext) scrollAreas(1); }}>
           <ChevronRight size={20} aria-hidden="true" />
         </IconButton>
       </div>

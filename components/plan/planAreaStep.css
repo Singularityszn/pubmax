@@ -124,43 +124,8 @@
     padding: 0;
   }
 
-  .planArea__rail[data-can-scroll-previous="false"] { grid-template-columns: 0 minmax(0, 1fr) 44px; column-gap: 0; }
-  .planArea__rail[data-can-scroll-next="false"] { grid-template-columns: 44px minmax(0, 1fr) 0; column-gap: 0; }
-  .planArea__rail[data-can-scroll-previous="false"][data-can-scroll-next="false"] { grid-template-columns: 0 minmax(0, 1fr) 0; }
-
-  .planArea__scrollButton[aria-hidden="true"] {
-    visibility: hidden;
-    inline-size: 0;
-    min-inline-size: 0;
-    block-size: 0;
-    min-block-size: 0;
-    padding: 0;
-  }
-
-  .planArea__viewport::before,
-  .planArea__viewport::after {
-    position: absolute;
-    z-index: 1;
-    inset-block: 0;
-    inline-size: 28px;
-    pointer-events: none;
-    content: "";
-    opacity: 0;
-    transition: opacity 120ms ease;
-  }
-
-  .planArea__viewport::before {
-    inset-inline-start: 0;
-    background: linear-gradient(90deg, var(--color-surface-panel), transparent);
-  }
-
-  .planArea__viewport::after {
-    inset-inline-end: 0;
-    background: linear-gradient(270deg, var(--color-surface-panel), transparent);
-  }
-
-  .planArea__rail[data-can-scroll-previous="true"] .planArea__viewport::before,
-  .planArea__rail[data-can-scroll-next="true"] .planArea__viewport::after { opacity: 1; }
+  .planArea__scrollButton[aria-disabled="true"] { opacity: 1; cursor: default; }
+  .planArea__scrollButton[aria-disabled="true"] > svg { opacity: 0.4; }
 
   .planArea__cards {
     display: flex;
@@ -168,8 +133,7 @@
     margin-inline: 0;
     padding: 2px 0;
     overflow-x: auto;
-    scroll-behavior: smooth;
   }
 
-  .planArea__card { inline-size: max-content; min-inline-size: 112px; }
+  .planArea__card { inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; }
 }
