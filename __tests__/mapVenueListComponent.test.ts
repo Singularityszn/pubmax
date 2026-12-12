@@ -135,6 +135,39 @@ describe("MapVenueList", () => {
     } finally { act(() => root.unmount()); host.remove(); }
   });
 
+  it("keeps later rows reachable when earlier rows leave after paging", () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const rows = Array.from({ length: 81 }, (_, i) => ({ id: `item-${i}`, name: `Pub ${i}`, typeLabel: "Pub", priceLabel: "No price", anchor: null, distanceKm: i }));
+    const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+    const render = (remaining: typeof rows) => act(() => root.render(createElement(MapVenueList, { model: { rows: remaining, total: remaining.length, shown: remaining.length, truncated: false, coverageNote: null, uncappedPints: true }, ukBaseModel: emptyBase, cityName: "London", open: true, loaded: true, onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {} })));
+    try {
+      render(rows);
+      act(() => [...host.querySelectorAll("button")].find((button) => button.textContent === "Next page")!.click());
+      render(rows.slice(10));
+      const next = [...host.querySelectorAll("button")].find((button) => button.textContent === "Next page")!;
+      expect(next.disabled).toBe(false);
+      expect(host.textContent).toContain("Page 2 of 3");
+      act(() => next.click());
+      expect(host.querySelector('[data-venue-id="item-80"]')).not.toBeNull();
+    } finally { act(() => root.unmount()); host.remove(); }
+  });
+
+  it.each(["close", "outside pointerup", "outside pointercancel"])("releases a press after %s", (ending) => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.useFakeTimers();
+    const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+    const render = (price: string, open = true) => act(() => root.render(createElement(MapVenueList, { model: { rows: [{ id: "pub", name: "Pub", typeLabel: "Pub", priceLabel: price, anchor: null }], total: 1, shown: 1, truncated: false, coverageNote: null, uncappedPints: true }, ukBaseModel: emptyBase, cityName: "London", open, loaded: true, onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {} })));
+    try {
+      render("£4.00");
+      act(() => host.querySelector(".mapVenueListItem")!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })));
+      if (ending === "close") { render("£4.00", false); render("£4.00"); }
+      else act(() => window.dispatchEvent(new MouseEvent(ending === "outside pointerup" ? "pointerup" : "pointercancel", { bubbles: true })));
+      render("£9.00");
+      act(() => vi.advanceTimersByTime(300));
+      expect(host.textContent).toContain("£9.00");
+    } finally { act(() => root.unmount()); host.remove(); vi.useRealTimers(); }
+  });
+
   it("places the nearest base pub before forty farther curated pubs", () => {
     const rows = Array.from({ length: 40 }, (_, i) => ({ id: `far-${i}`, name: `Far ${i}`, typeLabel: "Pub", priceLabel: "No price", anchor: null, distanceKm: 1 }));
     const base = { id: "base", name: "Near", priceLabel: "Other pub", distanceKm: 0, pub: { id: "base", name: "Near", lng: -0.13, lat: 51.513, address: "", curatedVenueId: "", kind: "pub" as const } };

@@ -184,6 +184,21 @@ export default function MapVenueList({
   const [pointerOnRows, setPointerOnRows] = useState(false);
   const [pressedRow, setPressedRow] = useState(false);
   const [keyboardInRows, setKeyboardInRows] = useState(false);
+  if (!open && (pointerOnRows || pressedRow || keyboardInRows)) {
+    setPointerOnRows(false);
+    setPressedRow(false);
+    setKeyboardInRows(false);
+  }
+  useEffect(() => {
+    if (!pressedRow) return;
+    const releasePress = () => setPressedRow(false);
+    window.addEventListener("pointerup", releasePress);
+    window.addEventListener("pointercancel", releasePress);
+    return () => {
+      window.removeEventListener("pointerup", releasePress);
+      window.removeEventListener("pointercancel", releasePress);
+    };
+  }, [pressedRow]);
   const automaticFocus = useRef(false);
   const groupsRef = useRef<HTMLDivElement>(null);
   const holdKey = useMemo(() => ({ sortMode, page, filterState, open, uncapped: model.uncappedPints }), [sortMode, page, filterState, open, model.uncappedPints]);
@@ -194,11 +209,18 @@ export default function MapVenueList({
   });
   const orderedRows = displayed.groups.rows;
   const rowCount = orderedRows?.length ?? liveRowCount;
-  const pageCount = Math.max(1, Math.ceil(rowCount / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount - 1);
-  const anchor = currentPage > 0 ? pageState.anchors[currentPage] : undefined;
-  const anchorIndex = anchor && orderedRows ? orderedRows.findIndex((entry) => entry.row.id === anchor) : -1;
-  const start = anchorIndex >= 0 ? anchorIndex + 1 : currentPage * PAGE_SIZE;
+  const pageStart = (index: number) => {
+    const anchor = index > 0 ? pageState.anchors[index] : undefined;
+    const anchorIndex = anchor && orderedRows ? orderedRows.findIndex((entry) => entry.row.id === anchor) : -1;
+    return anchorIndex >= 0 ? anchorIndex + 1 : index * PAGE_SIZE;
+  };
+  let currentPage = page;
+  let start = pageStart(currentPage);
+  while (currentPage > 0 && start >= rowCount) {
+    currentPage -= 1;
+    start = pageStart(currentPage);
+  }
+  const pageCount = currentPage + 1 + Math.ceil(Math.max(0, rowCount - start - PAGE_SIZE) / PAGE_SIZE);
   const rows = model.rows.slice(start, start + PAGE_SIZE);
   const baseStart = Math.max(0, start - model.rows.length);
   const baseEnd = Math.max(0, start + PAGE_SIZE - model.rows.length);
