@@ -33,7 +33,8 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
           return { status: response.status === 429 || response.status >= 500 ? "transient" : "refused" } as const;
         }
         const body: unknown = await response.json();
-        if (isPlanPreviewProjection(body)) return { status: "refused" } as const;
+        // A failed seat lookup also answers 200 with the preview, so a token holder may ask again.
+        if (isPlanPreviewProjection(body)) return { status: "transient" } as const;
         const plan = body as PlanState | null;
         return plan?.plan?.id === planId && Array.isArray(plan.stops)
           ? { status: "ready", plan } as const : { status: "transient" } as const;

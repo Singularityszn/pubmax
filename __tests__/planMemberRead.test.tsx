@@ -40,9 +40,12 @@ it("shares one member read and keeps one claim while it arrives", async () => {
   expect(fixture.mark).toHaveBeenCalledTimes(1);
 });
 
-it("recovers a transient member read on reconnect and marks the plan", async () => {
+it.each([
+  ["an unavailable answer", () => new Response(null, { status: 503 })],
+  ["the preview a failed seat lookup serves", () => Response.json({ visibility: "preview" })],
+])("recovers from %s on reconnect and marks the plan", async (_name, first) => {
   vi.useFakeTimers();
-  fixture.read.mockResolvedValueOnce(new Response(null, { status: 503 })).mockResolvedValueOnce(Response.json(plan));
+  fixture.read.mockResolvedValueOnce(first()).mockResolvedValueOnce(Response.json(plan));
   const host = await mount();
   expect(fixture.mark).not.toHaveBeenCalled();
   await act(async () => { window.dispatchEvent(new Event("online")); await vi.advanceTimersByTimeAsync(150); });
