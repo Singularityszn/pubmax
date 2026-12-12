@@ -5,7 +5,8 @@ import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
 export function beerPintServing(category: unknown, serving: unknown, label: unknown): boolean {
   if (category !== "beer" || !isComparablePintServing({ cheapestPint: label })) return false;
   const namedCategories = typeof label === "string" ? drinkCategoriesInText(label) : new Set<string>();
-  if (namedCategories.size > 0 && !namedCategories.has("beer")) return false;
+  if (namedCategories.size > 0 && (!namedCategories.has("beer")
+    || [...namedCategories].some((named) => named !== "beer" && named !== "coffee"))) return false;
   if (serving == null) return true;
   if (typeof serving !== "string") return false;
   const value = serving.trim();
