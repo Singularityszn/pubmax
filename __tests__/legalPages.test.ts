@@ -88,6 +88,7 @@ describe("legal content pages", () => {
 
   it("keeps the privacy notice honest about how analytics actually work", () => {
     expect(privacyText).toMatch(/on by default/i);
+    expect(privacyText).not.toMatch(/off until you switch them on|tap Allow or No thanks/i);
     expect(privacyText).toMatch(/without signing in/i);
     expect(privacyText).toMatch(/An earlier No thanks still means off/i);
     expect(privacyText).toMatch(/identifier that changes each day/i);

@@ -59,9 +59,10 @@ export default function PrivacyPage() {
             you are to show you the price of a pint.
           </li>
           <li>
-            <strong>Analytics are off until you switch them on.</strong>{" "}On
-            your first visit we ask you to tap Allow or No thanks. We remember
-            that choice, and you can change it later in your account settings.
+            <strong>Grouped usage statistics are on by default.</strong>{" "}We
+            use no analytics cookies or stored visitor identifier. PostHog
+            processes the statistics for us. You can turn them off on this page
+            without signing in. An earlier No thanks and Do Not Track stay off.
           </li>
           <li>
             <strong>PUBMAXX never stores raw IP addresses in its own
