@@ -525,6 +525,12 @@ export default function MapSplitList({
     rows[next]?.focus();
   };
 
+  const changeSort = (next: MapSplitListSort) => {
+    releaseInspection();
+    releasePointerView();
+    if (next !== sort) setLimit(MAP_SPLIT_LIST_PAGE_SIZE);
+    setSort(next);
+  };
   const toggleFollow = (next: boolean) => {
     releaseInspection();
     releasePointerView();
@@ -647,11 +653,7 @@ export default function MapSplitList({
               type="button"
               className="mapSplitListSortChip"
               aria-pressed={sort === "cheapest"}
-              onClick={() => {
-                releaseInspection();
-                releasePointerView();
-                setSort("cheapest");
-              }}
+              onClick={() => changeSort("cheapest")}
             >
               Cheapest
             </button>
@@ -659,11 +661,7 @@ export default function MapSplitList({
               type="button"
               className="mapSplitListSortChip"
               aria-pressed={sort === "nearest"}
-              onClick={() => {
-                releaseInspection();
-                releasePointerView();
-                setSort("nearest");
-              }}
+              onClick={() => changeSort("nearest")}
             >
               Nearest
             </button>

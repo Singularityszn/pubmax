@@ -714,6 +714,10 @@ describe("the list beside the map, at desktop width", () => {
     act(() => button("Show 5 more").click());
     expect(rows()).toHaveLength(45);
     expect(document.activeElement).toBe(rows()[40]);
+    render({ visibleVenues: many, filteredVenues: many });
+    act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
+    act(() => button("Nearest").click());
+    expect(rows()).toHaveLength(40);
   });
 
   it("says when nothing is in view, and waits honestly while the view is still being read", () => {
