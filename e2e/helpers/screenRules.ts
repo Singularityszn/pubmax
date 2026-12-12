@@ -160,7 +160,7 @@ export async function priceContradictions(page: Page): Promise<string[]> {
       document.body;
     return lines.filter(({ text }) => ABSENCE.test(text)).flatMap(({ element, text }) => {
       const subject = subjectOf(element);
-      const price = lines.find((line) => line.element !== element && PRICE.test(line.text) && subject.contains(line.element));
+      const price = lines.find((line) => PRICE.test(line.text) && subject.contains(line.element));
       return price ? [`"${text}" beside "${price.text}"`] : [];
     });
   });
