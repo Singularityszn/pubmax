@@ -543,7 +543,7 @@ export default function MapSearchSuggest({
             <span className="mapSearchSuggestMeta">
               {pub.priceLabel ? (
                 <CompactVenuePrice
-                  priceLabel={pub.priceLabel}
+                  priceLabel={drinkCategory && drinkCategory !== "beer" && !pub.anchor ? `${pub.priceLabel} Pint` : pub.priceLabel}
                   anchor={pub.anchor}
                   className="mapSearchSuggestPrice"
                 />
