@@ -407,7 +407,7 @@ import {
 } from "@/lib/cities";
 import type { ThingsToDoOpportunity } from "@/lib/citymcp/client";
 import { slimVenuesToPins } from "@/lib/slimPins";
-import { formatSelectionHint } from "@/lib/mapSelectionHistory";
+import { formatSelectionHint, isPairedPint } from "@/lib/mapSelectionHistory";
 import {
   isUkBaseId,
   type UkBasePub,
@@ -3170,7 +3170,7 @@ export default function PubMap({
   const selectedVenueResolvable = mapSelection.resolvable;
   const selectedVenueIsPub = mapSelection.isPub;
   const selectedVenueLabels = venueSheetLabels(selectedVenue);
-  const pairedPint = coffeePilotLensOn && selectedVenueId != null && searchParams?.get("pairedPint") === selectedVenueId;
+  const pairedPint = isPairedPint(coffeePilotLensOn, searchParams, selectedVenueId);
   const selectedRetiredName = retiredSelectionNameFor(selectedVenueId, detailById);
 
   const venueIdByNormalisedName = useMemo(() => {

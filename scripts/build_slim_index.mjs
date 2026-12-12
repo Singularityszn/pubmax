@@ -40,8 +40,7 @@ import {
 import { loadStationZones, nearestStationZone } from "./lib/stationZones.mjs";
 import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
 import { nightOutPlaceRowValidationErrors } from "../lib/nightOutPlaceContract.mjs";
-import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay, legacyCheapestPriceRow } from "../lib/legacyPriceEvidence.mjs";
-import { isComparablePintServing } from "../lib/comparablePint.mjs";
+import { buildSlimPriceEvidence } from "./lib/slimPriceEvidence.mjs";
 import { applySlimListingPrices } from "../lib/slimListingPrices.mjs";
 import { isCurrentVenueRow, isLivePintBundleRow, isLivePintPriceRow } from "../lib/priceRowEligibility.mjs";
 import { legacyOsmVenueKind } from "../lib/legacyOsmVenueKind.mjs";
@@ -887,16 +886,7 @@ function applyFeatureHints(venue, feature) {
     }
 }
 
-export function buildSlimPriceEvidence(prices, cheapestPrice) {
-  const priceObservedAt = legacyCheapestPriceReadDay(prices, cheapestPrice);
-  const { priceSource, cheapestPint, measure } = legacyCheapestPriceEvidence(prices, cheapestPrice);
-  return {
-    ...(cheapestPint && !isComparablePintServing({ cheapestPint, measure }) ? { cheapestPint } : {}),
-    ...(measure != null ? { measure } : {}),
-    ...(priceSource ? { priceSource } : {}),
-    ...(priceObservedAt ? { priceObservedAt } : {}),
-  };
-}
+export { buildSlimPriceEvidence };
 
 export function slimLocalityField(locality) {
   return locality ? { locality } : {};
@@ -1004,10 +994,8 @@ async function main() {
       : null;
     // The publisher and day both come from the same minimum-price row.
     // A second row at the same price cannot supply this publisher's date.
-    const priceEvidence = buildSlimPriceEvidence(prices, cheapestPrice);
     const id = stableVenueIdFromKey(key);
-    const pintName = legacyCheapestPriceRow(prices, cheapestPrice)?.pint_name?.trim();
-    if (pintName && cheapestPrice !== null) nearbyPintNames.set(id, pintName);
+    const priceEvidence = buildSlimPriceEvidence(prices, cheapestPrice, (name) => nearbyPintNames.set(id, name));
     const locality = groupRows
       .map((row) => String(row.locality ?? "").trim())
       .find(Boolean);
@@ -1131,10 +1119,7 @@ async function main() {
   }
   await writeFile(SLIM_PATH, slimText);
   // Keep names in the separate nearby download, off the map's first paint.
-  const nearby = londonNearbyPriceRows(slim).map((row) => {
-    const cheapestPint = nearbyPintNames.get(row.id);
-    return cheapestPint ? { ...row, cheapestPint } : row;
-  });
+  const nearby = londonNearbyPriceRows(slim, nearbyPintNames);
   await writeFile(path.join(DATA_DIR, LONDON_NEARBY_PRICES_FILE), JSON.stringify({
     ...buildShardPayload([]), ...compactFairPintPayload(nearby), d: priceDatasetDigest,
   }));

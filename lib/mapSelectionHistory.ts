@@ -31,6 +31,12 @@ export type PubmaxSelectionHistory = {
 const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet", "pairedPint", ...PINT_DROP_SERVING_PARAMS] as const;
 const ACCEPTANCE_PARAMS = ["accept", "src"] as const;
 
+export function isPairedPint(
+  coffeeLens: boolean, params: Pick<URLSearchParams, "get"> | null, venueId: string | null,
+): boolean {
+  return coffeeLens && !!venueId && params?.get("pairedPint") === venueId;
+}
+
 /**
  * `sel` may travel with a companion location hint (`at=<lat>,<lng>`). A UK base
  * pub's `venue-uk-…` id names an OSM ref, not a venue record: on a shared or
