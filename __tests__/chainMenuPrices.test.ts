@@ -27,6 +27,13 @@ const menuPage = (body: string) => `<!doctype html><html><head>
   </head><body>${body}</body></html>`;
 
 describe("reading a chain menu page", () => {
+  it("keeps draught prices without treating the heading as a serving", () => {
+    const reading = readChainPintPrices(menuPage("<h2>On Draught</h2><p>Guinness £6.20</p><h2>Pints</h2><p>Carling £6.40</p>"));
+    expect(reading.kept.map(({ priceGbp, servingSize }) => [priceGbp, servingSize])).toEqual([
+      [6.2, "unknown"], [6.4, "pint"],
+    ]);
+  });
+
   it("takes a pint price the page states", () => {
     const reading = readChainPintPrices(menuPage("<li>Camden Hells Lager, pint &pound;6.20</li>"));
     expect(reading.kept).toHaveLength(1);

@@ -288,7 +288,7 @@ describe("Tavily pub enrichment governance", () => {
     ).toEqual([
       { drinkName: "Estrella Damm", priceGbp: 6.8, servingSize: "pint" },
       { drinkName: "Guinness Microdraught", priceGbp: 6.8, servingSize: "pint" },
-      { drinkName: "ASPALL DRAUGHT CYDER", priceGbp: 6, servingSize: "pint" },
+      { drinkName: "ASPALL DRAUGHT CYDER", priceGbp: 6, servingSize: "unknown" },
     ]);
   });
 

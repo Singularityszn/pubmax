@@ -299,9 +299,13 @@ export async function readVenueDrinkPricesJudged(
         drops.push(servingDrop);
         continue;
       }
-      if (outcome.kept?.category === "beer" && keylessDecisions.get(raw.at)?.kept?.category !== "beer") {
-        drops.push("no-category-word-nearby");
-        continue;
+      if (outcome.kept?.category === "beer") {
+        const printed = keylessDecisions.get(raw.at)?.kept;
+        if (printed?.category !== "beer") {
+          drops.push("no-category-word-nearby");
+          continue;
+        }
+        outcome.kept.servingSize = printed.servingSize ?? "unknown";
       }
       if (outcome.kept) {
         outcome.kept.item = printedPriceItem(text, evidence);

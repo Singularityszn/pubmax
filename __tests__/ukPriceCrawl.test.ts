@@ -275,17 +275,17 @@ describe("what a page states", () => {
     );
     expect(cheapestPerCategory(reading)).toEqual([
       { category: "alcohol-free", priceGbp: 5.8, drinkLabel: "LUCKY SAINT" },
-      { category: "beer", priceGbp: 6.5, drinkLabel: "CAMDEN HELLS" },
-      { category: "beer", priceGbp: 6.5, drinkLabel: "ROTHAUS PILSNER" },
+      { category: "beer", priceGbp: 6.5, drinkLabel: "CAMDEN HELLS", servingSize: "unknown" },
+      { category: "beer", priceGbp: 6.5, drinkLabel: "ROTHAUS PILSNER", servingSize: "unknown" },
     ]);
   });
 
   it("keeps a stated price per drink and names its category", () => {
     const reading = readVenueDrinkPrices(drinksList);
     expect(cheapestPerCategory(reading)).toEqual([
-      { category: "beer", priceGbp: 6.4, drinkLabel: "Guinness pint" },
-      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint" },
-      { category: "beer", priceGbp: 6.8, drinkLabel: "Neck Oil pint" },
+      { category: "beer", priceGbp: 6.4, drinkLabel: "Guinness pint", servingSize: "pint" },
+      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint", servingSize: "pint" },
+      { category: "beer", priceGbp: 6.8, drinkLabel: "Neck Oil pint", servingSize: "pint" },
       { category: "gin", priceGbp: 8, drinkLabel: "Gordon's gin and tonic" },
       { category: "wine", priceGbp: 7.5, drinkLabel: "House red wine", servingSize: "175ml" },
     ]);
@@ -377,7 +377,7 @@ describe("what a page states", () => {
     const reading = readVenueDrinkPrices(menu);
     expect(pageStatesADrinksList(reading)).toBe(true);
     expect(cheapestPerCategory(reading)).toEqual([
-      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint" },
+      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint", servingSize: "pint" },
       { category: "gin", priceGbp: 8, drinkLabel: "Gordon's gin" },
       { category: "soft-drink", priceGbp: 3, drinkLabel: "Frobishers Juice (250ml)" },
       { category: "wine", priceGbp: 7.5, drinkLabel: "House red wine", servingSize: "175ml" },
@@ -411,7 +411,7 @@ describe("what a page states", () => {
     const reading = readVenueDrinkPrices(menu);
     expect(pageStatesADrinksList(reading)).toBe(true);
     expect(cheapestPerCategory(reading)).toEqual([
-      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint" },
+      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint", servingSize: "pint" },
       { category: "cocktail", priceGbp: 12, drinkLabel: "Picante Spritz Altos Plata tequila, Beesou honey, green chilli, lime, soda" },
       { category: "shot", priceGbp: 4, drinkLabel: "House tequila shot" },
       { category: "wine", priceGbp: 7.5, drinkLabel: "House red wine", servingSize: "175ml" },
@@ -465,7 +465,7 @@ describe("what a page states", () => {
       <p>Absolut vodka soda £6.50</p>`;
     const reading = readVenueDrinkPrices(menu);
     expect(cheapestPerCategory(reading)).toEqual([
-      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint" },
+      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint", servingSize: "pint" },
       { category: "gin", priceGbp: 8, drinkLabel: "Gordon's gin" },
       { category: "vodka", priceGbp: 6.5, drinkLabel: "Absolut vodka soda" },
       { category: "wine", priceGbp: 7.5, drinkLabel: "House red wine", servingSize: "175ml" },

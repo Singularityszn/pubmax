@@ -9,7 +9,7 @@ import { pricedMenuSnippets, readVenueDrinkPrices, type UkPriceReading } from ".
 export type TavilyPintPrice = {
   drinkName: string;
   priceGbp: number;
-  servingSize: "pint" | "568ml";
+  servingSize: "pint" | "568ml" | "unknown";
 };
 
 function cleanDrinkName(line: string, cutoff: number): string {
@@ -54,7 +54,8 @@ export function pintPricesFromUkReading(
 
     if (rejectNamedRow(drinkName)) continue;
 
-    const servingSize = /\b568\s*ml\b/i.test(item.text) ? "568ml" : "pint";
+    const servingSize = /\b568\s*ml\b/i.test(item.text) ? "568ml"
+      : item.pintColumn || /\bpint\b/i.test(item.text) || row.servingSize === "pint" ? "pint" : "unknown";
     const key = `${drinkName.toLowerCase()}|${row.priceGbp}|${servingSize}`;
     if (seen.has(key)) continue;
     seen.add(key);

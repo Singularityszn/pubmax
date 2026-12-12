@@ -374,7 +374,7 @@ describe("explicit servings survive successful model judgment", () => {
     }
   });
 
-  it("requires menu evidence before a model can classify a price as a pint", async () => {
+  it("keeps a judged draught beer without inventing a pint serving", async () => {
     vi.stubEnv("TYPESAFE_API_KEY", "test-key");
     vi.mocked(systemOneOutcome).mockImplementation(async (_state, questions) => mockAnswersForBatch(questions));
     try {
@@ -383,7 +383,7 @@ describe("explicit servings survive successful model judgment", () => {
         "<p>Guinness rarebit on toast £7.00</p><h2>Draught</h2><p>Moonlight £6.20</p>", {
         pubName: "The Crown", pageUrl: "https://thecrown.co.uk/drinks",
       }, "html");
-      expect(reading.kept).toEqual([expect.objectContaining({ category: "beer", priceGbp: 6.2 })]);
+      expect(reading.kept).toEqual([expect.objectContaining({ category: "beer", priceGbp: 6.2, servingSize: "unknown" })]);
     } finally {
       vi.unstubAllEnvs();
       vi.mocked(systemOneOutcome).mockReset();

@@ -256,6 +256,7 @@ export async function harvestChainMenuPrices({
         rows.push({
           url: page.landedUrl,
           priceGbp: cheapest.priceGbp,
+          servingSize: cheapest.servingSize,
           ...(cheapest.drinkLabel ? { drinkLabel: cheapest.drinkLabel } : {}),
           sourceId: source.id,
           label: source.label,
