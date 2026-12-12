@@ -105,22 +105,21 @@ export function readChainPintPrices(html: string): ChainPriceReading {
 }
 
 /**
- * Keep the cheapest beer and its serving together. A draught heading gives no volume.
+ * Only a stated pint can supply the chain pint price.
  */
 export function cheapestStatedPintRow(
   reading: ChainPriceReading,
 ): { priceGbp: number; drinkLabel?: string; servingSize: string } | null {
-  let best = reading.kept[0];
-  if (!best) return null;
+  let best: ChainPriceCandidate | undefined;
   for (const row of reading.kept) {
-    if (row.priceGbp < best.priceGbp) best = row;
+    if (row.servingSize === "pint" && (!best || row.priceGbp < best.priceGbp)) best = row;
   }
+  if (!best) return null;
   return { priceGbp: best.priceGbp, drinkLabel: best.drinkLabel, servingSize: best.servingSize };
 }
 
 export function cheapestStatedPint(reading: ChainPriceReading): number | null {
-  if (reading.kept.length === 0) return null;
-  return reading.kept.reduce((low, row) => (row.priceGbp < low ? row.priceGbp : low), Infinity);
+  return cheapestStatedPintRow(reading)?.priceGbp ?? null;
 }
 
 export type ChainCoverageRow = {

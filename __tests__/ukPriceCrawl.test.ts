@@ -110,8 +110,9 @@ describe("what a page states", () => {
       <p>Wild Juice Chase, Juicy Pale Ale, 0.5%, Below Brew (Bath) £6.90</p>
       <p>Forgot to Take my Pils, Pilsner, 0.5%, Below Brew (Bath) £6.90</p>
       <p>Draught</p><p>Guinness pint £6.20</p>`, "html");
-    expect(reading.kept.map((row) => row.priceGbp)).toEqual([6.2]);
-    expect(reading.drops).toEqual(Array(3).fill("bottled-measure-not-a-pint"));
+    expect(reading.kept.map((row) => [row.priceGbp, row.servingSize]))
+      .toEqual([[6.9, "440ml"], [6.9, "440ml"], [6.9, "440ml"], [6.2, "pint"]]);
+    expect(reading.drops).toEqual([]);
   });
 
   it.each(["Bottled Beers", "Bottled Beers & Ciders"])("ends %s at the captured On Draught heading", (heading) => {
@@ -119,10 +120,11 @@ describe("what a page states", () => {
       const lines = [heading, "Peroni £5.50", "On Draught", "Guinness £6.20"];
       const menu = format === "text" ? lines.join("\n") : lines.map((line) => `<p>${line.replace(/&/g, "&amp;")}</p>`).join("");
       const reading = readVenueDrinkPrices(menu, format);
-      expect(reading.kept.map(({ category, priceGbp }) => ({ category, priceGbp }))).toEqual([{ category: "beer", priceGbp: 6.2 }]);
-      expect(reading.drops).toEqual(["bottled-measure-not-a-pint"]);
+      expect(reading.kept.map((row) => [row.category, row.priceGbp, row.servingSize, Boolean(row.item?.packaged)]))
+        .toEqual([["beer", 5.5, "unknown", true], ["beer", 6.2, "unknown", false]]);
+      expect(reading.drops).toEqual([]);
       const decisions = [...readKeylessUkPriceDecisions(menu, format).values()];
-      expect(decisions.map((decision) => decision.drop ?? decision.kept?.priceGbp)).toEqual(["bottled-measure-not-a-pint", 6.2]);
+      expect(decisions.map((decision) => decision.drop ?? decision.kept?.priceGbp)).toEqual([5.5, 6.2]);
     }
   });
 
@@ -141,12 +143,13 @@ describe("what a page states", () => {
       for (const format of ["text", "html"] as const) {
         const menu = format === "text" ? lines.join("\n") : lines.map((line) => `<p>${line}</p>`).join("");
         const reading = readVenueDrinkPrices(menu, format);
-        expect(reading.kept.filter((row) => row.category === "beer").map((row) => row.priceGbp))
+        expect(reading.kept.filter((row) => row.category === "beer" && !row.item?.packaged).map((row) => row.priceGbp))
           .toEqual([7.8, 6.2, 7.5, 7.5, 7, 7.8, 7.8, 7.2]);
-        expect(reading.drops).toHaveLength(7);
-        expect(reading.kept.some((row) => row.drinkLabel?.includes("330ml"))).toBe(false);
+        expect(reading.drops).toHaveLength(4);
+        expect(reading.kept.filter((row) => row.drinkLabel?.includes("330ml")).map((row) => row.servingSize))
+          .toEqual(["330ml", "330ml", "330ml"]);
         expect(pageStatesADrinksList(reading)).toBe(true);
-        expect([...readKeylessUkPriceDecisions(menu, format).values()].filter((row) => row.kept)).toHaveLength(9);
+        expect([...readKeylessUkPriceDecisions(menu, format).values()].filter((row) => row.kept)).toHaveLength(12);
       }
     },
   );
@@ -599,12 +602,12 @@ describe("what a page states", () => {
     expect(categoryFor("Pepsi Max / Lemonade 16oz, Pint")).toBe("soft-drink");
   });
 
-  it("leaves a bottle behind, because it is not the pint on the same page", () => {
+  it("keeps each bottled beer with its own size", () => {
     const reading = readVenueDrinkPrices(
       "<p>Bottled beer Corona 330ml &pound;3.85 Holsten Pils 440ml &pound;3.80</p>",
     );
-    expect(reading.kept).toEqual([]);
-    expect(reading.drops).toContain("bottled-measure-not-a-pint");
+    expect(reading.kept.map((row) => [row.priceGbp, row.servingSize])).toEqual([[3.85, "330ml"], [3.8, "440ml"]]);
+    expect(reading.drops).toEqual([]);
   });
 
   it("bands only categories it can be honest about, and never `other`", () => {

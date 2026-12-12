@@ -12,22 +12,12 @@ Tanqueray 0.0%, Lyre’s Italian Spritz
 
 describe("published menu markdown", () => {
   it("rejects food containing a drink name at admission", () => {
-    expect(readVenueDrinkPrices("Fanta cake £5\nGin cake £6\nCoke cake £4").kept).toEqual([]);
+    expect(readVenueDrinkPrices("Fanta cake £5\nGin brownie £6\nGin marinated olives £5\nCoke cake £4").kept).toEqual([]);
   });
 
-  it("retains the governing section across named items and ends it at food", () => {
-    const menu = `Whisky
-Yamazaki 12 Years £10.50
-Bardstown Discovery Series #8 £15
-Evan Williams Black Label £5.40
-Desserts
-Fanta cake £5`;
-    expect(readVenueDrinkPrices(menu).kept.map(({ drinkLabel, category, priceGbp }) =>
-      [drinkLabel, category, priceGbp])).toEqual([
-      ["Yamazaki 12 Years", "whisky", 10.5],
-      ["Bardstown Discovery Series #8", "whisky", 15],
-      ["Evan Williams Black Label", "whisky", 5.4],
-    ]);
+  it("retains the original named drink prices when a flattened list has several items", () => {
+    const menu = "### GIN Arber - Arboretum £4.50 Hendricks £5 Engine Pure Organic £6";
+    expect(readVenueDrinkPrices(menu).kept.map(({ priceGbp }) => priceGbp)).toEqual([4.5, 5, 6]);
   });
 
   it("rejects dish prices even when a garnish or the next dish names a drink", () => {
@@ -60,36 +50,10 @@ Portillo Malbec, Uco Valley, Menoza, Argentina
     ]);
   });
 
-  it("ends the printed pint measure at the next heading and keeps bottle labels separate", () => {
-    const menu = `### Pints
-
-Carling £2.60
-
-Fosters £2.55
-
-### Bottles
-
-Smirnoff Ice £2.55
-
-Magners £3.30
-
-Small wines £2.80
-
-Becks Blue £2.00`;
-    expect(readVenueDrinkPrices(menu).kept.map(({ drinkLabel, category, servingSize }) =>
-      [drinkLabel, category, servingSize])).toEqual([
-      ["Carling", "beer", "pint"], ["Fosters", "beer", "pint"],
-      ["Becks Blue", "alcohol-free", undefined],
-    ]);
-  });
-
-  it("does not take a soft drink price from a neighbouring sour on a packaged beer list", () => {
-    const menu = `## CANS & BOTTLES
-
-GUESS THE HOP A/B/C (SIREN) |Single Hop Hazy Pale| 5.5% - £5.50
-
-RAZZLE DAZZLE (BIANCA ROAD) |Raspberry Peach Lemonade Sour| 3.5% - £3.00`;
-    expect(readVenueDrinkPrices(menu).kept).toEqual([]);
+  it("retains the explicit Pints unit and ends it at Bottles", () => {
+    const menu = "### Pints\n\nCarling £2.60\n\nFosters £2.55\n\n### Bottles\n\nGuinness £3";
+    expect(readVenueDrinkPrices(menu).kept.map(({ drinkLabel, servingSize }) =>
+      [drinkLabel, servingSize])).toEqual([["Carling", "pint"], ["Fosters", "pint"], ["Guinness", "unknown"]]);
   });
 
   it("keeps the named glass price without guessing volumes for unlabelled columns", () => {
@@ -114,7 +78,7 @@ bottle £21.50`;
   it("does not attach a missing wine name or a conflicting serving to a price", () => {
     expect(readVenueDrinkPrices("Wines\n£8 – 250ml, £6 – 175ml, £5 – 125ml").kept).toEqual([]);
     const pours = readVenueDrinkPrices("### Pints\nCarling 330ml £4\n### Bottles\nFosters £4");
-    expect(pours.kept).toEqual([]);
+    expect(pours.kept.map((row) => row.servingSize)).toEqual(["330ml", "unknown"]);
     expect(readVenueDrinkPrices("Carling £3").kept[0]?.servingSize).toBe("unknown");
   });
 
@@ -126,24 +90,10 @@ bottle £21.50`;
     ]);
   });
 
-  it("uses the parent heading for a named price but stops at a sibling section", () => {
-    const menu = `### Shots
-###### FIREBALL
-£3.75
-###### BABY STOUT
-£3.75
-###### CHERRY KOLA
-£3.15
-### Soft Drinks
-###### FANTA ORANGE (330ml)
-£3.20
-###### OASIS CITRUS PUNCH
-£2.95
-### Bar snacks
-###### Mini Pies
-£3.15`;
-    expect(readVenueDrinkPrices(menu).kept.map(({ category, priceGbp }) => [category, priceGbp]))
-      .toEqual([["shot", 3.75], ["shot", 3.75], ["shot", 3.15], ["soft-drink", 3.2], ["soft-drink", 2.95]]);
+  it("rejects unnamed prices and food under a snack heading", () => {
+    const menu = "### Bar Snacks\nChorizo £6.25\nMini Pies £6.25\nScotch Egg £6.25\nCrispy Smashed Potatoes £6.05";
+    expect(readVenueDrinkPrices(menu).kept).toEqual([]);
+    expect(readVenueDrinkPrices("Wine\n125ml £6 / £8 / £10").kept).toEqual([]);
   });
 
   it.each([

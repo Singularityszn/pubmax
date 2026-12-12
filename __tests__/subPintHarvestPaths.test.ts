@@ -128,7 +128,6 @@ it.each([
   "Guinness 0.568ml £3.00 (568ml also available)",
   "Guinness 56.8ml £3.00 (568ml also available)",
   "Guinness 56,8ml £3.00 (568ml also available)",
-  "Guinness 568ml bottle £3.00",
   "Guinness pint £3.00 (330ml can)",
 ])("withholds non-pint volumes through every path: %s", async (item) => {
   await expectOnlyFullPints(`<p>${item}</p><p>Other drinks</p>${siblings}`);
@@ -175,9 +174,19 @@ it("names equal-price non-beer rows from each accepted item", () => {
   ]);
 });
 
-it("keeps an unqualified pint column and holds a row that names a half", () => {
-  expect(extractPintPrices("Estrella Damm\n£4.00 | £6.80")).toEqual([
-    { drinkName: "Estrella Damm", priceGbp: 6.8, servingSize: "pint" },
-  ]);
+it("requires a stated pint column and holds a row that names a half", () => {
+  expect(extractPintPrices("Estrella Damm\n£4.00 | £6.80")).toEqual([]);
   expect(extractPintPrices("Kernel Pale Ale 1/2 pint £3.10 Pint £6.20")).toEqual([]);
+});
+
+it.each(["Guinness 568ml bottle £3.00", "Bottles\nGuinness 568ml £3.00"])("keeps %s out of pint results", async (menu) => {
+  expect(readVenueDrinkPrices(menu).kept[0]?.servingSize).toBe("568ml");
+  expect(extractPintPrices(menu)).toEqual([]);
+  expect(extractVenueDrinkPrices(menu)).toEqual([]);
+  expect(factsFromPage(menu, fact).drinks.filter((row) => row.size === "pint")).toEqual([]);
+  vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+  const judged = await readVenueDrinkPricesJudged(menu, ctx);
+  expect(judged.kept[0]?.servingSize).toBe("568ml");
+  expect(pintPricesFromUkReading(judged)).toEqual([]);
+  expect((await extractPintPricesForHarvest(menu, ctx)).prices).toEqual([]);
 });

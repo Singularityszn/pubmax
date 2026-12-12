@@ -14,6 +14,7 @@ import {
   CHAIN_PINT_MIN_GBP,
   CHAIN_PRICE_DROP_REASONS,
   cheapestStatedPint,
+  cheapestStatedPintRow,
   coverageLine,
   pageText,
   readChainPintPrices,
@@ -32,6 +33,17 @@ describe("reading a chain menu page", () => {
     expect(reading.kept.map(({ priceGbp, servingSize }) => [priceGbp, servingSize])).toEqual([
       [6.2, "unknown"], [6.4, "pint"],
     ]);
+  });
+
+  it("keeps packaged and unmeasured beers out of the cheapest stated pint", () => {
+    const menu = "<h2>Bottles</h2><p>SOL (330ml) £4.60</p><p>Guinness £3.00</p>" +
+      "<h2>On Draught</h2><p>Peroni £4.90</p>";
+    const reading = readChainPintPrices(menuPage(menu));
+    expect(reading.kept.map((row) => row.servingSize)).toEqual(["330ml", "unknown", "unknown"]);
+    expect(cheapestStatedPint(reading)).toBeNull();
+    const mixed = readChainPintPrices(menuPage(menu + "<p>Carling pint £6.20</p>"));
+    expect(cheapestStatedPint(mixed)).toBe(6.2);
+    expect(cheapestStatedPintRow(mixed)?.drinkLabel).toBe("Carling pint");
   });
 
   it("takes a pint price the page states", () => {

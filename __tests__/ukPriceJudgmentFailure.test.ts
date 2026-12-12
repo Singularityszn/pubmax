@@ -34,7 +34,7 @@ const drinksList = `
 
 function mockAnswersForBatch(
   questionMap: Record<string, unknown>,
-  what: "draught_pint" | "wine_glass" = "draught_pint",
+  what: "draught_pint" | "bottle_or_can" | "wine_glass" = "draught_pint",
 ) {
   const count = Object.keys(questionMap).filter((key) => key.startsWith("whatIsPriced_")).length;
   const answers: Record<string, unknown> = {};
@@ -223,8 +223,7 @@ describe("readVenueDrinkPricesJudged batch failures", () => {
       expect(judged.kept.find((row) => row.priceGbp === 5.25)).toMatchObject({
         drinkLabel: "Rioja", servingSize: "125ml",
       });
-      expect(judged.kept.find((row) => row.priceGbp === 10.5)).toMatchObject({ drinkLabel: "250ml" });
-      expect(judged.kept.find((row) => row.priceGbp === 10.5)).not.toHaveProperty("servingSize");
+      expect(judged.kept.find((row) => row.priceGbp === 10.5)).toBeUndefined();
     } finally {
       vi.unstubAllEnvs();
       vi.mocked(systemOneOutcome).mockReset();
@@ -368,6 +367,19 @@ describe("explicit servings survive successful model judgment", () => {
       const pints = await extractPintPricesForHarvest(menu, ctx);
       expect(pints.prices.filter((row: { priceGbp: number }) => row.priceGbp === 2.1)).toEqual([]);
       expect(pints.prices).toHaveLength(4);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.mocked(systemOneOutcome).mockReset();
+    }
+  });
+
+  it.each(["draught_pint", "bottle_or_can"] as const)("keeps the printed size when the model says %s", async (answer) => {
+    vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+    vi.mocked(systemOneOutcome).mockImplementation(async (_state, questions) => mockAnswersForBatch(questions, answer));
+    try {
+      const reading = await readVenueDrinkPricesJudged("SOL (330ml) £4.60\nOLD MOUT BERRIES & CHERRIES (500ml) £4.10",
+        { pubName: "The Crown", pageUrl: "https://thecrown.co.uk/drinks" });
+      expect(reading.kept.map((row) => row.servingSize)).toEqual(["330ml", "500ml"]);
     } finally {
       vi.unstubAllEnvs();
       vi.mocked(systemOneOutcome).mockReset();

@@ -7,10 +7,10 @@ import {
 import type { DrinkCategory } from "@/lib/drinks";
 import { hasFoodWords as hasSharedFoodWords } from "@/lib/nonDrinkMenuItem.mjs";
 import { parse, parseFragment, serializeOuter, type DefaultTreeAdapterTypes } from "parse5";
-import { UK_PRICE_PATTERN, printedMeasurePairs, listedWinePrices } from "./printedMeasures";
+import { UK_PRICE_PATTERN, printedMeasurePairs, listedWinePrices, printedPackageSize } from "./printedMeasures";
 
 // Menu descriptions can name a drink as an ingredient or a dish as a spirit.
-const FOOD_DESCRIPTION = /\b(?:cakes?|brownies?|gravy|scotch eggs?|bangers (?:and|&) mash|mashed potatoes|sausage rolls?|bar snacks?|smoked anchovies)\b/i;
+const FOOD_DESCRIPTION = /\b(?:cakes?|brownies?|marinated olives|bbq sauce|gravy|charcuterie board|padron peppers|mini pies|crispy smashed potatoes|chorizo|scotch eggs?|bangers (?:and|&) mash|mashed potatoes|sausage rolls?|bar snacks?|smoked anchovies)\b/i;
 
 export function hasFoodWords(text: string): boolean {
   return hasSharedFoodWords(text) || FOOD_DESCRIPTION.test(text);
@@ -121,7 +121,7 @@ const CATEGORY_WORDS: ReadonlyArray<{ category: DrinkCategory; pattern: RegExp }
   {
     category: "alcohol-free",
     pattern:
-      /\b(non[- ]alcoholic\s+ginger\s+beer|alcohol[- ]free|non[- ]alcoholic|no[- ]and[- ]low|seedlip|lucky saint|erdinger alkoholfrei|(?:guinness|heineken) 0(?![.\d])|becks blue)\b/i,
+      /\b(non[- ]alcoholic\s+ginger\s+beer|alcohol[- ]free|non[- ]alcoholic|no[- ]and[- ]low|lucky saint|erdinger alkoholfrei|(?:guinness|heineken) 0(?![.\d])|becks blue)\b/i,
   },
   {
     // Crabbie's is explicitly sold as alcoholic ginger beer. The generic
@@ -132,7 +132,7 @@ const CATEGORY_WORDS: ReadonlyArray<{ category: DrinkCategory; pattern: RegExp }
   {
     category: "cocktail",
     pattern:
-      /\b(cocktail|martini|negroni|margarita|mojito|sangria|daiquiri|old fashioned|aperol spritz|spritz|bloody mary|cosmopolitan|pornstar|espresso martini|highball|mai tai|paloma|long island(?: iced tea)?|clover club|caipirinha|(?:whisky|whiskey|amaretto|pisco|gin|vodka) sour)\b/i,
+      /\b(cocktail|martini|negroni|margarita|mojito|daiquiri|old fashioned|aperol spritz|spritz|bloody mary|cosmopolitan|pornstar|espresso martini|highball|mai tai|paloma|long island(?: iced tea)?|clover club|caipirinha|(?:whisky|whiskey|amaretto|pisco|gin|vodka) sour)\b/i,
   },
   {
     // A SOFT DRINK WEARING A BEER WORD. "Ginger ale" and "ginger beer" sit on
@@ -146,22 +146,22 @@ const CATEGORY_WORDS: ReadonlyArray<{ category: DrinkCategory; pattern: RegExp }
   {
     category: "beer",
     pattern:
-      /\b(beer|pilsner|pils|draught|draft|on tap|cask|keg|lager|real ale|ale|cider|stout|guinness|ipa|neipa|pale ale|hazy pale|bitter|porter|session|neck oil|madri|camden|amstel|becks|beck's|carling|pravha|fosters|foster['’]s|peroni|heineken|cruzcampo|kronenbourg|beavertown|estrella|moretti|birra|san miguel|stella|carlsberg|thatchers|aspall|inches|doom bar|landlord|hophead)\b/i,
+      /\b(beer|pilsner|pils|draught|draft|on tap|cask|keg|lager|real ale|ale|cider|stout|guinness|ipa|neipa|pale ale|bitter|porter|session|neck oil|madri|camden|amstel|becks|beck's|carling|fosters|foster's|peroni|heineken|cruzcampo|kronenbourg|beavertown|estrella|moretti|birra|san miguel|stella|carlsberg|thatchers|aspall|inches|doom bar|landlord|hophead)\b/i,
   },
   {
     category: "wine",
     pattern:
-      /\b(wine|red wine|white wine|house (?:red|white)|chablis|primitivo|chenin blanc|zinfandel|côtes de provence|sangiovese|riesling|albari[nñ]o|viognier|picpoul|gavi|ros[eé]|prosecco|champagne|sauvignon|chardonnay|merlot|malbec|verdejo|pinot|shiraz|rioja|tempranillo|175ml|glass of wine)\b/i,
+      /\b(wine|red wine|white wine|ros[eé]|prosecco|champagne|sauvignon|chardonnay|merlot|malbec|pinot|shiraz|rioja|tempranillo|175ml|glass of wine)\b/i,
   },
   { category: "whisky", pattern: /\b(whisky|whiskey|bourbon|scotch|single malt|rye)\b/i },
-  { category: "gin", pattern: /\b(gin|gordon's|bombay|tanqueray|hendrick['’]?s|beefeater gin)\b/i },
-  { category: "vodka", pattern: /\b(vodka|smirnoff(?! ice\b)|absolut|grey goose)\b/i },
+  { category: "gin", pattern: /\b(gin|gordon's|bombay|tanqueray|hendrick's|beefeater gin)\b/i },
+  { category: "vodka", pattern: /\b(vodka|smirnoff|absolut|grey goose)\b/i },
   { category: "rum", pattern: /\b(rum|bacardi|captain morgan|kraken|havana club)\b/i },
   { category: "shot", pattern: /\b(shot|shots|tequila|sambuca|jagerbomb|j[aä]germeister)\b/i },
   {
     category: "soft-drink",
     pattern:
-      /\b(soft drink|fanta|sprite|appletiser|red bull|tonic water|coke|coca[- ]cola|pepsi|lemonade|j2o|fruit shoot|juice|squash|still water|sparkling water|bottled water|spring water)\b/i,
+      /\b(soft drink|coke|coca[- ]cola|pepsi|lemonade|j2o|fruit shoot|juice|squash|still water|sparkling water|bottled water|spring water)\b/i,
   },
   { category: "coffee", pattern: COFFEE_HARVEST_WORD_PATTERN },
 ];
@@ -207,7 +207,7 @@ export const MIN_PRICED_LINES_FOR_LIST = 4;
  * that is not the one the price is being read as.
  */
 function isBottledMeasure(text: string): boolean {
-  return /\bbottle[ds]?\b|\bcans?\b/i.test(text)
+  return /\b(?:bottle[ds]?|cans?|canned)\b/i.test(text)
     || Array.from(text.matchAll(/\b(\d+(?:[.,]\d+)?)\s*ml\b/gi))
       .some((match) => Number(match[1]!.replace(",", ".")) !== 568);
 }
@@ -397,6 +397,7 @@ export type PrintedPriceItem = {
   text: string;
   pintColumn: boolean;
   packaged?: boolean;
+  packageSize?: string;
 };
 
 export type UkPriceCandidate = {
@@ -1035,16 +1036,19 @@ function categoryDecisionFromLabel(
 ): ReturnType<typeof categoryDecisionFor> | "item-name-ambiguous" | "no-category-word-nearby" {
   if (!drinkLabel) return null;
   if (itemName) {
-    const ownCategory = categoryFor(itemName.own, itemName.own.length);
-    if (/\bsour\b/i.test(itemName.own) && (!ownCategory || ownCategory === "soft-drink")) {
+    if (/\bsour\b/i.test(itemName.own) && !categoryDecisionFor(itemName.own, itemName.own.length)) {
       return "no-category-word-nearby";
     }
     const ownTitle = titleCategory(itemName.own);
     if (ownTitle) return { category: ownTitle, fromMixer: false };
+    const ownCategory = categoryDecisionFor(itemName.own, itemName.own.length)?.category ?? null;
     if (itemName.preceding.some((line) => {
       const precedingTitle = titleCategory(line);
       return precedingTitle !== null && precedingTitle !== ownCategory;
     })) return "item-name-ambiguous";
+  }
+  if (/\b(?:sol|old mout)\b/i.test(drinkLabel) && isBottledMeasure(drinkLabel) && !ZERO_ALCOHOL_MARKER.test(drinkLabel)) {
+    return { category: "beer", fromMixer: false };
   }
   const decision = categoryDecisionFor(drinkLabel, drinkLabel.length);
   // A named soda, tea or chai with no category word is not evidence that a
@@ -1096,13 +1100,13 @@ function categoryPriceDropReason(category: DrinkCategory, priceGbp: number): UkP
   return null;
 }
 
-const DRINK_SECTION_HEADING = /^(?:pints?|bottles?|cans? (?:&|and) bottles?|on tap|(?:on )?(?:draught|draft)(?: beers?)?|keg|cask(?: ales?)?|beers?|wines?|cocktails?|soft drinks?|bottled beers?(?: & ciders?)?|cans?)$/i;
-const BEER_SECTION_HEADING = /^(?:on tap|(?:on )?(?:draught|draft)(?: beers?)?|keg|cask(?: ales?)?|beers?|ciders?)$/i;
+const DRINK_SECTION_HEADING = /^(?:pints?|bottles?|cans? (?:&|and) bottles?|bottled ciders?|on tap|(?:on )?(?:draught|draft)(?: beers?)?|keg|cask(?: ales?)?|beers?|wines?|cocktails?|soft drinks?|bottled beers?(?: & ciders?)?|cans?)$/i;
+const BEER_SECTION_HEADING = /^(?:on tap|(?:on )?(?:draught|draft)(?: beers?)?|keg|cask(?: ales?)?|beers?)$/i;
 
 /** A section's bottle or can measure lasts until the next printed heading. */
-function inBottledSection(text: string, at: number): boolean {
+function packageHeading(text: string, at: number): string {
   const itemStart = text.lastIndexOf("\n", at - 1);
-  if (itemStart < 0) return false;
+  if (itemStart < 0) return "";
   const lines = text.slice(0, itemStart).split("\n");
   for (const line of lines.reverse()) {
     const heading = line.replace(/[\u200b-\u200d\ufeff]/g, "").trim();
@@ -1110,10 +1114,10 @@ function inBottledSection(text: string, at: number): boolean {
     const section = /^(?:[A-Z][A-Z \d().%&-]*)(?:\([^)]*\))?$/.test(heading)
       || DRINK_SECTION_HEADING.test(heading);
     if (heading.length <= 80 && section) {
-      return isBottledMeasure(heading);
+      return isBottledMeasure(heading) ? heading : "";
     }
   }
-  return false;
+  return "";
 }
 
 type PrintedSpan = { start: number; end: number };
@@ -1132,7 +1136,7 @@ function namesFullPint(label: string, tail: string): boolean {
   );
 }
 
-const DRINKS_LABEL = /\b(drinks?|bars?|beers?|wines?|cocktails?|ales?|lagers?|stouts?|porters?|ciders?|spirits?|whisk(?:y|ies|ey|eys)|gins?|rums?|vodkas?)\b/i;
+const DRINKS_LABEL = /\b(drinks?|bars?|beers?|wines?|cocktails?|ale|lager|stout|porter|cider|spirit|whisky|whiskey|gin|rum|vodka)\b/i;
 const FOOD_LABEL = /\b(food|kitchen|lunch|dinner|brunch|eat|starters?|mains?|desserts?|puddings?|snacks?|merchandise)\b/i;
 const HEADING_FILLER = new Set(["and", "menu", "list"]);
 
@@ -1233,7 +1237,6 @@ export type PrintedPriceEvidence = {
   raw: UkPriceRawCandidate;
   inBeerSection?: boolean;
   inPintSection?: boolean;
-  sectionCategory?: DrinkCategory;
   line: PrintedSpan;
   name: PrintedSpan;
   description: PrintedSpan;
@@ -1272,11 +1275,8 @@ export const GLASS_ML = new Set(["125ml", "175ml", "250ml"]);
 const LEADING_SERVING = new RegExp("^(?:" + SERVING_WORD + "|\\d{2,4}\\s*ml|½|1/2)\\b", "i");
 
 export function hasPrintedName(text: string): boolean {
-  const name = cleanListedDrinkName(text) ?? "";
-  return /\p{L}/u.test(name)
-    && !/^\(?\s*\d+\s*k?cals?\s*\)?$/i.test(name)
-    && !/^(?:italy|france|philippines|phillipines|(?:vin de pays|.*\bvale\b).*(?:france|australia))$/i.test(name)
-    && !/^(?:powerful and impressive|.*\bwine awards\b.*|community projects,.*)$/i.test(name);
+  const label = text.replace(/\b\d+(?:[.,]\d+)?\s*(?:cl|oz|litres?|l)\b/gi, "");
+  return /\p{L}/u.test(cleanListedDrinkName(label) ?? "");
 }
 
 function startsPrintedDrinkName(text: string, explicitBoundary = false): boolean {
@@ -1455,9 +1455,10 @@ function inheritedServingLabel(
   const lineEnd = text.indexOf("\n", selected.raw.at);
   const priceColumns = PRICE_ONLY_LINE.test(text.slice(lineStart, lineEnd < 0 ? text.length : lineEnd).trim());
   const between = text.slice(previous.raw.at + previous.raw.verbatim.length, selected.raw.at);
-  if (previous.admission.kind === "accepted" && previous.admission.category.category === "beer"
-    && previous.admission.category.source === "item" && !SERVING_SIZE.test(previous.label)
-    && /^\s*[/|]\s*$/.test(between)) return previous.label;
+  const prior = previous.admission;
+  const beerPair = prior.kind === "accepted" && prior.category.category === "beer" && prior.category.source === "item";
+  const namedAbv = prior.kind === "unclassified" && prior.allowUkContext && /\d%$/.test(previous.label);
+  if ((beerPair || namedAbv) && !SERVING_SIZE.test(previous.label) && /^\s*[/|]\s*$/.test(between)) return previous.label;
   if (!SERVING_SIZE.test(serving) && !SERVING_SIZE.test(trailing) && !priceColumns) return null;
 
   if (/[.;!?]/.test(between)) return null;
@@ -1791,7 +1792,7 @@ export function printedPriceLayout(
         const title = listed?.title;
         const validTitle = title && hasPrintedName(title.text) && !isPrintedSectionHeading(title.text)
           && !hasFoodWords(title.text) && !OFFER_WORDS.test(title.text) && title.text.length <= UK_PRICE_DRINK_LABEL_MAX;
-        if (listed?.kind === "measured" && validTitle && categoryFor(title.text) === "wine") {
+        if (listed?.kind === "measured" && validTitle && (categoryFor(title.text) === "wine" || /\bverdejo\b/i.test(title.text))) {
           for (const [at, pair] of listed.glasses) paired.set(at, pair);
         }
         let previous: PrintedPriceEvidence | undefined;
@@ -1807,7 +1808,7 @@ export function printedPriceLayout(
           };
           const evidence = buildPriceEvidence(
             text, line, owned, firstPrice ? nameStart : price.nameStart,
-            wineOffsets.has(price.raw.at), previous, paired.get(price.raw.at), malformedPairs.has(price.raw.at),
+            wineOffsets.has(price.raw.at) || Boolean(listed?.kind === "measured" && paired.has(price.raw.at)), previous, paired.get(price.raw.at), malformedPairs.has(price.raw.at),
             firstPrice && validTitle && listed?.kind === "glass" ? title : undefined,
           );
           prices.set(price.raw.at, evidence);
@@ -1868,21 +1869,8 @@ export function printedPriceLayout(
   }
   readLines();
 
-  function setSectionEvidence(
-    line: PrintedMenuLine, price: SelectedPrice, inPints: boolean, spiritSection?: DrinkCategory,
-  ): void {
-    const evidence = prices.get(price.raw.at);
-    if (!evidence) return;
-    if (inPints && !SERVING_SIZE.test(line.text)
-      && !/\b(?:cl|litres?|jugs?|pitchers?)\b|\d\s*(?:cl|l)\b/i.test(line.text)) evidence.inPintSection = true;
-    const parent = titleParents.get(evidence.name.start)?.text;
-    if (parent && /^shots?$/i.test(parent)) evidence.sectionCategory = "shot";
-    else if (parent && /^soft drinks?$/i.test(parent)) evidence.sectionCategory = "soft-drink";
-    else if (spiritSection) evidence.sectionCategory = spiritSection;
-  }
-
   function projectParts(): void {
-    const menuHeadings: Array<ScopedHeading & { value: "beer" | "drinks" | "food" | undefined; category?: DrinkCategory }> = [];
+    const menuHeadings: Array<ScopedHeading & { value: "beer" | "drinks" | "food" | "plates" | undefined }> = [];
     let menuDepth = 0;
     let inPints = false;
     for (const line of lines) {
@@ -1891,36 +1879,27 @@ export function printedPriceLayout(
         trimHeadings(menuHeadings, container.sharedDepth);
         menuDepth = container.nextDepth;
       }
-      const selected = selectedByLine.get(line.start) ?? [];
-      if (!selected.length || container || headings.has(line.start)) inPints = /^pints?$/i.test(line.text.trim());
+      if (container || headings.has(line.start) || !line.text.includes("£")) inPints = /^pints?$/i.test(line.text.trim());
       if (nameLines.has(line.start) || descriptionLines.has(line.start) || blockOfferCues.has(line.start)) continue;
       const level = headings.get(line.start);
       const heading = printedMenuHeading(line.text);
       const beerHeading = BEER_SECTION_HEADING.test(line.text.trim());
-      let spiritSection: DrinkCategory | undefined;
-      const otherHeading = !selected.length && /^(?:liqueurs?|brand(?:y|ies))$/i.test(line.text.trim());
-      if (!selected.length && (heading || beerHeading || level !== undefined || otherHeading)) {
-        const title = line.text.trim().replace(/\s*\([^)]*\)\s*$/, "").toLowerCase();
-        spiritSection = /^(?:gins?|rums?|whisk(?:y|ies|ey|eys)|vodkas?|cocktails?|soft drinks?|wines?)$/.test(title)
-          ? title.startsWith("gin") ? "gin" : title.startsWith("rum") ? "rum"
-            : title.startsWith("whisk") ? "whisky" : title.startsWith("vodka") ? "vodka"
-              : title.startsWith("cocktail") ? "cocktail" : title.startsWith("soft") ? "soft-drink" : "wine"
-          : undefined;
-      }
-      if (level !== undefined || heading || beerHeading || otherHeading) {
+      const plates = /^(?:bar snacks|(?:small|large|big) plates)$/i.test(line.text.trim());
+      if (level !== undefined || heading || beerHeading || plates) {
         const headingLevel = level ?? 7;
         trimHeadings(menuHeadings, menuDepth, headingLevel);
-        menuHeadings.push({ value: beerHeading ? "beer" : heading?.kind, category: spiritSection, depth: menuDepth, level: headingLevel });
+        menuHeadings.push({ value: beerHeading ? "beer" : plates ? "plates" : heading?.kind, depth: menuDepth, level: headingLevel });
       }
       const section = scopedHeadingValue(menuHeadings);
-      const menuSection = section === "beer" ? "drinks" : section ?? null;
-      for (const price of selected) setSectionEvidence(line, price, inPints, menuHeadings.at(-1)?.category);
+      const menuSection = section === "beer" ? "drinks" : section === "plates" ? null : section ?? null;
+      const selected = selectedByLine.get(line.start) ?? [];
       let partStart = nameStarts.get(line.start) ?? line.start;
       let priceOffsets: number[] = [];
       for (const price of selected) {
         const evidence = prices.get(price.raw.at);
+        if (inPints && selected.length === 1 && evidence && !SERVING_SIZE.test(line.text)) evidence.inPintSection = true;
         if (section === "beer" && evidence) evidence.inBeerSection = true;
-        if (menuSection === "food" && evidence) {
+        if (evidence && (menuSection === "food" || (section === "plates" && !categoryFor(evidence.label)))) {
           evidence.admission = { kind: "refused", drop: "food-word-nearby", allowUkContext: true };
         }
         if (priceOffsets.length > 0 && price.startsItem) {
@@ -1947,11 +1926,14 @@ export function printedPriceItem(text: string, evidence: PrintedPriceEvidence): 
   const leading = leadingDescription ? text.slice(leadingDescription.start, leadingDescription.end) : "";
   const continuation = text.slice(line.end, description.end);
   const serving = qualifier ? text.slice(qualifier.start, qualifier.end) : "";
+  const heading = packageHeading(text, raw.at);
+  const packageLabel = [printedLabel, tail, continuation, serving, leading].join(" ");
+  const packaged = isBottledMeasure(packageLabel) || Boolean(heading);
   return {
     label: printedLabel || label,
     text: `${printedLabel} ${raw.verbatim}${tail} ${continuation} ${serving} ${leading}`.trim(),
     pintColumn: Boolean(evidence.inPintSection),
-    packaged: isBottledMeasure(`${printedLabel} ${tail}`) || inBottledSection(text, raw.at),
+    ...(packaged ? { packaged, packageSize: printedPackageSize(packageLabel, heading) } : {}),
   };
 }
 
@@ -1966,30 +1948,10 @@ export function pintServingDrop(text: string, evidence: PrintedPriceEvidence): U
   if (qualifier || measure) {
     return "fractional-measure-not-a-pint";
   }
-  return isBottledMeasure(serving) || inBottledSection(text, raw.at) ? "bottled-measure-not-a-pint" : null;
+  return isBottledMeasure(serving) || packageHeading(text, raw.at) ? "bottled-measure-not-a-pint" : null;
 }
 
 type KeylessPriceDecision = { kept?: UkPriceCandidate; drop?: UkPriceDropReason };
-
-// Only the item's own words or an explicit section can supply its category.
-// The wider context still screens offers and provides the audit snippet.
-function itemCategory(text: string, evidence: PrintedPriceEvidence) {
-  const { admission, printedLabel } = evidence;
-  if (evidence.sectionCategory === "shot" && admission.kind === "accepted" && admission.category.category === "beer") {
-    return { category: "shot", fromMixer: false } as const;
-  }
-  if ("category" in admission && admission.category && admission.category.source !== "pint") {
-    return { category: admission.category.category, fromMixer: false };
-  }
-  if (!("allowUkContext" in admission && admission.allowUkContext)) return null;
-  const item = categoryDecisionFor(printedPriceItem(text, evidence).text, printedLabel.length);
-  if (item) return item;
-  if (evidence.sectionCategory) return { category: evidence.sectionCategory, fromMixer: false };
-  if (evidence.inBeerSection) {
-    return { category: "beer", fromMixer: false } as const;
-  }
-  return null;
-}
 
 function decideKeylessPrice(text: string, evidence: PrintedPriceEvidence, offerText = text): KeylessPriceDecision {
   const { admission, raw, label, wine } = evidence;
@@ -2004,16 +1966,13 @@ function decideKeylessPrice(text: string, evidence: PrintedPriceEvidence, offerT
     if (!admission.allowUkContext) return { drop: "no-category-word-nearby" };
   }
   // UK checks for a drink category and its price band before reporting food.
-  const decision = itemCategory(text, evidence);
-  if (decision?.fromMixer) return { drop: "mixer-serve-not-one-drink" };
-  const category = decision?.category;
-  if (wine && (wine.drinkLabel.length > UK_PRICE_DRINK_LABEL_MAX || /[.!?]$/.test(wine.drinkLabel))) {
-    return { drop: "item-name-ambiguous" };
-  }
-  if (!category || !hasPrintedName(label)) {
-    const drop = evidence.qualifier && pintServingDrop(text, evidence);
-    return { drop: drop ?? "no-category-word-nearby" };
-  }
+  const ownCategory = "category" in admission && admission.category?.source !== "pint"
+    ? admission.category?.category : undefined;
+  const fallback = !ownCategory && "allowUkContext" in admission && admission.allowUkContext
+    ? categoryDecisionFor(context, raw.at - contextStart) : null;
+  if (fallback?.fromMixer) return { drop: "mixer-serve-not-one-drink" };
+  const category = ownCategory ?? fallback?.category;
+  if (!category) return { drop: "no-category-word-nearby" };
   if (admission.kind !== "accepted") {
     if (category === "coffee" && coffeePriceExcludedAt(text, raw.at, label)) {
       return { drop: "no-category-word-nearby" };
@@ -2024,10 +1983,18 @@ function decideKeylessPrice(text: string, evidence: PrintedPriceEvidence, offerT
   if (admission.kind === "refused") return { drop: admission.drop };
   if (category === "beer") {
     const measureDrop = pintServingDrop(text, evidence);
-    if (measureDrop && measureDrop !== "bottled-measure-not-a-pint") return { drop: measureDrop };
+    if (measureDrop) {
+      if (measureDrop !== "bottled-measure-not-a-pint") return { drop: measureDrop };
+      const item = printedPriceItem(text, evidence);
+      if (/\bpints?\b/i.test(item.text) || (!item.packageSize && /\d\s*ml\b/i.test(item.text))) return { drop: measureDrop };
+    }
+    if (!ownCategory && !evidence.inBeerSection && categoryFor(printedPriceItem(text, evidence).text) !== "beer") {
+      const before = text.slice(evidence.line.start, raw.at);
+      if (!/£\s*\d+(?:\.\d{1,2})?\s*[/|]\s*$/.test(before)) return { drop: "no-category-word-nearby" };
+    }
   }
+  if (!hasPrintedName(label)) return { drop: "no-category-word-nearby" };
   const item = printedPriceItem(text, evidence);
-  const packageSize = item.packaged ? /\b(\d{2,4})\s*ml\b/i.exec(item.text)?.[1] : undefined;
   return {
     kept: {
       priceGbp: raw.priceGbp,
@@ -2037,7 +2004,7 @@ function decideKeylessPrice(text: string, evidence: PrintedPriceEvidence, offerT
       item,
       drinkLabel: category === "wine" ? wine?.drinkLabel ?? label : label || undefined,
       ...(category === "beer" ? {
-        servingSize: item.packaged ? packageSize ? `${packageSize}ml` : "unknown"
+        servingSize: item.packaged ? item.packageSize ?? "unknown"
           : evidence.inPintSection || namesFullPint(label, evidence.tail) ? "pint" : "unknown",
       } : {}),
       ...(category === "wine" && wine ? { servingSize: wine.servingSize } : {}),
@@ -2081,6 +2048,7 @@ export function pricedMenuSnippets(markdown: string): string[] {
   for (const items of byLine.values()) {
     const start = Math.min(...items.map((item) => Math.min(item.name.start, item.leadingDescription?.start ?? item.name.start)));
     const end = Math.max(...items.map((item) => Math.max(item.line.end, item.description.end)));
+    let snippetStart = start;
     let snippet = page.text.slice(start, end);
     for (const item of [...items].reverse()) {
       const qualifier = item.qualifier;
@@ -2092,9 +2060,17 @@ export function pricedMenuSnippets(markdown: string): string[] {
       const previousEnd = page.text.slice(0, start).trimEnd().length;
       const previousStart = page.text.lastIndexOf("\n", previousEnd - 1) + 1;
       if (previousEnd > previousStart && (page.headings.size === 0 || page.headings.has(previousStart))) {
+        snippetStart = previousStart;
         snippet = `${page.text.slice(previousStart, previousEnd)}\n${snippet}`;
       }
     }
+    const header = page.text.slice(0, snippetStart).trimEnd().split("\n").at(-1);
+    if (header && /^half pint\s*\|\s*pint$/i.test(header) && /£[\d.]+\s*\|\s*£[\d.]+$/.test(snippet)) {
+      snippet = snippet.replace("\n", " ") + " " + header.split("|")[1]!.trim();
+    }
+    const first = items[0];
+    const heading = first && packageHeading(page.text, first.raw.at);
+    if (heading) snippet = heading + "\n" + snippet;
     snippets.push(snippet.replaceAll("\n", "<br>"));
   }
   return snippets;

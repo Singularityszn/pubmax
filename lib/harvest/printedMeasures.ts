@@ -75,3 +75,12 @@ export function listedWinePrices(
   }
   return { kind: "measured" as const, title: previous, glasses };
 }
+
+export function printedPackageSize(label: string, heading: string): string | undefined {
+  for (const part of [label, heading]) {
+    const sizes = new Set([...part.matchAll(/\b\d+(?:[.,]\d+)?\s*(?:ml|cl|litres?|l)\b/gi)]
+      .map(([size]) => size.replace(/\s/g, "").toLowerCase()));
+    if (sizes.size) return sizes.size === 1 ? [...sizes][0] : undefined;
+  }
+  return undefined;
+}
