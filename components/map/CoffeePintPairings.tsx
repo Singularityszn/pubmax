@@ -48,6 +48,7 @@ export default function CoffeePintPairings({ cafe }: { cafe: CoffeePilotCafe }) 
     saveChoice(drink, budget);
     const params = new URLSearchParams(window.location.search);
     params.set("drink", "coffee");
+    params.set("pairedPint", id);
     const { pathname, hash } = window.location;
     window.history.pushState(null, "", browseSelectionUrl(pathname, params.toString(), id, hash));
   }
