@@ -155,7 +155,7 @@ export async function priceContradictions(page: Page): Promise<string[]> {
       if (box.width > 1 && box.height > 1) lines.push({ element, text });
     }
     const subjectOf = (element: Element) =>
-      element.closest("li, article, tr, [role=listitem], [role=option], [role=row]") ??
+      element.closest("button, a[href], [role=button], [role=link], [role=tab], li, article, tr, [role=listitem], [role=option], [role=row]") ??
       element.closest("[role=dialog], main") ??
       document.body;
     return lines.filter(({ text }) => ABSENCE.test(text)).flatMap(({ element, text }) => {
