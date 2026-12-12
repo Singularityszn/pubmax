@@ -6,6 +6,8 @@ import {
   isAnonymousAnalyticsId,
 } from "@/lib/analyticsIdentity";
 import { analyticsCollectionAllowed } from "@/lib/analytics";
+import { afterAnalyticsStartup } from "@/lib/analyticsStartup";
+import { isPasswordRecoveryUrl } from "@/lib/passwordRecovery";
 import {
   analyticsPageviewSurfaceFromPath,
   analyticsReferrerFromUrl,
@@ -29,6 +31,8 @@ const SAFE_EXCEPTION_TYPES = new Set([
   "TypeError",
   "URIError",
 ]);
+const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
+const campaign: Record<string, string> = {};
 const STANDARD_BROWSER_PROPERTIES = new Set([
   "token",
   "distinct_id",
@@ -37,8 +41,6 @@ const STANDARD_BROWSER_PROPERTIES = new Set([
   "$device_id",
   "$browser",
   "$browser_version",
-  "$browser_language",
-  "$browser_language_prefix",
   "$os",
   "$os_version",
   "$device",
@@ -48,8 +50,6 @@ const STANDARD_BROWSER_PROPERTIES = new Set([
   "$screen_width",
   "$viewport_height",
   "$viewport_width",
-  "$timezone",
-  "$timezone_offset",
   "$current_url",
   "$host",
   "$pathname",
@@ -68,32 +68,16 @@ const STANDARD_BROWSER_PROPERTIES = new Set([
   "$time",
   "$session_id",
   "$window_id",
-  "utm_source",
-  "utm_medium",
-  "utm_campaign",
-  "utm_content",
-  "utm_term",
-  "utm_id",
-  "dclid",
-  "gclid",
-  "gad_source",
-  "gbraid",
-  "wbraid",
-  "msclkid",
-  "fbclid",
-  "ttclid",
-  "twclid",
-  "li_fat_id",
-  "mc_cid",
-  "igshid",
 ]);
 const WEB_VITAL_METRICS = ["CLS", "FCP", "INP", "LCP"] as const;
 const WEB_VITAL_RATINGS = new Set(["good", "needs-improvement", "poor"]);
-type PostHogClient = (typeof import("posthog-js"))["default"];
+type SdkClient = (typeof import("posthog-js"))["default"];
+type PostHogClient = SdkClient & { kd?: SdkClient["_requestQueue"]; xd?: SdkClient["_retryQueue"] };
 type PendingPageview = {
   pathname: string;
   anonymousId: string;
   skipPreviousEngagement?: boolean;
+  at: number;
 };
 
 const MAX_PENDING_PAGEVIEWS = 32;
@@ -103,6 +87,10 @@ let consentRevision = 0;
 let initialized = false;
 let consentAllowedNow = false;
 let captureEnabled = false;
+let dispatchGateInstalled = false;
+let sdkGateFailed = false;
+let cancelStartup: (() => void) | null = null;
+let earlyExitInstalled = false;
 const pendingPageviews: PendingPageview[] = [];
 // One map visit sends one timing event; a visit that ends before the SDK has
 // loaded keeps only its own, so the queue cannot grow.
@@ -110,6 +98,56 @@ type PendingMapLoadTiming = { timing: MapLoadTimingProps; at: number };
 let pendingMapLoadTiming: PendingMapLoadTiming | null = null;
 let lastObservedPageviewPathname: string | null = null;
 let skipPreviousEngagement = false;
+
+function campaignValue(value: unknown): string | null {
+  return typeof value === "string" && /^[a-z0-9][a-z0-9._-]{0,99}$/i.test(value) ? value : null;
+}
+
+function rememberCampaign(): void {
+  if (typeof window === "undefined") return;
+  const search = new URLSearchParams(window.location.search);
+  for (const key of CAMPAIGN_KEYS) {
+    const value = campaignValue(search.get(key));
+    if (value) campaign[key] = value;
+  }
+}
+
+function flushEarlyPageviews(): void {
+  if (initialized || sdkGateFailed || !consentAllowedNow || !analyticsCollectionAllowed()) return;
+  const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim();
+  if (!token || !pendingPageviews.length) return;
+  const now = Date.now();
+  const batch = pendingPageviews.splice(0).flatMap((view) => {
+    if (Math.floor(view.at / 86_400_000) !== Math.floor(now / 86_400_000)) return [];
+    const clean = sanitizePosthogEvent({
+      uuid: "", event: "$pageview", properties: {
+        token, distinct_id: view.anonymousId, $pubmaxx_anonymous_id: view.anonymousId,
+        $cookieless_mode: true, $process_person_profile: false,
+        $host: window.location.host, $raw_user_agent: navigator.userAgent,
+        $pathname: view.pathname, $current_url: `${window.location.origin}${view.pathname}`,
+        $referrer: document.referrer, $lib: "pubmaxx-early-exit",
+        $screen_width: window.screen?.width, $screen_height: window.screen?.height,
+        $viewport_width: window.innerWidth, $viewport_height: window.innerHeight,
+      },
+    });
+    return clean ? [{ event: clean.event, properties: clean.properties, timestamp: new Date(view.at).toISOString() }] : [];
+  });
+  if (!batch.length) return;
+  const body = JSON.stringify({ api_key: token, batch });
+  try {
+    if (navigator.sendBeacon?.("/ingest/e/", new Blob([body], { type: "application/json" }))) return;
+  } catch { /* try keepalive below */ }
+  void fetch("/ingest/e/", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+}
+
+function installEarlyExit(): void {
+  if (earlyExitInstalled || typeof document === "undefined" || typeof window === "undefined") return;
+  earlyExitInstalled = true;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushEarlyPageviews();
+  });
+  window.addEventListener("pagehide", flushEarlyPageviews);
+}
 
 const POSTHOG_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -192,6 +230,10 @@ function standardBrowserProperties(
     // already sends $host; a named event never can.
     ...currentAnalyticsAttributionProps(),
   };
+  for (const key of CAMPAIGN_KEYS) {
+    const value = campaignValue(properties[key] ?? campaign[key]);
+    if (value) standard[key] = value;
+  }
   for (const metric of WEB_VITAL_METRICS) {
     const valueKey = `$web_vitals_${metric}_value`;
     const eventKey = `$web_vitals_${metric}_event`;
@@ -239,10 +281,17 @@ function standardBrowserProperties(
  * Product events stay on trackEvent -> /api/events, where registry, consent,
  * and DNT are rechecked.
  */
+function allowedBrowserSurface(event: CaptureResult): boolean {
+  const rawPath = event.properties.$pathname;
+  if (typeof rawPath === "string" && /^(?:\/account|\/settings|\/login|\/signin|\/auth|\/admin)(?:\/|$)/.test(rawPath)) return false;
+  if (typeof event.properties.$current_url === "string" && isPasswordRecoveryUrl(event.properties.$current_url)) return false;
+  if (typeof rawPath === "string" && /^(?:\/activity|\/messages|\/u|\/you|\/profile)(?:\/|$)/.test(rawPath) && event.event !== "$pageview") return false;
+  return true;
+}
+
 export function sanitizePosthogEvent(event: CaptureResult | null): CaptureResult | null {
   if (!event) return null;
-  const rawPath = event.properties.$pathname;
-  if (typeof rawPath === "string" && /^(?:\/activity|\/messages|\/u|\/you|\/profile|\/account|\/settings|\/login|\/signin|\/auth|\/admin)(?:\/|$)/.test(rawPath)) return null;
+  if (!allowedBrowserSurface(event)) return null;
 
   if (event.event === "$pageview") {
     const distinctId = event.properties.$pubmaxx_anonymous_id;
@@ -393,6 +442,7 @@ export const posthogBrowserConfig = {
   cookieless_mode: "always",
   persistence: "memory",
   disable_persistence: true,
+  // SDK attribution also reads click IDs. Only our bounded labels enter memory.
   save_campaign_params: false,
   save_referrer: true,
   opt_in_site_apps: false,
@@ -410,7 +460,7 @@ export const posthogBrowserConfig = {
     ? { opt_out_useragent_filter: true }
     : {}),
   respect_dnt: true,
-  before_send: (event) => consentAllowedNow && analyticsCollectionAllowed() ? sanitizePosthogEvent(event) : null,
+  before_send: (event) => dispatchGateInstalled && consentAllowedNow && analyticsCollectionAllowed() ? sanitizePosthogEvent(event) : null,
 } satisfies Partial<PostHogConfig>;
 
 function loadPosthogClient(): Promise<PostHogClient | null> {
@@ -429,8 +479,36 @@ function loadPosthogClient(): Promise<PostHogClient | null> {
   return clientLoad;
 }
 
+function installDispatchGate(loadedClient: PostHogClient, token: string): boolean {
+  if (typeof loadedClient._send_request !== "function") return false;
+  const send = loadedClient._send_request.bind(loadedClient);
+  // Pinned 1.456.4 distribution names its request/retry queues kd/xd.
+  // The real-SDK test guards this boundary and upgrades.
+  const guardedSend: PostHogClient["_send_request"] = (request) => {
+    if (!dispatchGateInstalled || !consentAllowedNow || !analyticsCollectionAllowed()) return;
+    if (typeof loadedClient.kd?.unload !== "function" || !("xd" in loadedClient) || loadedClient.xd !== undefined) {
+      sdkGateFailed = true;
+      consentAllowedNow = false;
+      captureEnabled = false;
+      return;
+    }
+    const rows = Array.isArray(request.data) ? request.data : [request.data];
+    const today = new Date().toISOString().slice(0, 10);
+    if (rows.some((row) => row?.timestamp && new Date(row.timestamp).toISOString().slice(0, 10) !== today)) return;
+    send(request);
+  };
+  loadedClient._send_request = guardedSend;
+  loadedClient.init(token, { ...posthogBrowserConfig, capture_pageleave: false, capture_exceptions: false, capture_performance: false });
+  if (loadedClient._send_request !== guardedSend || typeof loadedClient.kd?.unload !== "function" || typeof loadedClient.xd?.retriableRequest !== "function") return false;
+  loadedClient.xd = undefined;
+  dispatchGateInstalled = true;
+  return true;
+}
+
 export function syncPosthogConsent(consentAllowed: boolean): void {
   const revision = ++consentRevision;
+  cancelStartup?.();
+  cancelStartup = null;
   consentAllowedNow = consentAllowed;
   captureEnabled = false;
   skipPreviousEngagement = true;
@@ -438,60 +516,57 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
     pendingPageviews.length = 0;
     pendingMapLoadTiming = null;
     lastObservedPageviewPathname = null;
-    client?._requestQueue?.unload();
+    for (const key of CAMPAIGN_KEYS) delete campaign[key];
+    if (typeof client?.kd?.unload === "function") client.kd.unload();
     if (initialized) client?.set_config({ capture_pageleave: false, capture_exceptions: false, capture_performance: false });
     return;
   }
 
   const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim();
-  if (!token) return;
+  if (!token || sdkGateFailed) return;
+  rememberCampaign();
+  installEarlyExit();
 
-  void loadPosthogClient().then((loadedClient) => {
-    if (!loadedClient || revision !== consentRevision) return;
-    if (!initialized) {
-      loadedClient.init(token, posthogBrowserConfig);
-      // Cookieless always ignores SDK opt-out. Gate the actual dispatch too,
-      // because before_send runs before batching and asynchronous compression.
-      // Disable SDK retries so yesterday's failed request cannot join today.
-      loadedClient._retryQueue = undefined;
-      const send = loadedClient._send_request.bind(loadedClient);
-      loadedClient._send_request = (request) => {
-        if (!consentAllowedNow || !analyticsCollectionAllowed()) return;
-        const rows = Array.isArray(request.data) ? request.data : [request.data];
-        const today = new Date().toISOString().slice(0, 10);
-        if (rows.some((row) => row?.timestamp && new Date(row.timestamp).toISOString().slice(0, 10) !== today)) return;
-        send(request);
-      };
-      initialized = true;
-    }
-    if (revision !== consentRevision) return;
-    // Cookieless always ignores the SDK consent APIs. Our before_send gate
-    // checks the current preference, including a cross-tab withdrawal.
-    loadedClient.set_config({ capture_pageleave: true, capture_exceptions: true, capture_performance: true });
-    loadedClient.reset(true);
-    captureEnabled = true;
-    const pageviews = pendingPageviews.splice(0);
-    for (const [index, pageview] of pageviews.entries()) {
-      loadedClient.capture("$pageview", {
-        $pathname: pageview.pathname,
-        $pubmaxx_anonymous_id: pageview.anonymousId,
-        // Replayed views cannot measure earlier routes' scroll or duration.
-        ...((pageview.skipPreviousEngagement || index > 0) ? { $pubmaxx_skip_previous_engagement: true } : {}),
-      });
-    }
-    const pending = pendingMapLoadTiming;
-    pendingMapLoadTiming = null;
-    if (pending) loadedClient.capture(MAP_LOAD_TIMING_EVENT, pending.timing);
+  cancelStartup = afterAnalyticsStartup(() => {
+    void loadPosthogClient().then((loadedClient) => {
+      if (!loadedClient || revision !== consentRevision) return;
+      if (!initialized) {
+        if (!installDispatchGate(loadedClient, token)) {
+          sdkGateFailed = true;
+          consentAllowedNow = false;
+          return;
+        }
+        initialized = true;
+      }
+      if (revision !== consentRevision) return;
+      // Cookieless always ignores the SDK consent APIs. Our before_send gate
+      // checks the current preference, including a cross-tab withdrawal.
+      loadedClient.set_config({ capture_pageleave: true, capture_exceptions: true, capture_performance: true });
+      loadedClient.reset(true);
+      captureEnabled = true;
+      const pageviews = pendingPageviews.splice(0);
+      for (const [index, pageview] of pageviews.entries()) {
+        if (Math.floor(pageview.at / 86_400_000) !== Math.floor(Date.now() / 86_400_000)) continue;
+        loadedClient.capture("$pageview", {
+          $pathname: pageview.pathname,
+          $pubmaxx_anonymous_id: pageview.anonymousId,
+          // Replayed views cannot measure earlier routes' scroll or duration.
+          ...((pageview.skipPreviousEngagement || index > 0) ? { $pubmaxx_skip_previous_engagement: true } : {}),
+        });
+      }
+      const pending = pendingMapLoadTiming;
+      pendingMapLoadTiming = null;
+      if (pending && Math.floor(pending.at / 86_400_000) === Math.floor(Date.now() / 86_400_000)) loadedClient.capture(MAP_LOAD_TIMING_EVENT, pending.timing);
 
-  }).catch(() => undefined);
+    }).catch(() => undefined);
+  });
 }
 
 /**
  * Send one map visit's field timing through the browser SDK. Silent without
  * analytics consent; before_send rebuilds the closed shape again. A visit that
  * ends as the page is hidden goes by beacon so the tail is not lost on exit,
- * and one that ends before the SDK has loaded waits in a consent-scoped outbox
- * for the next consented page.
+ * and one that ends before the SDK has loaded stays in this document only.
  */
 export function capturePosthogMapLoadTiming(
   props: MapLoadTimingProps,
@@ -537,6 +612,7 @@ export function capturePosthogPageview(pathname: string, anonymousId: string | n
       pathname: analyticsSurface,
       anonymousId,
       ...(skipPrevious ? { skipPreviousEngagement: true } : {}),
+      at: Date.now(),
     });
     return;
   }

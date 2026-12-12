@@ -65,6 +65,37 @@ describe("PostHog browser privacy boundary", () => {
     },
   );
 
+  it.each([
+    ["/messages/secret-thread", "/messages/[id]"], ["/u/night_owl", "/u/[handle]"],
+    ["/activity", "/activity"], ["/you", "/you"], ["/profile", "/profile"],
+  ])("keeps only a coarse pageview for %s", (path, coarse) => {
+    const clean = sanitizePosthogEvent({ uuid: UUID, event: "$pageview", properties: {
+      distinct_id: "$posthog_cookieless", $pubmaxx_anonymous_id: "$posthog_cookieless",
+      $pathname: path, $current_url: `https://pubmaxxing.com${path}?token=secret`,
+      $pageview_id: UUID, $prev_pageview_id: UUID, $prev_pageview_duration: 12,
+      $prev_pageview_max_scroll_percentage: 0.9,
+    } });
+    expect(clean?.properties.$pathname).toBe(coarse);
+    expect(clean?.properties.$current_url).toBe(`https://pubmaxxing.com${coarse}`);
+    expect(Object.keys(clean!.properties).filter(key => /pageview_|scroll|duration/.test(key))).toEqual([]);
+  });
+
+  it("keeps bounded campaign labels and drops click, language and timezone properties", () => {
+    const clean = sanitizePosthogEvent({ uuid: UUID, event: "$pageview", properties: {
+      distinct_id: "$posthog_cookieless", $pubmaxx_anonymous_id: "$posthog_cookieless", $pathname: "/map",
+      utm_source: "poster", utm_medium: "qr", utm_campaign: "winter", utm_content: "beer-mat", utm_term: "cheap-pints",
+      utm_id: "unique-click", gclid: "unique-click", fbclid: "unique-click", ttclid: "unique-click",
+      $browser_language: "en-GB", $browser_language_prefix: "en", $timezone: "Europe/London", $timezone_offset: 0,
+    } });
+    expect(clean?.properties).toMatchObject({ utm_source: "poster", utm_medium: "qr", utm_campaign: "winter", utm_content: "beer-mat", utm_term: "cheap-pints" });
+    expect(JSON.stringify(clean)).not.toMatch(/unique-click|browser_language|timezone/);
+    const unsafe = sanitizePosthogEvent({ uuid: UUID, event: "$pageview", properties: {
+      distinct_id: "$posthog_cookieless", $pubmaxx_anonymous_id: "$posthog_cookieless", $pathname: "/map",
+      utm_source: "person@example.com", utm_medium: "x".repeat(101), utm_campaign: "private text",
+    } });
+    expect(Object.keys(unsafe!.properties).filter(key => key.startsWith("utm_"))).toEqual([]);
+  });
+
   it("drops previous engagement after an excluded route interrupts a visit", () => {
     const clean = sanitizePosthogEvent({
       uuid: UUID,

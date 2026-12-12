@@ -14,9 +14,19 @@ const posthogState = vi.hoisted(() => ({
   optedOut: true,
 }));
 
+vi.mock("@/lib/analyticsStartup", () => ({
+  afterAnalyticsStartup: (callback: () => void) => {
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) callback(); });
+    return () => { cancelled = true; };
+  },
+}));
 vi.mock("posthog-js", () => ({
-  default: {
+  get default() {
+    return {
     _send_request: vi.fn(),
+    kd: { unload: vi.fn() },
+    xd: { retriableRequest: vi.fn() },
     set_config: (config: Record<string, unknown>) => { posthogState.optedOut = config.capture_pageleave !== true; },
     capture: (name: string, properties: Record<string, unknown>, options?: unknown) => {
       if (!posthogState.optedOut) posthogState.captures.push([name, properties, options]);
@@ -26,10 +36,10 @@ vi.mock("posthog-js", () => ({
     opt_in_capturing: () => { posthogState.optedOut = false; },
     opt_out_capturing: () => { posthogState.optedOut = true; },
     reset: () => undefined,
+    };
   },
 }));
 
-const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
 const ANON = "$posthog_cookieless";
 const UUID = "018f47a2-8e71-7a7a-9f18-8b953d45b2da";
 
