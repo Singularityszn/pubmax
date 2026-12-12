@@ -195,7 +195,8 @@ function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenu
       || a.pricePence - b.pricePence);
   const evidence = exact[0] ?? null;
   if (evidence?.eligible) return { requested, status: "matched", evidence, reason: null, lineTotalPence: evidence.pricePence * requested.quantity };
-  const unstated = (requested.serving === "pint" || requested.serving === UNSTATED_SERVING)
+  const servingKey = comparisonServingKey(requested.serving);
+  const unstated = (servingKey === "pint" || servingKey === UNSTATED_SERVING)
     ? sameDrink.filter(comparisonUnstatedEvidenceEligible)
       .sort((a, b) => observationOrderOf(b.date) - observationOrderOf(a.date) || a.pricePence - b.pricePence)[0]
     : undefined;

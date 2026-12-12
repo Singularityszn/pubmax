@@ -18,6 +18,11 @@ describe("pub order comparison", () => {
     expect(result.venues[0]?.items[0]).toMatchObject({ status: "unstated", evidence: { serving: null, pricePence: 500 }, lineTotalPence: null });
     const unknownOrder = [{ ...order[0]!, serving: "size not stated" }];
     expect(comparePubOrders({ venueIds: ["a"], order: unknownOrder }, pubs).venues[0]?.totalPence).toBeNull();
+    for (const serving of ["Pint", " SIZE NOT STATED "]) {
+      const result = comparePubOrders({ venueIds: ["a"], order: [{ ...order[0]!, serving }] }, pubs);
+      expect(result.venues[0]?.items[0]).toMatchObject({ status: "unstated", evidence: { serving: null, pricePence: 500 }, lineTotalPence: null });
+      expect(result.venues[0]?.totalPence).toBeNull();
+    }
   });
 
   it("only treats a recorded pint or a pint label as a pint", () => {
