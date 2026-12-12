@@ -98,6 +98,19 @@ function folds(host: HTMLElement): HTMLDetailsElement[] {
 }
 
 describe("the Overview fold table", () => {
+  it.each(["coffee", "alcohol-free", "wine", "cocktail"] as const)("does not claim absence below a shown %s price", (drinkLensCategory) => {
+    const host = render(props("pub", { drinkLensCategory, lensPriceShown: true, lensPriceStatus: "ready" }));
+    expect(host.textContent).not.toMatch(/No matching regular .* price here yet/i);
+  });
+  it("waits for the selected drink index before claiming absence", () => {
+    const host = render(props("pub", { drinkLensCategory: "coffee", lensPriceShown: false, lensPriceStatus: "loading" }));
+    expect(host.textContent).not.toMatch(/No matching regular coffee price here yet/i);
+    expect(host.textContent).toContain("Loading");
+  });
+  it("keeps the absence message when a completed drink read finds no price", () => {
+    const host = render(props("pub", { drinkLensCategory: "coffee", lensPriceShown: false, lensPriceStatus: "ready" }));
+    expect(host.textContent).toContain("No matching regular coffee price here yet.");
+  });
   it("names five folds in order, and only Price opens on arrival", () => {
     expect(OVERVIEW_FOLDS.map((fold) => fold.label)).toEqual([
       "Price",

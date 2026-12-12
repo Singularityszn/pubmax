@@ -1,6 +1,7 @@
 import type { Route } from "next";
 
 import type { AppOrExternalLink } from "@/lib/appLink";
+import { compareListingStartState, listingHasStarted } from "@/lib/listingTiming";
 import { firstHttp } from "@/lib/httpUrl";
 import {
   outCardSource,
@@ -138,8 +139,9 @@ export function filterTonightPubSurfaceRows(
   // turn confirmed supply into an empty night.
   void selectable;
   return filterNotPast([...rows], now).filter(
-    (row) => (tonightRowHasListedPub(row) || outRowHasPintBefore(row)) && isTonightCheckedRow(row, now),
-  );
+    (row) => (tonightRowHasListedPub(row) || outRowHasPintBefore(row)) && isTonightCheckedRow(row, now)
+      && (!listingHasStarted(row, now) || Boolean(row.endsAt)),
+  ).sort((a, b) => compareListingStartState(a, b, now));
 }
 
 /** Count the pub listings the Tonight page can display from this feed. */
@@ -208,7 +210,7 @@ export function mergeTonightListingRows(
   return dedupeRows([
     ...pubWhatsOn,
     ...tonightOutEventsForStatus(whatsOnStatus, outEvents, now, selectable, pubOnly),
-  ]);
+  ]).sort((a, b) => compareListingStartState(a, b, now));
 }
 
 export type TonightLedeComposition = {

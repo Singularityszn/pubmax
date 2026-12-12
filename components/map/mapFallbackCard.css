@@ -10,3 +10,13 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
+
+@media (max-width: 640px) {
+  .appShell .mapStage:has(.exploreMapDock) .mapFallback {
+    padding-top: calc(var(--mobile-map-chrome-full-h, 118px) + 18px);
+  }
+}
+
+.mapFallback .mapFallbackBrowse {
+  justify-self: center;
+}

@@ -58,6 +58,10 @@
     border-bottom: 1px solid var(--line-soft);
   }
 
+  .desktopTonightLaneSlot {
+    min-width: 0;
+  }
+
   .desktopTonightLaneSlot .tonightLane {
     position: relative;
     inset: auto;
@@ -76,6 +80,7 @@
     position: relative;
     width: 100%;
     max-height: min(34vh, 300px);
+    animation: none;
   }
 }
 

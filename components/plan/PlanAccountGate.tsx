@@ -109,7 +109,7 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
       {state === "sign-in" ? (
         <>
           <EmptyState pageHeading title={pubName ? `Sign in to add ${pubName}` : "Sign in to plan a crawl"}>
-            Your crew gets the plan from your handle.
+            You’ll get a link for your mates. They can open it without an account.
           </EmptyState>
           <Button asChild variant="primary" shape="pill">
             <Link<string>

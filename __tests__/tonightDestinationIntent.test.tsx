@@ -12,6 +12,26 @@ import { rankTonightPicks, tonightDistanceLine } from "@/lib/tonightDestination"
 
 vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname }));
 
+it("puts an upcoming event before an earlier event that is still listed", () => {
+  const row = { id: "event", placeName: "Arena", kind: "event" as const, title: "Show", source: { label: "Ticketmaster", url: "https://example.test" }, observedAt: "2026-12-12T12:00:00Z", confidence: "listed" as const };
+  const picks = [
+    { key: "started", at: "2026-12-12T17:00:00Z", mate: false, listing: { ...row, startsAt: "2026-12-12T17:00:00Z" } },
+    { key: "upcoming", at: "2026-12-12T18:00:00Z", mate: false, listing: { ...row, startsAt: "2026-12-12T18:00:00Z" } },
+  ];
+  expect(rankTonightPicks(picks, null, [], null, Date.parse("2026-12-12T17:05:00Z")).map((pick) => pick.key)).toEqual(["upcoming", "started"]);
+});
+
+it.each([
+  ["2026-12-12T16:41:00Z", "2026-12-12T14:00:00Z", "2026-12-12T18:00:00Z"],
+  ["2026-12-12T23:55:00Z", "2026-12-12T23:30:00Z", "2026-12-13T00:30:00Z"],
+  ["2026-12-13T00:05:00Z", "2026-12-12T23:30:00Z", "2026-12-13T00:30:00Z"],
+  ["2026-10-25T01:10:00Z", "2026-10-25T00:30:00Z", "2026-10-25T01:30:00Z"],
+])("keeps future events first at %s", (now, started, future) => {
+  const row = { id: "event", placeName: "Arena", kind: "event" as const, title: "Show", source: { label: "Ticketmaster", url: "https://example.test" }, observedAt: now, confidence: "listed" as const };
+  const picks = [started, future].map((at) => ({ key: at, at, mate: false, listing: { ...row, startsAt: at } }));
+  expect(rankTonightPicks(picks, null, [], null, Date.parse(now)).map((pick) => pick.key)).toEqual([future, started]);
+});
+
 it("orders calendar days before mates and distance within each day", () => {
   const listing = { id: "listing", placeName: "The pub", kind: "music" as const, title: "Music", source: { label: "The pub", url: "https://example.test" }, observedAt: "2026-12-10T12:00:00Z", confidence: "listed" as const };
   const picks = [

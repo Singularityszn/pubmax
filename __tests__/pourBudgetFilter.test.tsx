@@ -11,7 +11,7 @@ import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { useDrinkBudgetFilters } from "@/components/map/pubmap/useDrinkBudgetFilters";
 import { filtersForMapDrinkChip } from "@/lib/mapDrinkChips";
 import { applyDrinkLane } from "@/lib/drinkLanes";
-import { usePourBudgetMap, mergeListedDrinkLensPrices } from "@/components/map/usePourBudgetMap";
+import { usePourBudgetMap, mergeListedDrinkLensPrices, combinedDrinkIndexStatus } from "@/components/map/usePourBudgetMap";
 import { encodeCrawl, seedCrawlState } from "@/lib/crawlUrl";
 import { selectListedPourObservations } from "@/lib/landingNonBeerEligibility";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -32,6 +32,14 @@ afterEach(() => {
 });
 
 describe("pour budget links and filtering", () => {
+  it("waits for both uncapped drink reads and preserves failed reads", () => {
+    expect(combinedDrinkIndexStatus("ready", "loading", false)).toBe("loading");
+    expect(combinedDrinkIndexStatus("ready", "degraded", false)).toBe("degraded");
+    expect(combinedDrinkIndexStatus("loading", "ready", false)).toBe("loading");
+    expect(combinedDrinkIndexStatus("ready", "ready", false)).toBe("ready");
+    expect(combinedDrinkIndexStatus("ready", "idle", false)).toBe("ready");
+    expect(combinedDrinkIndexStatus("degraded", "ready", true)).toBe("ready");
+  });
   it("keeps the snapped ten-pence budget on all five map lanes", () => {
     for (const lane of ["beer", "wine", "cocktail", "af", "coffee"] as const) {
       const url = new URL(buildPourMapHref(lane, 755), "https://pubmaxxing.com");
