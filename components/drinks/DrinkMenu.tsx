@@ -49,7 +49,7 @@ function DrinkRow({ drink, venueId }: { drink: Drink; venueId?: string }) {
           {formatPrice(drink.priceGbp)}
         </PriceBadge>
         {isDemoDrinkProvenance(drink.provenance) ? <span className="drinkProvChip demo">Demo</span> : null}
-        {venueId && cityIdFromVenueId(venueId) === null && !isNationalBaseVenueId(venueId) && !isDemoDrinkProvenance(drink.provenance) ? <ComparisonEntry
+        {venueId && cityIdFromVenueId(venueId) === null && !isNationalBaseVenueId(venueId) && !isDemoDrinkProvenance(drink.provenance) ? <ComparisonEntry className="drinkComparisonEntry"
           seed={{ venueId, category: drink.category, drinkLabel: drink.name, ...(drink.servingSize ? { serving: drink.servingSize } : {}) }} /> : null}
       </div>
     </li>
