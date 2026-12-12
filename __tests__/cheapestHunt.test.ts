@@ -638,3 +638,15 @@ describe("a London claim is a pub in a London borough", () => {
     expect(londonHuntPints([outside, londonVenue("venue-lon1", "The Listed Lion", 3.9)], inLondon).map((pint) => pint.pubName)).toEqual(["The Listed Lion"]);
   });
 });
+
+it("ranks an unrecorded beer serving and excludes misleading labels", () => {
+  const entries = [
+    row({ drinkLabel: "Pale Ale", servingSize: "unknown", priceGbp: 4 }),
+    row({ drinkLabel: "/", servingSize: "unknown", priceGbp: 2 }),
+    row({ drinkLabel: "Now", servingSize: "unknown", priceGbp: 2.1 }),
+    row({ drinkLabel: "Copenhagen, Denmark", servingSize: "unknown", priceGbp: 2.2 }),
+    row({ drinkLabel: "0% Peroni", servingSize: "unknown", priceGbp: 2.3 }),
+    row({ drinkLabel: "Pale Ale half", servingSize: "unknown", priceGbp: 2.4 }),
+  ];
+  expect(bundle(entries)).toEqual([expect.objectContaining({ drinkLabel: "Pale Ale", priceGbp: 4, servingSize: "pint" })]);
+});

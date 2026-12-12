@@ -1,4 +1,6 @@
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
+import { headlineDrink } from "@/lib/headlineDrink";
 import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
 
 function abbreviatedPint(value: string): boolean {
@@ -7,7 +9,10 @@ function abbreviatedPint(value: string): boolean {
 
 /** Resolve a recorded beer serving without changing other drinks or named measures. */
 export function beerPintServing(category: unknown, serving: unknown, label: unknown): boolean {
-  if (category !== "beer" || !isComparablePintServing({ cheapestPint: label })) return false;
+  if (category !== "beer" || !isComparablePintServing({ cheapestPint: label })
+    || (typeof label === "string" && isNonAlcoholicDrink(label))) return false;
+  if (typeof label === "string" && label.trim() && !headlineDrink(label)
+    && !isPintServingField(label)) return false;
   const namedCategories = typeof label === "string" ? drinkCategoriesInText(label) : new Set<string>();
   if (namedCategories.size > 0 && (!namedCategories.has("beer")
     || [...namedCategories].some((named) => named !== "beer" && named !== "coffee"))) return false;

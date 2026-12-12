@@ -23,7 +23,7 @@ const NA_BRANDS: readonly string[] = [
   "st peter's without",
 ];
 
-export const NON_ALCOHOLIC_QUALIFIER = /\b(?:alcohol[\s-]?free|non[\s-]?alcoholic|low[\s-]alcohol|zero[\s-]alcohol|0[.,]0\b|0[.,]5\s*%|0\s*%|AF\b)/i;
+export const NON_ALCOHOLIC_QUALIFIER = /\b(?:alcohol[\s-]?free|non[\s-]?alcoholic|low[\s-]alcohol|zero[\s-]alcohol|0[.,]0\b|0[.,]5\s*%|(?<![\d.,])0\s*%|AF\b)/i;
 
 const NA_PATTERNS: readonly RegExp[] = [
   NON_ALCOHOLIC_QUALIFIER,
