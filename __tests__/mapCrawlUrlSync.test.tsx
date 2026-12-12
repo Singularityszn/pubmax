@@ -556,6 +556,13 @@ describe("crawl URL after Map history traversal", () => {
 describe("completed Beer share intent during actual URL synchronization", () => {
   const plan = { mode: "build" as const, builtIds: ["pub-a", "pub-b"] };
 
+  it("retains Beer for a single picked stop", async () => {
+    window.history.replaceState({}, "", "/map?mode=build&pubs=pub-a&drink=beer");
+    await act(async () => root.render(createElement(HistoryHarness, { query: "", plan: { mode: "build", builtIds: ["pub-a"] } })));
+    act(() => vi.advanceTimersByTime(300));
+    expect(new URLSearchParams(window.location.search).get("drink")).toBe("beer");
+  });
+
   it("retains explicit Beer after the debounce and selection-only changes", async () => {
     window.history.replaceState({ root: true }, "", "/map?mode=build&pubs=pub-a,pub-b&drink=beer#route");
     await act(async () => root.render(createElement(HistoryHarness, { query: "", plan })));

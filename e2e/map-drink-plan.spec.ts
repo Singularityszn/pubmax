@@ -41,7 +41,12 @@ for (const drink of ["beer", "wine", "gin"] as const) {
       await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(1);
     } else {
       await expect(route.getByRole("heading", { name: `${drink === "wine" ? "Wine" : "Gin"} plan`, exact: true })).toBeVisible();
-      await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
+      if (drink === "wine") {
+        await expect(route.locator(".routeMetrics")).toContainText("£7.30");
+        await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
+      } else {
+        await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
+      }
       await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
       await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(0);
     }
@@ -83,7 +88,12 @@ for (const drink of ["beer", "wine", "gin"] as const) {
       await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(1);
     } else {
       await expect(route.getByRole("heading", { name: `${drink === "wine" ? "Wine" : "Gin"} plan`, exact: true })).toBeVisible();
-      await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
+      if (drink === "wine") {
+        await expect(route.locator(".routeMetrics")).toContainText("£7.30");
+        await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
+      } else {
+        await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
+      }
       await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
       await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(0);
     }
@@ -138,6 +148,20 @@ test("ordinary Beer plans keep their default URL after synchronization and copyi
   expect(copied.searchParams.get("drink")).toBeNull();
   expect(copied.searchParams.get("pubs")).toBe(stops);
 });
+
+for (const drink of ["beer", "coffee", "wine", "cocktail"] as const) {
+  test(`phone ${drink} plans keep the pub discovery controls`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await dismissMapOnboarding(page);
+    await page.goto(`/map?mode=build&drink=${drink}&pubs=venue-149rmv7,venue-1vle947`);
+    await expect(page.getByRole("button", { name: "Show whole walk", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Find pubs", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "List view of venues on the map" })).toBeVisible();
+    const route = page.locator(".mapDrawer.left .routePanel");
+    await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
+    await expect(route.locator(".routeList > li")).toHaveCount(2);
+  });
+}
 
 for (const curated of [
   { id: "victorian-soho", radio: "Pint", style: "heritage", alt: null },
@@ -324,7 +348,7 @@ test("generated Gin replaces the previous Wine map context", async ({ page }, te
   await shared.click();
   await landed;
   await page.reload();
-  await openPhonePlanFromLayers(page, "Edit your crawl, 2 stops picked", route);
+  await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
   await expect(route.getByRole("heading", { name: "Gin plan", exact: true })).toBeVisible();
   await expect(route.locator(".routeList > li")).toHaveCount(2);
   await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
@@ -425,7 +449,7 @@ test("generated Soft drinks shares ordered stops and exports its drink", async (
   await shared.click();
   await landed;
   await page.reload();
-  await openPhonePlanFromLayers(page, "Edit your crawl, 2 stops picked", route);
+  await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
   await expect(route.getByRole("heading", { name: "Soft drinks plan", exact: true })).toBeVisible();
   await expect(route.locator(".routeList > li")).toHaveCount(2);
   await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
@@ -777,7 +801,7 @@ for (const scenario of [
     expect((await page.goto(copied.href))?.status()).toBe(200);
     await page.reload();
     expect(new URL(page.url()).searchParams.get("drink")).toBe(scenario.drink);
-    await openPhonePlanFromLayers(page, "Edit your crawl, 2 stops picked", route);
+    await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
     await expect(route.getByRole("heading", { name: scenario.heading, exact: true })).toBeVisible();
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText(names[0]!);
