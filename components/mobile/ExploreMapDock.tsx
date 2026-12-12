@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { ChevronRight, LocateFixed, List, Route, X } from "lucide-react";
+import { ChevronRight, LocateFixed, List, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -38,7 +38,6 @@ export function ExploreFilter({
  */
 export default function ExploreMapDock({
   searchOpen,
-  plan,
   locate,
   onLocate,
   listOpen,
@@ -49,7 +48,6 @@ export default function ExploreMapDock({
   rouletteControl,
 }: {
   searchOpen: boolean;
-  plan?: import("@/lib/planActivationPill").PlanDoor;
   locate: { label: string; disabled?: boolean; pressed?: boolean };
   onLocate: () => void;
   listOpen: boolean;
@@ -120,9 +118,9 @@ export default function ExploreMapDock({
       ) : null}
       <section ref={dock} className="exploreMapDock" aria-label="Explore controls" hidden={searchOpen}>
         <div className="exploreMapNotice">{notice}</div>
-        <Button type="button" size="large" shape="pill" className="exploreFindPubsDoor" aria-label={plan?.label} aria-pressed={plan ? undefined : listOpen} onClick={plan ? plan.open : onList}>
-          {plan ? <Route size={18} aria-hidden="true" /> : <List size={18} aria-hidden="true" />}
-          {plan ? plan.text : listOpen ? "Back to map" : "Find pubs"}
+        <Button type="button" size="large" shape="pill" className="exploreFindPubsDoor" aria-pressed={listOpen} onClick={onList}>
+          <List size={18} aria-hidden="true" />
+          {listOpen ? "Back to map" : "Find pubs"}
         </Button>
       </section>
     </>

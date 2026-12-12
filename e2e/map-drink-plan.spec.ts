@@ -149,14 +149,19 @@ test("ordinary Beer plans keep their default URL after synchronization and copyi
   expect(copied.searchParams.get("pubs")).toBe(stops);
 });
 
-test("phone Beer plans keep the pub discovery controls", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await dismissMapOnboarding(page);
-  await page.goto("/map?mode=build&pubs=venue-149rmv7,venue-1vle947");
-  await expect(page.getByRole("button", { name: "Show whole walk", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Find pubs", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "List view of venues on the map" })).toBeVisible();
-});
+for (const drink of ["beer", "coffee", "wine", "cocktail"] as const) {
+  test(`phone ${drink} plans keep the pub discovery controls`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await dismissMapOnboarding(page);
+    await page.goto(`/map?mode=build&drink=${drink}&pubs=venue-149rmv7,venue-1vle947`);
+    await expect(page.getByRole("button", { name: "Show whole walk", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Find pubs", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "List view of venues on the map" })).toBeVisible();
+    const route = page.locator(".mapDrawer.left .routePanel");
+    await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
+    await expect(route.locator(".routeList > li")).toHaveCount(2);
+  });
+}
 
 for (const curated of [
   { id: "victorian-soho", radio: "Pint", style: "heritage", alt: null },

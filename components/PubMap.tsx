@@ -5819,7 +5819,7 @@ export default function PubMap({
           },
         }}
         onDismissPin={() => setExplorePin(undefined)}
-        mapNotice={renderMapSurfaceToast()} plan={mode === "build" && route.length > 0 && routeLensCategory !== null ? mobilePlanDoor() : undefined}
+        mapNotice={renderMapSurfaceToast()}
         rouletteControl={pinsRevealed && experienceLens === "all" && !spoonsValueLane && !favoriteBeer && liveMap && activeMapDrinkLane === "beer"
           ? <PintRoulette map={liveMap} venues={canvasVenues} onOpen={selectVenue} /> : null}
         onOpenControls={(tab) => {
