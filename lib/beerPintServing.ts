@@ -3,6 +3,9 @@ import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
 
+// Beer styles that the drink keywords also read as a cocktail or a whisky.
+const BEER_STYLE_WORDS = /\b(?:sour|rye)\b/gi;
+
 function abbreviatedPint(value: string): boolean {
   return /^(?:1\s*)?pt$/i.test(value.trim());
 }
@@ -16,7 +19,7 @@ export function beerPintServing(category: unknown, serving: unknown, label: unkn
     || (typeof label === "string" && isNonAlcoholicDrink(label))) return false;
   if (typeof label === "string" && label.trim() && !headlineDrink(label)
     && !isPintServingField(label)) return false;
-  const namedCategories = typeof label === "string" ? drinkCategoriesInText(label) : new Set<string>();
+  const namedCategories = typeof label === "string" ? drinkCategoriesInText(label.replace(BEER_STYLE_WORDS, " ")) : new Set<string>();
   if (namedCategories.size > 0 && (!namedCategories.has("beer")
     || [...namedCategories].some((named) => named !== "beer" && named !== "coffee"))) return false;
   if (serving == null) return true;
