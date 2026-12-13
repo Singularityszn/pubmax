@@ -14,9 +14,14 @@ import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccount
 import { readDeviceHandle } from "@/lib/identityClaimClient";
 import { isComparisonVotePath, planAccountGate, planHandleClaimHref, planSignInHref, planPubReturnPath } from "@/lib/planAccountGate";
 import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
+import { trackEvent } from "@/lib/analytics";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 const NO_DEVICE_IDENTITY = "";
+
+function trackComparisonVoteAuthRequest(isVotePath: boolean, isSignedOut: boolean): void {
+  if (isVotePath && isSignedOut) trackEvent("plan_shortlist_auth_requested");
+}
 
 function readDeviceIdentity(): string {
   return JSON.stringify([deviceAccountOwner(safeLocalStorage()), readDeviceHandle()]);
@@ -46,6 +51,11 @@ function matchedPubName(pub: { requestedId: string; id: string; name: string } |
 
 function serverPlannerPath(): string {
   return "/plan";
+}
+
+function signInTitle(vote: boolean, pubName: string | undefined): string {
+  if (vote) return "Sign in to host the vote";
+  return pubName ? `Sign in to add ${pubName}` : "Sign in to plan a crawl";
 }
 
 /** The planner opens for an account with a handle. Everyone else gets the one step before it. */
@@ -109,13 +119,16 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
     <div className="planAccountGate" role="status">
       {state === "sign-in" ? (
         <>
-          <EmptyState pageHeading title={vote ? "Sign in to host the vote" : pubName ? `Sign in to add ${pubName}` : "Sign in to plan a crawl"}>
+          <EmptyState pageHeading title={signInTitle(vote, pubName)}>
             {vote ? "You can share the link, see the votes and confirm the pub." : "You’ll get a link for your mates. They can open it without an account."}
           </EmptyState>
           <Button asChild variant="primary" shape="pill">
             <Link<string>
               href={planSignInHref(returnPath)}
-              onClick={() => keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage())}
+              onClick={() => {
+                trackComparisonVoteAuthRequest(vote, session.signedOut);
+                keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage());
+              }}
             >
               Sign in
             </Link>

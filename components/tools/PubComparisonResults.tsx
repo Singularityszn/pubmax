@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import { trackEvent } from "@/lib/analytics";
 
 import type { PubComparisonResponse, PubComparisonResultVenue } from "@/lib/pubComparison";
@@ -47,6 +50,18 @@ export default function PubComparisonResults({ result }: { result: PubComparison
   const bestTotal = completeVenues.length ? Math.min(...completeVenues.map((venue) => venue.totalPence!)) : null;
   const bestVenues = bestTotal === null ? [] : completeVenues.filter((venue) => venue.totalPence === bestTotal);
   const bestLabels = bestVenues.map(comparisonPubLabel);
+
+  const session = useViewerSession();
+  const displayedResult = useRef<{ result: PubComparisonResponse; resolved: boolean } | null>(null);
+  useEffect(() => {
+    const previous = displayedResult.current;
+    if (previous?.result === result && previous.resolved) return;
+    displayedResult.current = { result, resolved: session.phase !== "unresolved" };
+    if (session.signedOut && result.completeVenueCount >= 2
+      && result.venues.filter((venue) => venue.totalPence !== null).length >= 2) {
+      trackEvent("pub_comparison_guest_result_viewed");
+    }
+  }, [result, session.phase, session.signedOut]);
 
   return <section className="pubComparisonResults" aria-labelledby="comparison-result-title">
     <h2 id="comparison-result-title" tabIndex={-1}>Your order, pub by pub</h2>
