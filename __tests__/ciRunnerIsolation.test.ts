@@ -101,7 +101,7 @@ describe("dependency install scripts", () => {
   });
 });
 
-describe("Mac pool browser commands", () => {
+describe("macOS browser commands", () => {
   it.each([
     ["--perf-budget", "e2e/performance-budget.spec.ts"],
     ["--perf-ux", "e2e/ux-lane-perf-verification.spec.ts"],
@@ -113,16 +113,16 @@ describe("Mac pool browser commands", () => {
     expect(() => performanceBrowserArgs("--unknown")).toThrow();
   });
   // Playwright starts half the machine's cores as workers when CI leaves the
-  // count unset. A hosted macOS runner gave one; the Mac pool would give 9,
-  // and four already killed the single production server on this rig.
-  it("holds every Mac pool Playwright run to one worker", async () => {
+  // count unset, and four already killed the single production server on a
+  // Mac with many cores.
+  it("holds every macOS Playwright run to one worker", async () => {
     vi.stubEnv("SMOKE_BASE_URL", "https://pubmaxxing.com");
     vi.stubEnv("SMOKE_REQUIRE_SIGN_IN", "0");
     try {
       const { default: smokeConfig } = await import("@/playwright.prod-smoke.config");
       for (const { file, parsed } of workflows) {
         for (const [id, job] of Object.entries(parsed.jobs)) {
-          if (job["runs-on"] !== "pubmax-mac") continue;
+          if (!String(job["runs-on"]).startsWith("macos-")) continue;
           const where = `${file} / ${id}`;
           for (const shard of job.strategy?.matrix?.shard ?? [1]) {
             const commands: string[][] = [];

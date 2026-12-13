@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { browserJobCondition } from "./githubExpressions.ts";
 
+// The Intel image, because these jobs start a local Supabase in Docker and
+// Apple silicon hosted runners cannot run a Docker virtual machine.
+const MACOS_RUNNER = "macos-15-intel";
 const MACOS_JOBS = {
   "performance.yml / performance-budget": "budgets measured on macOS",
   "performance.yml / ux-lane-performance": "budgets measured on macOS",
@@ -81,7 +84,7 @@ export function runnerPolicy(workflows, actions, check) {
     for (const [id, job] of Object.entries(parsed.jobs)) {
       const where = `${file} / ${id}`;
       check(where, "runner is on the approved host list", () => {
-        const fallback = Object.hasOwn(MACOS_JOBS, where) ? "pubmax-mac" : PINNED_LINUX[where]?.runner ?? "ubuntu-latest";
+        const fallback = Object.hasOwn(MACOS_JOBS, where) ? MACOS_RUNNER : PINNED_LINUX[where]?.runner ?? "ubuntu-latest";
         if (MERGE_QUEUE_LINUX_JOBS.has(where)) {
           const route = "${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'" +
             ` && fromJSON('["self-hosted","pubmax-linux"]') || '${fallback}' }}`;
@@ -95,7 +98,7 @@ export function runnerPolicy(workflows, actions, check) {
           seen.push(where);
         }
       });
-      if (Object.hasOwn(MACOS_JOBS, where)) check(where, "fork pull requests never run on the Mac pool", () => {
+      if (Object.hasOwn(MACOS_JOBS, where)) check(where, "fork pull requests never run on the macOS runner", () => {
         assert(!triggers.includes("pull_request_target"));
         if (!triggers.includes("pull_request")) return;
         for (const result of ["success", "failure", "cancelled", "skipped"]) {

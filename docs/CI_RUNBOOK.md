@@ -175,11 +175,12 @@ request to it, or use the "Merge when ready" button.
 
 Jobs use GitHub-hosted `ubuntu-latest` by default.
 The `MACOS_JOBS` list in `scripts/ci/workflow-runner-policy.mjs` owns the
-macOS exceptions and their reasons. They run on the self-hosted `pubmax-mac` pool
-(see "Self-hosted Mac runners" below):
-
-- The two `performance.yml` jobs. Their route budgets were measured on macOS.
-- `prod-smoke.yml`. It runs once per production deploy.
+macOS exceptions and their reasons. They are the two `performance.yml` jobs,
+because their route budgets were measured on macOS. They run on GitHub-hosted
+`macos-15-intel` (captain, 13 Dec 2026, after the `pubmax-mac` pool went
+offline). The sweep signs in against a local Supabase in Docker, and Apple
+silicon hosted runners cannot start the Docker virtual machine, so the jobs
+use the Intel image and start Docker with `docker/setup-docker-action`.
 
 The `PINNED_LINUX` list in the same file owns hosted Ubuntu image pins.
 The layout pins and the nightly full-suite jobs use `ubuntu-24.04` (captain,
@@ -230,7 +231,7 @@ not on the pull-request path.
 # default
 runs-on: ubuntu-latest
 # the MACOS_JOBS list only
-runs-on: pubmax-mac
+runs-on: macos-15-intel
 # hosted runner for RLS session check and Browser law pins
 runs-on: ubuntu-24.04
 ```

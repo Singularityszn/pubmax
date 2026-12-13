@@ -39,9 +39,10 @@ jobs:
   # From 6 to 15 September 2026 the measurement ran on a 4 vCPU runner (Avrea,
   # then Blacksmith). A private repository's 2 vCPU `ubuntu-latest` could not
   # measure itself, which is one reason the sweep left the pull-request path.
-  # This job runs on macOS, on the pubmax-mac self-hosted pool: its route
-  # budgets were measured on macOS, and a Linux figure is a different
-  # measurement. The
+  # This job runs on a GitHub-hosted macOS runner: its route budgets were
+  # measured on macOS, and a Linux figure is a different measurement. It is the
+  # Intel image because the sweep signs in against a local Supabase in Docker,
+  # and Apple silicon hosted runners cannot start a Docker virtual machine. The
   # 6 September run reported LCP samples spread 37 to 51 per cent on /today,
   # /discover, /drinks and /crawls, past the method's own 12 per cent width, so
   # a route flipped between pass and fail on one commit. A ceiling is only a
@@ -54,15 +55,15 @@ jobs:
   # inside the old wall, since that work only happens on `if: failure()`.
   performance-budget:
     name: Performance budget
-    runs-on: pubmax-mac
+    runs-on: macos-15-intel
     timeout-minutes: 55
     steps:
       # THE JOB'S OWN CLOCK, for the A/B at the bottom of this job. It sizes its
       # measuring deadline from the wall MINUS what the sweep and the merge-base
       # build have already spent, because a share of a wall that is gone is not
       # a share. It runs before Setup Node, so it asks the shell rather than
-      # Node, and a self-hosted runner has no Node of its own. macOS `date`
-      # has no milliseconds, so it records whole seconds as milliseconds.
+      # Node. macOS `date` has no milliseconds, so it records whole seconds as
+      # milliseconds.
       - name: Record the job start
         run: echo "PUBMAX_PERF_AB_JOB_STARTED_MS=$(( $(date +%s) * 1000 ))" >> "$GITHUB_ENV"
 
@@ -120,11 +121,13 @@ jobs:
         with:
           version: 3.5.0
 
-      - name: Select the local Docker socket
-        run: |
-          docker_host="$(docker context inspect "$(docker context show)" --format '{{.Endpoints.docker.Host}}')"
-          case "$docker_host" in unix:///*) ;; *) echo "A local Docker socket is required."; exit 1 ;; esac
-          echo "DOCKER_HOST=$docker_host" >> "$GITHUB_ENV"
+      # A hosted macOS runner has no Docker. This starts one in a Lima virtual
+      # machine and sets DOCKER_HOST to its unix socket.
+      - name: Start Docker
+        timeout-minutes: 10
+        uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
+        with:
+          set-host: true
 
       - name: Restore Playwright's browsers
         uses: ./.github/actions/pubmax-playwright-browsers
@@ -218,7 +221,7 @@ jobs:
   ux-lane-performance:
     name: UX lane performance
     needs: [performance-budget]
-    runs-on: pubmax-mac
+    runs-on: macos-15-intel
     timeout-minutes: 17
     steps:
       - name: Checkout
@@ -245,11 +248,13 @@ jobs:
         with:
           version: 3.5.0
 
-      - name: Select the local Docker socket
-        run: |
-          docker_host="$(docker context inspect "$(docker context show)" --format '{{.Endpoints.docker.Host}}')"
-          case "$docker_host" in unix:///*) ;; *) echo "A local Docker socket is required."; exit 1 ;; esac
-          echo "DOCKER_HOST=$docker_host" >> "$GITHUB_ENV"
+      # A hosted macOS runner has no Docker. This starts one in a Lima virtual
+      # machine and sets DOCKER_HOST to its unix socket.
+      - name: Start Docker
+        timeout-minutes: 10
+        uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
+        with:
+          set-host: true
 
       - name: Restore Playwright's browsers
         uses: ./.github/actions/pubmax-playwright-browsers
