@@ -139,7 +139,7 @@ export function safePlanShortlistVoteReturnTo(raw: string | null | undefined): R
 }
 
 /** Read a live saved choice without binding, consuming or deleting it. */
-export function readPlanShortlistVoteDoor(
+function readPlanShortlistVoteDoor(
   storage: PlanShortlistVoteDoorStorage | null,
   token: string,
   now: number = Date.now(),
@@ -155,7 +155,7 @@ export function readPlanShortlistVoteDoor(
 }
 
 /** Persist one device choice. Read-back proves that storage accepted it. */
-export function savePlanShortlistVoteDoor(
+function savePlanShortlistVoteDoor(
   storage: PlanShortlistVoteDoorStorage | null,
   token: string,
   choice: PlanShortlistVoteChoice,
