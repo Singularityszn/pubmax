@@ -22,7 +22,7 @@ import {
 } from "@/lib/summonMates";
 import type { ShareFeedback } from "@/lib/venueShare";
 import { isPubVenue } from "@/lib/venueKindFilters";
-import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import type { Venue } from "@/lib/venues";
 
 import "./venueActionCard.css";

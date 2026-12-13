@@ -1,21 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  canonicalizePlanningIntentVenueId,
-  clearPlanningIntent,
-  PLANNING_INTENT_CHANGED_EVENT,
-  createPlanningIntent,
-  parsePlanningIntent,
-  PLANNING_INTENT_MAX_FUTURE_SKEW_MS,
-  PLANNING_INTENT_MAX_RAW_BYTES,
-  PLANNING_INTENT_STORAGE_KEY,
-  PLANNING_INTENT_TTL_MS,
-  readPlanningIntent,
-  settlePlanningIntent,
-  writePlanningIntent,
-  type PlanningIntentInput,
-  type PlanningIntentStorage,
-} from "@/lib/planningIntent";
+import { canonicalizePlanningIntentVenueId, clearPlanningIntent, PLANNING_INTENT_CHANGED_EVENT, createPlanningIntent, parsePlanningIntent, PLANNING_INTENT_MAX_FUTURE_SKEW_MS, PLANNING_INTENT_MAX_RAW_BYTES, PLANNING_INTENT_TTL_MS, readPlanningIntent, settlePlanningIntent, writePlanningIntent, type PlanningIntentInput, type PlanningIntentStorage } from "@/lib/planningIntent";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 
 const NOW = Date.parse("2026-07-24T18:00:00.000Z");
 

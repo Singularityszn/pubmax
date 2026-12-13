@@ -2,12 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import { NIGHT_PATCHES } from "@/lib/nightPatches";
-import {
-  PLANNING_INTENT_STORAGE_KEY,
-  PLANNING_INTENT_TTL_MS,
-  parsePlanningIntent,
-  type PlanningIntentStorage,
-} from "@/lib/planningIntent";
+import { PLANNING_INTENT_TTL_MS, parsePlanningIntent, type PlanningIntentStorage } from "@/lib/planningIntent";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { acceptNearVenue } from "@/lib/venueAcceptance";
 import { defined } from "@/__tests__/helpers/defined";
 

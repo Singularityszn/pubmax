@@ -71,6 +71,7 @@ import {
   type SummaryDrop,
 } from "@/lib/venues";
 import type { PintDropConfirmation } from "@/lib/pintDropConfirmationRecord";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 
 /** The closed set, weakest last. A surface narrows FROM this list. */
 export const PINT_TRUST_STATES = [
@@ -416,7 +417,6 @@ export const OVERVIEW_PRICE_DOOR_KIND: Record<PintTrustState, OverviewPriceDoorK
 };
 
 /** The one label the log door prints, everywhere it prints. */
-export const LOG_PRICE_DOOR_LABEL = "Log what you paid";
 
 /** The one question the split's door asks. */
 export const CHOOSE_PRICE_DOOR_LABEL = "Which did you pay?";

@@ -38,11 +38,8 @@ vi.mock("@/lib/authedFetch", () => ({
 
 import PlanShortlistGuest from "@/components/plan/PlanShortlistGuest";
 import type { ShortlistView } from "@/lib/planShortlist";
-import {
-  PLAN_SHORTLIST_VOTE_DOOR_PREFIX,
-  markPlanShortlistVoteDoorTaken,
-  pendingPlanShortlistVote,
-} from "@/lib/planShortlistVoteReturn";
+import { markPlanShortlistVoteDoorTaken, pendingPlanShortlistVote } from "@/lib/planShortlistVoteReturn";
+import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planStorageKeys";
 import { releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

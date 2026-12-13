@@ -1,7 +1,5 @@
 "use client";
 
-import AccountActivity from "@/components/auth/AccountActivity";
-
 // App-wide auth context. Holds the current Supabase session/user (or null) and
 // exposes Google, Apple, Microsoft, passwordless email, and sign-out actions. Additive only:
 // anonymous browsing is unaffected - nothing here gates a route or blocks a
@@ -181,6 +179,7 @@ export { useAuth } from "@/components/auth/authContext";
 //
 // IdentityNudge stays eager on purpose. Its first-paint grace starts when it
 // mounts, so mounting it late would hold a nudge the reader just armed.
+const AccountActivity = nextDynamic(() => import("@/components/auth/AccountActivity"), { ssr: false });
 const ArrivalWelcome = nextDynamic(() => import("@/components/auth/ArrivalWelcome"), {
   ssr: false,
 });
@@ -1774,7 +1773,7 @@ export function AuthProvider({
 
   return (
     <AuthContext.Provider value={publishedValue}>
-      <AccountActivity session={session} />
+      {session?.user && !session.user.is_anonymous ? <AccountActivity session={session} /> : null}
       {children}
       {authBannedNotice ? (
         session?.user ? null : <AuthAccountBannedNotice onDismiss={() => setAuthBannedNotice(false)} />

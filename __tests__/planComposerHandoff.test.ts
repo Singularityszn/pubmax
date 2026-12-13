@@ -21,12 +21,8 @@ import {
   writePlanIntakeDraft,
   type ParsedPlanIntakeDraft,
 } from "@/lib/planIntake";
-import {
-  createPlanningIntent,
-  PLANNING_INTENT_STORAGE_KEY,
-  PLANNING_INTENT_TTL_MS,
-  readPlanningIntent,
-} from "@/lib/planningIntent";
+import { createPlanningIntent, PLANNING_INTENT_TTL_MS, readPlanningIntent } from "@/lib/planningIntent";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { PLAN_TEMPLATES } from "@/lib/planTemplates";
 import {
   applyTemplate,

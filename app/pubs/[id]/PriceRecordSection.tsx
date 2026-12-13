@@ -8,7 +8,7 @@ import type { PricedVenue } from "@/lib/priceUpdates";
 import { priceHistoryForVenue } from "@/lib/priceHistory.server";
 import type { VenueBundlePrices } from "@/lib/venuePriceLane";
 import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
-import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import "@/app/ledger/[id]/ledger.css";
 

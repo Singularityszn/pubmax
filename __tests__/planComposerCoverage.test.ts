@@ -42,11 +42,8 @@ import {
   releaseAcceptedPlanContext,
   resolveComposerHydration,
 } from "@/lib/planComposerHandoff";
-import {
-  createPlanningIntent,
-  PLANNING_INTENT_STORAGE_KEY,
-  readPlanningIntent,
-} from "@/lib/planningIntent";
+import { createPlanningIntent, readPlanningIntent } from "@/lib/planningIntent";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 
 describe("PlanComposer PlanningIntent settlement", () => {
   const intent = { acceptedVenueId: "venue-accepted" };

@@ -1,6 +1,6 @@
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { OPTIONAL_BILL_LINE } from "@/lib/pintDropReceipt";
-import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 
 type Question = { id: string; question: string; answer: string };
 

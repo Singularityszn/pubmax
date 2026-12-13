@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { PHONE_NAV_ITEMS } from "../components/nav/navigationModel";
-import { LOG_PRICE_DOOR_LABEL } from "../lib/pintTrust";
+import { LOG_PRICE_DOOR_LABEL } from "../lib/logPriceDoorLabel";
 import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 import { readFocus, type FocusReport } from "./helpers/keyboardFocus";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
