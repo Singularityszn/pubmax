@@ -121,11 +121,30 @@ jobs:
         with:
           version: 3.5.0
 
-      # A hosted macOS runner has no Docker. This starts one in a Lima virtual
-      # machine and sets DOCKER_HOST to its unix socket.
+      # A hosted macOS runner has no Docker. The next two steps start one in a
+      # Lima virtual machine and set DOCKER_HOST to its unix socket. Homebrew
+      # has no Intel bottle for Lima and builds Go from source for more than
+      # ten minutes, so Lima comes from its checksummed release instead, and
+      # the vz machine type keeps the action from building QEMU the same way.
+      - name: Install Lima
+        env:
+          LIMA_VERSION: 2.3.0
+          LIMA_SHA256: d58bc7d6b8158d638720d8c8fdb17eb58527dfead6a29a5b60f48a35ee4a65a6
+        run: | # zizmor: ignore[github-env]
+          set -euo pipefail
+          archive="$RUNNER_TEMP/lima.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" \
+            "https://github.com/lima-vm/lima/releases/download/v${LIMA_VERSION}/lima-${LIMA_VERSION}-Darwin-x86_64.tar.gz"
+          echo "${LIMA_SHA256}  $archive" | shasum -a 256 -c -
+          mkdir -p "$RUNNER_TEMP/lima"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/lima"
+          echo "$RUNNER_TEMP/lima/bin" >> "$GITHUB_PATH"
+
       - name: Start Docker
         timeout-minutes: 10
         uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
+        env:
+          LIMA_START_ARGS: --vm-type=vz
         with:
           set-host: true
 
@@ -248,11 +267,30 @@ jobs:
         with:
           version: 3.5.0
 
-      # A hosted macOS runner has no Docker. This starts one in a Lima virtual
-      # machine and sets DOCKER_HOST to its unix socket.
+      # A hosted macOS runner has no Docker. The next two steps start one in a
+      # Lima virtual machine and set DOCKER_HOST to its unix socket. Homebrew
+      # has no Intel bottle for Lima and builds Go from source for more than
+      # ten minutes, so Lima comes from its checksummed release instead, and
+      # the vz machine type keeps the action from building QEMU the same way.
+      - name: Install Lima
+        env:
+          LIMA_VERSION: 2.3.0
+          LIMA_SHA256: d58bc7d6b8158d638720d8c8fdb17eb58527dfead6a29a5b60f48a35ee4a65a6
+        run: | # zizmor: ignore[github-env]
+          set -euo pipefail
+          archive="$RUNNER_TEMP/lima.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" \
+            "https://github.com/lima-vm/lima/releases/download/v${LIMA_VERSION}/lima-${LIMA_VERSION}-Darwin-x86_64.tar.gz"
+          echo "${LIMA_SHA256}  $archive" | shasum -a 256 -c -
+          mkdir -p "$RUNNER_TEMP/lima"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/lima"
+          echo "$RUNNER_TEMP/lima/bin" >> "$GITHUB_PATH"
+
       - name: Start Docker
         timeout-minutes: 10
         uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
+        env:
+          LIMA_START_ARGS: --vm-type=vz
         with:
           set-host: true
 
