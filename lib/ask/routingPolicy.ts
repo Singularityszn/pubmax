@@ -78,7 +78,10 @@ const IMPLICIT_PUB_COMPARISON_SUBJECT_RE = new RegExp(`^(?:and\\s+)?(?:${VENUE_C
 const PUB_DISCOVERY_CONSTRAINT_RE = new RegExp(`\\b${VENUE_COMPARISON_MODIFIERS}\\b`, "i");
 const PUB_COMPARISON_SUBJECT_RE = new RegExp(`^(?:(?:listed|recorded|local|nearby|${VENUE_COMPARISON_MODIFIERS})\\s+)*pubs?(?:\\s+(?:with|serving|that serves?)\\s+(?:food|(?:a\\s+)?(?:beer\\s+)?garden|(?:live\\s+)?sports))?$`, "i");
 const PUB_LISTED_PINT_SUBJECT_RE = new RegExp(`^(?:(?:one|two|three|four|five|six|[1-6])\\s+)?(?:${VENUE_COMPARISON_MODIFIERS}\\s+)*pubs?\\s+with\\s+(?:(?:listed|recorded)\\s+)?pints?$`, "i");
-const PLAN_COMPARISON_SUBJECT = `(?:(?:3|three)[- ]stop\\s+)?(?:${VENUE_COMPARISON_MODIFIERS}\\s+)*(?:pub\\s+)?(?:crawl|night|route)`;
+// A count says how many stops or pubs, never which item is priced.
+const ASK_COUNT = "(?:10|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten)";
+const STOP_COUNT_RE = new RegExp(`(?:^|\\s+)(?:with\\s+)?${ASK_COUNT}[- ]?stops?\\b`, "gi");
+const PLAN_COMPARISON_SUBJECT = `(?:${ASK_COUNT}[- ]stop\\s+)?(?:${VENUE_COMPARISON_MODIFIERS}\\s+)*(?:pub\\s+)?(?:crawl|night|route)`;
 const PLAN_COMPARISON_SUBJECT_RE = new RegExp(`^${PLAN_COMPARISON_SUBJECT}$`, "i");
 const PLAN_COMPARISON_TAIL_RE = new RegExp(`\\s+(?:and|with)\\s+(?:a\\s+)?${PLAN_COMPARISON_SUBJECT}$`, "i");
 const RECORDED_PRICE_CATEGORIES: ReadonlyArray<readonly [RegExp, DrinkCategory]> = [
@@ -172,7 +175,7 @@ function priceComparisonSubject(query: string): string | null {
   if (!comparison) return null;
   const normalizeSubject = (subject: string): string => stripTrailingQualifiers(
     stripTrailingPunctuation(subject).replace(/\s+costs?$/i, ""),
-  ).replace(/^(?:a|an|the)(?:\s+|$)/i, "");
+  ).replace(new RegExp(`^(?:(?:a|an|the)(?:\\s+|$))?(?:${ASK_COUNT}(?:\\s+|$))?`, "i"), "");
   let precedingItem = !/^how much/i.test(comparison[0])
     ? query.slice(0, comparison.index)
       .replace(/^(?:what(?:'s|\s+(?:is|are|does|do)\b)|can you tell me|tell me|(?:please\s+)?(?:help me\s+)?(?:find(?: me| us)?|show me|get(?: me| us)?))\s*/i, "")
@@ -181,18 +184,18 @@ function priceComparisonSubject(query: string): string | null {
     precedingItem = precedingItem.replace(new RegExp(`^(?:plan|sort(?: me)?)\\s+(?:a\\s+)?(?:big\\s+)?${PLAN_COMPARISON_SUBJECT}(?:\\s+for\\s+(?:two|three|four|five|six|a few|\\d+)(?:\\s+of us)?)?\\s*,?(?:\\s*(?:with|and))?\\s*$`, "i"), "");
     precedingItem = precedingItem
       .replace(/^(?:somewhere|anywhere|a place)\b/i, "")
-      .replace(/^(?:plan(?: me)?|sort(?: me)?)(?:\s+(?:3|three))?(?:\s+(?:a|an|the))?\s*$/i, "");
+      .replace(new RegExp(`^(?:plan(?: me)?|sort(?: me)?)(?:\\s+${ASK_COUNT})?(?:\\s+(?:a|an|the))?(?:\\s+|$)`, "i"), "");
   }
   const afterPrice = query.slice((comparison.index ?? 0) + comparison[0].length).trim()
     .replace(/\bfor\s+(?:two|three|four|five|six|a few|\d+)(?:\s+(?:of us|people))?(?=\s+(?:in|near|at|around|with|tonight)\b|[?.!]*$)/gi, "")
     .replace(/\bfor a quick one after work[?.!]*$/i, "");
   const subjects = [precedingItem, afterPrice].flatMap((part) => part.split(/\bfor\b|,/i)).map((part) => {
-    const subject = part.replace(/(?:^|\s+)(?:in|near|nearby|at|around|round|close to)\b([^,]*?)(?=\s+(?:for|with)\b|,|$)/gi, (_location, place: string) => {
+    const subject = part.replace(STOP_COUNT_RE, " ").replace(/(?:^|\s+)(?:in|near|nearby|at|around|round|close to)\b([^,]*?)(?=\s+(?:for|with)\b|,|$)/gi, (_location, place: string) => {
       if (isKnownAskPlacePhrase(place)) return " ";
       const conjunction = place.search(/\s+and\b/i);
       return conjunction < 0 ? " " : place.slice(conjunction);
     }).trim();
-    return normalizeSubject(subject.replace(/^(?:and|with)(?:\s+|$)/i, ""))
+    return normalizeSubject(subject.replace(/^(?:and|with)(?:\s+|$)|\s+(?:and|with)$/gi, ""))
       .replace(PRICE_COMPARISON_RE, "").replace(/\s+/g, " ").trim();
   });
   return subjects.filter(Boolean).join(" ");
