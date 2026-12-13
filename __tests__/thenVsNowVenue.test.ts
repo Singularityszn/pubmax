@@ -378,7 +378,8 @@ describe("computeVenuePriceStory", () => {
     expect(story.deltaGbp).toBeNull();
     expect(story.pct).toBeNull();
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [report] }));
-    expect(markup).toContain("£3.00");
+    expect(markup).toContain("£3.00 · Half");
+    expect(markup).toContain("£4.00<");
     expect(markup).not.toContain("half");
     expect(markup).not.toContain("@reporter");
     expect(markup).not.toContain("14 October 2026");
