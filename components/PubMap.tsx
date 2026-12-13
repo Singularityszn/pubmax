@@ -443,10 +443,7 @@ const MapArrivalCard = dynamic(() => import("@/components/map/MapArrivalCard"), 
   ssr: false,
 });
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
-import {
-  LOCALITY_FLY_ZOOM,
-  type PlaceSuggestion,
-} from "@/lib/mapSearchSuggest";
+import type { PlaceSuggestion } from "@/lib/mapSearchSuggest";
 import { haversineKm } from "@/lib/haversine";
 import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
 import {
@@ -559,10 +556,8 @@ import {
   shouldFitQueryVenuesOnArrival,
 } from "@/lib/mapArrival";
 import {
-  mapChosenAreaFlyTarget,
   readMapChosenArea,
   rememberMapChosenAreaSelection,
-  resolveMapChosenAreaRestore,
   subscribeMapChosenArea,
 } from "@/lib/mapChosenArea";
 import {
@@ -1622,7 +1617,6 @@ export default function PubMap({
   const [chooseAreaLocationNote, setChooseAreaLocationNote] = useState<string | null>(null);
   const [chooseAreaOpening, setChooseAreaOpening] = useState(false);
   const openChooseAreaRef = useRef<(locationNote?: string | null, openingFlow?: boolean) => void>(() => {});
-  const restoredChosenAreaRef = useRef(false);
   const [mapViewport, setMapViewport] = useState<MapViewportSnapshot>(() =>
     openingViewport
       ? withCityCameraAttitude(openingViewport, city.mapView)
@@ -4637,7 +4631,7 @@ export default function PubMap({
 
   const handleChooseAreaPick = useChooseDestination({
     cityId, completeRef: surfaceCompleteRef, close: changeMapOverlay, clearNote: setChooseAreaLocationNote,
-    restoredRef: restoredChosenAreaRef, nearMe: showNearbyMap, selectArea: selectSearchArea,
+    nearMe: showNearbyMap, selectArea: selectSearchArea,
   });
 
   const chooseAreaSheet = useMemo(
@@ -4651,6 +4645,15 @@ export default function PubMap({
         locationBusy={nearbyLoading}
         showOpeningProgress={chooseAreaOpening}
         onPick={handleChooseAreaPick}
+        drinkLane={activeMapDrinkLane}
+        noAlcoholView={experienceLens === "no-alcohol"}
+        onShowDrink={(saved) => {
+          if (saved.kind === "zero-proof") changeExperienceLens("no-alcohol");
+          else {
+            if (experienceLens !== "all") changeExperienceLens("all");
+            changeDrinkLane(saved.category);
+          }
+        }}
       />
     ),
     [
@@ -4662,49 +4665,12 @@ export default function PubMap({
       localities,
       nearbyLoading,
       pubVenues,
+      activeMapDrinkLane,
+      experienceLens,
+      changeExperienceLens,
+      changeDrinkLane,
     ],
   );
-
-  useEffect(() => {
-    if (!loaded || restoredChosenAreaRef.current) return;
-    // lib/mapChosenArea.ts owns WHETHER the remembered area may move the
-    // camera; this effect only carries the answer out. `wait` is the one answer
-    // that leaves the one-shot unspent.
-    const decision = resolveMapChosenAreaRestore({
-      stored: readMapChosenArea(),
-      cityId,
-      explicitArrivalIntent,
-      hasRestoredViewport: Boolean(restoredMobileSession?.viewport),
-      venueCount: filteredVenues.length,
-    });
-    if (decision.action === "wait") return;
-    restoredChosenAreaRef.current = true;
-    if (decision.action === "skip") return;
-    if (decision.action === "locate") {
-      queueMicrotask(() => runNearMe("resume"));
-      return;
-    }
-    const stored = decision.area;
-    const camera = mapChosenAreaFlyTarget(stored, LOCALITY_FLY_ZOOM);
-    queueMicrotask(() => {
-      flyToArea({
-        slug: stored.slug,
-        name: stored.label,
-        center: stored.center,
-        coverage: null,
-        kind: camera.kind,
-        zoom: camera.zoom,
-      }, false);
-    });
-  }, [
-    cityId,
-    explicitArrivalIntent,
-    filteredVenues,
-    flyToArea,
-    loaded,
-    restoredMobileSession,
-    runNearMe,
-  ]);
 
   // A remembered area names the chip only while the view is over it.
   const mapChosenAreaInView = useRememberedAreaInView(mapChosenArea, mapBounds, mapViewport.center, userLocation);

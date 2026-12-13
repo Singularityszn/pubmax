@@ -10,6 +10,8 @@ const auth = vi.hoisted(() => ({
   session: { user: { id: "recap-owner-a" }, access_token: "account-token-a" },
   loading: false,
   identityResolved: true,
+  providerAuthState: "authenticated" as const,
+  getCurrentUserId: () => auth.user.id,
   configured: true,
   handle: null,
 }));
