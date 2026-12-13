@@ -240,7 +240,14 @@ export default function MapVenueList({
   // A venue opened from the list keeps the list open under the desktop drawer,
   // and the drawer's trap makes it inert there: the drawer owns that Escape.
   const listRef = useRef<HTMLElement>(null);
-  const closeList = useCallback(() => onOpenChange(false), [onOpenChange]);
+  const returnToLayers = useCallback(() => {
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      const trigger = document.querySelector<HTMLButtonElement>(".mapLayersControl > .mapLayersFab");
+      if (trigger && trigger.getClientRects().length && getComputedStyle(trigger).visibility === "visible") trigger.focus();
+    });
+  }, []);
+  const closeList = useCallback(() => { onOpenChange(false); if (!phone) returnToLayers(); }, [onOpenChange, phone, returnToLayers]);
   useDismissOnEscape(open && !phone, closeList, listRef);
 
   useEffect(() => {
@@ -516,7 +523,7 @@ export default function MapVenueList({
               backLabel={backLabel}
               onBack={onBack}
               homeLabel={backLabel ? homeActionLabel(homeTitle) : "Close venue list"}
-              onHome={onHome ?? closeList}
+              onHome={onHome ? () => { onHome(); returnToLayers(); } : closeList}
               closeRef={closeButtonRef}
             />
           </header>

@@ -20,6 +20,47 @@ const emptyBase: UkBasePubListModel = {
 };
 
 describe("MapVenueList", () => {
+  it("returns focus to visible Layers on close, but not when a pub is selected", () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement("div");
+    const layers = document.createElement("div");
+    layers.className = "mapLayersControl";
+    const trigger = document.createElement("button");
+    trigger.className = "mapLayersFab";
+    layers.append(trigger);
+    document.body.append(layers, host);
+    vi.spyOn(trigger, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { frames.push(callback); return frames.length; });
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const root = createRoot(host);
+    const model = { rows: [{ id: "pub", name: "Pub", typeLabel: "Pub", priceLabel: "£5.00", anchor: null }], total: 1, shown: 1, truncated: false, coverageNote: null };
+    const sheet = document.createElement("button");
+    document.body.append(sheet);
+    const select = vi.fn(() => { render(false); sheet.focus(); });
+    const render = (open: boolean) => act(() => root.render(createElement(MapVenueList, {
+      model, ukBaseModel: emptyBase, cityName: "London", open, loaded: true,
+      onOpenChange: () => render(false), onHome: () => render(false), onSelectVenue: select, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
+    })));
+    try {
+      render(true);
+      act(() => host.querySelector<HTMLButtonElement>('[aria-label="Close venue list"]')!.click());
+      act(() => { while (frames.length) frames.shift()!(0); });
+      expect(document.activeElement).toBe(trigger);
+      render(true);
+      const row = host.querySelector<HTMLButtonElement>(".mapVenueListItem")!;
+      act(() => { row.focus(); row.click(); });
+      act(() => { while (frames.length) frames.shift()!(0); });
+      expect(select).toHaveBeenCalledWith("pub");
+      expect(document.activeElement).toBe(sheet);
+      render(true);
+      vi.mocked(trigger.getClientRects).mockReturnValue([] as unknown as DOMRectList);
+      act(() => host.querySelector<HTMLButtonElement>('[aria-label="Close venue list"]')!.click());
+      act(() => { while (frames.length) frames.shift()!(0); });
+      expect(document.activeElement).not.toBe(trigger);
+    } finally { act(() => root.unmount()); host.remove(); layers.remove(); sheet.remove(); vi.unstubAllGlobals(); }
+  });
+
   it("shows a listed price without its source or date on a phone", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
