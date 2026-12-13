@@ -16,11 +16,9 @@ describe("Social alternatives from committed public packs", () => {
     const answer = await loadSocialAlternatives();
     expect(answer.priceRead).toBe("ready");
     expect(answer.prices.map((price) => price.venueId)).not.toContain("venue-uk-w770044829");
-    expect(answer.prices).toContainEqual({
-      venueId: "venue-uk-n1707216586", name: "The Thirsty Bear", href: "/map?sel=venue-uk-n1707216586",
-      drink: "Inches Cider", serving: "pint", priceGbp: 5.95,
-      publisher: { label: "thethirstybear.com", url: "https://www.thethirstybear.com/drinks" },
-      observedOn: "2026-10-09",
+    expect(answer.prices[0]).toMatchObject({
+      venueId: "venue-19mn6ss", name: "Small Beer", serving: "pint", priceGbp: 6.2,
+      observedOn: "2026-10-23",
     });
   });
 

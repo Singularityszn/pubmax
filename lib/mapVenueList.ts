@@ -16,7 +16,8 @@ import {
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
 import { comparableLensPrice, comparablePintAlternative, selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
-import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { isComparablePintServing } from "@/lib/comparablePint.mjs";
+import { beerPintServing } from "@/lib/beerPintServing";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasureText.mjs";
 import { priceStandingFor } from "@/lib/priceTier";
 import { type VenuePriceLane, venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
@@ -195,7 +196,7 @@ function isObservedPintLane(lane: VenuePriceLane | null): lane is Extract<VenueP
 }
 
 function listedPintComparable(listed: Extract<VenuePriceLane, { lane: "listed" }>["listed"]): boolean {
-  return (listed.servingSize == null || isPintServingField(listed.servingSize)) && isComparablePintServing({ cheapestPint: listed.drinkLabel });
+  return beerPintServing("beer", listed.servingSize, listed.drinkLabel, true);
 }
 
 function mapVenuePintLane(venue: Venue, signals: MapVenueListVenueSignals | null, zoneIndex: ZonePintIndex | null) {

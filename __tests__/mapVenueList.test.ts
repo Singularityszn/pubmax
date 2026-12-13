@@ -9,6 +9,7 @@ import {
   summarizeListGroups,
   projectedItemIdsInViewport,
   mapVenueListCheapest,
+  mapVenueListSortPrice,
   MAP_VENUE_LIST_LIMIT,
 } from "@/lib/mapVenueList";
 import { ukBasePubsWithEstimateLabels, type UkBasePub } from "@/lib/ukBasePubs";
@@ -64,6 +65,10 @@ describe("buildMapVenueListModel — the list-toggle gate", () => {
     expect(model.rows[0]?.priceLabel).toBe("£6.45");
   });
 
+  it("ranks an unrecorded listed beer serving as a pint", () => {
+    const pub = { ...venue({ id: "venue-1137z1c", cheapestPrice: null }), bundlePrices: { listed: { priceGbp: 6, drinkLabel: "Amstel", servingSize: "unknown", sourceUrl: "https://example.com/menu", observedAt: RECENT_READ } } };
+    expect(mapVenueListSortPrice(pub, null)).toBe(6);
+  });
   it("keeps a half pint visible without naming it the cheapest pint", () => {
     const half = venue({ id: "half", cheapestPrice: 3.4, anchorLabel: "Half pint house lager" });
     const pint = venue({ id: "pint", cheapestPrice: 5, priceSource: "Pub menu", priceObservedAt: RECENT_READ });

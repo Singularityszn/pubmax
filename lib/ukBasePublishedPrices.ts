@@ -1,6 +1,9 @@
 import { isPintServingField } from "@/lib/comparablePint.mjs";
+import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
+import { beerPintServing } from "@/lib/beerPintServing";
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
-import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory, strongestBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { BUNDLE_DEFAULT_CATEGORY, strongestBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 function ukBaseReviewedPriceKey(name: string, address: string, lat: number, lng: number): string | null {
   return name && address ? stableVenueIdFromKey(venueCoordsGroupingKey(name, address, lat, lng)) : null;
@@ -42,6 +45,8 @@ export function curatedReviewedPriceKeys(pubs: readonly UkBasePriceIdentity[], r
 
 export function currentBaseListedPint(rows: readonly UkPriceBundleRow[]) {
   const currentPints = rows.filter((row) => row.category === BUNDLE_DEFAULT_CATEGORY &&
-    isPintServingField(row.servingSize) && strongestBundleRow([row]).standing === "listed");
-  return bundlePricesForCategory(currentPints, BUNDLE_DEFAULT_CATEGORY).listed;
+    strongestBundleRow([row]).standing === "listed" &&
+    (drinkSubtypeFromText(row.drinkLabel, "beer")?.id !== "beer-cider" || isPintServingField(row.servingSize)) &&
+    beerPintServing(row.category, row.servingSize, row.drinkLabel));
+  return runtimeBundlePricesForCategory(currentPints, BUNDLE_DEFAULT_CATEGORY).listed;
 }

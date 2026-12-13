@@ -294,7 +294,7 @@ describe.each([
       { ...listed, category: "wine", drinkLabel: "House red", servingSize: "Btl", priceGbp: 24,
         sourceUrl: "https://example.com/wine", publisher: "Wine menu", observedAt: "2026-08-20T23:30:00Z" },
       { ...listed, category: "coffee", priceGbp: 3, publisher: null },
-      { ...listed, category: "beer", drinkLabel: "Menu lager", servingSize: "unknown", priceGbp: 5.25 },
+      { ...listed, category: "beer", drinkLabel: "Sample lager", servingSize: "unknown", priceGbp: 5.25 },
       { ...listed, venueId: "venue-uk-n616235574", category: "cocktail", drinkLabel: "Another pub's drink", priceGbp: 9 },
       { ...listed, category: "beer", drinkLabel: "Modelled lager", priceGbp: 6.75,
         standing: "estimate", lane: "estimate", sourceUrl: null, publisher: null, basis: "regional_baseline", sampleSize: 42 },
@@ -307,7 +307,7 @@ describe.each([
       ["House red", "125ml", "£4.50", "drinks", "2026-11-22", "Pub menu"],
       ["House red", "Btl", "£24.00", "wine", "2026-08-21", "Wine menu"],
       ["Coffee", "", "£3.00", "drinks", "2026-11-22", "https://example.com/drinks"],
-      ["Menu lager", "", "£5.25", "drinks", "2026-11-22", "Pub menu"],
+      ["Sample lager", "pint", "£5.25", "drinks", "2026-11-22", "Pub menu"],
     ] as const) {
       const row = defined(drinks.find((item) => item.textContent?.includes(name) && item.textContent?.includes(serving)));
       expect(row.textContent).toContain(price);
@@ -315,7 +315,7 @@ describe.each([
       expect(row.querySelector("a")).toBeNull();
       expect(row.querySelector("time")).toBeNull();
     }
-    for (const name of ["Coffee", "Menu lager"]) {
+    for (const name of ["Coffee"]) {
       const row = defined(drinks.find((item) => item.textContent?.includes(name)));
       expect(row.querySelectorAll("p")).toHaveLength(0);
       expect(row.textContent).not.toMatch(/unknown|not recorded/i);

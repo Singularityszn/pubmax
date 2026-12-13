@@ -1,4 +1,5 @@
 import type { Drink } from "@/lib/drinks";
+import { effectiveBeerServing } from "@/lib/beerPintServing";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import type { FoodItem } from "@/lib/food";
 import { firstHttp } from "@/lib/httpUrl";
@@ -27,7 +28,10 @@ export function menuBasketItems(venueId: string, food: readonly FoodItem[], drin
       },
     })),
     ...drinks.filter((item) => !isDemoDrinkProvenance(item.provenance)).map((item) => ({
-      ...common, id: `drink:${item.id}`, name: item.name, kind: "drink" as const, serving: item.servingSize?.trim() || null,
+      ...common, id: `drink:${item.id}`, name: item.name, kind: "drink" as const,
+      serving: item.provenance.lane === "drink-price-update" || item.provenance.lane === "dataset"
+        ? effectiveBeerServing(item.category, item.servingSize?.trim() || null, item.name)
+        : item.servingSize?.trim() || null,
       unitPence: pennies(item.priceGbp), evidence: {
         source: item.provenance.source, licence: item.provenance.licence, url: firstHttp(item.provenance.sourceUrl) || null,
         observedAt: observedInstant(item.provenance.observedAt), retrievedAt: null, state: "available" as const,

@@ -191,6 +191,10 @@ describe("which venues the list shows", () => {
     const legacy = venue({ id: "legacy-half", cheapestPrice: 3, prices } as Partial<Venue> & { id: string });
     expect(mapSplitListPrice(legacy, undefined)).toMatchObject({ figure: "£5.00", rankGbp: 5 });
   });
+  it("ranks an unrecorded listed beer serving as a pint", () => {
+    const pub = { ...venue({ id: "venue-1137z1c", cheapestPrice: null }), bundlePrices: { listed: { priceGbp: 6, drinkLabel: "Amstel", servingSize: "unknown", sourceUrl: "https://example.com/menu", observedAt: "2026-11-22" } } };
+    expect(mapSplitListPrice(pub, undefined).rankGbp).toBe(6);
+  });
   it("ranks an old recorded pint by its displayed price", () => {
     const old = venue({ id: "old", cheapestPrice: 4, priceSource: "Pub menu", priceObservedAt: "2020-01-01" });
     const current = venue({ id: "current", cheapestPrice: 5, priceSource: "Pub menu", priceObservedAt: "2026-07-01" });

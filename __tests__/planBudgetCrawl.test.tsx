@@ -13,7 +13,7 @@ import {
   planBudgetMissLine,
 } from "@/lib/planBudgetCrawl";
 import { planPriceLimits } from "@/lib/planPriceLimits";
-import { planStopListedPintFallback, type PlanPintPriceEvidence } from "@/lib/planPintPrice";
+import { cleanPlanPintPrice, planStopListedPintFallback, type PlanPintPriceEvidence } from "@/lib/planPintPrice";
 import {
   cheapestGroundedPlanRoute,
   selectGroundedPlanRoute,
@@ -268,4 +268,11 @@ describe("the venue-listed fallback", () => {
     const ledger = planBudgetLedger(rows, 2000);
     expect(ledger).toMatchObject({ totalPence: 723, allPintServingsKnown: true });
   });
+});
+
+
+it("treats an old listed pint without a serving as one pint in the ledger", () => {
+  const price = cleanPlanPintPrice("venue-1137z1c", { estimatedPintPricePence: 600, priceKind: "listed", priceObservedAt: "2026-10-02" }, "stored", NOW);
+  expect(price.pintPriceEvidence?.serving).toBe("pint");
+  expect(planBudgetLedger([{ venueId: "venue-1137z1c", venueName: "The Lexington", pricePence: 600, ...price }], 2000).allPintServingsKnown).toBe(true);
 });
