@@ -356,7 +356,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     : null;
   const origin = reader ?? center;
   const lens = {
-    prices: input.lensPrices ?? null,
+    prices: input.lensPrices ?? (input.lensNoun ? new Map() : null),
     noun: input.lensNoun ?? null,
     status: input.lensStatus ?? "ready",
     beer: BEERS.find(({ id }) => id === input.favoritePint),
@@ -378,7 +378,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
   const noCocktailPrices = input.drinkList && input.lensNoun?.toLowerCase() === "cocktail" &&
     input.lensStatus === "ready" && input.lensPrices != null &&
     !venueRows.some((row) => hasDrinkListPrice(row.price, true));
-  const baseRows = (input.drinkList && !noCocktailPrices ? [] : input.basePubs).map<MapSplitListRow>((row) => ({
+  const baseRows = ((input.drinkList || input.lensNoun != null) && !noCocktailPrices ? [] : input.basePubs).map<MapSplitListRow>((row) => ({
     id: row.id,
     name: row.name,
     lng: row.pub.lng,

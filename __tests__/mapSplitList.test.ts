@@ -400,6 +400,17 @@ describe("the list's order", () => {
     expect(groups.total).toBe(4);
   });
 
+  it("keeps the restaurants the Food view draws while it hides pubs with only a pint estimate", () => {
+    const groups = buildMapSplitListGroups(input({
+      venues: [],
+      lensNoun: "Food",
+      basePubs: [{ id: "b1", name: "Base pub", priceLabel: "£4.50", rankGbp: null, pub: { id: "b1", name: "Base pub", lng: -0.13, lat: 51.513 } as UkBasePub }],
+      restaurants: [{ id: "r1", name: "Kitchen", priceLabel: "Restaurant · no listed price", lng: -0.13, lat: 51.513 }],
+    }));
+    expect(groups.basePubs).toEqual([]);
+    expect(groups.restaurants.map((row) => row.name)).toEqual(["Kitchen"]);
+  });
+
   it("draws a page at a time and says how many more there are", () => {
     const venues = Array.from({ length: 5 }, (_, index) => venue({ id: `v${index}`, cheapestPrice: 4 + index }));
     const groups = buildMapSplitListGroups(
