@@ -4,6 +4,7 @@ import {
   type DrinkPriceUpdate,
 } from "@/lib/drinkPriceUpdates";
 import type { Drink } from "@/lib/drinks";
+import { newestMenuBeerPrices } from "@/lib/newestBeerPrice";
 import {
   venueCoordsGroupingKey,
   venueGroupingKey,
@@ -45,7 +46,7 @@ export function venueMenuForInspector(
   updates: DrinkPriceUpdate[] = [],
 ): Drink[] {
   const base = venueDrinkMenu(venue.id, venue.prices);
-  return applyDrinkUpdatesForKeys(base, venueMenuLookupKeys(venue), updates);
+  return newestMenuBeerPrices(applyDrinkUpdatesForKeys(base, venueMenuLookupKeys(venue), updates));
 }
 
 export type VenueMenuVenue = Pick<Venue, "id" | "prices"> &

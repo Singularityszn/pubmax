@@ -29,7 +29,7 @@ describe("readScrapedPubsForPage", () => {
     expect(source).toBeDefined();
     const rows: VenuePrice[] = [
       { ...source!, pub_url: "", scraped_at_values: "", measure: undefined },
-      { ...source!, pub_url: "https://other.example/price", scraped_at_values: "2025-10-04T12:00:00Z", measure: "pint" },
+      { ...source!, pint_name: "ANOTHER LAGER", pub_url: "https://other.example/price", scraped_at_values: "2025-10-04T12:00:00Z", measure: "pint" },
     ];
     // Replace only the external dataset read. The real grouping, enrichment
     // join and public loader must keep the first selected price row together.
