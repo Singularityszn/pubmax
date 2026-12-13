@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const data = vi.hoisted(() => ({ lookup: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
+const data = vi.hoisted(() => ({ lookup: vi.fn(), index: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: data.lookup }));
+vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: data.lookup, readCityVenueIndex: data.index }));
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({ loadPintPriceLandingVenuesOrThrow: data.prices }));
 vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleRowsByVenue: data.bundle }));
 vi.mock("@/lib/walkRouteStore", () => ({ walkRouteStore: () => ({ getLeg: data.cached, putLeg: data.put }) }));
 vi.mock("@/lib/walkRouteProvider", () => ({ orsApiKey: data.key, fetchWalkLeg: data.route }));
 vi.mock("@/lib/walkRouteBudget", () => ({ reserveOrsBudget: data.reserve }));
 
-import { loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed } from "@/lib/pubComparison.server";
+import { loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed, loadNearbyPubComparisons } from "@/lib/pubComparison.server";
 
 const request = { venueIds: ["venue-a"], order: [{ category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 1 }] };
 const price = { pint_name: "Guinness", price_gbp: 5, pub_url: "https://example.com/pub/a", scraped_at_values: "2026-10-01" };
@@ -29,6 +29,33 @@ beforeEach(() => {
 });
 
 describe("comparison service", () => {
+  it("finds complete nearby orders without treating missing drinks as free", async () => {
+    const rows = ["venue-a", "venue-b", "venue-c", "venue-d", "venue-e"].map((id, i) => ({
+      id, name: id, kind: "pub", borough: "London", lat: 51.51 + i * 0.001, lng: -0.12,
+    }));
+    data.index.mockResolvedValue(new Map(rows.map((venue) => [venue.id, { venue, slimVenue: {} }])));
+    data.lookup.mockImplementation(async (id: string) => ({ status: "found", canonicalId: id,
+      venue: rows.find((row) => row.id === id), slimVenue: {} }));
+    data.prices.mockResolvedValue(rows.map((row, index) => ({ ...priced[0], id: row.id,
+      prices: [{ ...price, measure: "pint", price_gbp: [8.70, 7.30, 8.30, 8.30, 9][index] }] })));
+    const bundlePrice = (venueId: string, priceGbp: number) => ({ venueId, category: "alcohol-free", priceGbp,
+      lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu", publisher: "Example", observedAt: "2026-12-01",
+      drinkLabel: "Lucky Saint", servingSize: "pint" });
+    data.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([
+      ["venue-a", [bundlePrice("venue-a", 7.65)]], ["venue-c", [bundlePrice("venue-c", 7.25)]],
+      ["venue-d", [bundlePrice("venue-d", 7.25)]], ["venue-e", [bundlePrice("venue-e", 8)]],
+    ]) });
+    const input = { request: { ...request, venueIds: ["venue-a", "venue-b"], order: [
+      { category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 2 },
+      { category: "alcohol-free" as const, drinkLabel: "Lucky Saint", serving: "pint", quantity: 1 },
+    ] }, excludedVenueIds: ["venue-d"], budgetPence: 2400 };
+    const result = await loadNearbyPubComparisons(input);
+    expect(result.origin.totalPence).toBe(2505);
+    expect(result.venues.map(({ id, totalPence }) => [id, totalPence])).toEqual([["venue-c", 2385]]);
+    const ties = await loadNearbyPubComparisons({ ...input, excludedVenueIds: [] });
+    expect(ties.venues.map(({ id }) => id)).toEqual(["venue-c", "venue-d"]);
+    expect(data.lookup).toHaveBeenCalledTimes(5);
+  });
   it("starts with the chosen pub and the same serving at nearby eligible pubs", async () => {
     const rows = [
       { id: "venue-a", latitude: 51.51, longitude: -0.12, measure: "pint" },

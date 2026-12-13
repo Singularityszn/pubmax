@@ -2,8 +2,8 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { isLimited } from "@/lib/pintDrops";
-import { parseComparisonVenueIds, parsePubComparisonRequest, parsePubComparisonSeed } from "@/lib/pubComparison";
-import { loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed, PubComparisonReadError } from "@/lib/pubComparison.server";
+import { parseComparisonVenueIds, parseNearbyPubComparisonRequest, parsePubComparisonRequest, parsePubComparisonSeed } from "@/lib/pubComparison";
+import { loadNearbyPubComparisons, loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed, PubComparisonReadError } from "@/lib/pubComparison.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 
@@ -62,6 +62,11 @@ export async function POST(request: Request): Promise<Response> {
       const seed = parsePubComparisonSeed(body.seed);
       if (!seed) return publicApiError("Select a pub and a listed drink.", "INVALID_REQUEST", 400, { headers: PRIVATE_HEADERS });
       return jsonNoStore(await loadPubComparisonSeed(seed), { headers: PRIVATE_HEADERS });
+    }
+    if (body && typeof body === "object" && !Array.isArray(body) && Object.keys(body).length === 1 && "nearby" in body) {
+      const input = parseNearbyPubComparisonRequest(body.nearby);
+      if (!input) return publicApiError("Check the order and nearby search options.", "INVALID_REQUEST", 400, { headers: PRIVATE_HEADERS });
+      return jsonNoStore(await loadNearbyPubComparisons(input), { headers: PRIVATE_HEADERS });
     }
     const input = parsePubComparisonRequest(body);
     if (!input) return publicApiError("Select up to three pubs and check the drinks, servings and quantities.", "INVALID_REQUEST", 400, { headers: PRIVATE_HEADERS });

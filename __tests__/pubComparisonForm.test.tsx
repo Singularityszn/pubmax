@@ -86,6 +86,37 @@ afterEach(async () => {
 });
 
 describe("comparison request lifecycle", () => {
+  it("finds and compares an alternative without replacing three selected pubs", async () => {
+    saveComparisonDraft({ venueIds: ["venue-a", "venue-b", "venue-c"], order }, "guest");
+    session.accountRevision = 1;
+    await render();
+    await reply(latest(), catalogue("Guinness"));
+    await click("Find nearby pubs for this order");
+    const search = latest("POST");
+    expect(JSON.parse(search.init.body as string)).toEqual({ nearby: {
+      request: { venueIds: ["venue-a", "venue-b", "venue-c"], order }, excludedVenueIds: [],
+    } });
+    const origin = result(700).venues[0]!;
+    await reply(search, { origin, venues: [{ ...result(600).venues[1], id: "venue-d", name: "The George", distanceKm: 0.11 }] });
+    expect(container.querySelector('ul[aria-label="Selected pubs"]')?.children).toHaveLength(3);
+    expect(container.textContent).toContain("110 m in a straight line");
+    await click("Compare The George");
+    const comparison = latest("POST");
+    expect(JSON.parse(comparison.init.body as string)).toEqual({ venueIds: ["venue-a", "venue-d"], order });
+    await reply(comparison, result(600));
+    expect(container.querySelector('ul[aria-label="Selected pubs"]')?.children).toHaveLength(3);
+    expect(container.querySelector(".pubComparisonResults")?.textContent).toContain("Order total £6.00");
+  });
+
+  it("discards a nearby search when the order changes", async () => {
+    await reply(latest(), catalogue("Guinness"));
+    await click("Find nearby pubs for this order");
+    const obsolete = latest("POST");
+    await act(async () => { container.querySelector<HTMLButtonElement>('ul[aria-label="Your order"] button')!.click(); });
+    expect(obsolete.init.signal?.aborted).toBe(true);
+    await reply(obsolete, { origin: result(700).venues[0], venues: [{ ...result(600).venues[1], name: "Stale pub", distanceKm: 0.1 }] });
+    expect(container.textContent).not.toContain("Stale pub");
+  });
   it("replaces an old draft with the chosen pub and drink, and lets the guest edit them", async () => {
     saveComparisonSeed({ venueId: "venue-c", category: "beer", drinkLabel: "Guinness", serving: "pint" });
     session.accountRevision = 1;

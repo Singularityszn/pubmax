@@ -10,10 +10,11 @@ import { categoryLabel } from "@/lib/drinks";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import {
   comparisonDrinkKey, PUB_COMPARISON_MAX_LINES, PUB_COMPARISON_MAX_QUANTITY, PUB_COMPARISON_MAX_VENUES,
-  type PubComparisonOrderLine, type PubComparisonRequest, type PubComparisonResponse, type PubComparisonSeedResult,
+  type NearbyPubComparisonResult, type PubComparisonOrderLine, type PubComparisonRequest, type PubComparisonResponse, type PubComparisonSeedResult,
 } from "@/lib/pubComparison";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 import PubComparisonResults from "./PubComparisonResults";
+import { comparisonMoney } from "@/lib/pubComparisonPresentation";
 
 type SearchHit = { id: string; name: string; area: string };
 type SearchState = { query: string; hits: SearchHit[]; message: string };
@@ -36,7 +37,12 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [nearby, setNearby] = useState<{ key: string; value: NearbyPubComparisonResult } | null>(null);
+  const [nearbyBusy, setNearbyBusy] = useState(false);
+  const [budget, setBudget] = useState("");
+  const [alternative, setAlternative] = useState<{ key: string; value: PubComparisonResponse } | null>(null);
   const submitRef = useRef<AbortController | null>(null);
+  const nearbyRef = useRef<AbortController | null>(null);
   const viewedRef = useRef(false);
   const restoredOwnerRef = useRef<string | null>(null);
   const inputsChangedRef = useRef(false);
@@ -48,13 +54,15 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   }), [selected, order, meetingPointId]);
   const requestKey = JSON.stringify(request);
   const visibleResult = result?.key === requestKey ? result.value : null;
+  const nearbyKey = JSON.stringify({ requestKey, budget });
+  const visibleNearby = nearby?.key === nearbyKey ? nearby.value : null;
   const chosenDrink = currentCatalogue?.drinks.find((drink) => drink.key === drinkKey);
   const alreadyAdded = chosenDrink && order.some((line) => comparisonDrinkKey(line) === chosenDrink.key);
   const visibleSearch = searchCache.get(query.trim()) ?? search;
 
   useEffect(() => {
     if (!viewedRef.current) { viewedRef.current = true; trackEvent("pub_comparison_viewed"); }
-    return () => submitRef.current?.abort();
+    return () => { submitRef.current?.abort(); nearbyRef.current?.abort(); };
   }, []);
 
   useEffect(() => {
@@ -136,9 +144,57 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     inputsChangedRef.current = true;
     submitRef.current?.abort();
     submitRef.current = null;
+    nearbyRef.current?.abort();
+    nearbyRef.current = null;
+    setNearbyBusy(false);
+    setAlternative(null);
     setBusy(false);
     setError("");
     work();
+  }
+
+  async function findNearby() {
+    if (!selected.length || !order.length || nearbyBusy || nearbyRef.current) return;
+    const amount = budget.trim() ? Number(budget) : undefined;
+    if (amount !== undefined && (!/^\d+(?:\.\d{1,2})?$/.test(budget.trim()) || amount <= 0 || amount > 10000)) {
+      setError("Enter a budget in pounds and pence."); return;
+    }
+    const controller = new AbortController();
+    submitRef.current?.abort();
+    submitRef.current = null;
+    setBusy(false);
+    nearbyRef.current = controller;
+    setNearbyBusy(true); setError(""); setAlternative(null);
+    try {
+      const response = await fetch("/api/pub-comparison", { method: "POST", headers: { "content-type": "application/json" },
+        cache: "no-store", signal: controller.signal, body: JSON.stringify({ nearby: {
+          request: { venueIds: request.venueIds, order: request.order }, excludedVenueIds: [],
+          ...(amount !== undefined ? { budgetPence: Math.round(amount * 100) } : {}),
+        } }) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Could not find nearby pubs."));
+      if (!controller.signal.aborted) setNearby({ key: nearbyKey, value: body as NearbyPubComparisonResult });
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(offlineOrMessage(cause instanceof Error ? cause.message : "Could not find nearby pubs."));
+    } finally {
+      if (!controller.signal.aborted) setNearbyBusy(false);
+      if (nearbyRef.current === controller) nearbyRef.current = null;
+    }
+  }
+
+  async function compareAlternative(id: string) {
+    if (submitRef.current) return;
+    const controller = new AbortController();
+    submitRef.current = controller; setBusy(true); setError("");
+    try {
+      const value = await fetchPubComparison({ ...request, venueIds: [request.venueIds[0]!, id] }, controller.signal);
+      if (!controller.signal.aborted) setAlternative({ key: nearbyKey, value });
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(offlineOrMessage(cause instanceof Error ? cause.message : "Could not compare these pubs."));
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+      if (submitRef.current === controller) submitRef.current = null;
+    }
   }
 
   async function compare(event: FormEvent) {
@@ -148,6 +204,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     submitRef.current = controller;
     setBusy(true);
     setError("");
+    setAlternative(null);
     try {
       const body = await fetchPubComparison(request, controller.signal);
       if (controller.signal.aborted) return;
@@ -220,6 +277,21 @@ function ComparisonSession({ owner }: { owner: string | null }) {
               onClick={() => changeInputs(() => setOrder((lines) => lines.filter((row) => comparisonDrinkKey(row) !== comparisonDrinkKey(line))))}>Remove</Button>
           </li>)}
         </ul>
+        <label htmlFor="comparison-budget">Maximum order total per pub, optional (£)</label>
+        <input id="comparison-budget" type="number" min="0.01" max="10000" step="0.01" value={budget}
+          onChange={(event) => changeInputs(() => setBudget(event.target.value))} />
+        <Button variant="secondary" type="button" disabled={!order.length || nearbyBusy}
+          onClick={() => void findNearby()}>{nearbyBusy ? "Finding pubs…" : "Find nearby pubs for this order"}</Button>
+        {visibleNearby ? <section aria-label="Nearby complete orders">
+          <p>Within 2 km of {visibleNearby.origin.name}, measured in a straight line. Ranked by complete order price.</p>
+          {visibleNearby.venues.length ? <ul>{visibleNearby.venues.map((venue) => <li key={venue.id}>
+            <p>{venue.name}{venue.address ? `, ${venue.address}` : ""}: {comparisonMoney(venue.totalPence!)}
+              {visibleNearby.origin.totalPence !== null ? visibleNearby.origin.totalPence === venue.totalPence ? " (same total)"
+                : ` (${comparisonMoney(Math.abs(visibleNearby.origin.totalPence - venue.totalPence!))} ${visibleNearby.origin.totalPence > venue.totalPence! ? "less" : "more"})` : ""}
+              {` · ${(venue.distanceKm * 1000).toFixed(0)} m in a straight line`}</p>
+            <Button variant="secondary" type="button" disabled={busy} onClick={() => void compareAlternative(venue.id)}>Compare {venue.name}</Button>
+          </li>)}</ul> : <p>No other complete orders found in this area{budget ? " within your budget" : ""}.</p>}
+        </section> : null}
       </fieldset> : null}
 
       <fieldset>
@@ -235,6 +307,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
       <Button type="submit" data-primary-action="" disabled={selected.length < 2 || order.length === 0 || busy}>{busy ? "Comparing…" : "Compare these pubs"}</Button>
       {error ? <p role="alert">{error}</p> : null}
     </form>
-    {visibleResult ? <PubComparisonResults key={requestKey} result={visibleResult} /> : null}
+    {alternative?.key === nearbyKey ? <PubComparisonResults key={`nearby:${nearbyKey}`} result={alternative.value} />
+      : visibleResult ? <PubComparisonResults key={requestKey} result={visibleResult} /> : null}
   </>;
 }
