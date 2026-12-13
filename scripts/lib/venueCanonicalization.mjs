@@ -250,6 +250,10 @@ const VERIFIED_VENUE_ALIASES = {
   // Rose & Crown (Mayfair), "2 Old Park Lane, WK1 1QN" -> The Rose & Crown, the
   // same point and the same door at 2 Old Park Ln W1K 1QN, with a real postcode.
   "venue-iec6ez": "venue-1xb7r7i",
+  // The Bell (Wikipedia, at OSM way/155428083, FHRS 1418170) -> 29 Bush Lane EC4R
+  "venue-1h7w6h3": "venue-1sv40c8",
+  // The Winchester, Highgate -> 206 Archway Rd, OSM way/475410870 tags its article
+  "venue-1nxu3kq": "venue-ef5fl6",
 };
 // Verified 2026-10-17 like the pairs above, but 50-66 m apart, past the fuzzy
 // radius those may bypass. Each is joined by id alone, within
@@ -260,6 +264,8 @@ const VERIFIED_FAR_VENUE_ALIASES = {
   "venue-1clnw4x": "venue-1lj3hj4", // Trafalgar Tavern (Wikipedia) -> The Trafalgar, Park Row SE10
   "venue-1r6x415": "venue-1c7e71q", // The Cross Keys, Hammersmith (Wikipedia) -> 57 Black Lion Lane W6
   "venue-1brmot5": "venue-whwqzo", // Queens Head Winchmore Hill -> The Queens Head, 41-43 Station Rd N21
+  // Piano, OSM node/11809363657, 8 m from FHRS 1734250 -> 80-82 Chiswick High Rd W4
+  "venue-mbs1zh": "venue-cze06l",
 };
 const VERIFIED_FAR_MERGE_METERS = 100;
 // These curated records describe the same restaurant at 110 Bishopsgate.

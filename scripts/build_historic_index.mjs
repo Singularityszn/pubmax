@@ -170,6 +170,7 @@ export const VENUE_ID_BY_CACHE_KEY = {
   // Merged into their OpenStreetMap or street-address records (#2808, #3036).
   eastbrook: "venue-cn9acj",
   "green man, putney": "venue-1k5hygo",
+  "the winchester, highgate": "venue-ef5fl6",
 };
 
 function resolveVenueAlias(venueId, aliases) {
