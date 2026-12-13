@@ -49,5 +49,5 @@ export function buildMapRecoveryModel(input: PhoneMapVenueListInput, center: [nu
   );
   const [, , , lens, category, status, sort, signals, zone, maxPrice, drink] = input;
   const model = buildPhoneMapVenueListModel(venues, center, undefined, lens, category, status, sort, signals, zone, maxPrice, drink);
-  return { ...model, rows: model.rows.filter((row) => row.priceEvidence).slice(0, RECOVERY_LIMIT) };
+  return { ...model, rows: model.rows.filter((row) => row.priceEvidence && (!model.uncappedPints || !row.anchor || row.rankGbp != null)).slice(0, RECOVERY_LIMIT) };
 }

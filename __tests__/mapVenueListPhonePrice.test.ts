@@ -53,6 +53,13 @@ describe("phone list price evidence", () => {
     const cheapest = buildMapRecoveryModel([pubs, [-0.12, 51.5], undefined, null, "this view", "ready", "cheapest"], [-0.12, 51.5]);
     expect(cheapest.rows[0]).toMatchObject({ id: "priced", rankGbp: 5 });
   });
+  it("omits non-pint anchors from recovery while retaining ordinary list prices", () => {
+    const steak = venue({ id: "steak", kind: "restaurant", cheapestPrice: 45, anchorLabel: "Rib-eye", anchorObservedAt: RECENT_READ, anchorSourceUrl: "https://example.com/menu" });
+    const pint = venue({ id: "pint", kind: "pub", latitude: 51.501, cheapestPrice: 5 });
+    const input: Parameters<typeof buildPhoneMapVenueListModel> = [[steak, pint], [-0.12, 51.5]];
+    expect(buildPhoneMapVenueListModel(...input).rows.map((row) => row.id)).toEqual(["steak", "pint"]);
+    expect(buildMapRecoveryModel(input, [-0.12, 51.5]).rows.map((row) => row.id)).toEqual(["pint"]);
+  });
   it("retains a loaded location and discards it when the city changes", () => {
     const state = { nearby: { location: { lat: 52, lng: -1 } }, nearbyRead: { city: "london" as const, lat: 52, lng: -1 }, cityId: "london" as const, focus: null, settled: { center: [-0.12, 51.5] as [number, number], zoom: 12 }, settledCityId: "london" as const, opening: { center: [-2.24, 53.48] as [number, number], zoom: 12 } };
     expect(mapRecoveryView(state)).toMatchObject({ center: [-1, 52], centerLabel: "your location" });
