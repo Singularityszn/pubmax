@@ -106,7 +106,8 @@ describe("/plan/[id], the public invitation card", () => {
     const title = String(metadata.openGraph?.title);
     const description = String(metadata.openGraph?.description);
     expect(title).toContain(AREA.name);
-    expect(description).toMatch(/\b2 stops\b/);
+    expect(description).toContain("20:00 · 2 stops. Can you make it?");
+    expect(JSON.stringify(metadata)).not.toContain("24 Jul");
     expect(metadata.openGraph?.url).toBe(`/plan/${PLAN_ID}`);
   });
 

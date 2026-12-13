@@ -34,6 +34,7 @@ import VenuePintsTab from "@/components/map/inspector/VenuePintsTab";
 import PintDropsList from "@/components/map/inspector/PintDropsList";
 import { computeVenuePriceStory } from "@/lib/thenVsNow";
 import { buildOptimisticSpillRetryFormData, readOptimisticSpills } from "@/lib/optimisticSpillPost";
+import { trackEvent } from "@/lib/analytics";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -79,6 +80,7 @@ function photo(name: string): File {
 const revoked = () => vi.mocked(URL.revokeObjectURL).mock.calls.map(([url]) => url);
 
 beforeEach(async () => {
+  vi.mocked(trackEvent).mockClear();
   setProviderIdentity("supabase", "preview-account-a");
   vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -150,6 +152,7 @@ describe("Pint Drop preview URL lifetime", () => {
     await act(async () => { await drops.submitDrop({ preventDefault() {} } as never, "venue-1"); });
     expect(drops.dropMsg).toMatchObject({ ok: true });
     expect(container.textContent).toContain("A note without a price");
+    expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pint_drop_price_submitted")).toHaveLength(0);
     assertUnsaved();
   });
 

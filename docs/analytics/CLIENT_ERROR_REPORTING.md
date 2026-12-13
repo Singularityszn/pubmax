@@ -12,8 +12,8 @@ transport, no consent gate, no identity.
 
 The whole app runs inside a WebView on somebody else's phone. A JavaScript
 exception there used to produce nothing anybody would ever see. Vercel logs the
-server, and the PostHog `$exception` lane is behind the analytics consent gate,
-which is default off. After a staged store rollout the only week-one signal
+server. The PostHog `$exception` lane now starts by default, but remains off
+under the site switch, an earlier No thanks or Do Not Track. After a staged store rollout the only week-one signal
 would have been store reviews.
 
 This is deliberately the small answer: no SDK, no processor, and no new answer

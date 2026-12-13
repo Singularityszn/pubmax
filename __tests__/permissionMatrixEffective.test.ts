@@ -1,3 +1,4 @@
+import { accountActivityPermissionCases } from "./helpers/accountActivityPermissionCases";
 // The permission matrix, proved rather than probed.
 //
 // The live audit (2026-09-05, section 11) and the core-loop battle test (section
@@ -35,6 +36,7 @@ import { completedPlanRecap } from "./helpers/planSeatPermissionCases";
 import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
 import { addLinkInvitePermissionCases } from "./helpers/addLinkInvitePermissionCases";
 import { listingRsvpPermissionCases } from "./helpers/listingRsvpPermissionCases";
+import { assertOnlineTablePrivacy } from "./helpers/messageOnlinePermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 
@@ -239,7 +241,6 @@ function requireSession(): Session {
   return session;
 }
 
-/** A scalar SQL read as the table owner (bypasses RLS): the ground truth a cell is checked against. */
 function truth(statement: string): string {
   const result = requireSession().sql(statement);
   if (!result.ok) throw new Error(`truth read failed: ${result.err}`);
@@ -260,7 +261,6 @@ function visibleRows(role: "anon" | "authenticated", sub: string | null, stateme
   return Number(result.out);
 }
 
-/** A write attempted as a browser role: refused outright, or allowed through to zero rows. */
 function attemptAsRole(
   role: "anon" | "authenticated",
   sub: string | null,
@@ -2622,7 +2622,7 @@ describe("private conversation: taking words back", () => {
     expect(truth("select count(*) from public.conversation_deletions")).toBe("0");
   });
 
-  it("at the table: nobody's delete marks are any browser's to read or write", () => {
+  it("at the table: browser roles cannot access chat delete marks or online status", () => {
     expect(visibleRows("anon", null, "select count(*) from public.conversation_deletions")).toBe(0);
     for (const sub of [ALICE, BOB, CAROL, DAVE]) {
       const read = attemptAsRole(
@@ -2633,14 +2633,10 @@ describe("private conversation: taking words back", () => {
       expect(read.ok).toBe(false);
       expect(read.err).toMatch(/permission denied/i);
     }
-    const written = attemptAsRole(
-      "authenticated",
-      ALICE,
-      `insert into public.conversation_deletions (conversation_id, handle)
-         values ('${CONVERSATION_ID}', 'alicepm')`,
-    );
+    const written = attemptAsRole("authenticated", ALICE, `insert into public.conversation_deletions (conversation_id, handle) values ('${CONVERSATION_ID}', 'alicepm')`);
     expect(written.ok).toBe(false);
     expect(truth("select count(*) from public.conversation_deletions")).toBe("0");
+    assertOnlineTablePrivacy(attemptAsRole, ALICE, BOB);
   });
 });
 
@@ -3879,6 +3875,7 @@ describe("the whole public schema: row level security is never off", () => {
   });
 });
 
+accountActivityPermissionCases(attemptAsRole, ALICE, BOB);
 describe("payday pint consent records and the price snapshot archive (0307)", () => {
   it("denies browser roles access to records, the archive and confirmation", () => {
     for (const [role, sub] of [["anon", null], ["authenticated", ALICE], ["authenticated", BOB]] as const) {

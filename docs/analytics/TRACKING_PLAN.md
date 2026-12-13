@@ -8,24 +8,46 @@ Issue: [#1361](https://github.com/Singularityszn/pubmax/issues/1361).
 
 ## Pub comparisons
 
-These events use the existing consent gate and carry no custom properties.
+These events use the shared off switch and carry no custom properties.
 They exclude venue IDs, orders, meeting points, conversation IDs and poll answers.
 
 | Event | Meaning |
 |---|---|
 | `pub_comparison_viewed` | The comparison form mounted. |
 | `pub_comparison_ready` | One submitted order returned complete comparable totals at two or more pubs. |
+| `pub_comparison_guest_result_viewed` | A signed-out viewer saw a displayed result with complete totals at two or more pubs. It fires once for each displayed result, including results produced by another comparison action. |
 | `pub_comparison_incomplete` | The answer returned fewer than two complete totals. This is not a successful price comparison. |
 | `pub_comparison_map_requested` | The person tapped a pub map link. This does not prove map arrival. |
 | `pub_comparison_share_requested` | The person requested the share sheet or clipboard. This does not prove delivery. |
 | `pub_comparison_links_copied` | The clipboard accepted the public pub links. |
 | `pub_comparison_poll_requested` | The person explicitly submitted the reviewed poll to a selected conversation. |
 | `pub_comparison_poll_sent` | The existing authenticated message endpoint acknowledged that submission. This does not prove a recipient read it. |
+| `plan_shortlist_guest_previewed` | A signed-out viewer opened the vote preview while at least two pubs had complete totals. Closing and reopening is a new preview. |
+| `plan_shortlist_auth_requested` | A signed-out viewer selected Sign in from the vote host gate. This is separate from choosing a provider on the sign-in page. |
 
 Use existing plan creation, invitation and engagement events for later outcomes.
 Do not infer recipient engagement from a share-sheet close or a copied link.
 Search Console and Bing reports remain separate measurements. Missing access is
 unknown, not zero. Experimental AI answers are observations, not ranking positions.
+
+Tile 7 estimates same-day progress from an eligible comparison to poll
+publication. It uses the daily cookieless identifier. People on the same
+network with the same browser can share one identifier. A network change
+or a new day can split one visit. Do not join identifiers across days.
+
+The intermediate steps record a vote preview, a sign-in request, a provider
+start, a recent verification and a handle claim. `user_signed_up` uses a
+five-minute window around `confirmed_at`. The events cannot establish the
+number of new accounts. Tile 7b counts share actions, invite opens, changed
+votes and confirmations separately. These events cannot establish delivery,
+the number of people or attendance.
+
+The `price_submit_*` events carry a closed `source`: `pub` for the quick pub
+price form and `food_place` for a food-place price. The pub price loop filters
+`source = 'pub'`.
+The separate `pint_drop_price_submitted` event fires once after a successful
+Pint Drop save returns a positive stored price. The chart does not add
+`night_moment_saved`, because it also records note-only Moments.
 
 ## 1. How an event reaches PostHog
 
@@ -39,16 +61,15 @@ Two reader transports, one consent gate, plus server telemetry that no reader is
 
 Four facts that decide how every query below is written.
 
-1. **Consent gates both.** `trackEvent()` no-ops without explicit analytics consent,
-   and `/api/events` re-checks consent plus the pseudonymous id before it forwards
-   anything. Every rate in this plan is a rate over CONSENTED visitors. It is not a
-   rate over all traffic, and it may never be reported as one.
-2. **A named event carries `$session_id` only when the browser SDK had one.**
-   `trackEvent` sends the SDK's session id once consent has started the SDK, and
-   `capturePosthogEvent` forwards it with `$lib: "pubmaxx-events-relay"`. An event
-   sent before the SDK booted, or before 15 October 2026, has none. A session-scoped
-   funnel over named events therefore undercounts; a time-window funnel on
-   `distinct_id` stays the reliable shape.
+1. **One off switch gates all visitor transports.** Collection is on by default.
+   The switch on `/privacy` and account settings, earlier No thanks, and Do Not
+   Track stop new collection. Already collected batches can finish sending.
+   No account is needed to turn it off.
+2. **Identity is a daily estimate.** Both transports send the cookieless sentinel,
+   `$cookieless_mode: true`, original user agent and site host. The proxy forwards
+   the trusted visitor address. The relay sends it as `$ip` with a fresh timestamp.
+   No browser session ID or persistent visitor identity is sent. Same-day funnels
+   can use `distinct_id`. Never join identities across days or to accounts.
 3. **A named event's page is `path`, and `$pathname` repeats it.** Both hold the
    product-event surface from `lib/analyticsSurface.ts`, which is narrower than the
    pageview vocabulary a browser SDK event's `$pathname` uses (`lib/analyticsPath.ts`).
@@ -61,8 +82,14 @@ Four facts that decide how every query below is written.
    (`production`, `preview`, `development`, `internal-test`), `release` (the short
    commit) and `schema_version`, from `lib/analyticsAttribution.mjs`. A product figure
    filters `properties.environment = 'production'`, never `$host`: a named event is
-   sent from the server and carries no host at all. A row with no `schema_version` is
+   sent from the server and carries the original site host for hashing. A row with no `schema_version` is
    version 1 and is unattributed, so it may not be read as production.
+
+The acquisition funnel has these live emitters: map open is `$pageview` on
+`/map` from `PosthogPageviews`, pub open is `venue_sheet_opened` from
+`useVenueSheetOpened`, sign-in start is `sign_in_initiated` from the sign-in
+controls, and account creation is `user_signed_up` from `AuthProvider` after
+its new-account check. No account ID is attached to these events.
 
 What each NUMBER means, and what it is divided by, lives in
 `docs/analytics/METRICS.md`: the north star and every supporting measure with its own
@@ -154,19 +181,25 @@ it as tile 2 and names the action by the id the call above returns.
 
 ## 3. The weekly view
 
-`docs/analytics/weekly-dashboard.json` is the machine definition. Six numbers, in
-seven insights: tile 2 ships its funnel companion beside the figure it answers with.
+`docs/analytics/weekly-dashboard.json` is the machine definition. Seven numbers,
+in nine insights: tiles 2 and 7 each ship a funnel or outcome companion.
 
 | # | Tile | Reads |
 |---|---|---|
-| 1 | Weekly active visitors | Unique `distinct_id` over all events, weekly |
+| 1 | Weekly visitor-days | Sum of daily unique estimates, never weekly unique people |
 | 2 | First action within 60 seconds | The HogQL in 2.1, plus the funnel in 2.2 |
 | 3 | Landing to Map to venue sheet | `discovery_viewed` (landing), `$pageview` (`/map`), `venue_sheet_opened` |
-| 4 | Pint Drop submissions and corroboration | `price_submitted`, `price_submit_outcome`, `price_submit_failed` |
+| 4 | Price contributions and corroboration | Pub price submissions, Pint Drop prices, corroboration and refusals. Food-place prices and note-only Moments are excluded. |
 | 5 | Top routes by LCP | `$web_vitals`, p75 of `$web_vitals_LCP_value`, broken down by `$pathname` |
 | 6 | The four loop moments (5.10) | `late_food_viewed` / `late_food_added`, `briefing_viewed` / `briefing_opened`, `voice_started`, `recap_viewed` |
+| 7 | Guest comparison to published vote | Same-day progression from a complete comparison through sign-in, a recent verification and a handle claim to publication |
+| 7b | Poll use outcomes | Separate counts for poll publication, share actions, invite opens, changed votes and confirmations |
 
-Two honest limits on that table.
+The dashboard does not join tile 7b events across devices or report them as
+unique people. Every series in tiles 4, 7 and 7b requires
+`properties.environment = 'production'` and `properties.schema_version = 3`.
+
+Three limits apply to this table.
 
 - **Tile 3 crosses both transports.** Its middle step is a browser SDK `$pageview`,
   because no named event marks arriving on the Map. A visitor whose SDK is blocked
@@ -176,6 +209,12 @@ Two honest limits on that table.
   (5.10). A rise in `late_food_viewed` with a flat `late_food_added` is the
   finding; either line alone says nothing, because both move with how many
   nights reached their last stop at all.
+- **Tile 4 counts price submissions, not unique underlying prices.** It shows
+  quick pub prices and Pint Drop prices as separate series. A Pint Drop retry
+  does not count twice. Corroboration is a status for a quick pub price already
+  counted in its submission series, so do not add those series together.
+  `night_moment_saved` is not a price series, because it also records notes
+  without a price.
 - **Tile 4 does not say "confirmed".** A `PintDropConfirmation` is minted on the
   server (`lib/pintDropConfirm.server.ts`), by a second reporter or by a moderator.
   Neither has a consenting browser we may speak for, so it may not become a PostHog
@@ -235,9 +274,10 @@ Read the dashboard once a week. Each number has one owner and one action.
 |---|---|---|---|
 | First action within 60 seconds | Rising week on week | Falls two weeks running | Captain: the front door is asking for the wrong first tap. Re-cut the landing primary action (`LANDING_PRIMARY_HREF`, `components/landing/LandingPage.tsx`) and re-read the tile the week after. |
 | Landing to venue sheet (tile 3, step 1 to step 3) | Rising | Falls while tile 2 holds | Map owner: the tap lands and the walk to a pub dies. Read `map_search_no_results` and the Map surface trail before touching the landing. |
-| Pint Drop submissions per week | Rising | Flat while venue sheets rise | Price owner: drinkers reach pubs and do not log. Read `price_submit_viewed` against `price_submitted`, then `price_submit_failed` by reason. |
-| `price_submit_outcome` trusted share | Rising | Flat or falling while submissions rise | Price owner: prices land and never corroborate, so the map stays grey. Point price evidence missions at the pubs holding one voice. |
-| `price_submit_failed` where `reason = 'rejected'` | Near zero | Any sustained rise | Engineer on call: `/api/price-submit` is refusing real drinkers. Read the route logs the same day. |
+| Quick pub prices per week | Rising | Flat while venue sheets rise | Price owner: drinkers reach pubs and do not log. Compare `price_submit_viewed` and `price_submitted` with `source = 'pub'`, then read `price_submit_failed` by reason. |
+| Full Pint Drop prices per week | Rising | Note-only Moments rise while price saves stay flat | Price owner: readers share notes without adding prices. Read `pint_drop_price_submitted` alone. |
+| `price_submit_outcome` trusted share | Rising | Flat or falling while quick pub submissions rise | Price owner: prices land and never corroborate, so the map stays grey. Point price evidence missions at the pubs holding one voice. |
+| `price_submit_failed` where `reason = 'rejected'` and `source = 'pub'` | Near zero | Any sustained rise | Engineer on call: `/api/price-submit` is refusing real drinkers. Read the route logs the same day. |
 | Weekly active visitors | Rising | Falls while tile 2 holds | Captain: the product converts and nobody arrives. This is an acquisition finding, never a product one. |
 | LCP p75 per route | Under the route's ceiling in `perf/route-budgets.json` | Any route over its ceiling | Engineer on call: open the route budget, not the dashboard. `docs/PERFORMANCE_BUDGETS.md` owns the remedy. |
 | `late_food_added` against `late_food_viewed` | Rising share | Falls while `late_food_viewed` rises | Captain: the night asks for food and the shortlist is not worth taking. Read `late_food_added` by `confidence` before widening the evidence lane. |
@@ -259,9 +299,9 @@ vocabularies. The column here is the question the event exists to answer.
 |---|---|
 | `discovery_viewed` | How many landings happened, and at what time of day. The release metric's denominator. |
 | `landing_cta_clicked` | Which front door a visitor took. |
-| `poster_landing` | Which poster or beer mat brought a consented visit to `/near`, by minted code when present. A visit does not prove installation. |
+| `poster_landing` | Which poster or beer mat brought a visit with analytics enabled to `/near`, by minted code when present. A visit does not prove installation. |
 | `poster_shared` | A poster or card was shared out of a surface. |
-| `pint_index_viewed` | A press arrival on the live Index or a dated edition, and whether the browser had been before. |
+| `pint_index_viewed` | A page view on the live Index or a dated edition. No persistent first/repeat marker. |
 | `pint_index_area_opened` | The arrival tapped through to an area. |
 | `pint_index_map_reached` | The Map really loaded from that tap, so an abandoned navigation cannot inflate reach. |
 | `add_link_viewed` | A share link at the table was opened. |
@@ -287,11 +327,12 @@ vocabularies. The column here is the question the event exists to answer.
 | `whats_on_filter` | A what's-on filter was used. |
 | `event_chip_view` | A tonight chip was shown on a venue. |
 | `booking_click` | A booking link was taken. |
-| `table_request_sent` | Did a completed table request reach the pub, or need the reader to contact it directly, and did the request start in Pal or the venue sheet? Counts consented completed requests, not bookings, seated groups or revenue. |
+| `table_request_sent` | Did a completed table request reach the pub, or need the reader to contact it directly, and did the request start in Pal or the venue sheet? Counts completed requests with analytics enabled, not bookings, seated groups or revenue. |
 | `price_submit_viewed` | A price entry panel was seen. The contribution funnel's denominator. |
-| `price_submitted` | A price landed. The product's core action. |
-| `price_submit_outcome` | What that price turned out to be worth: trusted, still one voice, or kept on the page. |
-| `price_submit_failed` | Why a price did not land. |
+| `price_submitted` | A pub or food-place price landed, separated by its closed `source` value. |
+| `pint_drop_price_submitted` | A full Pint Drop saved a positive price. A note-only Moment does not emit it. |
+| `price_submit_outcome` | What a pub price turned out to be worth: trusted, still one voice, or kept on the page. |
+| `price_submit_failed` | Why a pub or food-place price did not land, separated by source. |
 | `price_impact_opened` | A credited submitter opened their own impact. |
 | `contribution_gate` | Where identity added friction, and which step. |
 | `mission_viewed` | A ranked price mission was shown. |
@@ -421,6 +462,11 @@ vocabularies. The column here is the question the event exists to answer.
 | `founding_grant` | A claim landed inside the first hundred. |
 | `message_attach_selected` | Which attachment door a message used. |
 
+`user_signed_up` is an estimate of a recent verification. It does not
+prove a unique new account. `account_claimed` records successful claims, but
+the anonymous event stream cannot establish unique accounts or first-ever
+claims. A genuine unique verification measure remains unknown.
+
 ### 5.9 Install, platform and health
 
 | Event | Answers |
@@ -428,7 +474,6 @@ vocabularies. The column here is the question the event exists to answer.
 | `pwa_install_prompt_available` | The browser offered an install. |
 | `pwa_install_completed` | The install landed. |
 | `pwa_standalone_launch` | The app opened installed. |
-| `activity_pulse` | One coarse day bucket per identity per day. The return-rate rail. |
 | `error_shown` | An error notice was put in front of a reader, on which surface, and of which kind. |
 
 ### 5.10 The four loop moments
@@ -504,12 +549,12 @@ that was missing: all 18 failed at this bar, and nobody noticed for months.
 - **Engagement on excluded pages.** The [browser SDK contract](POSTHOG_SAMPLING.md)
   owns page-exit measurements and their privacy limits. These measurements do not
   add duration or scroll properties to the named product-event registry.
-- **Traffic without consent.** Every figure here is a figure about consented visitors.
+- **All traffic.** Off choices, DNT, blockers and delivery failures leave gaps. Daily uniques are estimates.
 
 ## Imported pub lists
 
 `pub_list_import_started` counts submitted pasted lists.
 `pub_list_import_matched` reports the matched, ambiguous and unmatched line counts after matching succeeds.
 `pub_list_import_routed` counts generated crawls that contain only pubs from the selected cluster.
-These events measure the consented import funnel. They contain no pasted text, source URL, handle, venue ID or coordinates.
+These events measure the import funnel with analytics enabled. They contain no pasted text, source URL, handle, venue ID or coordinates.
 A saved import is a private night draft. It does not count as an accepted plan.

@@ -4,14 +4,8 @@
 // person's Been here list (launch plan 1 Nov 2026, the "Keep" row; the rules
 // are in lib/beenHere.ts).
 //
-// WHERE IT SHOWS, AND WHY THERE. On account and profile pages, never on the map. The map's
-// first visit already holds the arrival card, the location ask, the first-run
-// tour and the analytics consent card, and the prompt budget lets one of them
-// speak per session (docs/PROMPT_ORCHESTRATION.md). The `/u` family paints no
-// consent card at all (lib/consentSurfaceRoutes.ts) and the tour is map-only,
-// so here the card fights neither. It sits in the page flow like the other
-// first-run rows, so it is not an interruptive prompt and claims no budget:
-// it covers nothing, blocks nothing, and the page reads the same around it.
+// This card stays in the page flow on account and profile pages.
+// It does not cover controls or claim the interruptive prompt budget.
 //
 // Dismissal and account transfer follow the first-run rule in
 // docs/rules/lib-saves-nudges-rounds-reports-and-pub-pal.md.

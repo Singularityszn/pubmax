@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { resolveClientIp } from "@/lib/clientIpTrust";
 import { ingestRateLimited } from "@/lib/ingestRateLimit";
 import { hashIp } from "@/lib/rateLimitHash";
@@ -137,6 +138,7 @@ function refusal(status: number): Response {
 }
 
 async function forward(request: Request, context: Context): Promise<Response> {
+  if (request.headers.get("dnt") === "1") return refusal(204);
   const address = resolveClientIp((name) => request.headers.get(name));
   const limiterKey = `ingest:${hashIp(address)}`;
   if (ingestRateLimited(limiterKey, Date.now(), RATE_LIMIT, RATE_WINDOW_MS)) {
@@ -149,6 +151,10 @@ async function forward(request: Request, context: Context): Promise<Response> {
 
   const headers = upstreamRequestHeaders(request);
   if (!headers) return refusal(415);
+  if (url.origin === POSTHOG_EU_INGEST_ORIGIN) {
+    if (!isIP(address)) return refusal(204);
+    headers.set("x-forwarded-for", address);
+  }
 
   let body: ArrayBuffer | undefined;
   if (request.method === "POST") {

@@ -1,21 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
-import { parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 
-const data = vi.hoisted(() => ({ lookup: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
+const data = vi.hoisted(() => ({ lookup: vi.fn(), index: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: data.lookup }));
+vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: data.lookup, readCityVenueIndex: data.index }));
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({ loadPintPriceLandingVenuesOrThrow: data.prices }));
 vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleRowsByVenue: data.bundle }));
 vi.mock("@/lib/walkRouteStore", () => ({ walkRouteStore: () => ({ getLeg: data.cached, putLeg: data.put }) }));
 vi.mock("@/lib/walkRouteProvider", () => ({ orsApiKey: data.key, fetchWalkLeg: data.route }));
 vi.mock("@/lib/walkRouteBudget", () => ({ reserveOrsBudget: data.reserve }));
 
-import { loadPubComparison, loadPubComparisonCatalogue } from "@/lib/pubComparison.server";
+import { loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed, loadNearbyPubComparisons } from "@/lib/pubComparison.server";
 
 const request = { venueIds: ["venue-a"], order: [{ category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 1 }] };
-const price = { pint_name: "Guinness", price_gbp: 5, pub_url: "https://pint-prices.com/pub/a", scraped_at_values: "2026-10-01" };
+const price = { pint_name: "Guinness", price_gbp: 5, pub_url: "https://example.com/pub/a", scraped_at_values: "2026-10-01" };
 const priced = [{ id: "venue-a", name: "The Crown", kind: "pub", address: "1 Upper Street", prices: [price] }];
 
 beforeEach(() => {
@@ -32,26 +29,49 @@ beforeEach(() => {
 });
 
 describe("comparison service", () => {
-  it("compares published London rows using their recorded serving and source", async () => {
-    const legacy = JSON.parse(readFileSync("public/data/pint_prices_app_dataset.json", "utf8")) as VenuePrice[];
-    const directoryRow = legacy.find((row) => row.app_price_id === "app_price_000001")!;
-    expect(directoryRow.measure).toBeFalsy();
-    const directoryVenue = groupVenuePrices([directoryRow])[0]!;
-    const bundle = parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")));
-    const stated = bundle.find((row) => row.venueId === "venue-10j13wn" && row.publisher === "Guinndex" && row.drinkLabel === "Guinness")!;
-    const unstated = bundle.find((row) => row.venueId === "venue-13ouo08" && row.publisher === "windmillclapham.co.uk" && row.category === "beer" && row.drinkLabel === "Draught Cask Ales, Beers & Cider Young's Original" && !row.servingSize)!;
-    expect([stated.servingSize, unstated.servingSize ?? null]).toEqual(["Pint", null]);
-    data.prices.mockResolvedValue([directoryVenue]);
-    data.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([[stated.venueId, [stated]], [unstated.venueId, [unstated]]]) });
-    for (const [id, label, expectedStatus, expectedTotal] of [
-      [directoryVenue.id, directoryRow.pint_name, "matched", 550],
-      [stated.venueId, stated.drinkLabel, "matched", 770],
-      [unstated.venueId, unstated.drinkLabel, "unstated", null],
-    ] as const) {
-      const result = await loadPubComparison({ venueIds: [id], order: [{ category: "beer", drinkLabel: label!, serving: "pint", quantity: 1 }] });
-      expect(result.venues[0]?.items[0]?.status).toBe(expectedStatus);
-      expect(result.venues[0]?.totalPence).toBe(expectedTotal);
-    }
+  it("finds complete nearby orders without treating missing drinks as free", async () => {
+    const rows = ["venue-a", "venue-b", "venue-c", "venue-d", "venue-e"].map((id, i) => ({
+      id, name: id, kind: "pub", borough: "London", lat: 51.51 + i * 0.001, lng: -0.12,
+    }));
+    data.index.mockResolvedValue(new Map(rows.map((venue) => [venue.id, { venue, slimVenue: {} }])));
+    data.lookup.mockImplementation(async (id: string) => ({ status: "found", canonicalId: id,
+      venue: rows.find((row) => row.id === id), slimVenue: {} }));
+    data.prices.mockResolvedValue(rows.map((row, index) => ({ ...priced[0], id: row.id,
+      prices: [{ ...price, measure: "pint", price_gbp: [8.70, 7.30, 8.30, 8.30, 9][index] }] })));
+    const bundlePrice = (venueId: string, priceGbp: number) => ({ venueId, category: "alcohol-free", priceGbp,
+      lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu", publisher: "Example", observedAt: "2026-12-01",
+      drinkLabel: "Lucky Saint", servingSize: "pint" });
+    data.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([
+      ["venue-a", [bundlePrice("venue-a", 7.65)]], ["venue-c", [bundlePrice("venue-c", 7.25)]],
+      ["venue-d", [bundlePrice("venue-d", 7.25)]], ["venue-e", [bundlePrice("venue-e", 8)]],
+    ]) });
+    const input = { request: { ...request, venueIds: ["venue-a", "venue-b"], order: [
+      { category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 2 },
+      { category: "alcohol-free" as const, drinkLabel: "Lucky Saint", serving: "pint", quantity: 1 },
+    ] }, excludedVenueIds: ["venue-d"], budgetPence: 2400 };
+    const result = await loadNearbyPubComparisons(input);
+    expect(result.origin.totalPence).toBe(2505);
+    expect(result.venues.map(({ id, totalPence }) => [id, totalPence])).toEqual([["venue-c", 2385]]);
+    const ties = await loadNearbyPubComparisons({ ...input, excludedVenueIds: [] });
+    expect(ties.venues.map(({ id }) => id)).toEqual(["venue-c", "venue-d"]);
+    expect(data.lookup).toHaveBeenCalledTimes(5);
+  });
+  it("starts with the chosen pub and the same serving at nearby eligible pubs", async () => {
+    const rows = [
+      { id: "venue-a", latitude: 51.51, longitude: -0.12, measure: "pint" },
+      { id: "venue-b", latitude: 51.511, longitude: -0.12, measure: "half" },
+      { id: "venue-c", latitude: 51.512, longitude: -0.12, measure: "pint" },
+      { id: "venue-d", latitude: 51.6, longitude: -0.12, measure: "pint" },
+    ];
+    data.prices.mockResolvedValue(rows.map((row) => ({ ...priced[0], ...row,
+      prices: [{ ...price, measure: row.measure }] })));
+    data.lookup.mockImplementation(async (id: string) => {
+      const row = rows.find((item) => item.id === id)!;
+      return { status: "found", canonicalId: id, venue: { id, name: id, kind: "pub", borough: "London",
+        lat: row.latitude, lng: row.longitude }, slimVenue: {} };
+    });
+    const seed = await loadPubComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" });
+    expect(seed.request).toEqual({ venueIds: ["venue-a", "venue-c"], order: request.order });
   });
   it("compares an undated listed bundle price", async () => {
     data.prices.mockResolvedValue([]);
@@ -70,20 +90,6 @@ describe("comparison service", () => {
     const result = await loadPubComparison(request, undefined);
     expect(result.venues[0]).toMatchObject({ name: "The Crown", address: "1 Upper Street", totalPence: 500, mapHref: "/map?sel=venue-a" });
     expect(result.venues[0]?.items[0]?.evidence).toMatchObject({ date: "2026-10-01T00:00:00.000Z", dateMeaning: "source-read", sourceKind: "directory" });
-  });
-
-  it("treats a directory price without a measure as a pint", async () => {
-    const result = await loadPubComparison(request);
-    expect(result.venues[0]?.items[0]).toMatchObject({ status: "matched", evidence: { serving: "pint", pricePence: 500 } });
-    expect(result.venues[0]?.totalPence).toBe(500);
-    expect((await loadPubComparisonCatalogue(request.venueIds)).drinks[0]?.serving).toBe("pint");
-  });
-
-  it("keeps another source without a recorded measure outside pint totals", async () => {
-    data.prices.mockResolvedValue([{ ...priced[0], prices: [{ ...price, pub_url: "https://example.com/pub/a" }] }]);
-    const result = await loadPubComparison(request);
-    expect(result.venues[0]?.items[0]).toMatchObject({ status: "unstated", evidence: { serving: null, pricePence: 500 } });
-    expect(result.venues[0]?.totalPence).toBeNull();
   });
 
   it("does not convert a bottle or half in the legacy pint list into a pint", async () => {

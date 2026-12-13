@@ -7,6 +7,7 @@ import { useRouteStopSelection } from "@/components/map/canvas/useRouteStopSelec
 import { useCuratedWalkFraming } from "@/components/map/canvas/useCuratedWalkFraming";
 import { setPintPaint } from "@/components/map/fairpint/fairPintPaint";
 import { useMapArrivalTurn } from "@/components/map/canvas/useMapArrivalTurn";
+import MapWalkCameraControl from "@/components/map/MapWalkCameraControl";
 
 import dynamic from "next/dynamic";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -29,7 +30,6 @@ import { crewPalLook, type CrewPal } from "@/lib/crewPals";
 import type { WalkRouteResponse } from "@/lib/walkRoute";
 import { palWalkPathFrom, palWalkStopsFromKey } from "@/components/map/canvas/palWalk";
 import {
-  Crosshair,
   MapPinned,
   Navigation2,
   X,
@@ -4919,7 +4919,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         <MapFallbackCard
           key="map-fallback"
           heading={heading}
-          message={`${error.message} The pub list and crawl planner beside it still work as ever.`}
+          message={error.message}
           detail={error.detail}
           venues={fallbackVenues}
           onSelectVenue={onVenueClick}
@@ -5059,18 +5059,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           appeared and vanished with the map's own attitude; a compass the
           reader opens the map's own control to reach is not that. */}
       {canRecenter ? (
-        <div className="mapCameraControls" aria-label="Map camera controls" data-focus-trap-exempt="">
-          <button
-            type="button"
-            className="mapRecenterBtn"
-            onClick={() => fitRoute("user")}
-            aria-label="Show whole walk"
-            title="Show whole walk"
-          >
-            <Crosshair size={14} aria-hidden />
-            Show whole walk
-          </button>
-        </div>
+        <MapWalkCameraControl onRecenter={() => fitRoute("user")} />
       ) : null}
       {hoveredVenue ? renderVenueHoverCard(hoveredVenue) : null}
       {heroVenue && !heroDismissed && route.length < 2 ? (

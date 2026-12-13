@@ -33,7 +33,7 @@ describe("reviewed serving labels in the real Menu renderer", () => {
       expect(new Set(named.map((row) => row.querySelector(".drinkDisclosure")?.getAttribute("aria-controls"))).size).toBe(2);
       for (const row of named) {
         expect(row.querySelector("time")).toBeNull();
-        expect(row.querySelector("a")).toBeNull();
+        expect(Array.from(row.querySelectorAll("a"), (link) => link.getAttribute("href"))).toEqual(["/plan#compare-pubs"]);
       }
     }
     expect(document.querySelectorAll(".drinkLowNoChip")).toHaveLength(12);

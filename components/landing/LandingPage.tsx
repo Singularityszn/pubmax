@@ -85,7 +85,7 @@ export default function LandingPage({
                   fire the geolocation prompt. Only the deliberate one-tap door
                   above asks for a location on arrival. */}
               <Link prefetch={false} href="/near">Find my pint</Link>
-              <Link prefetch={false} href="/tonight">Tonight</Link>
+              <Link prefetch={false} href="/tonight">Vibes</Link>
               <Link prefetch={false} href="/plan">Plan a night</Link>
               <Link prefetch={false} href="/crawls">London pub crawl routes</Link>
             </div>

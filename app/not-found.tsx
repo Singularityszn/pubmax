@@ -120,7 +120,7 @@ export default function NotFound() {
               fontWeight: 600,
             }}
           >
-            See tonight
+            Open Vibes
           </Link>
         </div>
       </div>

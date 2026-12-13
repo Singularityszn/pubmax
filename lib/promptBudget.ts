@@ -1,6 +1,6 @@
 // Shared session "prompt budget" — one interruptive prompt surface per browser
 // session (Cycle-4 Wave-C cross-lane guard). The A2HS install prompt, the
-// first-run analytics choice, first-run tour (#296), and identity nudges all
+// first-run tour (#296), and identity nudges all
 // compete for the same moment of the user's attention; stacking two of them
 // in one session reads as nagging. This module is the single source of truth
 // for "has some surface already interrupted the user this session?" so each
@@ -9,12 +9,8 @@
 // Scope = one browser tab session (sessionStorage), which is exactly the
 // "same session" the PRD means: a fresh tab/visit resets the budget, but a
 // single sitting only ever sees one prompt. SSR-safe and private-mode-safe:
-// when consent storage is unavailable, analytics choice keeps priority.
+// unavailable storage never blocks an otherwise eligible prompt.
 
-import {
-  ANALYTICS_CONSENT_STORAGE_KEY,
-  isAnalyticsConsentDecision,
-} from "@/lib/analyticsIdentity";
 import { MOBILE_MAX_WIDTH } from "@/lib/breakpoints";
 import {
   getMapLocationControlAvailable,
@@ -36,13 +32,10 @@ const CHANGE_EVENT = "pubmax:prompt-budget";
  * accepted at runtime.
  */
 export type PromptSurface =
-  | "analytics-consent"
   | "a2hs"
   | "first-run-tour"
   | "identity-nudge"
   | (string & {});
-
-export const ANALYTICS_CONSENT_PROMPT_SURFACE: PromptSurface = "analytics-consent";
 
 export function locationAllowsInterruptivePrompt(): boolean {
   return (
@@ -57,32 +50,6 @@ function resolveStorage(storage?: Storage | null): Storage | null {
     return window.sessionStorage;
   } catch {
     return null;
-  }
-}
-
-function resolveConsentStorage(storage?: Storage | null): Storage | null {
-  if (storage !== undefined) return storage;
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
-function analyticsChoiceHasPriority(
-  surface: PromptSurface,
-  consentStorage?: Storage | null,
-): boolean {
-  if (surface === ANALYTICS_CONSENT_PROMPT_SURFACE) return true;
-  const store = resolveConsentStorage(consentStorage);
-  if (!store) return false;
-  try {
-    return isAnalyticsConsentDecision(
-      store.getItem(ANALYTICS_CONSENT_STORAGE_KEY),
-    );
-  } catch {
-    return false;
   }
 }
 
@@ -118,10 +85,8 @@ export function promptBudgetHolder(storage?: Storage | null): PromptSurface | nu
 export function hasPromptBudgetFor(
   surface: PromptSurface,
   storage?: Storage | null,
-  consentStorage?: Storage | null,
 ): boolean {
   if (!locationAllowsInterruptivePrompt()) return false;
-  if (!analyticsChoiceHasPriority(surface, consentStorage)) return false;
   const store = resolveStorage(storage);
   if (!store) return true; // can't track — don't block the flow
   const held = promptBudgetHolder(store);
@@ -138,11 +103,9 @@ export function hasPromptBudgetFor(
 export function claimPromptBudget(
   surface: PromptSurface,
   storage?: Storage | null,
-  consentStorage?: Storage | null,
 ): boolean {
   if (!surface) return false;
   if (!locationAllowsInterruptivePrompt()) return false;
-  if (!analyticsChoiceHasPriority(surface, consentStorage)) return false;
   const store = resolveStorage(storage);
   if (!store) return true; // can't track — allow, best-effort
   const held = promptBudgetHolder(store);
@@ -180,16 +143,18 @@ export function releasePromptBudget(surface: PromptSurface, storage?: Storage | 
 
 /**
  * Whether the page at `pathname` owns the foot of the screen at `viewportWidth`:
- * the map family and the plan composer at phone width (MOBILE_MAX_WIDTH).
+ * the map family and the plan composer at phone width (MOBILE_MAX_WIDTH), and
+ * an open conversation at every width, where the foot is the message box.
  * A pathname we cannot read answers false, as does every other route.
  */
 export function routeOwnsScreenFoot(
   pathname: string | null | undefined,
   viewportWidth: number,
 ): boolean {
-  if (!(viewportWidth <= MOBILE_MAX_WIDTH)) return false;
   if (typeof pathname !== "string") return false;
   const path = (pathname.split(/[?#]/)[0] ?? "").replace(/\/+$/, "");
+  if (path.startsWith("/messages/")) return true;
+  if (!(viewportWidth <= MOBILE_MAX_WIDTH)) return false;
   return path === "/map" || path.startsWith("/map/") || path === "/plan";
 }
 

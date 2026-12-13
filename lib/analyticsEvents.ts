@@ -39,6 +39,7 @@ import type { DrinkCategory } from "@/lib/drinks";
 export const ANALYTICS_EVENTS = {
   pub_comparison_viewed: [],
   pub_comparison_ready: [],
+  pub_comparison_guest_result_viewed: [],
   pub_comparison_incomplete: [],
   pub_comparison_map_requested: [],
   pub_comparison_share_requested: [],
@@ -161,10 +162,6 @@ export const ANALYTICS_EVENTS = {
   // (never the raw invite token/capability) — safe to join on for k-factor.
   invite_created: ["inviteId"],
   invite_redeemed: ["inviteId"],
-  // Return rate (daily basis) — one coarse, low-cardinality signal per
-  // identity per UTC calendar day (days-since-epoch, deduped client-side
-  // before it is ever sent). No timestamp, no session length, no fingerprint.
-  activity_pulse: ["dayBucket"],
   // A2HS installs — beforeinstallprompt eligibility, the appinstalled
   // completion event (Android/Chrome), and standalone display-mode at launch
   // as the iOS-compatible proxy for "already installed". No props needed.
@@ -204,13 +201,11 @@ export const ANALYTICS_EVENTS = {
   // Community-price contribution funnel. The whole point is the ratio
   // price_submitted / price_submit_viewed, so `viewed` is emitted once per
   // venue-sheet open from the account-independent entry panel and gives that
-  // ratio its denominator. Props stay at the registry's usual bar: the drink
-  // category is a closed taxonomy enum and the failure reason a three-value
-  // enum - never the venue id, the venue name, the price typed, or the error
-  // sentence shown to the drinker.
-  price_submit_viewed: ["category"],
-  price_submitted: ["category"],
-  price_submit_failed: ["category", "reason"],
+  // ratio its denominator. Category, source and failure reason are closed
+  // enums. No venue, price or free text is sent.
+  price_submit_viewed: ["category", "source"],
+  price_submitted: ["category", "source"],
+  price_submit_failed: ["category", "reason", "source"],
   // What the drinker's own confirmed submission turned out to be worth, read
   // back off the same response the receipt is drawn from. `outcome` is the
   // existing three-value mission vocabulary: `trusted` (this tap corroborated
@@ -219,7 +214,10 @@ export const ANALYTICS_EVENTS = {
   // beside every confirmed price_submitted, not only inside a mission, because
   // the corroboration rate is a ratio and mission_submitted gives it a
   // denominator of missions rather than of submissions.
-  price_submit_outcome: ["category", "outcome"],
+  price_submit_outcome: ["category", "outcome", "source"],
+  // A successful full Pint Drop that includes a stored price. Note-only
+  // Moments use night_moment_saved and do not enter the price contribution count.
+  pint_drop_price_submitted: [],
   price_impact_opened: [],
   contribution_gate: ["step"],
   // Price evidence missions. Surface, reason, optional category, and
@@ -230,21 +228,9 @@ export const ANALYTICS_EVENTS = {
   mission_submitted: ["surface", "reason", "category", "outcome"],
   mission_newly_trusted: ["surface", "reason", "category", "outcome"],
   mission_impact_opened: ["surface"],
-  // Press-arrival funnel (the London Pint Index). Three questions, and these
-  // events exist to answer exactly those: how many ARRIVED on the Index or one
-  // of its dated editions (pint_index_viewed, once per page view), how many
-  // REACHED A MAP VIEW of an area from there (pint_index_area_opened is the
-  // tap, pint_index_map_reached is the map actually loading with the arrival
-  // marker, so an abandoned navigation cannot inflate the reach), and how many
-  // CAME BACK (`visit`, plus the existing activity_pulse day rail for the
-  // second session; see docs/METRICS_FUNNEL.md).
-  //
-  // Props stay at the registry's usual bar. `surface` is a two-value enum,
-  // `visit` a two-value enum from a consent-gated local marker (no timestamp,
-  // no session length, no fingerprint), and `area` a borough code from the
-  // closed London list the Index itself is built on - never a coordinate, a
-  // postcode, or anything the visitor typed.
-  pint_index_viewed: ["surface", "visit"],
+  // The press-arrival funnel counts views, area taps and map reaches.
+  // It keeps no persistent first/repeat visitor marker.
+  pint_index_viewed: ["surface"],
   pint_index_area_opened: ["surface", "area"],
   pint_index_map_reached: [],
   // One roll-up event gives Reach a stable denominator in PostHog. Only the
@@ -257,6 +243,8 @@ export const ANALYTICS_EVENTS = {
   // ever rides in these props - see docs/METRICS_FUNNEL.md §7 for why the
   // link-copy/rotate events carry no plan identifier at all.
   plan_shortlist_created: [],
+  plan_shortlist_guest_previewed: [],
+  plan_shortlist_auth_requested: [],
   plan_shortlist_shared: ["channel"],
   plan_shortlist_invite_opened: [],
   plan_shortlist_vote_submitted: [],
@@ -405,6 +393,7 @@ const PRICE_SUBMIT_CATEGORIES = completeDrinkTaxonomy([
   "beer", "wine", "whisky", "gin", "vodka", "rum", "cocktail", "shot",
   "alcohol-free", "soft-drink", "coffee", "other",
 ]);
+const PRICE_SUBMIT_SOURCES = ["pub", "food_place"] as const;
 
 /**
  * Why a submission did not land. `invalid` is the client-side envelope check
@@ -506,9 +495,6 @@ export type LateFoodAnalyticsConfidence = (typeof LATE_FOOD_CONFIDENCES)[number]
 export const RECAP_VISIBILITIES = ["public", "unlisted"] as const;
 export type RecapVisibility = (typeof RECAP_VISIBILITIES)[number];
 
-/** First time this browser has opened a Pint Index page, or a return. */
-const PINT_INDEX_VISITS = ["first", "repeat"] as const;
-
 /** The closed set of area codes a Pint Index arrival tap may report. */
 const PINT_INDEX_AREA_CODES = LONDON_BOROUGH_NAMES.map(boroughCode);
 
@@ -569,7 +555,7 @@ const CONTRIBUTION_GATE_STEPS = CONTRIBUTION_GATE_STATUSES;
 const SAFE_STRING_VALUES = new Set([
   "pasted_text",
   // fixed product surfaces and provenance
-  "landing", "home", "map", "tonight", "tomorrow", "weekend", "plan", "you", "pal", "borough", "city", "crawl", "recap",
+  "landing", "home", "map", "tonight", "tomorrow", "weekend", "plan", "you", "pal", "borough", "city", "crawl", "recap", "pub", "food_place",
   "moment", "price",
   "shared-plan", "plan-link", "crew-reinvite", "completed_plan",
   "near", "map-search", "direct-plan", "mobile-route-preview",
@@ -621,10 +607,8 @@ const SAFE_STRING_VALUES = new Set([
   ...MISSION_REASONS,
   ...MISSION_OUTCOMES,
   ...CONTRIBUTION_GATE_STEPS,
-  // Press-arrival vocabulary: the two Pint Index surfaces, the two visit
-  // kinds, and the London borough codes an arrival tap may name.
+  // Press-arrival vocabulary: Index surfaces and London borough codes.
   ...PINT_INDEX_SURFACES,
-  ...PINT_INDEX_VISITS,
   ...PINT_INDEX_AREA_CODES,
   ...NIGHT_AREA_SLUGS,
   // Invite loop vocabulary: RSVP status and the closed reaction set.
@@ -661,11 +645,12 @@ const TRUSTED_HANDOFF_REQUIRED_KEYS = {
   crew_arrived: ["guestsArrived"],
   message_attach_selected: ["kind"],
   meaningful_core_action: ["action"],
-  // The funnel is a ratio, so a step with no drink category would be an
-  // uncountable event rather than a partial one - fail closed like the rest.
-  price_submit_viewed: ["category"],
-  price_submitted: ["category"],
-  price_submit_failed: ["category", "reason"],
+  // Each price step needs a drink category and source, so pub contributions
+  // cannot be mixed with food-place prices.
+  price_submit_viewed: ["category", "source"],
+  price_submitted: ["category", "source"],
+  price_submit_failed: ["category", "reason", "source"],
+  price_submit_outcome: ["category", "outcome", "source"],
   contribution_gate: ["step"],
   mission_viewed: ["surface", "reason"],
   mission_opened: ["surface", "reason"],
@@ -675,7 +660,7 @@ const TRUSTED_HANDOFF_REQUIRED_KEYS = {
   mission_impact_opened: ["surface"],
   // An arrival with no surface, or a tap with no area, is an uncountable step
   // in a funnel whose whole value is the ratio between its steps.
-  pint_index_viewed: ["surface", "visit"],
+  pint_index_viewed: ["surface"],
   pint_index_area_opened: ["surface", "area"],
   // Invite loop: a page view with no RSVP context, an RSVP with no status, or
   // a reaction toggle with no reaction/direction is an uncountable step in a
@@ -685,10 +670,8 @@ const TRUSTED_HANDOFF_REQUIRED_KEYS = {
   invite_reaction_toggled: ["reaction", "active"],
   landing_cta_clicked: ["target"],
   // A sheet open with no layer cannot be told apart from a sheet open on the
-  // other layer, and a submission outcome with no drink or no verdict is an
-  // uncountable step in a ratio - both fail closed like the rest.
+  // other layer.
   venue_sheet_opened: ["layer"],
-  price_submit_outcome: ["category", "outcome"],
   // The four loop moments. Each of these is one half of a ratio - a shortlist
   // shown against a shortlist taken, a brief seen against a brief opened - so a
   // step with no band, no confidence, no personalization answer or no
@@ -875,6 +858,7 @@ function isAllowedPriceFunnelProp(
   if (!name.startsWith("price_submit")) return true;
   if (key === "category") return includesValue(PRICE_SUBMIT_CATEGORIES, value);
   if (key === "reason") return includesValue(PRICE_SUBMIT_FAILURE_REASONS, value);
+  if (key === "source") return includesValue(PRICE_SUBMIT_SOURCES, value);
   // The read-back verdict shares the mission vocabulary deliberately: one
   // definition of what a submission turned out to be worth, not two.
   if (key === "outcome") return includesValue(MISSION_OUTCOMES, value);
@@ -918,7 +902,7 @@ function isAllowedContributionGateProp(
 }
 
 /**
- * Press-arrival strictness. `surface`, `visit` and `area` each have their own
+ * Press-arrival strictness. `surface` and `area` each have their own
  * closed vocabulary, and `area` shares no key name with another event, so the
  * check is scoped to the three arrival events rather than to the keys.
  */
@@ -929,7 +913,6 @@ function isAllowedPintIndexArrivalProp(
 ): boolean {
   if (!name.startsWith("pint_index_")) return true;
   if (key === "surface") return includesValue(PINT_INDEX_SURFACES, value);
-  if (key === "visit") return includesValue(PINT_INDEX_VISITS, value);
   if (key === "area") return includesValue(PINT_INDEX_AREA_CODES, value);
   return true;
 }

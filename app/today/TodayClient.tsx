@@ -377,7 +377,7 @@ export default function TodayClient({
       {/* Two ways onward once the day is read: tonight's page, and a plan. */}
       <p className="todayFoot">
         <Link prefetch={false} href="/tonight" className="todayInkLink">
-          What’s on tonight
+          Tonight on Vibes
           <ArrowRight size={14} aria-hidden="true" />
         </Link>
         <Link prefetch={false} href="/plan" className="todayInkLink">

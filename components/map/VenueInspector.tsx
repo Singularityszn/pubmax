@@ -23,7 +23,7 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import { confirmPintPriceSeed } from "@/lib/pintDropSecondDrinker";
 import type { JourneyPoint } from "@/lib/venueJourney";
 import type { LocationRequestStatus } from "@/components/map/VenueGettingThere";
-import type { MapExperienceLens } from "@/lib/mapExperienceLens";
+import type { CategoryPriceIndexStatus, MapExperienceLens } from "@/lib/mapExperienceLens";
 import type { ConfirmedPriceInput } from "@/lib/priceTier";
 import type { DisputedPriceInput, ProvisionalPriceInput } from "@/lib/venuePriceLane";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -140,6 +140,8 @@ type VenueInspectorProps = {
   experienceLens?: MapExperienceLens;
   /** Selected-drink map lens (e.g. coffee). Never the no-alcohol experience. */
   drinkLensCategory?: DrinkCategory | null;
+  lensPriceShown?: boolean;
+  lensPriceStatus?: CategoryPriceIndexStatus;
   /** Per-zone median pint index for the Overview area-price compare line. */
   zoneIndex?: ZonePintIndex | null;
   /** Refresh this venue's Pint Drops after a successful Log it. */
@@ -179,14 +181,6 @@ function focusPriceDestination(id: string, pending: PendingFocus): void {
     window.cancelAnimationFrame(frame);
     pending.current = null;
   };
-}
-
-function browserStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
 }
 
 function inspectorRevealPresentation(
@@ -245,6 +239,8 @@ export default function VenueInspector({
   onClearLocation,
   experienceLens = "all",
   drinkLensCategory = null,
+  lensPriceShown = false,
+  lensPriceStatus = "ready",
   zoneIndex = null,
   onLogged,
   onOpenComposerForLog,
@@ -391,7 +387,7 @@ export default function VenueInspector({
       }
       runPriceContributionRequest({
         authConfigured, userPresent: Boolean(user), venueId: venue.id,
-        currentUrl: window.location.href, storage: browserStorage(),
+        currentUrl: window.location.href,
         actions: {
           replaceUrl: (url) => window.history.replaceState(window.history.state, "", url),
           showSignIn: () => {
@@ -419,7 +415,6 @@ export default function VenueInspector({
         venueId: venue.id,
         requestedVenueId: priceSignInVenueId,
         currentUrl: window.location.href,
-        storage: browserStorage(),
         actions: {
           replaceUrl: (url) => {
             window.history.replaceState(window.history.state, "", url);
@@ -536,6 +531,8 @@ export default function VenueInspector({
         communityPrices={communityPrices}
         experienceLens={experienceLens}
         drinkLensCategory={drinkLensCategory}
+        lensPriceShown={lensPriceShown}
+        lensPriceStatus={lensPriceStatus}
         presenceState={presenceState}
         markPresenceHere={markPresenceHere}
         leavePresenceHere={leavePresenceHere}

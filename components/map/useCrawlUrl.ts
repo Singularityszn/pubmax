@@ -45,6 +45,15 @@ const OWNED_PASSTHROUGH_PARAMS = [
   "mapNotice",
 ] as const;
 
+function sameUnrefinedBeerStops(live: URLSearchParams, candidate: URLSearchParams): boolean {
+  const liveStops = [...new Set((live.get("pubs") ?? "").split(",").map((id) => id.trim()).filter(Boolean))];
+  const candidateStops = [...new Set((candidate.get("pubs") ?? "").split(",").map((id) => id.trim()).filter(Boolean))];
+  return !live.get("brand")?.trim() && !live.get("sub")?.trim()
+    && live.get("topshelf") !== "1" && live.get("cocktails") !== "1"
+    && liveStops.length === candidateStops.length
+    && liveStops.every((id, index) => id === candidateStops[index]);
+}
+
 export function mergeCrawlUrlSearch(
   encodedSearch: string,
   liveSearch: string,
@@ -58,7 +67,11 @@ export function mergeCrawlUrlSearch(
     const value = live.get(key);
     if (value !== null && !params.has(key)) params.set(key, value);
   }
-  const sameSelection = Boolean(params.get("sel")) && params.get("sel") === live.get("sel");
+  const venueId = params.get("sel");
+  const sameSelection = !!venueId && venueId === live.get("sel");
+  if (sameSelection && params.get("drink") === "coffee" && live.get("pairedPint") === venueId) {
+    params.set("pairedPint", venueId);
+  }
   for (const key of ["table", "meet", ...PINT_DROP_SERVING_PARAMS] as const) {
     const value = live.get(key);
     if (value !== null && sameSelection) params.set(key, value);
@@ -204,6 +217,7 @@ export function useCrawlUrlSync(
       beerShareHold.current = isDefaultLane && live.get("drink") === "beer"
         && !isDrinkShapeArrival(window.location.search)
         && !isDrinkShapeArrival(`?${candidate}`)
+        && sameUnrefinedBeerStops(live, candidate)
         ? { encodedAtMount: beerContext } : null;
     }
     if (beerShareHold.current !== null && beerShareHold.current.encodedAtMount !== beerContext) {

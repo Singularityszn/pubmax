@@ -16,7 +16,6 @@ test("consented page visits retain route engagement and the final page exit", as
   });
   await page.addInitScript(() => {
     localStorage.setItem("pubmaxx:analytics-consent:v1", "granted");
-    localStorage.setItem("pubmaxx:analytics-id:v1", "anon_0123456789abcdef");
   });
   await page.goto("/privacy");
   const views = () => events.filter(({ event }) => event === "$pageview");

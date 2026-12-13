@@ -16,8 +16,10 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => auth }));
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import PlanAccountGate from "@/components/plan/PlanAccountGate";
+import { trackEvent } from "@/lib/analytics";
 import { bindDeviceAccountOwner, emitDeviceIdentityChanged } from "@/lib/deviceAccountIdentity";
 
 afterEach(() => {
@@ -68,7 +70,7 @@ it("keeps an open draft during recovery only for its owner", async () => {
   host.remove();
 });
 
-it("carries the canonical pub id when a signed-out visitor selected an alias", async () => {
+it("keeps the canonical pub for a crawl and out of a separate comparison vote", async () => {
   const { writePlanningIntent, readPlanningIntent } = await import("@/lib/planningIntent");
   history.replaceState(null, "", "/plan?build=1");
   auth.user = null;
@@ -85,6 +87,13 @@ it("carries the canonical pub id when a signed-out visitor selected an alias", a
   expect(readPlanningIntent()).toMatchObject({ acceptedVenueId: "venue-canonical", source: "near" });
   const href = host.querySelector("a")?.getAttribute("href") ?? "";
   expect(new URL(href, location.origin).searchParams.get("from")).toContain("add=venue-canonical");
+
+  const vote = "/plan?shortlist=1&comparison=venue-a%2Cvenue-b";
+  history.replaceState(null, "", vote);
+  await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
+  const voteHref = host.querySelector("a")?.getAttribute("href") ?? "";
+  expect(new URL(voteHref, location.origin).searchParams.get("from")).toBe(vote);
+  expect(readPlanningIntent()?.acceptedVenueId).toBe("venue-canonical");
   await act(async () => { root.unmount(); });
   host.remove();
   vi.unstubAllGlobals();
@@ -108,6 +117,26 @@ it("offers sign-in when the selected pub lookup fails", async () => {
   await act(async () => { root.unmount(); });
   host.remove();
   vi.unstubAllGlobals();
+});
+
+it("records a vote sign-in request only when a guest selects the vote gate", async () => {
+  auth.user = null;
+  auth.handle = null;
+  auth.identityUnavailable = false;
+  auth.providerAuthState = "signed-out";
+  history.replaceState(null, "", "/plan?shortlist=1&comparison=venue-a%2Cvenue-b");
+  vi.mocked(trackEvent).mockClear();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+
+  await act(async () => { root.render(createElement(PlanAccountGate, null, "Vote")); });
+  await act(async () => { host.querySelector<HTMLAnchorElement>("a")?.click(); });
+
+  expect(trackEvent).toHaveBeenCalledExactlyOnceWith("plan_shortlist_auth_requested");
+  await act(async () => { root.unmount(); });
+  host.remove();
+  history.replaceState(null, "", "/plan");
 });
 
 it("restores an alias return using the canonical pub id", async () => {

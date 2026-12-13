@@ -12,6 +12,17 @@ the table. Message-alert checks live in `__tests__/messageNotificationRoute.test
 `__tests__/messageNotificationsMigrationEffective.test.ts`.
 Change a policy and change this file in the same commit.
 
+## Account activity days
+
+| Operation | Owner | Other signed-in account | Anonymous | Service role |
+| --- | --- | --- | --- | --- |
+| Read or write activity rows directly | Denied | Denied | Denied | Allowed |
+| Record an activity signal | Verified own account | Verified own account | Denied | Allowed |
+| Read aggregate activity metrics | Admin gate | Admin gate | Admin gate | Allowed |
+| Export own activity days | Allowed | Own account only | Denied | Allowed |
+
+The server verifies the account before recording a signal. The activity table and RPCs deny browser roles. `pubmax_private.account_activity_start` holds only the first counted day and denies direct access, including to the service role. The PostgreSQL migration proof checks the grants, deletion and rollback.
+
 ## Mutual add links
 
 The owner creates and revokes invite capabilities through the existing follow route. Bulk revocation needs no token. A recipient can accept a live capability unless either account blocks the other. Private owners can consent through a capability. An own link opens management. Self-follow remains prohibited.
@@ -250,6 +261,8 @@ no side effect, as above.
 | Read a conversation (`GET /api/messages/[id]`) | 401 | own empty thread; naming a participant is refused | same as unrelated | n/a | n/a | n/a | allowed to both participants |
 | Send into a conversation | denied | denied, thread does not grow | denied | n/a | n/a | n/a | allowed |
 | Message alert preferences (`/api/message-notifications`) | 401 | own preferences only | own preferences only | n/a | own preferences only | n/a | A thread mute requires current membership. An asserted user id never selects the owner. |
+| Message online status (`POST /api/message-online`) | 401 | own setting and eligible online contacts | own setting and eligible online contacts | n/a | own setting and eligible online contacts | n/a | The server checks both people exchanged live messages after either chat deletion, blocks, account status and both privacy choices. No raw activity time leaves the server. |
+| `message_online_status` and online-status RPCs at the database | denied | denied | denied | n/a | denied | denied | Service role only. Account deletion removes the row before the account archive is written. |
 | Plan alert settings (`GET /api/push-tokens`, `PATCH /api/push-tokens` with `{ optOut }`) | 401 | own setting only | own setting only | n/a | own setting only | n/a | A verified bearer with a session id is required. The server derives the account. An asserted user id never selects the owner. The answer holds the opt-out only. |
 | Release a message device (`DELETE /api/message-notifications`) | denied without the complete device secret and binding session id | same | same | device secret and binding session id only | same | same | A browser subscription or platform-prefixed native token releases only its exact stored session binding. It returns no account data. |
 | Resolve a notification preview (`PUT /api/message-notifications`) | no preview | live verified device session and exact subscription secret | same | current device binding only | same | same | Browser subscriptions only. Native tokens are refused. The auth.sessions row, device session, recipient and delivery claim must match. Current consent, membership, message state, blocks and mutes are checked again. Transport payloads contain no private preview text. |

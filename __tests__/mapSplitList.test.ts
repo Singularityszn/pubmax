@@ -19,6 +19,7 @@ import { projectedItemIdsInViewport } from "@/lib/mapVenueList";
 import { peekPriceChip } from "@/lib/pubMap";
 import { desktopSelectCameraOffset, restingRightDrawerLeft } from "@/lib/sheetSnap";
 import { venuePriceLane } from "@/lib/venuePriceLane";
+import { usesDrinkPriceList } from "@/lib/mapDrinkList";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import type { Venue } from "@/lib/venues";
 
@@ -102,6 +103,28 @@ function input(overrides: Partial<MapSplitListInput>): MapSplitListInput {
 }
 
 describe("which venues the list shows", () => {
+  it("keeps unpriced pubs on the uncapped pint list and ranks them after priced pubs", () => {
+    const pubs = [venue({ id: "unpriced" }), venue({ id: "priced", cheapestPrice: 4.2, priceSource: "Pub menu", priceObservedAt: "2026-10-20" })];
+    const base = { id: "base", name: "Base", lng: -0.13, lat: 51.513 } as UkBasePub;
+    const groups = buildMapSplitListGroups(input({ venues: pubs, basePubs: [{ id: "base", name: "Base", priceLabel: "Other pub", pub: base }], drinkList: usesDrinkPriceList("beer", "all", null) }));
+    expect(groups.venues.map((row) => row.id)).toEqual(["priced", "unpriced"]);
+    expect(groups.basePubs.map((row) => row.id)).toEqual(["base"]);
+  });
+  it("orders priced base pubs ahead of unpriced curated pubs when sorted by cheapest", () => {
+    const pub = { id: "base", name: "Base", lng: -0.13, lat: 51.513, listedPint: [410, "2026-10-20"] } as UkBasePub;
+    const groups = buildMapSplitListGroups(input({ venues: [venue({ id: "unpriced" })], basePubs: [{ id: "base", name: "Base", priceLabel: "£4.10", rankGbp: 4.1, pub }] }));
+    const page = pageMapSplitListGroups(groups, 40);
+    expect(page.orderedRows?.map((row) => row.id)).toEqual(["base", "unpriced"]);
+    const nearby = { ...pub, lng: CENTRE[0], lat: CENTRE[1] };
+    const nearest = buildMapSplitListGroups(input({ sort: "nearest", venues: Array.from({ length: 40 }, (_, i) => venue({ id: `far-${i}`, longitude: -0.14 })), basePubs: [{ id: "base", name: "Base", priceLabel: "£4.10", rankGbp: 4.1, pub: nearby }] }));
+    expect(pageMapSplitListGroups(nearest, 40).orderedRows?.[0]?.id).toBe("base");
+  });
+  it("keeps an unpriced cocktail list when no venue has a cocktail price", () => {
+    const pub = { id: "base", name: "Base", lng: -0.13, lat: 51.513 } as UkBasePub;
+    const groups = buildMapSplitListGroups(input({ venues: [venue({ id: "unknown" })], basePubs: [{ id: "base", name: "Base", priceLabel: "Other pub", pub }], lensPrices: new Map(), lensNoun: "cocktail", lensStatus: "ready", drinkList: true, maxDrinkPence: 500 }));
+    expect(groups.venues.map((row) => row.id)).toEqual(["unknown"]);
+    expect(groups.basePubs.map((row) => row.id)).toEqual(["base"]);
+  });
   it("limits the desktop drink list to priced venues within the budget", () => {
     const venues = [venue({ id: "cheap" }), venue({ id: "dear" }), venue({ id: "unknown" })];
     const lensPrices = new Map([4, 6].map((priceGbp, index) => {
@@ -158,6 +181,15 @@ describe("which venues the list shows", () => {
     expect(mapSplitListPrice(pint, undefined).rankGbp).toBe(5);
     const groups = buildMapSplitListGroups(input({ venues: [half, pint] }));
     expect(groups.venues.map((row) => row.id)).toEqual(["pint", "half"]);
+  });
+  it("shows a comparable pint instead of a listed half", () => {
+    const half = { ...venue({ id: "half", cheapestPrice: 5, priceSource: "Pub menu" }), bundlePrices: { listed: { priceGbp: 3, servingSize: "half pint", sourceUrl: "https://example.com/menu" } } };
+    expect(mapSplitListPrice(half, undefined)).toMatchObject({ figure: "£5.00", rankGbp: 5 });
+    expect(buildMapSplitListGroups(input({ venues: [half], drinkList: true, maxDrinkPence: 600 })).venues).toEqual([]);
+    expect(mapSplitListPrice({ ...half, cheapestPrice: null }, undefined)).toMatchObject({ figure: null, rankGbp: null });
+    const prices = [{ price_gbp: 3, measure: "half", pint_name: "Lager", pub_url: "https://example.com/menu" }, { price_gbp: 5, measure: "pint", pint_name: "Lager", pub_url: "https://example.com/menu" }];
+    const legacy = venue({ id: "legacy-half", cheapestPrice: 3, prices } as Partial<Venue> & { id: string });
+    expect(mapSplitListPrice(legacy, undefined)).toMatchObject({ figure: "£5.00", rankGbp: 5 });
   });
   it("ranks an old recorded pint by its displayed price", () => {
     const old = venue({ id: "old", cheapestPrice: 4, priceSource: "Pub menu", priceObservedAt: "2020-01-01" });

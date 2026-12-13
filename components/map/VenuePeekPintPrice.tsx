@@ -23,10 +23,22 @@ function headlineDay(observedAt: string | number | null): string | null {
   return date.toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year });
 }
 
-function PeekPriceFigure({ venueId, price, compact, noun, day }: {
+// Some published labels hold a page's menu text, or only a strength, instead of a name.
+const MENU_TEXT = /[£☘↓]|\b(?:menus?|draught (?:beer|cask)|price range|loading)|^(?:now|copenhagen\s*,\s*denmark)$/i;
+
+/** The listed drink's name, or null where the label does not give one. */
+function headlineDrink(label: string | null | undefined): string | null {
+  const name = label?.trim() ?? "";
+  if (MENU_TEXT.test(name)) return null;
+  return /\p{L}{2}/u.test(name.replace(/\b(?:pint|abv)\b/gi, "")) ? name : null;
+}
+
+function PeekPriceFigure({ venueId, price, compact, noun, drink, day }: {
   venueId: string;
   /** What the figure buys, under it. Null off a pub. */
   noun: string | null;
+  /** The drink the figure buys. A long name is cut short so it cannot push the card's button down. */
+  drink: string | null;
   /** The headline's date line. Null where no day is held. */
   day: string | null;
   price: Pick<NonNullable<ReturnType<typeof peekPriceChip>>, "figure" | "priceGbp" | "observed" | "trust">;
@@ -44,7 +56,9 @@ function PeekPriceFigure({ venueId, price, compact, noun, day }: {
   return (
     <span className={compact ? "venueCompactPrice" : undefined} {...trust}>
       {figure}
-      {noun ? <small>{noun}</small> : null}
+      {noun && drink ? (
+        <small className="venuePeekDrink"><span>{drink}</span><span> · {noun}</span></small>
+      ) : noun ? <small>{noun}</small> : null}
       {day ? <small data-price-day="">{day}</small> : null}
     </span>
   );
@@ -93,7 +107,8 @@ export default function VenuePeekPintPrice({
   }
   if (price) {
     const day = isPub && lane ? headlineDay(venuePriceLaneObservedAt(lane, contributorAt)) : null;
-    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? "Pint" : null} day={day} />;
+    const drink = lane?.lane === "listed" ? headlineDrink(lane.listed.drinkLabel) : null;
+    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? "Pint" : null} drink={drink} day={day} />;
   }
   if (!isPub) return null;
   if (deals.status !== "ready") {

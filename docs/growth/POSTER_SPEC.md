@@ -57,9 +57,9 @@ Print production, both pieces:
   letter case and surrounding spaces. An unknown code opens plain `/near`,
   without attribution tags, a poster note or a `poster_landing` event.
 - The [tracking plan](../analytics/TRACKING_PLAN.md#51-acquisition-and-arrival)
-  defines what `poster_landing` measures. Analytics requires consent and honours
-  Do Not Track. Consent granted later in the same document can record the arrival
-  after navigation away from `/near`.
+  defines what `poster_landing` measures. Statistics start by default and honour
+  the site off switch and Do Not Track. Turning statistics back on in the same
+  document can record the arrival after navigation away from `/near`.
 - A short link makes a smaller QR that scans more easily on a scuffed mat.
   `https://pubmaxxing.com/?src=poster` with `utm_*` tags still works for links
   already printed.

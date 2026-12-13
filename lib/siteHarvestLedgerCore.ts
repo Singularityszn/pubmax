@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { isCocktailRecipe } from "@/lib/nonDrinkMenuItem.mjs";
 import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 import {
   bundleRowSupersedes,
@@ -69,6 +70,7 @@ export function normalizeSiteHarvestLedgerRow(input: SiteHarvestLedgerRow): Site
   const drink = typeof label === "string"
     ? label.replace(/^.*?\b(?:beer\s*(?:and|&)\s*cider|cider\s*(?:and|&)\s*beer)\b\s*/i, "").trim()
     : label;
+  if (unmarked.category === "beer" && isCocktailRecipe(label)) return { ...unmarked, category: "cocktail" };
   const cider = unmarked.category === "beer" && typeof drink === "string" && (
     CIDER_LABELS.has(drink.toLowerCase()) ||
     (!/\b(?:cocktail|shandy)\b/i.test(drink) && drinkSubtypeFromText(drink, "beer")?.id === "beer-cider")

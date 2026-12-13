@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ForkKnife, MapPin } from "lucide-react";
 
@@ -20,6 +20,7 @@ import SurfaceNav from "@/components/ui/surface-nav";
 import { Button } from "@/components/ui/button";
 import { homeActionLabel } from "@/lib/surfaceStack";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
+import { useMapSplitListPointerHold } from "./useMapSplitListPointerHold";
 
 import "./mapVenueList.css";
 
@@ -88,7 +89,7 @@ function venueListStatus({
       : zoomRequired
         ? "Zoom in on the map to load pubs in this view."
         : loaded
-          ? "Nothing in view fits that, which takes some doing round here. Push the price cap up or drop a filter and the pubs come back."
+          ? "No places in view. Move the map to look somewhere else."
           : "Counting them up…";
 
   return { status, emptyMessage };
@@ -123,6 +124,7 @@ export default function MapVenueList({
   onPrefetchVenue,
   sortMode = "nearest",
   onSortModeChange,
+  filterState,
   backLabel = null,
   onBack,
   onHome,
@@ -149,6 +151,7 @@ export default function MapVenueList({
   /** How the listed pubs are ordered. Default stays nearest. */
   sortMode?: MapVenueListSortMode;
   onSortModeChange?: (mode: MapVenueListSortMode) => void;
+  filterState?: object;
   /** The way out, shared with every other surface. See MobileSharedSheet. */
   backLabel?: string | null;
   onBack?: () => void;
@@ -156,10 +159,57 @@ export default function MapVenueList({
   homeTitle?: string;
 }) {
   const panelId = useId();
-  const [page, setPage] = useState(0);
+  const [pageState, setPageState] = useState<{ sort: MapVenueListSortMode; page: number }>({ sort: sortMode, page: 0 });
+  if (pageState.sort !== sortMode) setPageState({ sort: sortMode, page: 0 });
+  const page = pageState.sort === sortMode ? pageState.page : 0;
   const visibleUkBaseModel = model.drinkList ? EMPTY_UK_BASE_MODEL : ukBaseModel;
   const visibleRestaurantModel = model.drinkList ? EMPTY_RESTAURANT_MODEL : restaurantModel;
-  const rowCount = model.rows.length + visibleUkBaseModel.rows.length + visibleRestaurantModel.rows.length;
+  const liveOrderedRows = useMemo(() => {
+    if (!model.uncappedPints) return null;
+    const entries = [
+      ...model.rows.map((row) => ({ kind: "venue" as const, row, rank: row.rankGbp ?? null })),
+      ...visibleUkBaseModel.rows.map((row) => ({ kind: "base" as const, row, rank: row.rankGbp ?? null })),
+      ...visibleRestaurantModel.rows.map((row) => ({ kind: "restaurant" as const, row, rank: null })),
+    ];
+    return entries.sort((a, b) => {
+      if (sortMode === "cheapest") {
+        if (a.rank !== null && b.rank !== null) return a.rank - b.rank || a.row.name.localeCompare(b.row.name) || a.row.id.localeCompare(b.row.id);
+        if (a.rank !== null) return -1;
+        if (b.rank !== null) return 1;
+      }
+      return (a.row.distanceKm ?? Infinity) - (b.row.distanceKm ?? Infinity) || a.row.name.localeCompare(b.row.name) || a.row.id.localeCompare(b.row.id);
+    });
+  }, [model.uncappedPints, model.rows, sortMode, visibleRestaurantModel.rows, visibleUkBaseModel.rows]);
+  const liveRowCount = model.rows.length + visibleUkBaseModel.rows.length + visibleRestaurantModel.rows.length;
+  const [pointerOnRows, setPointerOnRows] = useState(false);
+  const [pressedRow, setPressedRow] = useState<{ target: EventTarget; touch: boolean } | null>(null);
+  const [keyboardInRows, setKeyboardInRows] = useState(false);
+  if (!open && (pointerOnRows || pressedRow || keyboardInRows)) {
+    setPointerOnRows(false);
+    setPressedRow(null);
+    setKeyboardInRows(false);
+  }
+  useEffect(() => {
+    if (!pressedRow) return;
+    const releasePress = () => setPressedRow(null);
+    // A touch ends on the element it began on, even after that element leaves the page.
+    const source = pressedRow.touch ? pressedRow.target : window;
+    const endEvents = pressedRow.touch ? ["touchend", "touchcancel"] : ["pointerup", "pointercancel"];
+    for (const event of endEvents) source.addEventListener(event, releasePress);
+    return () => {
+      for (const event of endEvents) source.removeEventListener(event, releasePress);
+    };
+  }, [pressedRow]);
+  const automaticFocus = useRef(false);
+  const groupsRef = useRef<HTMLDivElement>(null);
+  const holdKey = useMemo(() => ({ sortMode, page, filterState, open, uncapped: model.uncappedPints }), [sortMode, page, filterState, open, model.uncappedPints]);
+  const currentView = useMemo(() => ({ groups: { total: liveRowCount, rows: liveOrderedRows } }), [liveRowCount, liveOrderedRows]);
+  const { displayed, release: releaseRows } = useMapSplitListPointerHold({
+    current: currentView, pointerInside: pointerOnRows || pressedRow !== null || keyboardInRows,
+    loaded: loaded && open && model.uncappedPints === true, releaseKey: holdKey,
+  });
+  const orderedRows = displayed.groups.rows;
+  const rowCount = orderedRows?.length ?? liveRowCount;
   const pageCount = Math.max(1, Math.ceil(rowCount / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
   const start = currentPage * PAGE_SIZE;
@@ -170,11 +220,15 @@ export default function MapVenueList({
   const restaurantStart = Math.max(0, start - model.rows.length - ukBaseModel.rows.length);
   const restaurantEnd = Math.max(0, start + PAGE_SIZE - model.rows.length - ukBaseModel.rows.length);
   const restaurantRows = visibleRestaurantModel.rows.slice(restaurantStart, restaurantEnd);
-  const { total, shown, truncated, firstRowId } = summarizeListGroups([
+  const { total: groupedTotal, shown: groupedShown, truncated: groupedTruncated, firstRowId: groupedFirstRowId } = summarizeListGroups([
     model,
     visibleUkBaseModel,
     visibleRestaurantModel,
   ]);
+  const total = orderedRows ? rowCount : groupedTotal;
+  const shown = orderedRows ? rowCount : groupedShown;
+  const truncated = orderedRows ? false : groupedTruncated;
+  const firstRowId = orderedRows?.[0]?.row.id ?? groupedFirstRowId;
   const firstVenueRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const venueFocusAssignedRef = useRef(false);
@@ -186,7 +240,14 @@ export default function MapVenueList({
   // A venue opened from the list keeps the list open under the desktop drawer,
   // and the drawer's trap makes it inert there: the drawer owns that Escape.
   const listRef = useRef<HTMLElement>(null);
-  const closeList = useCallback(() => onOpenChange(false), [onOpenChange]);
+  const returnToLayers = useCallback(() => {
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      const trigger = document.querySelector<HTMLButtonElement>(".mapLayersControl > .mapLayersFab");
+      if (trigger && trigger.getClientRects().length && getComputedStyle(trigger).visibility === "visible") trigger.focus();
+    });
+  }, []);
+  const closeList = useCallback(() => { onOpenChange(false); if (!phone) returnToLayers(); }, [onOpenChange, phone, returnToLayers]);
   useDismissOnEscape(open && !phone, closeList, listRef);
 
   useEffect(() => {
@@ -198,7 +259,9 @@ export default function MapVenueList({
     const frame = requestAnimationFrame(() => {
       if (venueFocusAssignedRef.current) return;
       if (firstVenueRef.current) {
+        automaticFocus.current = true;
         firstVenueRef.current.focus();
+        automaticFocus.current = false;
         venueFocusAssignedRef.current = true;
       } else {
         closeButtonRef.current?.focus();
@@ -227,6 +290,15 @@ export default function MapVenueList({
       ? VENUE_LIST_READ_FAILED.line
       : model.emptyMessage ?? defaultEmptyMessage;
 
+  const resetList = (keepPointer = false) => {
+    releaseRows();
+    if (!keepPointer) setPointerOnRows(false);
+    setPressedRow(null);
+    setKeyboardInRows(false);
+    const scroll = phone ? groupsRef.current?.closest<HTMLElement>(".mobileSharedSheetBody") : groupsRef.current;
+    if (scroll) scroll.scrollTop = 0;
+  };
+
   const content = <>
           {mapUnavailable ? (
             <p className="mapVenueListEmpty">
@@ -237,13 +309,13 @@ export default function MapVenueList({
             <div className="mapVenueListSort" role="group" aria-label="Sort venues on the map">
               <Chip
                 aria-pressed={sortMode === "nearest"}
-                onClick={() => onSortModeChange("nearest")}
+                onClick={() => { if (sortMode !== "nearest") resetList(); onSortModeChange("nearest"); }}
               >
                 Nearest
               </Chip>
               <Chip
                 aria-pressed={sortMode === "cheapest"}
-                onClick={() => onSortModeChange("cheapest")}
+                onClick={() => { if (sortMode !== "cheapest") resetList(); onSortModeChange("cheapest"); }}
               >
                 Cheapest
               </Chip>
@@ -272,7 +344,40 @@ export default function MapVenueList({
               {emptyMessage}
             </p>
           ) : (
-            <div className="mapVenueListGroups">
+            <div className="mapVenueListGroups" ref={groupsRef}
+              onPointerEnter={(event) => { if (event.pointerType !== "touch") setPointerOnRows(true); }}
+              onPointerLeave={() => setPointerOnRows(false)}>
+              {orderedRows ? (
+                <section className="mapVenueListGroup" aria-label="Places">
+                  <h3 className="mapVenueListGroupTitle">Places</h3>
+                  <ul className="mapVenueListItems" aria-label="Places"
+                    onPointerDownCapture={(event) => setPressedRow({ target: event.target, touch: event.pointerType === "touch" })}
+                    onFocusCapture={(event) => { if (!automaticFocus.current && !pressedRow && event.target.matches(":focus-visible")) setKeyboardInRows(true); }}
+                    onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardInRows(false); }}>
+                    {orderedRows.slice(start, start + PAGE_SIZE).map((entry) => {
+                      const row = entry.row;
+                      return (
+                        <li key={row.id}>
+                          <button ref={row.id === firstRowId ? firstVenueRef : undefined} id={`map-venue-list-item-${row.id}`} type="button" className="mapVenueListItem" data-venue-id={row.id}
+                            onClick={() => entry.kind === "base" ? onSelectUkBasePub(entry.row.pub) : onSelectVenue(row.id)}
+                            onPointerEnter={() => { if (entry.kind === "venue") onPrefetchVenue(row.id); }}
+                            onFocus={() => { if (entry.kind === "venue") onPrefetchVenue(row.id); }}>
+                            <span className="mapVenueListItemName">
+                              {entry.kind === "restaurant" ? <ForkKnife size={14} aria-hidden="true" /> : <MapPin size={14} aria-hidden="true" />}
+                              {row.name}
+                            </span>
+                            <span className="mapVenueListItemMeta">
+                              {entry.kind === "venue" ? <span>{entry.row.typeLabel}</span> : null}
+                              {typeof row.distanceKm === "number" ? <span className="mapVenueListItemDist">{formatLogNearbyDistance(row.distanceKm)}</span> : null}
+                              {entry.kind === "venue" && !phone ? <CompactVenuePrice priceLabel={entry.row.priceLabel} anchor={entry.row.anchor} band={entry.row.priceBand ?? null} className="mapVenueListCompactPrice" /> : <span>{entry.kind === "venue" && phone ? entry.row.priceEvidence?.priceLabel ?? "No price yet" : row.priceLabel}</span>}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ) : <>
               {[
                 { title: "Pints within your cap", rows: rows.filter((row) => row.capQualification === "match") },
                 { title: "Cap not verified · no comparable pint price", rows: rows.filter((row) => row.capQualification === "unknown") },
@@ -387,11 +492,12 @@ export default function MapVenueList({
                   </ul>
                 </section>
               ) : null}
+              </>}
               {pageCount > 1 ? (
                 <nav className="mapVenueListPages" aria-label="Venue list pages">
-                  <Button type="button" variant="secondary" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous page</Button>
+                  <Button type="button" variant="secondary" disabled={currentPage === 0} onClick={() => { resetList(true); setPageState({ sort: sortMode, page: currentPage - 1 }); }}>Previous page</Button>
                   <span aria-live="polite">Page {currentPage + 1} of {pageCount}</span>
-                  <Button type="button" variant="secondary" disabled={currentPage === pageCount - 1} onClick={() => setPage(currentPage + 1)}>Next page</Button>
+                  <Button type="button" variant="secondary" disabled={currentPage === pageCount - 1} onClick={() => { resetList(true); setPageState({ sort: sortMode, page: currentPage + 1 }); }}>Next page</Button>
                 </nav>
               ) : null}
             </div>
@@ -417,7 +523,7 @@ export default function MapVenueList({
               backLabel={backLabel}
               onBack={onBack}
               homeLabel={backLabel ? homeActionLabel(homeTitle) : "Close venue list"}
-              onHome={onHome ?? closeList}
+              onHome={onHome ? () => { onHome(); returnToLayers(); } : closeList}
               closeRef={closeButtonRef}
             />
           </header>
