@@ -165,9 +165,9 @@ describe("groupVenuePrices", () => {
 
   it("cheapestPrice is the min numeric price and a null never wins", () => {
     const venues = groupVenuePrices([
-      makeRow({ price_gbp: 7 }),
+      makeRow({ pint_name: "Ale", price_gbp: 7 }),
       makeRow({ price_gbp: null }),
-      makeRow({ price_gbp: 4.5 }),
+      makeRow({ pint_name: "Lager", price_gbp: 4.5 }),
     ]);
     expect(defined(venues[0]).cheapestPrice).toBe(4.5);
   });

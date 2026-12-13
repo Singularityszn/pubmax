@@ -204,7 +204,7 @@ describe("canonicalizeDataset — Rochester Castle merge", () => {
     const ids = venues.map((v) => v.id);
     expect(new Set(ids).size).toBe(ids.length); // no two entries share a canonical id
     expect(defined(venues[0]).name).toBe("The Rochester Castle");
-    expect(defined(venues[0]).cheapestPrice).toBe(2.09); // cheapest across the union
+    expect(defined(venues[0]).cheapestPrice).toBe(2.43); // one Bud Light price: on a same-day tie the dearer stands
     expect(defined(venues[0]).prices).toHaveLength(2); // both price rows preserved
   });
 });

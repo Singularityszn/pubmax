@@ -239,8 +239,9 @@ describe("pint receipts on venue pages", () => {
       status: "found",
       venue: {
         ...read.venue, prices: [
-          { ...pint, pub_url: "", scraped_at_values: "" },
-          { ...pint, app_price_id: "dearer-pint", price_gbp: 6 },
+          { ...pint, pub_url: "", scraped_at_values: "", has_individual_pub_page_row: true, data_quality_notes: "" },
+          // The same pour read only off the borough map: one price per beer keeps the cheaper row's own page.
+          { ...pint, app_price_id: "dearer-pint", price_gbp: 6, scraped_at_values: "", has_individual_pub_page_row: false, data_quality_notes: "not_found_on_individual_pub_page_extract" },
         ],
       },
     });
