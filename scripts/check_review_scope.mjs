@@ -139,6 +139,9 @@ export const REGENERATED_LANES = [
       /^lib\/cityVenueId\.mjs$/,
       /^data\/cities\/[^/]+\/osm_pubs\.json$/,
       /^data\/cities\/[^/]+\/parallel_venues\.json$/,
+      // The builder reads bundle pints through the slim builder's hints and the bundle parser.
+      /^scripts\/build_slim_index\.mjs$/,
+      /^lib\/(?:ukPriceBundle|venues|beerPintServing)\.ts$/,
     ],
   },
   {
