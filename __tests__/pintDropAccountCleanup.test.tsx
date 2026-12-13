@@ -25,6 +25,7 @@ import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { usePintDrops, type DropWithPhotos, type PintDropsState } from "@/components/map/usePintDrops";
 import { readOptimisticSpills, writeOptimisticSpills } from "@/lib/optimisticSpillPost";
+import { trackEvent } from "@/lib/analytics";
 import PintDropComposer from "@/components/map/PintDropComposer";
 import PintDropMessage from "@/components/map/PintDropMessage";
 import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
@@ -102,6 +103,7 @@ async function startPrice(withBill: boolean, withPint = true) {
 
 beforeEach(async () => {
   haptic.mockReset();
+  vi.mocked(trackEvent).mockClear();
   auth.id = "pending-account-a";
   auth.handle = "alice";
   setProviderIdentity("supabase", auth.id);
@@ -163,6 +165,7 @@ it("does not celebrate an optimistic price that the server refuses", async () =>
   expect(container.textContent).toContain("Saving your Pint Drop");
   expect(drops.dropMsg?.saved).toBeUndefined();
   expect(haptic).not.toHaveBeenCalled();
+  expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pint_drop_price_submitted")).toHaveLength(0);
   await act(async () => {
     defined(requests[0]).resolve(new Response(JSON.stringify({ error: "Price refused" }), { status: 400 }));
     await pending;
@@ -196,6 +199,7 @@ it.each(["public", "friends"] as const)("announces the completed %s price once a
   if (visibility === "public") expect(haptic).not.toHaveBeenCalled();
   await act(async () => { await vi.advanceTimersByTimeAsync(420); });
   expect(haptic).toHaveBeenCalledExactlyOnceWith("contribution-kept");
+  expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pint_drop_price_submitted")).toHaveLength(1);
   await act(async () => root.render(createElement(Probe, { feedback: true })));
   await act(async () => { await vi.advanceTimersByTimeAsync(420); });
   expect(haptic).toHaveBeenCalledTimes(1);
@@ -439,6 +443,7 @@ it.each(["schema lag", "network failure"])("keeps rated submissions open and ret
   expect(drops.rating).toBeNull();
   expect(drops.dropMsg?.ok).toBe(true);
   expect(mapIds()?.filter((id) => id === "rated-drop")).toHaveLength(1);
+  expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pint_drop_price_submitted")).toHaveLength(1);
 });
 
 it("does not clear another pub's composer when a rated request finishes", async () => {

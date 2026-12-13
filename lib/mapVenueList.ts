@@ -16,8 +16,10 @@ import {
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
 import { comparableLensPrice, comparablePintAlternative, selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
-import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { isComparablePintServing } from "@/lib/comparablePint.mjs";
+import { beerPintServing } from "@/lib/beerPintServing";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasureText.mjs";
+import type { PriceFall } from "@/lib/priceFall";
 import { priceStandingFor } from "@/lib/priceTier";
 import { type VenuePriceLane, venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -25,7 +27,7 @@ import type { ZonePintIndex } from "@/lib/zones";
 
 export type MapVenueListVenueSignals = ReadonlyMap<
   string,
-  { latestContributorPrice: number | null; latestContributorAt?: number | null; pintTrust?: unknown }
+  { latestContributorPrice: number | null; latestContributorAt?: number | null; pintTrust?: unknown; priceFall?: PriceFall | null }
 >;
 
 // Accessibility contract (WCAG 2.1.1): WebGL pins are pointer-only. This is the
@@ -68,6 +70,7 @@ export type MapVenueListModel = {
   truncated: boolean;
   /** The phone model applies exact drink-price membership and cheapest order. */
   drinkList?: boolean;
+  nonPintLens?: boolean;
   uncappedPints?: boolean;
   /** The phone list's honest empty state while a drink owns the list. */
   emptyMessage?: string;
@@ -188,13 +191,13 @@ export function mapVenueListPintIsObserved(
   return isObservedPintLane(mapVenuePintLane(venue, venueSignals, zoneIndex));
 }
 
-/** The lanes whose own figure is the pub's pint, as the pin reads them (components/map/canvas/geojson.ts). */
+/** The lanes whose own figure is the pub's pint, as the pin reads them (lib/mapGeoJson.ts). */
 function isObservedPintLane(lane: VenuePriceLane | null): lane is Extract<VenuePriceLane, { lane: "contributor" | "listed" | "sourced" }> {
   return lane?.lane === "contributor" || lane?.lane === "listed" || lane?.lane === "sourced";
 }
 
 function listedPintComparable(listed: Extract<VenuePriceLane, { lane: "listed" }>["listed"]): boolean {
-  return (listed.servingSize == null || isPintServingField(listed.servingSize)) && isComparablePintServing({ cheapestPint: listed.drinkLabel });
+  return beerPintServing("beer", listed.servingSize, listed.drinkLabel, true);
 }
 
 function mapVenuePintLane(venue: Venue, signals: MapVenueListVenueSignals | null, zoneIndex: ZonePintIndex | null) {
@@ -339,6 +342,7 @@ export function buildMapVenueListModel(
   return {
     rows: rankedRows,
     uncappedPints: lensPrices === null && lensCategoryLabel === "this view" && !hasPintPriceCap(maxPrice),
+    nonPintLens: lensCategoryLabel !== "this view" && !(drinkNoun === "cocktail" && lensStatus === "ready" && lensPrices !== null && !venues.some((venue) => lensPrices.has(venue.id))),
     total,
     shown: qualifiedRows.length,
     truncated: total > qualifiedRows.length,
@@ -448,7 +452,7 @@ export function buildUkBasePubListModel(
     return {
       id: pub.id,
       name: pub.name,
-      priceLabel: pint ? formatPence(pint[0]) : `Other ${pub.kind === "bar" ? "bar" : "pub"}`,
+      priceLabel: pint ? formatPence(pint[0]) : pub.mapEstimateLabel ?? `Other ${pub.kind === "bar" ? "bar" : "pub"}`,
       rankGbp: pint ? pint[0] / 100 : null,
       ...(origin ? { distanceKm: haversineKm([origin.lng, origin.lat], [pub.lng, pub.lat]) } : {}),
       pub,

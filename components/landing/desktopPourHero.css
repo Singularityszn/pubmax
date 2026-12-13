@@ -643,6 +643,8 @@
   :root[data-theme="dark"] .dpNextRow,
   :root[data-theme="dark"] .dpCrawlTray { background: #263c36; }
   :root[data-theme="dark"] .dpRowPrice,
+  :root[data-theme="dark"] .dpPanelCount,
+  :root[data-theme="dark"] .dpPanelSub,
   :root[data-theme="dark"] .dpMoreMap { color: #bce8d8; }
   :root[data-theme="dark"] .dpAddBtn:not(.isAdded),
   :root[data-theme="dark"] .dpDrinkTab:not(.isSelected),

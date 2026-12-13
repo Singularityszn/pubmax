@@ -556,3 +556,9 @@ it("preserves older differently named prices when a later menu extract omits the
     category: "beer", priceGbp: 5, drinkLabel: "Session IPA , 4.0%, Two by Two (Newcastle)",
   }));
 });
+
+it("withdraws the Pressure Drop online-shop row without discarding other drinks", () => {
+  const shop = { ...listed, lane: "site-harvest" as const, category: "beer" as const, sourceUrl: "https://pressuredropbrewing.co.uk/collections/beers", priceGbp: 3.85, drinkLabel: "Pale Fire 4.8% Pale Ale Pale Fire 4.8% Pale Ale" };
+  const another = { ...shop, priceGbp: 6, drinkLabel: "Other beer" };
+  expect(authoritativeBundleRows([shop, another])).toEqual([another]);
+});

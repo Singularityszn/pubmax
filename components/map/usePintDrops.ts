@@ -29,6 +29,7 @@ import {
   type PintDropConfirmationOutcome,
 } from "@/lib/pintDropSecondDrinker";
 import type { ConfirmedPriceInput } from "@/lib/priceTier";
+import { priceFallFor, type PriceFall } from "@/lib/priceFall";
 import {
   cityDropsWithVenueReads,
   venueDropsAfterRead,
@@ -75,11 +76,21 @@ import { pintTrustFor, pintTrustSignalFields, type PintTrustState } from "@/lib/
 import { isPintDropRating, PINT_DROP_STARS_NOT_SAVED } from "@/lib/pintDropRating";
 import type { RatingValue } from "@/lib/ratings";
 
+const PRICE_FALL_CLOCK_MS = 60_000;
+
 function submittedRatingNotSaved(
   rating: RatingValue | null,
   data: { ratingSaved?: unknown; drop?: { rating?: unknown } | null },
 ): boolean {
   return rating !== null && (data.ratingSaved === false || data.drop?.rating !== rating);
+}
+
+function trackPintDropPriceOnce(priceGbp: unknown, alreadyTracked: boolean): boolean {
+  if (alreadyTracked || typeof priceGbp !== "number" || !Number.isFinite(priceGbp) || priceGbp <= 0) {
+    return alreadyTracked;
+  }
+  trackEvent("pint_drop_price_submitted");
+  return true;
 }
 
 // The API DTO carries photo URLs on every drop; lib/pintDrops owns the base
@@ -900,6 +911,7 @@ export function usePintDrops(
     if (submittedReceiptFile) body.set("receipt_photo", submittedReceiptFile);
 
     let sending = false;
+    let priceContributionTracked = false;
     const send = async () => {
       if (sending || submittedAccountSignal.aborted || !ownsComposer()) return;
       sending = true;
@@ -923,6 +935,8 @@ export function usePintDrops(
         }
         writeLastLoggedDrink(safeLocalStorage(), user?.id ?? null, submittedDrink);
         const ratingNotSaved = submittedRatingNotSaved(submittedRating, data);
+        const savedPriceGbp = (data?.drop as { priceGbp?: unknown } | null | undefined)?.priceGbp;
+        priceContributionTracked = trackPintDropPriceOnce(savedPriceGbp, priceContributionTracked);
         trackEvent("night_moment_saved", { kind: "pint_drop", visibility: submittedVisibility });
         notifyCheapPintPingQualified();
 
@@ -1061,6 +1075,8 @@ export function usePintDrops(
     [dropsByVenueId, mapVenues, reportedDropIds],
   );
 
+  // A "Cheaper now" claim ends with its 24-hour window, not the next drop read.
+  const [priceFallClock, setPriceFallClock] = useState(0);
   const venueSignals = useMemo(() => {
     const signals = new Map<
       string,
@@ -1092,8 +1108,12 @@ export function usePintDrops(
         disputedPrices: PintPriceSplit | null;
         /** Epoch ms the freshest of those was logged, or null. */
         disputedAt: number | null;
+        /** The pint that got cheaper here (lib/priceFall.ts), or null. */
+        priceFall: PriceFall | null;
       }
     >();
+    void priceFallClock; // a tick re-reads the time for priceFallFor
+    const now = new Date();
     for (const [venueId, venueDrops] of mapDropsByVenueId) {
       // ONE READING of the drop lane (lib/pintTrust.ts), projected into every
       // drop-lane field of the signal. What has earned the map, what is one
@@ -1121,10 +1141,22 @@ export function usePintDrops(
         dropCount: venueDrops.length,
         latestDemoPrice,
         ...trust,
+        priceFall: priceFallFor(venueId, venueDrops, now),
       });
     }
     return signals;
-  }, [mapDropsByVenueId]);
+  }, [mapDropsByVenueId, priceFallClock]);
+  useEffect(() => {
+    const claimed = [...venueSignals].filter(([, signal]) => signal.priceFall);
+    if (claimed.length === 0) return;
+    // Rebuild only when a claim has ended, so pins are not re-read each minute.
+    const timer = window.setInterval(() => {
+      const now = new Date();
+      const ended = claimed.some(([venueId]) => !priceFallFor(venueId, mapDropsByVenueId.get(venueId) ?? [], now));
+      if (ended) setPriceFallClock(now.getTime());
+    }, PRICE_FALL_CLOCK_MS);
+    return () => window.clearInterval(timer);
+  }, [venueSignals, mapDropsByVenueId]);
 
   return {
     dropsByVenueId: mapDropsByVenueId,

@@ -21,13 +21,16 @@ export type NearMode = (typeof NEAR_MODES)[number];
 export const NEAR_MODE_STORAGE_KEY = "pubmax:near-mode:v1";
 export const NEAR_MODE_QUERY = "mode";
 
-/** Desk-mode kinds. A pub joins only when OSM states wifi. */
+/** Desk-mode kinds. A pub joins only when OSM explicitly states WLAN. */
 export const DESK_MODE_KINDS = [
   "cafe",
   "coworking",
   "library",
   "hotel_lounge",
 ] as const satisfies readonly VenueKind[];
+
+export const DESK_KIND_FILTERS = ["all", "coworking", "cafe", "library"] as const;
+export type DeskKindFilter = (typeof DESK_KIND_FILTERS)[number];
 
 const DESK_MAX_ANSWERS = 5;
 
@@ -62,6 +65,15 @@ function deskDistanceRing(km: number): number {
 
 export type WifiState = "yes" | "no" | "unknown";
 export type LaptopState = "allowed" | "unknown";
+export type InternetAccessEvidence = "wlan" | "internet" | "wired" | "terminal" | "customers" | "no";
+export type VerifiedWorkAccessEvidence = {
+  statement: string;
+  topic?: "wifi";
+  dayPassEndsAtLocal?: string;
+  sourceName: string;
+  sourceUrl: string;
+  observedAt: string;
+};
 
 export type DeskPoint = {
   id: string;
@@ -70,6 +82,8 @@ export type DeskPoint = {
   lng: number;
   kind: VenueKind;
   wifi: WifiState;
+  internetAccess?: InternetAccessEvidence[];
+  verifiedWorkAccess?: VerifiedWorkAccessEvidence[];
   laptop: LaptopState;
   openingHours: WeeklyOpeningHours | null;
   hoursRaw?: string | null;
@@ -81,9 +95,14 @@ export type DeskCard = {
   name: string;
   kind: VenueKind;
   kindLabel: string;
+  lat: number;
+  lng: number;
+  address: string;
   distanceKm?: number;
   walkMinutes?: number;
   wifi: WifiState;
+  internetAccess: InternetAccessEvidence[];
+  verifiedWorkAccess: VerifiedWorkAccessEvidence[];
   laptop: LaptopState;
   openNow: boolean | "unknown";
   amenityLines: string[];
@@ -108,6 +127,7 @@ export type RankDeskOptions = {
   walkableRadiusKm?: number;
   widenedRadiusKm?: number;
   maxAnswers?: number;
+  kindFilter?: DeskKindFilter;
 };
 
 export function parseNearModeParam(raw: string | null | undefined): NearMode | null {
@@ -159,12 +179,26 @@ export function deskPatchQuery(search: string, patchId: string): string {
 }
 
 export function wifiFromOsm(value: string | null | undefined): WifiState {
-  const token = typeof value === "string" ? value.trim().toLowerCase() : "";
-  if (token === "yes" || token === "wlan" || token === "wired" || token === "terminal") {
-    return "yes";
-  }
-  if (token === "no") return "no";
+  const tokens = typeof value === "string"
+    ? value.split(";").map((token) => token.trim().toLowerCase())
+    : [];
+  if (tokens.includes("wlan")) return "yes";
+  if (tokens.includes("no")) return "no";
   return "unknown";
+}
+
+export function internetAccessFromOsm(value: string | null | undefined): InternetAccessEvidence[] {
+  const tokens = typeof value === "string"
+    ? value.split(";").map((token) => token.trim().toLowerCase())
+    : [];
+  const evidence: InternetAccessEvidence[] = [];
+  if (tokens.includes("wlan")) evidence.push("wlan");
+  if (tokens.includes("yes")) evidence.push("internet");
+  if (tokens.includes("wired")) evidence.push("wired");
+  if (tokens.includes("terminal")) evidence.push("terminal");
+  if (tokens.includes("customers")) evidence.push("customers");
+  if (tokens.includes("no")) evidence.push("no");
+  return evidence;
 }
 
 export function laptopFromOsm(
@@ -183,18 +217,37 @@ export function isDeskEligible(input: { kind: VenueKind; wifi: WifiState }): boo
 }
 
 export function deskWifiCaption(wifi: WifiState): string {
-  return `Wifi: ${wifi}`;
+  if (wifi === "yes") return "Wi-Fi listed";
+  if (wifi === "no") return "Internet access marked no";
+  return "Wi-Fi not stated";
 }
 
 export function deskLaptopCaption(laptop: LaptopState): string {
-  return laptop === "allowed" ? "Laptops: allowed" : "Laptops: not known";
+  return laptop === "allowed" ? "Laptop use listed" : "Laptop use not stated";
 }
 
-export function deskAmenityLines(wifi: WifiState, laptop: LaptopState): string[] {
-  const lines: string[] = [];
-  if (wifi !== "unknown") lines.push(deskWifiCaption(wifi));
+export function deskAmenityLines(
+  wifi: WifiState,
+  laptop: LaptopState,
+  internetAccess?: readonly InternetAccessEvidence[],
+): string[] {
+  const evidence = internetAccess?.length
+    ? internetAccess
+    : wifi === "yes" ? ["wlan"]
+      : wifi === "no" ? ["no"]
+        : [];
+  const wifiNote = evidence.includes("wlan") ? "" : ", Wi-Fi not stated";
+  const lines: string[] = [...new Set(evidence)].map((item) => {
+    if (item === "wlan") return "Wi-Fi listed";
+    if (item === "internet") return `Internet access listed${wifiNote}`;
+    if (item === "wired") return `Wired internet listed${wifiNote}`;
+    if (item === "terminal") return `Internet terminal listed${wifiNote}`;
+    if (item === "customers") return `Internet access for customers listed${wifiNote}`;
+    return "Internet access marked no";
+  });
+  if (lines.length === 0) lines.push(deskWifiCaption(wifi));
   if (laptop === "allowed") lines.push(deskLaptopCaption(laptop));
-  return lines.length > 0 ? lines : ["No amenity data yet"];
+  return lines;
 }
 
 function clockMinutes(value: string): number | null {
@@ -349,8 +402,22 @@ export function deskCollapsedChainsAttributes(
   return { [DESK_COLLAPSED_CHAINS_ATTRIBUTE]: collapsedChains.join(",") };
 }
 
-export function deskEmptyLine(): string {
-  return "No work spots logged near here yet. Add one.";
+function deskKindFilterNoun(kindFilter: DeskKindFilter): string {
+  if (kindFilter === "coworking") return "coworking spaces";
+  if (kindFilter === "cafe") return "cafés";
+  if (kindFilter === "library") return "libraries";
+  return "work spots";
+}
+
+export function deskEmptyLine(
+  kindFilter: DeskKindFilter = "all",
+  patchLabel?: string | null,
+): string {
+  const area = patchLabel ? ` of ${patchLabel}` : "";
+  if (kindFilter === "all") {
+    return `No work spots listed within 2.5 km${area}. Try another area or work spot type.`;
+  }
+  return `No ${deskKindFilterNoun(kindFilter)} listed within 2.5 km${area}. Try another type or area.`;
 }
 
 export function deskLoadFailedLine(): string {
@@ -388,16 +455,27 @@ export function deskPatchReasonLine(
 export function deskAnswerHeadline(input: {
   scope: Exclude<NearMeScope, "none">;
   patchLabel?: string | null;
+  kindFilter?: DeskKindFilter;
 }): string {
+  const kindFilter = input.kindFilter ?? "all";
+  const kind = deskKindFilterNoun(kindFilter);
   const place = input.patchLabel ?? null;
-  if (place) return `Somewhere to sit around ${place}`;
-  return input.scope === "widened"
-    ? "Nearest work spots, a bit further out"
-    : "Somewhere to sit near you";
+  const title = `${kind[0]?.toUpperCase()}${kind.slice(1)}`;
+  if (place) return kindFilter === "all" ? `Somewhere to sit around ${place}` : `${title} around ${place}`;
+  if (input.scope === "widened") {
+    return kindFilter === "all" ? "Nearest work spots, a bit further out" : `Nearest ${kind}, a bit further out`;
+  }
+  return kindFilter === "all" ? "Somewhere to sit near you" : `${title} near you`;
+}
+
+export function deskWidenCaption(kindFilter: DeskKindFilter = "all"): string {
+  return kindFilter === "all"
+    ? "Not many work spots on your doorstep. These are a bit further out."
+    : `Not many ${deskKindFilterNoun(kindFilter)} close by. These are a bit further out.`;
 }
 
 function deskKindLabel(kind: VenueKind): string {
-  return kind === "pub" ? "Pub with wifi" : venueKindLabel(kind);
+  return kind === "pub" ? "Pub with Wi-Fi" : venueKindLabel(kind);
 }
 
 function amenityScore(wifi: WifiState, laptop: LaptopState): number {
@@ -430,13 +508,18 @@ function toCard(entry: RankedDesk, clock: LocalClock): DeskCard {
     name: point.name,
     kind: point.kind,
     kindLabel: deskKindLabel(point.kind),
+    lat: point.lat,
+    lng: point.lng,
+    address: point.address ?? "",
     ...(typeof km === "number"
       ? { distanceKm: km, walkMinutes: walkMinutesFromKm(km) }
       : {}),
     wifi: point.wifi,
+    internetAccess: point.internetAccess ?? (point.wifi === "yes" ? ["wlan"] : point.wifi === "no" ? ["no"] : []),
+    verifiedWorkAccess: point.verifiedWorkAccess ?? [],
     laptop: point.laptop,
     openNow: entry.openNow,
-    amenityLines: deskAmenityLines(point.wifi, point.laptop),
+    amenityLines: deskAmenityLines(point.wifi, point.laptop, point.internetAccess),
     hoursCaption: hoursCaptionFromClock(point.openingHours, clock, entry.openNow),
     hoursRaw: point.hoursRaw ?? null,
     source: "osm",
@@ -504,10 +587,12 @@ export function rankDeskNearMe(
   const max = Math.max(1, Math.floor(options.maxAnswers ?? DESK_MAX_ANSWERS));
   const walkRadius = Math.max(0.1, options.walkableRadiusKm ?? WALKABLE_RADIUS_KM);
   const wideRadius = Math.max(walkRadius, options.widenedRadiusKm ?? WIDENED_RADIUS_KM);
+  const kindFilter = options.kindFilter ?? "all";
 
   const measured = venues
     .filter((point) => (
       isDeskEligible(point)
+      && (kindFilter === "all" || point.kind === kindFilter)
       && Number.isFinite(point.lat)
       && Number.isFinite(point.lng)
     ))

@@ -31,6 +31,7 @@ import {
   type FindDeskEmptyReason,
 } from "@/lib/ask/conciergeTools";
 import { loadDeskVenues } from "@/lib/ask/deskVenues.server";
+import { toolFindLondonDesk } from "@/lib/ask/londonDeskSearch.server";
 import { formatGbp } from "@/lib/formatGbp";
 import type {
   AskToolArgs,
@@ -65,7 +66,6 @@ import { publishedMenuCards, publishedMenuAnswer } from "@/lib/ask/publishedMenu
 import { resolveAskPriceIntent } from "@/lib/ask/router";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
-
 const DIRECTORY: AskSource = { label: "On record", kind: "directory" };
 const PEOPLE_LOGGED: AskSource = {
   label: "People-logged",
@@ -596,6 +596,8 @@ export async function toolFindDesk(
   args: AskToolArgs,
   ctx: AskToolContext,
 ): Promise<AskToolResult> {
+  if (ctx.cityId === "london") return toolFindLondonDesk(args, ctx);
+
   const area = str(args.area) || null;
   const limit = limitOf(args.limit, 4, 6);
   const read = await loadDeskVenues(ctx.cityId);

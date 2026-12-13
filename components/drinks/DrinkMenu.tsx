@@ -2,6 +2,8 @@ import { categoryColor } from "@/lib/categoryColors";
 
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { isPintDrinkServing } from "@/lib/drinkMeasure";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { beerPintServing } from "@/lib/beerPintServing";
 
 import { formatPrice } from "@/lib/venues";
 import PriceBadge from "@/components/PriceBadge";
@@ -15,6 +17,7 @@ import {
 
 import { DrinkGlyph } from "./DrinkGlyph";
 import DrinkRowMain from "./DrinkRowMain";
+import ComparisonEntry from "@/components/tools/ComparisonEntry";
 
 import "./drinkMenu.css";
 
@@ -32,6 +35,9 @@ function drinkMeta(drink: Drink): string {
 
 function DrinkRow({ drink, venueId }: { drink: Drink; venueId?: string }) {
   const meta = drinkMeta(drink);
+  const pint = drink.provenance.lane === "drink-price-update"
+    ? beerPintServing(drink.category, drink.servingSize, drink.name)
+    : drink.category === "beer" && isPintDrinkServing(drink.name, drink.servingSize);
   return (
     <li className="drinkRow">
       {/* The drink itself, its community score and the detail a drinker opens
@@ -42,12 +48,13 @@ function DrinkRow({ drink, venueId }: { drink: Drink; venueId?: string }) {
         <PriceBadge
           variant="neutral"
           className="drinkPrice"
-          band={drink.category === "beer" && isPintDrinkServing(drink.name, drink.servingSize) ? priceBand(drink.priceGbp, priceBandAreaForVenue(venueId)) : null}
+          band={pint ? priceBand(drink.priceGbp, priceBandAreaForVenue(venueId)) : null}
         >
           {formatPrice(drink.priceGbp)}
         </PriceBadge>
         {isDemoDrinkProvenance(drink.provenance) ? <span className="drinkProvChip demo">Demo</span> : null}
-
+        {venueId && cityIdFromVenueId(venueId) === null && !isNationalBaseVenueId(venueId) && !isDemoDrinkProvenance(drink.provenance) ? <ComparisonEntry className="drinkComparisonEntry"
+          seed={{ venueId, category: drink.category, drinkLabel: drink.name, ...(drink.servingSize ? { serving: drink.servingSize } : {}) }} /> : null}
       </div>
     </li>
   );

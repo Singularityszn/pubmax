@@ -61,12 +61,12 @@ import {
   CLUSTER_COUNT_CAPTION_EXPR,
   CLUSTER_FIGURE_EXPR,
   CLUSTER_PRICE_KEY_PROPERTY,
-  CLUSTER_PRICE_NONE,
   clusterLabelExpr,
   PIN_ICON_SIZE_EXPR,
   PIN_PRICE_LABEL_MIN_ZOOM,
   SELECTED_PIN_PRICE_LABEL_EXPR,
 } from "./filters";
+import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
 import { raisePalPicksScrim } from "./palPicksScrim";
 import { buildLegRoute } from "./legRouteScene";
 import { buildUkBaseOverview } from "./ukBaseOverviewLayers";
@@ -92,7 +92,6 @@ import { buildUkBaseOverview } from "./ukBaseOverviewLayers";
 // venue (selection flies to `max(zoom, 14)`), so a selected pub is always a
 // real pin and never hidden inside a cluster.
 export { PIN_MIN_ZOOM } from "./pinZoom";
-export const CLUSTER_MAX_ZOOM = 13;
 
 // The features the GL cluster disc and its count draw. Desktop donuts read the
 // same set and swap these layers' filter rather than their visibility: below
@@ -206,13 +205,6 @@ const UK_BASE_SPOONS_LABEL_EXPR: maplibregl.ExpressionSpecification = [
 const UK_BASE_SORT_KEY_EXPR: maplibregl.ExpressionSpecification = [
   "case", ["any", ["has", "spoonsBucket"], ["has", "listedPriceBucket"]], 0, ["has", "estimateLabel"], 1, 2,
 ];
-
-// Supercluster grouping radius in screen pixels: two diameters of the widest
-// cluster disc this scene draws (CLUSTER_MAX_RADIUS_PX, ring and casing
-// included). The radius spaces the discs on the ground, and the map opens
-// tilted, which draws the far ones closer together on screen while each disc
-// keeps its size. One diameter of margin let them overlap there.
-export const CLUSTER_RADIUS_PX = 88;
 
 // A cluster disc is one size per zoom band, not one per count: it answers
 // "where is the cheap pint", so its figure is the price and the count is the
@@ -1417,7 +1409,7 @@ export function buildPubs(ctx: SceneCtx) {
       clusterMaxZoom: CLUSTER_MAX_ZOOM,
       // M5 — per-cluster price-band mix for the donut markers
       // (components/map/canvas/donutClusters.ts). b0..b3 mirror priceBucket()
-      // in geojson.ts: cheap / average / expensive / no price, in the same
+      // in lib/mapGeoJson.ts: cheap / average / expensive / no price, in the same
       // order and colours as the legend and the pin fill. The cuts are
       // lib/priceBand.ts's city terciles, DERIVED into
       // public/data/price_bands/thresholds.json and never typed here, so this
@@ -1425,7 +1417,7 @@ export function buildPubs(ctx: SceneCtx) {
       // every time the prices are rebuilt. Accumulated by supercluster itself,
       // so no client-side aggregation pass is needed.
       // s0..s3 are the SAME count over the Spoons value lens's own band
-      // (`spoonsBucket`, stamped by geojson.ts and absent while the lens is
+      // (`spoonsBucket`, stamped by lib/mapGeoJson.ts and absent while the lens is
       // off), because a donut wearing units bands under a note about price
       // bands is the map key defect drawn as a ring. Both sets accumulate here
       // because `clusterProperties` is create-time only: which one the donut
@@ -1443,7 +1435,7 @@ export function buildPubs(ctx: SceneCtx) {
         s2: ["+", ["case", ["==", ["get", "spoonsBucket"], 2], 1, 0]],
         s3: ["+", ["case", ["==", ["get", "spoonsBucket"], 3], 1, 0]],
         // The cheapest sayable price inside the cluster, which is the figure
-        // its disc prints. `clusterPrice` is stamped by geojson.ts only where
+        // its disc prints. `clusterPrice` is stamped by lib/mapGeoJson.ts only where
         // the pin itself would print the same number, and a pub that says
         // nothing contributes CLUSTER_PRICE_NONE so the `min` has a value to
         // start from; a cluster still at that figure prints its count.
@@ -1832,7 +1824,7 @@ export function buildPubs(ctx: SceneCtx) {
   // shape and never the colour. A filled dot says one drinker logged this and
   // the map is still waiting; a ring says a second independent drinker agreed
   // and the server minted the confirmation (lib/pintTrust.ts through
-  // geojson.ts's `standing`). Neither is a price-band colour, and neither
+  // lib/mapGeoJson.ts's `standing`). Neither is a price-band colour, and neither
   // grows the pin's footprint, so the density contract is untouched.
   addLayerOnce({
     id: "pubs-confirmed-badge",

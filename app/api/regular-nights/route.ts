@@ -115,7 +115,7 @@ async function parseReport(request: Request): Promise<ParsedReport | null> {
 
 export async function GET(request: Request): Promise<Response> {
   const ipKey = `regular-nights-read:${hashIp(clientIp(request))}`;
-  if (await isLimited(ipKey, ipKey, READ_LIMIT, READ_WINDOW_MS)) {
+  if (await isLimited(ipKey, ipKey, READ_LIMIT, READ_WINDOW_MS, { read: true })) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
 

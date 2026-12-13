@@ -54,6 +54,17 @@ export function readPlanChatSent(
   return readRecord(storage, ownerId).sent.find(([sentPlan]) => sentPlan === planId)?.[1] ?? null;
 }
 
+/** The newest group used for a different plan on this device, or null. */
+export function readLastPlanChatSent(
+  storage: StorageLike | null,
+  ownerId: string | null | undefined,
+  excludingPlanId: string,
+): { planId: string; conversationId: string } | null {
+  if (!ownerId) return null;
+  const entry = readRecord(storage, ownerId).sent.slice().reverse().find(([sentPlan]) => sentPlan !== excludingPlanId);
+  return entry ? { planId: entry[0], conversationId: entry[1] } : null;
+}
+
 /** Records a send. The newest send of a plan replaces its older one. */
 export function rememberPlanChatSent(
   storage: StorageLike | null,

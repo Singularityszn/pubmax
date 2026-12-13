@@ -26,6 +26,7 @@ import {
   ROOT_SURFACE_STACK,
   backActionLabel,
   currentSurface,
+  openSurface,
   type SurfaceEntry,
   type SurfaceStack,
 } from "@/lib/surfaceStack";
@@ -39,6 +40,7 @@ export type MapSurfaceId = MapOverlay | "venue-list";
 export type MapSurfaceState = {
   venueTab: string;
   venueId: string;
+  pairedPint?: boolean;
   areaTargetKey: string;
   areaTarget: unknown;
   layersTab: string;
@@ -123,13 +125,30 @@ function currentBrowserUrl(): string {
   return `${window.location.pathname}${window.location.search}${window.location.hash}`;
 }
 
+function openingTransition(
+  previous: SurfaceStack<MapSurfaceState>,
+  entry: SurfaceEntry<MapSurfaceState>,
+) {
+  const current = currentSurface(previous);
+  if (
+    entry.id === "venue" && entry.state?.pairedPint &&
+    current?.id === "venue" && current.state?.venueId &&
+    current.state.venueId !== entry.state.venueId
+  ) {
+    // The café and pub share one sheet. Only the parent needs a distinct history id.
+    const parents = openSurface(previous.slice(0, -1), { ...current, id: "coffee-pilot" });
+    return mapSurfaceOpenTransition(parents, entry);
+  }
+  return mapSurfaceOpenTransition(previous, entry);
+}
+
 function isSurfaceOpen(
   previous: SurfaceStack<MapSurfaceState>,
   next: SurfaceStack<MapSurfaceState>,
 ): boolean {
   const entry = currentSurface(next);
   if (!entry) return false;
-  const transition = mapSurfaceOpenTransition(previous, entry);
+  const transition = openingTransition(previous, entry);
   return transition.kind === "push" &&
     transition.stack.length === next.length &&
     transition.stack.every((held, index) => held.id === next[index]?.id);
@@ -144,6 +163,10 @@ function urlForStack(
   const params = new URLSearchParams(mapSurfaceSearch(window.location.search, shown?.id ?? "none"));
   if (shown?.id === "landmark" && shown.state?.landmarkId) params.set(LANDMARK_PARAM, shown.state.landmarkId);
   else params.delete(LANDMARK_PARAM);
+  if (shown?.id === "venue" && shown.state?.pairedPint) {
+    params.set("drink", "coffee");
+    params.set("pairedPint", shown.state.venueId);
+  }
   const search = params.toString() ? `?${params}` : "";
   const venueId = selectedVenueId(stack);
   const liveVenueId = new URLSearchParams(search).get("sel");
@@ -238,18 +261,19 @@ export function useMapSurfaceNavigation({
     (entry: SurfaceEntry<MapSurfaceState>) => {
       if (typeof window === "undefined") return;
       if (stackRef.current.length === 0) rootStateRef.current = entry.state;
-      const transition = mapSurfaceOpenTransition(stackRef.current, entry);
-      if (transition.kind === "push") onSurfaceCloseRef.current();
+      const transition = openingTransition(stackRef.current, entry);
+      const push = transition.kind === "push";
+      if (push) onSurfaceCloseRef.current();
       const above = readEntriesAboveRoot(window.history.state) ?? stackRef.current.length;
       publishStack(transition.stack);
       const state = stampMapSurfaceHistory(
         window.history.state,
         transition.stack,
         selectedVenueId(transition.stack),
-        transition.kind === "push" ? above + 1 : above,
+        push ? above + 1 : above,
       );
       const url = urlForStack(transition.stack, selectionHintRef.current);
-      if (transition.kind === "push") {
+      if (push) {
         window.history.pushState(state, "", url);
       } else {
         window.history.replaceState(state, "", url);
@@ -397,7 +421,11 @@ export function useMapSurfaceNavigation({
     ) {
       return;
     }
-    open(shown);
+    if (shown.id === "venue" && current?.state?.pairedPint && current.state.venueId === shown.state.venueId) {
+      open({ ...shown, state: { ...shown.state, pairedPint: true } });
+    } else {
+      open(shown);
+    }
   }, [open, surfaceId, surfaceState, surfaceTitle]);
 
   useEffect(() => {
@@ -572,6 +600,7 @@ export function useMapSurfaceNavigation({
   return useMemo(
     () => ({
       backLabel: backActionLabel(stack),
+      pairedPintVenueId: currentSurface(stack)?.state?.pairedPint ? selectedVenueId(stack) : "",
       complete,
       back,
       home,

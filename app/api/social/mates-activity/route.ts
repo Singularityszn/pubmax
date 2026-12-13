@@ -30,7 +30,7 @@ export async function GET(request: Request): Promise<Response> {
     });
   }
   const key = `mates-activity:${hashActor(access.actor.profileId)}`;
-  if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS)) {
+  if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS, { read: true })) {
     return publicApiError("Too many requests. Slow down.", "RATE_LIMITED", 429, {
       retryable: true,
       headers: NO_STORE,

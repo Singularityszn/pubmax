@@ -142,8 +142,6 @@ describe("Ask TypeSafe venue resolution on recorded fixtures", () => {
   });
 
   it("uses the threshold chosen from venue-resolution-probabilities.json", () => {
-    const comment = readFileSync(join(ROOT, "lib/ask/venueResolution.ts"), "utf8");
-    expect(comment).toContain("__tests__/fixtures/typesafe/venue-resolution-probabilities.json");
     const doc = JSON.parse(readFileSync(FIXTURE_PROBS, "utf8")) as {
       caseCount: number;
       model: string;

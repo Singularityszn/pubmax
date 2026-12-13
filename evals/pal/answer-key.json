@@ -91,7 +91,7 @@
       ]
     },
     "find-desk-angel": {
-      "expectEmpty": true,
+      "minCards": 1,
       "expectedTools": [
         "find_desk"
       ]

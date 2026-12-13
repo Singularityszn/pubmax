@@ -22,6 +22,7 @@ import DrinkRatingAction from "@/components/ratings/DrinkRatingAction";
 import DrinkRatingRow from "@/components/ratings/DrinkRatingRow";
 import { useDrinkRating } from "@/components/ratings/useDrinkRating";
 import type { Drink } from "@/lib/drinks";
+import { effectiveBeerServing } from "@/lib/beerPintServing";
 
 export type DrinkRowMainProps = {
   drink: Drink;
@@ -32,6 +33,8 @@ export type DrinkRowMainProps = {
 
 export default function DrinkRowMain({ drink, meta, venueId }: DrinkRowMainProps) {
   const [open, setOpen] = useState(false);
+  const serving = drink.provenance.lane === "drink-price-update"
+    ? effectiveBeerServing(drink.category, drink.servingSize ?? null, drink.name) : drink.servingSize;
   const rating = useDrinkRating(drink.id, venueId);
   // Derived from the stable drink id (unique inside a menu), so the server and
   // the browser agree on it and no id is minted per render.
@@ -48,8 +51,8 @@ export default function DrinkRowMain({ drink, meta, venueId }: DrinkRowMainProps
       >
         <span className="drinkName">{drink.name}</span>
         {meta ? <span className="drinkMeta">{meta}</span> : null}
-        {drink.servingSize ? (
-          <span className="drinkServing">{drink.servingSize}</span>
+        {serving ? (
+          <span className="drinkServing">{serving}</span>
         ) : null}
         {drink.alcoholType === "low-no" ? (
           <span className="drinkLowNoChip">Low/no</span>

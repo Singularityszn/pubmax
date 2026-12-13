@@ -46,7 +46,7 @@ async function owner(request: Request): Promise<string | Response> {
 
 async function rateLimited(request: Request, ownerId: string, action: "read" | "write") {
   const key = `pending-plan-recap:${action}:${ownerId}:${hashIp(clientIp(request))}`;
-  return isLimited(key, key, action === "read" ? 60 : 30, WINDOW_MS);
+  return isLimited(key, key, action === "read" ? 60 : 30, WINDOW_MS, { read: action === "read" });
 }
 
 /** Resolve Plan cookie or legacy body authority separately from the account bearer. */

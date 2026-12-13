@@ -22,6 +22,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import PlanShortlistForm from "@/components/plan/PlanShortlistForm";
+import ComparisonShortlist from "@/components/plan/ComparisonShortlist";
 import PlanShortlistPrice from "@/components/plan/PlanShortlistPrice";
 import PlanShortlistHost from "@/components/plan/PlanShortlistHost";
 import { ConfirmedShortlist, ShortlistOptionDetails } from "@/components/plan/PlanShortlistCard";
@@ -94,6 +95,45 @@ async function confirmPub() {
 }
 
 describe("organiser account continuity", () => {
+  it("keeps the selected comparison pubs until the host chooses to publish", async () => {
+    const second = { ...option, venueId: "pub-b", venueName: "Pub B" };
+    let submitted: unknown;
+    const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      if (String(input).startsWith("/api/plans/shortlist?")) return json({ options: [option, second] });
+      submitted = JSON.parse(String(init?.body));
+      return json({ planId: id, created: true });
+    });
+    await act(async () => root.render(<ComparisonShortlist comparison="pub-a,pub-b" />));
+    await act(async () => { await vi.waitFor(() => expect(container.textContent).toContain("Pub B")); });
+    expect(fetcher.mock.calls.filter(([input]) => input === "/api/plans")).toHaveLength(0);
+    await click("Create vote");
+    expect(submitted).toMatchObject({ shortlist: { comparisonVenueIds: ["pub-a", "pub-b"] } });
+    expect(state.push).toHaveBeenCalledWith(`/plan/${id}`);
+  });
+
+  it("does not open a created vote after the account changes", async () => {
+    const pending = deferred<Response>();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => String(input).startsWith("/api/plans/shortlist?")
+      ? json({ options: [option, { ...option, venueId: "pub-b", venueName: "Pub B" }] }) : pending.promise);
+    await act(async () => root.render(<ComparisonShortlist comparison="pub-a,pub-b" />));
+    await act(async () => { await vi.waitFor(() => expect(container.textContent).toContain("Pub B")); });
+    await click("Create vote");
+    setProviderIdentity("supabase", "another-account");
+    await act(async () => pending.resolve(json({ planId: id, created: true })));
+    expect(state.push).not.toHaveBeenCalled();
+  });
+
+  it("does not navigate after the host leaves during creation", async () => {
+    const pending = deferred<Response>();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => String(input).startsWith("/api/plans/shortlist?")
+      ? json({ options: [option, { ...option, venueId: "pub-b", venueName: "Pub B" }] }) : pending.promise);
+    await act(async () => root.render(<ComparisonShortlist comparison="pub-a,pub-b" />));
+    await act(async () => { await vi.waitFor(() => expect(container.textContent).toContain("Pub B")); });
+    await click("Create vote");
+    await act(async () => root.render(null));
+    await act(async () => pending.resolve(json({ planId: id, created: true })));
+    expect(state.push).not.toHaveBeenCalled();
+  });
   it.each([true, false])("creates with the current account bearer when signed in: %s", async (signedIn) => {
     if (!signedIn) state.getAccessToken.mockResolvedValue(null);
     const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {

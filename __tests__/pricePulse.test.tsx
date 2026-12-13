@@ -355,7 +355,7 @@ describe("Price Pulse: nothing feeds a price surface", () => {
 
   it("is not reached by any module that answers a price today", () => {
     const CURRENT_PRICE_MODULES = [
-      "components/map/canvas/geojson.ts",
+      "lib/mapGeoJson.ts",
       "components/map/canvas/buildScene.ts",
       "components/map/canvas/filters.ts",
       "components/map/communityPriceSignals.ts",

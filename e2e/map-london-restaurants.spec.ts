@@ -143,11 +143,12 @@ test("List view gives a keyboard reader every restaurant in view", async ({ page
   const listShortcut = layersSheet.getByRole("button", { name: "List view of venues on the map" });
   await expect(listShortcut).toBeVisible({ timeout: 10_000 });
   await listShortcut.click();
-  await expect(page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]')).toBeVisible({ timeout: 10_000 });
+  const list = page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]');
+  await expect(list).toBeVisible({ timeout: 10_000 });
 
-  const group = page.getByRole("list", { name: "Restaurants with no listed price" });
-  await expect(group).toBeVisible({ timeout: 30_000 });
-  const row = group.locator('button[data-venue-id^="venue-osm-"]').first();
+  // A distance-sorted list mixes restaurants into Places; otherwise they get their own group.
+  const row = list.locator('button[data-venue-id^="venue-osm-"]').first();
+  await expect(row).toBeVisible({ timeout: 30_000 });
   const id = await row.getAttribute("data-venue-id");
   await row.focus();
   await page.keyboard.press("Enter");

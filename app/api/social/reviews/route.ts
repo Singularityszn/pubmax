@@ -28,7 +28,7 @@ export async function GET(request: Request): Promise<Response> {
     return publicApiError("Ranking size must be between 1 and 200.", "INVALID_LIMIT", 400, { headers: { "Cache-Control": "private, no-store" } });
   }
   const key = `social-review-ranking:${hashActor(access.actor.profileId)}`;
-  if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS)) {
+  if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS, { read: true })) {
     return publicApiError("Too many requests. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
   }
   const scope = new URL(request.url).searchParams.get("scope") ?? "mine";

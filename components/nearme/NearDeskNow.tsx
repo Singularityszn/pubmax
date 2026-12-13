@@ -1,6 +1,7 @@
 "use client";
 
 import { ReadyButton } from "@/components/ui/ready-button";
+import { Chip } from "@/components/ui/chip";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -10,20 +11,24 @@ import Screen from "@/components/ui/screen";
 import { samePathWithQuery } from "@/lib/appLink";
 import { trackEvent } from "@/lib/analytics";
 import {
+  DESK_KIND_FILTERS,
   deskAnswerHeadline,
   deskCollapsedChainsAttributes,
   deskEmptyLine,
   deskLoadFailedLine,
+  deskWidenCaption,
   deskPatchQuery,
   deskPatchReasonLine,
   rankDeskNearMe,
   DESK_TIME_ZONE,
   type DeskAnswer,
   type DeskCard,
+  type DeskKindFilter,
   type DeskPatchReason,
 } from "@/lib/nearDesk";
 import { loadDeskVenues, type DeskVenueLoad } from "@/lib/nearDeskVenues";
 import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
+import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { useLiveClock } from "@/lib/useLiveClock";
 import {
   CENTRAL_PATCH,
@@ -39,6 +44,7 @@ import {
 } from "@/components/nearme/NearMeNow";
 
 import DeskDataCredit from "./DeskDataCredit";
+import WorkSessionCheck from "./WorkSessionCheck";
 import "./nearMeNow.css";
 import "./nearDeskNow.css";
 
@@ -51,21 +57,96 @@ function deskIntroLede(): string {
   return "Somewhere to sit and work near you.";
 }
 
+const DESK_FILTER_LABELS: Record<DeskKindFilter, string> = {
+  all: "All work spots",
+  coworking: "Coworking",
+  cafe: "Cafés",
+  library: "Libraries",
+};
+
+function DeskControls({
+  kindFilter,
+  onKindFilterChange,
+  patch,
+  onPatchChange,
+}: {
+  kindFilter: DeskKindFilter;
+  onKindFilterChange: (kind: DeskKindFilter) => void;
+  patch: NightPatch | null;
+  onPatchChange: (next: NightPatch) => void;
+}) {
+  return (
+    <div className="ndnControls">
+      <fieldset className="ndnTypeFilters">
+        <legend>Work spot type</legend>
+        <div className="ndnFilterChoices">
+          {DESK_KIND_FILTERS.map((kind) => (
+            <Chip
+              key={kind}
+              aria-pressed={kindFilter === kind}
+              onClick={() => onKindFilterChange(kind)}
+            >
+              {DESK_FILTER_LABELS[kind]}
+            </Chip>
+          ))}
+        </div>
+      </fieldset>
+      <label className="ndnAreaPicker">
+        <span>London area</span>
+        <select
+          className="uiChip ndnAreaSelect"
+          value={patch?.id ?? ""}
+          onChange={(event) => {
+            const selected = resolveNightPatch(event.currentTarget.value);
+            if (selected) onPatchChange(selected);
+          }}
+        >
+          <option value="">Choose an area</option>
+          <option value={CENTRAL_PATCH.id}>Central London</option>
+          {NIGHT_PATCHES.map((area) => (
+            <option key={area.id} value={area.id}>{area.label}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+function DeskDirections({ card }: { card: DeskCard }) {
+  return (
+    <a
+      className="nmnRetry ndnDirections"
+      href={venueDirectionsUrl({ lat: card.lat, lng: card.lng }, null, { mode: "walking" })}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Walking directions to ${card.name}`}
+    >
+      Directions
+    </a>
+  );
+}
+
 function DeskFacts({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }) {
+  const hasListedWifi = card.verifiedWorkAccess.some((fact) => fact.topic === "wifi");
   return (
     <>
       <ul className="ndnFacts">
-        {card.amenityLines.map((line) => (
+        {card.address ? <li>{card.address}</li> : null}
+        {card.amenityLines.filter((line) => !(hasListedWifi && line === "Wi-Fi not stated")).map((line) => (
           <li key={line}>{line}</li>
         ))}
+        {card.verifiedWorkAccess.length > 0
+          ? card.verifiedWorkAccess.map((fact) => <li key={fact.statement}>{fact.statement}</li>)
+          : <li>Work access terms and costs not stated</li>}
         <li>{hoursFresh ? card.hoursCaption : "Hours unknown"}</li>
       </ul>
-      {card.hoursRaw ? (
+      {hoursFresh && card.hoursRaw ? (
         <details className="ndnHoursMore">
           <summary>Full hours</summary>
           <p className="ndnHoursRaw">{card.hoursRaw}</p>
         </details>
       ) : null}
+      <WorkSessionCheck evidence={card.verifiedWorkAccess} />
     </>
   );
 }
@@ -80,6 +161,7 @@ function DeskHero({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean })
       <h3 className="ndnHeroName">{card.name}</h3>
       {walk ? <p className="ndnCardFact">{walk}</p> : null}
       <DeskFacts card={card} hoursFresh={hoursFresh} />
+      <DeskDirections card={card} />
     </article>
   );
 }
@@ -87,21 +169,29 @@ function DeskHero({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean })
 function DeskCardList({ cards, hoursFresh }: { cards: DeskCard[]; hoursFresh: boolean }) {
   const rest = cards.slice(1);
   if (rest.length === 0) return null;
+  const renderCards = (items: DeskCard[]) => items.map((card) => (
+    <li key={card.id}>
+      <article className="ndnCard">
+        <p className="ndnKind">{card.kindLabel}</p>
+        <p className="ndnCardName">{card.name}</p>
+        {typeof card.walkMinutes === "number" ? (
+          <p className="ndnCardFact">{card.walkMinutes} min walk</p>
+        ) : null}
+        <DeskFacts card={card} hoursFresh={hoursFresh} />
+        <DeskDirections card={card} />
+      </article>
+    </li>
+  ));
   return (
-    <ol className="nmnList" aria-label="More work spots nearby">
-      {rest.map((card) => (
-        <li key={card.id}>
-          <article className="ndnCard">
-            <p className="ndnKind">{card.kindLabel}</p>
-            <p className="ndnCardName">{card.name}</p>
-            {typeof card.walkMinutes === "number" ? (
-              <p className="ndnCardFact">{card.walkMinutes} min walk</p>
-            ) : null}
-            <DeskFacts card={card} hoursFresh={hoursFresh} />
-          </article>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="nmnList" aria-label="More work spots nearby">{renderCards(rest.slice(0, 4))}</ol>
+      {rest.length > 4 ? (
+        <details className="ndnMore">
+          <summary>Show more coworking spaces</summary>
+          <ol className="nmnList" aria-label="Other coworking spaces">{renderCards(rest.slice(4))}</ol>
+        </details>
+      ) : null}
+    </>
   );
 }
 
@@ -120,13 +210,16 @@ export default function NearDeskNow({
   const [state, setState] = useState<LocateState>("idle");
   const [answer, setAnswer] = useState<DeskAnswer | null>(null);
   const now = useLiveClock(60_000, Boolean(answer?.hoursObservedAt));
-  const hoursFresh = now === null || openingHoursAreFresh(answer?.hoursObservedAt, now.getTime());
+  const hoursFresh = now !== null && openingHoursAreFresh(answer?.hoursObservedAt, now.getTime());
   const [packStatus, setPackStatus] = useState<DeskVenueLoad["status"] | null>(null);
   const [patch, setPatch] = useState<NightPatch | null>(null);
   const [patchReason, setPatchReason] = useState<PatchReason>(null);
+  const [kindFilter, setKindFilter] = useState<DeskKindFilter>("all");
   const packRef = useRef<DeskVenueLoad | null>(null);
   const loadingRef = useRef<Promise<DeskVenueLoad> | null>(null);
   const answerGenerationRef = useRef(0);
+  const answerAnchorRef = useRef<{ lat: number; lng: number } | null>(null);
+  const kindFilterRef = useRef<DeskKindFilter>("all");
   const mountedRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
@@ -159,6 +252,7 @@ export default function NearDeskNow({
     next: DeskAnswer,
     nextPatch: NightPatch | null,
     reason: PatchReason,
+    anchor: { lat: number; lng: number } | null,
   ) => {
     if (!ownsAnswer(generation)) return;
     setPackStatus(loaded.status);
@@ -166,6 +260,7 @@ export default function NearDeskNow({
     setPatch(nextPatch);
     setPatchReason(reason);
     setState("ready");
+    answerAnchorRef.current = loaded.status === "ready" ? anchor : null;
     if (lastTrackedAnswerRef.current !== generation && loaded.status === "ready") {
       lastTrackedAnswerRef.current = generation;
       trackEvent("desk_answer_served", {
@@ -190,14 +285,16 @@ export default function NearDeskNow({
           scope: "none",
           radiusKm: 0,
           collapsedChains: [],
-        }, next, reason);
+        }, next, reason, null);
         return;
       }
       const ranked = rankDeskNearMe(next.lat, next.lng, loaded.venues, {
         observedAt: loaded.observedAt,
         timeZone: DESK_TIME_ZONE,
+        kindFilter: kindFilterRef.current,
+        maxAnswers: kindFilterRef.current === "coworking" ? loaded.venues.length : undefined,
       });
-      applyAnswer(generation, loaded, ranked, next, reason);
+      applyAnswer(generation, loaded, ranked, next, reason, { lat: next.lat, lng: next.lng });
       writeRememberedArea({ kind: "patch", id: next.id });
       if (syncPatchToUrl && pathname && ownsAnswer(generation)) {
         try {
@@ -239,16 +336,25 @@ export default function NearDeskNow({
               scope: "none",
               radiusKm: 0,
               collapsedChains: [],
-            }, null, null);
+            }, null, null, null);
             return;
           }
+          const anchor = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          };
           const ranked = rankDeskNearMe(
-            position.coords.latitude,
-            position.coords.longitude,
+            anchor.lat,
+            anchor.lng,
             loaded.venues,
-            { observedAt: loaded.observedAt, timeZone: DESK_TIME_ZONE },
+            {
+              observedAt: loaded.observedAt,
+              timeZone: DESK_TIME_ZONE,
+              kindFilter: kindFilterRef.current,
+              maxAnswers: kindFilterRef.current === "coworking" ? loaded.venues.length : undefined,
+            },
           );
-          applyAnswer(generation, loaded, ranked, null, null);
+          applyAnswer(generation, loaded, ranked, null, null, anchor);
         });
       },
       (error) => {
@@ -259,6 +365,20 @@ export default function NearDeskNow({
       GEO_OPTS,
     );
   }, [answerWithoutFix, applyAnswer, beginAnswer, loadPack, ownsAnswer]);
+
+  const changeKindFilter = useCallback((next: DeskKindFilter) => {
+    kindFilterRef.current = next;
+    setKindFilter(next);
+    const loaded = packRef.current;
+    const anchor = answerAnchorRef.current;
+    if (loaded?.status !== "ready" || !anchor) return;
+    setAnswer(rankDeskNearMe(anchor.lat, anchor.lng, loaded.venues, {
+      observedAt: loaded.observedAt,
+      timeZone: DESK_TIME_ZONE,
+      kindFilter: next,
+      maxAnswers: next === "coworking" ? loaded.venues.length : undefined,
+    }));
+  }, []);
 
   useEffect(() => {
     const startAutoLocate = shouldStartNearAutoLocate({
@@ -283,7 +403,7 @@ export default function NearDeskNow({
 
   const areaLabel = patch?.label ?? null;
   const headline = answer && answer.scope !== "none"
-    ? deskAnswerHeadline({ scope: answer.scope, patchLabel: areaLabel })
+    ? deskAnswerHeadline({ scope: answer.scope, patchLabel: areaLabel, kindFilter })
     : null;
   const patchMessage = deskPatchReasonLine(areaLabel, patchReason);
 
@@ -308,23 +428,13 @@ export default function NearDeskNow({
             </ReadyButton>
           }
         >
-          <p className="nmnHint">We only use your location to rank work spots nearby. Nothing is stored.</p>
-          <div className="nmnQuickPatches">
-            <p className="nmnQuickPatchesLabel">Or pick a patch</p>
-            <ul className="nmnAreaChips" aria-label="Pick an area">
-              {NIGHT_PATCHES.map((entry) => (
-                <li key={entry.id}>
-                  <ReadyButton
-                    type="button"
-                    className="nmnBoroughChip"
-                    onClick={() => pickPatch(entry)}
-                  >
-                    {entry.label}
-                  </ReadyButton>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <p className="nmnHint">You can choose a London area without sharing your location.</p>
+          <DeskControls
+            kindFilter={kindFilter}
+            onKindFilterChange={changeKindFilter}
+            patch={patch}
+            onPatchChange={pickPatch}
+          />
         </Screen>
       ) : null}
 
@@ -342,25 +452,22 @@ export default function NearDeskNow({
       ) : null}
 
       {state === "ready" && packStatus === "ready" && answer && answer.cards.length === 0 ? (
-        <div className="nmnHead">
-          <h2>{deskEmptyLine()}</h2>
-          {patchMessage ? <p className="nmnSub">{patchMessage}</p> : null}
-          <div className="nmnQuickPatches">
-            <ul className="nmnAreaChips" aria-label="Pick an area">
-              {NIGHT_PATCHES.map((entry) => (
-                <li key={entry.id}>
-                  <ReadyButton
-                    type="button"
-                    className="nmnBoroughChip"
-                    data-active={patch?.id === entry.id ? "" : undefined}
-                    onClick={() => pickPatch(entry)}
-                  >
-                    {entry.label}
-                  </ReadyButton>
-                </li>
-              ))}
-            </ul>
+        <div className="ndnNoResults">
+          <DeskControls
+            kindFilter={kindFilter}
+            onKindFilterChange={changeKindFilter}
+            patch={patch}
+            onPatchChange={pickPatch}
+          />
+          <div className="nmnHead">
+            <h2>{deskEmptyLine(kindFilter, areaLabel)}</h2>
+            {patchMessage ? <p className="nmnSub">{patchMessage}</p> : null}
           </div>
+          <footer className="nmnFoot">
+            <ReadyButton type="button" className="nmnRetry nmnRetryGhost" onClick={locate}>
+              <LocateFixed size={16} aria-hidden="true" /> Use my location
+            </ReadyButton>
+          </footer>
         </div>
       ) : null}
 
@@ -370,17 +477,23 @@ export default function NearDeskNow({
             <h2>{headline}</h2>
             {patchMessage ? <p className="nmnSub">{patchMessage}</p> : null}
             {answer.scope === "widened" ? (
-              <p className="nmnWiden">Not many work spots on your doorstep. These are a bit further out.</p>
+              <p className="nmnWiden">{deskWidenCaption(kindFilter)}</p>
             ) : (
               <p className="nmnSub">Within about a 12-minute walk.</p>
             )}
           </header>
+          <DeskControls
+            kindFilter={kindFilter}
+            onKindFilterChange={changeKindFilter}
+            patch={patch}
+            onPatchChange={pickPatch}
+          />
           <DeskHero card={answer.hero} hoursFresh={hoursFresh} />
           <DeskCardList cards={answer.cards} hoursFresh={hoursFresh} />
-          <DeskDataCredit />
+          <DeskDataCredit observedAt={answer.hoursObservedAt} />
           <footer className="nmnFoot">
             <ReadyButton type="button" className="nmnRetry nmnRetryGhost" onClick={locate}>
-              <RotateCw size={16} aria-hidden="true" /> Update location
+              <RotateCw size={16} aria-hidden="true" /> {patch ? "Use my location" : "Update location"}
             </ReadyButton>
           </footer>
         </>

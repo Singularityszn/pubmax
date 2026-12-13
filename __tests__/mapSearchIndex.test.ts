@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildMapSearchIndex,
+  mapSearchAmbiguousVenueIds,
+  mapSearchStreet,
   prepareMapSearchIndex,
   searchMapSearchIndex,
   type MapSearchPack,
 } from "@/lib/mapSearchIndex";
 import { defined } from "@/__tests__/helpers/defined";
-import { mapSearchDuplicateVenueLabelKeys, mapSearchDuplicateVenuePostcode } from "@/lib/mapSearchSuggest";
+import { mapSearchDuplicateVenueLabelKeys, mapSearchDuplicateVenueQualifier } from "@/lib/mapSearchSuggest";
 
 const cities = [
   { id: "bath" as const, displayName: "Bath" },
@@ -34,7 +36,7 @@ describe("map search index", () => {
       { type: "indexedVenue" as const, item: { kind: "venue" as const, id: "two", cityId: "manchester" as const, name: "Duke Of York", area: "Manchester", postcode: "M30 0EJ" } },
     ];
     const duplicates = mapSearchDuplicateVenueLabelKeys(entries, "london", cities);
-    expect(entries.map((entry) => mapSearchDuplicateVenuePostcode(entry, duplicates, "london", cities, [])))
+    expect(entries.map((entry) => mapSearchDuplicateVenueQualifier(entry, duplicates, "london", cities, [])))
       .toEqual(["SK2 6LR", "M30 0EJ"]);
   });
   it("keeps postcodes for same-name venues with different capitalisation", () => {
@@ -43,6 +45,23 @@ describe("map search index", () => {
       { id: "two", name: "Duke Of York", area: "Bath", postcode: "BA1 2BB" },
     ] }]);
     expect(prepareMapSearchIndex(index).venues.map((venue) => venue.postcode)).toEqual(["BA1 1AA", "BA1 2BB"]);
+  });
+  it("shows the detail street where same-name postcodes repeat or are missing", () => {
+    const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
+      { id: "brixton", name: "The Windmill", area: "Lambeth", postcode: "SW4 9DE" },
+      { id: "common", name: "The Windmill", area: "Lambeth", postcode: "SW4 9DE" },
+      { id: "area-only", name: "The Windmill", area: "Lambeth" },
+    ] }]);
+    expect([...mapSearchAmbiguousVenueIds(index)]).toEqual(["brixton", "common", "area-only"]);
+    const streets: Record<string, string | undefined> = {
+      brixton: mapSearchStreet("22 Blenheim Gardens, Brixton Hill, London SW2 5BZ, UK", "Lambeth"),
+      common: mapSearchStreet("Windmill Drive, London, SW4 9DE", "Lambeth"),
+      "area-only": mapSearchStreet("Lambeth, Greater London", "Lambeth"),
+    };
+    const prepared = prepareMapSearchIndex({ ...index, venues: index.venues.map((venue) => ({ ...venue, street: streets[venue.id] })) });
+    expect(prepared.venues.map(({ street, postcode }) => street ?? postcode ?? null))
+      .toEqual(["22 Blenheim Gardens", "Windmill Drive", null]);
+    expect(mapSearchStreet("143, south street, romford, rm1 1pl", "Havering")).toBe("143 South Street");
   });
   it.each([
     ["The Coach & Horses", "coach horses"],

@@ -18,7 +18,7 @@ export async function GET(request: Request): Promise<Response> {
   const ownerId = await callerUserId(request);
   if (!ownerId) return publicApiError("Sign in to check a PUBMAXX handle.", "UNAUTHENTICATED", 401);
   const rateKey = `handle-availability:${ownerId}:${hashIp(clientIp(request))}`;
-  if (await isLimited(rateKey, rateKey, 40)) {
+  if (await isLimited(rateKey, rateKey, 40, undefined, { read: true })) {
     return publicApiError("Too many handle checks. Try again shortly.", "RATE_LIMITED", 429, { retryable: true });
   }
   const assessed = validateHandleForStore(new URL(request.url).searchParams.get("handle"));

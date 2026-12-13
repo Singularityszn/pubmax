@@ -1,9 +1,9 @@
+import { beerPintServing, effectiveBeerServing } from "@/lib/beerPintServing";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import type { DrinkCategory } from "@/lib/drinks";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
 import { priceStandingFor } from "@/lib/priceTier";
 import { observationOrderOf } from "@/lib/priceObservationDate";
-import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 
 export const PUB_COMPARISON_MAX_VENUES = 3;
 export const PUB_COMPARISON_MAX_LINES = 10;
@@ -74,6 +74,17 @@ export type PubComparisonResponse = {
   meetingPoint: { id: string; name: string } | null;
 };
 export type PubComparisonDrink = Pick<PubComparisonOrderLine, "category" | "drinkLabel" | "serving"> & { key: string };
+export type PubComparisonSeed = { venueId: string; category: DrinkCategory; drinkLabel: string; serving?: string };
+export type PubComparisonSeedResult = { request: PubComparisonRequest; venues: PubComparisonVenue[] };
+export type NearbyPubComparisonRequest = {
+  request: PubComparisonRequest;
+  excludedVenueIds: string[];
+  budgetPence?: number;
+};
+export type NearbyPubComparisonResult = {
+  origin: PubComparisonResultVenue;
+  venues: (PubComparisonResultVenue & { distanceKm: number })[];
+};
 export type PubComparisonCatalogue = {
   status: "ready";
   venues: PubComparisonVenue[];
@@ -88,9 +99,28 @@ function record(value: unknown): value is Record<string, unknown> {
 function onlyKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
   return Object.keys(value).every((key) => allowed.includes(key));
 }
+
+export function parseNearbyPubComparisonRequest(value: unknown): NearbyPubComparisonRequest | null {
+  if (!record(value) || !onlyKeys(value, ["request", "excludedVenueIds", "budgetPence"])) return null;
+  const request = parsePubComparisonRequest(value.request);
+  const excludedVenueIds = parseComparisonVenueIds(value.excludedVenueIds, true);
+  if (!request || !excludedVenueIds || request.meetingPointId) return null;
+  if (value.budgetPence !== undefined && (!Number.isSafeInteger(value.budgetPence)
+    || (value.budgetPence as number) < 1 || (value.budgetPence as number) > 1_000_000)) return null;
+  return { request, excludedVenueIds, ...(typeof value.budgetPence === "number" ? { budgetPence: value.budgetPence } : {}) };
+}
 function text(value: unknown, max: number): string | null {
   if (typeof value !== "string" || !value.trim() || value.length > max || /[\u0000-\u001f<>]/.test(value)) return null;
   return value.trim().replace(/\s+/g, " ");
+}
+
+export function parsePubComparisonSeed(value: unknown): PubComparisonSeed | null {
+  if (!record(value) || !onlyKeys(value, ["venueId", "category", "drinkLabel", "serving"])) return null;
+  const ids = parseComparisonVenueIds([value.venueId]);
+  const drinkLabel = text(value.drinkLabel, DRINK_LABEL_MAX);
+  const serving = value.serving === undefined ? undefined : text(value.serving, SERVING_MAX);
+  if (!ids || !isDrinkCategory(value.category) || !drinkLabel || serving === null) return null;
+  return { venueId: ids[0]!, category: value.category, drinkLabel, ...(serving ? { serving } : {}) };
 }
 function comparisonTextKey(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-GB");
@@ -151,16 +181,13 @@ function comparisonServingIsExplicit(serving: string | null): serving is string 
 }
 
 function evidenceServing(evidence: PubComparisonEvidence): string | null {
-  const unrecorded = evidence.serving === null || comparisonTextKey(evidence.serving) === "unknown";
-  if (unrecorded && evidence.category === "beer"
-    && isComparablePintServing({ cheapestPint: evidence.drinkLabel })) return "pint";
-  return evidence.serving;
+  return effectiveBeerServing(evidence.category, evidence.serving, evidence.drinkLabel);
 }
 
 export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boolean {
   const serving = evidenceServing(evidence);
   if (evidence.category === "beer" && serving !== null && comparisonServingKey(serving) === "pint"
-    && !isComparablePintServing({ cheapestPint: evidence.drinkLabel })) return false;
+    && !beerPintServing(evidence.category, serving, evidence.drinkLabel)) return false;
   if (!namesComparisonDrink(evidence) || !comparisonServingIsExplicit(serving) || !evidence.sourceUrl
     || !Number.isSafeInteger(evidence.pricePence) || evidence.pricePence <= 0 || evidence.pricePence > 100_000) return false;
   try {
@@ -218,6 +245,8 @@ export function comparisonCatalogueDrinks(venues: readonly PubComparisonVenueInp
   const drinks = new Map<string, PubComparisonDrink>();
   for (const venue of venues) for (const row of venue.evidence) {
     const serving = evidenceServing(row);
+    if (row.category === "beer" && serving !== null && comparisonServingKey(serving) === "pint"
+      && !beerPintServing(row.category, serving, row.drinkLabel)) continue;
     if (!namesComparisonDrink(row) || !text(row.drinkLabel, DRINK_LABEL_MAX) || !text(serving, SERVING_MAX)
       || !comparisonServingIsExplicit(serving)) continue;
     const drink = { category: row.category, drinkLabel: row.drinkLabel, serving };

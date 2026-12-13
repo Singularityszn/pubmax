@@ -54,6 +54,7 @@ import VenueAskSection from "./inspector/VenueAskTab";
 import VenueGettingHomeSection from "./inspector/VenueGettingHomeTab";
 import VenueActionCard from "./inspector/VenueActionCard";
 import { VenueHeroPriceSlotContext } from "./inspector/venueHeroPriceSlot";
+import VenueCheaperNow from "./inspector/VenueCheaperNow";
 
 import "./venueSheet.css";
 import "./accessibilityFilters.css";
@@ -181,14 +182,6 @@ function focusPriceDestination(id: string, pending: PendingFocus): void {
     window.cancelAnimationFrame(frame);
     pending.current = null;
   };
-}
-
-function browserStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
 }
 
 function inspectorRevealPresentation(
@@ -395,7 +388,7 @@ export default function VenueInspector({
       }
       runPriceContributionRequest({
         authConfigured, userPresent: Boolean(user), venueId: venue.id,
-        currentUrl: window.location.href, storage: browserStorage(),
+        currentUrl: window.location.href,
         actions: {
           replaceUrl: (url) => window.history.replaceState(window.history.state, "", url),
           showSignIn: () => {
@@ -423,7 +416,6 @@ export default function VenueInspector({
         venueId: venue.id,
         requestedVenueId: priceSignInVenueId,
         currentUrl: window.location.href,
-        storage: browserStorage(),
         actions: {
           replaceUrl: (url) => {
             window.history.replaceState(window.history.state, "", url);
@@ -494,6 +486,7 @@ export default function VenueInspector({
       <VenueInspectorHeader
         venue={venue}
         sheetNotices={sheetNotices}
+        priceFall={<VenueCheaperNow venueId={venue.id} drops={drops} />}
         communityPhotoUrl={communityPhotoUrl}
         TABS={TABS}
         tab={tab}

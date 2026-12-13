@@ -10,6 +10,7 @@
 // member, never the stop list. Exact stops stay for members.
 
 import { displayHandle } from "@/lib/handleDisplay";
+import { londonClockLabel } from "@/lib/londonHour";
 import {
   formatPlanInviteSpendBand,
   type PlanInviteSpendBand,
@@ -73,12 +74,7 @@ export function openCrawlShareDay(startsAt: string): string | null {
 export function openCrawlShareTime(startsAt: string): string | null {
   const start = Date.parse(startsAt);
   if (!Number.isFinite(start)) return null;
-  return new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: LONDON,
-  }).format(new Date(start));
+  return londonClockLabel(start);
 }
 
 /** "Thu 12 Nov, 19:00", or null on a start we cannot read. */

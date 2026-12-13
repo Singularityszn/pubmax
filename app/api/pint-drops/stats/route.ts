@@ -50,8 +50,8 @@ export async function GET(request: Request): Promise<Response> {
   // global ceiling. Durable in production, bounded in-memory in dev/CI.
   const ipHash = hashIp(clientIp(request));
   if (
-    (await isLimited(`stats:${ipHash}`, `stats:${ipHash}`, PER_IP_LIMIT, WINDOW_MS)) ||
-    (await isLimited("stats:global", "stats:global", GLOBAL_LIMIT, WINDOW_MS))
+    (await isLimited(`stats:${ipHash}`, `stats:${ipHash}`, PER_IP_LIMIT, WINDOW_MS, { read: true })) ||
+    (await isLimited("stats:global", "stats:global", GLOBAL_LIMIT, WINDOW_MS, { read: true }))
   ) {
     return publicApiError("Too many requests, slow down.", "rate_limited", 429, {
       retryable: true,

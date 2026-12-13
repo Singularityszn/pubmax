@@ -24,7 +24,8 @@ export function ShortlistOptionDetails({ option }: { option: ShortlistOption }) 
     {current.screening ? <p>{current.venueName} confirmed on <time dateTime={current.screening.confirmedAt}>
       {new Date(current.screening.confirmedAt).toLocaleDateString("en-GB", { timeZone: "Europe/London", dateStyle: "medium" })}
     </time></p> : null}
-    <ShortlistPrice option={current} /><p>{current.reasons.join(" · ")}</p>
+    <ShortlistPrice option={current} />
+    {current.reasons.length ? <p>{current.reasons.join(" · ")}</p> : null}
   </>;
 }
 

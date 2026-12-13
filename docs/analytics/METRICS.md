@@ -166,7 +166,9 @@ count is never reported as a rate.
 | Weekly meaningful pubmaxxers | Daily distinct `distinct_id` with `meaningful_core_action`, added across the week | Daily distinct `distinct_id` with any event, added across the week | The roll-up in `WEEKLY_MEANINGFUL_CORE_ACTIONS`. Five actions, no impressions |
 | Invite opened | `plan_invite_opened` | `plan_invite_sent` | Use the share actions in [3.2](#32-invitation-response-measures). Share actions and opens can occur on different devices. The weekly ratio does not measure delivery. |
 | Near answers served | `near_answer_ready` with `resultBand` other than `0` | All `near_answer_ready` | An empty answer is reported, so the denominator is honest |
-| Price loop | `price_submitted` | `price_submit_viewed` | The composer's own funnel. `price_submit_failed` is the third line |
+| Pub price loop | `price_submitted` where `source = 'pub'` | `price_submit_viewed` where `source = 'pub'` | The pub price panel funnel. Read `price_submit_failed` with `source = 'pub'` separately |
+| Pint Drop prices | `pint_drop_price_submitted` | Not a rate | A successful full Pint Drop with a stored positive price. Note-only Moments are excluded. |
+| Guest comparison to published vote | Daily visitor estimates that reach `plan_shortlist_created` through the ordered steps | Daily visitor estimates with `pub_comparison_guest_result_viewed` | The ratio estimates same-day progress. It cannot establish account conversion. |
 | Loop moments | Each of the six in TRACKING_PLAN 5.10 | Its own pair | Read as pairs. Neither line alone says anything |
 | Release health | `$web_vitals` p75 by `$pathname` | Not a rate | Compare across `release` to see what a deploy moved |
 
@@ -244,6 +246,39 @@ Open-crawl writes use the shorter window in the
 `crew_committed` rides only the joining guest's browser, and it sends nothing
 when that guest has analytics off. A missing analytics event does not prove
 that nobody joined. Account activity must be measured separately in our database.
+
+### 3.4 Guest comparison and vote use
+
+Tile 7 uses the daily cookieless `distinct_id`. It counts an eligible
+comparison, a guest vote preview, a sign-in request, a provider start,
+a recent verification, a handle claim and poll publication in order.
+Each step requires `properties.environment = 'production'` and
+`properties.schema_version = 3`. The daily identifier changes at the day
+boundary. A journey that crosses it can appear incomplete. Shared networks
+can combine visits. Never infer that a single browser or person took every step.
+
+`user_signed_up` means a sign-in landed within five minutes of `confirmed_at`.
+This is an estimate, not a count of unique first verifications. The exact count
+of genuinely new accounts is unknown because the analytics stream carries no
+account identity. `account_claimed` counts successful handle claims. It cannot
+prove unique accounts or first-ever claims.
+
+Read `plan_shortlist_created`, `plan_shortlist_shared`,
+`plan_shortlist_invite_opened`, `plan_shortlist_vote_submitted` and
+`plan_shortlist_confirmed` as separate event counts. The host and guests can
+use different devices. There is no plan key to join them. A share is an action,
+not delivery. Invite opens do not identify unique mates. A vote event records a
+successful changed choice, not a unique voter. Confirmation does not prove
+attendance. The count of unique mates and the account-level conversion rate
+remain unknown.
+
+`pint_drop_price_submitted` counts only after the Pint Drop save response
+contains a positive stored price. The retry for an unsaved rating reuses the
+same in-memory latch, so one saved Pint Drop does not count twice. The dashboard
+does not add `night_moment_saved` to this price count. That event also includes
+note-only Moments and cannot serve as a price contribution measure. This count
+is successful submission events, not unique underlying prices across separate
+product surfaces.
 
 ## 4. What this file will not define
 

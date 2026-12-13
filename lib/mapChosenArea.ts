@@ -259,47 +259,6 @@ export function clearMapChosenArea(storage?: Storage | null): void {
   }
 }
 
-/**
- * What a fresh Map arrival owes a remembered area.
- *
- * A remembered area is the DEFAULT arrival and never an override, so this
- * answers four ways rather than two. `skip` means somebody else owns the
- * camera - an explicit arrival (?sel=, ?q=, ?place=, ?crawl=, a planner
- * handoff) already has its own fly-to in flight, and a restored session
- * viewport is fresher evidence of where this reader was than a row they tapped
- * days ago - or there is nothing here for this city. `wait` is the one answer
- * that must NOT spend the caller's one-shot: a remembered Near me needs venues
- * to rank against, and the index settles after the first paint. `locate` is a
- * remembered Near me: the caller re-runs the LIVE locate flow, because nothing
- * about where the reader stood is stored, and a refusal leaves the default city
- * view with the area picker still one tap away. `restore` is the only answer
- * carrying a point, and that point is a named area's own published centre.
- */
-export type MapChosenAreaRestore =
-  | { action: "skip" }
-  | { action: "wait" }
-  | { action: "locate" }
-  | { action: "restore"; area: MapChosenNamedPlace };
-
-export function resolveMapChosenAreaRestore(input: {
-  stored: MapChosenArea | null;
-  cityId: CityId;
-  explicitArrivalIntent: boolean;
-  hasRestoredViewport: boolean;
-  venueCount: number;
-}): MapChosenAreaRestore {
-  if (input.explicitArrivalIntent || input.hasRestoredViewport) {
-    return { action: "skip" };
-  }
-  const stored = input.stored;
-  if (!stored || stored.cityId !== input.cityId) return { action: "skip" };
-  if (stored.kind === "city") return { action: "skip" };
-  if (stored.kind === "near-me") {
-    return input.venueCount === 0 ? { action: "wait" } : { action: "locate" };
-  }
-  return { action: "restore", area: stored };
-}
-
 export function subscribeMapChosenArea(onChange: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   const handler = () => onChange();

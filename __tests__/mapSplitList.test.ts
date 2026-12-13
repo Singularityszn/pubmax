@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import type { VenueSignal } from "@/components/map/canvas/types";
+import type { VenueSignal } from "@/lib/venueSignal";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import {
   MAP_SPLIT_LIST_NO_PRICE,
@@ -190,6 +190,10 @@ describe("which venues the list shows", () => {
     const prices = [{ price_gbp: 3, measure: "half", pint_name: "Lager", pub_url: "https://example.com/menu" }, { price_gbp: 5, measure: "pint", pint_name: "Lager", pub_url: "https://example.com/menu" }];
     const legacy = venue({ id: "legacy-half", cheapestPrice: 3, prices } as Partial<Venue> & { id: string });
     expect(mapSplitListPrice(legacy, undefined)).toMatchObject({ figure: "£5.00", rankGbp: 5 });
+  });
+  it("ranks an unrecorded listed beer serving as a pint", () => {
+    const pub = { ...venue({ id: "venue-1137z1c", cheapestPrice: null }), bundlePrices: { listed: { priceGbp: 6, drinkLabel: "Amstel", servingSize: "unknown", sourceUrl: "https://example.com/menu", observedAt: "2026-11-22" } } };
+    expect(mapSplitListPrice(pub, undefined).rankGbp).toBe(6);
   });
   it("ranks an old recorded pint by its displayed price", () => {
     const old = venue({ id: "old", cheapestPrice: 4, priceSource: "Pub menu", priceObservedAt: "2020-01-01" });
@@ -398,6 +402,17 @@ describe("the list's order", () => {
     expect(groups.basePubs[0]).toMatchObject({ group: "base", price: null, unpricedLabel: "Other pub" });
     expect(groups.restaurants[0]).toMatchObject({ group: "restaurant", lng: -0.13 });
     expect(groups.total).toBe(4);
+  });
+
+  it("keeps the restaurants the Food view draws while it hides pubs with only a pint estimate", () => {
+    const groups = buildMapSplitListGroups(input({
+      venues: [],
+      lensNoun: "Food",
+      basePubs: [{ id: "b1", name: "Base pub", priceLabel: "£4.50", rankGbp: null, pub: { id: "b1", name: "Base pub", lng: -0.13, lat: 51.513 } as UkBasePub }],
+      restaurants: [{ id: "r1", name: "Kitchen", priceLabel: "Restaurant · no listed price", lng: -0.13, lat: 51.513 }],
+    }));
+    expect(groups.basePubs).toEqual([]);
+    expect(groups.restaurants.map((row) => row.name)).toEqual(["Kitchen"]);
   });
 
   it("draws a page at a time and says how many more there are", () => {

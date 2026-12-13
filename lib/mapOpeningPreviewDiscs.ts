@@ -5,9 +5,8 @@
 // Pure: it takes the eager cell's rows, so a test hands it rows and the server
 // loader (lib/mapOpeningPreview.server.ts) hands it the shipped file.
 
-import { CLUSTER_MAX_ZOOM, CLUSTER_RADIUS_PX } from "@/components/map/canvas/buildScene";
-import { CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE } from "@/components/map/canvas/filters";
-import { formatPinPriceLabel, pubsToGeoJSON } from "@/components/map/canvas/geojson";
+import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
+import { formatPinPriceLabel, pubsToGeoJSON } from "@/lib/mapGeoJson";
 import {
   clusterAtZoom,
   groundOffsetPx,

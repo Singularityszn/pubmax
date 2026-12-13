@@ -1,6 +1,5 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 // Borough bingo (launch review D8): 33 squares, breadth never volume, the
@@ -80,8 +79,13 @@ describe("the profile component", () => {
   });
 
   it("says nothing competitive", () => {
-    const source = readFileSync("components/profile/BoroughBingo.tsx", "utf8") + readFileSync("lib/boroughBingo.ts", "utf8");
-    const copy = [...source.matchAll(/"([^"]*)"|>([^<>{}]+)</g)].map((match) => match[1] ?? match[2] ?? "").join(" ");
+    const shown = [true, false].flatMap((isOwner) =>
+      [0, 12, 33].map((count) =>
+        renderToStaticMarkup(createElement(BoroughBingo, { handle: "sam", boroughs: ALL.slice(0, count), isOwner, isMutual: true })),
+      ),
+    );
+    const copy = shown.join(" ").replace(/<[^>]*>/g, " ");
+    expect(copy).toContain("Borough bingo");
     expect(copy).not.toMatch(/leaderboard|streak|rank|beat|top \d|referral|level/i);
   });
 });

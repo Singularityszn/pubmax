@@ -8,6 +8,7 @@ import {
 } from "@/lib/nightProfile";
 import type { CityId } from "@/lib/cities";
 import type { NightContext } from "@/lib/nightPlanning";
+import { safeLocalStorage } from "@/lib/safeStorage";
 import {
   NIGHT_PROFILE_DEVICE_KEY,
   readDeviceNightProfileProvenance,
@@ -212,7 +213,7 @@ export function confirmedNightProfileMerge(
 export function subscribeDeviceNightProfile(listener: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   const onStorage = (event: StorageEvent) => {
-    if (event.storageArea === window.localStorage &&
+    if (event.storageArea === safeLocalStorage() &&
       (event.key === null || event.key === NIGHT_PROFILE_DEVICE_KEY || event.key === NIGHT_PROFILE_DEVICE_DRINK_KEY)) {
       listener();
     }

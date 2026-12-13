@@ -25,7 +25,7 @@ async function handle(request: Request, context: Context, operation: "read" | "s
   const { id } = await context.params;
   if (!isPlanId(id)) return refusal("not_found");
   const key = `plan-beacon:${hashIp(clientIp(request))}`;
-  if (await isLimited(key, key, operation === "read" ? 120 : 20)) {
+  if (await isLimited(key, key, operation === "read" ? 120 : 20, undefined, { read: operation === "read" })) {
     return publicApiError("Too many requests. Wait a moment.", "PLAN_BEACON_RATE_LIMITED", 429, { retryable: true, headers: PRIVATE });
   }
   let body: Record<string, unknown> = {};

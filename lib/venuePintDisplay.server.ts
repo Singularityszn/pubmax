@@ -1,5 +1,6 @@
 import "server-only";
 
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { canReplaceEstimate, mapPintOf } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
@@ -9,7 +10,7 @@ import { priceStandingFor } from "@/lib/priceTier";
 import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
 import { publicPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
 import { slimVenueToPin } from "@/lib/slimPins";
-import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
+import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
@@ -40,7 +41,7 @@ export async function readVenuePintDisplays(venues: readonly SlimVenue[]): Promi
       ...pin,
       cheapestPrice: comparablePint(slim),
       bundlePrices: bundle.status === "unavailable"
-        ? null : bundlePricesForCategory(bundle.rowsFor(pin.id), BUNDLE_DEFAULT_CATEGORY),
+        ? null : runtimeBundlePricesForCategory(bundle.rowsFor(pin.id), BUNDLE_DEFAULT_CATEGORY),
     };
   });
   const priced = mergePriceUpdates(pins, parsePriceUpdates(priceUpdates, now), (pin) =>

@@ -18,7 +18,7 @@
 // Which grounded source a card came from. `directory` = our own first-party
 // venue index (deterministic rank); `whats-on` = a verified What's-On row that
 // carries its own attributable {label, url} source.
-import type { AskMenuEvidence, AskSource } from "@/lib/ask/types";
+import type { AskMenuEvidence, AskSource, AskWorkSpot } from "@/lib/ask/types";
 import { isRecord } from "@/lib/isRecord";
 
 type PalProvenanceKind = AskSource["kind"];
@@ -47,6 +47,7 @@ export type PalCard = {
   // Non-negotiable: every card keeps its provenance label.
   provenance: PalProvenance;
   menuEvidence?: AskMenuEvidence;
+  workSpot?: AskWorkSpot;
   // What's-On rows carry a confidence grade; directory rows do not.
   confidence?: string;
   // What's-On start time (ISO-8601) for display; directory rows omit it.

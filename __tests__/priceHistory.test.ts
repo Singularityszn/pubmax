@@ -28,7 +28,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { priceBucket, pubsToGeoJSON } from "@/components/map/canvas/geojson";
+import { priceBucket, pubsToGeoJSON } from "@/lib/mapGeoJson";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import registry from "@/data/freshness_registry.json";

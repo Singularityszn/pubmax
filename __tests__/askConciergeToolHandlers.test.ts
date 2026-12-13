@@ -1662,7 +1662,7 @@ describe("venue_drinks", () => {
 describe("find_desk", () => {
   it("says no seat data yet while the pack carries no work-friendly rows", async () => {
     state.desk = { venues: [], status: "ready" };
-    const result = await runAskTool("find_desk", { area: "Angel" }, ctx());
+    const result = await runAskTool("find_desk", { area: "Angel" }, ctx({ cityId: "manchester" }));
     expect(result.ok).toBe(true);
     expect(result.cards).toHaveLength(0);
     expect(result.answerHint).toContain("No seat data yet");
@@ -1676,7 +1676,7 @@ describe("find_desk", () => {
         { id: "c1", name: "Bean Counter", area: "Islington", lat: 51.53, lng: -0.1, kind: "cafe" },
       ],
     };
-    const result = await runAskTool("find_desk", { area: "Angel" }, ctx());
+    const result = await runAskTool("find_desk", { area: "Angel" }, ctx({ cityId: "manchester" }));
     expect(result.cards).toHaveLength(0);
     expect(result.answerHint).not.toContain("No seat data yet");
     expect(result.answerHint).toContain("Angel");
@@ -1690,7 +1690,7 @@ describe("find_desk", () => {
         { id: "c1", name: "Bean Counter", area: "Angel", lat: 51.53, lng: -0.1, kind: "cafe" },
       ],
     };
-    const result = await runAskTool("find_desk", { area: "Angel" }, ctx());
+    const result = await runAskTool("find_desk", { area: "Angel" }, ctx({ cityId: "manchester" }));
     expect(result.cards).toHaveLength(1);
     expect(result.cards[0]?.note).toContain("no seat or wifi report on record");
     expect(result.answerHint).toContain("No seat or wifi report on any of them yet.");
@@ -1698,7 +1698,7 @@ describe("find_desk", () => {
 
   it("degrades when the pack could not be read", async () => {
     state.desk = { venues: [], status: "unavailable" };
-    const result = await runAskTool("find_desk", {}, ctx());
+    const result = await runAskTool("find_desk", {}, ctx({ cityId: "manchester" }));
     expect(result.degraded).toBe(true);
     expect(result.answerHint).toContain("couldn't read the places list");
   });

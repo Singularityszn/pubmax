@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const reads = vi.hoisted(() => ({ catalogue: vi.fn(), compare: vi.fn(), limited: vi.fn() }));
+const reads = vi.hoisted(() => ({ catalogue: vi.fn(), compare: vi.fn(), seed: vi.fn(), nearby: vi.fn(), limited: vi.fn() }));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: reads.limited }));
 vi.mock("@/lib/supabase", () => ({ clientIp: () => "127.0.0.1", hashIp: () => "test-hash" }));
 vi.mock("@/lib/pubComparison.server", () => ({
   loadPubComparisonCatalogue: reads.catalogue,
   loadPubComparison: reads.compare,
+  loadPubComparisonSeed: reads.seed,
+  loadNearbyPubComparisons: reads.nearby,
   PubComparisonReadError: class extends Error {
     constructor(public readonly status: number, message: string) { super(message); }
   },
@@ -25,9 +27,32 @@ beforeEach(() => {
   reads.limited.mockResolvedValue(false);
   reads.catalogue.mockResolvedValue({ status: "ready", venues: [], drinks: [], meetingPoints: [], coverage: "ready" });
   reads.compare.mockResolvedValue({ status: "ready", venues: [], completeVenueCount: 0, meetingPoint: null });
+  reads.seed.mockResolvedValue({ request: { venueIds: ["venue-a"], order: [] }, venues: [] });
+  reads.nearby.mockResolvedValue({ origin: {}, venues: [] });
 });
 
 describe("pub comparison HTTP contract", () => {
+  it("keeps nearby order searches private and rejects unrecognised constraints", async () => {
+    const nearby = { request: input, excludedVenueIds: ["venue-b"], budgetPence: 2000 };
+    const response = await POST(request({ nearby }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(reads.nearby).toHaveBeenCalledWith(nearby);
+    expect((await POST(request({ nearby: { ...nearby, latitude: 51.5 } }))).status).toBe(400);
+    expect((await POST(request({ nearby: { ...nearby, budgetPence: -1 } }))).status).toBe(400);
+    expect(reads.nearby).toHaveBeenCalledTimes(1);
+  });
+  it("accepts a private drink handoff but rejects coordinates and quantities", async () => {
+    const seed = { venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" };
+    const response = await POST(request({ seed }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(reads.seed).toHaveBeenCalledWith(seed);
+    for (const extra of [{ quantity: 2 }, { latitude: 51.5 }, { budget: 10 }]) {
+      expect((await POST(request({ seed: { ...seed, ...extra } }))).status).toBe(400);
+    }
+    expect(reads.seed).toHaveBeenCalledTimes(1);
+  });
   it("returns a private catalogue and permits an empty shortlist for meeting-point choices", async () => {
     const response = await GET(new Request("https://pubmaxxing.com/api/pub-comparison"));
     expect(response.status).toBe(200);

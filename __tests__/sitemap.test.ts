@@ -259,13 +259,15 @@ describe("sitemap()", () => {
     }
   });
 
-  it("advertises no /near page, because /near ships noindex", () => {
+  it("advertises no /near or /plan page, because both ship noindex", () => {
     // /near is a per-user, location-dependent view and carries
     // `robots: { index: false }` (app/near/page.tsx). A sitemap row for a
     // noindex URL is a contradictory signal: Search Console reports it as
     // "Submitted URL marked noindex" rather than indexing it. The borough
     // pages carry the indexable price content, and they are listed below.
+    // /plan, the blank composer, is noindex for the same reason (app/plan/page.tsx).
     expect(urls).not.toContain(`${SITE}/near`);
+    expect(urls).not.toContain(`${SITE}/plan`);
     expect(urls).toContain(`${SITE}/borough`);
   });
 

@@ -1,17 +1,12 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { isVibeSlug, shareVibeSlug, VIBE_CHIP_IDS, VIBE_CHIPS, VIBE_SLUGS } from "@/lib/vibeChips";
-import { defined } from "@/__tests__/helpers/defined";
+import { isVibeSlug, shareVibeSlug, VIBE_CHIP_IDS, VIBE_SLUGS, vibeStampLabel } from "@/lib/vibeChips";
 
 // The seven ?vibe= share slugs are a LOCKED public contract (issue #438):
 // stamped plan links already live in group chats, so a renamed slug breaks
-// cards in the wild. lib/vibeChips.VIBE_SLUGS is the one canonical map; the
-// plan-card OG route keeps a byte-for-byte VIBE_STAMPS literal for satori.
-// These tests pin the literal contract AND the route's copy of it, so either
-// side drifting fails CI instead of shipping a stamp that silently vanishes
-// (an unknown slug renders the base card by design).
+// cards in the wild. lib/vibeChips.VIBE_SLUGS is the one canonical map, and the
+// plan-card OG route reads its stamp label from it (an unknown slug renders the
+// base card by design).
 
 describe("vibe share slugs (locked public contract)", () => {
   it("pins the exact slug per chip id", () => {
@@ -39,17 +34,12 @@ describe("vibe share slugs (locked public contract)", () => {
     expect(isVibeSlug(null)).toBe(false);
   });
 
-  it("keeps the plan-card route's VIBE_STAMPS literal in sync, slug and label", () => {
-    const source = readFileSync(join(process.cwd(), "app/api/plan-card/route.tsx"), "utf8");
-    const block = source.match(/const VIBE_STAMPS: Record<string, string> = \{([\s\S]*?)\};/);
-    expect(block, "plan-card route no longer declares the VIBE_STAMPS literal").not.toBeNull();
-    const stamps = Object.fromEntries(
-      [...defined(block![1]).matchAll(/"([^"]+)":\s*"([^"]+)"/g)].map((entry) => [entry[1], entry[2]]),
-    );
-    const canonical = Object.fromEntries(
-      VIBE_CHIPS.map((chip) => [VIBE_SLUGS[chip.id], chip.label]),
-    );
-    expect(stamps).toEqual(canonical);
+  it("stamps the plan card with the chip label for a valid slug and nothing else", () => {
+    expect(vibeStampLabel("on-a-bender")).toBe("Big one tonight");
+    expect(vibeStampLabel("date-night")).toBe("Date night");
+    expect(vibeStampLabel("bender")).toBeNull();
+    expect(vibeStampLabel("constructor")).toBeNull();
+    expect(vibeStampLabel(null)).toBeNull();
   });
 });
 

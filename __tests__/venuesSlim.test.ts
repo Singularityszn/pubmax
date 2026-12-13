@@ -28,7 +28,7 @@ import {
 } from "@/__tests__/helpers/currentFamousVenues";
 import { cheapestPriceReadDay } from "@/lib/priceReadDay.mjs";
 import { defined } from "@/__tests__/helpers/defined";
-import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
+import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import { hoverCardCopy } from "@/components/map/canvas/hoverCard";
 import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
 import { buildLogNearbyCandidates } from "@/lib/mapLogIntent";

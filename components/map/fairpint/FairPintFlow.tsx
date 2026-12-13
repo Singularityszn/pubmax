@@ -91,12 +91,15 @@ export default function FairPintFlow({
   venueDataReady = false,
   standDown = false,
   onDismiss,
+  onDraw,
 }: {
   priceReader: typeof fairPence;
   readerPosition?: MapReaderPosition | null;
   venueDataReady?: boolean;
   standDown?: boolean;
   onDismiss?: () => void;
+  /** A drawn night keeps its card at every width until the reader closes it. */
+  onDraw?: () => void;
   mobile: boolean;
   cityId: CityId;
   bounds: MapBounds;
@@ -322,6 +325,7 @@ export default function FairPintFlow({
         onClose={() => close(!plan || plan.state.phase === "dial")}
         onDraw={(pence) => {
           if (plan?.retrying) return;
+          onDraw?.();
           setFairPintSession(true, pence, true);
           void import("@/lib/planIntake").catch(() => {});
           if (plan) void plan.draw(pence);

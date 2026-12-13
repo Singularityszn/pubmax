@@ -59,13 +59,37 @@ function withoutHeadingMarks(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
 }
 
 /**
+ * Reviewed labels where the reader glued page headings or navigation text to
+ * one drink. Each page states that drink once, at the row's price. The ledger
+ * keeps the line as written. Only text around the drink is removed.
+ */
+const EN_DASH = String.fromCodePoint(0x2013);
+const MENU_TEXT_AROUND_ONE_DRINK: ReadonlyArray<{ sourceUrl: string; printed: string; drink: string }> = [
+  { sourceUrl: "https://www.thecurtainsup.co.uk/food-drink/", printed: "Share Menu Share Menu DRAUGHT BEERS AND CIDERS Young's original", drink: "Young's original" },
+  { sourceUrl: "https://www.roofeast.com/food-and-drink/roof-east-bars", printed: "st Bars All food & drink Roof East Bars Menu Draught Beer and Cider Madri Pint:", drink: "Madri" },
+  { sourceUrl: "https://www.bunchofgrapesborough.co.uk/foodanddrink", printed: "Draughts Guinness", drink: "Guinness" },
+  { sourceUrl: "https://www.thejollycoopers.co.uk/menus/", printed: "On Draught Guinness", drink: "Guinness" },
+  { sourceUrl: "https://venue5.com/drinks-menu/", printed: `£ 200.00 Draught Beer ${String.fromCodePoint(0x2014)} Pint KingFisher {4.8% ABV}`, drink: "KingFisher {4.8% ABV}" },
+  { sourceUrl: "https://theharlequinpub.wordpress.com/beers/", printed: `/pint Jolly Boys’ Brewery Bitter (3.8%) ${EN_DASH} traditional bitter ${EN_DASH}`, drink: `Jolly Boys’ Brewery Bitter (3.8%) ${EN_DASH} traditional bitter` },
+  { sourceUrl: "https://theinnathuxley.co.uk/drinks", printed: "pint Berties Best Ale 3.8%", drink: "Berties Best Ale 3.8%" },
+];
+
+function withoutMenuText(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
+  const field = row.drinkLabel !== undefined ? "drinkLabel" : "drinkName";
+  const label = row[field];
+  const item = MENU_TEXT_AROUND_ONE_DRINK.find((entry) =>
+    entry.sourceUrl === row.sourceUrl && entry.printed === label && label.includes(entry.drink));
+  return item ? { ...row, [field]: item.drink } : row;
+}
+
+/**
  * A wine row harvested before servings were read apart carries its glass
  * measure in its name ("Merlot 175ml"). Split it the way the harvester now
  * writes it ("Merlot", 175ml), so a re-read of the same page supersedes the old
  * row instead of standing beside it.
  */
 export function normalizeSiteHarvestLedgerRow(input: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
-  const unmarked = withoutHeadingMarks(input);
+  const unmarked = withoutMenuText(withoutHeadingMarks(input));
   const label = unmarked.drinkLabel ?? unmarked.drinkName;
   const drink = typeof label === "string"
     ? label.replace(/^.*?\b(?:beer\s*(?:and|&)\s*cider|cider\s*(?:and|&)\s*beer)\b\s*/i, "").trim()

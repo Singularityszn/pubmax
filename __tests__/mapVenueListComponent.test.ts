@@ -20,6 +20,99 @@ const emptyBase: UkBasePubListModel = {
 };
 
 describe("MapVenueList", () => {
+  it("returns focus to visible Layers on close, but not when a pub is selected", () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement("div");
+    const layers = document.createElement("div");
+    layers.className = "mapLayersControl";
+    const trigger = document.createElement("button");
+    trigger.className = "mapLayersFab";
+    layers.append(trigger);
+    document.body.append(layers, host);
+    vi.spyOn(trigger, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { frames.push(callback); return frames.length; });
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const root = createRoot(host);
+    const model = { rows: [{ id: "pub", name: "Pub", typeLabel: "Pub", priceLabel: "£5.00", anchor: null }], total: 1, shown: 1, truncated: false, coverageNote: null };
+    const sheet = document.createElement("button");
+    document.body.append(sheet);
+    const select = vi.fn(() => { render(false); sheet.focus(); });
+    const render = (open: boolean) => act(() => root.render(createElement(MapVenueList, {
+      model, ukBaseModel: emptyBase, cityName: "London", open, loaded: true,
+      onOpenChange: () => render(false), onHome: () => render(false), onSelectVenue: select, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
+    })));
+    try {
+      render(true);
+      act(() => host.querySelector<HTMLButtonElement>('[aria-label="Close venue list"]')!.click());
+      act(() => { while (frames.length) frames.shift()!(0); });
+      expect(document.activeElement).toBe(trigger);
+      render(true);
+      const row = host.querySelector<HTMLButtonElement>(".mapVenueListItem")!;
+      act(() => { row.focus(); row.click(); });
+      act(() => { while (frames.length) frames.shift()!(0); });
+      expect(select).toHaveBeenCalledWith("pub");
+      expect(document.activeElement).toBe(sheet);
+      render(true);
+      vi.mocked(trigger.getClientRects).mockReturnValue([] as unknown as DOMRectList);
+      act(() => host.querySelector<HTMLButtonElement>('[aria-label="Close venue list"]')!.click());
+      act(() => { while (frames.length) frames.shift()!(0); });
+      expect(document.activeElement).not.toBe(trigger);
+      vi.mocked(trigger.getClientRects).mockReturnValue([{}] as unknown as DOMRectList);
+      render(true);
+      sheet.setAttribute("inert", "");
+      act(() => { sheet.focus(); render(false); });
+      act(() => { while (frames.length) frames.shift()!(0); });
+      expect(document.activeElement).toBe(trigger);
+    } finally { act(() => root.unmount()); host.remove(); layers.remove(); sheet.remove(); vi.unstubAllGlobals(); }
+  });
+
+  it("moves focus from a row that leaves the list to the nearest row still drawn", () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const row = (id: string) => ({ id, name: id, typeLabel: "Pub", priceLabel: "£5.00", anchor: null });
+    const render = (ids: string[]) => act(() => root.render(createElement(MapVenueList, {
+      model: { rows: ids.map(row), total: ids.length, shown: ids.length, truncated: false, coverageNote: null },
+      ukBaseModel: emptyBase, cityName: "London", open: true, loaded: true,
+      onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
+    })));
+    try {
+      render(["a", "b", "c"]);
+      act(() => host.querySelector<HTMLButtonElement>('[data-venue-id="b"]')!.focus());
+      render(["a", "c"]);
+      expect(document.activeElement).toBe(host.querySelector('[data-venue-id="c"]'));
+    } finally { act(() => root.unmount()); host.remove(); }
+  });
+
+  it.each([false, true])("refreshes a held estimate and releases it for another drink on phone=%s", (phone) => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    const pub = { id: "base", name: "Base pub", lng: -0.13, lat: 51.513, address: "", curatedVenueId: "", kind: "pub" as const };
+    const initial = { id: pub.id, name: pub.name, priceLabel: "Other pub", rankGbp: null, pub };
+    const model = { rows: [], total: 0, shown: 0, truncated: false, coverageNote: null, uncappedPints: true };
+    const host = document.createElement("div"); document.body.append(host);
+    const root = createRoot(host);
+    const render = (base: typeof initial, whisky = false) => act(() => root.render(createElement(MapVenueList, {
+      model: whisky ? { ...model, uncappedPints: false, drinkList: false, nonPintLens: true } : model,
+      ukBaseModel: { rows: [base], total: 1, shown: 1, truncated: false }, cityName: "London", open: true, phone, loaded: true,
+      onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
+    })));
+    try {
+      render(initial);
+      const row = document.querySelector<HTMLButtonElement>('[data-venue-id="base"]')!;
+      act(() => row.focus());
+      const updated = { ...initial, priceLabel: "£4.50", pub: { ...pub, mapEstimateLabel: "£4.50" } };
+      render(updated);
+      expect(document.querySelector('[data-venue-id="base"]')).toBe(row);
+      expect(row.textContent).toContain("£4.50");
+      render(updated, true);
+      expect(document.body.textContent).not.toContain("£4.50");
+    } finally { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); vi.useRealTimers(); }
+  });
+
   it("shows a listed price without its source or date on a phone", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
