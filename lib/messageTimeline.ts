@@ -18,7 +18,7 @@
  * a list row has one line to spend on it.
  */
 
-import { LONDON_DAY_MS, londonDayKey } from "@/lib/londonHour";
+import { LONDON_DAY_MS, londonClockLabel, londonDayKey } from "@/lib/londonHour";
 import type { ConversationKind, MessageDTO } from "@/lib/messages";
 
 /** A pause long enough that the next bubble opens a new run. */
@@ -27,21 +27,10 @@ const MESSAGE_RUN_GAP_MS = 10 * 60 * 1000;
 /** Under a week the inbox names the weekday; from a week on, the date. */
 const WEEK_MS = 7 * LONDON_DAY_MS;
 
-let clockFormatter: Intl.DateTimeFormat | null = null;
 let weekdayFormatter: Intl.DateTimeFormat | null = null;
 let weekdayShortFormatter: Intl.DateTimeFormat | null = null;
 let dateFormatter: Intl.DateTimeFormat | null = null;
 let dateWithYearFormatter: Intl.DateTimeFormat | null = null;
-
-function londonClock(): Intl.DateTimeFormat {
-  clockFormatter ??= new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  return clockFormatter;
-}
 
 function londonWeekday(short: boolean): Intl.DateTimeFormat {
   if (short) {
@@ -90,9 +79,7 @@ function messageDayKey(iso: string): string {
 /** "19:42" in London, or "" for a date that does not parse. */
 function messageClock(iso: string): string {
   const date = parseIso(iso);
-  if (!date) return "";
-  // Some ICU builds print midnight as 24:00.
-  return londonClock().format(date).replace(/^24:/, "00:");
+  return date ? londonClockLabel(date) : "";
 }
 
 /**
