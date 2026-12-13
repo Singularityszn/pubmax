@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { LocateFixed, X } from "lucide-react";
 
 import { clearMapChosenArea } from "@/lib/mapChosenArea";
@@ -21,6 +22,11 @@ import {
   type ChooseAreaNeighbourhood,
 } from "@/lib/mapAreaPicker";
 import type { Venue } from "@/lib/venues";
+import type { MapChosenNamedPlace } from "@/lib/mapChosenArea";
+import type { DrinkCategory } from "@/lib/drinks";
+import type { SavedDrink } from "@/lib/savedDrinkPreference";
+
+const SavedMapChoices = dynamic(() => import("./SavedMapChoices"), { ssr: false });
 
 import "./chooseAreaSheet.css";
 
@@ -33,6 +39,7 @@ const OPENING_STEPS: readonly SheetStep[] = [
 
 export type ChooseAreaPick =
   | { kind: "near-me" }
+  | { kind: "saved-area"; area: MapChosenNamedPlace }
   | { kind: "night-area"; row: ChooseAreaNeighbourhood }
   | { kind: "city"; cityId: CityId; name: string };
 
@@ -47,6 +54,9 @@ type ChooseAreaSheetProps = {
   /** True only when the arrival card opened this sheet as the opening flow's area step. */
   showOpeningProgress?: boolean;
   onPick: (pick: ChooseAreaPick) => void;
+  drinkLane?: DrinkCategory;
+  noAlcoholView?: boolean;
+  onShowDrink?: (saved: SavedDrink) => void;
 };
 
 function pubCountLabel(count: number): string {
@@ -63,6 +73,9 @@ export default function ChooseAreaSheet({
   locationBusy = false,
   showOpeningProgress = false,
   onPick,
+  drinkLane,
+  noAlcoholView = false,
+  onShowDrink,
 }: ChooseAreaSheetProps) {
   useEffect(() => holdMapAreaPickerPrompts(), []);
   const destination = useDestinationIntent();
@@ -84,6 +97,7 @@ export default function ChooseAreaSheet({
         <SheetStepProgress steps={OPENING_STEPS} label="Opening progress" variant="map" />
       ) : null}
       {destination ? <button type="button" className="chooseAreaRow" onClick={() => clearMapChosenArea()}>Clear destination</button> : null}
+      <SavedMapChoices cityId={cityId} drinkLane={drinkLane} noAlcoholView={noAlcoholView} onShowDrink={onShowDrink} onPick={onPick} />
       <div className="chooseAreaSearch">
         <label htmlFor="choose-area-search">Search areas</label>
         <input

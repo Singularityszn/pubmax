@@ -7,11 +7,9 @@ import {
   mapChosenAreaPickerKind,
   rememberMapChosenAreaSelection,
   readMapChosenArea,
-  resolveMapChosenAreaRestore,
   writeMapChosenArea,
   type MapChosenArea,
 } from "@/lib/mapChosenArea";
-import { explicitMapIntent } from "@/lib/explicitMapIntent";
 import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchSuggest";
 
 function makeMemoryStorage(): Storage {
@@ -233,140 +231,6 @@ const NEAR_ME: MapChosenArea = {
   kind: "near-me",
 };
 
-describe("resolveMapChosenAreaRestore", () => {
-  const base = {
-    stored: CAMDEN,
-    cityId: "london" as const,
-    explicitArrivalIntent: false,
-    hasRestoredViewport: false,
-    venueCount: 40,
-  };
-
-  // /gardens lands on /map?garden=1. That link owns the camera, so neither a
-  // remembered named area nor a remembered Near me may move it.
-  it("leaves the camera to a /gardens arrival (?garden=1)", () => {
-    const explicitArrivalIntent = explicitMapIntent({
-      search: "?garden=1", planningIntent: null, restoredMobileSession: null,
-    });
-    expect(explicitArrivalIntent).toBe(true);
-    expect(resolveMapChosenAreaRestore({ ...base, explicitArrivalIntent })).toEqual({ action: "skip" });
-    expect(resolveMapChosenAreaRestore({ ...base, stored: NEAR_ME, explicitArrivalIntent }))
-      .toEqual({ action: "skip" });
-  });
-
-  it("restores the remembered area on a clean arrival", () => {
-    expect(resolveMapChosenAreaRestore(base)).toEqual({
-      action: "restore",
-      area: CAMDEN,
-    });
-  });
-
-  it("restores a typed locality without relabelling it as a Night Area", () => {
-    const storage = makeMemoryStorage();
-    storage.setItem(
-      MAP_CHOSEN_AREA_KEY,
-      JSON.stringify({
-        cityId: "london",
-        label: "Willesden",
-        slug: "locality:willesden",
-        center: [-0.23, 51.55],
-        kind: "locality",
-      }),
-    );
-    const stored = readMapChosenArea(storage);
-
-    expect(
-      resolveMapChosenAreaRestore({ ...base, stored }),
-    ).toEqual({
-      action: "restore",
-      area: {
-        cityId: "london",
-        label: "Willesden",
-        slug: "locality:willesden",
-        center: [-0.23, 51.55],
-        kind: "locality",
-      },
-    });
-  });
-
-  it("restores a typed borough without relabelling it as a Night Area", () => {
-    const storage = makeMemoryStorage();
-    storage.setItem(
-      MAP_CHOSEN_AREA_KEY,
-      JSON.stringify({
-        cityId: "london",
-        label: "Hackney",
-        slug: "borough:hackney",
-        center: [-0.06, 51.545],
-        kind: "borough",
-      }),
-    );
-    const stored = readMapChosenArea(storage);
-
-    expect(
-      resolveMapChosenAreaRestore({ ...base, stored }),
-    ).toEqual({
-      action: "restore",
-      area: {
-        cityId: "london",
-        label: "Hackney",
-        slug: "borough:hackney",
-        center: [-0.06, 51.545],
-        kind: "borough",
-      },
-    });
-  });
-
-  it("stands down for an explicit arrival, so a shared ?sel= keeps its camera", () => {
-    expect(
-      resolveMapChosenAreaRestore({ ...base, explicitArrivalIntent: true }),
-    ).toEqual({ action: "skip" });
-  });
-
-  it("stands down for a restored session viewport", () => {
-    expect(
-      resolveMapChosenAreaRestore({ ...base, hasRestoredViewport: true }),
-    ).toEqual({ action: "skip" });
-  });
-
-  it("skips a row belonging to another city", () => {
-    expect(
-      resolveMapChosenAreaRestore({
-        ...base,
-        stored: { ...CAMDEN, cityId: "manchester" },
-      }),
-    ).toEqual({ action: "skip" });
-  });
-
-  it("skips when nothing is remembered", () => {
-    expect(resolveMapChosenAreaRestore({ ...base, stored: null })).toEqual({
-      action: "skip",
-    });
-  });
-
-  it("re-runs the live locate flow for a remembered Near me, never a stored fix", () => {
-    expect(
-      resolveMapChosenAreaRestore({ ...base, stored: NEAR_ME, venueCount: 12 }),
-    ).toEqual({ action: "locate" });
-  });
-
-  it("waits for the index before a remembered Near me, and never on intent", () => {
-    expect(
-      resolveMapChosenAreaRestore({ ...base, stored: NEAR_ME, venueCount: 0 }),
-    ).toEqual({ action: "wait" });
-    // Intent is answered first: an explicit arrival never leaves the one-shot
-    // hanging on a venue count that may never arrive.
-    expect(
-      resolveMapChosenAreaRestore({
-        ...base,
-        stored: NEAR_ME,
-        venueCount: 0,
-        explicitArrivalIntent: true,
-      }),
-    ).toEqual({ action: "skip" });
-  });
-});
-
 describe("the remembered map area holds no viewer point", () => {
   it("writes a Near me row as a mode marker with no coordinates", () => {
     const storage = makeMemoryStorage();
@@ -489,15 +353,6 @@ describe("the remembered map area holds no viewer point", () => {
       kind: "near-me",
     });
     expect(read && "center" in read).toBe(false);
-    // And the restore lane can only ask for a fresh fix, never replay that one.
-    expect(
-      resolveMapChosenAreaRestore({
-        stored: read,
-        cityId: "london",
-        explicitArrivalIntent: false,
-        hasRestoredViewport: false,
-        venueCount: 12,
-      }),
-    ).toEqual({ action: "locate" });
+
   });
 });

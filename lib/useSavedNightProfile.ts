@@ -11,6 +11,20 @@ export type SavedNightProfileState = {
 
 type OwnedProfileState = SavedNightProfileState & { request: object | null };
 
+export async function readSavedNightProfile(signal: AbortSignal): Promise<NightProfile | null> {
+  const response = await authedActionFetch("/api/me/night-profile", {
+    method: "GET",
+    cache: "no-store",
+    signal,
+  }, { requiresIdentity: true });
+  if (!response.ok) throw new Error("Night Profile unavailable");
+  const body: unknown = await response.json();
+  const raw = body && typeof body === "object" && "profile" in body ? body.profile : undefined;
+  const profile = raw === null ? null : cleanNightProfile(raw);
+  if (raw !== null && !profile) throw new Error("Invalid Night Profile");
+  return profile;
+}
+
 /** Pass an account ID plus its session revision. A changed key immediately hides the old answer. */
 export function useSavedNightProfile(ownerKey: string | null): SavedNightProfileState {
   const request = useMemo(() => ({ ownerKey }), [ownerKey]);
@@ -18,17 +32,8 @@ export function useSavedNightProfile(ownerKey: string | null): SavedNightProfile
   useEffect(() => {
     if (!ownerKey) return;
     const controller = new AbortController();
-    void authedActionFetch("/api/me/night-profile", {
-      method: "GET",
-      cache: "no-store",
-      signal: controller.signal,
-    }, { requiresIdentity: true }).then(async (response) => {
-      if (!response.ok) throw new Error("Night Profile unavailable");
-      const body: unknown = await response.json();
+    void readSavedNightProfile(controller.signal).then((profile) => {
       if (controller.signal.aborted) return;
-      const raw = body && typeof body === "object" && "profile" in body ? body.profile : undefined;
-      const profile = raw === null ? null : cleanNightProfile(raw);
-      if (raw !== null && !profile) throw new Error("Invalid Night Profile");
       setState({ request, profile, status: "ready" });
     }).catch(() => {
       if (!controller.signal.aborted) setState({ request, profile: null, status: "unavailable" });

@@ -1,5 +1,5 @@
 import type { DrinkCategory } from "@/lib/drinks";
-import { DEFAULT_DRINK_LANE, MAP_DRINK_LANES } from "@/lib/drinkLanes";
+import { MAP_DRINK_LANES } from "@/lib/drinkLanes";
 import type { NightProfileInput } from "@/lib/nightProfile";
 
 export type SavedDrink =
@@ -14,8 +14,7 @@ const SAVED_DRINK_LANES = MAP_DRINK_LANES.map((lane) => ({
 }));
 
 /**
- * Read the saved drink for this city. The pint lane is the map's default, so a
- * saved beer asks for nothing, and a category the map has no lane for is left out.
+ * Read the saved drink for this city. A category without a map lane is left out.
  */
 export function savedDrinkFromProfile(
   profile: Pick<NightProfileInput, "cityId" | "context"> | null,
@@ -24,7 +23,7 @@ export function savedDrinkFromProfile(
   if (!profile || profile.cityId !== cityId) return null;
   if (profile.context.zeroProof) return ZERO_PROOF_DRINK;
   const lane = SAVED_DRINK_LANES.find((candidate) => candidate.category === profile.context.drinkCategory);
-  if (!lane || lane.category === DEFAULT_DRINK_LANE) return null;
+  if (!lane) return null;
   return lane;
 }
 

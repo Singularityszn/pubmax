@@ -10,10 +10,11 @@ import { savedDrinkFromProfile, savedDrinkIsShowing } from "@/lib/savedDrinkPref
 
 const { profileState, authState, owners } = vi.hoisted(() => ({
   profileState: { current: { profile: null as unknown, status: "signed-out" as string } },
-  authState: { current: { signedIn: true } },
+  authState: { current: { signedIn: true } as { signedIn: boolean; id?: string; liveId?: string | null } },
   owners: [] as Array<string | null>,
 }));
 vi.mock("@/lib/useSavedNightProfile", () => ({
+  readSavedNightProfile: async () => profileState.current.profile,
   useSavedNightProfile: (owner: string | null) => {
     owners.push(owner);
     return owner ? profileState.current : { profile: null, status: "signed-out" };
@@ -21,15 +22,17 @@ vi.mock("@/lib/useSavedNightProfile", () => ({
 }));
 vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({
-    user: authState.current.signedIn ? { id: "11111111-1111-4111-8111-111111111111" } : null,
+    user: authState.current.signedIn ? { id: authState.current.id ?? "11111111-1111-4111-8111-111111111111" } : null,
     session: null,
     identityResolved: true,
     providerAuthState: authState.current.signedIn ? "authenticated" : "signed-out",
     accountRevision: 1,
+    getCurrentUserId: () => authState.current.liveId !== undefined ? authState.current.liveId : authState.current.signedIn ? authState.current.id ?? "11111111-1111-4111-8111-111111111111" : null,
   }),
 }));
 
 import NearMeSavedDrink from "@/components/nearme/NearMeSavedDrink";
+import SavedMapChoices from "@/components/map/SavedMapChoices";
 
 function profile(context: Partial<NightProfileInput["context"]>, cityId: NightProfileInput["cityId"] = "london") {
   return { ...DEFAULT_NIGHT_PROFILE_INPUT, cityId, context: { ...DEFAULT_NIGHT_PROFILE_INPUT.context, ...context } };
@@ -41,8 +44,8 @@ describe("savedDrinkFromProfile", () => {
     expect(savedDrinkFromProfile(profile({ zeroProof: true, drinkCategory: "wine" }), "london")).toEqual({ kind: "zero-proof", label: "Alcohol-free" });
   });
 
-  it("asks for nothing for the default pint lane, no saved drink, another city or no profile", () => {
-    expect(savedDrinkFromProfile(profile({ drinkCategory: "beer" }), "london")).toBeNull();
+  it("recognises saved pints and ignores a missing choice, another city or no profile", () => {
+    expect(savedDrinkFromProfile(profile({ drinkCategory: "beer" }), "london")).toEqual({ kind: "lane", category: "beer", label: "Pints" });
     expect(savedDrinkFromProfile(profile({ drinkCategory: null }), "london")).toBeNull();
     expect(savedDrinkFromProfile(profile({ drinkCategory: "wine" }, "manchester"), "london")).toBeNull();
     expect(savedDrinkFromProfile(null, "london")).toBeNull();
@@ -66,7 +69,7 @@ describe("NearMeSavedDrink", () => {
     host = document.body.appendChild(document.createElement("div"));
     root = createRoot(host);
     authState.current = { signedIn: true };
-    profileState.current = { profile: null, status: "signed-out" };
+    profileState.current = { profile: null, status: "ready" };
     localStorage.clear();
   });
   afterEach(() => {
@@ -81,15 +84,32 @@ describe("NearMeSavedDrink", () => {
     return onShow;
   }
 
-  it("offers the saved drink and switches the map only when tapped", () => {
+  it("offers the saved drink and switches the map only when tapped", async () => {
     writeDeviceNightContext(profile({ drinkCategory: "wine" }).context, "london");
     profileState.current = { profile: profile({}), status: "ready" };
     const onShow = render("beer");
     expect(host.textContent).toContain("Your saved drink is Wine.");
     expect(onShow).not.toHaveBeenCalled();
     const button = [...host.querySelectorAll("button")].find((node) => node.textContent === "Show Wine on the map");
-    act(() => button?.click());
+    await act(async () => button?.click());
     expect(onShow).toHaveBeenCalledWith({ kind: "lane", category: "wine", label: "Wine" });
+  });
+
+  it("offers saved pints when a different drink is showing", async () => {
+    writeDeviceNightContext(profile({ drinkCategory: "beer" }).context, "london");
+    const onShow = render("wine");
+    expect(host.textContent).toContain("Show Pints on the map");
+    await act(async () => host.querySelector("button")?.click());
+    expect(onShow).toHaveBeenCalledWith({ kind: "lane", category: "beer", label: "Pints" });
+  });
+
+  it("does not apply a device drink cleared before the tap", () => {
+    authState.current = { signedIn: false };
+    writeDeviceNightContext(profile({ drinkCategory: "wine" }).context, "london");
+    const onShow = render("beer");
+    localStorage.setItem("pubmaxx.night-profile-drink.v1:device", JSON.stringify({ cityId: "london", zeroProof: false, drinkCategory: null }));
+    act(() => host.querySelector("button")?.click());
+    expect(onShow).not.toHaveBeenCalled();
   });
 
   it.each(["device", undefined])("offers Wine from a legacy device profile with source=%s", (source) => {
@@ -171,15 +191,15 @@ describe("NearMeSavedDrink", () => {
     expect(owners.at(-1)).toBeNull();
   });
 
-  it.each([true, false])("offers this device's choice with signedIn=%s", (signedIn) => {
+  it.each([true, false])("waits for the account choice with signedIn=%s", (signedIn) => {
     authState.current = { signedIn };
     writeDeviceNightContext(profile({ drinkCategory: "wine" }).context, "london");
     profileState.current = { profile: null, status: "unavailable" };
     render("beer");
-    expect(host.textContent).toContain("Your saved drink is Wine.");
+    expect(host.textContent).toBe(signedIn ? "" : "Your saved drink is Wine. Saved on this device.Show Wine on the map");
     profileState.current = { profile: null, status: "loading" };
     render("beer");
-    expect(host.textContent).toContain("Your saved drink is Wine.");
+    expect(host.textContent).toBe(signedIn ? "" : "Your saved drink is Wine. Saved on this device.Show Wine on the map");
   });
 
   it("updates the offer when Plan changes the device choice", () => {
@@ -197,16 +217,35 @@ describe("NearMeSavedDrink", () => {
     expect(host.textContent).toBe("");
   });
 
-  it("keeps the account's alcohol-free choice ahead of the device category", () => {
+  it("keeps the account's alcohol-free choice ahead of the device category", async () => {
     writeDeviceNightContext(profile({ drinkCategory: "wine" }).context, "london");
     profileState.current = { profile: profile({ zeroProof: true }), status: "ready" };
     const onShow = render("beer");
     expect(host.textContent).toContain("Your saved drink is Alcohol-free.");
-    act(() => host.querySelector("button")?.click());
+    await act(async () => host.querySelector("button")?.click());
     expect(onShow).toHaveBeenCalledWith({ kind: "zero-proof", label: "Alcohol-free" });
     authState.current = { signedIn: false };
     render("beer");
     expect(host.textContent).toContain("Your saved drink is Wine.");
+  });
+
+  it("hides the previous account's drink when its live session ends", () => {
+    profileState.current = { profile: profile({ zeroProof: true }), status: "ready" };
+    render("beer");
+    expect(host.textContent).toContain("Alcohol-free");
+    authState.current = { signedIn: true, liveId: null };
+    render("beer");
+    expect(host.textContent).toBe("");
+  });
+
+  it("rechecks the account before applying a device drink", async () => {
+    writeDeviceNightContext(profile({ drinkCategory: "wine" }).context, "london");
+    profileState.current = { profile: profile({}), status: "ready" };
+    const onShow = render("beer");
+    profileState.current = { profile: profile({ zeroProof: true }), status: "ready" };
+    await act(async () => host.querySelector("button")?.click());
+    expect(onShow).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("Your saved choices changed");
   });
 
   it("retains a device category after an account import and sign-out", () => {
@@ -246,7 +285,7 @@ describe("NearMeSavedDrink", () => {
       voicePreference: "off",
       briefingPreferences: { muteAll: false, mutedAreas: [], mutedTopics: [] },
     });
-    authState.current = { signedIn: transition !== "sign-out" };
+    authState.current = transition === "sign-out" ? { signedIn: false } : { signedIn: true, id: "account-b" };
     render("beer");
     expect(host.textContent).toContain("Your saved drink is Wine.");
   });
@@ -306,5 +345,108 @@ describe("NearMeSavedDrink", () => {
     authState.current = { signedIn: false };
     render("beer");
     expect(host.textContent).toBe("");
+  });
+});
+
+describe("saved area in the picker", () => {
+  let host: HTMLDivElement;
+  let root: Root;
+  beforeEach(() => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    localStorage.clear();
+    sessionStorage.clear();
+    authState.current = { signedIn: false };
+    profileState.current = { profile: null, status: "ready" };
+    host = document.body.appendChild(document.createElement("div"));
+    root = createRoot(host);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+    localStorage.clear();
+    sessionStorage.clear();
+    vi.unstubAllGlobals();
+  });
+  function render(cityId: "london" | "manchester", onPick = vi.fn()) {
+    act(() => root.render(createElement(SavedMapChoices, { cityId, noAlcoholView: false, onPick })));
+    return onPick;
+  }
+  it("uses the device area only after a tap and only in its city", () => {
+    writeDeviceNightProfile(profile({ nightArea: "camden" }));
+    const onPick = render("london");
+    expect(host.textContent).toContain("Saved on this device");
+    expect(onPick).not.toHaveBeenCalled();
+    act(() => host.querySelector("button")?.click());
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ kind: "saved-area", area: expect.objectContaining({ slug: "camden", cityId: "london" }) }));
+    render("manchester");
+    expect(host.textContent).toBe("");
+    act(() => { writeDeviceNightProfile(profile({ nightArea: "manchester-city-centre" }, "manchester")); });
+    expect(host.textContent).toContain("Use Manchester city centre");
+  });
+  it("hides stale account data and respects a cleared account area", () => {
+    writeDeviceNightProfile(profile({ nightArea: "camden" }));
+    authState.current = { signedIn: true };
+    profileState.current = { profile: null, status: "loading" };
+    render("london");
+    expect(host.textContent).toBe("");
+    profileState.current = { profile: profile({ nightArea: "clapham" }), status: "ready" };
+    render("london");
+    expect(host.textContent).toContain("Saved to your account");
+    expect(host.textContent).toContain("Use Clapham");
+    profileState.current = { profile: profile({ nightArea: null }), status: "ready" };
+    render("london");
+    expect(host.textContent).toBe("");
+    authState.current = { signedIn: false };
+    render("london");
+    expect(host.textContent).toContain("Use Camden");
+  });
+  it("rechecks a saved account area before applying it", async () => {
+    authState.current = { signedIn: true };
+    profileState.current = { profile: profile({ nightArea: "clapham" }), status: "ready" };
+    const onPick = render("london");
+    profileState.current = { profile: profile({ nightArea: null }), status: "ready" };
+    await act(async () => host.querySelector("button")?.click());
+    expect(onPick).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("Your saved choices changed");
+  });
+  it("does not use a previous owner's account response after a switch", () => {
+    bindDeviceAccountOwner("account-b", localStorage, sessionStorage);
+    authState.current = { signedIn: true, id: "account-a" };
+    profileState.current = { profile: profile({ nightArea: "clapham" }), status: "ready" };
+    render("london");
+    expect(host.textContent).toBe("");
+    authState.current = { signedIn: true, id: "account-b" };
+    profileState.current = { profile: null, status: "loading" };
+    render("london");
+    expect(host.textContent).toBe("");
+  });
+  it("hides an account area when its live session ends before context updates", () => {
+    authState.current = { signedIn: true };
+    profileState.current = { profile: profile({ nightArea: "clapham" }), status: "ready" };
+    render("london");
+    expect(host.textContent).toContain("Use Clapham");
+    authState.current = { signedIn: true, liveId: null };
+    render("london");
+    expect(host.textContent).toBe("");
+  });
+  it("does not fail when device storage refuses reads", () => {
+    const denied = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("denied"); });
+    try {
+      expect(() => render("london")).not.toThrow();
+      expect(host.textContent).toBe("");
+    } finally {
+      denied.mockRestore();
+    }
+  });
+  it("ignores an area action after identity or stored choices change", () => {
+    writeDeviceNightProfile(profile({ nightArea: "camden" }));
+    const onPick = render("london");
+    authState.current = { signedIn: true, id: "account-b" };
+    act(() => host.querySelector("button")?.click());
+    expect(onPick).not.toHaveBeenCalled();
+    authState.current = { signedIn: false };
+    localStorage.removeItem("pubmaxx.night-profile.v1:device");
+    act(() => host.querySelector("button")?.click());
+    expect(onPick).not.toHaveBeenCalled();
   });
 });
