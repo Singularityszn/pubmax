@@ -2,6 +2,7 @@ import { isComparablePintServing, isPintServingField } from "@/lib/comparablePin
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
+import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 
 // Beer names that the drink keywords also read as a cocktail, a whisky or a wine.
 const BEER_STYLE_WORDS = /\b(?:sour|rye|white|red)\b/gi;
@@ -47,4 +48,10 @@ export function beerPintServing(category: unknown, serving: unknown, label: unkn
 export function effectiveBeerServing(category: unknown, serving: string | null, label: unknown): string | null {
   const unlabelled = serving === null || serving.trim() === "" || serving.trim().toLowerCase() === "unknown" || abbreviatedPint(serving);
   return unlabelled && beerPintServing(category, serving, label) ? "pint" : serving;
+}
+
+/** A published beer row that counts as a pint. A cider counts only with a recorded pint serving. */
+export function listedBeerPintRow(row: { category: string; servingSize?: string | null; drinkLabel?: string | null }): boolean {
+  return (drinkSubtypeFromText(row.drinkLabel, "beer")?.id !== "beer-cider" || isPintServingField(row.servingSize))
+    && beerPintServing(row.category, row.servingSize, row.drinkLabel);
 }
