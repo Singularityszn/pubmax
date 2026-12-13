@@ -1,0 +1,49 @@
+/* Service notice (components/notice/ServiceNoticeBanner.tsx). Fixed over the
+   top of the chrome so it never pushes the page or the map. It sits above the
+   site nav and the map sheets, below full-screen modals and the splash. */
+
+.serviceNotice {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+  left: max(var(--page-gutter), env(safe-area-inset-left, 0px));
+  right: max(var(--page-gutter), env(safe-area-inset-right, 0px));
+  z-index: calc(var(--z-tabbar) + 2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--panel-overlay);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+.serviceNoticeDot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-info);
+}
+
+.serviceNotice[data-tone="warning"] .serviceNoticeDot {
+  background: var(--color-caution);
+}
+
+.serviceNoticeText {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+@media (prefers-contrast: more) {
+  .serviceNotice {
+    border-color: currentColor;
+  }
+}
