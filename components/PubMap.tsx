@@ -67,7 +67,7 @@ import { PINT_COMPASS_DOOR_NAME, PINT_COMPASS_HREF, PINT_COMPASS_LABEL } from "@
 import MapPriceLogDoor from "@/components/map/MapPriceLogDoor";
 import { PLAN_HEADING } from "@/lib/planCopy";
 import {
-  isMapSearchField, LOCALITY_FLY_ZOOM,
+  isMapSearchField,
   TYPED_SEARCH_MIN_QUERY,
 } from "@/lib/mapSearchCamera";
 import {
@@ -402,7 +402,7 @@ import { useInitialSlimShardStart } from "@/components/map/useInitialSlimShardSt
 import { useCanvaslessShardBounds } from "@/components/map/pubmap/useCanvaslessShardBounds";
 import { useCityMapFocus } from "@/components/map/pubmap/useCityMapFocus";
 import { MapRecoveryProvider } from "@/components/map/MapRecovery";
-import { mapRecoveryView, retryMapRecoveryPrices } from "@/lib/mapRecovery";
+import { mapRecoveryView, retryMapRecoveryPrices, venuesNearRecoveryCentre } from "@/lib/mapRecovery";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import {
   DEFAULT_CITY_ID,
@@ -2977,13 +2977,16 @@ export default function PubMap({
   // Accessibility contract: derive list membership from MapLibre's exact coordinate
   // projection after every product filter that controls canvas membership.
   // Before the first projection, empty is the only honest answer.
+  // While the canvas stalls, the list shows the same loaded venues as the recovery prices.
+  const [recoveryLng, recoveryLat] = recoveryView.center;
   const mapVenueListVenues = useMemo(
     () => {
+      if (mapRecoverySlow) return venuesNearRecoveryCentre(kindVisibleMapVenues, [recoveryLng, recoveryLat]);
       if (visibleVenueState?.cityId !== cityId) return [];
       const visibleIds = new Set(visibleVenueState.curatedVenueIds);
       return kindVisibleMapVenues.filter((venue) => visibleIds.has(venue.id));
     },
-    [cityId, kindVisibleMapVenues, visibleVenueState],
+    [cityId, kindVisibleMapVenues, visibleVenueState, mapRecoverySlow, recoveryLng, recoveryLat],
   );
   const mapVenueListInput = useMemo<PhoneMapVenueListInput>(
     () => [mapVenueListVenues, mapViewport.center, undefined, activeLensPrices,

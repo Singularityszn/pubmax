@@ -43,12 +43,16 @@ export function retryMapRecoveryPrices(input: {
   };
 }
 
-/** Use only already-loaded venues near the requested centre and the map's price model. */
-export function buildMapRecoveryModel(input: PhoneMapVenueListInput, center: [number, number]) {
-  const venues = input[0].filter((venue) =>
+export function venuesNearRecoveryCentre<T extends { longitude: number; latitude: number }>(venues: readonly T[], center: [number, number]): T[] {
+  return venues.filter((venue) =>
     Number.isFinite(venue.longitude) && Number.isFinite(venue.latitude) &&
     haversineKm(center, [venue.longitude, venue.latitude]) <= MAP_RECOVERY_RADIUS_KM,
   );
+}
+
+/** Use only already-loaded venues near the requested centre and the map's price model. */
+export function buildMapRecoveryModel(input: PhoneMapVenueListInput, center: [number, number]) {
+  const venues = venuesNearRecoveryCentre(input[0], center);
   const [, , , lens, category, status, sort, signals, zone, maxPrice, drink] = input;
   const model = buildPhoneMapVenueListModel(venues, center, undefined, lens, category, status, sort, signals, zone, maxPrice, drink);
   return { ...model, rows: model.rows.filter((row) => row.priceEvidence && (!model.uncappedPints || !row.anchor || row.rankGbp != null)).slice(0, RECOVERY_LIMIT) };

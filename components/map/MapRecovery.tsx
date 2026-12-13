@@ -37,10 +37,23 @@ export function useMapRecovery(): boolean {
 export function MapRecoveryPanel() {
   const recovery = useContext(RecoveryContext);
   if (!recovery) return null;
-  return <aside className="mapRecoveryPanel" aria-label="Prices while the map loads"><strong>Map still loading</strong><MapRecoveryRows /><div><Button type="button" variant="secondary" onClick={recovery.onRetryMap}>Retry map</Button></div></aside>;
+  return (
+    <aside className="mapRecoveryPanel" aria-label="Prices while the map loads">
+      <strong>Map still loading</strong>
+      <MapRecoveryRows retry={false} />
+      <div className="mapRecoveryActions">
+        {recoveryFailed(recovery) ? <Button type="button" variant="secondary" onClick={recovery.onRetry}>Retry prices</Button> : null}
+        <Button type="button" variant="secondary" onClick={recovery.onRetryMap}>Retry map</Button>
+      </div>
+    </aside>
+  );
 }
 
-export function MapRecoveryRows() {
+function recoveryFailed(recovery: Recovery): boolean {
+  return recovery.failed || recovery.input[5] === "degraded";
+}
+
+export function MapRecoveryRows({ retry = true }: { retry?: boolean }) {
   const recovery = useContext(RecoveryContext);
   const ready = Boolean(recovery?.ready && recovery.initialShardReady && !recovery.nearbyLoading && !recovery.openingLocationPromptActive);
   const model = useMemo(() => {
@@ -52,7 +65,7 @@ export function MapRecoveryRows() {
   if (!recovery) return null;
   const rows = model?.rows.filter((row) => row.priceEvidence) ?? [];
   const priceStatus = recovery.input[5];
-  const failed = recovery.failed || priceStatus === "degraded";
+  const failed = recoveryFailed(recovery);
   const partial = priceStatus === "partial";
   const waiting = !ready || recovery.pending || priceStatus === "loading" || (priceStatus === "idle" && recovery.input[3] !== null);
   const empty = failed ? "Some prices could not load." : partial ? "Some prices may be missing." : waiting
@@ -73,7 +86,7 @@ export function MapRecoveryRows() {
         </ul>
       ) : <p role="status">{empty}</p>}
       {rows.length && (failed || partial) ? <p>{failed ? "Some prices could not load." : "Some prices may be missing."}</p> : null}
-      {failed ? <button type="button" className="mapFallbackRetry" onClick={recovery.onRetry}>Retry prices</button> : null}
+      {failed && retry ? <button type="button" className="mapFallbackRetry" onClick={recovery.onRetry}>Retry prices</button> : null}
     </section>
   );
 }

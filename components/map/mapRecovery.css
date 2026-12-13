@@ -5,6 +5,7 @@
   gap: 8px;
   z-index: 25;
   inset: calc(var(--mobile-map-chrome-full-h, 170px) + 12px) 16px calc(var(--float-stack-top-plan, 136px) + 12px);
+  height: fit-content;
   overflow-y: auto;
   padding: 16px;
   border: 1px solid var(--line);
@@ -17,6 +18,7 @@
 .mapRecoveryPanel > strong { display: block; }
 .mapStage:has(.mapRecoveryPanel) .mapLoading :is(.mapLoadingCopy, .mapLoadingProgress) { visibility: hidden; }
 .mapRecoveryRows { display: grid; gap: 8px; }
+.mapRecoveryActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .mapRecoveryRows p { margin: 0; }
 .mapRecoveryPanel .mapFallbackVenue { color: inherit; background: var(--panel-raised); border-color: var(--line); }
 .mapRecoveryPanel .mapFallbackVenueName { min-width: 0; overflow-wrap: anywhere; }
