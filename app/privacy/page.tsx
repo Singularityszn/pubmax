@@ -122,6 +122,7 @@ export default function PrivacyPage() {
           if you sign in with a text code. We use the phone number only to send
           sign-in codes. It is never shown to anybody. You must choose one public handle, which is linked to your
           authenticated account and is the only identity shown with contributions.
+          For your account, we keep each day you were active, the first and last time you were active that day, your visit count, your coarse device and browser type, and whether you used the website or app for about 13 months to understand how people use PUBMAXX.
           You need a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
           You can add, change or clear your date of birth in your private account details.
           Your date of birth stays private and never limits or changes what you
@@ -948,6 +949,7 @@ export default function PrivacyPage() {
               Plan start-change alerts show the host&rsquo;s name or the Plan name. Phone host RSVP alerts show the Plan name you typed on the lock screen. Crew alerts
               show the sender&rsquo;s name. To stop a repeated start-change alert, we keep a hash of the start pub and
               time from the last start-change alert we tried for each Plan. Deleting your account removes its Plan device bindings and session records.
+              People you have exchanged messages with can see when you are online unless you turn off “Show when you’re online” in message settings. When it is off, you cannot see when others are online either. We keep only the time you were last online, replace it each time you are online, and delete it with your account. Other people never see that time.
               Message and new-follower alerts share one opt-in and are off by default. Browser follower alerts open
               Activity for Follow back. Phone follower alerts show the follower&rsquo;s name or handle and open their profile. If you enable
               alerts, we link your browser subscription or phone device token

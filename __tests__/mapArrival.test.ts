@@ -29,29 +29,20 @@ describe("isDrinkShapeArrival", () => {
   });
 });
 
-describe("unrefined Beer completed-share arrival", () => {
-  it("keeps ordered completed Beer stops on the mapped crawl path", () => {
-    expect(isDrinkShapeArrival("?mode=build&pubs=venue-a,venue-b&drink=beer")).toBe(false);
+describe("picked drink plan arrival", () => {
+  it.each(["coffee", "wine", "alcohol-free", "beer"])("opens a %s plan with picked pubs", (drink) => {
+    expect(isDrinkShapeArrival(`?mode=build&pubs=venue-a,venue-b&drink=${drink}`)).toBe(false);
+  });
+});
+
+describe("drink plan arrivals", () => {
+  it.each(["coffee", "wine", "alcohol-free", "beer"])("keeps one or more %s stops in the plan", (drink) => {
+    expect(isDrinkShapeArrival(`?mode=build&pubs=venue-a&drink=${drink}`)).toBe(false);
+    expect(isDrinkShapeArrival(`?mode=build&pubs=venue-a,venue-a&drink=${drink}`)).toBe(false);
   });
 
-  it.each([
-    "?drink=beer",
-    "?drink=beer&mode=build&pubs=venue-a",
-    "?drink=beer&mode=build&pubs=venue-a,venue-a",
-    "?drink=beer&mode=build&pubs=,",
-    "?drink=beer&pubs=venue-a,venue-b",
-    "?drink=wine&mode=build&pubs=venue-a,venue-b",
-    "?drink=beer&brand=guinness&mode=build&pubs=venue-a,venue-b",
-    "?drink=beer&sub=beer-cider&mode=build&pubs=venue-a,venue-b",
-    "?drink=beer&topshelf=1&mode=build&pubs=venue-a,venue-b",
-    "?drink=beer&cocktails=1&mode=build&pubs=venue-a,venue-b",
-  ])("retains the clean drink arrival for %s", (search) => {
+  it.each(["?drink=beer", "?drink=wine&mode=build&pubs=,", "?drink=coffee&pubs=venue-a", "?drink=beer&mode=builder&pubs=venue-a"])("keeps a plain drink arrival for %s", (search) => {
     expect(isDrinkShapeArrival(search)).toBe(true);
-  });
-
-  it("does not confuse parameter prefixes with the completed Beer contract", () => {
-    expect(isDrinkShapeArrival("?drink=beers&mode=build&pubs=venue-a,venue-b")).toBe(true);
-    expect(isDrinkShapeArrival("?drink=beer&mode=builder&pubs=venue-a,venue-b")).toBe(true);
   });
 });
 

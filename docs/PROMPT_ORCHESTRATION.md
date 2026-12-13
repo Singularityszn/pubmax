@@ -44,7 +44,8 @@ The review proved two independent defects:
      own which card appears and how it is dismissed.
    - Native push and create password stand down on a phone-width map or plan-composer route,
      where the outing controls own the foot of the screen (`routeOwnsScreenFoot`,
-     `lib/promptBudget.ts`). They do not claim there and come back on the next
+     `lib/promptBudget.ts`). They stand down on an open conversation at every width,
+     where the foot is the message box. They do not claim there and come back on the next
      route.
    - **Respect** the budget before it interrupts:
      `if (!hasPromptBudgetFor(SURFACE)) return;` (early-return / gate off it).

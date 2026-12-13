@@ -4,7 +4,7 @@
   top: calc(var(--map-top-clearance, 0px) + var(--map-toolbar-resting-height, 181px) + 12px);
   left: 50%;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 44px;
+  grid-template-columns: 22px minmax(0, 1fr) max-content;
   align-items: start;
   gap: 9px;
   min-width: 0;

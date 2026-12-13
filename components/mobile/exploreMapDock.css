@@ -17,6 +17,11 @@
     --float-stack-top-plan: calc(var(--explore-dock-top) + 10px + var(--explore-edge-height, var(--map-corner-locate-size)));
   }
 
+  /* The open credit stands above the map-edge controls. */
+  body .appShell .mapStage:has(.exploreMapDock):has(.maplibregl-compact-show) {
+    --mobile-map-credit-bottom: calc(var(--float-stack-top-plan) - 10px);
+  }
+
   body .appShell .mapStage:has(.exploreMapDock) .maplibregl-ctrl-bottom-right {
     bottom: var(--mobile-map-credit-bottom);
   }

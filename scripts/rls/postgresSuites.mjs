@@ -14,6 +14,7 @@
  * `__tests__/helpers/postgres` or `scripts/rls/session-harness.mjs`.
  */
 export const POSTGRES_BACKED_SUITES = Object.freeze([
+  "__tests__/accountActiveDaysMigrationEffective.test.ts",
   "__tests__/accountDeletionEveryHandleMigrationEffective.test.ts",
   "__tests__/accountDeletionLateWriterMigrationEffective.test.ts",
   "__tests__/accountDeletionPersonalContentMigrationEffective.test.ts",
@@ -63,6 +64,8 @@ export const POSTGRES_BACKED_SUITES = Object.freeze([
   "__tests__/menuPricesMigrationEffective.test.ts",
   "__tests__/messageIdempotencyMigrationEffective.test.ts",
   "__tests__/messageNotificationsMigrationEffective.test.ts",
+  "__tests__/messageOnlineFullSchemaMigrationEffective.test.ts",
+  "__tests__/messageOnlineMigrationEffective.test.ts",
   "__tests__/messageReporterPrivacyMigrationEffective.test.ts",
   "__tests__/messageStampsConversationMigrationEffective.test.ts",
   "__tests__/messageUnsendChatDeleteMigrationEffective.test.ts",

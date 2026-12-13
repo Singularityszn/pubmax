@@ -362,7 +362,7 @@ import { useLogIntentRevealScope } from "@/components/map/pubmap/useLogIntentRev
 import { curatedPlannerTitle, curatedWalkSheetProps } from "@/lib/curatedWalk";
 import { PlannerDrawerHeader } from "@/components/map/route/PlannerDrawerHeader";
 import { useCuratedWalkFocus } from "@/components/map/route/useCuratedWalkFocus";
-import { MappedRouteChip } from "@/components/map/pubmap/MappedRouteChip";
+import { MappedRouteChip, showMappedRouteChip } from "@/components/map/pubmap/MappedRouteChip";
 import { BandOnboardingChip } from "@/components/map/pubmap/BandOnboardingChip";
 const MapOnboardingOverlay = dynamic(
   () =>
@@ -5523,7 +5523,7 @@ export default function PubMap({
     return <PourBudgetFilterChip lane={budgetLane} maxPence={activeBudgetPence} readStatus={budgetReadStatus} onRetry={retryListedPrices} onClear={clearBudget} />;
   }
   function mobilePlanDoor(createHref?: string): PlanDoor {
-    const builtStopCount = builtStopCountFor({ mode, routeMappedActive, builtCount: builtIds.length });
+    const builtStopCount = builtStopCountFor({ mode, routeMappedActive, builtCount: route.length });
     const planActive = routeMappedActive || activePlanRoute.length >= 2;
     const door = planDoorWords({ planActive, planStopCount: routeForMap.length, builtStopCount, fixedWalk: Boolean(walkForMap), activePlanHref, createHref });
     return { ...door, open: () => (door.href ? window.location.assign(door.href) : openPlanning()) };
@@ -6417,14 +6417,14 @@ export default function PubMap({
         />
       ) : null}
       {!mobileViewport ? <ActiveRoundChip refreshKey={activeRoundStartedCode} /> : null}
-      {!mobileViewport && routeMappedActive && (!curatedWalk || !planningOpen) ? (
+      {showMappedRouteChip({ mobile: mobileViewport, mapped: routeMappedActive, mode, stopCount: route.length, walk: Boolean(curatedWalk), planningOpen }) ? (
         <MappedRouteChip
-          stopCount={routeForMap.length} walk={curatedWalk}
+          stopCount={routeMappedActive ? routeForMap.length : route.length} walk={curatedWalk}
           totalKm={routeForMapLegs.totalKm}
           totalMinutes={routeForMapLegs.totalMinutes} walkRouteNote={walkRouteNote}
           onEdit={openPlanning}
           onCheckLastTrain={checkLastTrainAtRouteEnd}
-          onHide={hideRoute}
+          onHide={routeMappedActive ? hideRoute : undefined}
         />
       ) : null}
       {/* G3: Place story deep-link chip when `?band=` resolves. Distinct

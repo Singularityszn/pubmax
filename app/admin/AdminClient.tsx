@@ -45,6 +45,8 @@ import BillCheckModeration from "./BillCheckModeration";
 import VenueSubmissionModeration, { type AdminRequest } from "./VenueSubmissionModeration";
 
 import "./admin.css";
+import AccountActivitySection from "./AccountActivitySection";
+import type { AccountActivityMetrics } from "@/lib/accountActivity.server";
 
 
 // Community observations share one API queue. A price carries a figure and
@@ -419,7 +421,7 @@ function PintDropModerationSection({
   );
 }
 
-export default function AdminClient() {
+export default function AdminClient({ activityMetrics }: { activityMetrics?: AccountActivityMetrics | null }) {
   const [sessionEstablished, setSessionEstablished] = useState(false);
   const [illegalCategories, setIllegalCategories] = useState<Record<string, string>>({});
   const [sessionRecoveryNeeded, setSessionRecoveryNeeded] = useState(false);
@@ -1337,6 +1339,8 @@ export default function AdminClient() {
       <Link className="adminMapCallout" href="/map">
         Back to the map
       </Link>
+
+      <AccountActivitySection metrics={activityMetrics} />
 
       <AdminTabs
         tab={tab}

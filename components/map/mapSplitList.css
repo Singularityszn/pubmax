@@ -146,6 +146,10 @@
     display: none;
   }
 
+  .appShell:has(> .mapSplitList):is(.planning-open, .story-open):has(.mapRail) .mapStage .maplibregl-ctrl-top-right {
+    right: var(--map-chrome-inset, 10px);
+  }
+
   .appShell:has(> .mapSplitList) .mapSearchSuggest--toolbar {
     width: 100%;
     min-width: 0;
