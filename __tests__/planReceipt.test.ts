@@ -16,7 +16,7 @@ describe("the Round Receipt", () => {
     expect(receipt.total).toEqual({ label: "A head", price: "£19.00" });
     expect(receipt.cheapest).toBe("The Harp");
     expect(receipt.drinkLine).toBe("Pints at each stop");
-    expect(receipt.summary).toBe("Covent Garden crawl: 3 stops, £19 a head.");
+    expect(receipt.summary).toBe("Covent Garden crawl: 3 stops, £19.00 a head.");
     expect(JSON.stringify(receipt)).not.toMatch(/20\d\d|Mon|Tue|Wed|Thu|Fri|Sat|Sun/);
   });
 

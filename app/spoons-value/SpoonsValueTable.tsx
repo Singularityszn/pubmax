@@ -1,9 +1,9 @@
 import Link from "next/link";
 import SpoonsValueFilters from "./SpoonsValueFilters";
+import { formatPence } from "@/lib/formatGbp";
 
 import {
   applySpoonsValueCut,
-  formatBasketCost,
   formatUnitsLabel,
   formatRoundLine,
   spoonsValueMapHref,
@@ -21,12 +21,12 @@ function RoundCosts({ row }: { row: SpoonsValueTableRow }) {
             {row.lines.map((line, index) => (
               <li key={index}>
                 <span>{formatRoundLine(line)}</span>
-                <span>{formatBasketCost(line.linePricePence)} total · {formatUnitsLabel(line.lineMilliunits)}</span>
+                <span>{formatPence(line.linePricePence)} total · {formatUnitsLabel(line.lineMilliunits)}</span>
                 {line.bundleLabel ? <span>{line.bundleLabel}</span> : null}
               </li>
             ))}
           </ul>
-          <p>Round total {formatBasketCost(row.pence)} · {formatUnitsLabel(row.milliunits)}</p>
+          <p>Round total {formatPence(row.pence)} · {formatUnitsLabel(row.milliunits)}</p>
 
       </>
     </details>
@@ -115,7 +115,7 @@ export default function SpoonsValueTable({
                       </span>
                       <span className="spoonsTableRound">
                         {`${row.round}, `}
-                        <span className="spoonsTableCost">{formatBasketCost(row.pence)}</span>
+                        <span className="spoonsTableCost">{formatPence(row.pence)}</span>
                       </span>
                     </span>
                     <RoundCosts row={row} />

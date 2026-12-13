@@ -6,11 +6,11 @@ import { buildPourBoroughMapHref } from "@/lib/landingPourLinks";
 import { RotateCw } from "lucide-react";
 
 import {
-  formatPenceGbp,
   LONDON_BOROUGH_TILES,
   type PourDrinkRow,
   type PourLane,
 } from "@/lib/landingPourData";
+import { formatPence } from "@/lib/formatGbp";
 
 import "./pourRightFlipCard.css";
 
@@ -98,11 +98,11 @@ function selectRoundRows(rows: readonly PourDrinkRow[], budgetPence: number): Ro
 }
 
 function compareLead(round: RoundRow): string {
-  return `${round.pours}x ${round.row.drink} (${formatPenceGbp(round.row.pricePence)})`;
+  return `${round.pours}x ${round.row.drink} (${formatPence(round.row.pricePence)})`;
 }
 
 function compareValue(round: RoundRow): string {
-  return `${compareLead(round)} + ${formatPenceGbp(round.changePence)} change`;
+  return `${compareLead(round)} + ${formatPence(round.changePence)} change`;
 }
 
 export default function PourRightFlipCard({
@@ -208,7 +208,7 @@ export default function PourRightFlipCard({
         <span className="prfcCountSlot">
           {flipped ? (
             <>
-              <span className="prfcFigure">{formatPenceGbp(budgetPence)}</span> · {lane.label}
+              <span className="prfcFigure">{formatPence(budgetPence)}</span> · {lane.label}
             </>
           ) : hoveredBorough ? (
             hoveredBorough
@@ -286,7 +286,7 @@ export default function PourRightFlipCard({
                     <div className="prfcCompareLine">
                       <strong className="prfcCompareText" title={compareLead(premiumRound)}>
                         <span className="prfcFigure">{premiumRound.pours}x</span> {premiumRound.row.drink}{" "}
-                        <span className="prfcFigure">({formatPenceGbp(premiumRound.row.pricePence)})</span>
+                        <span className="prfcFigure">({formatPence(premiumRound.row.pricePence)})</span>
                       </strong>
                     </div>
                     {hasComparison ? (
@@ -296,7 +296,7 @@ export default function PourRightFlipCard({
                           <strong className="prfcCompareText" title={compareValue(cheapestRound)}>
                             <span className="prfcFigure">{cheapestRound.pours}x</span> {cheapestRound.row.drink}{" "}
                             <span className="prfcFigure">
-                              ({formatPenceGbp(cheapestRound.row.pricePence)}) + {formatPenceGbp(cheapestRound.changePence)}
+                              ({formatPence(cheapestRound.row.pricePence)}) + {formatPence(cheapestRound.changePence)}
                             </span>{" "}
                             change
                           </strong>
@@ -314,10 +314,10 @@ export default function PourRightFlipCard({
                         </div>
                         <div className="prfcRoundMath">
                           <strong>
-                            <span className="prfcFigure">{round.pours}x · {formatPenceGbp(round.row.pricePence)}</span> each
+                            <span className="prfcFigure">{round.pours}x · {formatPence(round.row.pricePence)}</span> each
                           </strong>
                           <span>
-                            <span className="prfcFigure">{formatPenceGbp(round.changePence)}</span> change
+                            <span className="prfcFigure">{formatPence(round.changePence)}</span> change
                           </span>
                         </div>
                       </li>
@@ -327,7 +327,7 @@ export default function PourRightFlipCard({
               ) : (
                 <p className="prfcEmpty">
                   {cheapestLaneRow
-                    ? `${lane.label} start at ${formatPenceGbp(cheapestLaneRow.pricePence)} (${cheapestLaneRow.drink} at ${cheapestLaneRow.pub})`
+                    ? `${lane.label} start at ${formatPence(cheapestLaneRow.pricePence)} (${cheapestLaneRow.drink} at ${cheapestLaneRow.pub})`
                     : `No ${lane.label.toLowerCase()} prices listed yet.`}
                 </p>
               )}

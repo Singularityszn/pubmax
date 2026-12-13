@@ -20,11 +20,12 @@
 // basket cost is a basket cost: it is not a pint price and is never painted as
 // one. `__tests__/spoonsValue.test.ts` holds the fence.
 //
-// PURE and browser-safe: this module imports two leaves (the shared band class
-// family and the URL reader) and nothing else, so a bundle that needs the word
-// "units" pulls no venue index behind it.
+// PURE and browser-safe: this module imports three leaves (the GBP formatter,
+// the shared band class family and the URL reader) and nothing else, so a
+// bundle that needs the word "units" pulls no venue index behind it.
 
 import type { Route } from "next";
+import { formatPence } from "@/lib/formatGbp";
 import { firstHttps } from "@/lib/httpUrl";
 import { priceBandClass, type PriceBand } from "@/lib/priceBand";
 
@@ -392,11 +393,6 @@ export function formatUnitsLabel(milliunits: number): string {
   return `${formatUnits(milliunits)} units`;
 }
 
-export function formatBasketCost(pence: number): string {
-  const pounds = pence / 100;
-  return `£${pounds.toFixed(2).replace(/\.00$/, "")}`;
-}
-
 const SERVING_PLURALS: Readonly<Record<string, string>> = {
   Pint: "pints",
   "Half pint": "half pints",
@@ -426,7 +422,7 @@ function formatRound(row: SpoonsValueRow): string {
  * mistake for the price of a pint.
  */
 export function bestValueRoundLine(row: SpoonsValueRow): string {
-  return `${formatRound(row)} for ${formatBasketCost(row.pence)}, ${formatUnitsLabel(row.milliunits)}`;
+  return `${formatRound(row)} for ${formatPence(row.pence)}, ${formatUnitsLabel(row.milliunits)}`;
 }
 
 export const BEST_VALUE_ROUND_LABEL = "Best value round";

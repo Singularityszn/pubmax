@@ -156,10 +156,6 @@ export const LONDON_BOROUGH_TILES: readonly BoroughTile[] = [
 
 export const POUR_MIN_PENCE = 200;
 
-export function formatPenceGbp(pence: number): string {
-  return `£${(pence / 100).toFixed(2)}`;
-}
-
 export function snapPourBudget(pence: number): number {
   return Math.round(pence / 10) * 10;
 }

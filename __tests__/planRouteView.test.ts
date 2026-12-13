@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  formatPence,
   legKey,
   measuredLegMinutes,
   routeHeading,
@@ -77,11 +76,6 @@ describe("the Plan result summary line", () => {
     expect(routeSummaryLine([A, B, C], undefined, "2026-02-30T19:00"))
       .toBe("3 stops · £17.40 a head · 9 min walk");
     expect(routeStartLabel("not a time")).toBeNull();
-  });
-
-  it("prints whole pounds without pence in the summary and pence on every stamp", () => {
-    expect(formatPence(800)).toBe("£8");
-    expect(formatPence(1740)).toBe("£17.40");
   });
 });
 
