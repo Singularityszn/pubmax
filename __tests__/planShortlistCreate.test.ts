@@ -7,7 +7,7 @@ vi.mock("@/lib/authServer", async (original) => ({
   verifyCallerAuth: async (request: Request) => (await import("./helpers/inviteRsvpAccount")).testAccountVerification(request),
 }));
 
-const source = vi.hoisted(() => ({ available: true, undated: false }));
+const source = vi.hoisted(() => ({ available: true, undated: false, second: false }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
@@ -25,7 +25,12 @@ vi.mock("@/lib/concierge/venues.server", () => ({
     cheapestPrice: 5, cheapestPint: "Lager", priceSource: "Pub menu", ...(source.undated ? {} : { priceObservedAt: "2026-01-01" }),
     amenities: { beerGarden: false, cocktails: false, food: false, liveSports: false, liveMusic: false },
     nearWater: false, hasStory: false, canonical: true,
-  }] : [],
+  }, ...(source.second ? [{
+    id: "venue-b", name: "Pub B", area: "Soho", lat: 51.512, lng: -0.135,
+    cheapestPrice: 5, cheapestPint: "Lager", priceSource: "Pub menu", priceObservedAt: "2026-01-01",
+    amenities: { beerGarden: false, cocktails: false, food: false, liveSports: false, liveMusic: false },
+    nearWater: false, hasStory: false, canonical: true,
+  }] : [])] : [],
 }));
 vi.mock("@/lib/venueDetailIndex", () => ({
   lookupVenueDetail: async () => ({ status: "found", venue: {
@@ -71,8 +76,36 @@ beforeEach(async () => {
   __resetWhatsOnListingStore();
   source.available = true;
   source.undated = false;
+  source.second = false;
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-29T12:00:00Z"));
+});
+
+it("creates the selected comparison pubs in order for the authenticated host", async () => {
+  source.second = true;
+  const ids = ["venue-b", "venue-a"];
+  const response = await POST(new Request("http://localhost/api/plans", {
+    method: "POST", headers: { "idempotency-key": "comparison-exact", ...signedInAs("user-shortlistguest") },
+    body: JSON.stringify({ startTime: input.startTime, shortlist: { comparisonVenueIds: ids } }),
+  }));
+  expect(response.status, JSON.stringify(await response.clone().json())).toBe(201);
+  const { planId } = await response.json();
+  expect((await readPlanShortlist(planId))).toMatchObject({ status: "found", view: { options: [
+    { venueId: "venue-b" }, { venueId: "venue-a" },
+  ] } });
+  expect(memoryPlanHostUserId(planId)).toBe("user-shortlistguest");
+});
+
+it("does not publish a comparison when one selected pub is unavailable", async () => {
+  const comparison = ["venue-a", "venue-missing"];
+  const preview = await findShortlist(new Request(`http://localhost/api/plans/shortlist?comparison=${comparison.join(",")}`));
+  expect(preview.status).toBe(200);
+  expect((await preview.json()).options.map((option: { venueId: string }) => option.venueId)).toEqual(["venue-a"]);
+  const response = await POST(new Request("http://localhost/api/plans", {
+    method: "POST", headers: { "idempotency-key": "comparison-missing" },
+    body: JSON.stringify({ startTime: input.startTime, shortlist: { comparisonVenueIds: comparison } }),
+  }));
+  expect(response.status).toBe(409);
 });
 
 async function publishFixture(title: string, kickoff: string, id = "sport-fixture-fd-regression-pub") {
