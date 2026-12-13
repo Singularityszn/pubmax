@@ -7,6 +7,8 @@ import {
   type AccountVisibility,
   parseAccountVisibility,
 } from "@/lib/accountVisibility";
+import { isCiderLabel } from "@/lib/beerPintServing";
+import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { formatGbp } from "@/lib/formatGbp";
 import { normalizeHandle as normalizeHandleCore } from "@/lib/handleNormalize";
 
@@ -17,6 +19,9 @@ import { normalizeHandle as normalizeHandleCore } from "@/lib/handleNormalize";
 export type ProfileDrop = {
   handle: string;
   priceGbp?: number | null;
+  /** Absent reads as a pint, as `measureIsPint` decides. */
+  measure?: DrinkMeasure | null;
+  drink?: string;
   venueId?: string;
   // A period label ("Victorian", "1980s"…) when the memory is pinned to an era.
   // Used by computeBadges to award the Heritage Walker badge.
@@ -326,9 +331,21 @@ function hasText(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function isPositivePrice(price: unknown): price is number {
+  return typeof price === "number" && Number.isFinite(price) && price > 0;
+}
+
+// A half, a bottle or another measure is not a pint. A cider pint is a pint
+// logged but never the cheapest pint, as in the venue pint lane.
+function pintPriceOf(drop: ProfileDrop): number | null {
+  return measureIsPint(drop.measure) && !isCiderLabel(drop.drink) && isPositivePrice(drop.priceGbp)
+    ? drop.priceGbp
+    : null;
+}
+
 // Pure stats over a handle's drops. Order-independent and null-safe:
-// - pintsLogged is the number of drops.
-// - cheapestPintGbp is the min of finite, positive prices, or null when none.
+// - pintsLogged counts drops whose measure is a pint, priced or not.
+// - cheapestPintGbp is the lowest pint price, or null when none.
 // - crawlsPosted is passed in (this page has no crawl-authorship data), coerced
 //   to a finite, non-negative integer; junk / missing → 0.
 // - memoriesPosted counts era-tagged or anecdote/heritage drops.
@@ -339,9 +356,7 @@ export function profileStats(
 ): ProfileStats {
   const list = Array.isArray(drops) ? drops : [];
 
-  const prices = list
-    .map((d) => d.priceGbp)
-    .filter((p): p is number => typeof p === "number" && Number.isFinite(p) && p > 0);
+  const prices = list.map(pintPriceOf).filter((p): p is number => p !== null);
   const cheapestPintGbp = prices.length ? Math.min(...prices) : null;
 
   const crawls =
@@ -366,7 +381,7 @@ export function profileStats(
   }).length;
 
   const stats: ProfileStats = {
-    pintsLogged: list.length,
+    pintsLogged: list.filter((d) => measureIsPint(d.measure)).length,
     cheapestPintGbp,
     crawlsPosted: crawls,
     memoriesPosted,
@@ -391,8 +406,8 @@ const CHEAP_LEGEND_MAX_GBP = 4;
 // throws — a null/empty drop list yields the catalogue with everything unearned.
 //
 // Badges:
-//  • First Pint      — ≥1 drop logged.
-//  • Cheap Legend    — any drop priced strictly under £4.
+//  • First Pint      — ≥1 pint logged.
+//  • Cheap Legend    — any pint priced strictly under £4.
 //  • Heritage Walker — any drop carrying an era, or an anecdote/heritage
 //                      provenance (a passed-down memory).
 //  • Regular         — ≥25 pints logged.
@@ -404,13 +419,10 @@ export function computeBadges(
   const list = Array.isArray(drops) ? drops : [];
   const pints = stats.pintsLogged;
 
-  const cheapLegend = list.some(
-    (d) =>
-      typeof d.priceGbp === "number" &&
-      Number.isFinite(d.priceGbp) &&
-      d.priceGbp > 0 &&
-      d.priceGbp < CHEAP_LEGEND_MAX_GBP,
-  );
+  const cheapLegend = list.some((d) => {
+    const price = pintPriceOf(d);
+    return price !== null && price < CHEAP_LEGEND_MAX_GBP;
+  });
 
   const heritageWalker = list.some(
     (d) =>

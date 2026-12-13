@@ -1486,7 +1486,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
 
   function profileJournal() {
     const showFirstActions =
-      isOwnProfile && geographyRead?.key === geographyReadKey && stats.pintsLogged === 0;
+      isOwnProfile && geographyRead?.key === geographyReadKey && drops.length === 0;
     return (
       <div className="profileJournal">
         {isOwnProfile ? <BeenHereFirstRun handle={routeHandle} /> : null}
