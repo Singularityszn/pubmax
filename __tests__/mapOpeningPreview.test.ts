@@ -50,7 +50,7 @@ describe("opening priced venues", () => {
     const unpriced: SlimVenue = { ...row, id: "unpriced", cheapestPrice: null };
     const result = openingPricedVenues([unpriced, row, cheaper, story]);
     expect(result.map((venue) => venue.id)).toEqual(["plain"]);
-    expect(result[0]?.figure).toBe("£6");
+    expect(result[0]?.figure).toBe("£6.00");
     expect(openingPricedVenues([cheaper, row, story]).map((venue) => venue.id)).toEqual(["cheaper"]);
     expect(openingPricedVenues([story, row, cheaper]).map((venue) => venue.id)).toEqual(["story"]);
   });

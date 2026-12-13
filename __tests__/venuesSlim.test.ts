@@ -383,7 +383,7 @@ describe("slim listed price evidence", () => {
 
 describe("legacy bar pint map semantics", () => {
   const legacyPrices = [
-    { id: "venue-1uvk466", price: 5, pinLabel: "£5", listLabel: "£5.00", band: "cheap" },
+    { id: "venue-1uvk466", price: 5, pinLabel: "£5.00", listLabel: "£5.00", band: "cheap" },
     { id: "venue-fw3cy8", price: 3.6, pinLabel: "£3.60", listLabel: "£3.60", band: "cheap" },
   ];
 

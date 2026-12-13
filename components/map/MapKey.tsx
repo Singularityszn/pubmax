@@ -113,7 +113,7 @@ export default function MapKey({
             <span className="mapKeyClusterSample" aria-hidden="true">
               {legend.cluster.samplePriced ? (
                 // A priced disc's figure wears its own band's ink, so the
-                // sample does too: the cheap band, the one "£4" sits in.
+                // sample does too: the cheap band, the one "£4.00" sits in.
                 <span className={priceBandClass("cheap")}>{legend.cluster.sample}</span>
               ) : (
                 legend.cluster.sample

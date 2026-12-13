@@ -562,8 +562,8 @@ describe("symbol collision policy", () => {
         }
       }
     }
-    // A short figure keeps the full size: only a long one steps down.
-    const short = { type: 1, properties: { minPrice: 6, point_count_abbreviated: 3 } } as never;
+    // A short figure (a count) keeps the full size: only a long one steps down.
+    const short = { type: 1, properties: { point_count_abbreviated: 3 } } as never;
     expect(size.evaluate({ zoom: CLUSTER_DISC_SMALL_FROM_ZOOM - 1 } as never, short)).toBe(12);
     expect(size.evaluate({ zoom: CLUSTER_DISC_SMALL_FROM_ZOOM + 1 } as never, short)).toBe(11);
   });

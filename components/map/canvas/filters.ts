@@ -243,8 +243,8 @@ export const SELECTED_PIN_PRICE_LABEL_EXPR: maplibregl.ExpressionSpecification =
 
 /**
  * A cluster disc's figure: the CHEAPEST price any pub inside it says, written
- * the way a pin writes one (`formatPinPriceLabel` in lib/mapGeoJson.ts - whole pounds
- * drop the pence, anything else keeps both decimals), or the count where no pub
+ * the way a pin writes one (`formatPinPriceLabel` in lib/mapGeoJson.ts: always
+ * pounds and pence), or the count where no pub
  * in it says a price. The twin of that function, because a cluster label is a
  * claim exactly as a pin tag is and the two must never disagree on a figure.
  */
@@ -260,14 +260,9 @@ export const CLUSTER_FIGURE_EXPR: maplibregl.ExpressionSpecification = (() => {
     "case",
     ["<", minPrice, CLUSTER_PRICE_NONE],
     [
-      "case",
-      ["==", ["%", pence, 100], 0],
-      ["concat", "£", ["to-string", pounds]],
-      [
-        "concat",
-        "£",
-        ["number-format", pounds, { locale: "en-GB", "min-fraction-digits": 2, "max-fraction-digits": 2 }],
-      ],
+      "concat",
+      "£",
+      ["number-format", pounds, { locale: "en-GB", "min-fraction-digits": 2, "max-fraction-digits": 2 }],
     ],
     ["to-string", ["get", "point_count_abbreviated"]],
   ];

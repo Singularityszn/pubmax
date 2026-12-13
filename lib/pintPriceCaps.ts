@@ -17,8 +17,7 @@ export type PintPriceCap = {
 };
 
 export function pintPriceCapFigure(maxPrice: number): string {
-  // A whole-pound cap reads "£7", never "£7.00".
-  return Number.isInteger(maxPrice) ? `£${maxPrice}` : formatGbp(maxPrice);
+  return formatGbp(maxPrice);
 }
 
 export function pintPriceCapLabel(maxPrice: number): string {

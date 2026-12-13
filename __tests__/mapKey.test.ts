@@ -149,7 +149,7 @@ describe("MapKey cluster sample", () => {
           renderedState: { priceBands: pintBands, storyColour: null, clusterPrices: true },
         }),
       ),
-    ).toBe("£4");
+    ).toBe("£4.00");
   });
 
   it("shows a venue count on a coloured default map where no pin says a price", () => {
