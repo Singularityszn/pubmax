@@ -9,6 +9,7 @@ import {
 } from "@/lib/communityPrice";
 import { PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
 import { observationOrderOf } from "@/lib/priceObservationDate";
+import { newestPintRowPrices } from "@/lib/newestBeerPrice";
 import { getVenueCuration, type Provenance, type VenueCuration } from "@/lib/curation";
 import { cleanVenueName } from "@/lib/curatedVenueName.mjs";
 import { displayVenueAddress, venueSourceNameField } from "@/lib/venueDisplay";
@@ -617,7 +618,7 @@ export function groupVenuePrices(rows: VenuePrice[]): Venue[] {
     const prices = groupRows.filter(isCurrentVenueRow);
     const sortedPrices = sortedRows.filter(isLivePriceRow);
     // A bottle or a half keeps its row and its own name, never the pint figure.
-    const pintPrices = sortedPrices.filter(isLivePintPriceRow);
+    const pintPrices = newestPintRowPrices(sortedPrices.filter(isLivePintPriceRow));
     const first = sortedPrices[0] ?? sortedRows[0] ?? groupRows[0];
     const numericPrices = pintPrices
       .map((price) => price.price_gbp)
