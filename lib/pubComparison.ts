@@ -76,6 +76,15 @@ export type PubComparisonResponse = {
 export type PubComparisonDrink = Pick<PubComparisonOrderLine, "category" | "drinkLabel" | "serving"> & { key: string };
 export type PubComparisonSeed = { venueId: string; category: DrinkCategory; drinkLabel: string; serving?: string };
 export type PubComparisonSeedResult = { request: PubComparisonRequest; venues: PubComparisonVenue[] };
+export type NearbyPubComparisonRequest = {
+  request: PubComparisonRequest;
+  excludedVenueIds: string[];
+  budgetPence?: number;
+};
+export type NearbyPubComparisonResult = {
+  origin: PubComparisonResultVenue;
+  venues: (PubComparisonResultVenue & { distanceKm: number })[];
+};
 export type PubComparisonCatalogue = {
   status: "ready";
   venues: PubComparisonVenue[];
@@ -89,6 +98,16 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 function onlyKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
   return Object.keys(value).every((key) => allowed.includes(key));
+}
+
+export function parseNearbyPubComparisonRequest(value: unknown): NearbyPubComparisonRequest | null {
+  if (!record(value) || !onlyKeys(value, ["request", "excludedVenueIds", "budgetPence"])) return null;
+  const request = parsePubComparisonRequest(value.request);
+  const excludedVenueIds = parseComparisonVenueIds(value.excludedVenueIds, true);
+  if (!request || !excludedVenueIds || request.meetingPointId) return null;
+  if (value.budgetPence !== undefined && (!Number.isSafeInteger(value.budgetPence)
+    || (value.budgetPence as number) < 1 || (value.budgetPence as number) > 1_000_000)) return null;
+  return { request, excludedVenueIds, ...(typeof value.budgetPence === "number" ? { budgetPence: value.budgetPence } : {}) };
 }
 function text(value: unknown, max: number): string | null {
   if (typeof value !== "string" || !value.trim() || value.length > max || /[\u0000-\u001f<>]/.test(value)) return null;
