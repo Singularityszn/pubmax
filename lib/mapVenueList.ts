@@ -190,7 +190,7 @@ export function mapVenueListPintIsObserved(
   return isObservedPintLane(mapVenuePintLane(venue, venueSignals, zoneIndex));
 }
 
-/** The lanes whose own figure is the pub's pint, as the pin reads them (components/map/canvas/geojson.ts). */
+/** The lanes whose own figure is the pub's pint, as the pin reads them (lib/mapGeoJson.ts). */
 function isObservedPintLane(lane: VenuePriceLane | null): lane is Extract<VenuePriceLane, { lane: "contributor" | "listed" | "sourced" }> {
   return lane?.lane === "contributor" || lane?.lane === "listed" || lane?.lane === "sourced";
 }

@@ -5,7 +5,7 @@
 // is the only caller; it owns the DOM/MapLibre wiring.
 
 /** Price-band bucket order: ≤£5.50, >£5.50–≤£7, >£7, no price (matches
- *  priceBucket() in components/map/canvas/geojson.ts and the legend in
+ *  priceBucket() in lib/mapGeoJson.ts and the legend in
  *  MapKey.tsx: green / amber / red / muted). */
 export type DonutCounts = readonly [number, number, number, number];
 
@@ -25,7 +25,7 @@ export function donutOuterRadius(zoom: number): number {
 
 /** The cheapest price a cluster's pubs say, or null when none of them does.
  *  `minPrice` is supercluster's own `min` over the pubs' `clusterPrice`, which
- *  a pub that says nothing leaves at 9999 (filters.ts, CLUSTER_PRICE_NONE). */
+ *  a pub that says nothing leaves at 9999 (lib/mapClusterSource.ts, CLUSTER_PRICE_NONE). */
 export function readMinPrice(
   props: GeoJSON.GeoJsonProperties,
   none = 9999,

@@ -10,9 +10,9 @@ import {
   routeToLine,
   routeToStops,
   bandCorridorGeoJSON,
-} from "@/components/map/canvas/geojson";
+} from "@/lib/mapGeoJson";
 import { truncateStopName, ROUTE_STOP_LABEL_MAX } from "@/lib/routeStopLabel";
-import type { VenueSignal } from "@/components/map/canvas/types";
+import type { VenueSignal } from "@/lib/venueSignal";
 import { summariseWhatsOnByVenue } from "@/lib/whatsOnBadges";
 import {
   corroboratedPriceDrop,

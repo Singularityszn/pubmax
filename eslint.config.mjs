@@ -14,6 +14,7 @@ import { PINT_DROP_FENCE_CONFIG } from "./lib/pintDropLint.mjs";
 import { PRICE_AUTHORITY_FENCE_CONFIG } from "./lib/priceAuthorityLint.mjs";
 import { PRICE_READ_FENCE_CONFIG, priceReadAllowanceFiles } from "./lib/priceReadLint.mjs";
 import { AGENT_TOOLING_PATHS } from "./lib/agentToolingPaths.mjs";
+import { importFenceRule } from "./lib/importFenceLint.mjs";
 import { DEAL_HONESTY_FENCE_CONFIG, dealSurfaceFiles } from "./lib/dealHonestyLint.mjs";
 import { ROUTER_CACHE_FENCE_CONFIG } from "./lib/routerCacheFence.mjs";
 import { namedFiles, STATUS_WRITER_FENCE_CONFIG } from "./lib/statusWriterFence.mjs";
@@ -219,6 +220,24 @@ const eslintConfig = [
         },
       ],
     },
+  },
+  {
+    // lib/ sits below components/. mapWarmup's dynamic import warms the canvas chunk on purpose.
+    files: ["lib/**/*.{js,jsx,mjs,cjs,ts,tsx}"],
+    plugins: {
+      "lib-layer": {
+        rules: {
+          imports: importFenceRule([
+            {
+              pattern: /^(?:@\/|(?:\.\.\/)+)components\//,
+              allowedIn: ["lib/mapWarmup.ts"],
+              message: "lib/ may not import from components/. Move the shared piece into lib/.",
+            },
+          ]),
+        },
+      },
+    },
+    rules: { "lib-layer/imports": "error" },
   },
   {
     // Schema-generated output grows with migrations, not hand-written module complexity.

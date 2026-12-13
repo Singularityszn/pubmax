@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { priceBucket, pubsToGeoJSON } from "@/components/map/canvas/geojson";
+import { priceBucket, pubsToGeoJSON } from "@/lib/mapGeoJson";
 import { readCounts } from "@/components/map/canvas/donutClusters";
 import { mapPriceLegend, type MapPriceLegendModel } from "@/lib/mapPriceLegend";
 import { deriveMapRenderedState } from "@/lib/mapRenderedState";

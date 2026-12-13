@@ -18,8 +18,6 @@ import {
   CLUSTER_RING_PX,
   LANDMARK_ICON_SIZE_PX,
   LANDMARK_INSPECTOR_ICON_SIZE_PX,
-  CLUSTER_MAX_ZOOM,
-  CLUSTER_RADIUS_PX,
   LANDMARK_ICON_PRIORITY_ZOOM,
   LONDON_RESTAURANT_ICON,
   PIN_HALO_ENVELOPE_PX,
@@ -36,12 +34,12 @@ import {
   ukBaseUnnamedFilter,
   type SceneCtx,
 } from "@/components/map/canvas/buildScene";
+import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
 import {
   CLUSTER_COUNT_BADGE_FILTER,
   CLUSTER_COUNT_CAPTION_EXPR,
   CLUSTER_FIGURE_EXPR,
   CLUSTER_PRICE_KEY_PROPERTY,
-  CLUSTER_PRICE_NONE,
   clusterEntranceProgress,
   pricePillFilter,
   PRICE_PILL_MIN_ZOOM,
@@ -54,7 +52,7 @@ import {
   selectedPinFilter,
   SELECTED_PIN_PRICE_LABEL_EXPR,
 } from "@/components/map/canvas/filters";
-import { landmarksToGeoJSON } from "@/components/map/canvas/geojson";
+import { landmarksToGeoJSON } from "@/lib/mapGeoJson";
 import { DONUT_CAPTION_SCALE } from "@/lib/donutClusterGeometry";
 import type { Landmark } from "@/lib/landmarks";
 import {

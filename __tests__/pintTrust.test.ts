@@ -15,8 +15,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
-import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
-import type { VenueSignal } from "@/components/map/canvas/types";
+import { pubsToGeoJSON } from "@/lib/mapGeoJson";
+import type { VenueSignal } from "@/lib/venueSignal";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
 import { drinkLensEmptyVenueNote, drinkLensUnknownRowLabel } from "@/lib/mapExperienceLens";

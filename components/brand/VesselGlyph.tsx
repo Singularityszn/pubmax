@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-export type VesselKind = "beer" | "wine" | "cocktail" | "af" | "coffee";
+import type { VesselKind } from "@/lib/vesselKind";
 
 const vessels: Record<VesselKind, string> = {
   beer: '<path fill="#EC5677" d="M34 38h32l-4 35H38z"/><path fill="#F0DCCB" d="M31 36c0-5 4-8 8-7 2-6 9-7 13-3 5-3 11 0 11 5 5-1 8 3 7 7z"/><path d="M34 39l4 34h24l4-34M42 46l2 19M58 46l-2 19"/>',
