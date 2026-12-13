@@ -174,13 +174,12 @@ request to it, or use the "Merge when ready" button.
 ## Runners
 
 Jobs use GitHub-hosted `ubuntu-latest` by default.
-The `MACOS_JOBS` list in `scripts/ci/workflow-runner-policy.mjs` owns the
-macOS exceptions and their reasons. They are the two `performance.yml` jobs,
-because their route budgets were measured on macOS. They run on GitHub-hosted
-`macos-15-intel` (captain, 13 Dec 2026, after the `pubmax-mac` pool went
-offline). The sweep signs in against a local Supabase in Docker, and Apple
-silicon hosted runners cannot start the Docker virtual machine, so the jobs
-use the Intel image and start Docker with `docker/setup-docker-action`.
+No job runs on macOS. The two `performance.yml` jobs ran on the `pubmax-mac`
+pool because their route budgets were measured on macOS. They now use
+`ubuntu-24.04`, because the sweep signs in against a local Supabase in Docker.
+Hosted Apple silicon runners cannot run Docker. On hosted `macos-15-intel`,
+starting Docker and Supabase took 21 minutes, and the build overran its
+10 minute start limit (run 49147571234).
 
 The `PINNED_LINUX` list in the same file owns hosted Ubuntu image pins.
 The layout pins and the nightly full-suite jobs use `ubuntu-24.04` (captain,
@@ -230,9 +229,7 @@ not on the pull-request path.
 ```yaml
 # default
 runs-on: ubuntu-latest
-# the MACOS_JOBS list only
-runs-on: macos-15-intel
-# hosted runner for RLS session check and Browser law pins
+# the PINNED_LINUX list only
 runs-on: ubuntu-24.04
 ```
 

@@ -39,10 +39,14 @@ jobs:
   # From 6 to 15 September 2026 the measurement ran on a 4 vCPU runner (Avrea,
   # then Blacksmith). A private repository's 2 vCPU `ubuntu-latest` could not
   # measure itself, which is one reason the sweep left the pull-request path.
-  # This job runs on a GitHub-hosted macOS runner: its route budgets were
-  # measured on macOS, and a Linux figure is a different measurement. It is the
-  # Intel image because the sweep signs in against a local Supabase in Docker,
-  # and Apple silicon hosted runners cannot start a Docker virtual machine. The
+  # From 7 December 2026 the pubmax-mac self-hosted pool was offline, so this
+  # job runs on GitHub-hosted `ubuntu-24.04`, a 4 vCPU box on this public
+  # repository with its own Docker for the local Supabase the sweep signs in
+  # against. The route budgets were last measured on macOS, so the first runs
+  # here are a new baseline rather than a like-for-like comparison. Hosted
+  # macOS could not carry the sweep: Apple silicon runners cannot run Docker,
+  # and on `macos-15-intel` Docker and Supabase alone took 21 minutes and the
+  # build overran its 10 minute start limit (docs/CI_RUNBOOK.md, "Runners"). The
   # 6 September run reported LCP samples spread 37 to 51 per cent on /today,
   # /discover, /drinks and /crawls, past the method's own 12 per cent width, so
   # a route flipped between pass and fail on one commit. A ceiling is only a
@@ -55,15 +59,16 @@ jobs:
   # inside the old wall, since that work only happens on `if: failure()`.
   performance-budget:
     name: Performance budget
-    runs-on: macos-15-intel
+    runs-on: ubuntu-24.04
     timeout-minutes: 55
+    env:
+      DOCKER_HOST: unix:///var/run/docker.sock
     steps:
       # THE JOB'S OWN CLOCK, for the A/B at the bottom of this job. It sizes its
       # measuring deadline from the wall MINUS what the sweep and the merge-base
       # build have already spent, because a share of a wall that is gone is not
       # a share. It runs before Setup Node, so it asks the shell rather than
-      # Node. macOS `date` has no milliseconds, so it records whole seconds as
-      # milliseconds.
+      # Node, in whole seconds recorded as milliseconds.
       - name: Record the job start
         run: echo "PUBMAX_PERF_AB_JOB_STARTED_MS=$(( $(date +%s) * 1000 ))" >> "$GITHUB_ENV"
 
@@ -120,33 +125,6 @@ jobs:
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 3.5.0
-
-      # A hosted macOS runner has no Docker. The next two steps start one in a
-      # Lima virtual machine and set DOCKER_HOST to its unix socket. Homebrew
-      # has no Intel bottle for Lima and builds Go from source for more than
-      # ten minutes, so Lima comes from its checksummed release instead, and
-      # the vz machine type keeps the action from building QEMU the same way.
-      - name: Install Lima
-        env:
-          LIMA_VERSION: 2.3.0
-          LIMA_SHA256: d58bc7d6b8158d638720d8c8fdb17eb58527dfead6a29a5b60f48a35ee4a65a6
-        run: | # zizmor: ignore[github-env]
-          set -euo pipefail
-          archive="$RUNNER_TEMP/lima.tar.gz"
-          curl -fsSL --retry 3 -o "$archive" \
-            "https://github.com/lima-vm/lima/releases/download/v${LIMA_VERSION}/lima-${LIMA_VERSION}-Darwin-x86_64.tar.gz"
-          echo "${LIMA_SHA256}  $archive" | shasum -a 256 -c -
-          mkdir -p "$RUNNER_TEMP/lima"
-          tar -xzf "$archive" -C "$RUNNER_TEMP/lima"
-          echo "$RUNNER_TEMP/lima/bin" >> "$GITHUB_PATH"
-
-      - name: Start Docker
-        timeout-minutes: 10
-        uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
-        env:
-          LIMA_START_ARGS: --vm-type=vz
-        with:
-          set-host: true
 
       - name: Restore Playwright's browsers
         uses: ./.github/actions/pubmax-playwright-browsers
@@ -240,8 +218,10 @@ jobs:
   ux-lane-performance:
     name: UX lane performance
     needs: [performance-budget]
-    runs-on: macos-15-intel
+    runs-on: ubuntu-24.04
     timeout-minutes: 17
+    env:
+      DOCKER_HOST: unix:///var/run/docker.sock
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -266,33 +246,6 @@ jobs:
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 3.5.0
-
-      # A hosted macOS runner has no Docker. The next two steps start one in a
-      # Lima virtual machine and set DOCKER_HOST to its unix socket. Homebrew
-      # has no Intel bottle for Lima and builds Go from source for more than
-      # ten minutes, so Lima comes from its checksummed release instead, and
-      # the vz machine type keeps the action from building QEMU the same way.
-      - name: Install Lima
-        env:
-          LIMA_VERSION: 2.3.0
-          LIMA_SHA256: d58bc7d6b8158d638720d8c8fdb17eb58527dfead6a29a5b60f48a35ee4a65a6
-        run: | # zizmor: ignore[github-env]
-          set -euo pipefail
-          archive="$RUNNER_TEMP/lima.tar.gz"
-          curl -fsSL --retry 3 -o "$archive" \
-            "https://github.com/lima-vm/lima/releases/download/v${LIMA_VERSION}/lima-${LIMA_VERSION}-Darwin-x86_64.tar.gz"
-          echo "${LIMA_SHA256}  $archive" | shasum -a 256 -c -
-          mkdir -p "$RUNNER_TEMP/lima"
-          tar -xzf "$archive" -C "$RUNNER_TEMP/lima"
-          echo "$RUNNER_TEMP/lima/bin" >> "$GITHUB_PATH"
-
-      - name: Start Docker
-        timeout-minutes: 10
-        uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
-        env:
-          LIMA_START_ARGS: --vm-type=vz
-        with:
-          set-host: true
 
       - name: Restore Playwright's browsers
         uses: ./.github/actions/pubmax-playwright-browsers
