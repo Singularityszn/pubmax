@@ -207,8 +207,10 @@ Two honest limits on that table.
   nights reached their last stop at all.
 - **Tile 4 counts price submissions, not unique underlying prices.** It shows
   quick pub prices and Pint Drop prices as separate series. A Pint Drop retry
-  does not count twice. `night_moment_saved` is not a price series, because it
-  also records notes without a price.
+  does not count twice. Corroboration is a status for a quick pub price already
+  counted in its submission series, so do not add those series together.
+  `night_moment_saved` is not a price series, because it also records notes
+  without a price.
 - **Tile 4 does not say "confirmed".** A `PintDropConfirmation` is minted on the
   server (`lib/pintDropConfirm.server.ts`), by a second reporter or by a moderator.
   Neither has a consenting browser we may speak for, so it may not become a PostHog

@@ -112,7 +112,7 @@
     },
     {
       "name": "4. Pint Drop submissions and corroboration",
-      "description": "Pub price submissions, full Pint Drop prices, corroboration and refusals. Food-place prices and note-only Moments are excluded. A server-minted PintDropConfirmation is not a PostHog event: see TRACKING_PLAN.md section 3, tile 4.",
+      "description": "Separate counts for quick pub prices and full Pint Drop prices, plus corroboration and refusals. Do not add the corroboration series to submissions. Food-place prices and note-only Moments are excluded. A server-minted PintDropConfirmation is not a PostHog event: see TRACKING_PLAN.md section 3, tile 4.",
       "query": {
         "kind": "InsightVizNode",
         "source": {
