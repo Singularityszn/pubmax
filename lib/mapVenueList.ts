@@ -196,7 +196,7 @@ function isObservedPintLane(lane: VenuePriceLane | null): lane is Extract<VenueP
 }
 
 function listedPintComparable(listed: Extract<VenuePriceLane, { lane: "listed" }>["listed"]): boolean {
-  return beerPintServing("beer", listed.servingSize, listed.drinkLabel);
+  return beerPintServing("beer", listed.servingSize, listed.drinkLabel, true);
 }
 
 function mapVenuePintLane(venue: Venue, signals: MapVenueListVenueSignals | null, zoneIndex: ZonePintIndex | null) {

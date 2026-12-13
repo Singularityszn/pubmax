@@ -38,7 +38,7 @@ export function boroughPubRowData(pub: Venue): BoroughPubListRow {
   const listedServing = lane?.lane === "listed" && (lane.listed.servingSize != null || lane.listed.drinkLabel != null)
     ? lane.listed : null;
   const pintServing = listedServing
-    ? beerPintServing("beer", listedServing.servingSize, listedServing.drinkLabel)
+    ? beerPintServing("beer", listedServing.servingSize, listedServing.drinkLabel, true)
     : isComparablePintServing({
       measure: "measure" in serving ? serving.measure : undefined,
       cheapestPint: "cheapestPint" in serving ? serving.cheapestPint : undefined,

@@ -1,3 +1,4 @@
+import { beerPintServing } from "@/lib/beerPintServing";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
 import { BUNDLE_DEFAULT_CATEGORY, strongestBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -41,6 +42,6 @@ export function curatedReviewedPriceKeys(pubs: readonly UkBasePriceIdentity[], r
 }
 
 export function currentBaseListedPint(rows: readonly UkPriceBundleRow[]) {
-  const currentPints = rows.filter((row) => row.category === BUNDLE_DEFAULT_CATEGORY && strongestBundleRow([row]).standing === "listed");
+  const currentPints = rows.filter((row) => row.category === BUNDLE_DEFAULT_CATEGORY && beerPintServing(row.category, row.servingSize, row.drinkLabel) && strongestBundleRow([row]).standing === "listed");
   return runtimeBundlePricesForCategory(currentPints, BUNDLE_DEFAULT_CATEGORY).listed;
 }

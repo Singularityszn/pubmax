@@ -188,7 +188,7 @@ export function mapSplitListPrice(
     dropLanes.provisional,
     dropLanes.disputed,
   );
-  if (lane?.lane === "listed" && (!beerPintServing("beer", lane.listed.servingSize, lane.listed.drinkLabel) || comparablePint({
+  if (lane?.lane === "listed" && (!beerPintServing("beer", lane.listed.servingSize, lane.listed.drinkLabel, true) || comparablePint({
     cheapestPrice: lane.listed.priceGbp, priceSource: lane.listed.sourceUrl, cheapestPint: lane.listed.drinkLabel, measure: "pint",
   }) === null)) {
     const fallback = lens.uncappedPints === false ? null : comparablePintAlternative(venue, signal);
@@ -209,7 +209,7 @@ export function mapSplitListPrice(
     caption: "",
     trust: chip.trust,
     rankGbp: !RANKED_LANES.has(lane.lane) ? null : lane.lane === "listed"
-      ? beerPintServing("beer", lane.listed.servingSize, lane.listed.drinkLabel) ? comparablePint({
+      ? beerPintServing("beer", lane.listed.servingSize, lane.listed.drinkLabel, true) ? comparablePint({
           cheapestPrice: lane.listed.priceGbp,
           priceSource: lane.listed.sourceUrl,
           cheapestPint: lane.listed.drinkLabel,

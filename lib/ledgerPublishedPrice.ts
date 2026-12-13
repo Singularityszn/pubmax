@@ -41,7 +41,7 @@ function observedDay(observedAt: string): string | null {
 }
 
 function isPintListing(listed: { drinkLabel?: string; servingSize?: string }): boolean {
-  return beerPintServing("beer", listed.servingSize, listed.drinkLabel);
+  return beerPintServing("beer", listed.servingSize, listed.drinkLabel, true);
 }
 
 export type LedgerPublishedPrice = ReturnType<typeof ledgerPublishedPrice>;

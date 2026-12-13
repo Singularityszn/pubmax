@@ -8,7 +8,10 @@ function abbreviatedPint(value: string): boolean {
 }
 
 /** Resolve a recorded beer serving without changing other drinks or named measures. */
-export function beerPintServing(category: unknown, serving: unknown, label: unknown): boolean {
+export function beerPintServing(category: unknown, serving: unknown, label: unknown, allowLegacyUnlabelled = false): boolean {
+  const unnamed = label == null || (typeof label === "string" && !label.trim());
+  const unrecorded = serving == null || (typeof serving === "string" && (!serving.trim() || serving.trim().toLowerCase() === "unknown"));
+  if (unnamed && unrecorded) return allowLegacyUnlabelled && serving == null && category === "beer";
   if (category !== "beer" || !isComparablePintServing({ cheapestPint: label })
     || (typeof label === "string" && isNonAlcoholicDrink(label))) return false;
   if (typeof label === "string" && label.trim() && !headlineDrink(label)

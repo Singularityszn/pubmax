@@ -50,3 +50,11 @@ it("uses unrecorded beer servings while retaining named non-pint measures", () =
     expect(currentBaseListedPint([{ ...row, ...changes } as UkPriceBundleRow])).toBeNull();
   }
 });
+
+it("preserves a named pint and does not promote an unnamed unknown serving", () => {
+  const row: UkPriceBundleRow = { venueId: "venue-h5sxc9", name: "The Shacklewell Arms", category: "beer", priceGbp: 6.8, lane: "listing-site", standing: "listed", sourceUrl: "https://example.com/menu", publisher: "Menu", observedAt: "2026-11-24", basis: null, sampleSize: null, drinkLabel: "Red Stripe", servingSize: "Pint" };
+  expect(currentBaseListedPint([row])?.priceGbp).toBe(6.8);
+  expect(currentBaseListedPint([{ ...row, drinkLabel: undefined, servingSize: "unknown" }])).toBeNull();
+  expect(currentBaseListedPint([{ ...row, drinkLabel: undefined, servingSize: "Pint" }])?.priceGbp).toBe(6.8);
+  expect(currentBaseListedPint([{ ...row, drinkLabel: undefined, servingSize: undefined }])).toBeNull();
+});
