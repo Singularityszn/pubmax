@@ -649,6 +649,21 @@ export function groupVenuePrices(rows: VenuePrice[], now: number = Date.now()): 
     const priceObservedAt = kind ? legacyCheapestPriceReadDay(pintPrices, cheapestPrice) : null;
     const id = stableVenueIdFromKey(key);
     const point = verifiedVenuePoint(id);
+    const amenities: Venue["amenities"] = {
+      food: prices.some((price) => truthyFlag(price.food)),
+      cocktails: prices.some((price) => truthyFlag(price.cocktails)),
+      beerGarden: prices.some((price) => truthyFlag(price.beer_garden)),
+      liveSports: prices.some((price) => truthyFlag(price.live_sports)),
+      liveMusic: prices.some((price) => truthyFlag(price.live_music)),
+      pubQuiz: prices.some((price) => truthyFlag(price.pub_quiz)),
+      darts: prices.some((price) => truthyFlag(price.darts)),
+      pool: prices.some((price) => truthyFlag(price.pool)),
+      happyHour: prices.some((price) => truthyFlag(price.happy_hour)),
+      karaoke: prices.some((price) => truthyFlag(price.karaoke)),
+      nonAlcoholic:
+        hasNonAlcoholic(prices.map((price) => price.pint_name)) ||
+        prices.some((price) => truthyFlag(price.non_alcoholic ?? "")),
+    };
     return {
       id,
       ...(kind ? {
@@ -676,21 +691,9 @@ export function groupVenuePrices(rows: VenuePrice[], now: number = Date.now()): 
       // No community layer until mergeVenueDrops folds one in.
       latestContributorPrice: null,
       latestContributorAt: null,
-      amenities: {
-        food: prices.some((price) => truthyFlag(price.food)),
-        cocktails: prices.some((price) => truthyFlag(price.cocktails)),
-        beerGarden: prices.some((price) => truthyFlag(price.beer_garden)),
-        liveSports: prices.some((price) => truthyFlag(price.live_sports)),
-        liveMusic: prices.some((price) => truthyFlag(price.live_music)),
-        pubQuiz: prices.some((price) => truthyFlag(price.pub_quiz)),
-        darts: prices.some((price) => truthyFlag(price.darts)),
-        pool: prices.some((price) => truthyFlag(price.pool)),
-        happyHour: prices.some((price) => truthyFlag(price.happy_hour)),
-        karaoke: prices.some((price) => truthyFlag(price.karaoke)),
-        nonAlcoholic:
-          hasNonAlcoholic(prices.map((price) => price.pint_name)) ||
-          prices.some((price) => truthyFlag(price.non_alcoholic ?? "")),
-      },
+      amenities,
+      // A row that gives no price still tells the pub's story.
+      ...(prices.length > sortedPrices.length ? { amenityStatus: venueAmenityStatus({ amenities, prices }) } : {}),
       website: firstHttp(...prices.map((price) => price.website)),
       bookingLink: firstHttp(...prices.map((price) => price.booking_link)),
       imageUrl: prices.find((price) => price.image_url)?.image_url ?? "",

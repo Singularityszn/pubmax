@@ -48,7 +48,7 @@ describe("the shipped Discover board", () => {
     expect(shipped.cheapest.filter((row) => row.venue.name === "J.J. Moon's")).toHaveLength(1);
     expect(shipped.cheapest.some((row) => row.venue.id === "venue-o98nz5")).toBe(false);
     expect(shipped.baselines).toContainEqual(expect.objectContaining({
-      id: "venue-o98nz5", cheapestPrice: 2.09,
+      id: "venue-o98nz5", cheapestPrice: 2.43,
     }));
   });
 

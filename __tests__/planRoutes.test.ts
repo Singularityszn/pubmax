@@ -714,7 +714,7 @@ describe("Plan public HTTP contract", () => {
         stops: [
           { venueId: "venue-1f5ygjb", venueName: "Client supplied name is ignored" },
           { venueId: "venue-xjf3n0", venueName: "Also ignored" },
-          { venueId: "venue-3h52h", venueName: "Ignored too" },
+          { venueId: "venue-vv68ja", venueName: "Ignored too" },
         ],
         context: { nightArea: "clapham", daypart: "evening", partyType: "friends", groupSize: 3, budget: "value" },
       }),
@@ -726,7 +726,7 @@ describe("Plan public HTTP contract", () => {
     expect(state.stops).toEqual([
       { venueId: "venue-1f5ygjb", venueName: "The Bohemia", position: 0, listedPint: expect.objectContaining({ pence: expect.any(Number) }) },
       { venueId: "venue-xjf3n0", venueName: "Arnos Arms", position: 1, listedPint: expect.objectContaining({ pence: expect.any(Number) }) },
-      { venueId: "venue-3h52h", venueName: "The Elephant Inn", position: 2, listedPint: expect.objectContaining({ pence: expect.any(Number) }) },
+      { venueId: "venue-vv68ja", venueName: "Catcher in the Rye", position: 2, listedPint: expect.objectContaining({ pence: expect.any(Number) }) },
     ]);
     expect(state.context).toMatchObject({ nightArea: "clapham", daypart: "evening" });
     expect(JSON.stringify(state)).not.toContain(body.memberToken);

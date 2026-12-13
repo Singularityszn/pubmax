@@ -13,7 +13,7 @@ import {
 import { getPricedVenues, resetVenuePriceIndexForTests } from "@/lib/venuePriceIndex";
 import { matchedWetherspoonsVenueIds } from "@/lib/wetherspoonsMatch.server";
 import { defined } from "@/__tests__/helpers/defined";
-import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
+import { groupVenuePrices, stableVenueIdFromKey, venueGroupingKey, type VenuePrice } from "@/lib/venues";
 
 const KENTISH_DROVERS = { name: "The Kentish Drovers", postcode: "SE15 5RS" } as const;
 
@@ -59,7 +59,7 @@ async function tonightInputs() {
   const kentishUnlabelled = {
     ...kentish,
     website: "",
-    prices: kentish.prices.filter(
+    prices: historicRows.filter((row) => stableVenueIdFromKey(venueGroupingKey(row)) === kentish.id).filter(
       (price) => !/wetherspoon/i.test(`${price.pub_name} ${decoded(price.pub_url)}`),
     ),
   };

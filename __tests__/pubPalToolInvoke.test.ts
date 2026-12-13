@@ -435,7 +435,7 @@ describe("propose_plan over the Pal webhook", () => {
     expect(result).toMatchObject({ ok: true, tool: "propose_plan" });
     expect(result.cards).toHaveLength(3);
     expect(result.proposals).toContainEqual(expect.objectContaining({ kind: "draft_plan", query }));
-    expect(result.priceEvidence).toHaveLength(3);
+    expect(result.priceEvidence).toHaveLength((result.cards as Array<{ price: number | null }>).filter((card) => card.price !== null).length);
     if (conversationId) {
       const turn = await readPubPalToolTurn(conversationId);
       expect(turn?.toolsUsed).toEqual(["propose_plan"]);

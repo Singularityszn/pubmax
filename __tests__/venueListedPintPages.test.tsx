@@ -50,11 +50,11 @@ describe("pint receipts on venue pages", () => {
     expect(row?.textContent).toContain("£6.00");
   });
   it("shows one price list and the same recorded pint date without a false empty state", async () => {
-    const id = "venue-10ilrk3";
+    const id = "venue-o98nz5";
     const read = await lookupVenueDetail(id);
-    if (read.status !== "found") throw new Error("The Masque Haunt record is unavailable");
+    if (read.status !== "found") throw new Error("J.J. Moon's record is unavailable");
     const listedPint = venueListedPint(read.venue);
-    if (!listedPint?.observedOn) throw new Error("The Masque Haunt pint date is unavailable");
+    if (!listedPint?.observedOn) throw new Error("J.J. Moon's pint date is unavailable");
 
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));

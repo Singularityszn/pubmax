@@ -46,7 +46,7 @@ describe("sourced venue feature filters", () => {
     if (!slim) throw new Error("Edinboro Castle missing from committed slim pack");
     const detail = groupVenuePrices(rows.filter((row) => row.pub_name === "The Edinboro Castle"))[0];
     if (!detail) throw new Error("Edinboro Castle missing from committed price rows");
-    expect(detail.prices.length).toBeGreaterThan(0);
+    expect(detail.amenityStatus?.beerGarden).toBe("unknown");
     expect(detail.amenities.beerGarden).toBe(false);
     expect(slim.filterHints?.beerGardenSource).toEqual([true, "OpenStreetMap", "2026-10-05"]);
     const filters = { ...initialFilters, requireBeerGarden: true };
