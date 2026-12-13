@@ -42,7 +42,7 @@ const PAL_EVAL_ROUTING: Record<string, Partial<PalEvalAnswerExpectations>> = {
   "area-buzz-camden": { expectedTools: ["area_buzz", "venue_prices"] },
   "hampstead-quiet": { expectedTools: ["search_venues"], venueIds: ["venue-1mawqri", "venue-agudyf", "venue-1jfqq2o", "venue-1grqjsu"] },
   "food-midnight-covent": { expectedTools: ["search_venues"], answerIncludes: ["no current late-food record"] },
-  "wine-lamb-honest": { expectedTools: ["venue_drinks"], answerIncludes: ["Name the pub's area", "The Lamb"] },
+  "wine-ship-honest": { expectedTools: ["venue_drinks"], answerIncludes: ["Name the pub's area", "The Ship"] },
   "dearest-soho-honest": { expectedTools: ["venue_prices"], answerIncludes: ["listed pub"] },
   "report-crowd-lamb": { expectedTools: ["report_occupancy"] },
   "journey-lamb": { expectedTools: ["journey"] },
@@ -210,7 +210,7 @@ function staticAnswerKeyFields(caseId: string): Partial<PalEvalAnswerExpectation
     case "manchester-outscope":
     case "paris-outscope":
     case "cheapest-no-anchor":
-    case "wine-lamb-honest":
+    case "wine-ship-honest":
     case "dearest-soho-honest":
     case "map-open-lamb":
     case "open-map-bank":

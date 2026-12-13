@@ -44,8 +44,8 @@
     },
     "cheapest-near-lamb": {
       "minCards": 1,
-      "topVenueId": "venue-59ibpp",
-      "topPrice": 4,
+      "topVenueId": "venue-a3iffy",
+      "topPrice": 4.2,
       "expectedTools": [
         "cheapest_pint_near"
       ]
@@ -157,14 +157,14 @@
         "no current late-food record"
       ]
     },
-    "wine-lamb-honest": {
+    "wine-ship-honest": {
       "expectEmpty": true,
       "expectedTools": [
         "venue_drinks"
       ],
       "answerIncludes": [
         "Name the pub's area",
-        "The Lamb"
+        "The Ship"
       ]
     },
     "dearest-soho-honest": {

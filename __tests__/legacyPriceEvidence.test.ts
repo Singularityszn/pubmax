@@ -3,6 +3,7 @@ import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay } from "@/lib/l
 import { openingPriceEvidence } from "@/lib/mapOpeningPriceEvidence";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
+import { pubPintRows } from "@/lib/pubPintRows";
 
 describe("opening map price evidence", () => {
   it("uses the selected price row and refuses a mismatched revision", () => {
@@ -83,6 +84,19 @@ describe("listed minimum price projection", () => {
     const [first, second] = [row("a", 3.45, true), row("b", 2.49, true)];
     expect(groupVenuePrices([first, second])[0]?.cheapestPrice).toBe(3.45);
     expect(groupVenuePrices([second, first])[0]?.cheapestPrice).toBe(3.45);
+  });
+
+  it("reads no price off a row the borough map alone showed", () => {
+    const row = (pint_name: string, price_gbp: number, ownPage: boolean) => ({ pub_name: "Test Arms", address: "1 Test St", latitude: 51.5, longitude: -0.1,
+      pint_name, price_gbp, pub_url: "https://pub.example/menu", scraped_at_values: "2026-11-09T13:07:13+00:00", has_raw_embedded_map_row: true,
+      has_individual_pub_page_row: ownPage, data_quality_notes: ownPage ? "" : "not_found_on_individual_pub_page_extract" }) as VenuePrice;
+    const [venue] = groupVenuePrices([row("Jaipur", 2.09, false), row("Bud Light", 2.43, true)]);
+    expect(venue).toMatchObject({ cheapestPrice: 2.43, cheapestPint: "Bud Light" });
+    expect(pubPintRows(venue!.prices).map((pint) => pint.name)).toEqual(["Bud Light"]);
+    const [mapOnly] = groupVenuePrices([row("Jaipur", 2.09, false)]);
+    expect(mapOnly).toMatchObject({ name: "Test Arms", cheapestPrice: null, prices: [] });
+    const ownSite = { ...row("Jaipur", 2.09, false), data_quality_notes: "not_found_on_individual_pub_page_extract|price:first_party_web|https://pub.example/menu|2026-11-09" };
+    expect(groupVenuePrices([ownSite])[0]?.cheapestPrice).toBe(2.09);
   });
 
   it("takes a tied pint's own row, and a bottle alone keeps its own serving", () => {

@@ -37,7 +37,7 @@ describe("Pal eval suite (deterministic)", () => {
 
   it("asks for the area before claiming wine price absence at an ambiguous pub", async () => {
     const { cases, answerKey, now } = loadPalEvalSuite();
-    const caseDef = defined(cases.find((entry) => entry.id === "wine-lamb-honest"));
+    const caseDef = defined(cases.find((entry) => entry.id === "wine-ship-honest"));
     const body = await runAsk({ query: caseDef.query, cityId: "london", now, skipModel: true, fetchImpl: offlineFetch });
     expect(body.answer).toContain("Name the pub's area");
     expect(body.cards).toEqual([]);

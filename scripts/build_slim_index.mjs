@@ -43,7 +43,7 @@ import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVe
 import { nightOutPlaceRowValidationErrors } from "../lib/nightOutPlaceContract.mjs";
 import { buildSlimPriceEvidence } from "./lib/slimPriceEvidence.mjs";
 import { applySlimListingPrices } from "../lib/slimListingPrices.mjs";
-import { isCurrentVenueRow, isLivePintBundleRow } from "../lib/priceRowEligibility.mjs";
+import { isCurrentVenueRow, isLivePintBundleRow, isLivePriceRow } from "../lib/priceRowEligibility.mjs";
 import { legacyOsmVenueKind } from "../lib/legacyOsmVenueKind.mjs";
 import { buildVenueFeatureHints } from "./lib/venueFeatureHints.mjs";
 import { readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
@@ -680,8 +680,10 @@ function buildFilterHints(rows, venueId, scrapedIds, drinkSubtypes) {
   // Mirrors groupVenuePrices: a superseded row gives the pub its identity and
   // its story, and nothing it served or charged. An out-of-band row keeps the
   // story; the pin price below reads isBeerPintPriceRow (lib/beerPintServing.ts).
+  // Drinks and the canonical flag read the live rows, as `venue.prices` does.
   const first = rows[0];
   const prices = rows.filter(isCurrentVenueRow);
+  const livePrices = rows.filter(isLivePriceRow);
   const searchParts = new Set(
     [
       first.pub_name,
@@ -698,7 +700,7 @@ function buildFilterHints(rows, venueId, scrapedIds, drinkSubtypes) {
       .filter(Boolean),
   );
   const curation = buildCurationHints(rows);
-  const drinkHints = buildDrinkHints(prices);
+  const drinkHints = buildDrinkHints(livePrices);
   const cuisineTags = buildCuisineHints(venueId, prices);
   const scraped =
     scrapedIds.has(venueId) ||
@@ -744,7 +746,7 @@ function buildFilterHints(rows, venueId, scrapedIds, drinkSubtypes) {
         prices.some((price) => truthyFlag(price.non_alcoholic)),
     },
     curation,
-    canonical: prices.some(
+    canonical: livePrices.some(
       (price) => price.is_clean_canonical_app_row === true,
     ),
     ...(scraped ? { scraped: true } : {}),

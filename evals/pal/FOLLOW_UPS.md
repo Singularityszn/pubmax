@@ -2,4 +2,4 @@
 
 The deterministic suite encodes today's keyless Ask behaviour. These are known product gaps to tighten later.
 
-- **Venue price resolution** - unresolved price asks return "Name a listed pub" (`dearest-soho-honest`, `cheapest-no-anchor`). `wine-lamb-honest` reads people-logged wine prices and names the pub when nobody has logged one. Published menu prices remain available through the pub's Menu.
+- **Venue price resolution** - unresolved price asks return "Name a listed pub" (`dearest-soho-honest`, `cheapest-no-anchor`). `wine-ship-honest` reads people-logged wine prices and names the pub when nobody has logged one. Published menu prices remain available through the pub's Menu.
