@@ -99,10 +99,6 @@ function venueInAcceptedArea(venue: Venue, acceptedArea: PlanningIntentArea): bo
   return patch?.id === acceptedArea.id;
 }
 
-function gbpLabel(price: number): string {
-  return formatGbp(price);
-}
-
 function priceEvidenceFor(venue: Venue): PlanningAnchorPriceEvidence | null {
   const contributorAt = venue.latestContributorAt;
   if (
@@ -112,7 +108,7 @@ function priceEvidenceFor(venue: Venue): PlanningAnchorPriceEvidence | null {
   ) {
     return {
       kind: "price",
-      label: gbpLabel(venue.latestContributorPrice),
+      label: formatGbp(venue.latestContributorPrice),
       observedAt: contributorAt,
       freshnessKind: "provider-observed",
     };
@@ -120,7 +116,7 @@ function priceEvidenceFor(venue: Venue): PlanningAnchorPriceEvidence | null {
   if (typeof venue.cheapestPrice === "number") {
     return {
       kind: "price",
-      label: gbpLabel(venue.cheapestPrice),
+      label: formatGbp(venue.cheapestPrice),
       observedAt: null,
       freshnessKind: "dataset-generated",
     };
