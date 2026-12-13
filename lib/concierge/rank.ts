@@ -117,9 +117,10 @@ type RankingOptions = {
    * the caller knows the area's centre and radius, a pub inside that circle
    * joins the pool. Only its own data puts a pub IN the area: one the circle
    * alone finds is near it, and says how far. Omitted, the text rules below
-   * are unchanged.
+   * are unchanged. `only` makes the circle the whole area: a name that means
+   * the night area ("Camden") is not widened to the borough that shares it.
    */
-  areaCircle?: { lat: number; lng: number; radiusKm: number; label?: string };
+  areaCircle?: { lat: number; lng: number; radiusKm: number; label?: string; only?: boolean };
 };
 
 // Which tonight What's-On kind a mood is grounded evidence for, when present.
@@ -347,7 +348,9 @@ export function rankConciergeVenues(
   // data names the area but whose geocode sits just outside the radius still
   // earns its "In <area>" place.
   const textEligible = requestedArea ? areaEligibleVenues(organic, requestedArea) : organic;
-  const eligible = circleKm.size > 0
+  const eligible = circle?.only
+    ? organic.filter((venue) => circleKm.has(venue.id))
+    : circleKm.size > 0
     ? organic.filter((venue) => circleKm.has(venue.id) || textEligible.includes(venue))
     : textEligible;
   return eligible

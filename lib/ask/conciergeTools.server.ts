@@ -8,7 +8,7 @@ import "server-only";
 // derives a price, widens a trust gate, or writes anything.
 
 import { uniqueExactVenueNameMatch } from "@/lib/ask/venueResolution";
-import { nightAreaForMapQuery } from "@/lib/nightAreas";
+import { nightAreaForMapQuery, nightAreaOverBorough } from "@/lib/nightAreas";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 import {
   CHEAPEST_NEAR_NO_ANCHOR,
@@ -188,10 +188,11 @@ export async function toolCheapestPintNear(
   // city. A named CENTRE still resolves to its pub, and a centre that names a
   // borough is read as that borough.
   const isLondonArea = areaArg.toLowerCase() === "london";
-  // District words stay refused here. Only known boroughs scope cheapest pints.
-  const areaFromArea = areaArg ? matchArea(venues, areaArg) : null;
-  const areaFromVenueName =
-    !areaFromArea && venueNameArg ? matchArea(venues, venueNameArg) : null;
+  // District words stay refused here. Only known boroughs scope cheapest pints,
+  // and a name that means its night area ("Camden") is not read as the borough.
+  const boroughOf = (word: string) => word && !nightAreaOverBorough(ctx.cityId, word) ? matchArea(venues, word) : null;
+  const areaFromArea = boroughOf(areaArg);
+  const areaFromVenueName = !areaFromArea ? boroughOf(venueNameArg) : null;
   const area = isLondonArea
     ? "London"
     : areaFromArea ?? areaFromVenueName;
