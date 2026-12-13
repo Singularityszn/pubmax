@@ -80,9 +80,6 @@ export default function VenuePintsTab({
             }}
           />
         )}
-        {!composerOpen && hasUnderFivePint ? (
-          <PriceAlertOffer venueId={venue.id} venueName={venue.name} returnArea={returnArea} />
-        ) : null}
         <section className="pintDrops">
           <div className="inspectorTitle">
             <Quote size={16} />
@@ -124,6 +121,9 @@ export default function VenuePintsTab({
               lastTrainDecision={lastTrainDecision}
               reportDrop={reportDrop}
             />
+          ) : null}
+          {!composerOpen && hasUnderFivePint ? (
+            <PriceAlertOffer venueId={venue.id} venueName={venue.name} returnArea={returnArea} />
           ) : null}
         </section>
       </div>
