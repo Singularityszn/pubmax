@@ -7,10 +7,14 @@ import type { PubComparisonCatalogue, PubComparisonResponse } from "@/lib/pubCom
 import { readComparisonDraft, saveComparisonDraft } from "@/lib/pubComparisonDraft";
 import { saveComparisonSeed } from "@/lib/pubComparisonSeed";
 
-const session = vi.hoisted(() => ({ accountRevision: 0 }));
+const session = vi.hoisted(() => ({ accountRevision: 0, signedIn: false, messages: vi.fn() }));
 vi.mock("@/components/auth/authContext", () => ({
-  useAuth: () => ({ user: null, handle: null, identityResolved: true, accountRevision: session.accountRevision }),
+  useAuth: () => ({
+    user: session.signedIn ? { id: "account-a" } : null, handle: session.signedIn ? "alice" : null,
+    identityResolved: true, accountRevision: session.accountRevision,
+  }),
 }));
+vi.mock("@/lib/authedFetch", () => ({ authedActionJson: session.messages }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -67,6 +71,8 @@ async function render() {
 
 beforeEach(async () => {
   session.accountRevision = 0;
+  session.signedIn = false;
+  session.messages.mockReset();
   sessionStorage.clear();
   saveComparisonDraft({ venueIds: ["venue-a", "venue-b"], order }, "guest");
   pending = [];
@@ -114,6 +120,39 @@ describe("comparison request lifecycle", () => {
     expect(container.querySelector(".pubComparisonResults")?.textContent).toContain("Order total £6.00");
     expect(document.activeElement?.id).toBe("comparison-result-title");
     expect(readComparisonDraft("guest")).toEqual({ venueIds: ["venue-a", "venue-b", "venue-c"], order, budgetPence: 2400 });
+  });
+
+  it("starts a fresh private poll when the same order is compared with a different nearby pub", async () => {
+    session.signedIn = true;
+    saveComparisonDraft({ venueIds: ["venue-a", "venue-b"], order }, "account-a");
+    await render();
+    await reply(latest(), catalogue("Guinness"));
+    await click("Find nearby pubs for this order");
+    const origin = result(700).venues[0]!;
+    const alternatives = ["The George", "The Bell"].map((name, index) => ({
+      ...result(600).venues[1]!, id: `venue-alt${index}`, name, distanceKm: 0.11,
+    }));
+    await reply(latest("POST"), { origin, venues: alternatives });
+    const sent: string[] = [];
+    for (const pub of alternatives) {
+      await click(`Compare ${pub.name}`);
+      await reply(latest("POST"), { ...result(600), venues: [origin, pub] });
+      expect(container.textContent).not.toContain("Poll sent");
+      session.messages.mockResolvedValueOnce({ response: { ok: true }, body: {
+        status: "ready", conversations: [{ id: "thread-one", kind: "group", title: "Our group" }],
+      } });
+      await click("Load my conversations");
+      const select = container.querySelector<HTMLSelectElement>("#comparison-conversation")!;
+      expect(select.value).toBe("");
+      await act(async () => { select.value = "thread-one"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+      session.messages.mockResolvedValueOnce({ response: { ok: true }, body: {} });
+      await click("Send this poll");
+      expect(container.textContent).toContain("Poll sent");
+      const message = JSON.parse(session.messages.mock.calls.at(-1)![1].body);
+      expect(message.body).toContain(`/pubs/${pub.id}#ledger`);
+      sent.push(message.clientMessageId);
+    }
+    expect(sent[1]).not.toBe(sent[0]);
   });
 
   it("discards a nearby search when the order changes", async () => {

@@ -335,7 +335,11 @@ function ComparisonSession({ owner }: { owner: string | null }) {
       <Button type="submit" data-primary-action="" disabled={selected.length < 2 || order.length === 0 || busy}>{busy ? "Comparing…" : "Compare these pubs"}</Button>
       {error ? <p role="alert">{error}</p> : null}
     </form>
-    {alternative?.key === nearbyKey ? <PubComparisonResults key={`nearby:${nearbyKey}`} result={alternative.value} />
-      : visibleResult ? <PubComparisonResults key={requestKey} result={visibleResult} /> : null}
+    {alternative?.key === nearbyKey ? (
+      <PubComparisonResults
+        key={`nearby:${nearbyKey}:${alternative.value.venues.map((venue) => venue.id).join(",")}`}
+        result={alternative.value}
+      />
+    ) : visibleResult ? <PubComparisonResults key={requestKey} result={visibleResult} /> : null}
   </>;
 }
