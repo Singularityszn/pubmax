@@ -40,9 +40,7 @@ export default function LandingHero({
   return (
     <>
       <DiscoveryIntentChoices surface="landing" />
-      <div id="drink-finder" className="lpDrinkFinderTarget">
-        <DesktopPourHero lanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
-      </div>
+      <DesktopPourHero lanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
 
       <div className="lpMobileHeroFallback">
         <Screen

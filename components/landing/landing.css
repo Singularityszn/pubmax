@@ -44,10 +44,6 @@
   line-height: 1.4;
 }
 
-.lpDrinkFinderTarget {
-  scroll-margin-top: var(--space-3);
-}
-
 @media (max-width: 767px) {
   .lp .discoveryIntentChoices--landing {
     display: none;
@@ -64,7 +60,7 @@
 
 @media (min-width: 768px) {
   .lp:has(.dpHero) .dpHero {
-    min-height: min(860px, calc(100svh - 76px));
+    min-height: min(860px, calc(100svh - 68px));
   }
 }
 

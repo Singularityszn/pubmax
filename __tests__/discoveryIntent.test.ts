@@ -9,17 +9,14 @@ import {
 } from "@/lib/discoveryIntent";
 
 describe("discovery intent links", () => {
-  it("keeps Drinks on the chosen city map and points the landing choice at the Pour controls", () => {
-    expect(discoveryIntentHref("drinks", "explore-search", "manchester")).toBe(
+  it("keeps Drinks on the chosen city map", () => {
+    expect(discoveryIntentHref("drinks", "manchester")).toBe(
       "/map/manchester?drink=beer",
-    );
-    expect(discoveryIntentHref("drinks", "landing", "london")).toBe(
-      "#drink-finder",
     );
   });
 
   it("opens the Shoreditch coffee pilot with a named area, drink and £5 cap", () => {
-    const href = discoveryIntentHref("coffee", "explore-search", "manchester");
+    const href = discoveryIntentHref("coffee", "manchester");
     const url = new URL(href, "https://pubmaxxing.com");
     const seed = decodeCrawl(url.searchParams);
 
@@ -31,7 +28,7 @@ describe("discovery intent links", () => {
 
   it("opens the Shoreditch Work spots patch in desk mode without a location request", () => {
     const url = new URL(
-      discoveryIntentHref("work-spots", "explore-search", "manchester"),
+      discoveryIntentHref("work-spots", "manchester"),
       "https://pubmaxxing.com",
     );
 

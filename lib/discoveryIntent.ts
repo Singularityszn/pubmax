@@ -11,11 +11,8 @@ const SHOREDITCH_PATCH = "shoreditch";
 /** Build the existing route for each public search choice. */
 export function discoveryIntentHref(
   intent: DiscoveryIntent,
-  surface: DiscoveryIntentSurface,
   cityId: CityId | null = DEFAULT_CITY_ID,
 ): Route {
-  if (intent === "drinks" && surface === "landing") return "#drink-finder";
-
   if (intent === "drinks") {
     return cityAwareMapPath(
       cityId ?? DEFAULT_CITY_ID,

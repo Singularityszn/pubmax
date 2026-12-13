@@ -27,15 +27,8 @@
   min-width: 0;
 }
 
-.discoveryIntentChoices--explore-search .discoveryIntentTagline,
 .discoveryIntentChoices--explore-search .discoveryIntentCoverage {
   margin: 0;
-}
-
-.discoveryIntentChoices--explore-search .discoveryIntentTagline {
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: 700;
 }
 
 .discoveryIntentChoices--explore-search .discoveryIntentLinks {

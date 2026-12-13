@@ -15,6 +15,11 @@ const LABELS: Record<DiscoveryIntent, string> = {
   coffee: "Coffee",
   "work-spots": "Work spots",
 };
+// The map reads its drink and area seed only on a full load.
+const MAP_RELOAD_LABELS: Partial<Record<DiscoveryIntent, string>> = {
+  drinks: "Drinks, starting with pints",
+  coffee: "Coffee in Shoreditch, London",
+};
 
 export default function DiscoveryIntentChoices({
   surface,
@@ -29,38 +34,26 @@ export default function DiscoveryIntentChoices({
     <section
       className={`discoveryIntentChoices discoveryIntentChoices--${surface}`}
     >
-      <p className="discoveryIntentTagline">Find your drink. Pick your spot.</p>
+      {mapSearch ? null : (
+        <p className="discoveryIntentTagline">Find your drink. Pick your spot.</p>
+      )}
       <nav className="discoveryIntentLinks" aria-label="Choose what to find">
         {CHOICES.map((choice) => {
-          const href = discoveryIntentHref(choice, surface, cityId);
+          const href = discoveryIntentHref(choice, cityId);
           const label = LABELS[choice];
-          const forceMapLoad =
-            mapSearch && (choice === "drinks" || choice === "coffee");
-          const ariaLabel = forceMapLoad
-            ? choice === "drinks"
-              ? "Drinks, starting with pints"
-              : "Coffee in Shoreditch, London"
-            : undefined;
-          const link =
-            forceMapLoad || choice === "drinks" ? (
-              <a href={href} aria-label={ariaLabel}>
-                {label}
-              </a>
-            ) : (
-              <Link<string> prefetch={false} href={href}>
-                {label}
-              </Link>
-            );
+          const reloadLabel = mapSearch ? MAP_RELOAD_LABELS[choice] : undefined;
 
           return (
-            <Button
-              key={choice}
-              asChild
-              variant="secondary"
-              size="large"
-              shape="pill"
-            >
-              {link}
+            <Button key={choice} asChild variant="secondary" shape="pill">
+              {reloadLabel ? (
+                <a href={href} aria-label={reloadLabel}>
+                  {label}
+                </a>
+              ) : (
+                <Link<string> prefetch={false} href={href}>
+                  {label}
+                </Link>
+              )}
             </Button>
           );
         })}
