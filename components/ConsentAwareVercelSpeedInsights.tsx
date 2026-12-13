@@ -29,7 +29,7 @@ export function consentAwareSpeedInsightsBeforeSend(
     : { type: event.type, url: event.url, route: event.route };
 }
 
-/** Mount on Vercel after consent. Recheck consent before every measurement. */
+/** Mount on Vercel while analytics is enabled. */
 export default function ConsentAwareVercelSpeedInsights() {
   const allowed = useSyncExternalStore(subscribeAnalyticsConsent, analyticsCollectionAllowed, serverConsent);
   const started = useSyncExternalStore(subscribeAnalyticsStartup, analyticsStartupReady, serverConsent);

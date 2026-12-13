@@ -15,7 +15,7 @@ Rendered surfaces: the MapLibre canvas, the sheets and chrome, and the launch pr
 - **A venue sheet says a fact once.** It has one action card, and that card spends the sheet's one coral.
 - **next/image drops a `srcSet` prop.** Resize a proxied photo through its loader.
 - **A wait is drawn from the real card.** Nothing moves when the answer lands.
-- **The product answers first.** The consent card arrives after the answer. The install ask waits for a price answer.
+- **The product answers first.** The install ask waits for a price answer.
 
 ## Detail
 

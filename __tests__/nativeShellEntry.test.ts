@@ -34,13 +34,7 @@ import {
   SESSION_ENTRY_CONSUMED_KEY,
 } from "@/lib/entryDecision";
 import { PREFERRED_CITY_KEY } from "@/lib/cityPreference";
-import {
-  CONSENT_ANSWER_MOMENT_KEY,
-  CONSENT_FIRST_ROUTE_KEY,
-  markConsentAnswerMoment,
-  noteConsentRouteVisited,
-  resetConsentWaitForEntryRewrite,
-} from "@/lib/consentAnswerMoment";
+
 import {
   NATIVE_FIRST_RUN_HANDOFF_KEY,
   NATIVE_FIRST_RUN_DONE_KEY,
@@ -276,53 +270,5 @@ describe("the installed PWA's pre-render entry decision", () => {
   ])("keeps a deliberate destination %o", (url) => {
     expect(runEntryInit({ native: false, standalone: true, phone: true, ...url }).replaced)
       .toEqual([]);
-  });
-});
-
-describe("the entry rewrite is not the reader's own second route", () => {
-  it("clears the wait the rewrite itself started", () => {
-    const store = memoryStorage();
-    noteConsentRouteVisited("/", store);
-    noteConsentRouteVisited("/onboarding", store);
-    expect(store.getItem(CONSENT_ANSWER_MOMENT_KEY)).toBe("second-route");
-
-    resetConsentWaitForEntryRewrite("/onboarding", store);
-
-    expect(store.getItem(CONSENT_ANSWER_MOMENT_KEY)).toBeNull();
-    expect(store.getItem(CONSENT_FIRST_ROUTE_KEY)).toBeNull();
-  });
-
-  it("swallows the route the rewrite leaves, whichever effect runs first", () => {
-    // THE FIX HAD TO ASSUME AN EFFECT ORDER, AND THE DEVICE RUNS THE OTHER ONE.
-    // AppEntryRoute is inside {children} in app/layout.tsx and
-    // AnalyticsConsentPrompt is mounted after it, so React fires the reset
-    // BEFORE the landing route has been recorded at all. The reset then cleared
-    // an empty slot, the landing recorded itself as the first route anyway, and
-    // the destination read as the reader's own second route. Measured on the
-    // iPhone 17 Pro simulator against a local production build on 7 September
-    // 2026: the consent card sat on the first-run screen from 4403ms
-    // (docs/proof/mobile-shells-refresh/).
-    const store = memoryStorage();
-
-    resetConsentWaitForEntryRewrite(ONBOARDING_PATH, store);
-    noteConsentRouteVisited("/", store);
-    noteConsentRouteVisited(ONBOARDING_PATH, store);
-
-    expect(store.getItem(CONSENT_ANSWER_MOMENT_KEY)).toBeNull();
-    // The destination is the arrival, so the reader's NEXT route is their first
-    // real second route and the wait ends exactly one screen later.
-    expect(store.getItem(CONSENT_FIRST_ROUTE_KEY)).toBe(ONBOARDING_PATH);
-    noteConsentRouteVisited("/tonight", store);
-    expect(store.getItem(CONSENT_ANSWER_MOMENT_KEY)).toBe("second-route");
-  });
-
-  it("keeps an answer the product actually gave", () => {
-    const store = memoryStorage();
-    noteConsentRouteVisited("/", store);
-    markConsentAnswerMoment("venue-sheet", store);
-
-    resetConsentWaitForEntryRewrite("/onboarding", store);
-
-    expect(store.getItem(CONSENT_ANSWER_MOMENT_KEY)).toBe("venue-sheet");
   });
 });

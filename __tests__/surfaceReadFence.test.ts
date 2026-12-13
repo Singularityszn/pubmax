@@ -18,6 +18,7 @@ describe("painted read reuse", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-12T19:00:00Z"));
     clearSurfaceCache();
+    localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -26,6 +27,7 @@ describe("painted read reuse", () => {
   afterEach(async () => {
     await act(async () => root.unmount());
     container.remove();
+    localStorage.removeItem("pubmaxx:analytics-consent:v1");
     clearSurfaceCache();
     vi.unstubAllGlobals();
     vi.useRealTimers();

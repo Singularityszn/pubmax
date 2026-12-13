@@ -49,15 +49,11 @@ for (const width of [1280, 390]) {
         sessionStorage.setItem("battle-consent-prepared", "1");
       }
     });
-    const prompt = page.getByLabel("Anonymous analytics choice");
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("pubmax:consent-first-route:v1")), { timeout: 30_000 }).not.toBeNull();
-    await page.goto("/tonight", { waitUntil: "domcontentloaded" });
-    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("pubmax:consent-answer-moment:v1")), { timeout: 30_000 }).not.toBeNull();
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(prompt).toBeVisible({ timeout: 30_000 });
-    await prompt.getByRole("button", { name: "No thanks", exact: true }).click();
-    await expect(prompt).toHaveCount(0);
+    await page.goto("/privacy", { waitUntil: "domcontentloaded" });
+    const analyticsSwitch = page.getByRole("switch", { name: "Usage analytics", exact: true });
+    await expect(analyticsSwitch).toHaveAttribute("aria-checked", "true");
+    await analyticsSwitch.click();
+    await expect(analyticsSwitch).toHaveAttribute("aria-checked", "false");
     // The live walk's own routes (F19, 30 Oct): a pub selected on the map, a
     // pub ledger, Tonight and Pal.
     const ledgerId = await page.evaluate(async () => {
@@ -68,10 +64,8 @@ for (const width of [1280, 390]) {
     for (const path of ["/map?log=1", `/map?sel=${ledgerId}`, `/ledger/${ledgerId}`, "/tonight", "/pal", "/"]) {
       await page.goto(path, { waitUntil: "domcontentloaded" });
       await expect.poll(() => page.evaluate(() => localStorage.getItem("pubmaxx:analytics-consent:v1"))).toBe("denied");
-      await expect(prompt).toHaveCount(0);
     }
     await page.reload();
-    await expect(prompt).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => localStorage.getItem("pubmaxx:analytics-consent:v1"))).toBe("denied");
     await page.screenshot({ path: info.outputPath("consent-denied-after-navigation.png"), fullPage: true });
   });

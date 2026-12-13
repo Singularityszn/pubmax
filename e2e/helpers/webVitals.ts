@@ -109,12 +109,12 @@ export const VITALS_DEVICES: Record<
  */
 export async function installVitalsProbe(page: Page): Promise<void> {
   await page.addInitScript((floorMs: number) => {
-    // A returning visitor: the first-run overlays are their own chunks and
-    // their own paints, and a baseline about them is a baseline about the tour.
+    // Keep visual onboarding stable, but measure analytics in its default
+    // first-visit state so its SDK cost cannot hide behind a saved refusal.
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-    window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
+    window.localStorage.removeItem("pubmaxx:analytics-consent:v1");
     window.localStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
 
     const probeWindow = window as Window & {

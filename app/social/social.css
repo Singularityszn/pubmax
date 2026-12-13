@@ -1345,7 +1345,7 @@ span.socialPostAvatar {
 
   /* While the analytics card is mounted, globals.css owns the scroll padding
      (tab bar plus the card's measured lane), so focus never parks under it. */
-  html:has(.socialPage):not(:has(.analyticsConsentPrompt)) {
+  html:has(.socialPage) {
     scroll-padding-bottom: calc(var(--chrome-bottom-clearance) + var(--space-4));
   }
 

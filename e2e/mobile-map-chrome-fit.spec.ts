@@ -5,7 +5,6 @@ import { PERFORMANCE_BUDGETS } from "../lib/performanceBudgets";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { coveredControls } from "./helpers/screenRules";
-import { expectStreamedPageSettled } from "./helpers/streamedPage";
 import {
   expectMobileMapShellReady,
   mobileMapShellControl,
@@ -70,8 +69,8 @@ test("cold /map/london paints tappable pins within the pin-ready SLA", async ({
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-    // The first-visit arrival card is ANSWERED on purpose, for the same reason
-    // consent is below: it is a full-width member of this very lane, and it
+    // The first-visit arrival card is ANSWERED on purpose: it is a
+    // full-width member of this very lane, and it
     // lifts the map-edge column, the plan pill and the OSM credit to their own
     // higher berths - the one state where the collisions these tests exist for
     // cannot happen.
@@ -271,7 +270,7 @@ async function tapRenderedCentre(
  */
 for (const viewport of VIEWPORTS) {
   test(`${viewport.width}px Explore fits a top bar, pub list controls, a locate button and map credit`, async ({ page }) => {
-    await seedAnsweredConsentAndPal(page);
+    await seedPalWithAnalyticsPreference(page);
     await openPhoneMap(page, viewport);
     const dock = page.getByRole("region", { name: "Explore controls" });
     const locate = await mobileMapShellControl(page, "nearMe");
@@ -343,7 +342,7 @@ for (const viewport of VIEWPORTS) {
 }
 
 test("List stays usable when map credit opens on a short phone", async ({ page }) => {
-  await seedAnsweredConsentAndPal(page);
+  await seedPalWithAnalyticsPreference(page);
   await openPhoneMap(page, { width: 390, height: 568 });
   await page.locator(".maplibregl-ctrl-attrib-button").click();
   const list = page.getByRole("button", { name: "List view of venues on the map" });
@@ -458,17 +457,10 @@ test("390px recorded map journey reaches Filters and a painted pin", async ({
     .toBe(tappedPinId);
 });
 
-async function seedAnsweredConsentAndPal(page: Page, consentVisible = false): Promise<void> {
+async function seedPalWithAnalyticsPreference(page: Page, analyticsEnabled = false): Promise<void> {
   // The pill wears a stored Pal only for the signed-in account that owns it.
-  await installAuthDoubles(page, { analyticsConsent: consentVisible ? "pending" : "denied" });
-  await page.addInitScript(({ visibleConsent, ownerId }) => {
-    if (visibleConsent) {
-      window.localStorage.removeItem("pubmaxx:analytics-consent:v1");
-      window.sessionStorage.removeItem("pubmax:prompt-budget:v1");
-      window.sessionStorage.setItem("pubmax:consent-answer-moment:v1", "venue-sheet");
-    } else {
-      window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
-    }
+  await installAuthDoubles(page, { analyticsConsent: analyticsEnabled ? "pending" : "denied" });
+  await page.addInitScript(({ ownerId }) => {
     window.localStorage.setItem("pubmax:e2e-defer-shell:v1", "now");
     const now = "2026-01-01T00:00:00.000Z";
     window.localStorage.setItem("pubmax_account_owner", ownerId);
@@ -489,7 +481,7 @@ async function seedAnsweredConsentAndPal(page: Page, consentVisible = false): Pr
         updatedAt: now,
       }),
     );
-  }, { visibleConsent: consentVisible, ownerId: ACCOUNTS.A.id });
+  }, { ownerId: ACCOUNTS.A.id });
   // The auth doubles have no server session, so answer GET /api/pub-pal for
   // the same stored Pal, as the server does for its owner.
   await page.route("**/api/pub-pal", (route) => route.request().method() === "GET"
@@ -539,7 +531,7 @@ async function scrollAndSettle(scroller: Locator, scroll: () => Promise<unknown>
 
 for (const width of [641, 1440]) {
   test(`${width}px desktop credit and Share keep their hits`, async ({ page }) => {
-    await seedAnsweredConsentAndPal(page);
+    await seedPalWithAnalyticsPreference(page);
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(() => {
@@ -601,18 +593,17 @@ test.describe("story and credit placement", () => {
   test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: "block" });
 
   for (const viewport of VIEWPORTS) {
-    for (const consentVisible of [false, true]) {
-      test(`${viewport.width}px story and credit stay clear with consent ${consentVisible ? "visible" : "answered"}`, async ({
+    for (const analyticsEnabled of [false, true]) {
+      test(`${viewport.width}px story and credit stay clear with analytics ${analyticsEnabled ? "on" : "off"}`, async ({
         page,
       }, testInfo) => {
-        await seedAnsweredConsentAndPal(page, consentVisible);
+        await seedPalWithAnalyticsPreference(page, analyticsEnabled);
         await installDeterministicMapBasemap(page);
         await preparePhoneMap(page, viewport, "reduce", "/map/glasgow?band=subcrawl");
         await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
         const chip = page.locator(".bandOnboardingChip");
         await expect(chip).toBeVisible();
         await expect(chip.locator("strong")).toHaveText("Subcrawl: Clockwork Orange loop");
-        await expect(page.locator(".analyticsConsentPrompt")).toHaveCount(consentVisible ? 1 : 0);
         const credit = page.locator(".appShell .mapStage .maplibregl-ctrl-attrib");
         const toggle = credit.locator(".maplibregl-ctrl-attrib-button");
         await expect(toggle).toBeVisible({ timeout: 45_000 });
@@ -641,7 +632,6 @@ test.describe("story and credit placement", () => {
               dock: box(".exploreMapDock"),
               nearMe: box(".mobileMapLocateFab"),
               pal: document.querySelector(".palSummon")?.getBoundingClientRect().toJSON() as Rect | undefined,
-              consent: document.querySelector(".analyticsConsentPrompt")?.getBoundingClientRect().toJSON() as Rect | undefined,
               button: buttonBox.toJSON() as Rect,
               buttonHit: ownsHit(button),
               storyHits: Array.from(chip.querySelectorAll("button")).map((action) => ownsHit(action)),
@@ -656,13 +646,10 @@ test.describe("story and credit placement", () => {
             const layout = await measure();
             return overlaps(layout.chip, layout.credit);
           }, { message: "the story clears the actual wrapped credit height" }).toBe(false);
-          // The shortest phone has no room for all four: the story keeps its floor there.
-          if (!(viewport.height < 600 && consentVisible && expanded)) {
-            await expect.poll(async () => {
-              const layout = await measure();
-              return layout.chip.top - layout.bar.bottom;
-            }, { message: "the story starts under the whole toolbar" }).toBeGreaterThanOrEqual(0);
-          }
+          await expect.poll(async () => {
+            const layout = await measure();
+            return layout.chip.top - layout.bar.bottom;
+          }, { message: "the story starts under the whole toolbar" }).toBeGreaterThanOrEqual(0);
           const layout = await measure();
           expect(layout.chip.bottom).toBeLessThanOrEqual(layout.credit.top);
           expect(layout.credit.bottom).toBeLessThanOrEqual(layout.dock.top);
@@ -740,7 +727,7 @@ test.describe("story and credit placement", () => {
             expect(box.height).toBeGreaterThanOrEqual(44);
             expect(await coveredControls(action, { atRest: true })).toEqual([]);
           }
-          for (const other of [layout.nearMe, layout.consent, ...(expanded ? [] : [layout.pal])].filter((box): box is Rect => !!box)) {
+          for (const other of [layout.nearMe, ...(expanded ? [] : [layout.pal])].filter((box): box is Rect => !!box)) {
             expect(overlaps(layout.credit, other)).toBe(false);
             expect(overlaps(layout.chip, other)).toBe(false);
           }
@@ -773,7 +760,7 @@ for (const viewport of [
 ]) {
   for (const largeText of [false, true]) {
     test(`${viewport.width}x${viewport.height} story and credit clear with ${largeText ? "large" : "normal"} text`, async ({ page }, testInfo) => {
-      await seedAnsweredConsentAndPal(page, true);
+      await seedPalWithAnalyticsPreference(page);
       await installDeterministicMapBasemap(page);
       await preparePhoneMap(page, viewport, "reduce", "/map/glasgow?band=subcrawl");
       if (largeText) await page.addStyleTag({ content: "html { font-size: 150% !important; }" });
@@ -802,130 +789,6 @@ for (const viewport of [
       await page.screenshot({ path: testInfo.outputPath("story.png") });
     });
   }
-}
-
-// The DEFAULT berth, which no map case can reach.
-//
-// Every case above opens /map with a stored Pub Pal. The berth every OTHER
-// phone route uses - the bare one, above the tab bar - is where the docked
-// consent card sits. The floating create action once sat there too, an opaque
-// 56px circle on the card's Allow / No thanks column that took its taps; it
-// left with the five-tab dock (captain, 1 Nov 2026), and this case keeps the
-// column the card's own.
-//
-// The assertion is hit-testing rather than geometry, because what the reader
-// needs is not clearance, it is that pressing Allow records Allow.
-//
-// THE CARD IS EARNED, NOT MET ON ARRIVAL (lib/consentAnswerMoment.ts). It no
-// longer mounts on first paint, so this case performs one real first-answer
-// event before it measures anything. /places carries no pin and no venue sheet,
-// and the surface under test has to STAY /places because that is where the map
-// members are absent and the berth is the default one, so the answer here is
-// the reader reaching a second route - which is what a list tap, a card link
-// and a tab all come out as.
-for (const viewport of VIEWPORTS) {
-  test(`${viewport.width}px consent choices stay reachable in the default berth`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.addInitScript(() => {
-      window.localStorage.setItem("pubmax-tour-v1-done", "1");
-      window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-      // Consent is deliberately UNDECIDED, and no other prompt holds the
-      // session budget, so the card is the one on screen.
-      window.localStorage.removeItem("pubmaxx:analytics-consent:v1");
-      window.sessionStorage.removeItem("pubmax:prompt-budget:v1");
-    });
-
-    // Route one. `domcontentloaded` returns before React has hydrated, so the
-    // first route is polled for rather than assumed: leaving too early would
-    // leave it unrecorded and /places would be read as the first route instead.
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect
-      .poll(
-        () => page.evaluate(() =>
-          window.sessionStorage.getItem("pubmax:consent-first-route:v1")),
-        { timeout: 30_000 },
-      )
-      .not.toBeNull();
-
-    // Route two, and the surface this case measures. /out used to be this
-    // off-map route; it 308s to /tonight now (Oct 2026), so the city picker,
-    // an ordinary off-map page with the dock, stands in.
-    const response = await page.goto("/places");
-    expect(response?.status()).toBe(200);
-    await expectStreamedPageSettled(page);
-
-    const prompt = page.locator(".analyticsConsentPrompt");
-    // Present, or this case would pass by measuring nothing.
-    await expect(prompt).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator(".mobileTabBar").filter({ visible: true })).toBeVisible();
-    // And the map members really are absent, so this IS the default berth.
-    await expect(page.locator(".palSummon")).toHaveCount(0);
-
-    for (const label of ["Allow", "No thanks"]) {
-      const button = prompt.getByRole("button", { name: label, exact: true });
-      await expect(button).toBeVisible();
-      const box = await button.boundingBox();
-      expect(box, `${label} has a box`).not.toBeNull();
-      expect(box!.height, `${label} keeps the tap floor`).toBeGreaterThanOrEqual(44);
-      const owner = await page.evaluate(
-        ({ x, y }) => {
-          const hit = document.elementFromPoint(x, y);
-          if (!hit) return "nothing";
-          if (hit.closest(".analyticsConsentPrompt")) return "prompt";
-          return hit.className || hit.tagName;
-        },
-        { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 },
-      );
-      expect(owner, `${label} receives its own tap`).toBe("prompt");
-    }
-
-    // DOCKED, above the tab bar and clear of the answer. The foot is measured
-    // against the RESERVED LANE rather than .mobileTabBar's own box: that
-    // element is a full-bleed padded container holding the pill, so its top
-    // edge sits above the lane the body reserves and measuring against it
-    // would call a flush card 10px adrift. --tabbar-h is the one number both
-    // the bar and the body's clearance read (components/nav/mobileNav.css).
-    const promptBox = await prompt.boundingBox();
-    expect(promptBox, "the consent card has a box").not.toBeNull();
-    expect(promptBox!.x, "the card is full bleed").toBeLessThanOrEqual(1);
-    expect(promptBox!.width, "the card is full bleed")
-      .toBeGreaterThanOrEqual(viewport.width - 1);
-    const lane = await page.evaluate(() => {
-      const probe = document.createElement("div");
-      probe.style.cssText = "position:fixed;visibility:hidden;height:var(--tabbar-h)";
-      document.body.append(probe);
-      const height = probe.getBoundingClientRect().height;
-      probe.remove();
-      return height;
-    });
-    expect(
-      Math.abs(promptBox!.y + promptBox!.height - (viewport.height - lane)),
-      "the card sits on the reserved tab-bar lane",
-    ).toBeLessThanOrEqual(1);
-
-    // And it covers nothing the reader came for: the first link in the page's
-    // main is what the card may never stand over.
-    const firstListing = page.locator("main a").first();
-    if (await firstListing.count() > 0) {
-      const listingBox = await firstListing.boundingBox();
-      if (listingBox && listingBox.width > 0 && listingBox.height > 0) {
-        const overlaps =
-          promptBox!.x < listingBox.x + listingBox.width
-          && listingBox.x < promptBox!.x + promptBox!.width
-          && promptBox!.y < listingBox.y + listingBox.height
-          && listingBox.y < promptBox!.y + promptBox!.height;
-        expect(overlaps, "the docked card covers the first listing").toBe(false);
-      }
-    }
-
-    // Pressing it records the choice, and no compose control comes back.
-    await prompt.getByRole("button", { name: "No thanks", exact: true }).click();
-    await expect(prompt).toHaveCount(0);
-    await expect(page.getByTestId("create-fab")).toHaveCount(0);
-  });
 }
 
 for (const viewport of VIEWPORTS) {
@@ -979,4 +842,3 @@ for (const viewport of VIEWPORTS) {
     expect(fit.highlight.bottom).toBeLessThanOrEqual(fit.list.bottom + 0.5);
   });
 }
-
