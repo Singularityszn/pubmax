@@ -3,8 +3,8 @@
   "cases": {
     "cheapest-camden": {
       "minCards": 1,
-      "topVenueId": "venue-18uogns",
-      "topPrice": 3.4,
+      "topVenueId": "venue-17u2i1w",
+      "topPrice": 3.66,
       "expectedTools": [
         "cheapest_pint_near"
       ],
@@ -202,16 +202,16 @@
     },
     "followup-cheaper-camden": {
       "minCards": 1,
-      "topVenueId": "venue-1ar7s8w",
-      "topPrice": 4.8,
+      "topVenueId": "venue-1gz2vse",
+      "topPrice": 4.5,
       "expectedTools": [
         "search_venues"
       ]
     },
     "desk-then-cheapest": {
       "minCards": 1,
-      "topVenueId": "venue-18uogns",
-      "topPrice": 3.4,
+      "topVenueId": "venue-17u2i1w",
+      "topPrice": 3.66,
       "expectedTools": [
         "cheapest_pint_near"
       ],

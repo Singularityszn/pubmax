@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { areaCircleForAsk } from "@/lib/concierge/areaCircle";
 import { rankConciergeVenues, type ConciergeVenue } from "@/lib/concierge/rank";
 import { matchVenueByNameKeyless, matchVenueNameWithinQuery } from "@/lib/ask/venueResolution";
+import { resolvePalLocality } from "@/lib/palLocality";
 
 const state = { venues: [] as ConciergeVenue[] };
 
@@ -308,5 +309,35 @@ describe("a pub the area circle alone finds", () => {
       { limit: 1, areaCircle: circle },
     );
     expect(row?.nearAreaNote).toBe("Near Clapham, 0.0 km");
+  });
+});
+
+describe("Camden means Camden Town", () => {
+  const camdenTown = venue({ id: "camden-town", name: "Lock Tavern", area: "Camden", lat: 51.5392, lng: -0.1426, cheapestPrice: 4.8 });
+  const kentishRoad = venue({ id: "kentish-road", name: "Kentish Arms", area: "Camden", lat: 51.5435, lng: -0.1405, cheapestPrice: 5.2 });
+  const bloomsbury = venue({ id: "bloomsbury", name: "Museum Tavern", area: "Camden", lat: 51.5194, lng: -0.127, cheapestPrice: 4 });
+  const belsize = venue({ id: "belsize", name: "Belsize Tavern", area: "Camden", lat: 51.5503, lng: -0.1645, cheapestPrice: 4.2 });
+  const passage = venue({ id: "passage", name: "Passage Arms", area: "Islington", lat: 51.5357, lng: -0.1036, cheapestPrice: 5, searchText: "Camden Passage Islington" });
+  beforeEach(() => {
+    state.venues = [camdenTown, kentishRoad, bloomsbury, belsize, passage];
+  });
+
+  it.each(["5 pubs in Camden under £7", "cheap pints in Camden", "Pubs in Camden Town"])("answers %s from Camden Town, not the borough", async (query) => {
+    const result = await runAskTool("search_venues", { query }, ctx(query));
+    expect(result.cards.map((card) => card.venueId).sort()).toEqual(["camden-town", "kentish-road"]);
+    expect(resolvePalLocality(query, null).area).toEqual({ kind: "night-patch", id: "camden" });
+  });
+
+  it("keeps Camden Passage in Islington", async () => {
+    const query = "Pubs near Camden Passage";
+    const result = await runAskTool("search_venues", { query }, ctx(query));
+    expect(result.cards[0]?.venueId).toBe("passage");
+  });
+
+  it("ranks the cheapest pint in Camden round Camden Town", async () => {
+    state.venues.push(venue({ id: "chalk-farm", name: "Chalk Farm Arms", area: "Camden", lat: 51.5442, lng: -0.1488, cheapestPrice: 5.6 }));
+    const result = await runAskTool("cheapest_pint_near", { area: "Camden" }, ctx("Cheapest pint in Camden"));
+    expect(result.cards.map((card) => card.venueId)).not.toContain("bloomsbury");
+    expect(result.cards[0]?.venueId).toBe("camden-town");
   });
 });

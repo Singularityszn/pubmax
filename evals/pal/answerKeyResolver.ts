@@ -11,8 +11,8 @@ import { refineRoutedAskQuery } from "@/lib/ask/router";
 import { matchVenueByNameKeyless } from "@/lib/ask/venueResolution";
 import { filterRowsByArea, filterRowsByWeekday } from "@/lib/concierge/whatsOn";
 import { loadWhatsOn } from "@/lib/whatsOnStore";
+import { nightAreaForMapQuery } from "@/lib/nightAreas";
 import {
-  rankBoroughCheapest,
   rankNearMe,
   type PricedPoint,
 } from "@/lib/nearMeAnswer";
@@ -132,12 +132,15 @@ async function firstSearchVenue(
   return { venueId: venue.id, price: venue.cheapestPrice };
 }
 
-async function cheapestInBorough(
-  borough: string,
+/** "Camden" means Camden Town, so its cheapest pints are ranked round that centre. */
+async function cheapestNearNightArea(
+  name: string,
   cityId: string,
 ): Promise<{ venueId: string; price: number } | null> {
+  const area = nightAreaForMapQuery(cityId as "london", name);
+  if (!area) return null;
   const venues = await loadConciergeVenues(cityId as "london");
-  const row = rankBoroughCheapest(toPricedPoints(venues), borough, 1)[0];
+  const row = rankNearMe(area.centre.lat, area.centre.lng, toPricedPoints(venues), { maxAnswers: 5 }).cards[0];
   if (!row) return null;
   return { venueId: row.id, price: row.cheapestPrice };
 }
@@ -249,7 +252,7 @@ async function resolveGeneratedAnswerKeyFields(
   switch (caseDef.id) {
     case "cheapest-camden":
     case "desk-then-cheapest": {
-      const hit = await cheapestInBorough("Camden", cityId);
+      const hit = await cheapestNearNightArea("Camden", cityId);
       return hit ? cardFields(hit.venueId, hit.price) : { expectEmpty: true };
     }
     case "cheapest-near-lamb": {

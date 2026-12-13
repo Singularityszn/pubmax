@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { venue } from "@/__tests__/helpers/conciergeVenue";
+import { CAMDEN_TOWN, venue } from "@/__tests__/helpers/conciergeVenue";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import type { WhatsOnRow } from "@/lib/whatsOn";
@@ -156,7 +156,7 @@ describe("place-based pub search", () => {
       expect(resolvePalLocality(query, null)).toMatchObject({ area: null, label: "Richmond", grounded: true });
     });
 
-  it.each(NIGHT_PATCHES)("preserves the full $label patch for an in query", async (patch) => {
+  it.each(NIGHT_PATCHES.filter((patch) => patch.id !== "camden"))("preserves the full $label patch for an in query", async (patch) => {
     state.venues = [venue({ id: "patch", name: "Patch Pub", area: patch.label, lat: patch.lat + 0.04, lng: patch.lng })];
     const query = `Pubs in ${patch.label} around Christmas`;
     const result = await runAskTool("search_venues", { query }, ctx({ query }));
@@ -328,8 +328,8 @@ describe("place-based pub search", () => {
 describe("search price date", () => {
   it("keeps a future-dated sourced pint in budget filtering and price preference", async () => {
     state.venues = [
-      venue({ id: "valid", name: "Pub Valid", cheapestPrice: 5, priceObservedAt: "2026-08-15T19:00:00Z" }),
-      venue({ id: "future", name: "Pub Future", cheapestPrice: 3, priceObservedAt: "2026-08-15T21:00:00Z" }),
+      venue({ id: "valid", name: "Pub Valid", ...CAMDEN_TOWN, cheapestPrice: 5, priceObservedAt: "2026-08-15T19:00:00Z" }),
+      venue({ id: "future", name: "Pub Future", ...CAMDEN_TOWN, cheapestPrice: 3, priceObservedAt: "2026-08-15T21:00:00Z" }),
     ];
     const result = await runAskTool("search_venues", { query: "Pints under £6 in Camden" }, ctx({ query: "Pints under £6 in Camden" }));
     expect(result.cards.map((card) => card.venueId)).toEqual(["future", "valid"]);
@@ -841,8 +841,8 @@ describe("search_venues hard requirements", () => {
 
   it("keeps the unchecked quiet mood on a card matched by a garden", async () => {
     state.venues = [
-      venue({ id: "garden", name: "The Garden Pub", area: "Camden", amenities: { ...noAmenities, beerGarden: true, food: true }, features: { garden: observed("OpenStreetMap", "2026-07-05") } }),
-      venue({ id: "music", name: "The Music Garden", area: "Camden", cheapestPrice: 3, amenities: { ...noAmenities, beerGarden: true, liveMusic: true }, features: { garden: observed("OpenStreetMap", "2026-07-05") } }),
+      venue({ id: "garden", name: "The Garden Pub", area: "Camden", ...CAMDEN_TOWN, amenities: { ...noAmenities, beerGarden: true, food: true }, features: { garden: observed("OpenStreetMap", "2026-07-05") } }),
+      venue({ id: "music", name: "The Music Garden", area: "Camden", ...CAMDEN_TOWN, cheapestPrice: 3, amenities: { ...noAmenities, beerGarden: true, liveMusic: true }, features: { garden: observed("OpenStreetMap", "2026-07-05") } }),
     ];
     const result = await search("Quiet pubs with a beer garden in Camden");
     expect(result.cards.map((card) => card.venueId).sort()).toEqual(["garden", "music"]);
@@ -989,8 +989,8 @@ describe("search_venues hard requirements", () => {
   ])("does not read a place name as a drink or a garden: %s", async (query) => {
     const area = /Camden/.test(query) ? "Camden" : query.includes("Covent") ? "Covent Garden" : "Hatton Garden";
     state.venues = [
-      venue({ id: "a", name: "The First", area }),
-      venue({ id: "b", name: "The Second", area, cheapestPrice: 4 }),
+      venue({ id: "a", name: "The First", area, ...(area === "Camden" ? CAMDEN_TOWN : {}) }),
+      venue({ id: "b", name: "The Second", area, ...(area === "Camden" ? CAMDEN_TOWN : {}), cheapestPrice: 4 }),
     ];
     const result = await search(query);
     expect(result.cards.map((card) => card.venueId).sort()).toEqual(["a", "b"]);
@@ -1117,10 +1117,10 @@ describe("cheapest_pint_near", () => {
 
   it("keeps equal-price pubs with their own drink, stated serving, publisher and day", async () => {
     state.venues = [
-      venue({ id: "first", name: "First Arms", cheapestPrice: 5, cheapestPint: "First lager", measure: "pint", priceSource: "First menu", priceObservedAt: "2026-01-12" }),
-      venue({ id: "second", name: "Second Arms", cheapestPrice: 5, cheapestPint: "Second ale", priceSource: "Second menu", priceObservedAt: "2026-02-14" }),
+      venue({ id: "first", name: "First Arms", area: "Greenwich", cheapestPrice: 5, cheapestPint: "First lager", measure: "pint", priceSource: "First menu", priceObservedAt: "2026-01-12" }),
+      venue({ id: "second", name: "Second Arms", area: "Greenwich", cheapestPrice: 5, cheapestPint: "Second ale", priceSource: "Second menu", priceObservedAt: "2026-02-14" }),
     ];
-    const result = await runAskTool("cheapest_pint_near", { area: "Camden" }, ctx());
+    const result = await runAskTool("cheapest_pint_near", { area: "Greenwich" }, ctx());
     expect(result.cards.map((card) => [card.venueId, card.price])).toEqual([["first", 5], ["second", 5]]);
     expect(result.cards[0]).toMatchObject({ note: "First lager · Pint", provenance: { label: "First menu. Link unavailable." } });
     expect(result.cards[1]).toMatchObject({ note: "Second ale", provenance: { label: "Second menu. Link unavailable." } });
@@ -1133,13 +1133,13 @@ describe("cheapest_pint_near", () => {
 
   it("answers an area ask from the borough list", async () => {
     state.venues = [
-      venue({ id: "a", name: "The Crown", area: "Camden", cheapestPrice: 6 }),
-      venue({ id: "b", name: "The Ship", area: "Camden", cheapestPrice: 4.2 }),
+      venue({ id: "a", name: "The Crown", area: "Greenwich", cheapestPrice: 6 }),
+      venue({ id: "b", name: "The Ship", area: "Greenwich", cheapestPrice: 4.2 }),
       venue({ id: "c", name: "The Anchor", area: "Hackney", cheapestPrice: 3 }),
     ];
-    const result = await runAskTool("cheapest_pint_near", { area: "Camden" }, ctx());
+    const result = await runAskTool("cheapest_pint_near", { area: "Greenwich" }, ctx());
     expect(result.cards.map((card) => card.venueId)).toEqual(["b", "a"]);
-    expect(result.answerHint).toContain("Cheapest pints in Camden");
+    expect(result.answerHint).toContain("Cheapest pints in Greenwich");
   });
 
   it("answers bare London city-wide and refuses unknown districts", async () => {

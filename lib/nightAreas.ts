@@ -255,6 +255,20 @@ export function nightAreaForMapQuery(cityId: CityId, query: string): NightArea |
     [area.name, ...area.aliases].some((label) => label.toLocaleLowerCase().replace(/\s+/g, " ") === normalized)) ?? null;
 }
 
+/**
+ * Night areas whose own name the captain ruled means the area, not the borough
+ * that shares it: "Camden" is Camden Town, not Belsize Park to Bloomsbury. Any
+ * other shared name ("Greenwich", "Islington") still means the whole borough.
+ */
+const NAME_MEANS_NIGHT_AREA: ReadonlySet<NightAreaSlug> = new Set<NightAreaSlug>(["camden"]);
+
+/** The night area a bare place name means in place of its borough, or null. */
+export function nightAreaOverBorough(cityId: CityId, name: string): NightArea | null {
+  const area = nightAreaForMapQuery(cityId, name);
+  const exact = area && area.name.toLocaleLowerCase() === name.trim().toLocaleLowerCase().replace(/\s+/g, " ");
+  return exact && NAME_MEANS_NIGHT_AREA.has(area.slug) ? area : null;
+}
+
 /** No supplied reference is a review until a review evidence source exists. */
 function nightAreaHasRouteReadyProof(area: NightArea): boolean {
   void area;
