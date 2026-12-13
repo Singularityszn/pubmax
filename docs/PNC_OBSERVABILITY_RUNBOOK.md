@@ -100,18 +100,19 @@ looser than intended exactly during an outage.
 
 The degraded cap is 3 requests a window for each limiter key on each instance
 (`DEGRADED_RATE_LIMIT` in `lib/pintDrops.ts`), or the route's own limit when it
-is lower. It applies to every route that calls `isLimited`, reads included
-(deal prices, image proxy, map search and others). A route with a per-client key
-caps only that client. A route with a shared key, such as `census:global`, caps
-every client on that instance at 3 a window. The cap lifts on the first request
-after the durable limiter answers again.
+is lower. It applies to writes and to every caller that does not pass
+`{ read: true }`. A read route passes `{ read: true }` and keeps its own limit,
+counted in memory on each instance. So a shared read key, such as
+`census:global`, does not lock every client out. Paid-spend callers pass
+`failClosed` and refuse instead. The cap lifts on the first request after the
+durable limiter answers again.
 
 The event is in `ALERT_WARN_EVENTS`, so `lib/alertSink.ts` posts the first
 fall-back on an instance to the alert webhook, then at most one post per
 cooldown. The count of suppressed repeats rides only the next post after the
 cooldown, so a short blip that does not recur reports no count.
-`__tests__/rateLimitFailOpen.test.ts` holds the per-client cap, the single alert
-and the recovery. `__tests__/alertSink.test.ts` holds the suppressed count.
+`__tests__/rateLimitFailOpen.test.ts` holds the per-client cap, the read
+exemption, the single alert and the recovery. `__tests__/alertSink.test.ts` holds the suppressed count.
 
 ```
 event="rate_limit.fail_open"

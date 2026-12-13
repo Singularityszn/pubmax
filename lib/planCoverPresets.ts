@@ -1,4 +1,4 @@
-import type { VesselKind } from "@/components/brand/VesselGlyph";
+import type { VesselKind } from "@/lib/vesselKind";
 
 export type PlanCoverPreset = { name: string; kind: VesselKind; color: string };
 

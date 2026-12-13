@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import OpenCrawlTagFilter from "@/components/social/OpenCrawlTagFilter";
 import { matchesOpenCrawlTag, OPEN_CRAWL_TAG_LABELS, type OpenCrawlTag } from "@/lib/openCrawlTags";
 import SiteNav from "@/components/nav/SiteNav";
@@ -38,6 +38,7 @@ import { useTonightPlaces } from "./useTonightPlaces";
 import TonightDestinationPicker from "./TonightDestinationPicker";
 import { useVibesNights } from "./useVibesNights";
 import VibesNightRow from "./VibesNightRow";
+import VibesNightsWait, { useNightsWait } from "./VibesNightsWait";
 import { VibesCrawlRow, VibesListingRow } from "./VibesPickRow";
 import "./vibes.css";
 
@@ -120,6 +121,9 @@ function YourNights({ nights, full, past, now, mates }: {
 }) {
   const router = useRouter();
   const visibleNights = full ? nights.nights : nights.nights.slice(0, 3);
+  const list = useRef<HTMLUListElement>(null);
+  const wait = useNightsWait(`${full ? "all" : "top"}:${past ? "past" : "upcoming"}`, nights.status, visibleNights.length, list);
+  const emptyLine = past ? "No past nights here yet. The next one’s yours to plan." : "Nothing in the diary yet. Pick a pub and get your mates round.";
   return (<section aria-labelledby="vibes-nights-title" className={`vibesNights${full ? " vibesNightsFull" : ""}`}>
           <header className="vibesSectionHead"><h2 id="vibes-nights-title"><Link href="/tonight?nights=all" prefetch={false}>Your nights <ChevronRight size={20} aria-hidden="true" /></Link></h2>
             <div className={`vibesPeriod${full ? " vibesPeriodFull" : ""}`} role="tablist" aria-label="Your nights">
@@ -128,10 +132,10 @@ function YourNights({ nights, full, past, now, mates }: {
             </div>
           </header>
           {nights.status === "signed-out" ? <p className="vibesEmpty">Your next night starts here. <Link href="/login?mode=signin&from=%2Ftonight" prefetch={false}>Sign in</Link> to see your lot.</p>
-            : nights.status === "loading" ? <p className="vibesNote" role="status">Getting your nights together…</p>
+            : nights.status === "loading" ? <VibesNightsWait count={wait.count} height={wait.height} emptyLine={emptyLine} />
               : nights.status === "error" ? <p className="vibesNote" role="status">Couldn&apos;t load your nights. <Button variant="ghost" onClick={nights.retry}>Try again</Button></p>
-                : !visibleNights.length ? <p className="vibesEmpty">{past ? "No past nights here yet. The next one’s yours to plan." : "Nothing in the diary yet. Pick a pub and get your mates round."}</p> : null}
-          {visibleNights.length ? <ul className="vibesNightsList">{visibleNights.map((night) => <VibesNightRow key={night.id} night={night} now={now} mates={mates} onChange={nights.retry} />)}</ul> : null}
+                : !visibleNights.length ? <p className="vibesEmpty">{emptyLine}</p> : null}
+          {visibleNights.length ? <ul ref={list} className="vibesNightsList">{visibleNights.map((night) => <VibesNightRow key={night.id} night={night} now={now} mates={mates} onChange={nights.retry} />)}</ul> : null}
           {nights.crewError ? <p className="vibesNote" role="status">Couldn&apos;t check your crews. <Button variant="ghost" onClick={nights.retry}>Try again</Button></p> : null}
           {full ? <Link className="vibesBack" href="/tonight" prefetch={false}>Back to Vibes</Link> : null}
         </section>);

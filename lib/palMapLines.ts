@@ -1,7 +1,7 @@
 // What the Pal says on the map, in its speech bubble (`say` in
 // components/map/canvas/palMarker.ts). Every line reads a fact the map itself
 // already shows: the time bubble on the leg it sets off on (routeLegTimes in
-// components/map/canvas/geojson.ts), or a pin painted in the cheapest band
+// lib/mapGeoJson.ts), or a pin painted in the cheapest band
 // (palPinIsCheap). So the Pal never names a price, a pub or a time the map
 // does not, never shouts, and never asks for a drink.
 //

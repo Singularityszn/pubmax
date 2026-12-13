@@ -14,12 +14,12 @@ const menuCard = (menu: "food" | "drink", serving: string | null, category = men
 const render = (value: PalCard) => renderToStaticMarkup(createElement(PalCardPrice, { card: value }));
 
 describe("the measure on a Pal price", () => {
-  it.each([menuCard("food", "portion"), menuCard("drink", "175ml"), menuCard("drink", null), menuCard("drink", "pint", "wine"), { ...card, provenance: { kind: "community-price", label: "People-logged" } } as PalCard])("does not compare meals, small servings or unmeasured observations with pint prices", (value) => {
+  it.each([menuCard("food", "portion"), menuCard("drink", "175ml"), menuCard("drink", null, "wine"), menuCard("drink", "pint", "wine"), { ...card, provenance: { kind: "community-price", label: "People-logged" } } as PalCard])("does not compare meals, small servings or unmeasured observations with pint prices", (value) => {
     const markup = render(value);
     expect(markup).toContain("£9.00");
     expect(markup).not.toContain('title=');
   });
-  it.each([card, menuCard("drink", "pint")])("keeps the comparison for an attested pint", (value) => {
+  it.each([card, menuCard("drink", "pint"), menuCard("drink", null)])("keeps the comparison for an attested pint", (value) => {
     expect(render(value)).toMatch(/title="(?:Expensive|Average|Cheap):/);
   });
   it("prints no figure when the source has no price", () => {

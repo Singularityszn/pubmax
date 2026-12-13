@@ -1,5 +1,5 @@
 import { londonDayKey } from "@/lib/londonHour";
-import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { beerPintServing } from "@/lib/beerPintServing";
 import type { PricedVenue } from "@/lib/priceUpdates";
 import { venueListedPint, type VenueListedPint } from "@/lib/venueListedPint";
 import { venuePriceLane, type VenueBundlePrices } from "@/lib/venuePriceLane";
@@ -41,8 +41,7 @@ function observedDay(observedAt: string): string | null {
 }
 
 function isPintListing(listed: { drinkLabel?: string; servingSize?: string }): boolean {
-  return (listed.servingSize == null || isPintServingField(listed.servingSize)) &&
-    isComparablePintServing({ cheapestPint: listed.drinkLabel });
+  return beerPintServing("beer", listed.servingSize, listed.drinkLabel, true);
 }
 
 export type LedgerPublishedPrice = ReturnType<typeof ledgerPublishedPrice>;

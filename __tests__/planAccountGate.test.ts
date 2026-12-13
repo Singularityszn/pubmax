@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { addLinkAwareDestination } from "@/lib/addLink";
 import { planShortlistVoteReturnPath } from "@/lib/planShortlistVoteReturn";
 import {
   planAccountGate,
@@ -74,9 +75,11 @@ describe("the planner's account gate", () => {
     expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${planHandleClaimHref(invite)}`)).toBe(invite);
   });
 
-  it("preserves the comparison guest's host-preview return", () => {
-    const preview = "/plan?shortlist=1&comparison=venue-a%2Cvenue-b%2Cvenue-c";
-    expect(planSignInHref(preview)).toBe(`/login?from=${encodeURIComponent(preview)}`);
-    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${planHandleClaimHref(preview)}`)).toBe(preview);
+  it("keeps the comparison pubs through sign-in and handle setup", () => {
+    const planner = "/plan?shortlist=1&comparison=venue-a%2Cvenue-b%2Cvenue-c";
+    expect(new URL(planSignInHref(planner), "https://pubmaxxing.com").searchParams.get("from")).toBe(planner);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${planHandleClaimHref(planner)}`)).toBe(planner);
+    expect(addLinkAwareDestination("signin", planner, "/u/you")).toBe(planner);
+    expect(addLinkAwareDestination("signup", planner, "/u/you")).toBe(planHandleClaimHref(planner));
   });
 });

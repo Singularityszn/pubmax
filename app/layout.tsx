@@ -31,6 +31,7 @@ import A2HSTracking from "@/components/A2HSTracking";
 import PosthogPageviews from "@/components/PosthogPageviews";
 import PosterLandingAnalytics from "@/components/PosterLandingAnalytics";
 import SkipLink from "@/components/a11y/SkipLink";
+import ServiceNoticeBanner from "@/components/notice/ServiceNoticeBanner";
 import SplashAperture from "@/components/splash/SplashAperture";
 import DeploymentSkewRecovery from "@/components/DeploymentSkewRecovery";
 import FaceHoldRelease from "@/components/FaceHoldRelease";
@@ -389,6 +390,7 @@ export default async function RootLayout({
         <SocialFriendsLaunchProvider value={socialFriendsLaunchEnabled}>
         <SplashAperture />
         <SkipLink />
+        <ServiceNoticeBanner />
         {/* ClerkProvider is additive beside AuthProvider and sits OUTSIDE it.
             Both identity systems run side by side; Clerk gates no route.
 

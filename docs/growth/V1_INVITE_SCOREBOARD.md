@@ -44,7 +44,7 @@ Project: `https://eu.posthog.com/project/219466`.
 | Invite actions after `plan_saved` | Report shares and copies separately using the [invitation definitions](../analytics/METRICS.md#32-invitation-response-measures). |
 | Public invite response | Read the RSVP and map-open ratios separately. See the [canonical definitions](../analytics/METRICS.md#32-invitation-response-measures). |
 | Private invite redemption (if used) | See the [canonical definition and replay limits](../analytics/METRICS.md#32-invitation-response-measures). |
-| Price conversion (signed-in) | `price_submitted` / `price_submit_viewed` |
+| Pub price conversion (signed-in) | `price_submitted` where `source = 'pub'` / `price_submit_viewed` where `source = 'pub'` |
 | Landing CTA mix | `landing_cta_clicked` by `target` (`map` / `near` / `plan`) |
 | Meaningful plan actions | `plan_saved`, crew joins, invite share; also `meaningful_core_action` |
 | Return pulse | `activity_pulse` |

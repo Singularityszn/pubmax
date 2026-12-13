@@ -3,6 +3,7 @@ import Link from "next/link";
 import Kicker from "@/components/ui/kicker";
 import type { FeaturedOpenTable } from "@/lib/featuredOpenTable.server";
 import { displayHandle } from "@/lib/handleDisplay";
+import { londonClockLabel } from "@/lib/londonHour";
 
 import "./openTableCard.css";
 
@@ -10,12 +11,6 @@ const LONDON_DAY = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",
   month: "long",
-  timeZone: "Europe/London",
-});
-const LONDON_TIME = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
   timeZone: "Europe/London",
 });
 
@@ -30,7 +25,7 @@ export default function OpenTableCard({ table }: { table: FeaturedOpenTable }) {
       <Kicker>Open crawl</Kicker>
       <h2 id="social-open-table">{table.meetingPubName}</h2>
       <p>
-        <time dateTime={table.startsAt}>{`${LONDON_DAY.format(start)} · ${LONDON_TIME.format(start)}`}</time>
+        <time dateTime={table.startsAt}>{`${LONDON_DAY.format(start)} · ${londonClockLabel(start)}`}</time>
         {" · London"}
       </p>
       <p>Hosted by {displayHandle(table.hostHandle)}</p>

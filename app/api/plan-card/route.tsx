@@ -6,6 +6,7 @@ import { clampOgText } from "@/lib/ogCardText";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { buildPlanPrivacyPreview } from "@/lib/planPrivacy";
 import { planStore } from "@/lib/planStore";
+import { vibeStampLabel } from "@/lib/vibeChips";
 import { vibeTallyLine } from "@/lib/vibeTally";
 
 export const runtime = "nodejs";
@@ -30,21 +31,6 @@ export const runtime = "nodejs";
 //     the first pint's time, the stop count and the vibe. Never the user's
 //     title, a venue name, the stop order or the crew size. The dot route is
 //     one lit dot per stop on a straight line: a count, not a map.
-
-// Vibe stamp (docs/VIBE_LAYER_SPEC_2026-07-19.md, surface 3). The ?vibe= param
-// is validated against exactly the seven owner-locked chip slugs — an
-// unrecognised value renders the base card, never an arbitrary string onto the
-// image (user-controlled text on a shared OG card is an abuse surface). Labels
-// are the chip labels verbatim, uppercased by the stamp itself.
-const VIBE_STAMPS: Record<string, string> = {
-  "on-a-bender": "Big one tonight",
-  "get-lit": "Live and loud",
-  "quiet-pint": "Quiet pint",
-  "cheeky-one-after-work": "Cheeky one after work",
-  "match-on": "Match on",
-  "big-brain-energy": "Big brain energy",
-  "date-night": "Date night",
-};
 
 // Stamp colours per spec: an amber shade under a coral face on the dark card.
 // Coral is the app's Candle-Coral action accent (lib/ogBrand OG.coral).
@@ -92,8 +78,8 @@ export async function GET(request: Request): Promise<Response> {
   const id = params.get("id") ?? "";
   const state = id ? await planStore().get(id) : null;
   if (!state) return new Response("Plan not found", { status: 404 });
-  // Validated vibe stamp or nothing; see VIBE_STAMPS above.
-  const vibeLabel = VIBE_STAMPS[params.get("vibe") ?? ""] ?? null;
+  // An unknown ?vibe= renders the base card: user text on a shared OG card is an abuse surface.
+  const vibeLabel = vibeStampLabel(params.get("vibe"));
   // Crew vibe tally (share loop, surface 3). Additive: a line renders only when
   // the plan has votes. Reads fail-soft: a tally error just drops the line, the
   // card still renders. The line is house prose, never the party face (Bungee

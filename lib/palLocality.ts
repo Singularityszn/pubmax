@@ -10,6 +10,7 @@ import { isVenueHoursQuestion, routeAskDeterministically } from "@/lib/ask/routi
 import { DEFAULT_CITY_ID } from "@/lib/cities";
 import { otherCityInAsk } from "@/lib/ask/otherCityAsk";
 import { palPlaceInQuery } from "@/lib/palPlaces";
+import { nightAreaForMapQuery } from "@/lib/nightAreas";
 import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import { normalizeSearchText } from "@/lib/textSlug";
 import {
@@ -61,6 +62,22 @@ function areaFromQuery(query: string): PlanningIntentArea {
   }
   for (const borough of LONDON_BOROUGHS) {
     if (mentions(text, borough)) return { kind: "borough", name: borough };
+  }
+  return null;
+}
+
+/** Resolve an exact London Night Area name or alias from a named-place phrase. */
+function nightAreaAliasFromQuery(query: string): PlanningIntentArea {
+  const text = normalizeSearchText(query);
+  for (const name of namedPlacesFromQuery(query)) {
+    const phrase = normalizeSearchText(name);
+    const phraseIndex = text.indexOf(phrase);
+    const afterName = text.slice(phraseIndex + phrase.length);
+    if (phraseIndex >= 0 && /^\s+(?:(?:underground|tube|rail)\s+)?station\b/.test(afterName)) continue;
+    const area = nightAreaForMapQuery(DEFAULT_CITY_ID, name);
+    if (area && NIGHT_PATCHES.some((patch) => patch.id === area.slug)) {
+      return { kind: "night-patch", id: area.slug as NightPatchId };
+    }
   }
   return null;
 }
@@ -172,8 +189,9 @@ export function resolvePalLocality(
   }
   const named = namedPlacesFromQuery(query);
   const place = palPlaceInQuery(query);
-  const fromQuery = areaFromQuery(query);
-  if (place) {
+  const areaAlias = nightAreaAliasFromQuery(query);
+  const fromQuery = areaAlias ?? areaFromQuery(query);
+  if (place && !areaAlias) {
     return !isVenueHoursQuestion(query) && toolsUsed.length > 0 && toolsUsed.every((tool) => tool === "search_venues")
       ? { scope: "query", area: null, label: place.name, grounded: true }
       : { scope: "london-wide", area: null, label: "London", grounded: false, unplaced: place.name };

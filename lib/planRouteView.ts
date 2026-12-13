@@ -5,6 +5,7 @@
 // The subtotal uses the prices selected for the stop cards. A walk measured
 // for a different neighbour stays hidden until the map measures the new leg.
 
+import { formatPence } from "@/lib/formatGbp";
 import { londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
 import { matchingPlanPintPriceEvidence, type PlanPintPriceFields } from "@/lib/planPintPrice";
 import type { SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
@@ -72,11 +73,6 @@ export function walkMinutesBetween(
   return measured?.get(legKey(previous.venueId, stop.venueId)) ?? null;
 }
 
-export function formatPence(pence: number): string {
-  const pounds = pence / 100;
-  return Number.isInteger(pounds) ? `£${pounds}` : `£${pounds.toFixed(2)}`;
-}
-
 export function walkLabel(minutes: number): string {
   return `${minutes} min walk`;
 }
@@ -135,7 +131,7 @@ export function routeHasKnownPintServings(stops: readonly RouteViewStop[]): bool
 }
 
 /**
- * `Fri 17 Oct, 19:00 · 3 stops · £18 a head · 18 min walk`, each part
+ * `Fri 17 Oct, 19:00 · 3 stops · £18.00 a head · 18 min walk`, each part
  * only when it is real. The night is named by its DATE and not by "tonight":
  * the composer's default steps over tonight late in the evening
  * (`defaultLondonStartInput`), so a summary that only said "3 stops" let a

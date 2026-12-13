@@ -174,6 +174,17 @@ export async function lookupVenueDetail(requestedId: string): Promise<VenueDetai
   return { ...result, venue: osmFacts ? { ...venue, osmFacts } : venue };
 }
 
+/** The address a detail read shows, without the network overlays that never change it. */
+export async function venueDetailAddress(requestedId: string): Promise<string | undefined> {
+  const resolved = await resolveVenueDetailId(requestedId);
+  if (resolved.status !== "resolved") return undefined;
+  const known = await lookupCanonicalVenueWithOsm(resolved.id);
+  if (known.status !== "found") return undefined;
+  const base = await readVenueDetailBase(resolved.id, known.slimVenue);
+  if (!base) return undefined;
+  return applyPlacesEnrichment(base.venue, await placesRecordForVenue(base.venue.id, venueOsmIds(known.venue))).address;
+}
+
 export async function getVenueDetail(requestedId: string): Promise<Venue | null> {
   const result = await lookupVenueDetail(requestedId);
   return result.status === "found" ? result.venue : null;

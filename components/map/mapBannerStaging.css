@@ -37,6 +37,15 @@ body:has(.mapConciergeAsk--open) .palSummon {
     display: none;
   }
 
+  /* 1a. The captain's service notice (components/notice/ServiceNoticeBanner.tsx)
+     docks under the toolbar, so it holds the ambient slot until it is closed.
+     From 1024px Tonight sits in the list column, clear of it. */
+  body:has(.serviceNotice) .cityStatusStack,
+  body:has(.serviceNotice) .cityStatusBanner,
+  body:has(.serviceNotice) .citySuggestBanner {
+    display: none;
+  }
+
   /* 1b. ONE BANNER AT A TIME, AND THE FIRST-VISIT ASK IS THE FIRST OF THEM.
      The card (components/map/MapArrivalCard.tsx) owns the location question:
      "Use my location" or "Choose an area". Measured 6 Sep 2026 at 768 and
@@ -531,5 +540,12 @@ body:has(.mapConciergeAsk--open) .palSummon {
      result's own, since a walk link never opens the fair pint card. */
   html[data-text-scale="large"] body:has(.fairPintCard.fairPintResult) .mapToolbar {
     visibility: hidden;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1023px) {
+  body:has(.serviceNotice) .tonightLaneCollapsed,
+  body:has(.serviceNotice) .tonightLane--error:not(.tonightLane--sheet) {
+    display: none;
   }
 }

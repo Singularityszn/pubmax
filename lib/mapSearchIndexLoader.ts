@@ -28,7 +28,8 @@ import { venueAreaLabel } from "@/lib/venueDisplay";
 // v6 carries pint evidence so unloaded pubs use the same ranking as map shards.
 // v7 refreshes the venue identities and locations used to join the base map.
 // v10 refreshes postcode qualifiers for names that differ only by case.
-const SEARCH_INDEX_CACHE_KEY = "map-search-index:v10";
+// v11 adds street qualifiers where postcodes repeat or are missing.
+const SEARCH_INDEX_CACHE_KEY = "map-search-index:v11";
 const SEARCH_INDEX_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SEARCH_INDEX_TIMEOUT_MS = 4000;
 
@@ -76,6 +77,7 @@ function isCompactIndex(
         typeof (venue as { area?: unknown }).area === "string" &&
         typeof (venue as { cityId?: unknown }).cityId === "string" &&
         ((venue as { postcode?: unknown }).postcode === undefined || typeof (venue as { postcode?: unknown }).postcode === "string") &&
+        ((venue as { street?: unknown }).street === undefined || typeof (venue as { street?: unknown }).street === "string") &&
         ((venue as { searchNames?: unknown }).searchNames === undefined ||
           (Array.isArray((venue as { searchNames?: unknown }).searchNames) &&
             (venue as { searchNames: unknown[] }).searchNames.every((name) => typeof name === "string"))) &&

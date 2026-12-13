@@ -7,11 +7,11 @@ import type { MapSplitListPointerView } from "./useMapSplitListPointerHold";
 
 /** Keep the list a reader left until its map returns, or they choose a new view. */
 export function useMapSplitListInspectionHold({
-  current, detailOpen, filterState, map, viewSettled, scrollRef,
+  current, detailOpen, releaseKey, map, viewSettled, scrollRef,
 }: {
   current: MapSplitListPointerView;
   detailOpen: boolean;
-  filterState: object | undefined;
+  releaseKey: unknown;
   map: MapSplitListMap | null;
   viewSettled: boolean;
   scrollRef: RefObject<HTMLDivElement | null>;
@@ -21,16 +21,16 @@ export function useMapSplitListInspectionHold({
   const restoreScrollTop = useRef<number | null>(null);
   const previousView = useRef(current);
   const previousOpen = useRef(detailOpen);
-  const previousFilters = useRef(filterState);
+  const previousKey = useRef(releaseKey);
   const release = useCallback(() => {
     restoreScrollTop.current = null;
     dispatch({ type: "released" });
   }, []);
 
   useLayoutEffect(() => {
-    const filtersChanged = previousFilters.current !== filterState;
-    previousFilters.current = filterState;
-    if (filtersChanged) {
+    const viewChanged = previousKey.current !== releaseKey;
+    previousKey.current = releaseKey;
+    if (viewChanged) {
       release();
     } else if (detailOpen && !previousOpen.current && previousView.current.groups.total > 0) {
       dispatch({ type: "opened", view: previousView.current, scrollTop: scrollRef.current?.scrollTop ?? 0 });
@@ -39,7 +39,7 @@ export function useMapSplitListInspectionHold({
     }
     previousOpen.current = detailOpen;
     if (!detailOpen && held === null) previousView.current = current;
-  }, [current, detailOpen, filterState, held, release, scrollRef]);
+  }, [current, detailOpen, releaseKey, held, release, scrollRef]);
 
   useEffect(() => {
     if (!held || !map) return;

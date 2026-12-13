@@ -46,6 +46,12 @@ export function planSignInHref(plannerPath: string): Route {
   return `/login?from=${encodeURIComponent(plannerPath)}` as Route;
 }
 
+export function isComparisonVotePath(path: string): boolean {
+  if (!path.startsWith("/plan?")) return false;
+  const params = new URL(path, "https://pubmax.invalid").searchParams;
+  return params.has("shortlist") && params.has("comparison");
+}
+
 export function planHandleClaimHref(plannerPath: string): Route {
   return `${HANDLE_CLAIM_NEXT}?returnTo=${encodeURIComponent(plannerPath)}` as Route;
 }

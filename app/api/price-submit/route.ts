@@ -607,7 +607,7 @@ export async function GET(request: Request): Promise<Response> {
       }
       const actor = deriveCommunityPriceActor(request);
       const key = `public-price-presence:${actor ?? "anon"}`;
-      if (await isLimited(key, key, 60, 60_000)) {
+      if (await isLimited(key, key, 60, 60_000, { read: true })) {
         return publicApiError("Too many map reads, slow down.", "RATE_LIMITED", 429, { retryable: true });
       }
       const { readPublicBasePricePresence } = await import("@/lib/publicBasePricePresence.server");
@@ -620,7 +620,7 @@ export async function GET(request: Request): Promise<Response> {
       }
       const actor = deriveCommunityPriceActor(request);
       const key = `public-price-presence:${actor ?? "anon"}`;
-      if (await isLimited(key, key, 60, 60_000)) {
+      if (await isLimited(key, key, 60, 60_000, { read: true })) {
         return publicApiError("Too many map reads, slow down.", "RATE_LIMITED", 429, { retryable: true });
       }
       return jsonNoStore({ presence: await readPublicPricePresence(venueIds) });
@@ -649,6 +649,7 @@ export async function GET(request: Request): Promise<Response> {
           readLimitKey,
           PROVISIONAL_BASE_READ_LIMIT,
           PROVISIONAL_BASE_READ_WINDOW_MS,
+          { read: true },
         )
       ) {
         // Name the window rather than making the client guess it. The durable

@@ -45,10 +45,10 @@ async function guestHandles(planId: string, hostMemberId: string | undefined, vi
 
 export async function readVibesNights(userId: string, past: boolean, now: number): Promise<VibesNight[]> {
   const [plans, replies] = await Promise.all([accountPlanIds(userId), accountPlanInviteReplies(inviteRsvpSubmitterHash(userId))]);
-  const byId = new Map(plans.map((plan) => [plan.id, plan]));
-  for (const reply of replies) if (reply.status !== "declined" && !byId.has(reply.planId)) byId.set(reply.planId, { id: reply.planId, host: false });
+  const byId = new Map(plans.map((plan) => [plan.id, { ...plan, seated: true }]));
+  for (const reply of replies) if (reply.status !== "declined" && !byId.has(reply.planId)) byId.set(reply.planId, { id: reply.planId, host: false, seated: false });
   const statuses = new Map(replies.map((reply) => [reply.planId, reply.status]));
-  const rows = await Promise.all([...byId.values()].map(async ({ id, host: owned, memberId }): Promise<VibesNight | null> => {
+  const rows = await Promise.all([...byId.values()].map(async ({ id, host: owned, memberId, seated }): Promise<VibesNight | null> => {
     const result = await planStateResult(id);
     if (!result.ok) throw new Error("Could not read your nights");
     const state = result.plan;
@@ -57,16 +57,16 @@ export async function readVibesNights(userId: string, past: boolean, now: number
     const started = Date.parse(state.plan.startTime);
     const ended = state.plan.status === "completed" || started < now - 12 * 3_600_000;
     if (ended !== past) return null;
-    const token = await ownPlanInviteToken(id, { accountUserId: userId });
+    const token = seated ? await ownPlanInviteToken(id, { accountUserId: userId }) : null;
     const cover = token ? await readPlanCover(id, { inviteToken: token }) : null;
-    const stop = [...state.stops].sort((a, b) => a.position - b.position)[0];
+    const stop = seated ? [...state.stops].sort((a, b) => a.position - b.position)[0] : undefined;
     return {
       id, title: state.plan.title, startsAt: state.plan.startTime,
       status: host ? "hosting" : statuses.get(id) === "maybe" ? "maybe" : "going",
       host: state.crew[0]?.name ?? "",
       venueId: stop?.venueId ?? null, venueName: stop?.venueName ?? null,
       coverUrl: cover?.ok && cover.coverId && token ? `${planCoverUrl(id, cover.coverId)}&invite=${encodeURIComponent(token)}` : null,
-      inviteToken: token, mates: await guestHandles(id, state.crew[0]?.id, userId),
+      inviteToken: token, mates: seated ? await guestHandles(id, state.crew[0]?.id, userId) : [],
     };
   }));
   return rows.filter((row): row is VibesNight => row !== null).sort((a, b) => past

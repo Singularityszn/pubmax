@@ -154,34 +154,40 @@ rollback trigger in section 4.
 
 Read the dashboard once a week. [`docs/analytics/TRACKING_PLAN.md`](analytics/TRACKING_PLAN.md)
 is the source of truth for what each number answers; `docs/analytics/weekly-dashboard.json`
-is the machine definition. Five numbers in six insights.
+is the machine definition. Seven numbers in nine insights. Tiles 2 and 7 have companions.
 
 | # | Tile | Reads |
 |---|---|---|
 | 1 | Weekly active visitors | Unique `distinct_id` over all events |
 | 2 | First action within 60 seconds | The release metric, plus its funnel companion |
 | 3 | Landing to Map to venue sheet | `discovery_viewed`, `$pageview` on `/map`, `venue_sheet_opened` |
-| 4 | Pint Drop submissions and corroboration | `price_submitted`, `price_submit_outcome`, `price_submit_failed` |
+| 4 | Price contributions and corroboration | Quick pub prices, full Pint Drop prices, corroboration and refusals. Food-place prices and note-only Moments are excluded. |
 | 5 | Top routes by LCP | `$web_vitals`, p75 of `$web_vitals_LCP_value`, by `$pathname` |
+| 6 | The four loop moments | `late_food_viewed` / `late_food_added`, `briefing_viewed` / `briefing_opened`, `voice_started`, `recap_viewed` |
+| 7 | Guest comparison to published vote | Same-day progression from eligible results through account signals to poll publication |
+| 7b | Poll use outcomes | Separate publication, share, invite open, changed vote and confirmation counts |
 
-Three limits to state every time a figure is quoted.
+Four limits to state every time a figure is quoted.
 
-1. Every rate is a rate over CONSENTED visitors. It is never a rate over all traffic.
-2. A named event carries `$session_id` only when the browser SDK had one, so a
-   session-scoped funnel over named events undercounts. Use a time window over
-   `distinct_id`.
+1. Rates cover delivered events. Privacy choices, blockers and delivery failures leave gaps.
+2. Named events carry no session ID. Use schema 3 and the daily `distinct_id`.
+   Keep each day's identifiers separate.
 3. Tile 3 crosses both transports. Read step 1 to step 3 as the reliable pair.
+4. Tile 7 estimates same-day progress. It cannot measure account conversion.
+   The signup event estimates a recent verification. Read tile 7b as separate
+   counts because the host and guests can use different devices.
 
 ### 3.2 Who acts on which number
 
 The full table is [`docs/analytics/TRACKING_PLAN.md`](analytics/TRACKING_PLAN.md)
-section 4. These are the five that decide the first week.
+section 4. These are the six that decide the first week.
 
 | Number | Not healthy when | Owner acts |
 |---|---|---|
 | First action within 60 seconds | It falls two weeks running | Captain: the front door asks for the wrong first tap. Re-cut the landing primary action, then re-read the tile the week after. |
 | Landing to venue sheet | It falls while the 60 second tile holds | Fleet, map lane: the tap lands and the walk to a pub dies. Read `map_search_no_results` and the surface trail before touching the landing. |
-| Pint Drop submissions per week | Flat while venue sheets rise | Fleet, price lane: drinkers reach pubs and do not log. Read `price_submit_viewed` against `price_submitted`, then `price_submit_failed` by reason. |
+| Quick pub prices per week | Flat while venue sheets rise | Fleet, price lane: drinkers reach pubs and do not log. Compare `price_submit_viewed` and `price_submitted` with `source = 'pub'`, then read failures by reason. |
+| Full Pint Drop prices per week | Note-only Moments rise while price saves stay flat | Fleet, price lane: readers share notes without adding prices. Read `pint_drop_price_submitted` alone. |
 | `price_submit_outcome` trusted share | Flat or falling while submissions rise | Fleet, price lane: prices land and never corroborate, so the map stays grey. Point price evidence missions at the pubs holding one voice. |
 | LCP p75 per route | Any route over its ceiling | Fleet: open [`perf/route-budgets.json`](../perf/route-budgets.json) and [`docs/PERFORMANCE_BUDGETS.md`](PERFORMANCE_BUDGETS.md), not the dashboard. |
 

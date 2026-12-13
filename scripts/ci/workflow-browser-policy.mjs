@@ -36,7 +36,7 @@ export function browserPolicy(workflows, check) {
   const { jobs } = workflow;
   check("e2e.yml", "browser workflow shape and retired flags", () => {
     assert.deepEqual(Object.keys(jobs), ["change-scope", "e2e-build", ...LAYOUT, "check", ...FULL, "nightly-failure-issue"]);
-    assert(!Object.hasOwn(workflow.on, "schedule"));
+    assert.deepEqual(workflow.on.schedule, [{ cron: "30 2 * * *" }]);
     assert(Object.hasOwn(workflow.on, "workflow_dispatch"));
     assert(Object.hasOwn(workflow.on, "pull_request"));
     assert.deepEqual(workflow.on.pull_request, { types: ["opened", "synchronize", "reopened", "labeled"] });
@@ -58,7 +58,7 @@ export function browserPolicy(workflows, check) {
   check("e2e.yml", "nightly builds are shared only with dependent browser jobs", () => {
     for (const id of ["e2e-build", ...FULL]) {
       for (const event of ["pull_request", "push", "merge_group"]) assert.equal(browserJobCondition(jobs[id].if, { event }), false, id);
-      assert.equal(browserJobCondition(jobs[id].if, { event: "workflow_dispatch" }), true, id);
+      for (const event of ["workflow_dispatch", "schedule"]) assert.equal(browserJobCondition(jobs[id].if, { event }), true, id);
     }
     for (const id of FULL) assert.deepEqual(jobs[id].needs, ["e2e-build"]);
     for (const id of [...FULL, ...LAYOUT]) {
@@ -73,7 +73,7 @@ export function browserPolicy(workflows, check) {
       assert.equal(browserJobName(jobs[id].name), `Browser layout pins (${index + 1}/3)`);
       assert.equal(jobs[id].strategy, undefined);
       assert.equal(jobs[id].env?.LAYOUT_SHARD, index + 1);
-      assert.equal(jobs[id]["runs-on"], "pubmax-mac");
+      assert.equal(jobs[id]["runs-on"], "ubuntu-24.04");
       assert.deepEqual(jobs[id].needs, ["change-scope", "e2e-build"]);
       assert.deepEqual(jobs[id].steps, jobs[LAYOUT[0]].steps);
       for (const entry of jobs[id].steps) assert.equal(entry.if, undefined);
@@ -102,25 +102,26 @@ export function browserPolicy(workflows, check) {
       [{ event: "merge_group", cancelled: true }, false], [{ event: "push" }, false],
       [{ event: "push", result: "failure", layout: "" }, false],
       [{ event: "workflow_dispatch" }, true], [{ event: "workflow_dispatch", result: "failure" }, true],
+      [{ event: "schedule" }, true], [{ event: "schedule", result: "failure" }, true],
     ]) assert.equal(browserJobCondition(jobs[id].if, context), expected, JSON.stringify(context));
   });
-  check("e2e.yml / nightly-failure-issue", "reporting uses only the run token and issue permission", () => {
+  check("e2e.yml / nightly-failure-issue", "reporting uses only the run token, run read and issue permission", () => {
     const job = jobs["nightly-failure-issue"];
     assert.deepEqual(workflow.permissions, { contents: "read" });
     assert.deepEqual(job.needs, ["e2e-build", ...FULL]);
     assert.equal(job["runs-on"], "ubuntu-latest");
-    assert.deepEqual(job.permissions, { issues: "write" });
+    assert.deepEqual(job.permissions, { actions: "read", issues: "write" });
     assert.equal(job.steps.length, 1);
     assert.deepEqual(job.steps.map((entry) => entry.uses).filter(Boolean), []);
     assert.deepEqual(job.steps[0].env, {
       GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}",
-      RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}", HEAD_SHA: "${{ github.sha }}",
-      BUILD_RESULT: "${{ needs.e2e-build.result }}", SHARDS_RESULT: "${{ needs.full-suite.result }}", GL_RESULT: "${{ needs.full-suite-gl.result }}",
+      RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+      RUN_ID: "${{ github.run_id }}", RUN_ATTEMPT: "${{ github.run_attempt }}", HEAD_SHA: "${{ github.sha }}",
     });
   });
   check("e2e.yml / nightly-failure-issue", "only a failed or cancelled nightly on main creates an issue", () => {
     const expression = jobs["nightly-failure-issue"].if.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replaceAll("needs.*.result", "needResults");
-    for (const event of ["workflow_dispatch", "push", "pull_request", "merge_group"]) {
+    for (const event of ["workflow_dispatch", "schedule", "push", "pull_request", "merge_group"]) {
       for (const ref of ["refs/heads/main", "refs/heads/feature"]) {
         for (const build of ["success", "failure", "cancelled", "skipped"]) {
           for (const shards of ["success", "failure", "cancelled", "skipped"]) {
@@ -133,7 +134,7 @@ export function browserPolicy(workflows, check) {
                 needResults, always: () => true, success, failure: () => needResults.includes("failure"),
                 cancelled: () => needResults.includes("cancelled"), contains: (values, value) => values.includes(value),
               }, { timeout: 1000 }));
-              assert.equal(actual, event === "workflow_dispatch" && ref === "refs/heads/main" && needResults.some((result) => ["failure", "cancelled"].includes(result)));
+              assert.equal(actual, ["workflow_dispatch", "schedule"].includes(event) && ref === "refs/heads/main" && needResults.some((result) => ["failure", "cancelled"].includes(result)));
             }
           }
         }

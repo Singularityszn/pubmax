@@ -4,9 +4,8 @@ import { join } from "node:path";
 import { Supercluster } from "@maplibre/geojson-vt";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CLUSTER_MAX_ZOOM, CLUSTER_RADIUS_PX } from "@/components/map/canvas/buildScene";
-import { CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE } from "@/components/map/canvas/filters";
-import { formatPinPriceLabel, pubsToGeoJSON } from "@/components/map/canvas/geojson";
+import { CLUSTER_MAX_ZOOM, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
+import { formatPinPriceLabel, pubsToGeoJSON } from "@/lib/mapGeoJson";
 import { getCity } from "@/lib/cities";
 import { MAP_ARRIVAL_BEARING_DEG } from "@/lib/mapArrivalBearing";
 import {
@@ -14,10 +13,6 @@ import {
   frameCameraMatchesPreview,
   frameMatchesPreview,
   MAP_OPENING_PREVIEW_CAMERA,
-  OPENING_CLUSTER_MAX_ZOOM,
-  OPENING_CLUSTER_PRICE_KEY_NONE,
-  OPENING_CLUSTER_PRICE_NONE,
-  OPENING_CLUSTER_RADIUS_PX,
   openingDiscClaims,
   openingTurnBearing,
   projectAtCamera,
@@ -67,13 +62,6 @@ function coreFeatures() {
 }
 
 describe("the restated clustering", () => {
-  it("is the pubs source's own", () => {
-    expect(OPENING_CLUSTER_RADIUS_PX).toBe(CLUSTER_RADIUS_PX);
-    expect(OPENING_CLUSTER_MAX_ZOOM).toBe(CLUSTER_MAX_ZOOM);
-    expect(OPENING_CLUSTER_PRICE_NONE).toBe(CLUSTER_PRICE_NONE);
-    expect(OPENING_CLUSTER_PRICE_KEY_NONE).toBe(CLUSTER_PRICE_KEY_NONE);
-  });
-
   it("opens on London's view with its bearing cleared, as a cold first visit does", () => {
     const view = getCity("london").mapView;
     expect(MAP_OPENING_PREVIEW_CAMERA).toEqual({

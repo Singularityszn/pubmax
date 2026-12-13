@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { comparablePint } from "@/lib/comparablePint.mjs";
+import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { DAY_MS } from "@/lib/dayMs";
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import { matchesPriceAlert } from "@/lib/priceAlert";
@@ -18,9 +19,18 @@ export function listedPriceAlertId(row: UkPriceBundleRow): string {
   return `listed:${createHash("sha256").update(identity).digest("hex")}`;
 }
 
+// Pints read from an unrecorded serving joined alerts after the snapshots had
+// skipped them. Their first sighting then is not news, so only later listings count.
+const UNRECORDED_PINT_ALERTS_FROM = Date.parse("2026-12-14T00:00:00Z");
+
+function alertPint(row: UkPriceBundleRow): boolean {
+  return listedBeerPintRow(row)
+    && (measureFromServingSize(row.servingSize) === "pint" || Date.parse(row.observedAt) >= UNRECORDED_PINT_ALERTS_FROM);
+}
+
 export function fingerprintedListedPriceRows(rows: readonly UkPriceBundleRow[]): UkPriceBundleRow[] {
   return authoritativeBundleRows(rows).filter((row) => {
-    if (row.category !== "beer" || row.standing !== "listed" || row.lane === "estimate" || !row.sourceUrl || measureFromServingSize(row.servingSize) !== "pint") return false;
+    if (row.category !== "beer" || row.standing !== "listed" || row.lane === "estimate" || !row.sourceUrl || !alertPint(row)) return false;
     let source = row.publisher?.trim();
     if (!source) {
       try { source = new URL(row.sourceUrl ?? "").hostname.replace(/^www\./, ""); } catch { return false; }

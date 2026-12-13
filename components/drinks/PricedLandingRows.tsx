@@ -4,6 +4,7 @@ import Link from "next/link";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 
 import PriceBadge from "@/components/PriceBadge";
+import ComparisonEntry from "@/components/tools/ComparisonEntry";
 
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import {
@@ -22,9 +23,11 @@ import { formatPrice } from "@/lib/venues";
 export default function PricedLandingRows({
   rows,
   rowAction,
+  compareRows = false,
 }: {
   rows: readonly PricedLandingRow[];
   rowAction?: (row: PricedLandingRow) => { href: Route; label: string };
+  compareRows?: boolean;
 }) {
   return (
     <ol className="drinkBrandDirectory__list" role="list">
@@ -37,7 +40,7 @@ export default function PricedLandingRows({
             </span>
             <div
               className={
-                action
+                action || compareRows
                   ? "drinkBrandDirectory__details drinkBrandDirectory__details--withAction"
                   : "drinkBrandDirectory__details"
               }
@@ -73,6 +76,8 @@ export default function PricedLandingRows({
                   {action.label}
                 </Link>
               ) : null}
+              {compareRows ? <ComparisonEntry className="drinkBrandDirectory__contribution"
+                seed={{ venueId: row.venueId, category: "beer", drinkLabel: row.pintName, serving: "pint" }} /> : null}
             </div>
             <PriceBadge
               variant="current"

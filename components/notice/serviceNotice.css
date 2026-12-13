@@ -1,0 +1,81 @@
+/* Service notice (components/notice/ServiceNoticeBanner.tsx). Fixed, so it
+   never pushes the page or the map, and placed where it covers no nav and no
+   map control. It sits under the map sheets, the tab bar and every modal.
+
+   A content page: the foot, one gap above the phone tab bar, where nothing
+   else floats. The page grows its bottom room by the notice's height, so the
+   last line still scrolls clear of it.
+
+   The map: one gap under the top chrome. MapToolbar publishes
+   --map-toolbar-bottom on a desktop and MobileMapShell publishes
+   --mobile-map-chrome-bottom on a phone. It stays in the map lane, clear of
+   the list column and the zoom column, and takes the ambient banner slot
+   (components/map/mapBannerStaging.css). */
+
+.serviceNotice {
+  --service-notice-side: max(var(--page-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  position: fixed;
+  bottom: max(var(--chrome-bottom-clearance, 0px), calc(env(safe-area-inset-bottom, 0px) + var(--space-4)));
+  left: var(--service-notice-side);
+  right: var(--service-notice-side);
+  z-index: var(--z-map-banner);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--panel-overlay);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+html body:has(.serviceNotice[data-dock="page"]) {
+  padding-bottom: calc(var(--chrome-bottom-clearance, 0px) + var(--service-notice-h, 0px) + var(--space-4));
+}
+
+.serviceNotice[data-dock="map"] {
+  top: calc(max(var(--map-toolbar-bottom, 0px), var(--mobile-map-chrome-bottom, 0px)) + var(--space-3));
+  bottom: auto;
+}
+
+@media (min-width: 641px) {
+  .serviceNotice[data-dock="map"] {
+    --service-notice-side: calc(var(--map-chrome-inset, 10px) + env(safe-area-inset-right, 0px) + 44px + var(--map-chrome-gap, 6px) + var(--space-2));
+  }
+}
+
+@media (min-width: 1024px) {
+  body:has(.mapSplitList) .serviceNotice[data-dock="map"] {
+    left: calc(var(--desktop-split-list-width) + var(--service-notice-side));
+  }
+}
+
+.serviceNoticeDot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-info);
+}
+
+.serviceNotice[data-tone="warning"] .serviceNoticeDot {
+  background: var(--color-caution);
+}
+
+.serviceNoticeText {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+@media (prefers-contrast: more) {
+  .serviceNotice {
+    border-color: currentColor;
+  }
+}

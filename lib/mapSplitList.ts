@@ -10,11 +10,11 @@
 // precedence in lib/venuePriceLane.ts, worded by the phone peek's chip
 // (`peekPriceChip`). Nothing here decides a price, a standing or a trust state.
 
-import type { VenueSignal } from "@/components/map/canvas/types";
+import type { VenueSignal } from "@/lib/venueSignal";
 import { BEERS, favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import { comparablePint, isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { comparableLensPrice, comparablePintAlternative, comparableVenuePint, selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
-import { measureFromServingSize } from "@/lib/drinkMeasure";
+import { beerPintServing } from "@/lib/beerPintServing";
 import { haversineKm } from "@/lib/haversine";
 import {
   drinkLensUnknownRowLabel,
@@ -188,10 +188,9 @@ export function mapSplitListPrice(
     dropLanes.provisional,
     dropLanes.disputed,
   );
-  if (lane?.lane === "listed" && comparablePint({
-    cheapestPrice: lane.listed.priceGbp, priceSource: lane.listed.sourceUrl, cheapestPint: lane.listed.drinkLabel,
-    measure: lane.listed.servingSize === undefined ? undefined : measureFromServingSize(lane.listed.servingSize) ?? (/^568 ?ml$/i.test(lane.listed.servingSize) ? "pint" : "other"),
-  }) === null) {
+  if (lane?.lane === "listed" && (!beerPintServing("beer", lane.listed.servingSize, lane.listed.drinkLabel, true) || comparablePint({
+    cheapestPrice: lane.listed.priceGbp, priceSource: lane.listed.sourceUrl, cheapestPint: lane.listed.drinkLabel, measure: "pint",
+  }) === null)) {
     const fallback = lens.uncappedPints === false ? null : comparablePintAlternative(venue, signal);
     return fallback === null ? NO_PRICE : { ...NO_PRICE, figure: formatPrice(fallback), bandGbp: fallback, observed: true, caption: "", rankGbp: fallback };
   }
@@ -210,13 +209,12 @@ export function mapSplitListPrice(
     caption: "",
     trust: chip.trust,
     rankGbp: !RANKED_LANES.has(lane.lane) ? null : lane.lane === "listed"
-      ? comparablePint({
+      ? beerPintServing("beer", lane.listed.servingSize, lane.listed.drinkLabel, true) ? comparablePint({
           cheapestPrice: lane.listed.priceGbp,
           priceSource: lane.listed.sourceUrl,
           cheapestPint: lane.listed.drinkLabel,
-          measure: lane.listed.servingSize === undefined ? undefined
-            : measureFromServingSize(lane.listed.servingSize) ?? (/^568 ?ml$/i.test(lane.listed.servingSize) ? "pint" : "other"),
-        })
+          measure: "pint",
+        }) : null
       : comparableVenuePint(venue, signal, false),
   };
 }
@@ -356,7 +354,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     : null;
   const origin = reader ?? center;
   const lens = {
-    prices: input.lensPrices ?? null,
+    prices: input.lensPrices ?? (input.lensNoun ? new Map() : null),
     noun: input.lensNoun ?? null,
     status: input.lensStatus ?? "ready",
     beer: BEERS.find(({ id }) => id === input.favoritePint),
@@ -378,7 +376,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
   const noCocktailPrices = input.drinkList && input.lensNoun?.toLowerCase() === "cocktail" &&
     input.lensStatus === "ready" && input.lensPrices != null &&
     !venueRows.some((row) => hasDrinkListPrice(row.price, true));
-  const baseRows = (input.drinkList && !noCocktailPrices ? [] : input.basePubs).map<MapSplitListRow>((row) => ({
+  const baseRows = ((input.drinkList || input.lensNoun != null) && !noCocktailPrices ? [] : input.basePubs).map<MapSplitListRow>((row) => ({
     id: row.id,
     name: row.name,
     lng: row.pub.lng,

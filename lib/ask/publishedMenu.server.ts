@@ -7,6 +7,7 @@ import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { isDemoDrinkProvenance, type DrinkCategory } from "@/lib/drinks";
 import { namedMenuRequest } from "@/lib/ask/router";
 import type { AskCard, AskMenuEvidence } from "@/lib/ask/types";
+import { effectiveBeerServing } from "@/lib/beerPintServing";
 import { formatGbp } from "@/lib/formatGbp";
 
 function words(value: string): string {
@@ -49,7 +50,7 @@ export async function publishedMenuCards(venueId: string, query: string, categor
     .replace(/\b(?:what|which|is|are|does|do|the|a|an|and|or|of|for|its|it|their|they|have|has|how|much|price|prices|cost|costs|published|recorded|calorie|calories|kcal|dietary|vegan|vegetarian|gluten[- ]free|options?|food|meals?|drinks?|menu|servings?|please|show|me|tell)\b/gi, " "));
   const matches = (name: string) => !itemQuery || itemQuery.split(" ").every((token) => words(name).split(" ").includes(token));
   const cards: AskCard[] = [];
-  const add = (evidence: AskMenuEvidence, price: number) => {
+  const add = (evidence: AskMenuEvidence, price: number, inferredServing = false) => {
     if (maxPrice !== null && price >= maxPrice) return;
     if (!matches(evidence.itemName)) return;
     if (serving) {
@@ -66,7 +67,7 @@ export async function publishedMenuCards(venueId: string, query: string, categor
     cards.push({
       key: `${venue.id}:menu:${evidence.itemId}`, venueId: venue.id,
       title: `${evidence.itemName} at ${venue.name}`, place: venue.address,
-      note: `${evidence.serving ? `Published serving: ${evidence.serving}.` : "Serving size not recorded."} ${calories} ${tags} ${dates} Availability unknown.`,
+      note: `${evidence.serving ? `${inferredServing ? "Serving" : "Published serving"}: ${evidence.serving}.` : "Serving size not recorded."} ${calories} ${tags} ${dates} Availability unknown.`,
       price, menuEvidence: evidence,
       provenance: { label: evidence.source, kind: "published-menu", ...(evidence.sourceUrl ? { url: evidence.sourceUrl } : {}) },
     });
@@ -83,11 +84,13 @@ export async function publishedMenuCards(venueId: string, query: string, categor
   if (!foodOnly || itemQuery || allItems) {
     for (const item of venueMenuForInspector(venue, updates.drink)) {
       if (isDemoDrinkProvenance(item.provenance) || (category && item.category !== category)) continue;
+      const recordedServing = item.servingSize ?? null;
+      const serving = effectiveBeerServing(item.category, recordedServing, item.name);
       add({ kind: "published-menu", itemId: item.id, itemName: item.name, menu: "drink", category: item.category,
-        currency: "GBP", serving: item.servingSize ?? null, caloriesKcal: null,
+        currency: "GBP", serving, caloriesKcal: null,
         caloriesProvenance: null, dietary: [], dietaryProvenance: null,
         observedAt: item.provenance.observedAt, source: item.provenance.source, sourceUrl: item.provenance.sourceUrl ?? null,
-        licence: item.provenance.licence, availability: "unknown" }, item.priceGbp);
+        licence: item.provenance.licence, availability: "unknown" }, item.priceGbp, serving !== recordedServing);
     }
   }
   return { cards: cards.slice(0, 8), unavailable: false };

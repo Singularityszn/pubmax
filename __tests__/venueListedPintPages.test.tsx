@@ -42,6 +42,13 @@ describe("pint receipts on venue pages", () => {
     expect(root.textContent).toContain("£2.90");
     expect(root.querySelector(".pubPage__answer")?.textContent).not.toContain("Cheapest pint");
   });
+  it("shows The Lexington’s unrecorded Amstel serving as a pint", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-1137z1c" }) }));
+    const row = Array.from(root.querySelectorAll(".pubPage__pints li")).find((item) => item.textContent?.includes("Amstel"));
+    expect(row?.textContent).toContain("pint");
+    expect(row?.textContent).toContain("£6.00");
+  });
   it("shows one price list and the same recorded pint date without a false empty state", async () => {
     const id = "venue-10ilrk3";
     const read = await lookupVenueDetail(id);

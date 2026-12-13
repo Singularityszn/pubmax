@@ -14,5 +14,5 @@ export default function MapVenueListLoader({ input, ...props }: Omit<ComponentPr
     return !open ? closedMapVenueListModel(input[0].length)
       : phone ? buildPhoneMapVenueListModel(...modelInput, input[10]) : buildMapVenueListModel(...modelInput);
   }, [input, open, phone]);
-  return <MapVenueList {...props} model={model} />;
+  return <MapVenueList {...props} model={model} priceFalls={input[7] ?? null} />;
 }

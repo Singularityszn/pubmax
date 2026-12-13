@@ -107,7 +107,7 @@ async function authorRead(
     return publicApiError("Choose a person.", "INVALID_AUTHOR", 400, { headers: { "Cache-Control": "private, no-store" } });
   }
   const feedKey = `social-post-feed:${hashActor(actor.profileId)}:author`;
-  if (await isLimited(feedKey, feedKey, FEED_RATE_LIMIT, FEED_RATE_WINDOW_MS)) {
+  if (await isLimited(feedKey, feedKey, FEED_RATE_LIMIT, FEED_RATE_WINDOW_MS, { read: true })) {
     return publicApiError("Too many Social feed requests. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
   }
   try {
@@ -134,7 +134,7 @@ async function venueMediaRead(actor: SocialPostActor, venue: string, params: URL
     return publicApiError("Choose a pub.", "INVALID_VENUE", 400, { headers: { "Cache-Control": "private, no-store" } });
   }
   const key = `social-post-feed:${hashActor(actor.profileId)}:venue`;
-  if (await isLimited(key, key, FEED_RATE_LIMIT, FEED_RATE_WINDOW_MS)) {
+  if (await isLimited(key, key, FEED_RATE_LIMIT, FEED_RATE_WINDOW_MS, { read: true })) {
     return publicApiError("Too many Social feed requests. Slow down.", "RATE_LIMITED", 429, { headers: { "Cache-Control": "private, no-store" } });
   }
   try {
@@ -181,7 +181,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   const areaScope = lane === "nearby" ? area : "all";
   const feedKey = `social-post-feed:${hashActor(access.actor.profileId)}:${lane}:${areaScope}`;
-  if (await isLimited(feedKey, feedKey, FEED_RATE_LIMIT, FEED_RATE_WINDOW_MS)) {
+  if (await isLimited(feedKey, feedKey, FEED_RATE_LIMIT, FEED_RATE_WINDOW_MS, { read: true })) {
     return publicApiError("Too many Social feed requests. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
   }
   try {

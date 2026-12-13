@@ -31,8 +31,8 @@ export async function GET(
 
   const ipHash = hashIp(clientIp(request));
   if (
-    (await isLimited(`lane-stats:${ipHash}`, `lane-stats:${ipHash}`, PER_IP_LIMIT, WINDOW_MS)) ||
-    (await isLimited("lane-stats:global", "lane-stats:global", GLOBAL_LIMIT, WINDOW_MS))
+    (await isLimited(`lane-stats:${ipHash}`, `lane-stats:${ipHash}`, PER_IP_LIMIT, WINDOW_MS, { read: true })) ||
+    (await isLimited("lane-stats:global", "lane-stats:global", GLOBAL_LIMIT, WINDOW_MS, { read: true }))
   ) {
     return publicApiError("Too many requests, slow down.", "rate_limited", 429, {
       retryable: true,

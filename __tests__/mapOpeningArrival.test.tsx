@@ -12,6 +12,8 @@ import ChooseAreaSheet from "@/components/map/ChooseAreaSheet";
 import FirstRunTour from "@/components/onboarding/FirstRunTour";
 import { setMapFirstVisitArrivalCardVisible } from "@/lib/mapFirstVisitArrivalGate";
 import { promptBudgetHolder } from "@/lib/promptBudget";
+import { DEFAULT_NIGHT_PROFILE_INPUT } from "@/lib/nightProfile";
+import { writeDeviceNightProfile } from "@/lib/nightProfileClient";
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...await importOriginal<typeof import("next/navigation")>(),
@@ -21,6 +23,22 @@ vi.mock("next/navigation", async (importOriginal) => ({
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 afterEach(() => window.history.replaceState(null, "", "/"));
+
+it("offers the device's saved area in the area picker without selecting it", async () => {
+  localStorage.clear();
+  writeDeviceNightProfile({ ...DEFAULT_NIGHT_PROFILE_INPUT, context: { ...DEFAULT_NIGHT_PROFILE_INPUT.context, nightArea: "camden" } });
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const onPick = vi.fn();
+  try {
+    act(() => root.render(createElement(ChooseAreaSheet, { cityId: "london", venues: [], onPick })));
+    await vi.waitFor(() => expect(host.textContent).toContain("Saved on this device"));
+    expect(onPick).not.toHaveBeenCalled();
+  } finally {
+    act(() => root.unmount());
+    localStorage.clear();
+  }
+});
 
 it("does not turn a saved destination into an explicit map link", () => {
   localStorage.setItem("pubmax:destination-intent:v1", JSON.stringify({ kind: "area", slug: "clapham", name: "Clapham", center: [-0.14, 51.46] }));

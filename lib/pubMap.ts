@@ -664,7 +664,7 @@ export function activeLensPricesFor<Prices>(
  * Which question the price key is answering.
  *
  * THE KEY FOLLOWS WHAT THE PINS ARE PAINTED BY, in the order the pins are
- * painted in. `pinBucketAndTag` (components/map/canvas/geojson.ts) asks the
+ * painted in. `pinBucketAndTag` (lib/mapGeoJson.ts) asks the
  * Spoons value lane FIRST and returns, so the key asks it first too: with a
  * drink lane also chosen, the pins are units and a wine price key beside them
  * would be a second answer to one question.

@@ -24,8 +24,8 @@ export async function GET(
   const { id: rawId } = await params;
   const ipHash = hashIp(clientIp(request));
   if (
-    (await isLimited(`uk-base-detail:${ipHash}`, `uk-base-detail:${ipHash}`, 60)) ||
-    (await isLimited("uk-base-detail:global", "uk-base-detail:global", 600))
+    (await isLimited(`uk-base-detail:${ipHash}`, `uk-base-detail:${ipHash}`, 60, undefined, { read: true })) ||
+    (await isLimited("uk-base-detail:global", "uk-base-detail:global", 600, undefined, { read: true }))
   ) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }

@@ -26,6 +26,7 @@ import { ArrowUp, MapPin, Sparkles } from "lucide-react";
 
 import PalChatCompanion from "./PalChatCompanion";
 import PalThinkingSteps from "./PalThinkingSteps";
+import PalWorkSpotDetails from "./PalWorkSpotDetails";
 import { PubPalMascot } from "@/components/pal/PubPalMascot";
 import PalRecommendationMap from "@/components/pal/PalRecommendationMap";
 import Screen from "@/components/ui/screen";
@@ -97,6 +98,7 @@ import { retainSlimVenuesForCity } from "@/lib/venuesSlim";
 import { VibeChipButton, VibeChips } from "@/components/vibe/VibeChips";
 import { VIBE_CHIPS } from "@/lib/vibeChips";
 import { useWhatsOnTonight } from "@/components/map/useWhatsOnTonight";
+import DeskDataCredit from "@/components/nearme/DeskDataCredit";
 
 import "./palChat.css";
 
@@ -260,6 +262,7 @@ export function AnswerCard({
             </span>
           ) : null}
         </VenueLink>
+        {card.workSpot ? <PalWorkSpotDetails workSpot={card.workSpot} /> : null}
         <div className="palChatCardMeta">
           <ProvChip card={card} />
           {[card.menuEvidence?.caloriesProvenance, card.menuEvidence?.dietaryProvenance].map((field, index) => field ? (
@@ -950,6 +953,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
               : null;
             const actions = proposals.filter((proposal) => proposal.kind !== "open_venue"
               || !answer.cards.some((card) => card.venueId === proposal.venueId));
+            const workSpot = answer.cards.find((card) => card.workSpot)?.workSpot;
             return (
               <div key={entry.id} className="palChatRow palChatRow--pal" ref={entry.id === entries.at(-1)?.id ? newestAnswerRef : undefined}>
                 <p
@@ -1040,6 +1044,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
                     ))}
                   </ul>
                 ) : null}
+                {workSpot ? <DeskDataCredit observedAt={workSpot.observedAt} /> : null}
               </div>
             );
           })}

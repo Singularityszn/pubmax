@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { parseUkBaseShard, ukBasePubsForDrawableVenues, ukBasePubsToGeoJSON } from "@/lib/ukBasePubs";
 import { ukBaseListedPintsMatchShard } from "@/lib/ukBaseListedPrice.mjs";
 
@@ -35,4 +37,26 @@ describe("listed prices on UK base pubs", () => {
     expect(ukBaseListedPintsMatchShard(shard.listedPints, shard.pubs)).toBe(true);
     expect(ukBaseListedPintsMatchShard({ n99: [520, observedAt] }, shard.pubs)).toBe(false);
   });
+});
+
+
+it("uses unrecorded beer servings while retaining named non-pint measures", () => {
+  const row: UkPriceBundleRow = { venueId: "venue-1137z1c", name: "The Lexington", category: "beer", priceGbp: 6, lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu", publisher: "Menu", observedAt: "2026-11-22", basis: null, sampleSize: null, drinkLabel: "Amstel", servingSize: "unknown" };
+  expect(currentBaseListedPint([row])?.priceGbp).toBe(6);
+  expect(currentBaseListedPint([{ ...row, servingSize: "pt" }])?.priceGbp).toBe(6);
+  expect(currentBaseListedPint([{ ...row, servingSize: "1 pt" }])?.priceGbp).toBe(6);
+  expect(currentBaseListedPint([{ ...row, drinkLabel: "Coffee Stout" }])?.priceGbp).toBe(6);
+  for (const changes of [{ servingSize: "half" }, { servingSize: "2pt" }, { servingSize: "bottle" }, { drinkLabel: "Amstel can" }, { drinkLabel: "BELFAST COFFEE Bán Poitín, Cold Brew Coffee, Cream, Demerara, Nutmeg" }, { drinkLabel: "Coke" }, { drinkLabel: "Beer cocktail" }, { category: "wine" }]) {
+    expect(currentBaseListedPint([{ ...row, ...changes } as UkPriceBundleRow])).toBeNull();
+  }
+});
+
+it("preserves a named pint and does not promote an unnamed unknown serving", () => {
+  const row: UkPriceBundleRow = { venueId: "venue-h5sxc9", name: "The Shacklewell Arms", category: "beer", priceGbp: 6.8, lane: "listing-site", standing: "listed", sourceUrl: "https://example.com/menu", publisher: "Menu", observedAt: "2026-11-24", basis: null, sampleSize: null, drinkLabel: "Red Stripe", servingSize: "Pint" };
+  expect(currentBaseListedPint([row])?.priceGbp).toBe(6.8);
+  expect(currentBaseListedPint([{ ...row, drinkLabel: undefined, servingSize: "unknown" }])).toBeNull();
+  expect(currentBaseListedPint([{ ...row, drinkLabel: undefined, servingSize: "Pint" }])?.priceGbp).toBe(6.8);
+  expect(currentBaseListedPint([{ ...row, drinkLabel: undefined, servingSize: undefined }])).toBeNull();
+  expect(currentBaseListedPint([{ ...row, drinkLabel: "Cold River 5.1%", servingSize: undefined }])).toBeNull();
+  expect(currentBaseListedPint([{ ...row, drinkLabel: "Cold River 5.1%", servingSize: "Pint" }])?.priceGbp).toBe(6.8);
 });

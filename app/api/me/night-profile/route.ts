@@ -39,7 +39,7 @@ async function owner(request: Request): Promise<string | Response> {
 
 async function rateLimited(request: Request, ownerId: string, action: "read" | "write") {
   const key = `night-profile:${action}:${ownerId}:${hashIp(clientIp(request))}`;
-  return isLimited(key, key, action === "read" ? 60 : 30, WINDOW_MS);
+  return isLimited(key, key, action === "read" ? 60 : 30, WINDOW_MS, { read: action === "read" });
 }
 
 export async function GET(request: Request): Promise<Response> {

@@ -249,17 +249,17 @@ describe("GET /api/harvest-overlay listed pint", () => {
     expect(body.listedPrice).toBeUndefined();
   });
 
-  it("does not present an unsized base pub beer as a pint", async () => {
+  it("does not present a base pub price with no drink and no serving as a pint", async () => {
     bundleRows.rows = [row("listing-site", "listed", { observedAt: new Date().toISOString() })];
     const body = await (await get("venueId=venue-uk-n1720298837")).json();
     expect(body.listedPrice).toBeUndefined();
   });
 
-  it("lists a curated owner's pint on its base pub only when the row states a pint", async () => {
+  it("lists a curated owner's pint on its base pub when its serving is unrecorded or a pint", async () => {
     const observedAt = new Date(Date.now() - 86_400_000).toISOString();
     const owner = (servingSize?: string) => row("listing-site", "listed", { venueId: "venue-7l4pei", observedAt, drinkLabel: "Guinness", servingSize });
     bundleRows.rows = [owner()];
-    expect((await (await get("venueId=venue-uk-n251829660")).json()).listedPrice).toBeUndefined();
+    expect((await (await get("venueId=venue-uk-n251829660")).json()).listedPrice).toMatchObject({ priceGbp: 6.75, servingSize: "pint" });
     bundleRows.rows = [owner("Pint")];
     expect((await (await get("venueId=venue-uk-n251829660")).json()).listedPrice).toMatchObject({ priceGbp: 6.75, servingSize: "Pint" });
   });

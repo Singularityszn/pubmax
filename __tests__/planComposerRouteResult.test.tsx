@@ -48,12 +48,12 @@ vi.mock("@/components/auth/authContext", () => ({
     session: null,
     identityResolved: true,
     providerAuthState: viewer.signedIn ? "authenticated" : "signed-out",
-    accountRevision: 1,
+    accountRevision: 1, getCurrentUserId: () => viewer.signedIn ? viewer.user.id : null,
   }),
 }));
 
 vi.mock("@/lib/useSavedNightProfile", () => ({
-  useSavedNightProfile: () => ({ profile: null, status: "ready" }),
+  useSavedNightProfile: () => ({ profile: null, status: "ready" }), readSavedNightProfile: async () => null,
 }));
 
 vi.mock("@/components/plan/PlanIntake", () => ({ default: () => null }));

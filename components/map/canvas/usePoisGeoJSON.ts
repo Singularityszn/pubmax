@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Landmark } from "@/lib/landmarks";
 import { loadPoisFromPath, type Poi } from "@/lib/pois";
 
-import { poisToGeoJSON } from "./geojson";
+import { poisToGeoJSON } from "@/lib/mapGeoJson";
 
 /**
  * The "pois" source's data, or null until the POIs load. The read waits while
