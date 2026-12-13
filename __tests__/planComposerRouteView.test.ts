@@ -11,6 +11,7 @@ import {
 } from "@/components/plan/PlanComposer";
 import { heldSwapLine, isPriceLedAsk, swapDraftStop, swapPriceNote } from "@/lib/planStopSwap";
 import { inferNightContext } from "@/lib/nightPlanning";
+import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 
 const wire = (venueId: string, walk: number | null, pence: number | null, withSource = true, routed = true) => ({
   venueId,
@@ -31,6 +32,11 @@ describe("the generator's timing and price ride on the stop", () => {
     expect(a).not.toHaveProperty("walkingMinutesFromPrevious");
     expect(b).toMatchObject({ walkingMinutesFromPrevious: 4, walkFromVenueId: "a", estimatedPintPricePence: 520, priceKind: "listed" });
     expect(c).toMatchObject({ walkingMinutesFromPrevious: 5, walkFromVenueId: "b", estimatedPintPricePence: 660, priceKind: "estimated" });
+  });
+
+  it("keeps every stop of a full-size route and no more", () => {
+    const route = Array.from({ length: MAX_PLAN_STOP_COUNT + 1 }, (_, index) => wire(`v${index}`, index ? 4 : null, 500));
+    expect(routeStopsFromGenerated(route).map((stop) => stop.venueId)).toEqual(route.slice(0, MAX_PLAN_STOP_COUNT).map((stop) => stop.venueId));
   });
 
   it("prints only a walk that was routed on foot, before and after a reorder", () => {
