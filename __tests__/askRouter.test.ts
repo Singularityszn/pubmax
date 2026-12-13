@@ -627,7 +627,7 @@ describe("routeAskDeterministically", () => {
     "Plan a night with cheap pints and food and a lively route",
     "Plan a cheap quiet night in Soho for four",
     "Plan me 3 cheap pubs in Soho for four people",
-    "Plan a pub crawl in Soho that fits the opening hours",
+    "Plan a pub crawl in Soho that fits the opening hours", "plan a pub crawl in Shoreditch, 4 stops, cheap", "Cheap pub crawl in Shoreditch with five stops",
   ])("preserves planning constraints in %s", (query) => {
     expect(unsupportedPriceComparison(query)).toBeNull();
     expect(routeAskDeterministically(query)).toEqual([{ name: "propose_plan", args: { query } }]);
@@ -644,7 +644,7 @@ describe("routeAskDeterministically", () => {
     "Find cheap riverside pubs near Bank",
     "Find cheap pubs with a beer garden in Soho",
     "Find the cheapest quiet pubs in Soho",
-    "Find the cheapest pubs with a garden in Soho",
+    "Find the cheapest pubs with a garden in Soho", "4 cheap pubs in Shoreditch",
   ])("preserves venue constraints in %s", (query) => {
     expect(unsupportedPriceComparison(query)).toBeNull();
     expect(routeAskDeterministically(query)).toEqual([{ name: "search_venues", args: { query, limit: 4 } }]);
@@ -656,7 +656,7 @@ describe("routeAskDeterministically", () => {
     "Somewhere cheap Coke in Soho",
     "Burger cheapest in Camden",
     "Somewhere cheap quiet wine in Soho",
-    "Somewhere cheap with food prices in Soho",
+    "Somewhere cheap with food prices in Soho", "3 cheap wines in Soho",
   ])("keeps unsupported item fencing for %s", (query) => {
     expect(unsupportedPriceComparison(query)).not.toBeNull();
     expect(routeAskDeterministically(query)).toEqual([]);
