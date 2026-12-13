@@ -16,7 +16,7 @@ export default function VenueDirectionsButton({ venue }: { venue: Venue }) {
       href={venueDirectionsUrl(destination, null, { mode: "walking" })}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Walking directions to ${venue.name}${street ? `, ${street}` : ""}`}
+      aria-label={`${street ?? "Directions"}, walking route in Maps to ${venue.name}`}
       onClick={(event) => {
         const platform = nativePlatform();
         if (!platform || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -26,7 +26,7 @@ export default function VenueDirectionsButton({ venue }: { venue: Venue }) {
     >
       <Navigation size={18} aria-hidden="true" />
       <span>
-        {street ?? "Directions"}
+        {street ?? "Directions"}{" "}
         <small>Walking route in Maps</small>
       </span>
     </a>
