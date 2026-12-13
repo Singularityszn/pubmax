@@ -111,6 +111,7 @@ export function FairPintHost({ children, cityId, priceReader }: { children: Reac
           mobile={mobile}
           requested={requested}
           onDismiss={() => setRequested(false)}
+          onDraw={open}
           bounds={bounds}
           center={bridge?.center ?? view.center}
           onCommit={commit}
