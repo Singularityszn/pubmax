@@ -5908,7 +5908,7 @@ export default function PubMap({
         onSelectUkBasePub={handleUkBasePubClick}
         onPrefetchVenue={prefetchVenueDetail}
         sortMode={mapListSortMode}
-        onSortModeChange={setMapListSortMode} filterState={effectiveMapFilters}
+        onSortModeChange={setMapListSortMode} filterState={effectiveMapFilters} cityVenues={kindVisibleMapVenues}
         backLabel={mapListOpen && mapSurfaceId === "venue-list" ? mapSurfaceTrail.backLabel : null}
         onBack={mapSurfaceTrail.back}
         onHome={mapSurfaceTrail.home}

@@ -7,6 +7,8 @@ import { ForkKnife, MapPin } from "lucide-react";
 import MapPhoneVenueSheet from "@/components/map/MapPhoneVenueSheet";
 import { Chip } from "@/components/ui/chip";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
+import CheaperNowList, { CheaperNowMark } from "@/components/map/CheaperNowList";
+import type { CheaperNowSignals } from "@/lib/cheaperNow";
 import { formatLogNearbyDistance } from "@/lib/mapLogIntent";
 import type {
   MapVenueListModel,
@@ -129,6 +131,8 @@ export default function MapVenueList({
   onBack,
   onHome,
   homeTitle = "the map",
+  cityVenues = [],
+  priceFalls = null,
 }: {
   model: MapVenueListModel;
   phone?: boolean;
@@ -157,6 +161,9 @@ export default function MapVenueList({
   onBack?: () => void;
   onHome?: () => void;
   homeTitle?: string;
+  /** Every pub in the city through the map filters, for the "Cheaper now" list. */
+  cityVenues?: readonly { id: string; name: string }[];
+  priceFalls?: CheaperNowSignals | null;
 }) {
   const panelId = useId();
   const [pageState, setPageState] = useState<{ sort: MapVenueListSortMode; page: number }>({ sort: sortMode, page: 0 });
@@ -334,6 +341,9 @@ export default function MapVenueList({
               You can still browse every pub in the directory. <Button variant="secondary" asChild><Link href="/pubs">Browse all pubs</Link></Button>
             </p>
           ) : <>
+          {model.drinkList || model.nonPintLens ? null : (
+            <CheaperNowList venues={cityVenues} signals={priceFalls} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} />
+          )}
           {onSortModeChange && total > 0 && !model.drinkList ? (
             <div className="mapVenueListSort" role="group" aria-label="Sort venues on the map">
               <Chip
@@ -415,6 +425,7 @@ export default function MapVenueList({
                             <span className="mapVenueListItemMeta">
                               {entry.kind === "venue" ? <span>{entry.row.typeLabel}</span> : null}
                               {typeof row.distanceKm === "number" ? <span className="mapVenueListItemDist">{formatLogNearbyDistance(row.distanceKm)}</span> : null}
+                              {entry.kind === "venue" ? <CheaperNowMark signals={priceFalls} venueId={row.id} /> : null}
                               {entry.kind === "venue" && !phone ? <CompactVenuePrice priceLabel={entry.row.priceLabel} anchor={entry.row.anchor} band={entry.row.priceBand ?? null} className="mapVenueListCompactPrice" /> : <span>{entry.kind === "venue" && phone ? entry.row.priceEvidence?.priceLabel ?? "No price yet" : estimateLabel ?? row.priceLabel}</span>}
                             </span>
                           </button>
@@ -457,6 +468,7 @@ export default function MapVenueList({
                             {typeof row.distanceKm === "number" ? (
                               <span className="mapVenueListItemDist">{formatLogNearbyDistance(row.distanceKm)}</span>
                             ) : null}
+                            <CheaperNowMark signals={priceFalls} venueId={row.id} />
                             {phone ? (
                               <span className="mapVenueListCompactPrice">
                                 {row.priceEvidence ? <span>{row.priceEvidence.priceLabel}</span> : "No price yet"}
