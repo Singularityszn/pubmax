@@ -1,4 +1,5 @@
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { isLivePintBundleRow, isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
@@ -11,26 +12,62 @@ function abbreviatedPint(value: string): boolean {
   return /^(?:1\s*)?pt$/i.test(value.trim());
 }
 
-// Bundle builds classify the same few thousand labels for every pub.
-const BEER_LABEL_CACHE_LIMIT = 10_000;
-const beerLabelCache = new Map<string, boolean>();
+// Builds and venue reads classify the same few thousand labels for every pub.
+const LABEL_CACHE_LIMIT = 10_000;
 
-function beerLabel(label: string): boolean {
-  const cached = beerLabelCache.get(label);
-  if (cached !== undefined) return cached;
-  if (beerLabelCache.size >= BEER_LABEL_CACHE_LIMIT) beerLabelCache.clear();
-  const result = readBeerLabel(label);
-  beerLabelCache.set(label, result);
-  return result;
+function cachedLabelRead(read: (label: string) => boolean): (label: string) => boolean {
+  const cache = new Map<string, boolean>();
+  return (label) => {
+    const cached = cache.get(label);
+    if (cached !== undefined) return cached;
+    if (cache.size >= LABEL_CACHE_LIMIT) cache.clear();
+    const result = read(label);
+    cache.set(label, result);
+    return result;
+  };
 }
 
-function readBeerLabel(label: string): boolean {
+const CIDER_LABELS = new Set([
+  "aspall cyder", "aspall suffolk cyder", "blush cider", "draught cyder",
+  "inch’s cider", "inch's cider", "inches", "lilley’s pina colada cider",
+  "lilley’s rhubarb cider", "saxby cider", "saxby flavoured cider",
+  "strongbow", "old mout", "old mount berries & cherries",
+  "old mout berries & cherries", "old mout strawberry apple",
+  "old mout kiwi & lime", "old mout mango & passion fruit",
+  "bulmers", "bulmers original", "magners 568ml", "stowford press",
+]);
+
+// A "Draught Beer and Cider" heading names the menu section, not the drink.
+const BEER_AND_CIDER_HEADING = /^.*?\b(?:beer\s*(?:and|&)\s*cider|cider\s*(?:and|&)\s*beer)\b\s*/i;
+
+const ciderLabel = cachedLabelRead((label) => {
+  const drink = label.replace(BEER_AND_CIDER_HEADING, "").trim();
+  return CIDER_LABELS.has(drink.toLowerCase()) ||
+    (!/\b(?:cocktail|shandy)\b/i.test(drink) && drinkSubtypeFromText(drink, "beer")?.id === "beer-cider");
+});
+
+/** Cider is listed as cider. It is never a pub's pint, its cheapest beer or a city's cheapest pint. */
+export function isCiderLabel(label: unknown): boolean {
+  return typeof label === "string" && ciderLabel(label);
+}
+
+/** A Pint Prices row that may stand as the pub's pint: a live pint that is not cider. */
+export function isBeerPintPriceRow(row: Parameters<typeof isLivePintPriceRow>[0]): boolean {
+  return isLivePintPriceRow(row) && !isCiderLabel(row.pint_name);
+}
+
+/** A UK bundle row that may stand as the pub's pint: a live pint that is not cider. */
+export function isBeerPintBundleRow(row: Parameters<typeof isLivePintBundleRow>[0]): boolean {
+  return isLivePintBundleRow(row) && !isCiderLabel(row?.drinkLabel);
+}
+
+const beerLabel = cachedLabelRead((label) => {
   if (isNonAlcoholicDrink(label)) return false;
   if (label.trim() && !headlineDrink(label) && !isPintServingField(label)) return false;
   const namedCategories = drinkCategoriesInText(label.replace(BEER_STYLE_WORDS, " "));
   return namedCategories.size === 0 || (namedCategories.has("beer")
     && [...namedCategories].every((named) => named === "beer" || named === "coffee"));
-}
+});
 
 /** Resolve a recorded beer serving without changing other drinks or named measures. */
 export function beerPintServing(category: unknown, serving: unknown, label: unknown, allowLegacyUnlabelled = false): boolean {
@@ -50,10 +87,9 @@ export function effectiveBeerServing(category: unknown, serving: string | null, 
   return unlabelled && beerPintServing(category, serving, label) ? "pint" : serving;
 }
 
-/** A published beer row that counts as a pint. A cider counts only with a recorded pint serving. */
+/** A published beer row that counts as a pint. A cider never does. */
 export function listedBeerPintRow(row: { category: string; servingSize?: string | null; drinkLabel?: string | null }): boolean {
-  return (drinkSubtypeFromText(row.drinkLabel, "beer")?.id !== "beer-cider" || isPintServingField(row.servingSize))
-    && beerPintServing(row.category, row.servingSize, row.drinkLabel);
+  return !isCiderLabel(row.drinkLabel) && beerPintServing(row.category, row.servingSize, row.drinkLabel);
 }
 
 /**

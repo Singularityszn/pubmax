@@ -57,12 +57,12 @@ describe("fact prices keep their own evidence and population", () => {
     expect(bbar.cheapestPrice).toBeNull();
     expect(listedDrinkCoverage([bbar], [])).toMatchObject({ total: 1, pricedPubs: 0, counts: { beer: 0 } });
     const stats = pintFactStats(pubs, "London", "london");
-    expect(stats.pubCount).toBe(867);
+    expect(stats.pubCount).toBe(858);
     expect(stats.totalPubCount).toBe(2159);
     expect(stats.undatedCount).toBe(0);
     expect(stats.publisherCount).toBe(stats.pubCount);
     expect(stats.minPubName).toBe("J.J. Moon's");
-    expect(stats.maxPubName).toBe("Baccarat Bar");
+    expect(stats.maxPubName).toBe("O2 Arena");
   });
 
   it("renders the worked average without source coverage text", () => {

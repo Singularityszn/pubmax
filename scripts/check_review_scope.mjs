@@ -124,7 +124,7 @@ export const REGENERATED_LANES = [
       /^lib\/legacyOsmVenueKind\.mjs$/,
       /^data\/venue_kind_corrections\.json$/,
       // The price digest hashes these selection sources' text (priceDatasetDigestFor).
-      /^lib\/(?:venues\.ts|priceRowEligibility\.mjs|legacyPriceEvidence\.mjs|comparablePint\.mjs|nonDrinkMenuItem\.mjs|priceReadDay\.mjs)$/,
+      /^lib\/(?:venues\.ts|beerPintServing\.ts|priceRowEligibility\.mjs|legacyPriceEvidence\.mjs|comparablePint\.mjs|nonDrinkMenuItem\.mjs|priceReadDay\.mjs)$/,
     ],
   },
   {

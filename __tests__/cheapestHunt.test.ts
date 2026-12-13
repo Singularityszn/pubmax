@@ -359,7 +359,7 @@ describe("the second headline bar: the price was seen at this pub", () => {
       [
         londonVenue("venue-lon1", "The Listed Lion", 3.2),
         londonVenue("venue-lon2", "Tattoo Bar", 6, {
-          pintName: "Aspall Draught Cyder",
+          pintName: "Camden Hells",
           pubUrl: ownSite,
           ownPage: false,
           notes: `outer_london_osm|sourced|price:first_party_web|${ownSite}|observed=2026-07-18`,

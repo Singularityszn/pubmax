@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { isCocktailRecipe } from "@/lib/nonDrinkMenuItem.mjs";
-import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
+import { isCiderLabel } from "@/lib/beerPintServing";
 import {
   bundleRowSupersedes,
   ukPriceBundleCollectKey,
@@ -32,16 +32,6 @@ const SITE_HARVEST_LANE: UkPriceBundleLane = "site-harvest";
 const PRINTED_MEASURE_SUFFIX = /^(.*?)\s*(\d{2,3})\s*ml$/i;
 
 const MARKDOWN_HEADING_PREFIX = /^\s*#{1,6}\s+/;
-
-const CIDER_LABELS = new Set([
-  "aspall cyder", "aspall suffolk cyder", "blush cider", "draught cyder",
-  "inch’s cider", "inch's cider", "inches", "lilley’s pina colada cider",
-  "lilley’s rhubarb cider", "saxby cider", "saxby flavoured cider",
-  "strongbow", "old mout", "old mount berries & cherries",
-  "old mout berries & cherries", "old mout strawberry apple",
-  "old mout kiwi & lime", "old mout mango & passion fruit",
-  "bulmers", "bulmers original", "magners 568ml", "stowford press",
-]);
 
 /**
  * A row read from a rendered page before the reader treated Markdown as layout
@@ -91,15 +81,8 @@ function withoutMenuText(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
 export function normalizeSiteHarvestLedgerRow(input: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
   const unmarked = withoutMenuText(withoutHeadingMarks(input));
   const label = unmarked.drinkLabel ?? unmarked.drinkName;
-  const drink = typeof label === "string"
-    ? label.replace(/^.*?\b(?:beer\s*(?:and|&)\s*cider|cider\s*(?:and|&)\s*beer)\b\s*/i, "").trim()
-    : label;
   if (unmarked.category === "beer" && isCocktailRecipe(label)) return { ...unmarked, category: "cocktail" };
-  const cider = unmarked.category === "beer" && typeof drink === "string" && (
-    CIDER_LABELS.has(drink.toLowerCase()) ||
-    (!/\b(?:cocktail|shandy)\b/i.test(drink) && drinkSubtypeFromText(drink, "beer")?.id === "beer-cider")
-  );
-  const row = cider
+  const row = unmarked.category === "beer" && isCiderLabel(label)
     ? { ...unmarked, category: "other" }
     : unmarked;
   if (row.category !== "wine" || row.servingSize !== undefined) return row;

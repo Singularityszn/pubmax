@@ -38,7 +38,7 @@ import {
   priceStandingFor,
   standingCarriesAuthority,
 } from "@/lib/priceTier";
-import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
+import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 
 export const UK_PRICE_BUNDLE_VERSION = 1;
@@ -617,14 +617,14 @@ function bundlePriceInputs(rows: readonly UkPriceBundleRow[]): {
 /**
  * Those same two inputs, for the rows of one drink out of a whole pub's set.
  * The beer figure is the pub's pint figure, so only a pint row may give it
- * (`isLivePintBundleRow`). A half, a bottle or a mixer filed as beer gives none.
+ * (`isBeerPintBundleRow`). A half, a bottle, a mixer or a cider filed as beer gives none.
  */
 export function bundlePricesForCategory(
   rows: readonly UkPriceBundleRow[],
   category: string,
 ): { listed: ListedPriceInput | null; estimate: EstimatedPriceInput | null } {
   return bundlePriceInputs(rows.filter((row) =>
-    row.category === category && (category !== BUNDLE_DEFAULT_CATEGORY || isLivePintBundleRow(row)),
+    row.category === category && (category !== BUNDLE_DEFAULT_CATEGORY || isBeerPintBundleRow(row)),
   ));
 }
 

@@ -12,6 +12,7 @@ import {
   rmSync,
   readFileSync,
   readdirSync,
+  readlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { format } from "node:util";
@@ -113,17 +114,6 @@ function buildBaseScratch(): string {
     join(ROOT, "lib", "nightOutPlaceContract.mjs"),
     join(scratchLib, "nightOutPlaceContract.mjs"),
   );
-  // The dated Pint Index editions are hashed over one shared canonical form,
-  // which the script imports rather than restates; without it the scratch run
-  // dies at module resolution before it validates anything.
-  cpSync(
-    join(ROOT, "lib", "pintIndexCanonical.mjs"),
-    join(scratchLib, "pintIndexCanonical.mjs"),
-  );
-  cpSync(
-    join(ROOT, "lib", "editorialRss.mjs"),
-    join(scratchLib, "editorialRss.mjs"),
-  );
   // What's-On files share one row-shape predicate with the app. The validator
   // imports it, so scratch runs must carry the same module and the shared
   // URL leaf it imports.
@@ -178,7 +168,6 @@ function buildBaseScratch(): string {
     join(ROOT, "lib", "priceRowEligibility.mjs"),
     join(scratchLib, "priceRowEligibility.mjs"),
   );
-  cpSync(join(ROOT, "lib", "editorialRss.mjs"), join(scratchLib, "editorialRss.mjs"));
   // The priced-index exclusion guard (#1463) is its own leaf module plus one
   // hand-curated data file, which the script imports/reads rather than
   // restates.
@@ -272,6 +261,13 @@ function buildBaseScratch(): string {
     cpSync(join(ROOT, "data", "generated", f), join(scratchGeneratedData, f));
   }
   mkdirSync(join(scratchData, "drink_price_updates"), { recursive: true });
+  // The pin pint rule is TypeScript (lib/beerPintServing.ts), which the script
+  // loads through tsx and the repo's path aliases, so link the rest of lib in.
+  symlinkSync(join(ROOT, "tsconfig.json"), join(scratchRoot, "tsconfig.json"));
+  symlinkSync(join(ROOT, "node_modules"), join(scratchRoot, "node_modules"));
+  for (const entry of readdirSync(join(ROOT, "lib"))) {
+    if (!existsSync(join(scratchLib, entry))) symlinkSync(join(ROOT, "lib", entry), join(scratchLib, entry));
+  }
   return scratchRoot;
 }
 
@@ -284,7 +280,8 @@ function linkTree(from: string, to: string): void {
   for (const entry of readdirSync(from, { withFileTypes: true })) {
     const source = join(from, entry.name);
     const target = join(to, entry.name);
-    if (entry.isDirectory()) {
+    if (entry.isSymbolicLink()) symlinkSync(readlinkSync(source), target);
+    else if (entry.isDirectory()) {
       if (SHARED_SCRATCH_DIRECTORIES.has(entry.name)) symlinkSync(source, target);
       else linkTree(source, target);
     } else linkSync(source, target);
