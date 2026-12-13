@@ -73,7 +73,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   const view = new URL(request.url).searchParams.get("view");
   if (view === "shared" || view === "gallery") {
     const rateKey = `social-post-share-read:${hashActor(access.actor.profileId)}`;
-    if (await isLimited(rateKey, rateKey, 60, 60_000)) {
+    if (await isLimited(rateKey, rateKey, 60, 60_000, { read: true })) {
       return publicApiError("Too many Social reads. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
     }
   }

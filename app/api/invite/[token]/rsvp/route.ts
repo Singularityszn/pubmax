@@ -30,7 +30,7 @@ const RSVP_WINDOW_MS = 60_000;
 
 export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }): Promise<Response> {
   const key = `invite-rsvp-read:${hashIp(clientIp(request))}`;
-  if (await isLimited(key, key, 60)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(key, key, 60, undefined, { read: true })) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   const { token } = await params;
   const resolved = await resolveClassicInvitePlan(token);
   if ("response" in resolved) return resolved.response;

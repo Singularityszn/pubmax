@@ -33,7 +33,7 @@ export async function GET(
     return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
   }
   const key = `passport-overlap:${hashIp(clientIp(request))}`;
-  if (await isLimited(key, key, PER_IP_LIMIT, WINDOW_MS)) {
+  if (await isLimited(key, key, PER_IP_LIMIT, WINDOW_MS, { read: true })) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
   const result = await readPassportOverlap(request, (await params).handle ?? "");
