@@ -6,6 +6,7 @@ import {
   type AccountBoundRequest,
 } from "@/lib/accountBoundFetch";
 import { safePalChatReturnTo, safePintDropDoorReturnTo, safePlanComposerReturnTo, safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
+import { safePriceContributionReturnTo } from "@/lib/priceContributionIntent";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import {
   deviceAccountOwner,
@@ -177,6 +178,7 @@ export async function handleClaimRouteAfterSignIn(
     if (landed.pathname === HANDLE_CLAIM_NEXT) return null;
     const destination = `${landed.pathname}${landed.search}`;
     returnTo = safePintDropDoorReturnTo(destination)
+      ?? safePriceContributionReturnTo(destination)
       ?? safeSocialReturnTo(destination)
       ?? safePalChatReturnTo(destination)
       ?? safePlanComposerReturnTo(destination)

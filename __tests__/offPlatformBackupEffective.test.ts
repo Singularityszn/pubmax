@@ -256,6 +256,7 @@ const PROFILE_ID = "00000000-0000-4000-8000-000000000002";
 // leaves them out on purpose. Every OTHER schema the migrations create must
 // come back from the dump with its tables, rows, policies and triggers.
 const PLATFORM_ONLY_SCHEMAS = [
+  "cron", // pg_cron's job list. The runbook schedules our jobs again after a restore.
   "extensions", // pgcrypto and friends. Installed by Supabase, not by us.
   "realtime", // Realtime's channel table. Its messages are transient.
 ];

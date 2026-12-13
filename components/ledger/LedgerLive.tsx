@@ -157,12 +157,12 @@ function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
   return publication ? <>
     <p>
       {publication.priceGbp !== null ? <PintPriceBadge priceGbp={publication.priceGbp} venueId={venueId} /> : null}{" "}
-      Cheapest pint
+      Pint price
     </p>
   </> : publishedLane?.lane === "baseline" ? <>
     <p>
       <PintPriceBadge priceGbp={publishedLane.cheapestPrice} venueId={venueId} />{" "}
-      {listedPint?.pintName ? displayDrinkName(listedPint.pintName) : "Cheapest pint"}
+      {listedPint?.pintName ? displayDrinkName(listedPint.pintName) : "Pint price"}
     </p>
   </> : publishedLane?.lane === "estimate" ? <>
     <p>{priceStandingFigure(priceStandingFor({ estimate: publishedLane.estimate }))}</p>

@@ -4,12 +4,13 @@ import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasure";
 import { isDrinkCategory, legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/drinks";
 import { landmarks } from "@/lib/landmarks";
+import { haversineKm } from "@/lib/haversine";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { isLivePintPriceRow, isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
 import {
-  comparisonCatalogueDrinks, comparisonEvidenceEligible, comparePubOrders,
+  comparisonCatalogueDrinks, comparisonDrinkKey, comparisonEvidenceEligible, comparePubOrders,
   type PubComparisonCatalogue, type PubComparisonEvidence, type PubComparisonRequest,
-  type PubComparisonResponse, type PubComparisonVenueInput, type PubComparisonWalk,
+  type PubComparisonResponse, type PubComparisonSeed, type PubComparisonSeedResult, type PubComparisonVenueInput, type PubComparisonWalk,
 } from "@/lib/pubComparison";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
@@ -40,10 +41,6 @@ function sourceDate(value: string | null | undefined): string | null {
   return value && Number.isFinite(Date.parse(value)) ? value : null;
 }
 
-function legacyServing(price: Parameters<typeof namedLegacyPintPriceSource>[0], publisher: string | undefined): string | null {
-  return price.measure?.trim() || (publisher === "Pint Prices" && isLivePintPriceRow(price) ? "pint" : null);
-}
-
 async function readComparisonVenues(ids: readonly string[]): Promise<LocatedVenue[]> {
   if (!ids.length) return [];
   const [lookups, priced, bundle] = await Promise.all([
@@ -68,8 +65,9 @@ async function readComparisonVenues(ids: readonly string[]): Promise<LocatedVenu
       if (!isLivePriceRow(price) || typeof price.price_gbp !== "number" || !price.pint_name?.trim()
         || measureNamedInDrinkText(price.pint_name) !== null
         || /\b(?:bottles?|bottled|cans?)\b|\d\s*(?:ml|cl|litres?)\b/i.test(price.pint_name)) continue;
+      const serving = price.measure === "half" ? "half" : isLivePintPriceRow(price) ? "pint" : null;
+      if (!serving) continue;
       const publisher = namedLegacyPintPriceSource(price);
-      const serving = legacyServing(price, publisher?.label);
       evidence.push({ category: "beer", drinkLabel: price.pint_name.trim(), serving,
         pricePence: Math.round(price.price_gbp * 100), sourceClass: "listed", sourceKind: "directory",
         sourceUrl: sourceUrl(publisher?.url), publisher: publisher?.label ?? null,
@@ -94,6 +92,45 @@ export async function loadPubComparisonCatalogue(ids: readonly string[]): Promis
   return { status: "ready", venues: venues.map(({ id, name, address, borough }) => ({ id, name, address, borough })),
     drinks: comparisonCatalogueDrinks(venues), meetingPoints: landmarks.map(({ id, name }) => ({ id, name })),
     coverage: venues.some((venue) => venue.readUnavailable) ? "partial" : "ready" };
+}
+
+export async function loadPubComparisonSeed(seed: PubComparisonSeed): Promise<PubComparisonSeedResult> {
+  const origin = (await readComparisonVenues([seed.venueId]))[0]!;
+  const choices = comparisonCatalogueDrinks([origin]).filter((drink) => drink.category === seed.category
+    && drink.drinkLabel.trim().toLocaleLowerCase("en-GB") === seed.drinkLabel.trim().toLocaleLowerCase("en-GB"));
+  const chosen = seed.serving
+    ? choices.find((drink) => comparisonDrinkKey(drink) === comparisonDrinkKey({ ...seed, serving: seed.serving! }))
+    : choices.length === 1 ? choices[0] : undefined;
+  const order = chosen ? [{ category: chosen.category, drinkLabel: chosen.drinkLabel, serving: chosen.serving, quantity: 1 }] : [];
+  const selected = [origin];
+  if (chosen && Number.isFinite(origin.point[0]) && Number.isFinite(origin.point[1])) {
+    const [priced, bundle] = await Promise.all([loadPintPriceLandingVenuesOrThrow(), ukPriceBundleRowsByVenue()]);
+    const sameName = (label: string | null | undefined) => label?.trim().toLocaleLowerCase("en-GB") === chosen.drinkLabel.trim().toLocaleLowerCase("en-GB");
+    const ids = new Set(seed.category === "beer" ? priced.filter((venue) => venue.prices.some((price) => sameName(price.pint_name))).map((venue) => venue.id) : []);
+    for (const [id, rows] of bundle.byVenue) if (rows.some((row) => row.category === chosen.category && sameName(row.drinkLabel))) ids.add(id);
+    ids.delete(origin.id);
+    const lookups = await Promise.all([...ids].map(lookupCanonicalVenue));
+    const nearby = lookups.flatMap((lookup) => {
+      if (lookup.status !== "found" || lookup.canonicalId === origin.id || lookup.venue.retired
+        || cityIdFromVenueId(lookup.canonicalId) !== null || isNationalBaseVenueId(lookup.canonicalId)
+        || !isPublicRankablePub(lookup.venue) || !Number.isFinite(lookup.venue.lat) || !Number.isFinite(lookup.venue.lng)) return [];
+      const distance = haversineKm(origin.point, [lookup.venue.lng, lookup.venue.lat]);
+      return distance <= 2 ? [{ id: lookup.canonicalId, distance }] : [];
+    }).sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
+    for (const candidate of nearby) {
+      if (selected.length === 3) break;
+      if (selected.some((venue) => venue.id === candidate.id)) continue;
+      try {
+        const venue = (await readComparisonVenues([candidate.id]))[0]!;
+        const result = comparePubOrders({ venueIds: [venue.id], order }, [venue]);
+        if (result.venues[0]?.items[0]?.status === "matched") selected.push(venue);
+      } catch (error) {
+        if (!(error instanceof PubComparisonReadError) || error.status === 503) throw error;
+      }
+    }
+  }
+  return { request: { venueIds: selected.map((venue) => venue.id), order },
+    venues: selected.map(({ id, name, address, borough }) => ({ id, name, address, borough })) };
 }
 
 const WALK_UNAVAILABLE: PubComparisonWalk = { status: "unavailable", minutes: null, method: null, timing: null };

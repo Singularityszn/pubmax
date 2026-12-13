@@ -59,8 +59,10 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 
 ## Identity
 
-- The browser SDK never calls `identify`. Every browser event carries the consented `anon_` device id only, signed in or not.
-- Sign-in and sign-out do not touch the PostHog person. A later opt-in after an opt-out calls `reset` and resumes the new anonymous device id.
+- The browser SDK never calls `identify` or `alias`. Person profiles stay disabled.
+- Visitor events carry `$posthog_cookieless`, `$cookieless_mode: true`, the original user agent and site host. The trusted address reaches PostHog through the proxy or named-event relay.
+- PostHog estimates daily visitors. No account identity or persistent browser identifier enters this lane. Never join visitor identities across days.
+- Statistics start by default. The site switch, an earlier No thanks, and Do Not Track stop all visitor transports.
 
 ## Imported pub lists
 

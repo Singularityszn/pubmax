@@ -72,12 +72,31 @@ describe("/ingest owned PostHog proxy", () => {
     expect(Object.fromEntries(new Headers(init.headers))).toEqual({
       accept: "*/*",
       "content-type": "application/json",
+      "x-forwarded-for": "203.0.113.1",
     });
     expect(new TextDecoder().decode(init.body as ArrayBuffer)).toBe(payload);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/json");
     expect(response.headers.get("set-cookie")).toBeNull();
     expect(response.headers.get("x-upstream-debug")).toBeNull();
+  });
+
+  it("keeps two visitors separate and replaces spoofed forwarding headers", async () => {
+    const outgoing = vi.fn().mockImplementation(() => Promise.resolve(new Response("{}")));
+    vi.stubGlobal("fetch", outgoing);
+    for (const address of ["198.51.100.41", "198.51.100.42"]) {
+      await POST(new Request("https://pubmaxxing.com/ingest/e/", {
+        method: "POST",
+        headers: {
+          "x-vercel-forwarded-for": address,
+          "x-forwarded-for": "203.0.113.99",
+          "content-type": "application/json",
+        },
+        body: "{}",
+      }), { params: Promise.resolve({ path: ["e"] }) });
+    }
+    expect(outgoing.mock.calls.map(([, init]) => new Headers(init.headers).get("x-forwarded-for")))
+      .toEqual(["198.51.100.41", "198.51.100.42"]);
   });
 
   it("routes SDK assets through the EU asset origin without browser headers", async () => {

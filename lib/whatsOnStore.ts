@@ -4,6 +4,7 @@
 // baseline-only, never an error to the caller.
 
 import { haversineKm } from "@/lib/haversine";
+import { compareListingStartState } from "@/lib/listingTiming";
 import { canonicalOutVenueId } from "@/lib/out/venueId";
 import {
   attachOutVenues,
@@ -392,12 +393,15 @@ function flattenGroupsBeforeLimit(
   rows: WhatsOnRow[],
   near: { lat: number; lng: number } | null,
   limit: number | undefined,
+  now: number,
 ): WhatsOnRow[] {
   // Group the full inventory (locality ordering plus family diversity) BEFORE
   // the caller's limit, so the limit selects whole families, not raw rows. Each
   // selected family is flattened back to hero + alternates so the shipped client
   // expander keeps its complete venue inventory.
-  const groups = groupTonightListings(rows, near);
+  const groups = groupTonightListings(rows, near).sort((a, b) =>
+    compareListingStartState(a.row, b.row, now),
+  );
   const selected = typeof limit === "number" && limit > 0 ? groups.slice(0, limit) : groups;
   return selected.flatMap((group) => [group.row, ...group.alternates]);
 }
@@ -437,6 +441,7 @@ function filterRowsForRequest(
       filtered,
       params.near ?? null,
       params.limit,
+      now,
     );
   }
   return typeof params.limit === "number" && params.limit > 0

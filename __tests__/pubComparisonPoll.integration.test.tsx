@@ -87,6 +87,14 @@ async function readThread(id = conversationId) {
   return body.messages;
 }
 
+it("previews the compared pubs before offering a vote", async () => {
+  await render();
+  await click("Let my mates choose");
+  expect(container.textContent).toContain("The Crown, a Street");
+  expect(container.textContent).toContain("The Crown, b Street");
+  expect(container.querySelector('a[href="/plan?shortlist=1&comparison=venue-a%2Cvenue-b"]')).not.toBeNull();
+});
+
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   __resetMemoryMessages();

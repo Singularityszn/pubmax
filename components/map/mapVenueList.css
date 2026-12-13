@@ -258,7 +258,7 @@
   flex-direction: column;
   align-items: flex-end;
   max-width: 160px;
-  min-width: 0;
+  min-width: min-content;
   color: var(--ink);
   font-weight: 700;
 }
@@ -266,7 +266,7 @@
 .mapVenueListCompactPrice > span,
 .mapVenueListPriceProvenance {
   max-width: 100%;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
   white-space: normal;
 }
 
@@ -276,13 +276,8 @@
   font-weight: 500;
 }
 
-/* A pint row's caption is a figure; a drink lens's is a whole finding ("No
-   whisky price logged"). At 390px both cannot share one line: the caption wraps
-   to two and the NAME is the side that loses characters. Stack the row on a
-   phone so the name owns a full line and the caption wraps under it - neither is
-   ever ellipsed. Must stay AFTER the base row rules above (source order
-   decides). */
-@media (max-width: 640px) {
+/* At phone and tablet widths, give names and price captions room to wrap. */
+@media (max-width: 1023px) {
   .mapVenueListItem {
     flex-direction: column;
     align-items: flex-start;
@@ -296,6 +291,7 @@
     overflow: visible;
     text-overflow: clip;
     white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .mapVenueListItemName svg {
@@ -307,6 +303,7 @@
     flex-wrap: wrap;
     align-items: flex-start;
     width: 100%;
+    padding-left: 22px;
   }
 
   .mapVenueListCompactPrice {

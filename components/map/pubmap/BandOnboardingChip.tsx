@@ -16,7 +16,11 @@ export function BandOnboardingChip({
 }) {
   return (
     <div className="bandOnboardingChip" role="status" aria-live="polite">
-      <div className="bandOnboardingText" role="region" aria-label={title} tabIndex={0}>
+      <div className="bandOnboardingText" role="region" aria-label={title} tabIndex={0} onKeyDown={(event) => {
+        if ((event.key !== "Home" && event.key !== "End") || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        event.currentTarget.scrollTo({ top: event.key === "Home" ? 0 : event.currentTarget.scrollHeight, behavior: "instant" });
+      }}>
         <strong>{title}</strong>
         <span>{copy}</span>
       </div>

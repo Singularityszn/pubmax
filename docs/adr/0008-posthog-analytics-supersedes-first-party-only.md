@@ -21,30 +21,10 @@ divergence.
 
 ## Decision
 
-The shipped architecture stands:
-
-- Analytics consent is off by default, and no analytics identifier is created
-  until consent is granted.
-- Product events come only from the closed registry in `lib/analyticsEvents.ts`.
-  The browser and server both reject unknown events and properties.
-- Product events cross the first-party `/api/events` boundary before the server
-  forwards their sanitised form to PostHog EU.
-- The PostHog browser SDK sends explicit coarse pageviews and scrubbed
-  anonymous exception counts through the first-party `/ingest` proxy.
-  Pageviews use a closed route vocabulary with dynamic values replaced by
-  templates. The proxy forwards bounded bodies and safe content types without
-  cookies, sign-in headers, referrers, or forwarded IP addresses.
-- PostHog person profiles are disabled. Account identity is never joined to the
-  pseudonymous analytics identifier.
-- Do Not Track is honoured in the browser and re-checked at the server event
-  boundary.
-
-`/privacy` describes these controls and names PostHog EU. `/terms` links to that
-notice as the account and data-practice record. Their disclosed provider,
-consent, and analytics-control policy therefore agrees with this decision.
-
-Do not resurrect the original first-party-only beacon design. Do not operate a
-second analytics store alongside PostHog.
+The first-party collection boundaries and PostHog EU remain. ADR 0009 now
+owns the daily cookieless identity, default collection, off switch, DNT,
+property filters and privacy notice. The former consent and persistent
+identity descriptions are superseded. Do not restore them from this record.
 
 ## Consequences
 

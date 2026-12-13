@@ -78,15 +78,18 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
     expect(fresh).toMatchObject({ cheapestPrice: 2.5, priceSource: "Pint Prices", priceObservedAt: observedOn });
     expect(canonical.generatedAt).toBe("2026-11-22T00:00:00.000Z");
     expect(Date.parse(observedOn)).toBeGreaterThan(Date.parse(canonical.generatedAt));
-    expect(nearbyRows).toContainEqual(fresh);
+    expect(nearbyRows.find((row) => row.id === fresh.id)).toEqual({ ...fresh, cheapestPint: "Cask Ale" });
     const freshOrigin = { lat: 51.51, lng: -0.13 };
     expect(nearbyPints(nearbyRows, freshOrigin, { query: "Nearby Clock Test Pub" }))
-      .toEqual([expect.objectContaining({ id: fresh.id, price: 2.5, observedOn, source: "Pint Prices" })]);
+      .toEqual([expect.objectContaining({ id: fresh.id, drink: "Cask Ale", price: 2.5, observedOn, source: "Pint Prices" })]);
     for (const origin of [freshOrigin, { lat: 51.54, lng: -0.14 }]) {
       for (const query of ["", "camden", "Nearby Clock Test Pub"]) {
         for (const maxPrice of [3, 6, Infinity]) {
           const options = { query, maxPrice };
-          expect(nearbyPints(nearbyRows, origin, options)).toEqual(nearbyPints(expected, origin, options));
+          const reference = nearbyPints(expected, origin, options);
+          expect(nearbyPints(nearbyRows, origin, options)).toEqual(reference.map((pub) => ({
+            ...pub, drink: pub.drink ?? expect.any(String),
+          })));
         }
       }
     }

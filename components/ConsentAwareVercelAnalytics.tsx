@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useSyncExternalStore } from "react";
 
 import type { BeforeSendEvent } from "@vercel/analytics/next";
 
+import { analyticsStartupReady, subscribeAnalyticsStartup } from "@/lib/analyticsStartup";
 import { isPasswordRecoveryUrl } from "@/lib/passwordRecovery";
 
 import { analyticsCollectionAllowed, flushVerifiedAnalyticsOutbox, subscribeAnalyticsConsent } from "@/lib/analytics";
@@ -56,10 +57,11 @@ export function shouldMountVercelAnalytics(
   return environment === "production" && vercelDeployment === "1";
 }
 
-/** Vercel pageviews remain disabled until explicit analytics consent. */
+/** Vercel pageviews remain disabled until analytics are allowed and startup work is complete. */
 export default function ConsentAwareVercelAnalytics() {
   const allowed = useSyncExternalStore(subscribeAnalyticsConsent, analyticsCollectionAllowed, serverConsent);
+  const started = useSyncExternalStore(subscribeAnalyticsStartup, analyticsStartupReady, serverConsent);
   useEffect(() => { void flushVerifiedAnalyticsOutbox(); }, []);
-  if (!allowed || !shouldMountVercelAnalytics(process.env.NODE_ENV, process.env.VERCEL)) return null;
+  if (!allowed || !started || !shouldMountVercelAnalytics(process.env.NODE_ENV, process.env.VERCEL)) return null;
   return <Suspense fallback={null}><Analytics beforeSend={consentAwareBeforeSend} /></Suspense>;
 }

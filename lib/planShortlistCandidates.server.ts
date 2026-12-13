@@ -8,6 +8,7 @@ import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { tryGetNightArea } from "@/lib/nightAreas";
 import { planAreaContains } from "@/lib/planAreaHours";
 import { PLAN_SHORTLIST_MOODS, type ShortlistOption } from "@/lib/planShortlist";
+import { parseComparisonVenueIds } from "@/lib/pubComparison";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { venueListedPint } from "@/lib/venueListedPint";
@@ -35,6 +36,31 @@ export function shortlistFilters(values: URLSearchParams): ShortlistFilters | nu
   return { area, fixture, mood, pintLimit, anchor: anchor && anchor.length <= 120 ? canonicalBundledVenueId(anchor) : null };
 }
 
+export function comparisonShortlistIds(value: unknown): string[] | null {
+  const ids = parseComparisonVenueIds(value);
+  return ids && ids.length >= 2 ? ids : null;
+}
+
+export async function comparisonShortlistCandidates(ids: string[]): Promise<ShortlistOption[]> {
+  const venues = (await loadConciergeVenues(DEFAULT_CITY_ID)).filter((venue) => !venue.promoted && isPublicRankablePub(venue));
+  const selected = ids.flatMap((id) => {
+    const venue = venues.find((item) => item.id === id);
+    return venue ? [{ venue, reasons: [] }] : [];
+  });
+  return shortlistOptions(selected);
+}
+
+async function shortlistOptions(ranked: { venue: Awaited<ReturnType<typeof loadConciergeVenues>>[number]; reasons: string[] }[]): Promise<ShortlistOption[]> {
+  return Promise.all(ranked.map(async ({ venue, reasons }) => {
+    const detail = await lookupVenueDetail(venue.id);
+    const price = detail.status === "found" ? venueListedPint(detail.venue) : null;
+    const listedPint = price?.publisher
+      && price.priceGbp === comparablePint(venue)
+      && isComparablePintServing({ cheapestPint: price.pintName ?? undefined }) ? price : null;
+    return { venueId: venue.id, venueName: venue.name, lat: venue.lat, lng: venue.lng, listedPint, reasons };
+  }));
+}
+
 export async function shortlistCandidates({ area, mood, pintLimit, anchor, fixture }: ShortlistFilters): Promise<ShortlistOption[]> {
   const now = Date.now();
   const match = fixture ? await matchScreenings(fixture) : null;
@@ -47,21 +73,14 @@ export async function shortlistCandidates({ area, mood, pintLimit, anchor, fixtu
   }, { limit: 6, now });
   const ranked = [...(pinned ? rank([pinned]) : []), ...rank(local)].slice(0, 6);
 
-  return Promise.all(ranked.map(async ({ venue, reasons }) => {
-    const detail = await lookupVenueDetail(venue.id);
-    const price = detail.status === "found" ? venueListedPint(detail.venue) : null;
-    const listedPint = price?.publisher
-      && price.priceGbp === comparablePint(venue)
-      && isComparablePintServing({ cheapestPint: price.pintName ?? undefined }) ? price : null;
+  const options = await shortlistOptions(ranked);
+  return options.map((option) => {
+    const { venueId, listedPint, reasons } = option;
     return {
-      venueId: venue.id,
-      venueName: venue.name,
-      lat: venue.lat,
-      lng: venue.lng,
-      listedPint,
-      ...(match?.fixture ? { screening: { fixture: match.fixture, confirmedAt: match.confirmations.get(venue.id)! } } : {}),
+      ...option,
+      ...(match?.fixture ? { screening: { fixture: match.fixture, confirmedAt: match.confirmations.get(venueId)! } } : {}),
       reasons: [
-        venue.id === pinned?.id ? "Starting pub" : `In the ${area.name} search area`,
+        venueId === pinned?.id ? "Starting pub" : `In the ${area.name} search area`,
         ...reasons.filter((reason) => !reason.includes("within budget")),
         ...(pintLimit === null ? [] : [
           !listedPint ? "No current listed pint to check against the limit"
@@ -70,5 +89,5 @@ export async function shortlistCandidates({ area, mood, pintLimit, anchor, fixtu
         ]),
       ],
     };
-  }));
+  });
 }

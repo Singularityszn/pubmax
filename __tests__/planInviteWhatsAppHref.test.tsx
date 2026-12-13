@@ -68,6 +68,7 @@ vi.mock("@/components/plan/PlanHostInviteLink", () => ({
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import PlanInviteNextStep from "@/components/plan/PlanInviteNextStep";
+import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { trackEvent } from "@/lib/analytics";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { openExternalTab } from "@/lib/openExternalTab";
@@ -260,4 +261,15 @@ describe("a WhatsApp invite that opened is counted, and is not reported as faili
     expect(trackEvent).not.toHaveBeenCalledWith("plan_invite_sent", expect.anything());
     expect(container.querySelector(".planInviteNext__error")?.textContent).toContain("Could not open WhatsApp");
   });
+});
+
+
+it("includes the day only after a member Plan read succeeds", async () => {
+  viewer.state = "authenticated";
+  await act(async () => root.unmount());
+  root = createRoot(container);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ plan: { id: PLAN, startTime: "2026-07-24T19:00:00Z" }, stops: [] }), { status: 200 })));
+  await act(async () => root.render(createElement(MemberPlanProvider, { planId: PLAN }, createElement(PlanInviteNextStep, { planId: PLAN, title: "Night", text: "A night out · 20:00 · 2 stops. Can you make it?", startClock: "20:00", initialVibeSlug: null }))));
+  const anchor = container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!;
+  expect(sharedPayload(anchor.href)).toContain("Fri 24 Jul at 20:00");
 });

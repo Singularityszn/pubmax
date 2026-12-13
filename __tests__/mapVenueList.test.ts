@@ -77,6 +77,11 @@ describe("buildMapVenueListModel — the list-toggle gate", () => {
     expect(model.rows.map((row) => row.id)).toEqual(["pint", "bar"]);
     expect(mapVenueListCheapest([bar, pint])?.venue.id).toBe("pint");
   });
+  it("marks only uncapped default pint lists for combined ordering", () => {
+    expect(buildMapVenueListModel([], null).uncappedPints).toBe(true);
+    expect(buildMapVenueListModel([], null, undefined, null, "coffee").uncappedPints).toBe(false);
+    expect(buildMapVenueListModel([], null, undefined, null, "this view", "ready", "nearest", null, null, 4).uncappedPints).toBe(false);
+  });
   it("is honest-empty on no venues (empty list, no truncation)", () => {
     const model = buildMapVenueListModel([], [-0.12, 51.5]);
     expect(model.rows).toEqual([]);

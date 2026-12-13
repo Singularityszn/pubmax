@@ -22,6 +22,8 @@ import PriceBadge from "@/components/PriceBadge";
 import { formatGbp } from "@/lib/formatGbp";
 import { trackEvent } from "@/lib/analytics";
 import { TONIGHT_LISTINGS_LABEL } from "@/lib/mapChromeTiers";
+import { useLiveClock } from "@/lib/useLiveClock";
+import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { filterTonightPubSurfaceRows } from "@/lib/tonightOutListings";
 import { dedupeRows, type WhatsOnKind, type WhatsOnRow } from "@/lib/whatsOn";
 import { SourceCredit } from "@/components/out/SourceCredit";
@@ -86,7 +88,10 @@ export default function TonightLane({
   onDismissOverlay,
   variant = "map",
 }: TonightLaneProps) {
-  const rows = dedupeRows(filterTonightPubSurfaceRows(sourceRows));
+  const clock = useLiveClock(60_000);
+  const [mountedAt] = useState(() => Date.now());
+  const now = useListingBoundaryClock(sourceRows, clock?.getTime() ?? mountedAt);
+  const rows = dedupeRows(filterTonightPubSurfaceRows(sourceRows, now));
   const inSheet = variant === "sheet";
   const [activeKind, setActiveKind] = useState<WhatsOnKind | null>(initialKind);
   // Deep-link kind changes (e.g. /map?src=whats-on-deal) reset the chip during
@@ -123,13 +128,14 @@ export default function TonightLane({
       );
       return laneCardsFromRows(ordered, {
         limit: 5,
+        now,
         near:
           nearLat != null && nearLng != null
             ? { lat: nearLat, lng: nearLng }
             : null,
       });
     },
-    [rows, activeKind, nearLat, nearLng],
+    [rows, activeKind, nearLat, nearLng, now],
   );
   const rowsById = useMemo(() => new Map(rows.map((row) => [row.id, row])), [rows]);
 
@@ -512,7 +518,7 @@ function TonightLaneCardBody({
         {endsCaption ? (
           <span className="tonightLaneCardEnds">{endsCaption}</span>
         ) : null}
-        {sourceRow ? <WhatsOnUrgencyBadge row={sourceRow} /> : null}
+        {sourceRow && when !== "On now" ? <WhatsOnUrgencyBadge row={sourceRow} /> : null}
       </p>
     </>
   );

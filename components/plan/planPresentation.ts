@@ -3,6 +3,7 @@ import {
   planInviteSpendBandFromListedPrices,
 } from "@/lib/shareArtifacts";
 import type { PlanState } from "@/lib/plan";
+import { formatPlanStartLabel } from "@/lib/planPresentation";
 
 function startLabel(startTime: string): string {
   const parsed = Date.parse(startTime);
@@ -34,7 +35,7 @@ export function shareCopyForPlan(
   return buildPlanInviteShareText({
     title: view.title,
     stopCount: view.stops.length,
-    startClock: Number.isFinite(parsed) ? view.startLabel : null,
+    startClock: Number.isFinite(parsed) ? formatPlanStartLabel(state.plan.startTime).replace(", ", " at ") : null,
     spendBand: options?.listedStopPricesGbp
       ? planInviteSpendBandFromListedPrices(options.listedStopPricesGbp)
       : null,

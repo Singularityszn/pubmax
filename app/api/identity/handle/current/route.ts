@@ -30,3 +30,18 @@ export async function GET(request: Request): Promise<Response> {
     hasPassword,
   });
 }
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const ownerId = await callerUserId(request);
+    if (!ownerId) return publicApiError("Sign in to record account activity.", "UNAUTHENTICATED", 401);
+    if (process.env.VERCEL_ENV !== "production") return new Response(null, { status: 204 });
+    const { isLimited } = await import("@/lib/pintDrops");
+    const { hashActor } = await import("@/lib/supabase");
+    const key = `account-activity:${hashActor(ownerId)}`;
+    if (await isLimited(key, key, 20, 60_000, { failClosed: true, silent: true })) return new Response(null, { status: 204 });
+    const { recordAccountActivity } = await import("@/lib/accountActivity.server");
+    await recordAccountActivity(ownerId, request.headers.get("user-agent") ?? "");
+  } catch { /* This optional measurement cannot interrupt the app. */ }
+  return new Response(null, { status: 204 });
+}

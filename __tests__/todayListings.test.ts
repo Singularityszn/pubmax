@@ -57,6 +57,7 @@ describe("today listings spine", () => {
               id: "out-fallback",
               title: "Live gig",
               kind: "music",
+              endsAt: "2026-08-16T22:00:00.000Z",
               venueId: "venue-the-dove",
               source: { label: "The Dove", url: "https://thedove.example/events" },
             }),

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import "./planAccountGate.css";
 import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import { readDeviceHandle } from "@/lib/identityClaimClient";
-import { planAccountGate, planHandleClaimHref, planSignInHref, planPubReturnPath } from "@/lib/planAccountGate";
+import { isComparisonVotePath, planAccountGate, planHandleClaimHref, planSignInHref, planPubReturnPath } from "@/lib/planAccountGate";
 import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
@@ -60,7 +60,8 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
   const session = useViewerSession();
   const deviceIdentity = useSyncExternalStore(subscribeDeviceIdentity, readDeviceIdentity, noDeviceIdentity);
   const plannerPath = useSyncExternalStore(subscribeNever, readPlannerPath, serverPlannerPath);
-  const intentRaw = useSyncExternalStore(subscribeNever, readIntentSnapshot, noIntentSnapshot);
+  const vote = isComparisonVotePath(plannerPath);
+  const intentRaw = useSyncExternalStore(subscribeNever, vote ? noIntentSnapshot : readIntentSnapshot, noIntentSnapshot);
   const intent = JSON.parse(intentRaw) as ReturnType<typeof readPlanningIntent>;
   const [pubFailed, setPubFailed] = useState(false);
   const [pub, setPub] = useState<{ requestedId: string; id: string; name: string } | null>(null);
@@ -108,8 +109,8 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
     <div className="planAccountGate" role="status">
       {state === "sign-in" ? (
         <>
-          <EmptyState pageHeading title={pubName ? `Sign in to add ${pubName}` : "Sign in to plan a crawl"}>
-            Your crew gets the plan from your handle.
+          <EmptyState pageHeading title={vote ? "Sign in to host the vote" : pubName ? `Sign in to add ${pubName}` : "Sign in to plan a crawl"}>
+            {vote ? "You can share the link, see the votes and confirm the pub." : "You’ll get a link for your mates. They can open it without an account."}
           </EmptyState>
           <Button asChild variant="primary" shape="pill">
             <Link<string>
@@ -123,7 +124,7 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
       ) : state === "claim" ? (
         <EmptyState
           pageHeading
-          title="Choose a handle to plan a crawl"
+          title={vote ? "Choose a handle to host the vote" : "Choose a handle to plan a crawl"}
           action={
             <Link<string> href={planHandleClaimHref(returnPath)}>Choose a handle</Link>
           }

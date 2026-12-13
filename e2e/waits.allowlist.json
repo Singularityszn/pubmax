@@ -37,11 +37,6 @@
       "count": 3
     },
     {
-      "file": "e2e/analytics-consent.spec.ts",
-      "kind": "testTimeout",
-      "count": 3
-    },
-    {
       "file": "e2e/arrival-journey.spec.ts",
       "kind": "waitForTimeout",
       "count": 5
@@ -70,16 +65,6 @@
       "file": "e2e/claim-no-birth-date.spec.ts",
       "kind": "testTimeout",
       "count": 1
-    },
-    {
-      "file": "e2e/consent-after-first-answer.spec.ts",
-      "kind": "testTimeout",
-      "count": 3
-    },
-    {
-      "file": "e2e/consent-after-first-answer.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 2
     },
     {
       "file": "e2e/crawl-promotions.spec.ts",
@@ -815,11 +800,6 @@
       "file": "e2e/ux-click-recovery.spec.ts",
       "kind": "testTimeout",
       "count": 1
-    },
-    {
-      "file": "e2e/ux-consent-chrome.spec.ts",
-      "kind": "testTimeout",
-      "count": 2
     },
     {
       "file": "e2e/ux-lane-perf-verification.spec.ts",
