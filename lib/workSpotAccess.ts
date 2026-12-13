@@ -1,4 +1,5 @@
 import type { VerifiedWorkAccessEvidence } from "@/lib/nearDesk";
+import { londonDateTimeInputToIso } from "@/lib/planIntake";
 
 const observedAt = "2026-12-12";
 const spitalfields = "https://secondhome.io/coworking-space-london/east-london/";
@@ -9,7 +10,7 @@ const library = "https://www.hackney.gov.uk/libraries-parks-and-leisure/librarie
 const accessByOsmRef: Readonly<Record<string, readonly VerifiedWorkAccessEvidence[]>> = {
   w217340531: [
     { statement: "Day pass: from £25 per person, plus VAT. Final cost not stated.", sourceName: "Second Home", sourceUrl: dayPass, observedAt },
-    { statement: "Day pass access ends at 6pm. Start time not stated.", sourceName: "Second Home", sourceUrl: spitalfields, observedAt },
+    { statement: "Day pass access ends at 6pm. Start time not stated.", dayPassEndsAtLocal: "18:00", sourceName: "Second Home", sourceUrl: spitalfields, observedAt },
     { statement: "Day pass includes a desk, Wi-Fi, tea and filter coffee.", topic: "wifi", sourceName: "Second Home", sourceUrl: dayPass, observedAt },
   ],
   w157314591: [
@@ -24,4 +25,21 @@ const accessByOsmRef: Readonly<Record<string, readonly VerifiedWorkAccessEvidenc
 
 export function workSpotAccessFor(osmRef: string): VerifiedWorkAccessEvidence[] {
   return [...(accessByOsmRef[osmRef] ?? [])];
+}
+
+export function checkWorkSession(
+  evidence: readonly VerifiedWorkAccessEvidence[],
+  start: string,
+  end: string,
+): "incomplete" | "invalid" | "ends-after-access" | "unknown" {
+  if (!start || !end) return "incomplete";
+  const startIso = londonDateTimeInputToIso(start);
+  if (!startIso) return "invalid";
+  const endIso = londonDateTimeInputToIso(end, new Date(startIso));
+  if (!endIso) return "invalid";
+  const endTime = evidence.find((fact) => fact.dayPassEndsAtLocal)?.dayPassEndsAtLocal;
+  if (!endTime) return "unknown";
+  const accessEnd = londonDateTimeInputToIso(`${start.slice(0, 10)}T${endTime}`);
+  if (!accessEnd) return "unknown";
+  return endIso > accessEnd ? "ends-after-access" : "unknown";
 }
