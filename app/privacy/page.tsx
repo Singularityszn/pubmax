@@ -1,3 +1,4 @@
+import AnalyticsSwitch from "@/components/AnalyticsSwitch";
 import { LEGAL_REVISION_DATES, legalRevisionLabel } from "@/lib/legalRevisionDates";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -58,9 +59,10 @@ export default function PrivacyPage() {
             you are to show you the price of a pint.
           </li>
           <li>
-            <strong>Analytics are off until you switch them on.</strong>{" "}On
-            your first visit we ask you to tap Allow or No thanks. We remember
-            that choice, and you can change it later in your account settings.
+            <strong>Grouped usage statistics are on by default.</strong>{" "}We
+            use no analytics cookies or stored visitor identifier. PostHog
+            processes the statistics for us. You can turn them off on this page
+            without signing in. An earlier No thanks and Do Not Track stay off.
           </li>
           <li>
             <strong>PUBMAXX never stores raw IP addresses in its own
@@ -457,69 +459,67 @@ export default function PrivacyPage() {
           venue without your location.
         </p>
 
-        <h3 className="legalH3">Analytics, only with consent</h3>
+        <h3 className="legalH3">Grouped usage statistics</h3>
         <p className="legalBody">
-          Usage analytics are off by default. A small prompt asks on your first
-          visit, with Allow and No thanks both one tap. The browser remembers
-          that choice so the prompt doesn&rsquo;t return on every visit.
-          If you allow analytics, you can turn them back off later under
-          <strong> Optional usage analytics</strong>{" "}in your PUBMAXX
-          account settings. While they&rsquo;re on:
+          Usage analytics are on by default. PostHog processes these statistics
+          for us in its EU project. We use grouped counts to understand page visits,
+          popular features, routes through the app and loading performance.
+          We never use them to make decisions about one person.
+          You can turn them off here without signing in, or under Optional usage
+          analytics in your account settings. An earlier No thanks still means off.
         </p>
+        <AnalyticsSwitch />
         <ul className="legalList">
           <li>
-            We create a persistent device identifier in your browser so page
-            loads and later visits from that browser count as the same device.
-            PostHog uses it for unique-user and retention analysis and keeps
-            pseudonymous person and device records. We don&rsquo;t identify that
-            record with your PUBMAXX account, handle or email.
+            We use no analytics cookies or stored visitor identifier. PostHog
+            combines the calendar day, browser user agent, IP address and site
+            host into an identifier that changes each day. We never link it to
+            your account, handle or email, or join your visits across days.
+            Daily visitor counts are estimates. People with the same browser
+            on a shared network can count as one. Changing network can count
+            the same person twice.
           </li>
           <li>
             Page visits and events include browser and version, operating
-            system, device type, screen and viewport size, the referring page,
-            recognised campaign parameters and coarse app paths. The browser
-            records page exits, time on each page and the furthest proportion
-            scrolled, so we can measure visits and reading depth. We exclude
-            message, account and admin pages from these measurements. The browser
-            SDK also sends Web Vitals, and how long the map took to show its
-            pubs, so we can measure loading and interaction performance. No
-            account, handle, email, message content, free text or precise
-            location is attached.
+            system, device type, screen and viewport size, the referrer and
+            coarse app paths. Five short campaign tags tell us which poster or link
+            brought a visit. Advertising click identifiers stay out. Page exits,
+            time on a page and scroll proportions help us understand how people
+            use the site. Messages, Activity and profile pages send only a coarse
+            page visit, with no handle, message identifier, duration or scroll
+            measurement. Account settings, admin, sign-in, authentication and
+            password recovery pages stay out of browser measurements.
+            Web Vitals and map loading times help us find slow pages.
+            No account identity, handles, free text, Plan identifiers or precise
+            location are attached.
           </li>
           <li>
-            Product actions still come from a closed, named list, such as a plan
-            being accepted, with allow-listed simple values. Our server
-            re-checks every product event and its browser context against the
-            same rules and drops anything it doesn&rsquo;t recognise.
+            Product events use a closed list of names and allowed values. Our
+            server checks them again before sending them. Crash reports contain
+            only the error type and a coarse app path. Error messages and stack
+            traces are removed. Person profiles, session recordings, autocapture,
+            heatmaps and surveys are disabled.
           </li>
           <li>
-            For crash reporting, the browser analytics SDK sends the crash type
-            with the same standard device context and the same coarse app path
-            as a page visit, so we can tell two different faults apart. Error
-            messages and stack traces are redacted before they leave your
-            browser. Session recording, autocapture, heatmaps, click tracking
-            and surveys are all disabled.
+            Analytics requests go through pubmaxxing.com. The proxy removes
+            cookies and sign-in headers. It forwards the trusted visitor address
+            to PostHog, so visitors on different networks do not all count as our
+            server. Named events also pass the original user agent, site host
+            and raw IP address to PostHog for the same daily calculation.
+            PUBMAXX never stores raw IP addresses in its own analytics logs or
+            database. Its rate limiter keeps a salted hash, never the address itself.
+            PostHog has IP anonymisation enabled. In this cookieless mode it
+            removes the address before looking up a country or city, so these
+            statistics include neither. Browser language and time zone stay out.
           </li>
           <li>
-            Analytics requests go through pubmaxxing.com rather than straight to
-            the provider. The first-party browser proxy doesn&rsquo;t forward
-            cookies or sign-in headers. For named product events, the server
-            passes the request user agent and raw IP address to PostHog along
-            with the validated referrer, screen context and the analytics
-            session the event happened in. PUBMAXX doesn&rsquo;t
-            put that raw IP address in its own logs or database; its own rate
-            limit keeps only a salted hash.
-          </li>
-          <li>
-            If your browser sends a Do Not Track signal we skip analytics
-            regardless, and the server honours the same signal.
-          </li>
-          <li>
-            Turning consent off deletes the browser analytics identifier and
-            stops PostHog page visits and exits, product events, the hosting
-            provider&rsquo;s pageview counter and its Speed Insights Web
-            Vitals. If you allow analytics again, page measurements start fresh.
-            They exclude time and scrolling while analytics were off.
+            Do Not Track always means off. Turning analytics off stops new browser
+            measurements, named product events, Vercel pageviews and Speed
+            Insights. Measurements collected while on can still finish sending.
+            Your browser remembers the choice. We remove analytics identifiers,
+            cookies and stored events left by earlier releases. Pending events
+            stay in memory only. We try to send queued page visits when you
+            leave early, but delivery is not guaranteed.
           </li>
         </ul>
 
@@ -663,9 +663,15 @@ export default function PrivacyPage() {
             that works.
           </li>
           <li>
-            <strong>Because you said yes (consent).</strong>{" "}Usage analytics
-            and push notifications are consent-only, and you can withdraw
-            consent at any time without losing the rest of the app.
+            <strong>To understand how the site works (legitimate interests).</strong>{" "}
+            We use grouped usage statistics under the UK statistical purposes
+            exception to the cookie rules. This notice explains the purpose and
+            our processor, and the switch above lets you object at any time.
+            We never use the statistics to identify you or act on you individually.
+          </li>
+          <li>
+            <strong>Because you said yes (consent).</strong>{" "}Push notifications
+            need your permission, which you can withdraw without losing the app.
           </li>
         </ul>
       </section>
@@ -687,12 +693,10 @@ export default function PrivacyPage() {
             Signing out removes it.
           </li>
           <li>
-            Your analytics choice, either allowed or denied, so we don&rsquo;t ask on
-            every visit. Until you tap Allow, no analytics identifier exists.
-            After you allow it, we keep the persistent device identifier in
-            browser storage and a first-party cookie so later visits remain one
-            device. Withdrawing consent removes that local analytics identity
-            and stops new collection.
+            Your analytics on or off choice stays in browser storage. No
+            visitor identifier, analytics cookie or event outbox is stored.
+            A previous No thanks stays off. Earlier persistent analytics
+            identifiers and cookies are removed when the app loads.
           </li>
           <li>
             Preferences and app state: theme, your device night profile, your
@@ -772,20 +776,19 @@ export default function PrivacyPage() {
             <dt>Vercel</dt>
             <dd>
               Hosting and CDN. Serves every page, and keeps short-lived request
-              logs that include IP addresses. With analytics consent, also
-              receives pageviews and Speed Insights Web Vitals from your
-              browser; Do Not Track blocks both. Without consent, neither is
-              sent.
+              logs that include IP addresses. Also receives grouped pageviews
+              and Speed Insights Web Vitals unless you turn analytics off or
+              send Do Not Track.
             </dd>
           </div>
           <div className="legalRow">
             <dt>PostHog (EU)</dt>
             <dd>
-              Product analytics, EU project, consent-gated, with pseudonymous
-              person and device records for unique-user and retention analysis.
-              It receives the analytics categories listed above, including the
-              raw IP on named product events. There are no session recordings
-              and no identify calls tying events to your account.
+              Processes grouped usage statistics for us in its EU project.
+              It receives the analytics categories above, including the visitor
+              address needed for a daily estimate. IP anonymisation is on.
+              Person profiles and session recordings are off. Events never link
+              to your account and visitor identifiers change each day.
             </dd>
           </div>
           <div className="legalRow">
@@ -1136,12 +1139,10 @@ export default function PrivacyPage() {
             deletion queue.
           </li>
           <li>
-            <strong>Analytics events:</strong>{" "}PostHog deletes analytics
-            events 12 months after collection. It deletes pseudonymous person
-            and device records 12 months after their last activity. These
-            records carry no account identity, so they can&rsquo;t be traced
-            back to you after the fact, which also means we can&rsquo;t pick
-            your events out to delete them individually.
+            <strong>Analytics events:</strong>{" "}We intend to keep analytics
+            events for about one year, although deletion can take longer.
+            There are no person profiles. We cannot link a daily
+            analytics identifier to your account or find your events individually.
           </li>
           <li>
             <strong>Rate-limit records:</strong>{" "}durable limiter rows are
@@ -1197,8 +1198,8 @@ export default function PrivacyPage() {
         <p className="legalBody">
           Under UK GDPR you can ask us to show you what we hold about you,
           correct it, delete it, hand it over in a portable form, restrict what
-          we do with it, or object to it. You can also withdraw analytics
-          consent whenever you like, in the app, without asking us.
+          we do with it, or object to it. You can also turn usage
+          analytics off with the switch on this page, without asking us.
         </p>
         <p className="legalBody">
           A portable copy you can take yourself, without asking us: open your

@@ -287,12 +287,6 @@
   scrollbar-width: thin;
 }
 
-/* The consent bar is docked over the bottom of every map width; the last rows
-   scroll clear of it instead of sitting under it. */
-body:has(.analyticsConsentPrompt) .mapSplitListScroll {
-  padding-bottom: 72px;
-}
-
 .mapSplitListGroup + .mapSplitListGroup {
   border-top: 1px solid var(--line-soft);
 }

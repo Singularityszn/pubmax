@@ -113,8 +113,7 @@ export async function POST(req: Request): Promise<Response> {
       props && typeof props === "object" ? (props as Record<string, unknown>) : undefined,
     );
     if (!event) return noContent();
-    // Consent is required for every destination, including the structured
-    // release log. A direct POST cannot bypass the browser consent gate.
+    // The enabled preference is required for every destination, including logs.
     if (analyticsConsent !== true || !isAnonymousAnalyticsId(anonymousId)) {
       return noContent();
     }

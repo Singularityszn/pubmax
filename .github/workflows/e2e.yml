@@ -235,7 +235,6 @@ jobs:
         run: |
           set -euo pipefail
           shard="$(node scripts/ci/layout-pin-shard.mjs ${{ env.LAYOUT_SHARD }} 3 \
-            e2e/consent-after-first-answer.spec.ts \
             e2e/core-route-smoke.spec.ts \
             e2e/crews-and-people.spec.ts \
             e2e/desktop-map-chrome-fit.spec.ts \

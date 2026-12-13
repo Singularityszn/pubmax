@@ -183,7 +183,7 @@ describe("verified analytics cross-tab consent", () => {
       });
       await vi.waitFor(() => expect(posthogState.optedIn).toBe(true));
 
-      await inWindow(tabB, () => tabB.localStorage.removeItem(CONSENT_KEY));
+      await inWindow(tabB, () => tabB.localStorage.setItem(CONSENT_KEY, "denied"));
 
       expect(posthogState.optedIn).toBe(false);
     } finally {

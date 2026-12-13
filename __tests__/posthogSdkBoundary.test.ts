@@ -97,6 +97,7 @@ beforeAll(async () => {
   window.history.replaceState(null, "", LANDING);
   window.localStorage.setItem("pubmaxx:analytics-consent:v1", "granted");
   window.localStorage.setItem("pubmaxx:analytics-id:v1", ANON);
+  window.localStorage.setItem("pubmaxx:pint-index-seen:v1", "seen");
   // The release before this fix called identify(<account id>) after sign-in,
   // and posthog-js persisted that person in its cookie and localStorage.
   const identified = JSON.stringify({

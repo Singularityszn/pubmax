@@ -192,6 +192,8 @@ export async function preparePerfPage(
     settledSelectorHidden: route.settledSelectorHidden ?? null,
   }));
   await page.addInitScript((gate) => {
+    // The default first visit must include any enabled analytics startup cost.
+    window.localStorage.removeItem("pubmaxx:analytics-consent:v1");
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
