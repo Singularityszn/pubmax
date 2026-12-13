@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { LONDON_BOROUGH_TILES, POUR_LANES, type PourDrinkRow, type PourLane, type PourLaneId } from "@/lib/landingPourData";
 import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
-import { isLivePintBundleRow, isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
+import { isBeerPintBundleRow, isBeerPintPriceRow } from "@/lib/beerPintServing";
 import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 import { selectListedPourObservations, listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import { priceObservationSupersedes } from "@/lib/priceObservationDate";
@@ -69,7 +69,7 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
     const borough = boroughs.get((venue?.borough ?? item.londonBorough ?? "").toLowerCase());
     const pub = venue?.name ?? item.name;
     if (!venue || !lane || item.standing !== "listed" || !pub || !item.sourceUrl || !recent(item.observedAt)) continue;
-    if (lane !== "beer" || !isLivePintBundleRow(item)) continue;
+    if (lane !== "beer" || !isBeerPintBundleRow(item)) continue;
     const pence = exactPence(item.priceGbp);
     const drink = cleanDrink(item.drinkLabel ?? "");
     if (!pence || !borough || !drink) continue;
@@ -135,7 +135,7 @@ function addPintDatasetRows(rawPints: unknown, venues: ReadonlyMap<string, SlimV
       const borough = boroughs.get(item.primary_borough?.toLowerCase());
       const drink = cleanDrink(item.pint_name ?? "");
       const observedAt = (item.scraped_at_values ?? "").split("|").sort().at(-1) ?? "";
-      if (!pence || !borough || !item.pub_name || !drink || !item.pub_url || !recent(observedAt) || !item.has_individual_pub_page_row || item.data_quality_notes?.includes("not_found_on_individual_pub_page_extract") || !isLivePintPriceRow(item)) continue;
+      if (!pence || !borough || !item.pub_name || !drink || !item.pub_url || !recent(observedAt) || !item.has_individual_pub_page_row || item.data_quality_notes?.includes("not_found_on_individual_pub_page_extract") || !isBeerPintPriceRow(item)) continue;
       const venue = venueByPoint.get(`${item.pub_name.toLowerCase()}|${item.latitude}|${item.longitude}`);
       if (!venue || !venues.has(venue.id)) continue;
       rows.push({ id: item.app_price_id, pricePence: pence, drink, pub: venue.name, borough, source: item.pub_url, observedAt, venueId: venue.id });

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { priceAlertSignInReturnTo } from "@/lib/priceAlertIntent";
 import { DEVICE_IDENTITY_CHANGED_EVENT } from "@/lib/deviceAccountIdentity";
 import {
   emitIdentityHandleChanged,
@@ -176,6 +177,15 @@ describe("post-callback handle claim routing", () => {
     "/social?tab=discover",
     "/tonight",
   ])("returns a new account to the Social route it opened: %s", async (door) => {
+    const destination = await handleClaimRouteAfterSignIn(
+      SESSION, door, storageWith(new Map()), requestAnswering(null),
+    );
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
+  it("returns a new account to the selected pub and explicit alert area", async () => {
+    const door = priceAlertSignInReturnTo("venue-11wwbzz", "camden")!;
     const destination = await handleClaimRouteAfterSignIn(
       SESSION, door, storageWith(new Map()), requestAnswering(null),
     );

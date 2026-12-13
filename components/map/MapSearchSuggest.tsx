@@ -7,6 +7,7 @@ import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useSt
 
 import { IconButton } from "@/components/ui/icon-button";
 import { SearchField } from "@/components/ui/search-field";
+import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 import { trackEvent } from "@/lib/analytics";
 import { listEnabledCities, type CityId } from "@/lib/cities";
 import { mapSearchMissAreaNames } from "@/lib/mapSearchRecovery";
@@ -618,6 +619,7 @@ export default function MapSearchSuggest({
         }
       }}
     >
+      {mode === "overlay" ? <DiscoveryIntentChoices surface="explore-search" cityId={cityId} /> : null}
       <SearchField
         id={id}
         role="combobox"

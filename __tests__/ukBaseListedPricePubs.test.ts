@@ -58,5 +58,5 @@ it("preserves a named pint and does not promote an unnamed unknown serving", () 
   expect(currentBaseListedPint([{ ...row, drinkLabel: undefined, servingSize: "Pint" }])?.priceGbp).toBe(6.8);
   expect(currentBaseListedPint([{ ...row, drinkLabel: undefined, servingSize: undefined }])).toBeNull();
   expect(currentBaseListedPint([{ ...row, drinkLabel: "Cold River 5.1%", servingSize: undefined }])).toBeNull();
-  expect(currentBaseListedPint([{ ...row, drinkLabel: "Cold River 5.1%", servingSize: "Pint" }])?.priceGbp).toBe(6.8);
+  expect(currentBaseListedPint([{ ...row, drinkLabel: "Cold River 5.1%", servingSize: "Pint" }])).toBeNull();
 });

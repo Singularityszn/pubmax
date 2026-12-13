@@ -7,6 +7,7 @@ import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { isPlanId } from "@/lib/planId";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
+import { safePlanShortlistVoteReturnTo } from "@/lib/planShortlistVoteReturn";
 import { safeTableRequestReturnTo } from "@/lib/tableRequestIntent";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
@@ -15,6 +16,7 @@ import { parseOutDayWindow } from "@/lib/outListings";
 import { parsePlanOccasionIdFromSearch } from "@/lib/planOccasionIds";
 import { PLAN_ACTION_RETURN_PARAM, safePlanActionReturnTo } from "@/lib/planSignIn";
 import { safePriceContributionReturnTo } from "@/lib/priceContributionIntent";
+import { safePriceAlertReturnTo } from "@/lib/priceAlertIntent";
 
 const RETURN_ORIGIN = "https://pubmax.invalid";
 
@@ -111,10 +113,12 @@ function accountClaimReturnTo(raw: string | null | undefined): Route | null {
   return safeInviteReturnTo(raw)
     ?? safePlanReturnTo(raw)
     ?? safePlanComposerReturnTo(raw)
+    ?? safePlanShortlistVoteReturnTo(raw)
     ?? safePlanInviteRsvpReturnTo(raw)
     ?? safeTableRequestReturnTo(raw)
     ?? safePintDropDoorReturnTo(raw)
     ?? (safePriceContributionReturnTo(raw) as Route | null)
+    ?? safePriceAlertReturnTo(raw)
     ?? safeSocialReturnTo(raw)
     ?? safePalChatReturnTo(raw);
 }

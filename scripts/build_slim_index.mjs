@@ -43,7 +43,7 @@ import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVe
 import { nightOutPlaceRowValidationErrors } from "../lib/nightOutPlaceContract.mjs";
 import { buildSlimPriceEvidence } from "./lib/slimPriceEvidence.mjs";
 import { applySlimListingPrices } from "../lib/slimListingPrices.mjs";
-import { isCurrentVenueRow, isLivePintBundleRow, isLivePintPriceRow } from "../lib/priceRowEligibility.mjs";
+import { isCurrentVenueRow, isLivePintBundleRow } from "../lib/priceRowEligibility.mjs";
 import { legacyOsmVenueKind } from "../lib/legacyOsmVenueKind.mjs";
 import { buildVenueFeatureHints } from "./lib/venueFeatureHints.mjs";
 import { readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
@@ -679,7 +679,7 @@ function buildCurationHints(prices) {
 function buildFilterHints(rows, venueId, scrapedIds, drinkSubtypes) {
   // Mirrors groupVenuePrices: a superseded row gives the pub its identity and
   // its story, and nothing it served or charged. An out-of-band row keeps the
-  // story; the pin price below reads isLivePintPriceRow (lib/priceRowEligibility.mjs).
+  // story; the pin price below reads isBeerPintPriceRow (lib/beerPintServing.ts).
   const first = rows[0];
   const prices = rows.filter(isCurrentVenueRow);
   const searchParts = new Set(
@@ -909,6 +909,7 @@ async function main() {
   }
 
   const { groupVenuePrices } = await tsImport("../lib/venues.ts", import.meta.url);
+  const { isBeerPintPriceRow } = await tsImport("../lib/beerPintServing.ts", import.meta.url);
   const { canonicalPintPriceInput } = await tsImport("../lib/canonicalPintPriceInput.ts", import.meta.url);
   const { newestPintRowPrices } = await tsImport("../lib/newestBeerPrice.ts", import.meta.url);
   const canonical = new Map(groupVenuePrices(rows).map((venue) =>
@@ -979,7 +980,7 @@ async function main() {
   let zoneUnknown = 0;
   for (const [key, groupRows] of grouped) {
     const first = groupRows[0];
-    const prices = newestPintRowPrices(groupRows.filter(isLivePintPriceRow));
+    const prices = newestPintRowPrices(groupRows.filter(isBeerPintPriceRow));
     const duplicateFamousVenue = famousRows.some(
       (row) =>
         normaliseVenueKeyPart(row.name) ===
@@ -1091,7 +1092,7 @@ async function main() {
   // Bind the generated ordered details and actual slim selections, plus the
   // detail reader's selection rules, rather than guessing their inputs.
   const selectionSources = await Promise.all(
-    ["lib/venues.ts", "lib/newestBeerPrice.ts", "lib/priceRowEligibility.mjs", "lib/legacyPriceEvidence.mjs", "lib/comparablePint.mjs", "lib/nonDrinkMenuItem.mjs", "lib/priceReadDay.mjs"]
+    ["lib/venues.ts", "lib/newestBeerPrice.ts", "lib/beerPintServing.ts", "lib/priceRowEligibility.mjs", "lib/legacyPriceEvidence.mjs", "lib/comparablePint.mjs", "lib/nonDrinkMenuItem.mjs", "lib/priceReadDay.mjs"]
       .map((file) => readFile(path.join(ROOT, file))),
   );
   const priceDatasetDigest = priceDatasetDigestFor(slim, detailText, selectionSources);

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import SignInButton from "@/components/auth/SignInButton";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import ContributionGateDoor from "@/components/identity/ContributionGateDoor";
 import { Button } from "@/components/ui/button";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
@@ -11,17 +13,131 @@ import { readContributionDoor, type ContributionDoorStatus } from "@/lib/contrib
 import { getNightAreasForCity } from "@/lib/nightAreas";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { isPriceAlertThreshold, PRICE_ALERT_THRESHOLD_PENCE } from "@/lib/priceAlert";
+import { priceAlertSignInReturnTo } from "@/lib/priceAlertIntent";
 import { registerWebPush, webPushSupport } from "@/lib/webPush";
+
+import "./priceAlertPref.css";
 
 const AREAS = getNightAreasForCity("london");
 
 export default function PriceAlertPref(): React.JSX.Element | null {
   const { user } = useAuth();
-  return user ? <AccountPriceAlert key={user.id} userId={user.id} /> : null;
+  const viewerSession = useViewerSession();
+  return viewerSession.signedIn && user ? <AccountPriceAlert key={user.id} userId={user.id} /> : null;
 }
 
-function AccountPriceAlert({ userId }: { userId: string }): React.JSX.Element {
-  const [area, setArea] = useState("");
+/** Entry point from a London pint result. The preference stays account-owned. */
+export function PriceAlertOffer({
+  venueId,
+  venueName,
+  returnArea = null,
+}: {
+  venueId: string;
+  venueName: string;
+  returnArea?: string | null;
+}): React.JSX.Element {
+  const { user, loading } = useAuth();
+  const viewerSession = useViewerSession();
+  const panelId = useId();
+  const safeReturnArea = isLondonArea(returnArea) ? returnArea : "";
+  const [open, setOpen] = useState(Boolean(safeReturnArea));
+  const [guestArea, setGuestArea] = useState(safeReturnArea);
+  const checkingSession = viewerSession.unresolved || (viewerSession.signedIn && (!user || loading));
+  const offerContent = !open ? null : checkingSession ? (
+    <p role="status">Checking your account…</p>
+  ) : viewerSession.signedIn && user ? (
+    <AccountPriceAlert key={user.id} userId={user.id} initialArea={safeReturnArea} />
+  ) : viewerSession.signedOut ? (
+    <GuestPriceAlert
+      area={guestArea}
+      venueId={venueId}
+      venueName={venueName}
+      onAreaChange={setGuestArea}
+    />
+  ) : null;
+
+  return (
+    <section className="priceAlertOffer" aria-label="Local pint price alerts">
+      <Button
+        type="button"
+        variant="secondary"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {open ? "Close alert options" : "Tell me about pints under £5"}
+      </Button>
+      <div id={panelId} className="priceAlertOfferPanel" hidden={!open}>
+        {offerContent}
+      </div>
+    </section>
+  );
+}
+
+function isLondonArea(value: unknown): value is string {
+  return typeof value === "string" && AREAS.some((area) => area.slug === value);
+}
+
+function PriceAlertAreaSelect({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}): React.JSX.Element {
+  return (
+    <label className="priceAlertAreaField">
+      Area
+      <select value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled}>
+        <option value="">Choose a London area</option>
+        {AREAS.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function alertExplanation(areaSlug: string): string {
+  const area = areaSlug ? AREAS.find((item) => item.slug === areaSlug) : null;
+  return `Get a notification when a new pint price is under £5 within about 10 minutes walk of ${area?.name ?? "your chosen area"} centre. You can get one alert per area each day. We store the area, not your location.`;
+}
+
+function GuestPriceAlert({
+  area,
+  venueId,
+  venueName,
+  onAreaChange,
+}: {
+  area: string;
+  venueId: string;
+  venueName: string;
+  onAreaChange: (value: string) => void;
+}): React.JSX.Element {
+  const next = area ? priceAlertSignInReturnTo(venueId, area) : null;
+  return (
+    <div className="priceAlertPreference">
+      <h3>Pints under £5 near you</h3>
+      <PriceAlertAreaSelect value={area} onChange={onAreaChange} />
+      <p>{alertExplanation(area)}</p>
+      {next ? (
+        <>
+          <p>Sign in to keep this alert. We bring you back to {venueName} with {AREAS.find((item) => item.slug === area)?.name} picked, then you turn it on.</p>
+          <div className="priceAlertActions"><SignInButton next={next} /></div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function AccountPriceAlert({
+  userId,
+  initialArea = "",
+}: {
+  userId: string;
+  initialArea?: string;
+}): React.JSX.Element {
+  const [area, setArea] = useState(() => isLondonArea(initialArea) ? initialArea : "");
   const [enabled, setEnabled] = useState(false);
   const [pending, setPending] = useState(false);
   const [readState, setReadState] = useState<"loading" | "ready" | "failed">("loading");
@@ -45,7 +161,7 @@ function AccountPriceAlert({ userId }: { userId: string }): React.JSX.Element {
         if (response.ok && body.enabled === false) {
           setEnabled(false);
           setPending(false);
-        } else if (response.ok && body.enabled === true && typeof body.area === "string" && isPriceAlertThreshold(body.thresholdPence)) {
+        } else if (response.ok && body.enabled === true && isLondonArea(body.area) && isPriceAlertThreshold(body.thresholdPence)) {
           setArea(body.area);
           setEnabled(true);
           setPending(body.status === "pending");
@@ -122,13 +238,16 @@ function AccountPriceAlert({ userId }: { userId: string }): React.JSX.Element {
     : readState === "failed" ? "Could not load your price alert." : "";
 
   return (
-    <div>
+    <div className="priceAlertPreference">
       <h3>Price alert</h3>
-      <p>Get a notification when a new pint price is under £5 within about 10 minutes walk of {AREAS.find((item) => item.slug === area)?.name ?? "your chosen area"} centre. You can get one alert per area each day. We store the area, not your location.</p>
+      <p>{alertExplanation(area)}</p>
       {gate ? <ContributionGateDoor status={gate} subject="turn on a price alert" /> : readState === "ready" && (
-        <div className="accountHubNightProfileGrid">
-          <label>Area<select value={area} onChange={(event) => setArea(event.target.value)} disabled={busy}><option value="">Choose an area</option>{AREAS.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>
-          <div className="accountHubActions"><Button variant="secondary" type="button" onClick={() => void save()} disabled={busy}>{enabled ? "Update alert" : "Turn alert on"}</Button>{enabled ? <Button variant="ghost" type="button" onClick={() => void save(true)} disabled={busy}>Turn off</Button> : null}</div>
+        <div className="priceAlertPreferencesGrid">
+          <PriceAlertAreaSelect value={area} onChange={setArea} disabled={busy} />
+          <div className="priceAlertActions">
+            <Button variant="secondary" type="button" onClick={() => void save()} disabled={busy}>{enabled ? "Update alert" : "Turn alert on"}</Button>
+            {enabled ? <Button variant="ghost" type="button" onClick={() => void save(true)} disabled={busy}>Turn off</Button> : null}
+          </div>
         </div>
       )}
       {!gate && <p role="status">{readNotice || notice || (pending ? "Alerts start shortly." : enabled ? "Price alert on." : "Price alert off.")}</p>}

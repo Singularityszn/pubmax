@@ -4,9 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Camera, Tag } from "lucide-react";
 
 import {
-  communityReachNote,
-  marksMapProvisionally,
-  paintsMap,
   COMMUNITY_PRICE_MAX_GBP,
   DEFAULT_SUBMIT_CATEGORY,
   submitCategoryLabel,
@@ -38,6 +35,7 @@ import { formatPriceGbp, QUICK_ADD_PRICES_GBP } from "@/lib/spill";
 import { mergePriceChips } from "@/lib/spillPreview";
 import type { DrinkCategory } from "@/lib/drinks";
 import { formatPrice } from "@/lib/venues";
+import { submittedMeasureFor, submittedReachNote, stampReach } from "./venuePriceSubmitLogic";
 import VenuePriceFarAsk, { refocusPrice } from "./VenuePriceFarAsk";
 
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
@@ -89,7 +87,7 @@ type VenuePriceSubmitProps = {
   venueId: string;
   venueName: string;
   /** Community prices layer - owns the restamp and the POST. */
-  communityPrices: CommunityPricesState;
+  communityPrices: Pick<CommunityPricesState, "byVenueId" | "submit" | "submitting">;
   /** The venue's price on record, used to lead the quick-tap chips. */
   baselinePriceGbp?: number | null;
   replaceEstimate?: boolean;
@@ -129,51 +127,8 @@ type VenuePriceSubmitProps = {
   missionPending?: boolean;
   /** Refresh this venue's Pint Drops after a successful Log it. */
   onLogged?: (venueId: string) => void;
+  onDraftChange?: () => void;
 };
-
-/**
- * Which lane asks the measure, and what travels with a submission from it.
- *
- * The beer lane alone, because the pint lane is the only lane a serving changes
- * the meaning of: a £12 cocktail is not a half of anything. Every other
- * category submits exactly as it did before F-2.
- */
-function submittedMeasureFor(
-  category: DrinkCategory,
-  measure: DrinkMeasure,
-): { asksMeasure: boolean; submittedMeasure: DrinkMeasure } {
-  const asksMeasure = category === "beer";
-  return {
-    asksMeasure,
-    submittedMeasure: asksMeasure ? measure : DEFAULT_DRINK_MEASURE,
-  };
-}
-
-/**
- * THE REACH SENTENCE FOLLOWS THE MEASURE.
- *
- * `communityReachNote` describes where a pint price reaches, and for a half no
- * map reach is true at any count: nothing but a pint sets a pint price.
- * Promising the map here would be the D04 defect worded rather than stored.
- */
-function submittedReachNote(
-  category: DrinkCategory,
-  mapReach: CommunityPriceMapReach,
-  measure: DrinkMeasure,
-): string {
-  return measureIsPint(measure)
-    ? communityReachNote(category, mapReach)
-    : NON_PINT_PRICE_REACH_LINE;
-}
-
-// The receipt's reach, asked of the predicates the map itself obeys.
-function stampReach(stamped: CommunityPrice | null, mapReach: CommunityPriceMapReach, latestPintDropAt: number | null,
-  replaceEstimate: boolean): { standing: string; markedProvisionally: boolean } {
-  if (!stamped) return { standing: "", markedProvisionally: false };
-  if (mapReach === "paint" && paintsMap(stamped, latestPintDropAt, replaceEstimate)) return { standing: "On the map", markedProvisionally: false };
-  const markedProvisionally = mapReach !== "page" && marksMapProvisionally(stamped, () => replaceEstimate);
-  return { standing: markedProvisionally ? "Marked on the map" : "On this pub’s page", markedProvisionally };
-}
 
 /**
  * What a NON-PINT log reads back (review finding F-2).
@@ -224,6 +179,7 @@ export default function VenuePriceSubmit({
   mission = null,
   missionPending = false,
   onLogged,
+  onDraftChange,
 }: VenuePriceSubmitProps) {
   const titleId = `vpsubTitle-${venueId}`;
   const priceInputRef = useRef<HTMLInputElement>(null);
@@ -274,9 +230,12 @@ export default function VenuePriceSubmit({
   // Claimed synchronously before the first await, so two taps in one tick
   // cannot both run the write (battle test D10).
   const logInFlight = useRef(false);
+  const [requestPending, setRequestPending] = useState(false);
   const [farAsked, setFarAsked] = useState(false);
 
   function enterPrice(next: string) {
+    if (onDraftChange && logInFlight.current) return;
+    onDraftChange?.();
     setPrice(next);
     setFarAsked(false);
     setHeldCategory((held) =>
@@ -418,6 +377,7 @@ export default function VenuePriceSubmit({
       return;
     }
     setError(null);
+    onDraftChange?.();
     setPintPhoto(file);
   }
 
@@ -444,6 +404,7 @@ export default function VenuePriceSubmit({
       return;
     }
     setError(null);
+    onDraftChange?.();
     setReceiptPhoto(file);
   }
 
@@ -463,6 +424,7 @@ export default function VenuePriceSubmit({
     // claim. Same idiom as PlanSummary's save.
     if (logInFlight.current) return;
     logInFlight.current = true;
+    setRequestPending(Boolean(onDraftChange));
     setError(null);
     try {
       await requestContribution(async (auth) => {
@@ -558,6 +520,7 @@ export default function VenuePriceSubmit({
       // Released whatever the outcome: a refused or failed write must leave
       // the drinker able to try again.
       logInFlight.current = false;
+      setRequestPending(false);
     }
   }
 
@@ -642,8 +605,19 @@ export default function VenuePriceSubmit({
                 type="button"
                 role="radio"
                 aria-checked={category === option}
+                disabled={requestPending}
                 className={category === option ? "vpsubCat vpsubCatOn" : "vpsubCat"}
                 onClick={() => {
+                  if (onDraftChange && option !== category) {
+                    if (logInFlight.current) return;
+                    onDraftChange();
+                    setPrice("");
+                    setHeldCategory(null);
+                    clearPintPhoto();
+                    clearReceiptPhoto();
+                    setLogged(null);
+                    setFarAsked(false);
+                  }
                   // The receipt belongs to the drink it was logged for, so
                   // switching categories shows that category's own record.
                   setCategory(option);
@@ -664,7 +638,7 @@ export default function VenuePriceSubmit({
   }
 
   function renderPhotoRows() {
-    const photoLocked = submitting || missionPending;
+    const photoLocked = submitting || missionPending || (requestPending);
     return (
       <>
         <div className="vpsubPhotoRow">
@@ -787,6 +761,7 @@ export default function VenuePriceSubmit({
               out as "price of a cocktails". The lane table owns the singular. */}
           <input
             ref={priceInputRef}
+            disabled={requestPending}
             className="vpsubInput"
             type="text"
             inputMode="decimal"
@@ -840,6 +815,7 @@ export default function VenuePriceSubmit({
                   key={value}
                   type="button"
                   className="vpsubQuickChip"
+                  disabled={requestPending}
                   title={isRecord ? "The price on record here" : undefined}
                   onClick={() => {
                     enterPrice(formatPriceGbp(value));

@@ -49,10 +49,10 @@ import {
 import { hasNonAlcoholic } from "@/lib/nonAlcoholicDrinks";
 import {
   isCurrentVenueRow,
-  isLivePintPriceRow,
   isLivePriceRow,
   type PriceSuperseded,
 } from "@/lib/priceRowEligibility.mjs";
+import { isBeerPintPriceRow, isCiderLabel } from "@/lib/beerPintServing";
 import { getVenueAccessibility } from "@/lib/venueAccessibilitySeeds";
 import {
   matchesAccessibilityFilters,
@@ -610,7 +610,7 @@ export function groupVenuePrices(rows: VenuePrice[]): Venue[] {
   return Array.from(grouped.entries()).map(([key, groupRows]) => {
     // A beer's older row stays on record but sorts after its kept row at the
     // same price, so every reader of the cheapest row names a kept one.
-    const kept = new Set(newestPintRowPrices(groupRows.filter(isLivePintPriceRow)));
+    const kept = new Set(newestPintRowPrices(groupRows.filter(isBeerPintPriceRow)));
     const sortedRows = [...groupRows].sort((a, b) => {
       const left = a.price_gbp ?? Number.POSITIVE_INFINITY;
       const right = b.price_gbp ?? Number.POSITIVE_INFINITY;
@@ -621,7 +621,7 @@ export function groupVenuePrices(rows: VenuePrice[]): Venue[] {
     // price but still tells the story (lib/priceRowEligibility.mjs).
     const prices = groupRows.filter(isCurrentVenueRow);
     const sortedPrices = sortedRows.filter(isLivePriceRow);
-    // A bottle or a half keeps its row and its own name, never the pint figure.
+    // A bottle, a half or a cider keeps its row and its own name, never the pint figure.
     const pintPrices = sortedPrices.filter((row) => kept.has(row));
     const first = sortedPrices[0] ?? sortedRows[0] ?? groupRows[0];
     const numericPrices = pintPrices
@@ -816,8 +816,8 @@ export function formatSourceReadAge(iso: string | null | undefined, now: Date = 
 // THE ONE QUESTION every lane below asks first, and the whole of what
 // battle-test D04 added to them.
 //
-// A drop whose measure is not `pint` is a real, dated, public observation, and
-// the pub's own drop list still prints it with its measure beside the figure.
+// A drop whose measure is not `pint`, or whose drink is a cider, is a real,
+// dated, public observation, and the pub's own drop list still prints it.
 // What it is NOT is evidence about what a pint costs here, so it reaches no
 // band, no cheapest bucket, no confirmation and no Index citation. It is held
 // out rather than scaled in, deliberately: a half of lager is not half the
@@ -829,7 +829,8 @@ function isPintPricedDrop(drop: SummaryDrop): boolean {
     drop.provenance !== "demo" &&
     typeof drop.priceGbp === "number" &&
     Number.isFinite(drop.priceGbp) &&
-    measureIsPint(drop.measure)
+    measureIsPint(drop.measure) &&
+    !isCiderLabel(drop.drink)
   );
 }
 

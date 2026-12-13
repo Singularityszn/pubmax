@@ -332,6 +332,24 @@ describe.each(["half", "175ml"] as const)("every pint lane holds a non-pint out 
   });
 });
 
+describe("a confirmed cider", () => {
+  it("does not hide an older confirmed beer pint", () => {
+    const earlier = new Date(NOW - 2 * 60 * 60 * 1000).toISOString();
+    const beer = drop({
+      priceGbp: 5.5,
+      drink: "Guinness",
+      createdAt: earlier,
+      confirmation: { confirmationId: "beer", confirmedAt: earlier, basis: "moderator" },
+    });
+    const cider = drop({
+      priceGbp: 5.8,
+      drink: "Aspall Cider",
+      confirmation: { confirmationId: "cider", confirmedAt: RECENT, basis: "moderator" },
+    });
+    expect(confirmedPriceDrop([cider, beer], NOW)).toBe(beer);
+  });
+});
+
 describe("the second-reporter pass", () => {
   it("will not pair two halves, however independent the reporters", () => {
     const reading = readSecondReporter(
