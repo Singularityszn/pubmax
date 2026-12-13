@@ -259,7 +259,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "components/map/RoutePanel.tsx": [
     {"owner": "RoutePanel", "count": 2, "reason": "Displays reader-selected route prices."},
   ],
-  "components/map/canvas/geojson.ts": [
+  "components/map/canvas/pinPrice.ts": [
     {"owner": "pinPriceStack", "count": 1, "reason": "Preserves ordinary pin price display and other lenses."},
   ],
   "components/map/canvas/hoverCard.ts": [

@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 
-import { pintPinBucket } from "@/components/map/canvas/geojson";
+import { pintPinBucket } from "@/components/map/canvas/pinPrice";
 import { filterVenuesByPriceBand, mapPriceBandChoice, subscribeMapPriceBand, type MapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 import type { Venue } from "@/lib/venues";
 
