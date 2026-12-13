@@ -72,6 +72,7 @@ export default function PlanShortlistGuest({
   const [seenViewKey, setSeenViewKey] = useState(viewKey);
   if (seenViewKey !== viewKey) {
     setSeenViewKey(viewKey);
+    setMessage("");
     setView((current) => current ? { ...current, myVote: null } : current);
   }
 

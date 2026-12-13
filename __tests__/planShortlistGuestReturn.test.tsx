@@ -306,6 +306,7 @@ it("forgets a restored prompt after sign-out, even if the same account returns",
   auth.handle = null;
   await act(async () => root!.render(guest()));
   expect(container!.textContent).not.toContain("Confirm vote");
+  expect(container!.textContent).not.toContain("Your choice, Pub A");
 
   auth.userId = "account-a";
   auth.handle = "alder";
