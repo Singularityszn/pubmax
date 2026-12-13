@@ -5892,7 +5892,7 @@ export default function PubMap({
   }
 
   function renderMapVenueList() {
-    return pinsRevealed || mapCanvasUnavailable || mapCanvasErrored ? (
+    return pinsRevealed || mapCanvasUnavailable || mapCanvasErrored || (mapRecoverySlow && mapListOpen) ? (
       <MapVenueList
         input={mapVenueListInput}
         ukBaseModel={ukBasePubListModel}
@@ -6655,7 +6655,7 @@ export default function PubMap({
             arrival and national-browse banners stand down with the selection
             note rather than stacking under it. */}
         {!mobileViewport ? renderMapSurfaceToast() : null}
-        <MapRecoveryProvider value={{ venues: kindVisibleMapVenues, input: mapVenueListInput, center: recoveryView.center, centerLabel: recoveryView.centerLabel, ready: venueDataReady, initialShardReady, nearbyLoading, openingLocationPromptActive, pending: viewShardsLanding, failed: venueIndexFailed, onSelect: handleVenueClick, onRetry: retryMapRecoveryPrices({ venueFailed: venueIndexFailed, namedServing: namedServingBudget, category: mapDrinkLensCategory, noAlcohol: experienceLens === "no-alcohol", reloadVenues: reloadVenueIndex, retryListed: retryListedPrices, loadCategory: loadDrinkCategoryIndex, loadNoAlcohol: loadNoAlcoholPriceIndex }), onRetryMap: retryMapCanvas }}>
+        <MapRecoveryProvider value={{ venues: kindVisibleMapVenues, input: mapVenueListInput, center: recoveryView.center, centerLabel: recoveryView.centerLabel, ready: venueDataReady, initialShardReady, nearbyLoading, openingLocationPromptActive, pending: viewShardsLanding, failed: venueIndexFailed, onSelect: handleVenueClick, onRetry: retryMapRecoveryPrices({ venueFailed: venueIndexFailed, namedServing: namedServingBudget, listedFailed: listedStatus === "degraded", category: mapDrinkLensCategory, noAlcohol: experienceLens === "no-alcohol", reloadVenues: reloadVenueIndex, retryListed: retryListedPrices, loadCategory: loadDrinkCategoryIndex, loadNoAlcohol: loadNoAlcoholPriceIndex }), onRetryMap: retryMapCanvas }}>
           {renderMapLoadingChrome()}{renderMapCanvas()}
         </MapRecoveryProvider>
         {renderMapSearchEmptyState()}

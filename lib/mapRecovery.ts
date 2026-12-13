@@ -26,6 +26,7 @@ export function mapRecoveryView(input: {
 export function retryMapRecoveryPrices(input: {
   venueFailed: boolean;
   namedServing: boolean;
+  listedFailed: boolean;
   category: DrinkCategory | null;
   noAlcohol: boolean;
   reloadVenues: () => void;
@@ -35,8 +36,9 @@ export function retryMapRecoveryPrices(input: {
 }): () => void {
   return () => {
     if (input.venueFailed) input.reloadVenues();
-    if (input.namedServing) input.retryListed();
-    else if (input.category) input.loadCategory(input.category);
+    if (input.listedFailed) input.retryListed();
+    if (input.namedServing) return;
+    if (input.category) input.loadCategory(input.category);
     else if (input.noAlcohol) input.loadNoAlcohol();
   };
 }
