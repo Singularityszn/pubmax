@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { cleanNightProfile, type NightProfile } from "@/lib/nightProfile";
+import { discardBody } from "@/lib/responseBody";
 
 export type SavedNightProfileState = {
   profile: NightProfile | null;
@@ -17,7 +18,10 @@ export async function readSavedNightProfile(signal: AbortSignal): Promise<NightP
     cache: "no-store",
     signal,
   }, { requiresIdentity: true });
-  if (!response.ok) throw new Error("Night Profile unavailable");
+  if (!response.ok) {
+    discardBody(response);
+    throw new Error("Night Profile unavailable");
+  }
   const body: unknown = await response.json();
   const raw = body && typeof body === "object" && "profile" in body ? body.profile : undefined;
   const profile = raw === null ? null : cleanNightProfile(raw);
