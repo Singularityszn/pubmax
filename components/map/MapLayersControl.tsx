@@ -231,7 +231,8 @@ export default function MapLayersControl({
                   aria-pressed={listOpen}
                   onClick={() => {
                     const next = !listOpen;
-                    closePanel();
+                    if (next) closePanel();
+                    else dismissPanel();
                     onListOpenChange(next);
                   }}
                 >
