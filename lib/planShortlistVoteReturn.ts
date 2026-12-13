@@ -250,8 +250,8 @@ export function hasPendingPlanShortlistVoteClaimReturn(
   }
 }
 
-function ownsRequest(state: PlanShortlistVoteReturnState, accountId: string, requestId: number): state is Extract<PlanShortlistVoteReturnState, { phase: "loading" | "submitting" }> {
-  return (state.phase === "loading" || state.phase === "submitting") && state.accountId === accountId && state.requestId === requestId;
+function ownsRequest(state: PlanShortlistVoteReturnState, accountId: string, requestId: number): state is Extract<PlanShortlistVoteReturnState, { phase: "submitting" }> {
+  return state.phase === "submitting" && state.accountId === accountId && state.requestId === requestId;
 }
 
 /** Pure, account-fenced lifecycle for restoring and confirming a shortlist vote. */
