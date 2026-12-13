@@ -11,14 +11,23 @@ import "./deskDataCredit.css";
  * rides the answer itself, the way `UnverifiedPubSheet` and `PlaceIndexCredit`
  * already credit the rows they show.
  */
-export default function DeskDataCredit() {
+export default function DeskDataCredit({ observedAt }: { observedAt?: string | null } = {}) {
+  const stamp = typeof observedAt === "string" ? Date.parse(observedAt) : Number.NaN;
+  const sourceDate = Number.isFinite(stamp)
+    ? new Intl.DateTimeFormat("en-GB", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(stamp)
+    : null;
   return (
     <p className="ndnSource">
       Work spot data from{" "}
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
         OpenStreetMap contributors
       </a>
-      , ODbL. <DataCreditsLink />
+      , ODbL.{sourceDate ? ` Data dated ${sourceDate}.` : ""} <DataCreditsLink />
     </p>
   );
 }

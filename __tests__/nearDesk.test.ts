@@ -10,6 +10,7 @@ import {
   deskPatchQuery,
   deskPatchReasonLine,
   deskWifiCaption,
+  internetAccessFromOsm,
   isDeskEligible,
   laptopFromOsm,
   parseNearModeParam,
@@ -111,15 +112,19 @@ describe("deskPatchReasonLine", () => {
 });
 
 describe("desk amenity parsing", () => {
-  it("reads OSM internet_access as yes, no, or unknown", () => {
-    expect(wifiFromOsm("yes")).toBe("yes");
+  it("counts only an explicit WLAN tag as listed Wi-Fi", () => {
+    expect(wifiFromOsm("yes")).toBe("unknown");
     expect(wifiFromOsm("wlan")).toBe("yes");
-    expect(wifiFromOsm("wired")).toBe("yes");
-    expect(wifiFromOsm("terminal")).toBe("yes");
+    expect(wifiFromOsm("wired")).toBe("unknown");
+    expect(wifiFromOsm("terminal")).toBe("unknown");
+    expect(wifiFromOsm("wlan;terminal")).toBe("yes");
     expect(wifiFromOsm("no")).toBe("no");
     expect(wifiFromOsm(null)).toBe("unknown");
     expect(wifiFromOsm("customers")).toBe("unknown");
     expect(wifiFromOsm("")).toBe("unknown");
+    expect(internetAccessFromOsm("yes")).toEqual(["internet"]);
+    expect(internetAccessFromOsm("wired;terminal")).toEqual(["wired", "terminal"]);
+    expect(internetAccessFromOsm("wlan;terminal")).toEqual(["wlan", "terminal"]);
   });
 
   it("reads laptop tags as allowed or not known, never a guessed no", () => {
@@ -217,6 +222,22 @@ describe("parseOsmOpeningHours", () => {
 });
 
 describe("rankDeskNearMe", () => {
+  it("filters the chosen work-spot type before radius widening and the answer cap", () => {
+    const answer = rankDeskNearMe(here.lat, here.lng, [
+      desk("near-cafe-1", "cafe", 0.001, 0, { name: "Cafe One", wifi: "yes" }),
+      desk("near-cafe-2", "cafe", 0.0011, 0, { name: "Cafe Two", wifi: "yes" }),
+      desk("near-cafe-3", "cafe", 0.0012, 0, { name: "Cafe Three", wifi: "yes" }),
+      desk("near-cafe-4", "cafe", 0.0013, 0, { name: "Cafe Four", wifi: "yes" }),
+      desk("near-cafe-5", "cafe", 0.0014, 0, { name: "Cafe Five", wifi: "yes" }),
+      desk("near-cafe-6", "cafe", 0.0015, 0, { name: "Cafe Six", wifi: "yes" }),
+      desk("far-coworking", "coworking", 0.015, 0, { name: "Coworking One" }),
+      desk("further-coworking", "coworking", 0.016, 0, { name: "Coworking Two" }),
+    ], { kindFilter: "coworking" });
+
+    expect(answer.scope).toBe("widened");
+    expect(answer.cards.map((card) => card.name)).toEqual(["Coworking One", "Coworking Two"]);
+  });
+
   it("returns a thin answer when nothing eligible is in range", () => {
     const answer = rankDeskNearMe(here.lat, here.lng, [
       desk("bar", "bar", 0, 0.001),
@@ -310,7 +331,7 @@ describe("rankDeskNearMe", () => {
     const answer = rankDeskNearMe(here.lat, here.lng, [
       desk("spoons", "pub", 0.001, 0, { wifi: "yes", name: "The Spoons" }),
     ]);
-    expect(answer.hero?.kindLabel).toBe("Pub with wifi");
+    expect(answer.hero?.kindLabel).toBe("Pub with Wi-Fi");
     expect(answer.hero?.wifi).toBe("yes");
   });
 
@@ -326,7 +347,7 @@ describe("rankDeskNearMe", () => {
       }),
     ], { observedAt: "2026-08-16T04:01:27.583Z" });
     const card = answer.hero;
-    expect(card?.amenityLines).toEqual(["Wifi: yes", "Laptops: allowed"]);
+    expect(card?.amenityLines).toEqual(["Wi-Fi listed", "Laptop use listed"]);
     expect(card?.hoursCaption).toMatch(
       /^(Open until |Open all day|Opens |Closed today|Hours unknown)/,
     );
@@ -348,18 +369,25 @@ describe("rankDeskNearMe", () => {
 
 describe("desk copy", () => {
   it("keeps empty and amenity lines in house voice", () => {
-    expect(deskEmptyLine()).toBe("No work spots logged near here yet. Add one.");
-    expect(deskWifiCaption("yes")).toBe("Wifi: yes");
-    expect(deskWifiCaption("no")).toBe("Wifi: no");
-    expect(deskWifiCaption("unknown")).toBe("Wifi: unknown");
-    expect(deskLaptopCaption("allowed")).toBe("Laptops: allowed");
-    expect(deskLaptopCaption("unknown")).toBe("Laptops: not known");
+    expect(deskEmptyLine()).toBe(
+      "No work spots listed within 2.5 km. Try another area or work spot type.",
+    );
+    expect(deskEmptyLine("coworking", "Clapham")).toBe(
+      "No coworking spaces listed within 2.5 km of Clapham. Try another type or area.",
+    );
+    expect(deskWifiCaption("yes")).toBe("Wi-Fi listed");
+    expect(deskWifiCaption("no")).toBe("Internet access marked no");
+    expect(deskWifiCaption("unknown")).toBe("Wi-Fi not stated");
+    expect(deskLaptopCaption("allowed")).toBe("Laptop use listed");
+    expect(deskLaptopCaption("unknown")).toBe("Laptop use not stated");
     expect(deskHoursCaption(null)).toBe("Hours unknown");
     expect(deskAnswerHeadline({ scope: "walkable" })).toBe("Somewhere to sit near you");
     expect(deskAnswerHeadline({ scope: "widened" })).toBe("Nearest work spots, a bit further out");
     expect(deskAnswerHeadline({ scope: "walkable", patchLabel: "Soho" })).toBe(
       "Somewhere to sit around Soho",
     );
+    expect(deskAnswerHeadline({ scope: "widened", patchLabel: "Brixton", kindFilter: "coworking" }))
+      .toBe("Coworking spaces around Brixton");
     expect(deskLoadFailedLine()).toBe("Could not check work spots near here.");
     for (const line of [
       deskEmptyLine(),

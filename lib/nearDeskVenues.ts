@@ -20,6 +20,7 @@
 
 import { discardBody } from "@/lib/responseBody";
 import {
+  internetAccessFromOsm,
   isDeskEligible,
   laptopFromOsm,
   wifiFromOsm,
@@ -88,6 +89,7 @@ function coveringStamp(value: unknown): string | null {
 function toDeskPoint(row: DeskPackRow): DeskPoint | null {
   const kind = row[5] as VenueKind;
   const wifi = wifiFromOsm(row[6]);
+  const internetAccess = internetAccessFromOsm(row[6]);
   const laptop = laptopFromOsm(row[7], null);
   if (!isDeskEligible({ kind, wifi })) return null;
   const hoursRaw = row[8].trim();
@@ -99,6 +101,7 @@ function toDeskPoint(row: DeskPackRow): DeskPoint | null {
     lng: row[4],
     kind,
     wifi,
+    internetAccess,
     laptop,
     hoursRaw: hoursRaw || null,
     openingHours: parseOsmOpeningHours(hoursRaw),
