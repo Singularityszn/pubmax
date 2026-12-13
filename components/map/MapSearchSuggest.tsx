@@ -23,7 +23,7 @@ import {
 import {
   buildMapSearchSuggestions,
   mapSearchDuplicateVenueLabelKeys,
-  mapSearchDuplicateVenuePostcode,
+  mapSearchDuplicateVenueQualifier,
   mapSearchVenuesLeadAreas,
   mapSearchVerifiedPrice,
   mergeMapSearchVenueSuggestions,
@@ -488,7 +488,7 @@ export default function MapSearchSuggest({
       : venue.area && venue.area !== cityName
         ? `${venue.area} · ${cityName ?? ""}`.trim()
         : venue.area || cityName;
-    const showPostcode = mapSearchDuplicateVenuePostcode({ type: "indexedVenue", item: venue }, duplicateVenueLabels, cityId, searchIndex?.cities ?? [], venues);
+    const qualifier = mapSearchDuplicateVenueQualifier({ type: "indexedVenue", item: venue }, duplicateVenueLabels, cityId, searchIndex?.cities ?? [], venues, searchIndex?.venues);
     return (
       <div
         key={`${venue.cityId}:${venue.id}`}
@@ -505,7 +505,7 @@ export default function MapSearchSuggest({
           <span className="mapSearchSuggestRowName">{venue.name}</span>
           <span className="mapSearchSuggestBorough">{venueKindLabel(venue.venueKind)}</span>
           {locationLabel ? <span className="mapSearchSuggestBorough">{locationLabel}</span> : null}
-          {showPostcode ? <span className="mapSearchSuggestBorough">{showPostcode}</span> : null}
+          {qualifier ? <span className="mapSearchSuggestBorough">{qualifier}</span> : null}
         </span>
       </div>
     );
@@ -519,7 +519,7 @@ export default function MapSearchSuggest({
         const index = pubStartIndex + offset;
         if (entry.type === "indexedVenue") return renderIndexedVenue(entry.item, index);
         const pub = entry.item;
-        const showPostcode = mapSearchDuplicateVenuePostcode(entry, duplicateVenueLabels, cityId, searchIndex?.cities ?? [], venues);
+        const qualifier = mapSearchDuplicateVenueQualifier(entry, duplicateVenueLabels, cityId, searchIndex?.cities ?? [], venues, searchIndex?.venues);
         return (
           <div
             key={pub.id}
@@ -538,7 +538,7 @@ export default function MapSearchSuggest({
               {pub.boroughLabel ? (
                 <span className="mapSearchSuggestBorough">{pub.boroughLabel}</span>
               ) : null}
-              {showPostcode ? <span className="mapSearchSuggestBorough">{showPostcode}</span> : null}
+              {qualifier ? <span className="mapSearchSuggestBorough">{qualifier}</span> : null}
             </span>
             <span className="mapSearchSuggestMeta">
               {pub.priceLabel ? (
