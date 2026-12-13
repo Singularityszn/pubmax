@@ -4,12 +4,15 @@ import { useEffect } from "react";
 
 import SignInButton from "@/components/auth/SignInButton";
 import { trackEvent } from "@/lib/analytics";
+import { priceContributionSignInReturnTo } from "@/lib/priceContributionIntent";
 
 export default function VenuePriceSignInGate({
   venueName,
+  venueId,
   loading,
 }: {
   venueName: string;
+  venueId: string;
   loading: boolean;
 }) {
   useEffect(() => {
@@ -35,7 +38,9 @@ export default function VenuePriceSignInGate({
             You need an account to add a price. Sign in here and we&rsquo;ll
             bring you back to {venueName}.
           </p>
-          <SignInButton />
+          <SignInButton
+            next={typeof window === "undefined" ? "/map" : priceContributionSignInReturnTo(window.location.href, venueId) ?? "/map"}
+          />
         </>
       )}
     </section>
