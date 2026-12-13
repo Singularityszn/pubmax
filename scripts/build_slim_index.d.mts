@@ -3,6 +3,7 @@ import type { LegacyPriceEvidenceRow } from "../lib/legacyPriceEvidence.mjs";
 export function buildSlimPriceEvidence(
   prices: readonly LegacyPriceEvidenceRow[],
   cheapestPrice: number | null,
+  onPintName?: (name: string) => void,
 ): { cheapestPint?: string; measure?: string; priceSource?: string; priceObservedAt?: string };
 export function slimLocalityField(locality: string | undefined): { locality?: string };
 export function priceDatasetDigestFor(slim: unknown, detailText: string, selectionSources: readonly (string | Buffer)[]): string;

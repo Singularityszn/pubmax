@@ -67,7 +67,11 @@ export function mergeCrawlUrlSearch(
     const value = live.get(key);
     if (value !== null && !params.has(key)) params.set(key, value);
   }
-  const sameSelection = Boolean(params.get("sel")) && params.get("sel") === live.get("sel");
+  const venueId = params.get("sel");
+  const sameSelection = !!venueId && venueId === live.get("sel");
+  if (sameSelection && params.get("drink") === "coffee" && live.get("pairedPint") === venueId) {
+    params.set("pairedPint", venueId);
+  }
   for (const key of ["table", "meet", ...PINT_DROP_SERVING_PARAMS] as const) {
     const value = live.get(key);
     if (value !== null && sameSelection) params.set(key, value);
