@@ -19,6 +19,29 @@ import { comparisonMoney } from "@/lib/pubComparisonPresentation";
 type SearchHit = { id: string; name: string; area: string };
 type SearchState = { query: string; hits: SearchHit[]; message: string };
 
+function budgetInPence(value: string): number | null | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const amount = Number(trimmed);
+  if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed) || amount <= 0 || amount > 10000) return null;
+  return Math.round(amount * 100);
+}
+function NearbyResults({ result, budget, busy, compare }: {
+  result: NearbyPubComparisonResult | null; budget: string; busy: boolean; compare: (id: string) => void;
+}) {
+  if (!result) return null;
+  return <section aria-label="Nearby complete orders">
+    <p>Within 2 km of {result.origin.name}, measured in a straight line. Ranked by complete order price.</p>
+    {result.venues.length ? <ul>{result.venues.map((venue) => <li key={venue.id}>
+      <p>{venue.name}{venue.address ? `, ${venue.address}` : ""}: {comparisonMoney(venue.totalPence!)}
+        {result.origin.totalPence !== null ? result.origin.totalPence === venue.totalPence ? " (same total)"
+          : ` (${comparisonMoney(Math.abs(result.origin.totalPence - venue.totalPence!))} ${result.origin.totalPence > venue.totalPence! ? "less" : "more"})` : ""}
+        {` · ${(venue.distanceKm * 1000).toFixed(0)} m in a straight line`}</p>
+      <Button variant="secondary" type="button" disabled={busy} onClick={() => compare(venue.id)}>Compare {venue.name}</Button>
+    </li>)}</ul> : <p>No other complete orders found in this area{budget ? " within your budget" : ""}.</p>}
+  </section>;
+}
+
 export default function PubComparisonForm() {
   const { user, accountRevision, identityResolved } = useAuth();
   return <ComparisonSession key={`${accountRevision}:${user?.id ?? "guest"}`} owner={identityResolved ? user?.id ?? "guest" : null} />;
@@ -154,9 +177,9 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   }
 
   async function findNearby() {
-    if (!selected.length || !order.length || nearbyBusy || nearbyRef.current) return;
-    const amount = budget.trim() ? Number(budget) : undefined;
-    if (amount !== undefined && (!/^\d+(?:\.\d{1,2})?$/.test(budget.trim()) || amount <= 0 || amount > 10000)) {
+    if (!order.length || nearbyBusy || nearbyRef.current) return;
+    const amount = budgetInPence(budget);
+    if (amount === null) {
       setError("Enter a budget in pounds and pence."); return;
     }
     const controller = new AbortController();
@@ -169,7 +192,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
       const response = await fetch("/api/pub-comparison", { method: "POST", headers: { "content-type": "application/json" },
         cache: "no-store", signal: controller.signal, body: JSON.stringify({ nearby: {
           request: { venueIds: request.venueIds, order: request.order }, excludedVenueIds: [],
-          ...(amount !== undefined ? { budgetPence: Math.round(amount * 100) } : {}),
+          ...(amount !== undefined ? { budgetPence: amount } : {}),
         } }) });
       const body = await response.json();
       if (!response.ok) throw new Error(errorMessageFrom(body, "Could not find nearby pubs."));
@@ -282,16 +305,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
           onChange={(event) => changeInputs(() => setBudget(event.target.value))} />
         <Button variant="secondary" type="button" disabled={!order.length || nearbyBusy}
           onClick={() => void findNearby()}>{nearbyBusy ? "Finding pubs…" : "Find nearby pubs for this order"}</Button>
-        {visibleNearby ? <section aria-label="Nearby complete orders">
-          <p>Within 2 km of {visibleNearby.origin.name}, measured in a straight line. Ranked by complete order price.</p>
-          {visibleNearby.venues.length ? <ul>{visibleNearby.venues.map((venue) => <li key={venue.id}>
-            <p>{venue.name}{venue.address ? `, ${venue.address}` : ""}: {comparisonMoney(venue.totalPence!)}
-              {visibleNearby.origin.totalPence !== null ? visibleNearby.origin.totalPence === venue.totalPence ? " (same total)"
-                : ` (${comparisonMoney(Math.abs(visibleNearby.origin.totalPence - venue.totalPence!))} ${visibleNearby.origin.totalPence > venue.totalPence! ? "less" : "more"})` : ""}
-              {` · ${(venue.distanceKm * 1000).toFixed(0)} m in a straight line`}</p>
-            <Button variant="secondary" type="button" disabled={busy} onClick={() => void compareAlternative(venue.id)}>Compare {venue.name}</Button>
-          </li>)}</ul> : <p>No other complete orders found in this area{budget ? " within your budget" : ""}.</p>}
-        </section> : null}
+        <NearbyResults result={visibleNearby} budget={budget} busy={busy} compare={(id) => void compareAlternative(id)} />
       </fieldset> : null}
 
       <fieldset>
