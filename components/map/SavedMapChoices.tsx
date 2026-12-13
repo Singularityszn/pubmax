@@ -65,7 +65,7 @@ export default function SavedMapChoices({ cityId, drinkLane, noAlcoholView, onSh
   const profile = accountForCity ?? (device?.profile?.cityId === cityId ? device.profile : null);
   let saved = accountPending ? null : profileArea(profile, cityId);
   let source = accountForCity ? "Saved to your account" : "Saved on this device";
-  if (!accountPending && !profile && device?.area && device.area.cityId === cityId && device.area.kind !== "near-me" && device.area.kind !== "city") {
+  if (!accountPending && !profile && (!device?.owner || owner) && device?.area && device.area.cityId === cityId && device.area.kind !== "near-me" && device.area.kind !== "city") {
     const stored = device.area;
     if (stored.kind === "night-area") {
       const area = tryGetNightArea(stored.slug);

@@ -33,6 +33,7 @@ vi.mock("@/components/auth/authContext", () => ({
 
 import NearMeSavedDrink from "@/components/nearme/NearMeSavedDrink";
 import SavedMapChoices from "@/components/map/SavedMapChoices";
+import { writeMapChosenArea } from "@/lib/mapChosenArea";
 
 function profile(context: Partial<NightProfileInput["context"]>, cityId: NightProfileInput["cityId"] = "london") {
   return { ...DEFAULT_NIGHT_PROFILE_INPUT, cityId, context: { ...DEFAULT_NIGHT_PROFILE_INPUT.context, ...context } };
@@ -428,6 +429,20 @@ describe("saved area in the picker", () => {
     authState.current = { signedIn: true, liveId: null };
     render("london");
     expect(host.textContent).toBe("");
+  });
+  it("hides an account-owned map area when sign-out has not cleared the device owner yet", () => {
+    bindDeviceAccountOwner("account-a", localStorage, sessionStorage);
+    writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "camden", label: "Camden", center: [-0.143, 51.539] }, localStorage);
+    authState.current = { signedIn: false };
+    render("london");
+    expect(host.textContent).toBe("");
+  });
+  it("still offers the map area to its current account", () => {
+    bindDeviceAccountOwner("account-a", localStorage, sessionStorage);
+    writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "camden", label: "Camden", center: [-0.143, 51.539] }, localStorage);
+    authState.current = { signedIn: true, id: "account-a" };
+    render("london");
+    expect(host.textContent).toContain("Use Camden");
   });
   it("does not fail when device storage refuses reads", () => {
     const denied = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("denied"); });
