@@ -1,8 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { PHONE_NAV_ITEMS } from "../components/nav/navigationModel";
+import { LOG_PRICE_DOOR_LABEL } from "../lib/pintTrust";
 import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 import { readFocus, type FocusReport } from "./helpers/keyboardFocus";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { describeFirstQuery } from "./helpers/planDescribeFirst";
 
 /**
@@ -104,6 +106,7 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
     page,
   }) => {
     await page.setViewportSize(PHONE);
+    await installDeterministicMapBasemap(page);
     await page.goto("/map?sel=venue-xjf3n0");
     await page.waitForTimeout(3_000);
 
@@ -129,15 +132,12 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
       names.length,
     );
 
-    // On a phone the one price door sits in the sheet footer's More actions,
+    // On a phone's Overview tab the one price door sits in the venue header,
     // and the Tab ring above must reach it.
-    expect(names, "Tab reaches the sheet's More actions").toEqual(
-      expect.arrayContaining([expect.stringMatching(/^More actions for /)]),
-    );
-    const more = page.getByRole("button", { name: /^More actions for / });
-    await more.focus();
-    await page.keyboard.press("Enter");
-    const door = page.locator("[data-log-door]");
+    expect(names, "Tab reaches the price door").toContain(LOG_PRICE_DOOR_LABEL);
+    const door = page
+      .locator(".mobileSharedSheet")
+      .getByRole("button", { name: LOG_PRICE_DOOR_LABEL, exact: true });
     await expect(door).toBeVisible();
     await door.focus();
     await page.keyboard.press("Enter");
