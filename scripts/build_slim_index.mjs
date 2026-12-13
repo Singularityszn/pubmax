@@ -912,7 +912,7 @@ async function main() {
   const { isBeerPintPriceRow } = await tsImport("../lib/beerPintServing.ts", import.meta.url);
   const { canonicalPintPriceInput } = await tsImport("../lib/canonicalPintPriceInput.ts", import.meta.url);
   const { newestPintRowPrices } = await tsImport("../lib/newestBeerPrice.ts", import.meta.url);
-  const canonical = new Map(groupVenuePrices(rows).map((venue) =>
+  const canonical = new Map(groupVenuePrices(rows, priceNow).map((venue) =>
     [venue.id, canonicalPintPriceInput(venue, priceNow)]));
   const scrapedIds = await readScrapedIds();
   const bundleRows = await readBundleRows();
@@ -980,7 +980,7 @@ async function main() {
   let zoneUnknown = 0;
   for (const [key, groupRows] of grouped) {
     const first = groupRows[0];
-    const prices = newestPintRowPrices(groupRows.filter(isBeerPintPriceRow));
+    const prices = newestPintRowPrices(groupRows.filter(isBeerPintPriceRow), priceNow);
     const duplicateFamousVenue = famousRows.some(
       (row) =>
         normaliseVenueKeyPart(row.name) ===
