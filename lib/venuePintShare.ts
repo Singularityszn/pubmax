@@ -14,7 +14,7 @@ import {
   resolveNearPriceTrust,
   type NearPriceTrustResponse,
   type NearPriceTrustVenue,
-} from "@/lib/nearPriceTrust";
+} from "@/lib/nearPriceTrustEvidence";
 import { pintShareFrom, type PintShare } from "@/lib/pintShare";
 import { priceBand, type PriceBandArea } from "@/lib/priceBand";
 import type { PriceStanding } from "@/lib/priceTier";

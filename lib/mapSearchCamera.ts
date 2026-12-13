@@ -22,6 +22,9 @@ export type TypedSearchCameraMove =
   /** Several matches: frame them all so none stay hidden off-screen. */
   | "fit-many";
 
+/** Zoom for a selected locality. */
+export const LOCALITY_FLY_ZOOM = 14.5;
+
 /** Below this, a query is a stray key rather than a deliberate lookup. */
 export const TYPED_SEARCH_MIN_QUERY = 2;
 

@@ -67,7 +67,7 @@ import { PINT_COMPASS_DOOR_NAME, PINT_COMPASS_HREF, PINT_COMPASS_LABEL } from "@
 import MapPriceLogDoor from "@/components/map/MapPriceLogDoor";
 import { PLAN_HEADING } from "@/lib/planCopy";
 import {
-  isMapSearchField,
+  isMapSearchField, LOCALITY_FLY_ZOOM,
   TYPED_SEARCH_MIN_QUERY,
 } from "@/lib/mapSearchCamera";
 import {
@@ -445,10 +445,7 @@ const MapArrivalCard = dynamic(() => import("@/components/map/MapArrivalCard"), 
   ssr: false,
 });
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
-import {
-  LOCALITY_FLY_ZOOM,
-  type PlaceSuggestion,
-} from "@/lib/mapSearchSuggest";
+import type { PlaceSuggestion } from "@/lib/mapSearchSuggest";
 import { haversineKm } from "@/lib/haversine";
 import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
 import {
