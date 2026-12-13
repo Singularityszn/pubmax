@@ -357,6 +357,7 @@ import { useMapQueryResults } from "@/components/map/pubmap/useMapQueryResults";
 import { useMapKeyboardShortcuts } from "@/components/map/pubmap/useMapKeyboardShortcuts";
 import { useLandmarkJourney } from "@/components/map/pubmap/useLandmarkJourney";
 import { useLogIntent } from "@/components/map/pubmap/useLogIntent";
+import { useVenueRevealPriceView } from "@/components/map/pubmap/useVenueRevealPriceView";
 import { useLogPickerLocation } from "@/components/map/pubmap/useLogPickerLocation";
 import { useLogIntentRevealScope } from "@/components/map/pubmap/useLogIntentRevealScope";
 import { curatedPlannerTitle, curatedWalkSheetProps } from "@/lib/curatedWalk";
@@ -3223,33 +3224,10 @@ export default function PubMap({
     return refreshVenueDrops(selectedId);
   }, [selectedId, refreshVenueDrops]);
 
-  useEffect(() => {
-    if (!selectedId) return;
-    const priceView = venueDrinkPriceView(
-      communityPrices.byVenueId.get(selectedId),
-      experienceLens,
-      mapDrinkLensCategory,
-    );
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (cancelled) return;
-      setVenueRevealRequest((current) => {
-        if (!current || current.venueId !== selectedId) return current;
-        if (current.rows === priceView.rows && current.lane === priceView.lane) {
-          return current;
-        }
-        return { ...current, rows: priceView.rows, lane: priceView.lane };
-      });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    communityPrices.byVenueId,
-    experienceLens,
-    mapDrinkLensCategory,
-    selectedId,
-  ]);
+  const currentVenueRevealRequest = useVenueRevealPriceView(
+    venueRevealRequest, selectedId, communityPrices.byVenueId,
+    experienceLens, mapDrinkLensCategory,
+  );
 
   useEffect(() => {
     if (tonightStatus !== "ready" || tonightDismissed) return;
@@ -5438,8 +5416,8 @@ export default function PubMap({
           onGrabDragMove={mobileViewport ? undefined : onVenueSheetDragMove}
           onGrabDragEnd={mobileViewport ? undefined : onVenueSheetDragEnd}
           revealRequest={
-            venueRevealRequest?.venueId === selectedVenue.id
-              ? venueRevealRequest
+            currentVenueRevealRequest?.venueId === selectedVenue.id
+              ? currentVenueRevealRequest
               : null
           }
           onPriceIntentConsumed={clearLogIntent}
