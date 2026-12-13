@@ -325,7 +325,7 @@ async function takeRateLimit(
   durableKey: string,
   limit = RATE_LIMIT,
   windowMs = RATE_WINDOW_MS,
-  opts?: { failClosed?: boolean },
+  opts?: { failClosed?: boolean; silent?: boolean },
   admitted?: (refund: () => Promise<boolean>) => void,
 ): Promise<boolean> {
   limit = applyE2ERateLimitAllowance(limit);
@@ -348,7 +348,7 @@ async function takeRateLimit(
     durableKey,
     limit,
     windowMs,
-    AbortSignal.timeout(RATE_LIMIT_RPC_TIMEOUT_MS),
+    AbortSignal.timeout(RATE_LIMIT_RPC_TIMEOUT_MS), { silent: opts?.failClosed === true && opts.silent === true },
   );
   if (typeof verdict === "boolean") {
     if (!verdict) admitted?.(() => refundRateLimitHit(durableKey));
@@ -382,7 +382,7 @@ export async function isLimited(
   durableKey: string,
   limit = RATE_LIMIT,
   windowMs = RATE_WINDOW_MS,
-  opts?: { failClosed?: boolean },
+  opts?: { failClosed?: boolean; silent?: boolean },
 ): Promise<boolean> {
   return takeRateLimit(localKey, durableKey, limit, windowMs, opts);
 }

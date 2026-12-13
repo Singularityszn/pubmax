@@ -200,8 +200,18 @@ html:has(.appShell) {
     );
     bottom: var(--band-story-bottom);
     box-sizing: border-box;
-    max-height: calc(100dvh - var(--mobile-map-top) - var(--float-stack-gap) - var(--band-story-bottom));
+    max-height: max(0px, calc(100dvh - var(--mobile-map-chrome-full-h) - var(--band-story-bottom)));
     grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  @media (max-height: 700px) {
+    html:has(.bandOnboardingChip):has(.analyticsConsentPrompt):has(.maplibregl-compact-show) {
+      --mobile-map-chrome-full-h: var(--mobile-map-chrome-h);
+    }
+
+    body:has(.bandOnboardingChip):has(.analyticsConsentPrompt):has(.maplibregl-compact-show) .mapTopBar .mapChipRow {
+      display: none;
+    }
   }
 
   /* Full story copy scrolls within the available band. Both actions keep

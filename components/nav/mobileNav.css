@@ -243,6 +243,13 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
 }
 
 @media (max-width: 640px) {
+  /* At a large text size the rail drops its labels and stands at its floor:
+     the 52px tab, the pill's 6px inset and 1px edge on each side, and the 14px
+     base clearance. */
+  :root {
+    --tabbar-h: 80px;
+  }
+
   :root:not([data-text-scale="large"]) {
     --tabbar-h: max(84px, calc(2.1 * var(--text-2xs) + 68px));
   }

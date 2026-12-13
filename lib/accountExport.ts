@@ -1,3 +1,4 @@
+import type { AccountActivityDay } from "@/lib/accountActivity.server";
 import type { SeeAgainOwnRecord, SeeAgainVisibleConnection } from "@/lib/crewSeeAgain";
 import type { NearbyVisit } from "@/lib/nearbyVisit";
 // What an account's own export IS, in ONE place.
@@ -303,6 +304,7 @@ export type AccountExport = {
   profile: AccountExportLane<AccountExportProfile>;
   /** At most one row, because an account has at most one private card. */
   identity: AccountExportLane<AccountExportIdentity>;
+  activityDays: AccountExportLane<AccountActivityDay>;
   memories: AccountExportLane<AccountExportMemory>;
   prices: AccountExportLane<AccountExportPrice>;
   deals: AccountExportLane<DealPrice & { hidden: boolean }>;
@@ -349,6 +351,7 @@ export type AccountExport = {
 export const ACCOUNT_EXPORT_LANES = [
   "profile",
   "identity",
+  "activityDays",
   "memories",
   "prices",
   "deals",
