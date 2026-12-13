@@ -650,6 +650,11 @@ describe("buildUkBasePubListModel", () => {
 describe("buildMapVenueListModel — the accessible parallel to the pins", () => {
   const lensPrices = new Map();
 
+  it("hides unpriced base rows for whisky but keeps the empty cocktail fallback", () => {
+    expect(buildMapVenueListModel([], null, 0, lensPrices, "Whisky").nonPintLens).toBe(true);
+    expect(buildMapVenueListModel([], null, 0, lensPrices, "Cocktail").nonPintLens).toBe(false);
+  });
+
   it("says nothing extra when the drink index answered in full", () => {
     const model = buildMapVenueListModel(
       [venue({ id: "unknown", cheapestPrice: 5.8 })],

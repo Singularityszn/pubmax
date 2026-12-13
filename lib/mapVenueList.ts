@@ -68,6 +68,7 @@ export type MapVenueListModel = {
   truncated: boolean;
   /** The phone model applies exact drink-price membership and cheapest order. */
   drinkList?: boolean;
+  nonPintLens?: boolean;
   uncappedPints?: boolean;
   /** The phone list's honest empty state while a drink owns the list. */
   emptyMessage?: string;
@@ -339,6 +340,7 @@ export function buildMapVenueListModel(
   return {
     rows: rankedRows,
     uncappedPints: lensPrices === null && lensCategoryLabel === "this view" && !hasPintPriceCap(maxPrice),
+    nonPintLens: lensCategoryLabel !== "this view" && !(drinkNoun === "cocktail" && lensStatus === "ready" && lensPrices !== null && !venues.some((venue) => lensPrices.has(venue.id))),
     total,
     shown: qualifiedRows.length,
     truncated: total > qualifiedRows.length,

@@ -162,8 +162,9 @@ export default function MapVenueList({
   const [pageState, setPageState] = useState<{ sort: MapVenueListSortMode; page: number }>({ sort: sortMode, page: 0 });
   if (pageState.sort !== sortMode) setPageState({ sort: sortMode, page: 0 });
   const page = pageState.sort === sortMode ? pageState.page : 0;
-  const visibleUkBaseModel = model.drinkList ? EMPTY_UK_BASE_MODEL : ukBaseModel;
+  const visibleUkBaseModel = model.drinkList || model.nonPintLens ? EMPTY_UK_BASE_MODEL : ukBaseModel;
   const visibleRestaurantModel = model.drinkList ? EMPTY_RESTAURANT_MODEL : restaurantModel;
+  const latestBaseRows = useMemo(() => new Map(ukBaseModel.rows.map((row) => [row.id, row])), [ukBaseModel.rows]);
   const liveOrderedRows = useMemo(() => {
     if (!model.uncappedPints) return null;
     const entries = [
@@ -356,6 +357,9 @@ export default function MapVenueList({
                     onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardInRows(false); }}>
                     {orderedRows.slice(start, start + PAGE_SIZE).map((entry) => {
                       const row = entry.row;
+                      const latestBase = entry.kind === "base" ? latestBaseRows.get(row.id) : undefined;
+                      const estimateLabel = entry.kind === "base" && entry.row.rankGbp == null && latestBase?.rankGbp == null && (entry.row.pub.mapEstimateLabel || latestBase?.pub.mapEstimateLabel)
+                        ? latestBase?.priceLabel : undefined;
                       return (
                         <li key={row.id}>
                           <button ref={row.id === firstRowId ? firstVenueRef : undefined} id={`map-venue-list-item-${row.id}`} type="button" className="mapVenueListItem" data-venue-id={row.id}
@@ -369,7 +373,7 @@ export default function MapVenueList({
                             <span className="mapVenueListItemMeta">
                               {entry.kind === "venue" ? <span>{entry.row.typeLabel}</span> : null}
                               {typeof row.distanceKm === "number" ? <span className="mapVenueListItemDist">{formatLogNearbyDistance(row.distanceKm)}</span> : null}
-                              {entry.kind === "venue" && !phone ? <CompactVenuePrice priceLabel={entry.row.priceLabel} anchor={entry.row.anchor} band={entry.row.priceBand ?? null} className="mapVenueListCompactPrice" /> : <span>{entry.kind === "venue" && phone ? entry.row.priceEvidence?.priceLabel ?? "No price yet" : row.priceLabel}</span>}
+                              {entry.kind === "venue" && !phone ? <CompactVenuePrice priceLabel={entry.row.priceLabel} anchor={entry.row.anchor} band={entry.row.priceBand ?? null} className="mapVenueListCompactPrice" /> : <span>{entry.kind === "venue" && phone ? entry.row.priceEvidence?.priceLabel ?? "No price yet" : estimateLabel ?? row.priceLabel}</span>}
                             </span>
                           </button>
                         </li>

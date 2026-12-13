@@ -61,6 +61,33 @@ describe("MapVenueList", () => {
     } finally { act(() => root.unmount()); host.remove(); layers.remove(); sheet.remove(); vi.unstubAllGlobals(); }
   });
 
+  it.each([false, true])("refreshes a held estimate and releases it for another drink on phone=%s", (phone) => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    const pub = { id: "base", name: "Base pub", lng: -0.13, lat: 51.513, address: "", curatedVenueId: "", kind: "pub" as const };
+    const initial = { id: pub.id, name: pub.name, priceLabel: "Other pub", rankGbp: null, pub };
+    const model = { rows: [], total: 0, shown: 0, truncated: false, coverageNote: null, uncappedPints: true };
+    const host = document.createElement("div"); document.body.append(host);
+    const root = createRoot(host);
+    const render = (base: typeof initial, whisky = false) => act(() => root.render(createElement(MapVenueList, {
+      model: whisky ? { ...model, uncappedPints: false, drinkList: false, nonPintLens: true } : model,
+      ukBaseModel: { rows: [base], total: 1, shown: 1, truncated: false }, cityName: "London", open: true, phone, loaded: true,
+      onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
+    })));
+    try {
+      render(initial);
+      const row = document.querySelector<HTMLButtonElement>('[data-venue-id="base"]')!;
+      act(() => row.focus());
+      const updated = { ...initial, priceLabel: "£4.50", pub: { ...pub, mapEstimateLabel: "£4.50" } };
+      render(updated);
+      expect(document.querySelector('[data-venue-id="base"]')).toBe(row);
+      expect(row.textContent).toContain("£4.50");
+      render(updated, true);
+      expect(document.body.textContent).not.toContain("£4.50");
+    } finally { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); vi.useRealTimers(); }
+  });
+
   it("shows a listed price without its source or date on a phone", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));

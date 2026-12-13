@@ -15,18 +15,20 @@ export function useMapSplitListPointerHold<View extends { groups: { total: numbe
   pointerInside,
   loaded,
   releaseKey,
+  canHold = true,
 }: {
   current: View;
   pointerInside: boolean;
   loaded: boolean;
   releaseKey?: unknown;
+  canHold?: boolean;
 }) {
   // Hold rendered rows during pointer interaction, except for explicit list actions.
   const [held, setHeld] = useState<{ view: View; key: unknown } | null>(null);
   const stale = held !== null && held.key !== releaseKey;
   if (stale) setHeld(null);
   if (!loaded && held !== null) setHeld(null);
-  if (pointerInside && loaded && held === null && current.groups.total > 0) {
+  if (pointerInside && loaded && canHold && held === null && current.groups.total > 0) {
     setHeld({ view: current, key: releaseKey });
   }
   useEffect(() => {
