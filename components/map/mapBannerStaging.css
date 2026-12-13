@@ -285,6 +285,30 @@ body:has(.mapConciergeAsk--open) .palSummon {
   }
 }
 
+@media (min-width: 641px) and (max-width: 768px) {
+  .appShell.detail-open {
+    --map-detail-notice-right: calc(
+      var(--map-camera-stack-width, 102px) + var(--map-chrome-inset, 10px) + 76px
+    );
+  }
+}
+
+@media (min-width: 1024px) {
+  .appShell.detail-open {
+    --map-detail-lane-left: max(16px, env(safe-area-inset-left, 0px));
+    --map-detail-notice-right: calc(
+      var(--desktop-venue-drawer-width) + var(--map-chrome-inset, 10px) + 70px
+    );
+  }
+}
+
+@media (min-width: 641px) {
+  .appShell.detail-open .mapStage > .ukPlaceArrival {
+    left: calc((var(--map-detail-lane-left) + 100% - var(--map-detail-notice-right)) / 2);
+    max-width: calc(100% - var(--map-detail-lane-left) - var(--map-detail-notice-right));
+  }
+}
+
 /* 4. The bottom chips beside an open venue drawer. Only the route chip is an
    exempt surface of the drawer's focus trap, so only it stays pressable. The
    Active Round chip moves with it to stay aligned above it, and it stays
