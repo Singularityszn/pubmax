@@ -317,6 +317,21 @@ it("retains the layer milestone until a priced map mark paints", async () => {
   stop();
 });
 
+it.each(["default", "opted-out", "do-not-track"] as const)("uses the current analytics preference for priced-pin timing: %s", async (preference) => {
+  const { startMapLoadTiming } = await import("@/lib/mapLoadTiming");
+  const capture = vi.fn();
+  const stop = startMapLoadTiming({ mountMs: performance.now(), venueCount: () => 1, capture });
+  if (preference === "opted-out") {
+    const { setAnalyticsConsent } = await import("@/lib/analytics");
+    setAnalyticsConsent(false);
+  }
+  if (preference === "do-not-track") Object.defineProperty(window.navigator, "doNotTrack", { configurable: true, value: "1" });
+  performance.mark("pubmax:priced-pin-painted");
+  window.dispatchEvent(new Event("pubmax:priced-pin-painted"));
+  expect(capture).toHaveBeenCalledTimes(preference === "default" ? 1 : 0);
+  stop();
+});
+
 describe("visible price sampling", () => {
   it("waits for the loading cover to leave and stops after one priced frame", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
