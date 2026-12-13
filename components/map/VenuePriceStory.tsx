@@ -4,6 +4,8 @@ import { ArrowDownRight, ArrowUpRight, Minus, TrendingUp } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
 import { formatPrice, type Venue } from "@/lib/venues";
+import { drinkMeasureName, measureFromServingSize } from "@/lib/drinkMeasure";
+import { isPintServingField } from "@/lib/comparablePint.mjs";
 import type { Provenance } from "@/lib/curation";
 import { PROVENANCE_LABEL } from "@/lib/provenanceLabels";
 
@@ -23,6 +25,15 @@ import "./venuePriceStory.css";
 function ProvChip({ provenance }: { provenance: Provenance }) {
   if (provenance === "sourced") return null;
   return <span className={`provChip ${provenance}`}>{PROVENANCE_LABEL[provenance]}</span>;
+}
+
+// A half or a bottle never reads as a pint price, so its figure names its
+// measure, as the Pint Drop list does. A pint or an unstated serving stays bare.
+function storyFigure(stamp: VenuePriceStamp): string {
+  const serving = stamp.evidence.serving?.trim();
+  if (!serving || isPintServingField(serving)) return formatPrice(stamp.gbp);
+  const measure = measureFromServingSize(serving);
+  return `${formatPrice(stamp.gbp)} · ${measure ? drinkMeasureName(measure) : serving}`;
 }
 
 function direction(deltaGbp: number): "up" | "down" | "flat" {
@@ -136,7 +147,7 @@ export default function VenuePriceStory({ venue, drops, emptyMessage, hasDisplay
             <div className="vpsPriceGroup">
               {deltaGbp !== null ? <span className="vpsPriceLabel">Earlier</span> : null}
               <PriceBadge variant="baseline" className="vpsPriceValue vpsPriceThen">
-                {formatPrice(baseline.gbp)}
+                {storyFigure(baseline)}
               </PriceBadge>
 
             </div>
@@ -153,7 +164,7 @@ export default function VenuePriceStory({ venue, drops, emptyMessage, hasDisplay
                 variant={dir === "up" ? "increase" : "current"}
                 className="vpsPriceValue vpsPriceNow"
               >
-                {formatPrice(now.gbp)}
+                {storyFigure(now)}
               </PriceBadge>
 
             </div>
