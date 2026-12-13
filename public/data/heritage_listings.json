@@ -472,15 +472,6 @@
       "url": "https://historicengland.org.uk/listing/the-list/list-entry/1342072",
       "distanceM": 12
     },
-    "venue-1h7w6h3": {
-      "listEntry": 1286879,
-      "grade": "II",
-      "listedYear": 1977,
-      "name": "The Bell Public House",
-      "fact": "Grade II listed public house.",
-      "url": "https://historicengland.org.uk/listing/the-list/list-entry/1286879",
-      "distanceM": 2
-    },
     "venue-1h88l45": {
       "listEntry": 1226437,
       "grade": "II",
@@ -930,6 +921,15 @@
       "fact": "Grade II listed inn.",
       "url": "https://historicengland.org.uk/listing/the-list/list-entry/1064863",
       "distanceM": 17
+    },
+    "venue-1sv40c8": {
+      "listEntry": 1286879,
+      "grade": "II",
+      "listedYear": 1977,
+      "name": "The Bell Public House",
+      "fact": "Grade II listed public house.",
+      "url": "https://historicengland.org.uk/listing/the-list/list-entry/1286879",
+      "distanceM": 1
     },
     "venue-1sx1vco": {
       "listEntry": 1192621,

@@ -65,3 +65,16 @@ export function londonDayKey(at: Date | number): string {
 export function londonHour(date: Date): number {
   return Math.floor(londonMsSinceMidnight(date) / (60 * 60 * 1000));
 }
+
+let clockLabelFormatter: Intl.DateTimeFormat | null = null;
+
+/** "00:05" to "23:59" in the Europe/London wall clock. */
+export function londonClockLabel(at: Date | number): string {
+  clockLabelFormatter ??= new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Europe/London",
+  });
+  return clockLabelFormatter.format(at);
+}

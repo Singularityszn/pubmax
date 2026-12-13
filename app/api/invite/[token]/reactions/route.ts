@@ -21,7 +21,7 @@ function tooMany(): Response {
 
 export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }): Promise<Response> {
   const readKey = `invite-reaction-read:${hashIp(clientIp(request))}`;
-  if (await isLimited(readKey, readKey, REACTION_READ_IP_LIMIT, REACTION_WINDOW_MS)) return tooMany();
+  if (await isLimited(readKey, readKey, REACTION_READ_IP_LIMIT, REACTION_WINDOW_MS, { read: true })) return tooMany();
 
   const { token } = await params;
   const resolved = await resolveClassicInvitePlan(token);

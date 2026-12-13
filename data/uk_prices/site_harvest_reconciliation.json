@@ -24722,6 +24722,224 @@
         "rowCount": 57174,
         "siteHarvestRows": 14991
       }
+    },
+    {
+      "decidedOn": "2026-12-13",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "label-names-no-drink",
+      "note": "Each label is menu text with no drink in it: a separator, a shop button, a price range, a bare strength, a menu heading, the place of a 0.5% rum alternative, or the pub's banner. The bundle drops each row. The original row stays in the ledger.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "e522774a83cac815644e89cec5ceb78525075c9076316aa8313c30c6bf052817",
+          "host": "maltandhopslondon.co.uk",
+          "venueId": "venue-uk-w490082508",
+          "category": "beer",
+          "drinkLabel": "/",
+          "priceGbp": 4.5,
+          "sourceUrl": "https://www.maltandhopslondon.co.uk/menu/drinks/",
+          "observedAt": "2026-09-21T19:00:26.050Z"
+        },
+        {
+          "sha256": "f9cd5328ccfdcb4ca3eba0b1158fccca68614c4f38b94015ceaf0f57ca605e98",
+          "host": "thegoldenark.co.uk",
+          "venueId": "venue-uk-n13740121985",
+          "category": "beer",
+          "drinkLabel": "Now",
+          "priceGbp": 4.29,
+          "sourceUrl": "https://thegoldenark.co.uk/collections/beers",
+          "observedAt": "2026-09-04T13:36:42.749Z"
+        },
+        {
+          "sha256": "7f5616b5efd0dad034f16246446e872e7581a7e2dfcf77622c0a1cbf58d5b3e6",
+          "host": "tringbrewery.co.uk",
+          "venueId": "venue-uk-n13272068592",
+          "category": "beer",
+          "drinkLabel": "£ 163.85 Price range:",
+          "priceGbp": 5.35,
+          "sourceUrl": "https://tringbrewery.co.uk/product-category/cask-beers/",
+          "observedAt": "2026-09-04T13:51:08.679Z"
+        },
+        {
+          "sha256": "e8117e30184e0c2b2534edb122db08146ccfaecbcd56f6dca6fee3dafe19aadd",
+          "host": "thecottonmillpub.com",
+          "venueId": "venue-uk-n5776764640",
+          "category": "beer",
+          "drinkLabel": "3.4%",
+          "priceGbp": 5.5,
+          "sourceUrl": "https://thecottonmillpub.com",
+          "observedAt": "2026-10-18T22:46:13.457Z"
+        },
+        {
+          "sha256": "22d1ceb73f4546be4105d19fb7ee911a68bc4f70184b10d4595714d6b1bba564",
+          "host": "thecottonmillpub.com",
+          "venueId": "venue-uk-n5776764640",
+          "category": "beer",
+          "drinkLabel": "4.6%",
+          "priceGbp": 6.4,
+          "sourceUrl": "https://thecottonmillpub.com",
+          "observedAt": "2026-10-18T22:46:13.457Z"
+        },
+        {
+          "sha256": "01d12af4044bdda513c0340009cf7302796c6b48b1ef173498aa0ac5d23699d7",
+          "host": "thecottonmillpub.com",
+          "venueId": "venue-uk-n5776764640",
+          "category": "beer",
+          "drinkLabel": "4%",
+          "priceGbp": 6.2,
+          "sourceUrl": "https://thecottonmillpub.com",
+          "observedAt": "2026-10-18T22:46:13.457Z"
+        },
+        {
+          "sha256": "e240d0fdc365f07ca85130b6dc1d83c362fceac2092b0a2da44e6d634acfd9ea",
+          "host": "thecottonmillpub.com",
+          "venueId": "venue-uk-n5776764640",
+          "category": "beer",
+          "drinkLabel": "5%",
+          "priceGbp": 6.2,
+          "sourceUrl": "https://thecottonmillpub.com",
+          "observedAt": "2026-10-18T22:46:13.457Z"
+        },
+        {
+          "sha256": "595e7f05cc089b8ba859a596f546f0b752fca2b7ace4d22597e6c21a71d0a536",
+          "host": "thebluemonklondon.com",
+          "venueId": "venue-uk-n7398105830",
+          "category": "beer",
+          "drinkLabel": "Drinks Menu Beer",
+          "priceGbp": 5.9,
+          "sourceUrl": "https://www.thebluemonklondon.com/bar",
+          "observedAt": "2026-10-18T22:46:37.618Z"
+        },
+        {
+          "sha256": "046443e92e9113e46972bb13ed2df45fb35466bea7ceea52c390ddca2d264f12",
+          "host": "alfordarms.co.uk",
+          "venueId": "venue-uk-w469810382",
+          "category": "beer",
+          "drinkLabel": "Copenhagen , Denmark",
+          "priceGbp": 5,
+          "sourceUrl": "https://alfordarms.co.uk/drinks-welcome-to-the-alford-arms-frithsden/",
+          "observedAt": "2026-09-04T13:50:50.261Z"
+        },
+        {
+          "sha256": "c58c56802a2838918b8eb8ca733613e88702b39594828a8957392bdd86a99694",
+          "host": "moyletts.co.uk",
+          "venueId": "venue-uk-w594763297",
+          "category": "beer",
+          "drinkLabel": "E5 8EE MOYLETT'S ☘ LOWER CLAPTON ☘",
+          "priceGbp": 5.8,
+          "sourceUrl": "https://moyletts.co.uk",
+          "observedAt": "2026-10-19T16:20:41.693Z"
+        },
+        {
+          "sha256": "8b4ff209a4e0df31cc03fdf8a5ca850d0c5fa6cd493996e0971e6ec46dfa9ea5",
+          "host": "moyletts.co.uk",
+          "venueId": "venue-uk-w594763297",
+          "category": "beer",
+          "drinkLabel": "FRIENDLY ☘ OPEN 7 DAYS A WEEK ☘ ↓ SEE WHAT'S ON ↓ ☘ MOYLETT'S ☘ LOWER CLAPTON ☘",
+          "priceGbp": 5.8,
+          "sourceUrl": "https://moyletts.co.uk",
+          "observedAt": "2026-10-19T16:20:41.693Z"
+        },
+        {
+          "sha256": "5c2402a5f2839f20a8664b1ac0add898b37554cbe01df27ea792825b8eb3fe0b",
+          "host": "moyletts.co.uk",
+          "venueId": "venue-uk-w594763297",
+          "category": "beer",
+          "drinkLabel": "Moylett's Blog MOYLETT'S ☘ LOWER CLAPTON ☘",
+          "priceGbp": 5.8,
+          "sourceUrl": "https://moyletts.co.uk/blog/moyletts-spotlight-2-matt-leppier-our-in-house-kitchen",
+          "observedAt": "2026-10-19T16:20:41.693Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6392,
+        "siteHarvestRows": 2277
+      },
+      "currentBundle": {
+        "rowCount": 57162,
+        "siteHarvestRows": 14979
+      }
+    },
+    {
+      "decidedOn": "2026-12-13",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "insufficient-pint-evidence",
+      "note": "The page is an online shop. It prices Utopian Premium Lager at £2.95 as a shop item, and the label runs two products together. The reading did not establish a pint at the pub. The original row stays in the ledger.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "957153199137b05878a2c285da7d7dc009d3a06df902f9fdf0a5d5f06dc2ef5c",
+          "host": "radbeer.com",
+          "venueId": "venue-uk-n9129448974",
+          "category": "beer",
+          "drinkLabel": "opian Golden Thread Salopian Golden Thread Loading image: Utopian Premium Lager",
+          "priceGbp": 2.95,
+          "sourceUrl": "https://radbeer.com/collections/beer",
+          "observedAt": "2026-09-04T13:59:53.554Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6391,
+        "siteHarvestRows": 2276
+      },
+      "currentBundle": {
+        "rowCount": 57161,
+        "siteHarvestRows": 14978
+      }
+    },
+    {
+      "decidedOn": "2026-12-13",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "superseded-menu-quote",
+      "note": "The 2026-11-22 read of the Windmill menu lists Young's Original by name alone at the same price. The older row adds the menu heading to that drink. The bundle drops the older row. The original row stays in the ledger.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "f7c4aa22f315838cb2797481661f28d3d4d1028bb0acb3dca4560cf17e2f512f",
+          "host": "windmillclapham.co.uk",
+          "venueId": "venue-uk-n279526311",
+          "category": "beer",
+          "drinkLabel": "Draught Cask Ales, Beers & Cider Young's Original",
+          "priceGbp": 6.35,
+          "sourceUrl": "https://www.windmillclapham.co.uk/food-drink/",
+          "observedAt": "2026-09-21T18:26:42.094Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6390,
+        "siteHarvestRows": 2275
+      },
+      "currentBundle": {
+        "rowCount": 57160,
+        "siteHarvestRows": 14977
+      }
+    },
+    {
+      "decidedOn": "2026-12-13",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "insufficient-pint-evidence",
+      "note": "The page is the Pressure Drop brewery's online shop. It prices Pale Fire at £3.85 as a shop item, not a pint at the pub. The original row stays in the ledger.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "6e7e91adc02d32e2e45e1a3496fee9e514bc14bd0ecf74a82b49fc5218b1c4fd",
+          "host": "pressuredropbrewing.co.uk",
+          "venueId": "venue-uk-n6939589391",
+          "category": "beer",
+          "drinkLabel": "Pale Fire 4.8% Pale Ale Pale Fire 4.8% Pale Ale",
+          "priceGbp": 3.85,
+          "sourceUrl": "https://pressuredropbrewing.co.uk/collections/beers",
+          "observedAt": "2026-09-04T13:47:40.312Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6389,
+        "siteHarvestRows": 2274
+      },
+      "currentBundle": {
+        "rowCount": 57159,
+        "siteHarvestRows": 14976
+      }
     }
   ],
   "bundleReconciliations": [
@@ -25189,6 +25407,60 @@
         "siteHarvestRows": 15997
       },
       "bundleSha256": "d4613f452f6448ec308a6524d40cd363dcdca110f3ec0b0c27f7f0ff4b920a55"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 17,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 92901,
+        "siteHarvestRows": 15997
+      },
+      "currentBundle": {
+        "rowCount": 92901,
+        "siteHarvestRows": 15997
+      },
+      "bundleSha256": "23dc5ee29d93bfaf31ed13a61a4006510d2754727fda17e79e550fbfdd8b405d"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 17,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 92901,
+        "siteHarvestRows": 15997
+      },
+      "currentBundle": {
+        "rowCount": 92901,
+        "siteHarvestRows": 15997
+      },
+      "bundleSha256": "e53d9213fa1c40c363f05969fb234b11b759a02e62f9b5d4bdfc792d388ca05c"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 21,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 57159,
+        "siteHarvestRows": 14976
+      },
+      "currentBundle": {
+        "rowCount": 92886,
+        "siteHarvestRows": 15982
+      },
+      "bundleSha256": "baaf4030d69749f9f0ae25063862c4055348e2bf1c2eb727e1b5e38d64b622db"
     }
   ]
 }

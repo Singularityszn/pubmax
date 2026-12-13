@@ -45,4 +45,3 @@ export function stampReach(stamped: CommunityPrice | null, mapReach: CommunityPr
   const markedProvisionally = mapReach !== "page" && marksMapProvisionally(stamped, () => replaceEstimate);
   return { standing: markedProvisionally ? "Marked on the map" : "On this pub’s page", markedProvisionally };
 }
-

@@ -7,6 +7,7 @@ import { useRouteStopSelection } from "@/components/map/canvas/useRouteStopSelec
 import { useCuratedWalkFraming } from "@/components/map/canvas/useCuratedWalkFraming";
 import { setPintPaint } from "@/components/map/fairpint/fairPintPaint";
 import { useMapArrivalTurn } from "@/components/map/canvas/useMapArrivalTurn";
+import MapWalkCameraControl from "@/components/map/MapWalkCameraControl";
 
 import dynamic from "next/dynamic";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -29,7 +30,6 @@ import { crewPalLook, type CrewPal } from "@/lib/crewPals";
 import type { WalkRouteResponse } from "@/lib/walkRoute";
 import { palWalkPathFrom, palWalkStopsFromKey } from "@/components/map/canvas/palWalk";
 import {
-  Crosshair,
   MapPinned,
   Navigation2,
   X,
@@ -105,22 +105,22 @@ import type {
 } from "@/lib/mapExperienceLens";
 import type { SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { projectedItemIdsInViewport } from "@/lib/mapVenueList";
-import type { VenueSignal, HoveredVenue, VenueDetailResponse, FailedHoverImage } from "@/components/map/canvas/types";
+import type { HoveredVenue, VenueDetailResponse, FailedHoverImage } from "@/components/map/canvas/types";
+import type { VenueSignal } from "@/lib/venueSignal";
 import {
   MAP_LABEL_FONT, MAP_STYLES, FALLBACK_STYLES, STYLE_LOAD_TIMEOUT_MS, LONDON_VIEW, UK_BOUNDS,
   OSM_ATTRIBUTION,
   DASH_SEQ,
   GLOW_BASE_STROKE_OPACITY, GLOW_BASE_STROKE_WIDTH, GLOW_SELECTED_STROKE_WIDTH,
-  PIN_ENTRANCE_BUCKETS, PIN_ENTRANCE_STAGGER_MS, PIN_ENTRANCE_RAMP_MS, PIN_ENTRANCE_TOTAL_MS,
-  PIN_ENTRANCE_SETTLE_CEILING_MS,
+  PIN_ENTRANCE_STAGGER_MS, PIN_ENTRANCE_RAMP_MS, PIN_ENTRANCE_TOTAL_MS, PIN_ENTRANCE_SETTLE_CEILING_MS,
   readTokens,
   type Tokens,
   type BasemapProvider,
 } from "@/components/map/canvas/tokens";
 import {
   pubsToGeoJSON, routeLegTimes, routeToLegTimes, routeToLine, routeToStops,
-  bandCorridorGeoJSON, landmarksToGeoJSON,
-} from "@/components/map/canvas/geojson";
+  bandCorridorGeoJSON, landmarksToGeoJSON, PIN_ENTRANCE_BUCKETS,
+} from "@/lib/mapGeoJson";
 import type { VenueWhatsOnSummary } from "@/lib/whatsOnBadges";
 import {
   applyPoiCategoryVisibility,
@@ -5059,18 +5059,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           appeared and vanished with the map's own attitude; a compass the
           reader opens the map's own control to reach is not that. */}
       {canRecenter ? (
-        <div className="mapCameraControls" aria-label="Map camera controls" data-focus-trap-exempt="">
-          <button
-            type="button"
-            className="mapRecenterBtn"
-            onClick={() => fitRoute("user")}
-            aria-label="Show whole walk"
-            title="Show whole walk"
-          >
-            <Crosshair size={14} aria-hidden />
-            Show whole walk
-          </button>
-        </div>
+        <MapWalkCameraControl onRecenter={() => fitRoute("user")} />
       ) : null}
       {hoveredVenue ? renderVenueHoverCard(hoveredVenue) : null}
       {heroVenue && !heroDismissed && route.length < 2 ? (

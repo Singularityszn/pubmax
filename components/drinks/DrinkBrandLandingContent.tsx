@@ -77,7 +77,7 @@ export default function DrinkBrandLandingContent({
               {pricedLandingCountLabel(landing.totalPricedVenues, landing.rows.length)}
             </span>
           </div>
-          <PricedLandingRows rows={landing.rows} />
+          <PricedLandingRows rows={landing.rows} compareRows />
         </section>
 
         {areaPages.length > 0 ? (

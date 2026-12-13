@@ -14,8 +14,9 @@ import {
 import type * as maplibregl from "maplibre-gl";
 
 import PriceBadge from "@/components/PriceBadge";
+import CheaperNowList, { CheaperNowMark } from "@/components/map/CheaperNowList";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
-import type { VenueSignal } from "@/components/map/canvas/types";
+import type { VenueSignal } from "@/lib/venueSignal";
 import { Button } from "@/components/ui/button";
 import {
   drinkLensCoverageNote,
@@ -71,6 +72,7 @@ type LiveView = {
   basePubs: UkBasePubListModel["rows"];
   restaurants: LondonRestaurantListModel["rows"];
   viewportCenter: [number, number] | null;
+  contextKey: unknown;
 };
 
 function liveViewKey(view: LiveView): string {
@@ -234,6 +236,7 @@ const GROUP_TITLES = {
   venue: "Listed pubs and venues",
   base: "Other pubs and bars",
   restaurant: "Restaurants · no listed price",
+  all: "Places",
 } as const;
 
 /**
@@ -333,6 +336,8 @@ export default function MapSplitList({
   const focusAfterMoreRef = useRef<number | null>(null);
   const focusedRowIdRef = useRef<string | null>(null);
   const restoringFocusRef = useRef(false);
+  const releaseKey = useMemo(() => ({ cityName, filterState, drinkList, lensNoun, maxDrinkPence, favoritePint }),
+    [cityName, filterState, drinkList, lensNoun, maxDrinkPence, favoritePint]);
 
   // The view, as it stood once the camera stopped settling. A pan can settle
   // several times in a row, and the list re-reads once.
@@ -342,8 +347,9 @@ export default function MapSplitList({
       basePubs: ukBaseModel.rows,
       restaurants: restaurantModel.rows,
       viewportCenter,
+      contextKey: releaseKey,
     }),
-    [restaurantModel.rows, ukBaseModel.rows, viewportCenter, visibleVenues],
+    [restaurantModel.rows, ukBaseModel.rows, viewportCenter, visibleVenues, releaseKey],
   );
   const settled = useDebouncedValue(live, MAP_SPLIT_LIST_DEBOUNCE_MS);
   const settledKey = useMemo(() => liveViewKey(settled), [settled]);
@@ -396,6 +402,7 @@ export default function MapSplitList({
   const liveOrder = listOrderLabel(drinkList && lensPrices !== null ? "cheapest" : sort, reader);
   const liveCoverageNote =
     lensPrices !== null ? drinkLensCoverageNote(lensNoun?.toLowerCase() ?? "this view", lensStatus) : null;
+  const latestBaseRows = useMemo(() => new Map(ukBaseModel.rows.map((row) => [row.id, row])), [ukBaseModel.rows]);
   const {
     displayed: pointerView,
     release: releasePointerView,
@@ -409,9 +416,11 @@ export default function MapSplitList({
     },
     pointerInside: keyboardInRows || (pointerInside && !pointerOnControls),
     loaded,
+    releaseKey,
+    canHold: settled.contextKey === releaseKey,
   });
   const { displayed: { groups, key: listKey, order, coverageNote, heldIsStale }, release: releaseInspection } =
-    useMapSplitListInspectionHold({ current: pointerView, detailOpen, filterState, map, scrollRef, viewSettled: !viewLanding && settled === live && pointerView.groups === liveGroups });
+    useMapSplitListInspectionHold({ current: pointerView, detailOpen, releaseKey, map, scrollRef, viewSettled: !viewLanding && settled === live && pointerView.groups === liveGroups });
 
   // Moving the map asks for its new view, even with focus left on a row.
   useEffect(() => {
@@ -434,7 +443,7 @@ export default function MapSplitList({
   }
   const paged = useMemo(() => pageMapSplitListGroups(groups, limit), [groups, limit]);
   const shownRows = useMemo(
-    () => [...paged.venues, ...paged.basePubs, ...paged.restaurants],
+    () => paged.orderedRows ?? [...paged.venues, ...paged.basePubs, ...paged.restaurants],
     [paged],
   );
   const generation = useNewListGeneration(shownRows);
@@ -524,6 +533,15 @@ export default function MapSplitList({
     rows[next]?.focus();
   };
 
+  const changeSort = (next: MapSplitListSort) => {
+    releaseInspection();
+    releasePointerView();
+    if (next !== sort) {
+      setLimit(MAP_SPLIT_LIST_PAGE_SIZE);
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    }
+    setSort(next);
+  };
   const toggleFollow = (next: boolean) => {
     releaseInspection();
     releasePointerView();
@@ -547,7 +565,7 @@ export default function MapSplitList({
   const emptyState = total === 0 ? emptyListState(venueDataFailed, loaded, !busy, ukBaseStatus) : null;
   const status = listStatusLine(total, emptyState, shownView !== null, order);
 
-  const renderGroup = (group: MapSplitListRow["group"], rows: MapSplitListRow[]) =>
+  const renderGroup = (group: MapSplitListRow["group"] | "all", rows: MapSplitListRow[]) =>
     rows.length === 0 ? null : (
       <section
         className="mapSplitListGroup"
@@ -559,6 +577,9 @@ export default function MapSplitList({
         <ul className="mapSplitListRows" aria-label={GROUP_TITLES[group]}>
           {rows.map((row) => {
             const facts = factsById.get(row.id) ?? [];
+            const latestBase = row.group === "base" ? latestBaseRows.get(row.id) : undefined;
+            const estimateLabel = !row.price && latestBase?.rankGbp == null && (row.basePub?.mapEstimateLabel || latestBase?.pub.mapEstimateLabel)
+              ? latestBase?.priceLabel : undefined;
             return (
               <li key={row.id}>
                 <button
@@ -597,6 +618,7 @@ export default function MapSplitList({
                 >
                   <span className="mapSplitListRowMain">
                     <span className="mapSplitListRowName">{row.name}</span>
+                    {row.group === "venue" ? <CheaperNowMark signals={dropSignals} venueId={row.id} /> : null}
                     {facts.length > 0 ? (
                       <span className="mapSplitListRowFacts">{facts.join(" · ")}</span>
                     ) : null}
@@ -609,7 +631,7 @@ export default function MapSplitList({
                   </span>
                   <span className="mapSplitListRowTrust">{row.price?.anchor && row.price.figure ? (
                     <CompactVenuePrice priceLabel={row.price.figure} anchor={row.price.anchor} className="mapSplitListAnchor" />
-                  ) : rowTrustLine(row)}</span>
+                  ) : estimateLabel ?? rowTrustLine(row)}</span>
                 </button>
               </li>
             );
@@ -646,11 +668,7 @@ export default function MapSplitList({
               type="button"
               className="mapSplitListSortChip"
               aria-pressed={sort === "cheapest"}
-              onClick={() => {
-                releaseInspection();
-                releasePointerView();
-                setSort("cheapest");
-              }}
+              onClick={() => changeSort("cheapest")}
             >
               Cheapest
             </button>
@@ -658,11 +676,7 @@ export default function MapSplitList({
               type="button"
               className="mapSplitListSortChip"
               aria-pressed={sort === "nearest"}
-              onClick={() => {
-                releaseInspection();
-                releasePointerView();
-                setSort("nearest");
-              }}
+              onClick={() => changeSort("nearest")}
             >
               Nearest
             </button>
@@ -689,6 +703,7 @@ export default function MapSplitList({
       {sidebarFeatures ? <div className="mapSplitListFeatures">{sidebarFeatures}</div> : null}
 
       <div className="mapSplitListScroll" ref={scrollRef} onKeyDown={onRowsKeyDown}>
+        {lensPrices === null ? <CheaperNowList venues={filteredVenues} signals={dropSignals} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} /> : null}
         {total === 0 ? (
           emptyState === "awaiting" || emptyState === "zoom" ? null : emptyState === "failed" ? (
             readFailed(VENUE_LIST_READ_FAILED.line)
@@ -698,16 +713,17 @@ export default function MapSplitList({
                 ? "Unlisted pubs could not load. Try the map again."
                 : drinkList && lensPrices !== null
                   ? lensStatus === "ready" ? `No ${lensNoun?.toLowerCase() ?? "drink"} prices in view.` : (coverageNote ?? "Loading…")
-                : "Nothing in view fits that, which takes some doing round here. Move the map, push the price cap up or drop a filter and the pubs come back."}
+                : "No places in view. Move the map to look somewhere else."}
             </p>
           )
         ) : (
           <Fragment key={generation}>
             {venueDataFailed ? readFailed(VENUE_LIST_READ_FAILED.partialLine) : null}
             <p className="sr-only">Use the up and down arrow keys to move between places.</p>
-            {renderGroup("venue", paged.venues)}
-            {renderGroup("base", paged.basePubs)}
-            {renderGroup("restaurant", paged.restaurants)}
+            {renderGroup("all", paged.orderedRows ?? [])}
+            {renderGroup("venue", paged.orderedRows ? [] : paged.venues)}
+            {renderGroup("base", paged.orderedRows ? [] : paged.basePubs)}
+            {renderGroup("restaurant", paged.orderedRows ? [] : paged.restaurants)}
             {paged.more > 0 ? (
               <button
                 type="button"

@@ -28,6 +28,19 @@ import { deferPlanRsvpNotice } from "@/lib/hostRsvpNotice.server";
 const RSVP_LIMIT = 8;
 const RSVP_WINDOW_MS = 60_000;
 
+export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }): Promise<Response> {
+  const key = `invite-rsvp-read:${hashIp(clientIp(request))}`;
+  if (await isLimited(key, key, 60, undefined, { read: true })) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  const { token } = await params;
+  const resolved = await resolveClassicInvitePlan(token);
+  if ("response" in resolved) return resolved.response;
+  try {
+    return jsonNoStore({ summary: await rsvpStore().summarize(resolved.planId) });
+  } catch {
+    return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+  }
+}
+
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }): Promise<Response> {
   const frozen = socialFreezeResponse();
   if (frozen) return frozen;

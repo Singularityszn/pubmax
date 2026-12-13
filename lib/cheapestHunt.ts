@@ -87,6 +87,10 @@
 
 import type { Route } from "next";
 
+import { beerPintServing, effectiveBeerServing } from "@/lib/beerPintServing";
+import { headlineDrink } from "@/lib/headlineDrink";
+import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
+
 import { CITIES, enabledCityContainingPoint, listEnabledCities, type CityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -241,7 +245,8 @@ export function huntRowNamesItsDrink(row: {
   drinkLabel?: string | null;
   servingSize?: string | null;
 }): boolean {
-  return isPintServingField(row.servingSize) || labelNamesADrink(row.drinkLabel);
+  return !isNonAlcoholicDrink(row.drinkLabel ?? "") && (isPintServingField(row.servingSize) || isPintServingField(row.drinkLabel) ||
+    (labelNamesADrink(row.drinkLabel) && headlineDrink(row.drinkLabel) !== null));
 }
 
 /** What the London list builder wrote when the pub's own page never showed the row. */
@@ -461,19 +466,26 @@ function bundlePubPints(
 ): HuntPint[] {
   const pints: HuntPint[] = [];
   for (const [venueId, all] of byVenue) {
-    const pintRows = authoritativeBundleRows(all).filter(isLivePintBundleRow);
+    const originalServings = new Map<UkPriceBundleRow, string | null | undefined>();
+    const pintRows = authoritativeBundleRows(all).flatMap((row) => {
+      if (!beerPintServing(row.category, row.servingSize, row.drinkLabel, true) || isNonAlcoholicDrink(row.drinkLabel ?? "")) return [];
+      const servingSize = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
+      const normalized = { ...row, servingSize: servingSize ?? undefined };
+      originalServings.set(normalized, row.servingSize);
+      return isLivePintBundleRow(normalized) ? [normalized] : [];
+    });
     if (pintRows.length === 0) continue;
     const place = placeOf(venueId, pintRows);
     if (!place) continue;
     const pubName = pintRows.find((row) => row.name?.trim())?.name?.trim() ?? place.pubName;
     if (!pubName || !isPublicRankablePub({ name: pubName })) continue;
     // The sheet's own reading, taken over the rows that were seen at THIS pub
-    // and, for a winner, rows that name their drink.
+    // and, for a winner, rows that name their drink or state a pint.
     const pub = { name: pubName, placeName: place.placeName, address: place.address };
     const beer = pintRows.filter(
       (row) =>
         huntPriceIsCorroborated({ lane: "uk-bundle", sourceUrl: row.sourceUrl, pub }) &&
-        (!namedOnly || huntRowNamesItsDrink(row)),
+        (!namedOnly || huntRowNamesItsDrink({ ...row, servingSize: originalServings.get(row) })),
     );
     if (beer.length === 0) continue;
     const displayedListed = bundlePricesForCategory(pintRows, BUNDLE_DEFAULT_CATEGORY).listed;

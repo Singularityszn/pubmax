@@ -8,21 +8,17 @@ import {
   type WorkFriendlyVenueKind,
 } from "@/lib/ask/conciergeTools";
 import { getCity, type CityId } from "@/lib/cities";
+import {
+  DESK_PACK_PATH,
+  parseDeskPack,
+  type DeskVenueLoad,
+} from "@/lib/nearDeskVenues";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { displayVenueName } from "@/lib/venueDisplay";
 
-// The work-friendly half of the city pack, read for `find_desk` alone.
-//
-// `lib/concierge/venues.server.ts` deliberately drops every non-pub row: the
-// concierge and the planner reason in pints, and an anchor price is not one.
-// A desk answer reasons in seats, so it needs the rows that loader throws away
-// - and it must never reach the pub rows, because a pub carries no seating,
-// plug or wifi fact and offering one as a desk would be a recommendation we
-// cannot back.
-//
-// Today the London pack holds none of these kinds (the widened extraction lane
-// lands them). This returns an empty list, `find_desk` says "no seat data yet",
-// and nothing changes for pubs when the rows arrive.
+// The city slim-pack fallback for `find_desk`. London uses the Work Finder pack
+// and its shared parser below, which also admits pubs only when the pack records
+// Wi-Fi.
 
 type DeskVenue = {
   id: string;
@@ -41,6 +37,8 @@ export type DeskVenueRead = {
 
 const cache = new Map<CityId, DeskVenueRead>();
 const inflight = new Map<CityId, Promise<DeskVenueRead>>();
+let londonDeskPack: DeskVenueLoad | null = null;
+let londonDeskPackLoad: Promise<DeskVenueLoad> | null = null;
 
 function toDeskVenue(value: unknown): DeskVenue | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -97,5 +95,36 @@ export async function loadDeskVenues(cityId: CityId): Promise<DeskVenueRead> {
     return await load;
   } finally {
     if (inflight.get(cityId) === load) inflight.delete(cityId);
+  }
+}
+
+/** Read the same sourced pack and parser that the London Work Finder uses. */
+export async function loadLondonDeskPack(): Promise<DeskVenueLoad> {
+  if (londonDeskPack) return londonDeskPack;
+  if (londonDeskPackLoad) return londonDeskPackLoad;
+
+  londonDeskPackLoad = (async () => {
+    try {
+      const publicPath = DESK_PACK_PATH.replace(/^\//, "");
+      const raw = await readFile(
+        path.join(
+          /* turbopackIgnore: true */ process.cwd(),
+          "public",
+          publicPath,
+        ),
+        "utf8",
+      );
+      const loaded = parseDeskPack(JSON.parse(raw) as unknown);
+      if (loaded.status === "ready") londonDeskPack = loaded;
+      return loaded;
+    } catch {
+      return { status: "failed", venues: [], observedAt: null, source: "osm" };
+    }
+  })();
+
+  try {
+    return await londonDeskPackLoad;
+  } finally {
+    londonDeskPackLoad = null;
   }
 }

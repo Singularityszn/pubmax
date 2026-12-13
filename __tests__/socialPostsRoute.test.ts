@@ -224,6 +224,7 @@ describe("/api/social/posts", () => {
       "social-post-feed:salted-profile-digest:nearby:camden",
       60,
       60_000,
+      { read: true },
     ]);
   });
 

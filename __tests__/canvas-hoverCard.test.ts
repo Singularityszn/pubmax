@@ -5,7 +5,8 @@ import {
   withBoundedHoverDetailCache,
   hoverImageUrlFor,
 } from "@/components/map/canvas/hoverCard";
-import type { VenueSignal, FailedHoverImage } from "@/components/map/canvas/types";
+import type { FailedHoverImage } from "@/components/map/canvas/types";
+import type { VenueSignal } from "@/lib/venueSignal";
 import type { Venue } from "@/lib/venues";
 import { proxiedVenueImageUrl } from "@/lib/venueImages";
 

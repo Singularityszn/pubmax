@@ -4,12 +4,10 @@ import { LONDON_BOROUGHS, slugifyBorough } from "@/lib/boroughs";
 import { boroughCode, LONDON_BOROUGH_NAMES } from "@/lib/pintIndex";
 import {
   ARRIVAL_PARAM_VALUE,
-  ARRIVAL_VISIT_MARKER,
   arrivalAreas as eligibleArrivalAreas,
   arrivalMapHref,
   isPintIndexArrival,
   MIN_ARRIVAL_PRICED_PUBS,
-  visitFromMarker,
 } from "@/lib/pintIndexArrival";
 import { sanitizeEvent } from "@/lib/analyticsEvents";
 import type { Venue } from "@/lib/venues";
@@ -92,29 +90,25 @@ describe("Pint Index arrival areas", () => {
     expect(isPintIndexArrival("")).toBe(false);
   });
 
-  it("reads a first visit as first until the marker is written", () => {
-    expect(visitFromMarker(null)).toBe("first");
-    expect(visitFromMarker("")).toBe("first");
-    expect(visitFromMarker(ARRIVAL_VISIT_MARKER)).toBe("repeat");
-  });
+
 });
 
 describe("the press-arrival funnel events", () => {
   it("keeps arrivals, taps and map reaches countable", () => {
     expect(sanitizeEvent("pint_index_viewed", { surface: "index", visit: "first" })?.props)
-      .toEqual({ surface: "index", visit: "first" });
+      .toEqual({ surface: "index" });
     expect(sanitizeEvent("pint_index_viewed", { surface: "archive", visit: "repeat" })?.props)
-      .toEqual({ surface: "archive", visit: "repeat" });
+      .toEqual({ surface: "archive" });
     expect(sanitizeEvent("pint_index_area_opened", { surface: "index", area: "tower-hamlets" })?.props)
       .toEqual({ surface: "index", area: "tower-hamlets" });
     expect(sanitizeEvent("pint_index_map_reached", {})).toEqual({ name: "pint_index_map_reached", props: {} });
   });
 
   it("rejects a step it could not count, and anything outside the closed sets", () => {
-    expect(sanitizeEvent("pint_index_viewed", { surface: "index" })).toBeNull();
+    expect(sanitizeEvent("pint_index_viewed", {})).toBeNull();
     expect(sanitizeEvent("pint_index_area_opened", { surface: "index" })).toBeNull();
     expect(sanitizeEvent("pint_index_viewed", { surface: "landing", visit: "first" })).toBeNull();
-    expect(sanitizeEvent("pint_index_viewed", { surface: "index", visit: "third" })).toBeNull();
+    expect(sanitizeEvent("pint_index_viewed", { surface: "index", visit: "third" })?.props).toEqual({ surface: "index" });
     expect(sanitizeEvent("pint_index_area_opened", { surface: "index", area: "paris" })).toBeNull();
     // No venue id, no coordinate, no free text can ride along as an area.
     expect(sanitizeEvent("pint_index_area_opened", { surface: "index", area: "venue-18uogns" })).toBeNull();

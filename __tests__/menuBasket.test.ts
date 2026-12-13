@@ -34,3 +34,9 @@ it("keeps the source licence attached to every projected menu fact", () => {
     expect.objectContaining({ source: "Test menu", licence: "test" }),
   ]);
 });
+
+it("treats an unrecorded published beer serving as a pint and keeps a chosen half", () => {
+  const beer: Drink = { ...testDrink, id: "beer", name: "Amstel", category: "beer", servingSize: "unknown", provenance: { ...testDrink.provenance, lane: "drink-price-update" } };
+  const half: Drink = { ...beer, id: "half", servingSize: "half", provenance: { ...beer.provenance, source: "Pint Drop", lane: undefined } };
+  expect(menuBasketItems("venue-1137z1c", [], [beer, half]).map((row) => row.serving)).toEqual(["pint", "half"]);
+});

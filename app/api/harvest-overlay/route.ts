@@ -20,7 +20,7 @@ export async function GET(request: Request): Promise<Response> {
   // reader out of a venue sheet. A miss here is a cheap indexed read, so the
   // per-address budget is the whole brake.
   const ipHash = hashIp(clientIp(request));
-  if (await isLimited(`harvest-overlay:${ipHash}`, `harvest-overlay:${ipHash}`, 120)) {
+  if (await isLimited(`harvest-overlay:${ipHash}`, `harvest-overlay:${ipHash}`, 120, undefined, { read: true })) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
 

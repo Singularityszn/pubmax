@@ -7,6 +7,7 @@ import { refineRoutedAskQuery } from "@/lib/ask/router";
 import { resolvePalLocality } from "@/lib/palLocality";
 import { palCardHasPriceAttribution } from "@/lib/palChat";
 import { palChatResultFromBody } from "@/lib/palChatClient";
+import { venueDirectionsUrl } from "@/lib/venueJourney";
 import type { AskTurn } from "@/lib/ask/types";
 
 const NOW = Date.parse("2026-10-20T00:00:00Z");
@@ -27,6 +28,40 @@ beforeEach(() => {
 afterEach(() => { clearSurfaceCache(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("the current Pal conversation in a tab", () => {
+  it("keeps work facts and both actions after reload, but ignores damaged work data", async () => {
+    const point = { lat: 51.53, lng: -0.1 };
+    const workSpot = {
+      ...point, id: "desk-1", name: "Studio", kind: "coworking", kindLabel: "Coworking",
+      address: "Angel", source: "osm", wifi: "unknown", laptop: "unknown", internetAccess: [],
+      amenityLines: ["Wi-Fi not stated"], walkMinutes: 4, openNow: "unknown",
+      verifiedWorkAccess: [{ statement: "Members only", sourceName: "Studio", sourceUrl: "https://example.org/", observedAt: "2026-10-01" }],
+      hoursFresh: true, hoursCaption: "Weekdays", hoursRaw: "Mo-Fr 09:00-17:00", observedAt: "2026-10-01",
+      finderHref: "/near?mode=desk&patch=islington", directionsHref: venueDirectionsUrl(point, null, { mode: "walking" }),
+    };
+    const card = { title: "Studio", price: null, venueId: "", workSpot };
+    const answer = palChatResultFromBody({ answer: "In Islington", cards: [card], toolsUsed: ["find_desk"] });
+    if (answer.status !== "answered") throw new Error("Expected work results");
+    expect(answer.cards[0]?.workSpot).toEqual(workSpot);
+    const entry: PalChatEntry = { kind: "answer", id: "a", answer, locality: null, proposals: [], recall: null };
+    await savePalChatThread("owner-a", [entry], "", NOW, []);
+    expect((await readPalChatThread("owner-a"))?.entries[0]).toMatchObject({ answer: { cards: [{ workSpot }] } });
+
+    const damaged = [{ amenityLines: null }, { verifiedWorkAccess: [null] },
+      { amenityLines: ["x".repeat(501)] },
+      { verifiedWorkAccess: [{ ...workSpot.verifiedWorkAccess[0], statement: "x".repeat(501) }] },
+      { finderHref: "//example.org" }, { directionsHref: "https://example.org" }]
+      .map((fields) => ({ ...card, workSpot: { ...workSpot, ...fields } }));
+    const live = palChatResultFromBody({ answer: "In Islington", cards: damaged });
+    writeSurfaceSnapshot("/pal/chat#current-thread-v2/owner-a", {
+      version: 2, entries: [{ ...entry, answer: { ...answer, cards: damaged } }], turns: [],
+    });
+    const restored = (await readPalChatThread("owner-a"))?.entries[0];
+    if (live.status !== "answered" || restored?.kind !== "answer") throw new Error("Expected cards");
+    for (const result of [live, restored.answer]) {
+      expect(result.cards).toHaveLength(damaged.length);
+      expect(result.cards.every((item) => item.workSpot === undefined)).toBe(true);
+    }
+  });
   it("does not restore a cleared conversation through a cancelled pending save", async () => {
     const controller = new AbortController();
     const save = savePalChatThread("owner-a", entries(), "", 0, transcript, controller.signal);

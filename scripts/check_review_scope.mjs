@@ -103,6 +103,8 @@ export const REGENERATED_LANES = [
       /^lib\/cityVenueId\.mjs$/,
       /^scripts\/build_city_slim_index\.mjs$/,
       /^scripts\/fetch_city_osm_pubs\.mjs$/,
+      // The builder reads listed pints through the bundle parser and the base price reader.
+      /^lib\/(?:ukPriceBundle|ukBasePublishedPrices)\.ts$/,
     ],
   },
   {
@@ -114,6 +116,8 @@ export const REGENERATED_LANES = [
       /^public\/data\/pint_prices_app_dataset\.json$/,
       // The builder reads the UK price bundle for each venue's soft-drink hints.
       /^public\/data\/uk_prices\/rows\.json$/,
+      // The bundle parser holds the row quarantine that decides recorded pints.
+      /^lib\/ukPriceBundle\.ts$/,
       /^public\/data\/venue_menu_enrichment\.json$/,
       /^data\/famous_venues\/[^/]+\.json$/,
       // Every row's kind: a reviewed correction or a recorded OSM bar.

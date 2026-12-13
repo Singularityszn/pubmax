@@ -20,6 +20,7 @@
 
 import { discardBody } from "@/lib/responseBody";
 import {
+  internetAccessFromOsm,
   isDeskEligible,
   laptopFromOsm,
   wifiFromOsm,
@@ -29,6 +30,7 @@ import { londonVenueIdFor } from "@/lib/londonVenueShards";
 import { parseOsmOpeningHours } from "@/lib/osmOpeningHours";
 import { verifiedClosedOsmRefs } from "@/lib/verifiedClosedPubs";
 import { isVenueKind, type VenueKind } from "@/lib/venues";
+import { workSpotAccessFor } from "@/lib/workSpotAccess";
 
 export const DESK_PACK_PATH = "/data/london_desks/desks.json";
 export const DESK_PACK_VERSION = 1;
@@ -88,6 +90,7 @@ function coveringStamp(value: unknown): string | null {
 function toDeskPoint(row: DeskPackRow): DeskPoint | null {
   const kind = row[5] as VenueKind;
   const wifi = wifiFromOsm(row[6]);
+  const internetAccess = internetAccessFromOsm(row[6]);
   const laptop = laptopFromOsm(row[7], null);
   if (!isDeskEligible({ kind, wifi })) return null;
   const hoursRaw = row[8].trim();
@@ -99,6 +102,8 @@ function toDeskPoint(row: DeskPackRow): DeskPoint | null {
     lng: row[4],
     kind,
     wifi,
+    internetAccess,
+    verifiedWorkAccess: workSpotAccessFor(row[0]),
     laptop,
     hoursRaw: hoursRaw || null,
     openingHours: parseOsmOpeningHours(hoursRaw),

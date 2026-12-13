@@ -3,12 +3,9 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 
-import { analyticsCollectionAllowed, trackEvent } from "@/lib/analytics";
+import { trackEvent } from "@/lib/analytics";
 import {
-  ARRIVAL_VISIT_MARKER,
-  ARRIVAL_VISIT_STORAGE_KEY,
   arrivalMapHref,
-  visitFromMarker,
   type ArrivalArea,
 } from "@/lib/pintIndexArrival";
 import type { PintIndexSurface } from "@/lib/analyticsEvents";
@@ -48,16 +45,7 @@ export default function PintIndexArrival({ areas, surface }: PintIndexArrivalPro
   useEffect(() => {
     if (recorded.current) return;
     recorded.current = true;
-    try {
-      // The first/repeat marker is analytics state, so it is only read or
-      // written once analytics consent exists - same rule as the daily pulse.
-      if (typeof window === "undefined" || !analyticsCollectionAllowed()) return;
-      const visit = visitFromMarker(window.localStorage.getItem(ARRIVAL_VISIT_STORAGE_KEY));
-      trackEvent("pint_index_viewed", { surface, visit });
-      window.localStorage.setItem(ARRIVAL_VISIT_STORAGE_KEY, ARRIVAL_VISIT_MARKER);
-    } catch {
-      // Blocked storage costs this visit its return signal, never the page.
-    }
+    trackEvent("pint_index_viewed", { surface });
   }, [surface]);
 
   if (areas.length === 0) return null;

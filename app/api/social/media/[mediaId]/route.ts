@@ -20,7 +20,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
 
 async function serve(access: VerifiedAccess, context: Context): Promise<Response> {
   const limitKey = `social-media-sign:${hashActor(access.actor.profileId)}`;
-  if (await isLimited(limitKey, limitKey, 120, 60_000)) return missing();
+  if (await isLimited(limitKey, limitKey, 120, 60_000, { read: true })) return missing();
   const { mediaId } = await context.params;
   if (!UUID.test(mediaId)) return missing();
   try {

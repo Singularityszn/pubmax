@@ -37,6 +37,15 @@ body:has(.mapConciergeAsk--open) .palSummon {
     display: none;
   }
 
+  /* 1a. The captain's service notice (components/notice/ServiceNoticeBanner.tsx)
+     docks under the toolbar, so it holds the ambient slot until it is closed.
+     From 1024px Tonight sits in the list column, clear of it. */
+  body:has(.serviceNotice) .cityStatusStack,
+  body:has(.serviceNotice) .cityStatusBanner,
+  body:has(.serviceNotice) .citySuggestBanner {
+    display: none;
+  }
+
   /* 1b. ONE BANNER AT A TIME, AND THE FIRST-VISIT ASK IS THE FIRST OF THEM.
      The card (components/map/MapArrivalCard.tsx) owns the location question:
      "Use my location" or "Choose an area". Measured 6 Sep 2026 at 768 and
@@ -219,16 +228,6 @@ body:has(.mapConciergeAsk--open) .palSummon {
   .appShell.detail-open .citySuggestBanner {
     left: calc((100% - var(--desktop-venue-drawer-width)) / 2);
     max-width: calc(100% - var(--desktop-venue-drawer-width) - 32px);
-  }
-
-  /* The zoom column stands at the drawer's left edge (mapToolbar.css), level
-     with the status rail, and a long headline covered "Zoom out". The rail
-     docks under the column instead: MapLibre's own 10px control margin and
-     the 90px pair. The lane keeps its full width for the headline. */
-  .appShell.detail-open {
-    --city-status-desktop-floor: calc(
-      var(--map-zoom-column-top) + 100px + var(--map-chrome-gap)
-    );
   }
 
   /* The basemap retry notice is centred on the stage's foot, so the drawer
@@ -493,6 +492,7 @@ body:has(.mapConciergeAsk--open) .palSummon {
    until the panel closes. */
 @media (min-width: 641px) {
   body:has(.tonightLane--open) .fairPintCard,
+  body:has(.mapVenueList--open) .fairPintCard,
   body:has(.mapToolbar [aria-expanded="true"]) .fairPintCard {
     visibility: hidden;
   }
@@ -540,5 +540,12 @@ body:has(.mapConciergeAsk--open) .palSummon {
      result's own, since a walk link never opens the fair pint card. */
   html[data-text-scale="large"] body:has(.fairPintCard.fairPintResult) .mapToolbar {
     visibility: hidden;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1023px) {
+  body:has(.serviceNotice) .tonightLaneCollapsed,
+  body:has(.serviceNotice) .tonightLane--error:not(.tonightLane--sheet) {
+    display: none;
   }
 }

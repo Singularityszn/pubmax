@@ -438,7 +438,7 @@ export default function VenuePriceSubmit({
           receiptPhoto,
         }, auth);
         if (!result.ok) {
-          trackEvent("price_submit_failed", { category, reason: result.reason });
+          trackEvent("price_submit_failed", { category, reason: result.reason, source: "pub" });
           if (result.status) {
             return {
               status: result.status,
@@ -449,7 +449,7 @@ export default function VenuePriceSubmit({
           setError(result.error);
           return;
         }
-        trackEvent("price_submitted", { category });
+        trackEvent("price_submitted", { category, source: "pub" });
         // A Pint Drop is the action this whole product is built around, so it
         // gets the one two-beat tap in the vocabulary. Fire-and-forget: the
         // receipt below never waits on a vibrator (lib/nativeHaptics.ts).
@@ -475,7 +475,7 @@ export default function VenuePriceSubmit({
           price: result.price,
           pintTrust: result.pintTrust,
         });
-        trackEvent("price_submit_outcome", { category, outcome: readback.outcome });
+        trackEvent("price_submit_outcome", { category, outcome: readback.outcome, source: "pub" });
         const missionReceipt = mission ? readback : undefined;
         if (mission && missionReceipt) {
           const analytics = missionAnalyticsProps(mission.surface, {

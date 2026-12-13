@@ -11,6 +11,7 @@ import {
   deskHoursCaption,
   rankDeskNearMe,
   type DeskPoint,
+  type VerifiedWorkAccessEvidence,
 } from "@/lib/nearDesk";
 import { parseOsmOpeningHours } from "@/lib/osmOpeningHours";
 import type { VenueKind } from "@/lib/venues";
@@ -30,6 +31,8 @@ function desk(
     lng: here.lng,
     kind: (extras.kind ?? "cafe") as VenueKind,
     wifi: extras.wifi ?? "unknown",
+    internetAccess: extras.internetAccess,
+    verifiedWorkAccess: extras.verifiedWorkAccess,
     laptop: extras.laptop ?? "unknown",
     openingHours: extras.openingHours ?? null,
     hoursRaw: extras.hoursRaw ?? null,
@@ -308,29 +311,42 @@ describe("deskHoursCaption", () => {
 });
 
 describe("deskAmenityLines", () => {
-  it("prints only known amenities and one fallback when nothing is known", () => {
-    expect(deskAmenityLines("yes", "allowed")).toEqual(["Wifi: yes", "Laptops: allowed"]);
-    expect(deskAmenityLines("yes", "unknown")).toEqual(["Wifi: yes"]);
-    expect(deskAmenityLines("no", "unknown")).toEqual(["Wifi: no"]);
-    expect(deskAmenityLines("unknown", "allowed")).toEqual(["Laptops: allowed"]);
-    expect(deskAmenityLines("unknown", "unknown")).toEqual(["No amenity data yet"]);
+  it("keeps explicit WLAN separate from generic, wired and terminal access", () => {
+    expect(deskAmenityLines("yes", "allowed")).toEqual(["Wi-Fi listed", "Laptop use listed"]);
+    expect(deskAmenityLines("unknown", "unknown", ["internet"]))
+      .toEqual(["Internet access listed, Wi-Fi not stated"]);
+    expect(deskAmenityLines("unknown", "unknown", ["wired", "terminal"]))
+      .toEqual(["Wired internet listed, Wi-Fi not stated", "Internet terminal listed, Wi-Fi not stated"]);
+    expect(deskAmenityLines("yes", "unknown", ["wlan", "terminal"]))
+      .toEqual(["Wi-Fi listed", "Internet terminal listed"]);
+    expect(deskAmenityLines("no", "unknown")).toEqual(["Internet access marked no"]);
+    expect(deskAmenityLines("unknown", "allowed")).toEqual(["Wi-Fi not stated", "Laptop use listed"]);
+    expect(deskAmenityLines("unknown", "unknown")).toEqual(["Wi-Fi not stated"]);
   });
 });
 
 describe("desk card projection", () => {
   it("puts human hours and known amenities on the ranked card", () => {
     const hours = parseOsmOpeningHours("Mo-Fr 08:00-17:00");
+    const verifiedWorkAccess: VerifiedWorkAccessEvidence = {
+      statement: "Access details confirmed with venue",
+      sourceName: "Venue website",
+      sourceUrl: "https://example.com/work",
+      observedAt: "2026-08-16T04:01:27.583Z",
+    };
     const answer = rankDeskNearMe(here.lat, here.lng, [
       desk("bean", 0.001, {
         name: "Desk and Bean",
         wifi: "yes",
         laptop: "allowed",
+        verifiedWorkAccess: [verifiedWorkAccess],
         openingHours: hours,
         hoursRaw: "Mo-Fr 08:00-17:00",
       }),
     ], { now: new Date("2026-08-17T12:00:00+01:00"), observedAt: "2026-08-16T04:01:27.583Z" });
     const card = answer.hero;
-    expect(card?.amenityLines).toEqual(["Wifi: yes", "Laptops: allowed"]);
+    expect(card?.amenityLines).toEqual(["Wi-Fi listed", "Laptop use listed"]);
+    expect(card?.verifiedWorkAccess).toEqual([verifiedWorkAccess]);
     expect(card?.hoursCaption).toBe("Open until 17:00");
     expect(card?.hoursRaw).toBe("Mo-Fr 08:00-17:00");
   });
@@ -356,7 +372,7 @@ describe("desk card projection", () => {
     const answer = rankDeskNearMe(here.lat, here.lng, [
       desk("quiet", 0.001, { name: "Quiet Corner" }),
     ]);
-    expect(answer.hero?.amenityLines).toEqual(["No amenity data yet"]);
+    expect(answer.hero?.amenityLines).toEqual(["Wi-Fi not stated"]);
     expect(answer.hero?.hoursCaption).toBe("Hours unknown");
     expect(answer.hero?.hoursRaw).toBeNull();
   });

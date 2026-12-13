@@ -15,6 +15,7 @@ const NOW = Date.parse("2026-12-10T14:00:00Z");
 const HOST = "00000000-0000-4000-8000-000000000001";
 const GUEST = "00000000-0000-4000-8000-000000000002";
 const STRANGER = "00000000-0000-4000-8000-000000000003";
+const MATE = "00000000-0000-4000-8000-000000000004";
 
 async function plan(startTime = "2026-12-10T19:00:00Z") {
   const created = await planStore().create({ title: "Soho pub crawl", creatorName: "host", startTime,
@@ -43,23 +44,28 @@ describe("Vibes account nights", () => {
     expect(await readVibesNights(GUEST, false, NOW)).toEqual([]);
   });
 
-  it("keeps a reply-only night after invite rotation without disclosing its new token or private cover", async () => {
+  it("keeps a reply-only night after invite rotation without disclosing its new token, route, crew or private cover", async () => {
     const id = await plan();
     await rsvpStore().upsert(id, inviteRsvpSubmitterHash(GUEST), "guest", "maybe", undefined, GUEST);
+    await rsvpStore().upsert(id, inviteRsvpSubmitterHash(MATE), "mate", "going", undefined, MATE);
+    const hidden = { venueId: null, venueName: null, mates: [], inviteToken: null, coverUrl: null };
+    expect(await readVibesNights(GUEST, false, NOW)).toEqual([expect.objectContaining({ id, status: "maybe", ...hidden })]);
     const rotated = await rotateInviteToken(id);
     expect(rotated.ok).toBe(true);
     const cover = vi.spyOn(planCovers, "readPlanCover").mockResolvedValue({ ok: true, available: true, canEdit: false, coverId: "private-cover" });
     const rows = await readVibesNights(GUEST, false, NOW);
-    expect(rows).toMatchObject([{ id, status: "maybe", inviteToken: null, coverUrl: null }]);
+    expect(rows).toEqual([expect.objectContaining({ id, status: "maybe", ...hidden })]);
+    expect(JSON.stringify(rows)).not.toMatch(/venue-harp|The Harp|verified-guest/);
     expect(cover).not.toHaveBeenCalled();
     if (rotated.ok) expect(JSON.stringify(rows)).not.toContain(rotated.inviteToken);
-    if (rotated.ok) expect(await readVibesNights(HOST, false, NOW)).toMatchObject([{ inviteToken: rotated.inviteToken, coverUrl: expect.stringContaining("&invite=") }]);
+    if (rotated.ok) expect(await readVibesNights(HOST, false, NOW)).toMatchObject([{ inviteToken: rotated.inviteToken, coverUrl: expect.stringContaining("&invite="),
+      venueId: "venue-harp", venueName: "The Harp", mates: ["verified-guest"] }]);
   });
 
   it("includes a Going member once and separates past nights", async () => {
     const id = await plan();
     await rsvpStore().upsert(id, inviteRsvpSubmitterHash(GUEST), "guest", "going", undefined, GUEST);
-    expect(await readVibesNights(GUEST, false, NOW)).toMatchObject([{ id, status: "going" }]);
+    expect(await readVibesNights(GUEST, false, NOW)).toMatchObject([{ id, status: "going", venueId: "venue-harp", venueName: "The Harp", inviteToken: expect.any(String) }]);
     await planStore().join(id, "someone-else");
     expect(await readVibesNights(HOST, false, NOW)).toMatchObject([{ id, mates: ["verified-guest"] }]);
     expect(await readVibesNights(GUEST, true, NOW)).toEqual([]);

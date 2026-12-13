@@ -354,7 +354,7 @@ describe("V2 Route draft migration", () => {
     }));
 
     const expectedQuote = {
-      venueId: "venue-1", pence: 289, serving: null,
+      venueId: "venue-1", pence: 289, serving: "pint",
       source: { label: null, url: null, observedAt: "2026-07-23T12:00:00.000Z" },
     };
     const legacy = readPlanRouteDraftEnvelope(storage, NOW)!;

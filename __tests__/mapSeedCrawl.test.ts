@@ -42,9 +42,11 @@ describe("mapSeedCrawl", () => {
     expect(hydration?.routeMapped).toBe(true);
   });
 
-  it("retains clean refined Beer arrivals without deferred hydration", async () => {
+  it("keeps a refined Beer plan and its filter", async () => {
     const search = "?mode=build&drink=beer&brand=guinness&pubs=venue-a,venue-b";
-    expect((await buildMapSeedWithCuratedCrawl(search)).routeMapped).toBe(false);
+    const seed = await buildMapSeedWithCuratedCrawl(search);
+    expect(seed.routeMapped).toBe(true);
+    expect(seed.filters.drinkBrand).toBe("guinness");
     expect(await curatedCrawlHydrationFromSeed(search, "london")).toBeNull();
   });
 

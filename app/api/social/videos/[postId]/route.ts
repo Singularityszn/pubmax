@@ -36,7 +36,7 @@ async function serve(
   const { postId } = await context.params;
   if (!UUID.test(postId)) return missing();
   const key = `social-video-play:${hashActor(access.actor.profileId)}`;
-  if (await isLimited(key, key, 240, 60_000)) return missing();
+  if (await isLimited(key, key, 240, 60_000, { read: true })) return missing();
   try {
     const post = await socialPostStore().read(postId, access.actor);
     if (!post) return missing();

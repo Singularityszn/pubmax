@@ -42,7 +42,7 @@ export async function GET(request: Request): Promise<Response> {
   const access = await requireVerifiedSocialActor(request);
   if (!access.ok) return id ? missing() : publicApiError(access.error, access.code, access.status, { headers });
   const key = `social-story-read:${hashActor(access.actor.profileId)}`;
-  if (await isLimited(key, key, 240, 60_000)) return rateLimited();
+  if (await isLimited(key, key, 240, 60_000, { read: true })) return rateLimited();
   try {
     if (id === null && asset === null) return Response.json({ stories: await readSocialStories(access.actor) }, { headers });
     if (!isSocialPostId(id)) return missing();

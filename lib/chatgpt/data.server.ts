@@ -1,4 +1,5 @@
 import "server-only";
+import { beerPintServing } from "@/lib/beerPintServing";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
@@ -6,6 +7,7 @@ import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { bundlePricesForCategory } from "@/lib/ukPriceBundle";
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { retrieveHeritageWithStatus } from "@/lib/heritage";
 import { nightAreaForMapQuery } from "@/lib/nightAreas";
@@ -34,7 +36,7 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
     venuePriceUpdatesFor(venueMenuLookupKeys(pub)),
   ]);
   const prices: PublicPub["prices"] = venueMenuForInspector(pub, updates?.drink ?? [])
-    .filter((drink) => drink.category === "beer" && drink.servingSize?.toLowerCase() === "pint"
+    .filter((drink) => beerPintServing(drink.category, drink.servingSize, drink.name)
       && !isDemoDrinkProvenance(drink.provenance) && Number.isFinite(drink.priceGbp) && drink.priceGbp > 0)
     .map((drink) => ({
       drink: drink.name.slice(0, 160), priceGbp: drink.priceGbp,
@@ -42,8 +44,11 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
       publisher: drink.provenance.source === "app-dataset" ? null
         : { label: drink.provenance.source.slice(0, 160), url: httpsUrl(drink.provenance.sourceUrl) },
     }));
-  const { listed, estimate } = bundlePricesForCategory(bundle.rows, "beer");
-  if (listed) {
+  const { estimate } = bundlePricesForCategory(bundle.rows, "beer");
+  const listed = currentBaseListedPint(bundle.rows);
+  if (listed && !prices.some((price) => price.drink === (listed.drinkLabel || "Pint").slice(0, 160)
+    && price.priceGbp === listed.priceGbp && price.observedAt === listed.observedAt
+    && price.publisher?.url === httpsUrl(listed.sourceUrl))) {
     prices.push({
       drink: (listed.drinkLabel || "Pint").slice(0, 160), priceGbp: listed.priceGbp,
       observedAt: listed.observedAt, status: "recorded",

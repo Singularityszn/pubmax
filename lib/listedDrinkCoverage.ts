@@ -6,7 +6,8 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import { authoritativeBundleRows, strongestBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
-import { isPintDrinkServing as pintServing } from "@/lib/drinkMeasure";
+import { beerPintServing } from "@/lib/beerPintServing";
+import { runtimePintBundleRows } from "@/lib/runtimeBundlePrices";
 import type { Venue } from "@/lib/venues";
 
 export type ListedDrinkCoverage = {
@@ -37,12 +38,12 @@ export function listedDrinkCoverage(
     for (const drink of menu) {
       if (!Number.isFinite(drink.priceGbp) || drink.priceGbp < 0 || isDemoDrinkProvenance(drink.provenance)) continue;
       if (drink.category !== "beer" || (
-        drink.provenance.lane !== "dataset" && drink.priceGbp > 0 && pintServing(drink.name, drink.servingSize)
+        drink.provenance.lane !== "dataset" && drink.priceGbp > 0 && beerPintServing(drink.category, drink.servingSize, drink.name)
       )) categories.add(drink.category);
       if (drink.alcoholType === "low-no") categories.add("alcohol-free");
     }
     // The bundle reader owns source quarantine and measure rules.
-    const bundleRows = authoritativeBundleRows(bundleByVenue.get(venue.id) ?? []);
+    const bundleRows = runtimePintBundleRows(authoritativeBundleRows(bundleByVenue.get(venue.id) ?? []));
     for (const category of DRINK_CATEGORIES) {
       const decision = strongestBundleRow(bundleRows.filter((row) =>
         row.category === category && (category !== "beer" || isLivePintBundleRow(row))

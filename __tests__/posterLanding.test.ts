@@ -269,7 +269,8 @@ describe("rendered poster arrivals", () => {
     }));
   }
 
-  it("records a first scan after navigation when consent is granted", async () => {
+  it("records a first scan after navigation when analytics are re-enabled", async () => {
+    setAnalyticsConsent(false);
     const response = await getPosterCode(new Request("https://pubmaxxing.com/get/h4jyp"), {
       params: Promise.resolve({ code: "h4jyp" }),
     });
@@ -403,7 +404,15 @@ describe("rendered poster arrivals", () => {
     },
   );
 
-  it.each(["undecided", "denied", "do-not-track"])(
+  it("records a first scan without asking for consent", async () => {
+    await renderArrival("/near?src=poster&utm_content=h4jyp");
+    expect(deliveredEvents()).toEqual([{
+      url: "/api/events",
+      payload: expect.objectContaining({ name: "poster_landing", props: { medium: "beermat", code: "h4jyp" } }),
+    }]);
+  });
+
+  it.each(["denied", "do-not-track"])(
     "shows the arrival but sends no event for %s consent",
     async (decision) => {
       if (decision === "denied") setAnalyticsConsent(false);

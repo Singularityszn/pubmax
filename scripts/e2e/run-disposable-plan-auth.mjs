@@ -1,13 +1,13 @@
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
 import { isAbsolute, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 import { outputTail } from "./command-output.mjs";
 import { performanceBrowserArgs } from "./performance-browser-command.mjs";
+import { reservePorts } from "./reserve-ports.mjs";
 import { removeSupabaseProjectLeftovers } from "./supabase-project-cleanup.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -24,17 +24,6 @@ if (!dockerHost?.startsWith("unix://") || !isAbsolute(dockerHost.slice(7)) || !e
 }
 const processGroups = new Set();
 let interrupted = false;
-async function port() {
-  const server = createServer();
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const value = server.address().port;
-  await new Promise((resolve) => server.close(resolve));
-  return value;
-}
-
 async function command(program, args, { capture = false, env = process.env, cleanup = false } = {}) {
   if (interrupted && !cleanup) throw new Error("Disposable Plan auth interrupted.");
   return new Promise((resolve, reject) => {
@@ -158,18 +147,19 @@ async function runDisposableProject(shortlistProject) {
   // the browser off a local GoTrue, so the emailed-link journey runs on next dev.
   const devDist = `.next-${projectId}-dev`;
   let started = false;
+  let reservation;
   try {
     await command("docker", ["info"], { capture: true });
     await command("supabase", ["init", "--workdir", workdir], { capture: true });
     const configPath = join(workdir, "supabase/config.toml");
 
-    const devPort = await port();
-    const mailPort = await port();
+    reservation = await reservePorts(6);
+    const [devPort, mailPort, apiPort, dbPort, shadowPort, webPort] = reservation.ports;
     const devOrigin = `http://localhost:${devPort}`;
     const settings = [
-      ["api", "port", await port()],
-      ["db", "port", await port()],
-      ["db", "shadow_port", await port()],
+      ["api", "port", apiPort],
+      ["db", "port", dbPort],
+      ["db", "shadow_port", shadowPort],
       ["db", "major_version", 17],
       ["db.seed", "enabled", false],
       ["studio", "enabled", false],
@@ -184,6 +174,7 @@ async function runDisposableProject(shortlistProject) {
     ];
     writeSupabaseConfig(configPath, workdir, projectId, settings);
     await copyCommittedMigrations(workdir);
+    await reservation.release();
     started = true;
     await command("supabase", ["start", "--output-format", "stream-json", "--workdir", workdir, "--exclude", "realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor"], { capture: true });
     await command("supabase", ["migration", "up", "--local", "--workdir", workdir], { capture: true });
@@ -203,7 +194,7 @@ async function runDisposableProject(shortlistProject) {
       PW_DISPOSABLE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,
       NEXT_PUBLIC_SUPABASE_URL: url.origin,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY,
-      PW_PORT: String(await port()), PW_SKIP_WEBSERVER: "0",
+      PW_PORT: String(webPort), PW_SKIP_WEBSERVER: "0",
       PW_SKIP_KEYLESS_WEBSERVER: "1", PW_SCREENSHOTS: "", PUBMAX_E2E_LOGIN: "0",
       PW_NEXT_DIST_DIR: dist, PUBMAX_TRACKED_OUTPUTS: "public/data",
     });
@@ -269,6 +260,7 @@ async function runDisposableProject(shortlistProject) {
     console.error(error instanceof Error ? error.message : "Disposable Plan auth failed.");
     process.exitCode = interrupted ? 130 : 1;
   } finally {
+    await reservation?.release();
     let groupsStopped = false;
     let backendStopped = !started;
     try { await stopProcessGroups(); groupsStopped = true; }

@@ -22,6 +22,11 @@ async function searchFixture(page: Page, loaded: FixtureVenue[], indexed: Fixtur
     ...base, id: venue.id, name: venue.name, sourceName: undefined, kind: venue.venueKind ?? "pub",
     lat: venue.lat ?? 51.5147, lng: -0.12, locality: venue.area, borough: "Westminster",
     cheapestPrice: venue.pintPrice ?? null, priceSource: undefined, priceObservedAt: undefined,
+    ...(venue.venueKind === "bar" || venue.venueKind === "restaurant" ? {
+      anchorLabel: venue.venueKind === "bar" ? "Cocktail" : "Meal",
+      anchorObservedAt: "2026-12-01", anchorSourceUrl: "https://example.com/menu",
+      ...(venue.venueKind === "restaurant" ? { anchorCourse: "mains" } : {}),
+    } : {}),
   }));
   const manifest = JSON.parse(await readFile("public/data/venues_slim.manifest.json", "utf8"));
   await page.route(/\/data\/venues_slim\.manifest\.json(?:\?.*)?$/, (route) => route.fulfill({ json: {

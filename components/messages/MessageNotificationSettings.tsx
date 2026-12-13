@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import MessageOnlineSetting from "@/components/messages/MessageOnlineSetting";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { currentMessagePushToken, messagePushFingerprint, saveMessageNotificationSetting } from "@/lib/messageNotificationClient";
 import { registerNativeMessagePush } from "@/lib/messageNotificationLifecycle";
@@ -58,8 +59,8 @@ function settingsError(native: boolean, enabling: boolean): string {
 }
 
 export default function MessageNotificationSettings({ conversationId, compact }: Props): React.JSX.Element | null {
-  const { user } = useAuth();
-  return user ? <AccountMessageNotificationSettings key={`${user.id}:${conversationId ?? "inbox"}`} userId={user.id} conversationId={conversationId} compact={compact} /> : null;
+  const { user, accountRevision } = useAuth();
+  return user ? <AccountMessageNotificationSettings key={`${user.id}:${accountRevision}:${conversationId ?? "inbox"}`} userId={user.id} conversationId={conversationId} compact={compact} /> : null;
 }
 
 function AccountMessageNotificationSettings({ userId, conversationId, compact }: Props & { userId: string }): React.JSX.Element {
@@ -155,6 +156,7 @@ function AccountMessageNotificationSettings({ userId, conversationId, compact }:
       </IconButton>
       {open ? <div id={panelId} className="messageAlertsPanel" role="region" aria-label="Message alerts" aria-busy={pending || (!settings && !error)}>
         <h2>Message alerts</h2>
+        <MessageOnlineSetting conversationId={conversationId} />
         {settings ? <>
           {conversationId ? <Button variant="secondary" className="pressable" aria-disabled={pending} onClick={() => void change("muted")}>{settings.muted ? "Unmute this chat" : "Mute this chat"}</Button> : <>
             <Button className="pressable" disabled={!native && !onThisDevice && support !== "supported"} aria-disabled={pending} onClick={() => void change("enabled")}>{saving === "enabled" ? "Saving…" : onThisDevice ? "Turn off alerts on all devices" : settings.enabled ? "Turn on alerts on this device" : "Turn on message alerts"}</Button>

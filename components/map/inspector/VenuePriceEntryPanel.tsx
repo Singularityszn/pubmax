@@ -95,7 +95,7 @@ export default function VenuePriceEntryPanel({
   useEffect(() => {
     if (viewedVenueId.current === venueId) return;
     viewedVenueId.current = venueId;
-    trackEvent("price_submit_viewed", { category: DEFAULT_SUBMIT_CATEGORY });
+    trackEvent("price_submit_viewed", { category: DEFAULT_SUBMIT_CATEGORY, source: "pub" });
   }, [venueId]);
   useEffect(() => {
     if (!mission || !canSubmitPrice) return;
@@ -142,6 +142,7 @@ export default function VenuePriceEntryPanel({
     />
   ) : showSignInGate ? (
     <VenuePriceSignInGate
+      venueId={venueId}
       venueName={venueName}
       loading={authLoading}
     />

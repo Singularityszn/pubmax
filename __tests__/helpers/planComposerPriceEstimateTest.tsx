@@ -54,10 +54,10 @@ describe("restored Plan price estimates", () => {
     });
     expect(summary()).not.toContain("Estimated");
     if (first === "absent" && second === "absent") {
-      expect(summary()).toContain("£12 a head");
+      expect(summary()).toContain("£12.00 a head");
       expect(document.querySelector(".planStops")?.textContent).toContain("£6.00");
     } else if (first === "absent" || second === "absent") {
-      expect(summary()).toContain("£6 for 1 priced stop");
+      expect(summary()).toContain("£6.00 for 1 priced stop");
       expect(document.querySelectorAll(".planStops .planStop__price")).toHaveLength(1);
     } else {
       expect(summary()).not.toContain("priced");

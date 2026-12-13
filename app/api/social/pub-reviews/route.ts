@@ -27,7 +27,7 @@ export async function GET(request: Request): Promise<Response> {
     return publicApiError("Choose a pub.", "INVALID_VENUE", 400, { headers: NO_STORE });
   }
   const key = `social-pub-reviews:${hashActor(access.actor.profileId)}`;
-  if (await isLimited(key, key, 120, 60_000)) {
+  if (await isLimited(key, key, 120, 60_000, { read: true })) {
     return publicApiError("Too many requests. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: NO_STORE });
   }
   try {

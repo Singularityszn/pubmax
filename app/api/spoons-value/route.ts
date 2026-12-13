@@ -19,8 +19,8 @@ import { clientIp, hashIp } from "@/lib/supabase";
 export async function GET(request: Request): Promise<Response> {
   const ipHash = hashIp(clientIp(request));
   if (
-    (await isLimited(`spoons-value:${ipHash}`, `spoons-value:${ipHash}`, 120)) ||
-    (await isLimited("spoons-value:global", "spoons-value:global", 1200))
+    (await isLimited(`spoons-value:${ipHash}`, `spoons-value:${ipHash}`, 120, undefined, { read: true })) ||
+    (await isLimited("spoons-value:global", "spoons-value:global", 1200, undefined, { read: true }))
   ) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
       retryable: true,

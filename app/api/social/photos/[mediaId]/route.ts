@@ -30,7 +30,7 @@ async function serve(
 ): Promise<Response> {
   if (!access.ok) return missing();
   const key = `social-extra-photo-read:${hashActor(access.actor.profileId)}`;
-  if (await isLimited(key, key, 240, 60_000)) return missing();
+  if (await isLimited(key, key, 240, 60_000, { read: true })) return missing();
   const { mediaId } = await context.params;
   if (!UUID.test(mediaId)) return missing();
   try {

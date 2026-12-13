@@ -10,7 +10,6 @@ Interruptive prompt surfaces mount globally or on `/map`:
 
 | Surface | PR | Branch | Where it can fire |
 | --- | --- | --- | --- |
-| Analytics consent | analytics-actually-works | `fm/analytics-actually-works` | [Answer timing and route ownership](rules/components-design-system-and-launch-primitives.md#the-product-answers-first-and-the-consent-card-arrives-after-the-answer-docked) |
 | First-run tour | #296 | `main` (merged) | `/map` load, first visit |
 | Identity nudge | #312 | `feat/identity-nudges` | first plan create/join, first moment draft |
 | Native push prompt | #299 | `feat/native-first-run` | plan join / activation / collab confirm (native only) |
@@ -36,19 +35,18 @@ The review proved two independent defects:
    `lib/promptBudget.ts` (sessionStorage-scoped). Every surface MUST:
    - Stand down while the desktop Map location control is available, and while
      the map first-visit arrival card is on screen. Each of those owns the first
-     prompt moment, before consent or session-budget priority, and both budget
+     prompt moment, before session-budget priority, and both budget
      checks and claims enforce this shared boundary
      (`locationAllowsInterruptivePrompt`, `lib/promptBudget.ts`). The arrival
      card reports its own visibility through
      `setMapFirstVisitArrivalCardVisible` (`lib/mapFirstVisitArrival.ts`).
-     The arrival card owns the first question, so a consent card must not cover it.
      The [arrival policies](rules/components-sheets-chrome-and-navigation.md#fair-pint-arrival)
      own which card appears and how it is dismissed.
    - Native push and create password stand down on a phone-width map or plan-composer route,
      where the outing controls own the foot of the screen (`routeOwnsScreenFoot`,
-     `lib/promptBudget.ts`). They do not claim there and come back on the next
-     route. The analytics card is the exception: on the phone map it takes the
-     outing pill's slot (`components/mobile/mobileMapShell.css`).
+     `lib/promptBudget.ts`). They stand down on an open conversation at every width,
+     where the foot is the message box. They do not claim there and come back on the next
+     route.
    - **Respect** the budget before it interrupts:
      `if (!hasPromptBudgetFor(SURFACE)) return;` (early-return / gate off it).
    - **Claim** the budget *at the moment it actually shows*, not when merely
@@ -57,16 +55,10 @@ The review proved two independent defects:
    - **Keep** the claim on dismiss. A shown-then-dismissed prompt DID interrupt;
      it must not release. Only release (`releasePromptBudget`) if it claimed but
      then decided not to show (a late async gate flipped).
-   - Treat unreadable consent storage as **undecided**. Until a valid decision
-     can be read, every non-analytics surface must stand down, analytics capture
-     stays off, and `"analytics-consent"` remains eligible. Session-budget
-     storage still degrades open after consent is decided: losing
-     sessionStorage may permit two prompts, but must not break a prompt flow.
+   - If sessionStorage is unavailable, permit the prompt without blocking its flow.
+     Analytics has no popup and claims no prompt budget.
 
-2. **Priority when multiple gates open: `location or map first-visit arrival > analytics consent > identity > push > A2HS`.**
-   An undecided analytics choice reserves the prompt budget before lower-priority
-   surfaces may claim it. Accepting and declining both keep that session claim,
-   so onboarding starts in a later session instead of stacking immediately.
+2. **Priority: `location or map first-visit arrival > identity > push > A2HS`.**
    The budget alone only guarantees *one* wins, decided by mount order — a race.
    Where two surfaces arm on the *same* user action, the arming site MUST encode
    the priority explicitly so the higher-priority surface deterministically wins.
@@ -89,7 +81,6 @@ Declared in `lib/promptBudget.ts` (`PromptSurface`). Any non-empty string is
 accepted at runtime; keep these stable:
 
 - `"first-run-tour"` — #296 tour (this PR)
-- `"analytics-consent"` - first-visit analytics choice
 - `"identity-nudge"` — #312
 - `"web-push"` — installed-PWA daily London brief, after a qualifying plan action
 - `"a2hs"` — #313

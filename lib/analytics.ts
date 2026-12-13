@@ -1,20 +1,3 @@
-// Client-side event beacon (Wave D · D0). One entry point — trackEvent — that
-// the whole app uses to record a self-owned, privacy-first signal. This
-// replaces the earlier Vercel Analytics-backed rail (R3); the same closed set
-// of ~10 named events those cycle metrics depend on now lives in the shared
-// registry (lib/analyticsEvents.ts) instead of a third-party `track()` call,
-// so every existing caller (badge_tap, booking_click, tour_complete, etc.)
-// keeps working unchanged.
-//
-// Privacy-first: honours Do-Not-Track, sends only registry-known events with
-// allow-listed primitive props (validated again here as defence in depth), and
-// carries a stable pseudonymous identifier only after explicit analytics
-// consent; without consent the server does not forward the event to PostHog.
-// Ordinary events use sendBeacon/keepalive and stay fire-and-forget. Server-
-// verified acceptance/completion outcomes use a bounded, consent-cleared local
-// outbox and acknowledged keepalive fetch so lost responses can be retried
-// safely against the durable dedupe receipt.
-
 import {
   sanitizeEvent,
   type AnalyticsEventName,
@@ -25,12 +8,11 @@ import {
   ANONYMOUS_ANALYTICS_STORAGE_KEY,
   ANALYTICS_CONSENT_STORAGE_KEY,
   isAnalyticsConsentDecision,
-  isAnonymousAnalyticsId,
+  COOKIELESS_ANALYTICS_ID,
   type AnalyticsConsentDecision,
 } from "@/lib/analyticsIdentity";
 import {
   capturePosthogPageview,
-  posthogSessionId,
   syncPosthogConsent,
 } from "@/lib/posthogClient";
 import { analyticsReferrerFromUrl } from "@/lib/analyticsPath";
@@ -39,7 +21,6 @@ import { discardBody } from "@/lib/responseBody";
 const ENDPOINT = "/api/events";
 const VERIFIED_OUTBOX_KEY = "pubmaxx:analytics-verified-outbox:v1";
 const ANALYTICS_CONSENT_CHANGE_EVENT = "pubmaxx:analytics-consent";
-let inMemoryAnonymousId: string | null = null;
 let inMemoryConsentDecision: AnalyticsConsentDecision | null = null;
 let inMemoryConsentIsFallback = false;
 const inMemoryVerifiedOutbox = new Map<string, string>();
@@ -47,6 +28,7 @@ let verifiedFlush: Promise<void> | null = null;
 let verifiedFlushAbort: AbortController | null = null;
 let analyticsConsentEpoch = 0;
 let analyticsStorageListenerWindow: Window | null = null;
+let legacyCleanupWindow: Window | null = null;
 
 type TrackEventOptions = { deliveryToken?: string };
 type AnalyticsBrowserContext = {
@@ -55,7 +37,6 @@ type AnalyticsBrowserContext = {
   viewportWidth?: number;
   viewportHeight?: number;
   referrer?: string;
-  sessionId?: string;
 };
 
 function abortVerifiedFlush(): void {
@@ -74,61 +55,17 @@ function notifyAnalyticsConsentChange(): void {
   }
 }
 
-function replaceInMemoryVerifiedOutbox(raw: string | null): void {
-  inMemoryVerifiedOutbox.clear();
-  if (!raw) return;
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return;
-    for (const row of parsed.slice(-20)) {
-      if (!row || typeof row !== "object") continue;
-      const token = (row as { token?: unknown }).token;
-      const payload = (row as { payload?: unknown }).payload;
-      if (typeof token === "string" && typeof payload === "string") {
-        inMemoryVerifiedOutbox.set(token, payload);
-      }
-    }
-  } catch { /* malformed cross-tab state is treated as an empty outbox */ }
-}
-
 function handleAnalyticsStorageChange(event: StorageEvent): void {
-  if (event.key !== ANALYTICS_CONSENT_STORAGE_KEY && event.key !== VERIFIED_OUTBOX_KEY) return;
+  if (event.key !== ANALYTICS_CONSENT_STORAGE_KEY && event.key !== null) return;
   abortVerifiedFlush();
 
-  if (event.key === ANALYTICS_CONSENT_STORAGE_KEY) {
-    inMemoryConsentDecision = isAnalyticsConsentDecision(event.newValue)
-      ? event.newValue
-      : null;
-    inMemoryConsentIsFallback = false;
-    if (inMemoryConsentDecision !== "granted") {
-      inMemoryAnonymousId = null;
-      inMemoryVerifiedOutbox.clear();
-      syncPosthogConsent(false);
-      notifyAnalyticsConsentChange();
-      return;
-    }
-    const allowed = analyticsCollectionAllowed();
-    syncPosthogConsent(allowed);
-    if (allowed) {
-      capturePosthogPageview(window.location.pathname, anonymousAnalyticsId());
-    }
-    void flushVerifiedAnalyticsOutbox();
-    notifyAnalyticsConsentChange();
-    return;
-  }
-
-  let consentGranted = false;
-  try {
-    consentGranted = window.localStorage.getItem(ANALYTICS_CONSENT_STORAGE_KEY) === "granted";
-  } catch {
-    consentGranted = inMemoryConsentDecision === "granted";
-  }
-  if (!consentGranted) {
-    inMemoryVerifiedOutbox.clear();
-    return;
-  }
-  replaceInMemoryVerifiedOutbox(event.newValue);
-  void flushVerifiedAnalyticsOutbox();
+  inMemoryConsentDecision = isAnalyticsConsentDecision(event.newValue) ? event.newValue : null;
+  inMemoryConsentIsFallback = false;
+  inMemoryVerifiedOutbox.clear();
+  const allowed = analyticsCollectionAllowed();
+  syncPosthogConsent(allowed);
+  if (allowed) capturePosthogPageview(window.location.pathname, anonymousAnalyticsId());
+  notifyAnalyticsConsentChange();
 }
 
 function ensureAnalyticsStorageListener(): void {
@@ -140,35 +77,16 @@ function ensureAnalyticsStorageListener(): void {
 }
 
 function persistedVerifiedOutbox(): Map<string, string> {
-  const items = new Map(inMemoryVerifiedOutbox);
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(VERIFIED_OUTBOX_KEY) ?? "[]") as unknown;
-    if (Array.isArray(parsed)) {
-      for (const row of parsed.slice(-20)) {
-        if (!row || typeof row !== "object") continue;
-        const token = (row as { token?: unknown }).token;
-        const payload = (row as { payload?: unknown }).payload;
-        if (typeof token === "string" && typeof payload === "string") items.set(token, payload);
-      }
-    }
-  } catch { /* in-memory retry still works for this page lifetime */ }
-  return items;
+  return new Map(inMemoryVerifiedOutbox);
 }
 
 function writeVerifiedOutbox(items: Map<string, string>): void {
   inMemoryVerifiedOutbox.clear();
   for (const [token, payload] of [...items.entries()].slice(-20)) inMemoryVerifiedOutbox.set(token, payload);
-  try {
-    window.localStorage.setItem(
-      VERIFIED_OUTBOX_KEY,
-      JSON.stringify([...inMemoryVerifiedOutbox].map(([token, payload]) => ({ token, payload }))),
-    );
-  } catch { /* in-memory queue remains */ }
 }
 
 function clearVerifiedOutbox(): void {
   inMemoryVerifiedOutbox.clear();
-  try { window.localStorage.removeItem(VERIFIED_OUTBOX_KEY); } catch { /* best effort */ }
 }
 
 function removeVerifiedOutboxItem(token: string): void {
@@ -222,40 +140,40 @@ export async function flushVerifiedAnalyticsOutbox(): Promise<void> {
   return run;
 }
 
-function newAnonymousAnalyticsId(): string {
-  const random = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-    ? crypto.randomUUID()
-    : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
-  return `anon_${random}`;
+/** The provider hashes this sentinel into a daily estimate. It is never a browser identity. */
+export function anonymousAnalyticsId(): string | null {
+  return analyticsCollectionAllowed() ? COOKIELESS_ANALYTICS_ID : null;
 }
 
-/**
- * Stable, pseudonymous keyless funnel id. It contains no account, handle,
- * contact, or location data and is never created during server rendering.
- */
-export function anonymousAnalyticsId(): string | null {
-  if (typeof window === "undefined") return null;
-  ensureAnalyticsStorageListener();
-  if (readAnalyticsConsentDecision() !== "granted") return null;
-  if (inMemoryConsentIsFallback) {
-    if (!inMemoryAnonymousId) inMemoryAnonymousId = newAnonymousAnalyticsId();
-    return inMemoryAnonymousId;
+/** Remove identifiers left by previous releases, without touching app or auth storage. */
+function clearLegacyAnalyticsStorage(): void {
+  if (legacyCleanupWindow === window) return;
+  legacyCleanupWindow = window;
+  for (const storageName of ["localStorage", "sessionStorage"] as const) {
+    try {
+      const storage = window[storageName];
+      for (let index = storage.length - 1; index >= 0; index -= 1) {
+        const key = storage.key(index);
+        if (key && (/^ph_/.test(key) || key.startsWith("__ph_opt_in_out_")
+          || [ANONYMOUS_ANALYTICS_STORAGE_KEY, VERIFIED_OUTBOX_KEY,
+            "pubmaxx:last-activity-day:v1", "pubmaxx:map-load-timing-outbox:v1",
+            "pubmaxx:pint-index-seen:v1"].includes(key))) {
+          storage.removeItem(key);
+        }
+      }
+      storage.removeItem(ANONYMOUS_ANALYTICS_STORAGE_KEY);
+      storage.removeItem(VERIFIED_OUTBOX_KEY);
+    } catch { /* storage can be blocked */ }
   }
   try {
-    const existing = window.localStorage.getItem(ANONYMOUS_ANALYTICS_STORAGE_KEY);
-    if (isAnonymousAnalyticsId(existing)) {
-      inMemoryAnonymousId = existing;
-      return existing;
+    for (const cookie of document.cookie.split(";")) {
+      const name = cookie.split("=")[0]?.trim();
+      if (!name || !/^(?:ph_|__ph_opt_in_out_)/.test(name)) continue;
+      const labels = window.location.hostname.split(".");
+      const domains = ["", ...labels.map((_, index) => `; domain=.${labels.slice(index).join(".")}`)];
+      for (const domain of domains) document.cookie = `${name}=; max-age=0; path=/${domain}`;
     }
-    const created = newAnonymousAnalyticsId();
-    window.localStorage.setItem(ANONYMOUS_ANALYTICS_STORAGE_KEY, created);
-    inMemoryAnonymousId = created;
-    return created;
-  } catch {
-    inMemoryConsentIsFallback = true;
-    if (!inMemoryAnonymousId) inMemoryAnonymousId = newAnonymousAnalyticsId();
-    return inMemoryAnonymousId;
-  }
+  } catch { /* cookies can be blocked */ }
 }
 
 function readAnalyticsConsentDecision(): AnalyticsConsentDecision | null {
@@ -301,7 +219,6 @@ export function setAnalyticsConsent(granted: boolean): void {
       void flushVerifiedAnalyticsOutbox();
     } else {
       window.localStorage.removeItem(ANONYMOUS_ANALYTICS_STORAGE_KEY);
-      inMemoryAnonymousId = null;
       clearVerifiedOutbox();
       window.localStorage.setItem(ANALYTICS_CONSENT_STORAGE_KEY, "denied");
     }
@@ -309,12 +226,11 @@ export function setAnalyticsConsent(granted: boolean): void {
   } catch {
     inMemoryConsentIsFallback = true;
     if (!granted) {
-      inMemoryAnonymousId = null;
       clearVerifiedOutbox();
     }
   }
   const allowed = analyticsCollectionAllowed();
-  const anonymousId = allowed ? anonymousAnalyticsId() : null;
+  const anonymousId = allowed ? COOKIELESS_ANALYTICS_ID : null;
   syncPosthogConsent(allowed);
   if (allowed) {
     capturePosthogPageview(window.location.pathname, anonymousId);
@@ -334,14 +250,14 @@ function doNotTrack(): boolean {
 
 /**
  * One consent gate shared by product events and both pageview sinks.
- * It never creates an identifier and fails closed when browser storage is
- * unavailable unless the person explicitly granted consent in this session.
+ * The preference and Do Not Track apply to all visitor transports.
  */
 export function analyticsCollectionAllowed(): boolean {
   if (typeof window === "undefined") return false;
   ensureAnalyticsStorageListener();
+  clearLegacyAnalyticsStorage();
   if (doNotTrack()) return false;
-  return readAnalyticsConsentDecision() === "granted";
+  return readAnalyticsConsentDecision() !== "denied";
 }
 
 function analyticsBrowserContext(): AnalyticsBrowserContext {
@@ -358,10 +274,6 @@ function analyticsBrowserContext(): AnalyticsBrowserContext {
   if (Number.isFinite(viewportHeight)) context.viewportHeight = viewportHeight;
   const safeReferrer = analyticsReferrerFromUrl(referrer, window.location.origin);
   if (safeReferrer) context.referrer = safeReferrer;
-  // The browser SDK's session, so the forwarded event joins the pageviews and
-  // vitals of the same visit instead of standing alone in PostHog.
-  const sessionId = posthogSessionId();
-  if (sessionId) context.sessionId = sessionId;
   return context;
 }
 

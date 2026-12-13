@@ -313,7 +313,7 @@ export const RATE_LIMIT_RPC_TIMEOUT_MS = 2_500;
  * When Supabase is configured but the durable check cannot answer:
  *   • `no-client` → full in-memory `limit` (preview/CI/demo safe)
  *   • `missing-rpc` / `error` (transient outage or schema drift) → degraded
- *     Math.min(limit, 3); or
+ *     Math.min(limit, 3), or the full `limit` for a `read` caller; or
  *     RATE_LIMIT_STRICT=1 → treat as limited (429) instead of opening wider
  *
  * No Supabase → in-memory at the normal limit (demo unchanged). A real boolean
@@ -325,7 +325,7 @@ async function takeRateLimit(
   durableKey: string,
   limit = RATE_LIMIT,
   windowMs = RATE_WINDOW_MS,
-  opts?: { failClosed?: boolean },
+  opts?: { failClosed?: boolean; silent?: boolean; read?: boolean },
   admitted?: (refund: () => Promise<boolean>) => void,
 ): Promise<boolean> {
   limit = applyE2ERateLimitAllowance(limit);
@@ -348,7 +348,7 @@ async function takeRateLimit(
     durableKey,
     limit,
     windowMs,
-    AbortSignal.timeout(RATE_LIMIT_RPC_TIMEOUT_MS),
+    AbortSignal.timeout(RATE_LIMIT_RPC_TIMEOUT_MS), { silent: opts?.failClosed === true && opts.silent === true },
   );
   if (typeof verdict === "boolean") {
     if (!verdict) admitted?.(() => refundRateLimitHit(durableKey));
@@ -364,12 +364,13 @@ async function takeRateLimit(
   if (reason === "error" || reason === "missing-rpc") {
     if (process.env.RATE_LIMIT_STRICT === "1") return true;
     // Fail-open (degraded): the durable limiter is unreachable, so we drop to a
-    // per-instance in-memory budget tightened to DEGRADED_RATE_LIMIT. This is an
-    // alertable event — on Vercel each cold-start instance gets a fresh budget,
-    // so the effective cap is looser than intended exactly during an outage.
-    // No PII: only the failure reason, resulting mode, and numeric caps.
-    warnRateLimitFailOpen(reason, "degraded", Math.min(limit, DEGRADED_RATE_LIMIT), windowMs);
-    return local(Math.min(limit, DEGRADED_RATE_LIMIT));
+    // per-instance in-memory budget, tightened to DEGRADED_RATE_LIMIT unless the
+    // caller is a read (a shared read key would lock out every client). This is an alertable event — on Vercel each cold-start
+    // instance gets a fresh budget, so the effective cap is looser than intended
+    // exactly during an outage. No PII: only the reason, mode, and numeric caps.
+    const cap = opts?.read ? limit : Math.min(limit, DEGRADED_RATE_LIMIT);
+    warnRateLimitFailOpen(reason, "degraded", cap, windowMs);
+    return local(cap);
   }
 
   // no-client / unknown → full in-memory budget (fail-open wide).
@@ -382,7 +383,7 @@ export async function isLimited(
   durableKey: string,
   limit = RATE_LIMIT,
   windowMs = RATE_WINDOW_MS,
-  opts?: { failClosed?: boolean },
+  opts?: { failClosed?: boolean; silent?: boolean; read?: boolean },
 ): Promise<boolean> {
   return takeRateLimit(localKey, durableKey, limit, windowMs, opts);
 }

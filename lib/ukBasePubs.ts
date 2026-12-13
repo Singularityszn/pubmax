@@ -102,6 +102,7 @@ export type UkBasePub = {
   kind: UkBaseVenueKind;
   listedPint?: [pence: number, observedAt: string];
   estimate?: { priceGbp: number; basis: "nearby" | "locality" | "postcode_area" | "nearest_region" | "uk_median" | "regional_baseline" | "chain_menu"; sampleSize: number; detail: string | number; computedAt: string };
+  mapEstimateLabel?: string;
 };
 
 export function ukBaseIdFor(osmRef: string): string {
@@ -615,6 +616,28 @@ export function createUkBaseLoader(options?: {
   };
 }
 
+function ukBaseEstimateLabel(
+  pub: UkBasePub,
+  provisionalVenueIds: ReadonlySet<string> | null,
+  spoonsValue: SpoonsValuePinLane | null,
+  presence: ReadonlyMap<string, PublicPricePresence> | null,
+): string | null {
+  return pub.estimate && !pub.listedPint && !spoonsValue && !provisionalVenueIds?.has(pub.id) && presence?.get(pub.id) === "absent"
+    ? priceStandingFigure(priceStandingFor({ estimate: pub.estimate })) : null;
+}
+
+export function ukBasePubsWithEstimateLabels(
+  pubs: UkBasePub[],
+  provisionalVenueIds: ReadonlySet<string> | null,
+  spoonsValue: SpoonsValuePinLane | null,
+  presence: ReadonlyMap<string, PublicPricePresence>,
+): UkBasePub[] {
+  return pubs.map((pub) => {
+    const label = ukBaseEstimateLabel(pub, provisionalVenueIds, spoonsValue, presence);
+    return label || pub.mapEstimateLabel ? { ...pub, mapEstimateLabel: label ?? undefined } : pub;
+  });
+}
+
 /**
  * Base pubs → GeoJSON for the `uk-base` source. Estimates can label a point
  * after public-price absence is known. They never supply a price bucket,
@@ -641,8 +664,7 @@ export function ukBasePubsToGeoJSON(
       const spoons = spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
       const estimate = pub.estimate;
       const listed = spoonsValue ? null : pub.listedPint;
-      const estimateLabel = estimate && !listed && !spoonsValue && !provisionalVenueIds?.has(pub.id) && presence?.get(pub.id) === "absent"
-        ? priceStandingFigure(priceStandingFor({ estimate })) : null;
+      const estimateLabel = ukBaseEstimateLabel(pub, provisionalVenueIds, spoonsValue, presence);
       return {
         type: "Feature" as const,
         properties: {

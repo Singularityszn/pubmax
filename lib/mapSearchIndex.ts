@@ -37,6 +37,8 @@ type MapSearchVenue = {
   searchNames?: string[];
   searchArea?: string;
   postcode?: string;
+  /** The venue-detail street, kept only where name, kind and area collide and postcodes cannot tell the venues apart. */
+  street?: string;
 };
 
 export type MapSearchPack = {
@@ -62,6 +64,20 @@ export function mapSearchPostcode(searchText: string | undefined): string | unde
   const match = searchText.match(/\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i);
   const postcode = match?.[1];
   return postcode ? postcode.replace(/\s+/g, " ").toUpperCase() : undefined;
+}
+
+const POSTCODE_PATTERN = /\b[A-Z]{1,2}\d[A-Z\d]?(?:\s*\d[A-Z]{2})?\b/gi;
+
+/** The street from a venue-detail address, or undefined when the address names only an area. */
+export function mapSearchStreet(address: string | undefined, area: string): string | undefined {
+  const parts = (address ?? "").split(",").map((part) => part.trim()).filter(Boolean);
+  const start = Math.max(0, parts.findIndex((part) => /^\d/.test(part)));
+  const first = /^\d[\d\s-]*[a-z]?$/i.test(parts[start] ?? "") && parts[start + 1]
+    ? `${parts[start]} ${parts[start + 1]}` : parts[start];
+  if (!first || (!/\d/.test(first) && !mapSearchPostcode(address))) return undefined;
+  const street = first.replace(POSTCODE_PATTERN, "").replace(/\s+/g, " ").trim();
+  if (!/[a-z]/i.test(street) || street.toLowerCase() === area.toLowerCase()) return undefined;
+  return street === street.toLowerCase() ? street.replace(/(^|\s)[a-z]/g, (letter) => letter.toUpperCase()) : street;
 }
 
 type MapSearchCityResult = {
@@ -119,6 +135,7 @@ export function buildMapSearchIndex(
         ...(venue.sourceName ? { sourceName: venue.sourceName } : {}),
         area: venue.area ?? "",
         ...(venue.postcode ? { postcode: venue.postcode } : {}),
+        ...(venue.street ? { street: venue.street } : {}),
         ...(venue.venueKind !== undefined ? { venueKind: venue.venueKind } : {}),
         ...(venue.pintPrice !== undefined ? { pintPrice: venue.pintPrice } : {}),
         ...(venue.hasPintPrice ? { hasPintPrice: true } : {}),
@@ -138,21 +155,45 @@ export function mapSearchLabelName(name: string): string {
   return name.toLocaleLowerCase("en-GB");
 }
 
-export function prepareMapSearchIndex(index: MapSearchIndex): MapSearchIndex {
-  const labelKey = (venue: MapSearchIndexVenue) =>
+function mapSearchLabelGroups(venues: readonly MapSearchIndexVenue[]) {
+  const key = (venue: MapSearchIndexVenue) =>
     `${venue.cityId}\u0000${mapSearchLabelName(venue.name)}\u0000${venueKindLabel(venue.venueKind)}\u0000${venue.area}`;
-  const counts = new Map<string, number>();
-  for (const venue of index.venues) {
-    const key = labelKey(venue);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+  const groups = new Map<string, MapSearchIndexVenue[]>();
+  for (const venue of venues) {
+    const group = groups.get(key(venue));
+    if (group) group.push(venue);
+    else groups.set(key(venue), [venue]);
   }
+  return new Map(venues.map((venue) => [venue, groups.get(key(venue))!]));
+}
+
+function postcodesTellApart(group: readonly MapSearchIndexVenue[]): boolean {
+  const postcodes = group.map((venue) => venue.postcode);
+  return postcodes.every(Boolean) && new Set(postcodes).size === group.length;
+}
+
+/** Venues that share a search label where postcodes repeat or are missing. */
+export function mapSearchAmbiguousVenueIds(index: MapSearchIndex): Set<string> {
+  const ids = new Set<string>();
+  for (const [venue, group] of mapSearchLabelGroups(index.venues)) {
+    if (group.length > 1 && !postcodesTellApart(group)) ids.add(venue.id);
+  }
+  return ids;
+}
+
+export function prepareMapSearchIndex(index: MapSearchIndex): MapSearchIndex {
+  const groups = mapSearchLabelGroups(index.venues);
   return {
     ...index,
     venues: index.venues.map((venue) => {
-      const { postcode, ...base } = venue;
+      const { postcode, street, ...base } = venue;
+      const group = groups.get(venue)!;
+      const qualifier = group.length < 2 ? {}
+        : street && !postcodesTellApart(group) ? { street }
+          : postcode ? { postcode } : {};
       return {
         ...base,
-        ...((counts.get(labelKey(venue)) ?? 0) > 1 && postcode ? { postcode } : {}),
+        ...qualifier,
         searchNames: prepareMapSearchNames(venueSearchNames(venue)),
         searchArea: normaliseMapSearchText(venue.area),
       };

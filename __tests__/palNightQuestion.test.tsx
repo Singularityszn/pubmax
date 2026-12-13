@@ -139,8 +139,8 @@ describe("the Pal's evening question", () => {
   });
 
   it("invites the crew to tonight in the Pal's name, never to a price, a count or the evening's answer", () => {
-    expect(palNightInviteText("Ripley")).toBe("Ripley's got a plan for tonight. Open the link and tap Going.");
-    expect(palNightInviteText("  ")).toBe("My Pal's got a plan for tonight. Open the link and tap Going.");
+    expect(palNightInviteText("Ripley")).toBe("Ripley's got a plan for tonight. Can you make it?");
+    expect(palNightInviteText("  ")).toBe("My Pal's got a plan for tonight. Can you make it?");
     expect(palNightInviteText("Ripley")).not.toMatch(/\d|£/);
     // The saved plan may not be the one the answer made, so the words never name the answer.
     for (const choice of PAL_NIGHT_CHOICES) expect(palNightInviteText("Ripley").toLowerCase()).not.toContain(choice.label.toLowerCase());
@@ -289,7 +289,7 @@ describe("the question on /pal", () => {
       await act(async () => { await Promise.resolve(); });
       await act(async () => whoButton()!.click());
       expect(crew.shared).toHaveLength(1);
-      expect(crew.shared[0]!.text).toBe("Ripley's got a plan for tonight. Open the link and tap Going.");
+      expect(crew.shared[0]!.text).toBe("Ripley's got a plan for tonight. Can you make it?");
       // ONE LINK: the same public invite page every host share sends.
       expect(new URL(crew.shared[0]!.url).pathname).toBe("/invite/0123456789abcdef0123456789abcdef");
       expect(new URL(crew.shared[0]!.url).hash).toBe("");

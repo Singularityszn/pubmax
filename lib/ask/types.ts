@@ -3,6 +3,14 @@
 
 import type { PubPalMemoryKind } from "@/lib/palMemoryKinds.mjs";
 import type { FoodDietary } from "@/lib/food";
+import type { DeskCard } from "@/lib/nearDesk";
+
+export type AskWorkSpot = DeskCard & {
+  observedAt: string | null;
+  hoursFresh: boolean;
+  finderHref: string;
+  directionsHref: string;
+};
 
 export type AskMenuEvidence = {
   kind: "published-menu";
@@ -45,6 +53,7 @@ export type AskCard = {
   priceContext?: boolean;
   provenance?: AskSource;
   menuEvidence?: AskMenuEvidence;
+  workSpot?: AskWorkSpot;
 };
 
 export function askCardSources(cards: readonly AskCard[]): AskSource[] {

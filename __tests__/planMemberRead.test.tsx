@@ -1,0 +1,87 @@
+// @vitest-environment jsdom
+import { act, createElement, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, expect, it, vi } from "vitest";
+
+const fixture = vi.hoisted(() => ({ token: "member", owner: "owner", read: vi.fn(), claim: vi.fn(), mark: vi.fn() }));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: { id: fixture.owner }, accountRevision: 1 }) }));
+vi.mock("@/lib/planSessionCapability", () => ({
+  fetchPlanSeat: fixture.read,
+  planCapabilityEvent: () => "capability",
+  readPlanCapabilitySnapshot: () => `${fixture.token}|1|host`,
+  parsePlanCapabilitySnapshot: (snapshot: string) => ({ token: snapshot.split("|")[0], role: fixture.token ? "host" : null }),
+}));
+vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("@/components/plan/ActivePlanMarker", () => ({
+  PlanAccountClaim: () => { useEffect(() => { fixture.claim(); }, []); return null; },
+  PlanActiveMark: () => { useEffect(() => { fixture.mark(); }, []); return null; },
+}));
+import PlanMemberNight from "@/components/plan/PlanMemberNight";
+import { MemberPlanProvider, useMemberPlanForShare } from "@/components/plan/useMemberPlanForShare";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const plan = { plan: { id: "plan", startTime: "2026-12-12T20:00:00Z", title: "Night", createdAt: "" }, stops: [], context: null, actions: [], ending: null };
+function ShareProbe() { const value = useMemberPlanForShare("plan", fixture.token, `${fixture.owner}:1`); return createElement("span", null, value?.plan.startTime ?? "waiting"); }
+let cleanup: (() => Promise<void>) | undefined;
+afterEach(async () => { await cleanup?.(); cleanup = undefined; fixture.token = "member"; fixture.owner = "owner"; vi.clearAllMocks(); vi.useRealTimers(); });
+async function mount() {
+  const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+  cleanup = async () => { await act(async () => root.unmount()); host.remove(); };
+  await act(async () => { root.render(createElement(MemberPlanProvider, { planId: "plan" }, createElement(PlanMemberNight, { planId: "plan", title: "Night", completed: true }), createElement(ShareProbe))); });
+  return host;
+}
+it("shares one member read and keeps one claim while it arrives", async () => {
+  let resolve!: (r: Response) => void;
+  fixture.read.mockImplementation(() => new Promise<Response>(r => { resolve = r; }));
+  await mount();
+  expect(fixture.read).toHaveBeenCalledTimes(1);
+  await act(async () => { resolve(Response.json(plan)); });
+  expect(fixture.claim).toHaveBeenCalledTimes(1);
+  expect(fixture.mark).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ["an unavailable answer", () => new Response(null, { status: 503 })],
+  ["the preview a failed seat lookup serves", () => Response.json({ visibility: "preview" })],
+])("recovers from %s on reconnect and marks the plan", async (_name, first) => {
+  vi.useFakeTimers();
+  fixture.read.mockResolvedValueOnce(first()).mockResolvedValueOnce(Response.json(plan));
+  const host = await mount();
+  expect(fixture.mark).not.toHaveBeenCalled();
+  await act(async () => { window.dispatchEvent(new Event("online")); await vi.advanceTimersByTimeAsync(150); });
+  expect(fixture.read).toHaveBeenCalledTimes(2);
+  expect(fixture.claim).toHaveBeenCalledTimes(1);
+  expect(fixture.mark).toHaveBeenCalledTimes(1);
+  expect(host.textContent).toContain(plan.plan.startTime);
+});
+
+it("does not retry a refused read on reconnect", async () => {
+  vi.useFakeTimers();
+  fixture.read.mockResolvedValue(new Response(null, { status: 403 }));
+  await mount();
+  await act(async () => { window.dispatchEvent(new Event("online")); await vi.advanceTimersByTimeAsync(150); });
+  expect(fixture.read).toHaveBeenCalledTimes(1);
+  expect(fixture.mark).not.toHaveBeenCalled();
+});
+
+it("never reads or marks a Plan for an anonymous visitor", async () => {
+  fixture.token = "";
+  await mount();
+  expect(fixture.read).not.toHaveBeenCalled();
+  expect(fixture.mark).not.toHaveBeenCalled();
+});
+
+it("does not show a late read after the account changes", async () => {
+  let first!: (response: Response) => void;
+  fixture.read.mockImplementationOnce(() => new Promise<Response>(resolve => { first = resolve; }))
+    .mockResolvedValueOnce(new Response(null, { status: 403 }));
+  const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+  cleanup = async () => { await act(async () => root.unmount()); host.remove(); };
+  const render = () => createElement(MemberPlanProvider, { planId: "plan" }, createElement(ShareProbe));
+  await act(async () => root.render(render()));
+  fixture.owner = "other";
+  await act(async () => root.render(render()));
+  await act(async () => first(Response.json(plan)));
+  expect(host.textContent).toBe("waiting");
+  expect(fixture.read).toHaveBeenCalledTimes(2);
+});

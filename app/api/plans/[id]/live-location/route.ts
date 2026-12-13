@@ -60,7 +60,7 @@ async function handle(request: Request, context: Context, operation: PlanLiveLoc
   const { id } = await context.params;
   if (!isPlanId(id)) return refusal("not_found");
   const key = `plan-live-location:${operation === "read" ? "read" : "write"}:${hashIp(clientIp(request))}`;
-  if (await isLimited(key, key, 240)) {
+  if (await isLimited(key, key, 240, undefined, { read: operation === "read" })) {
     return publicApiError("Too many location updates. Wait a moment.", "PLAN_LIVE_LOCATION_RATE_LIMITED", 429, { retryable: true, headers: PRIVATE });
   }
   let body: Record<string, unknown> = {};

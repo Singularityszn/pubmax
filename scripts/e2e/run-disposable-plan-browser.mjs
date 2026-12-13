@@ -2,26 +2,15 @@
 import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { createServer } from "node:http";
-import { createServer as createTcpServer } from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { startDisposablePlanDb } from "./disposable-plan-db.mjs";
+import { reservePorts } from "./reserve-ports.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SPEC = "e2e/plan-selected-drink-disposable.spec.ts";
 const DIST_DIR = `.next-disposable-plan-${process.pid}`;
-
-async function pickPort() {
-  const server = createTcpServer();
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const port = server.address().port;
-  await new Promise((resolve) => server.close(resolve));
-  return port;
-}
 
 function loopbackUrl(url) {
   const parsed = new URL(url);
@@ -105,7 +94,8 @@ async function run() {
     db = await startDisposablePlanDb();
     if (interrupted) return 130;
     adapter = await startRestAdapter(db.restBaseUrl);
-    const port = await pickPort();
+    const reservation = await reservePorts(1);
+    const [port] = reservation.ports;
     const env = { ...process.env };
     for (const name of ["DATABASE_URL", "DIRECT_URL", "ANTHROPIC_API_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "VERCEL_ENV", "PW_E2E_ADMIN_TOKEN"]) {
       delete env[name];
@@ -126,6 +116,7 @@ async function run() {
       VERCEL_ENV: "development",
       PUBMAX_TRACKED_OUTPUTS: "public/data",
     });
+    await reservation.release();
     const code = await new Promise((resolve, reject) => {
       child = spawn(process.execPath, [
         join(ROOT, "node_modules/@playwright/test/cli.js"),

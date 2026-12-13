@@ -11,7 +11,8 @@ import {
   isPubVenueKind,
   venueKindLabel,
 } from "@/lib/venueKindFilters";
-import type { VenueSignal, FailedHoverImage } from "./types";
+import type { FailedHoverImage } from "./types";
+import type { VenueSignal } from "@/lib/venueSignal";
 
 const HOVER_DETAIL_CACHE_LIMIT = 24;
 export const HOVER_CARD_VIEWPORT_GUTTER_PX = 16;

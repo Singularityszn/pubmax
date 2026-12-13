@@ -222,7 +222,7 @@ describe("sitemap()", () => {
   });
 
   it("uses editorial dates for legal pages and omits unknown dates", () => {
-    for (const [path, date] of [["/terms", "2026-12-02"], ["/privacy", "2026-12-05"], ["/account/delete", "2026-12-05"]]) {
+    for (const [path, date] of [["/terms", "2026-12-12"], ["/privacy", "2026-12-12"], ["/account/delete", "2026-12-05"]]) {
       const entry = entries.find((item) => item.url === `${SITE}${path}`);
       expect(new Date(entry!.lastModified!).toISOString().slice(0, 10)).toBe(date);
     }
@@ -259,13 +259,15 @@ describe("sitemap()", () => {
     }
   });
 
-  it("advertises no /near page, because /near ships noindex", () => {
+  it("advertises no /near or /plan page, because both ship noindex", () => {
     // /near is a per-user, location-dependent view and carries
     // `robots: { index: false }` (app/near/page.tsx). A sitemap row for a
     // noindex URL is a contradictory signal: Search Console reports it as
     // "Submitted URL marked noindex" rather than indexing it. The borough
     // pages carry the indexable price content, and they are listed below.
+    // /plan, the blank composer, is noindex for the same reason (app/plan/page.tsx).
     expect(urls).not.toContain(`${SITE}/near`);
+    expect(urls).not.toContain(`${SITE}/plan`);
     expect(urls).toContain(`${SITE}/borough`);
   });
 

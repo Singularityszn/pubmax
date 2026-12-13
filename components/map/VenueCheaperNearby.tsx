@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { useMemo } from "react";
 
 import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import PriceBadge from "@/components/PriceBadge";
@@ -39,7 +39,6 @@ export default function VenueCheaperNearby({
 }) {
   const evidenceFor = useMemo(() => laneEvidenceFor(lensPrices, signals, zoneIndex), [lensPrices, signals, zoneIndex]);
   const answer = useMemo(() => cheaperNearbyFor(venue, venues, evidenceFor), [venue, venues, evidenceFor]);
-  const detailId = useId();
   if (!answer) return null;
   const { evidence } = answer;
   const drink = evidence.drinkLabel ? listedPourDrinkLabel({ drink: evidence.drinkLabel, servingSize: evidence.servingSize ?? null }) : null;
@@ -49,8 +48,6 @@ export default function VenueCheaperNearby({
       type="button"
       className="venueCheaperNearby"
       data-venue-cheaper-nearby=""
-      aria-label={`${answer.label}: open ${answer.name}, ${formatPrice(evidence.priceGbp)}${drink ? `, ${drink}` : ""}`}
-      aria-describedby={detailId}
       onClick={() => onSelectVenue(answer.venueId)}
     >
       <span className="venueCheaperNearbyLead">
@@ -59,7 +56,7 @@ export default function VenueCheaperNearby({
       <PriceBadge band={lensPrices ? null : priceBand(evidence.priceGbp, priceBandAreaForVenue(answer.venueId))}>
         {formatPrice(evidence.priceGbp)}
       </PriceBadge>
-      <small id={detailId}>
+      <small>
         {drink ? `${drink} · ` : ""}{answer.km < 0.05 ? "Less than 0.1" : answer.km.toFixed(1)} km away
       </small>
     </button>

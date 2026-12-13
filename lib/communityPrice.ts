@@ -557,7 +557,7 @@ export function freshestPintByVenue(
  * city terciles (London: cheap up to £5.20, average up to £6.15), no longer a
  * typed £5.50 and £7. Kept under this name here because the OG city-map card's
  * server-only band counter (lib/ogCityPriceBands.server.ts) and the pin share
- * it; components/map/canvas/geojson.ts re-exports it for the pin drawing code
+ * it; lib/mapGeoJson.ts re-exports it for the pin drawing code
  * and its existing tests.
  */
 export function priceBucket(price: number | null, area?: PriceBandArea): number {

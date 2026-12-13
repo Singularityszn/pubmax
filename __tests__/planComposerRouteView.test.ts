@@ -143,7 +143,7 @@ describe("the generator's timing and price ride on the stop", () => {
     }));
     expect(draft?.stops[0]).toMatchObject({
       estimatedPintPricePence: 289, priceKind: "listed",
-      pintPriceEvidence: { venueId: "a", pence: 289, serving: null, source: { label: null, url: null, observedAt: "2026-10-02" } },
+      pintPriceEvidence: { venueId: "a", pence: 289, serving: "pint", source: { label: null, url: null, observedAt: "2026-10-02" } },
     });
     expect(draft?.stops[1]).toMatchObject({ estimatedPintPricePence: 289, priceKind: "listed" });
     expect(draft?.stops[1]).not.toHaveProperty("pintPriceEvidence");

@@ -17,6 +17,8 @@ vi.mock("@supabase/supabase-js", () => ({
   }),
 }));
 
+vi.mock("@/lib/dutyCensus.server", () => ({ loadDutyCensusCount: async () => 7 }));
+
 async function loadPintDrops() {
   vi.resetModules();
   return import("@/lib/pintDrops");
@@ -124,6 +126,15 @@ describe("isLimited fail-open WARN", () => {
     logSpy.mockRestore();
   });
 
+  it("refuses silently when a fail-closed caller opts out of outage logs", async () => {
+    const { isLimited } = await loadPintDrops();
+    rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await isLimited("local:quiet", "durable:quiet", 8, 60_000, { failClosed: true, silent: true })).toBe(true);
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
   it("does NOT emit fail_open for a fail-CLOSED caller (it refuses instead)", async () => {
     const { isLimited } = await loadPintDrops();
     rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
@@ -164,5 +175,23 @@ describe("degraded-mode canary", () => {
 
     rpc.mockResolvedValue({ data: false, error: null });
     expect(await isLimited("local:alice", "durable:alice", 8, 60_000)).toBe(false);
+  });
+
+  it("keeps a shared read key at its own limit while a write key still gets 3", async () => {
+    const { isLimited } = await loadPintDrops();
+    const { GET } = await import("@/app/api/pint-drops/census/route");
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    rpc.mockResolvedValue({ data: null, error: { message: "connection reset" } });
+
+    const statuses: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      statuses.push((await GET(new Request("https://pubmaxxing.com/api/pint-drops/census"))).status);
+    }
+    expect(statuses).toEqual([200, 200, 200, 200, 200]);
+
+    const writes: boolean[] = [];
+    for (let i = 0; i < 4; i++) writes.push(await isLimited("report:w", "report:w"));
+    expect(writes).toEqual([false, false, false, true]);
   });
 });

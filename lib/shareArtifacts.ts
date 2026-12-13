@@ -89,10 +89,11 @@ export function buildPlanInviteShareText(input: PlanInviteShareInput): string {
   const { title, stopCount, startClock, spendBand } = input;
   // A message opens with a capital: the plan page passes "a night out in Soho".
   const opener = title.charAt(0).toUpperCase() + title.slice(1);
-  const parts = [opener, countNoun(stopCount, "stop")];
-  if (startClock) parts.push(`starts ${startClock}`);
+  const parts = [opener];
+  if (startClock) parts.push(startClock);
+  parts.push(countNoun(stopCount, "stop"));
   if (spendBand) parts.push(formatPlanInviteSpendBand(spendBand));
-  return `${parts.join(" · ")}. Open the link and tap Going.`;
+  return `${parts.join(" · ")}. Can you make it?`;
 }
 
 // ── Pint drop ──────────────────────────────────────────────────────────────

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { canReplaceEstimate } from "@/lib/communityPrice";
 import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
 import type { Venue } from "@/lib/venues";
-import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
+import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 
 function venue(id: string, name = id): Venue {
   return {

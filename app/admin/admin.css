@@ -322,6 +322,10 @@
   color: var(--paper);
 }
 
+.admin-activity {
+  margin-bottom: var(--space-6);
+}
+
 .admin-tabs {
   display: flex;
   flex-wrap: wrap;

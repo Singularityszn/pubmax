@@ -82,7 +82,7 @@ export async function GET(request: Request): Promise<Response> {
   const access = await requireVerifiedSocialActor(request);
   if (!access.ok) return publicApiError(access.error, access.code, access.status, { retryable: access.retryable === true });
   const limiterKey = `profile-directory:${hashIp(clientIp(request))}`;
-  if (await isLimited(limiterKey, limiterKey)) {
+  if (await isLimited(limiterKey, limiterKey, undefined, undefined, { read: true })) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
       retryable: true,
     });

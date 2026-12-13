@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { formatPenceGbp, type PourLaneId } from "@/lib/landingPourData";
+import { formatPence } from "@/lib/formatGbp";
+import type { PourLaneId } from "@/lib/landingPourData";
 type Rgb = [number, number, number];
 const EM: Rgb = [7, 134, 115];
 const BOT: Rgb = [11, 46, 40];
@@ -349,7 +350,7 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
       lvlLineRef.current?.setAttribute("y2", yTarget.toFixed(1));
       knobRef.current?.setAttribute("transform", `translate(0 ${yTarget.toFixed(1)})`);
       if (knobBadgeTextRef.current) {
-        knobBadgeTextRef.current.textContent = formatPenceGbp(E.budgetPence);
+        knobBadgeTextRef.current.textContent = formatPence(E.budgetPence);
       }
       const bubNodes = bubsGroupRef.current?.children;
       if (bubNodes) {

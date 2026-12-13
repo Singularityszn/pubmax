@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-// The account export: its shape (`lib/accountExport.ts`) and its assembly
 // (`lib/accountExport.server.ts`, over fake stores).
 //
 // What is pinned: every lane the promise names is present; the caller's OWN
@@ -351,6 +350,7 @@ const strangerTableRequest: TableRequest = {
 
 function fakeDeps(overrides: Partial<AccountExportDeps> = {}): AccountExportDeps {
   return {
+    activityDays: async () => [],
     profileForUser: async () => profileRow,
     identity: async () => identity,
     memories: async () => [memory],
@@ -457,7 +457,7 @@ describe("buildAccountExport", () => {
     // lib/planLiveLocationStore.ts holds one fix for one night and deletes it
     // when sharing ends. This temporary Plan position has no lasting export lane.
     expect(Object.keys(document).sort()).toEqual([
-      "version", "exportedAt", "account", "profile", "identity", "memories", "prices", "deals",
+      "version", "exportedAt", "account", "profile", "identity", "activityDays", "memories", "prices", "deals",
       "pintDrops", "visitReports", "crowdReports", "socialPosts", "wallPhotos", "coverPhotos",
       "checkIns", "follows", "savedPubs", "wanted", "diary", "pubRankings", "venueSubmissions",
       "venueCorrections", "regularNightReports", "kitchenReports", "tableRequests",

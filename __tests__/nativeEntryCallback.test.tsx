@@ -7,11 +7,7 @@ import AppEntryRoute from "@/components/native/AppEntryRoute";
 import { readAuthCallbackAttempt } from "@/lib/authRedirect";
 import { establishAuthCallbackSession } from "@/lib/authCallbackClient";
 import { PREFERRED_CITY_KEY } from "@/lib/cityPreference";
-import {
-  CONSENT_ANSWER_MOMENT_KEY,
-  CONSENT_FIRST_ROUTE_KEY,
-  noteConsentRouteVisited,
-} from "@/lib/consentAnswerMoment";
+
 import { SESSION_ENTRY_CONSUMED_KEY } from "@/lib/entryDecision";
 import { listEnabledCities } from "@/lib/cities";
 import { markTourSeen } from "@/lib/firstRunTour";
@@ -122,18 +118,13 @@ describe.each([false, true])("native callback, previously routed=%s", (routed) =
       localStorage.setItem(doneKey, "1");
       localStorage.setItem(PREFERRED_CITY_KEY, "glasgow");
     }
-    noteConsentRouteVisited("/");
     const container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
     await act(() => root!.render(createElement(AppEntryRoute)));
     const arrival = routed ? "/map/glasgow" : "/map";
     expect(replace).toHaveBeenCalledWith(arrival + "#explore");
-    noteConsentRouteVisited(arrival);
-    expect(sessionStorage.getItem(CONSENT_FIRST_ROUTE_KEY)).toBe(arrival);
-    expect(sessionStorage.getItem(CONSENT_ANSWER_MOMENT_KEY)).toBeNull();
-    noteConsentRouteVisited("/plan");
-    expect(sessionStorage.getItem(CONSENT_ANSWER_MOMENT_KEY)).toBe("second-route");
+
   });
 
   it.each([

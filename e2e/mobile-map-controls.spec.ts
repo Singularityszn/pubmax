@@ -154,7 +154,7 @@ test("critical city status is available in Transit without a map overlay", async
   await expect(sheet.getByText("Weaver Line suspension")).toBeVisible();
 });
 
-test("Wine and More stay usable while the city Pint Drops read fails", async ({ page }) => {
+test("Wine and More stay usable while the city Pint Drops read fails", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 440, height: 894 });
   let available = false;
   let holdRetry = false;
@@ -169,6 +169,21 @@ test("Wine and More stay usable while the city Pint Drops read fails", async ({ 
   await page.goto("/map?drink=wine");
   const warning = page.locator("aside").filter({ hasText: "Pint Drops could not load" });
   await expect(warning).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 667 });
+  const largeText = await page.addStyleTag({ content: "html { font-size: 150% !important; }" });
+  const retryLabel = warning.getByRole("button", { name: "Retry", exact: true });
+  const retryFits = await retryLabel.evaluate((button) => {
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    const text = range.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    const parent = button.parentElement!.getBoundingClientRect();
+    return text.left >= box.left && text.right <= box.right && box.right <= parent.right && box.right <= innerWidth;
+  });
+  expect(retryFits).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("retry-large-text.png") });
+  await largeText.evaluate((element) => element.parentNode?.removeChild(element));
+  await page.setViewportSize({ width: 440, height: 894 });
   await (await mobileMapShellControl(page, "more")).click();
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
   await expect(sheet.getByRole("heading", { name: "Wine price bands" })).toBeVisible();

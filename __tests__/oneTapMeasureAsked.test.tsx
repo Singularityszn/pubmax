@@ -40,6 +40,7 @@ vi.mock("@/components/map/PriceContributionImpact", () => ({ default: () => null
 import { attachBill } from "./helpers/oneTapBill";
 
 import VenuePriceSubmit from "@/components/map/VenuePriceSubmit";
+import { trackEvent } from "@/lib/analytics";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -152,6 +153,8 @@ describe.each(["button", "Enter"] as const)("the D10 client latch through %s", (
       });
     });
     expect(onLogged).toHaveBeenCalledExactlyOnceWith("venue-1");
+    expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "price_submitted"))
+      .toEqual([["price_submitted", { category: "beer", source: "pub" }]]);
   });
 
   it("allows another attempt after a failed submission", async () => {

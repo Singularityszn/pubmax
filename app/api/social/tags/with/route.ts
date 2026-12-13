@@ -90,7 +90,7 @@ export async function GET(request: Request): Promise<Response> {
     return publicApiError("Tag request is not valid.", "MALFORMED_REQUEST", 400, { headers: PRIVATE });
   }
   const limiterKey = `pint-drop-with-read:${hashIp(clientIp(request))}`;
-  if (await isLimited(limiterKey, limiterKey, 120)) {
+  if (await isLimited(limiterKey, limiterKey, 120, undefined, { read: true })) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
   // A reader with a verified Social account is named, so their own drops and

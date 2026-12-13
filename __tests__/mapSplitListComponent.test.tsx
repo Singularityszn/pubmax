@@ -291,6 +291,25 @@ describe("the list beside the map, at desktop width", () => {
     expect(rowNames()).toEqual(["The Boot", "The Anchor", "The Crown"]);
   });
 
+  it("releases a pint hold on drink change and cannot recapture old rows during debounce", () => {
+    const pintVenues = [CROWN], whiskyVenues = [ANCHOR];
+    const basePub = { ...BASE_PUB, mapEstimateLabel: "£4.50" };
+    const initial = { visibleVenues: pintVenues, filteredVenues: pintVenues, filterState: {}, ukBaseModel: { rows: [{ id: basePub.id, name: basePub.name, priceLabel: "£4.50", rankGbp: null, pub: basePub }], total: 1, shown: 1, truncated: false } };
+    render(initial, "nearest");
+    pointer(host.querySelector(".mapSplitList")!, "pointerover");
+    expect(host.textContent).toContain("£4.50");
+    const whisky = { visibleVenues: whiskyVenues, filteredVenues: whiskyVenues, filterState: {}, ukBaseModel: EMPTY_BASE,
+      lensNoun: "Whisky", lensPrices: new Map([[ANCHOR.id, { venueId: ANCHOR.id, category: "whisky" as const, categoryLabel: "Whisky", priceGbp: 7, observedAt: "2026-10-28", source: "community" as const }]]) };
+    render({ ...whisky, visibleVenues: pintVenues, filteredVenues: pintVenues, ukBaseModel: initial.ukBaseModel });
+    pointer(host.querySelector(".mapSplitList")!, "pointerover");
+    expect(host.textContent).not.toContain("£4.50");
+    expect(host.textContent).not.toContain("£5.40");
+    render(whisky);
+    act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
+    expect(rowNames()).toEqual(["The Anchor"]);
+    expect(host.textContent).not.toContain("£5.40");
+  });
+
   it("follows the map while the pointer rests on Cheapest, and holds again over the rows", () => {
     render({ visibleVenues: [CROWN], viewLanding: true }, "nearest");
     const cheapest = button("Cheapest");
@@ -377,7 +396,7 @@ describe("the list beside the map, at desktop width", () => {
     expect(rowNames()).toEqual(["The Lamb"]);
   });
 
-  it("holds lens captions and walk times but applies both sort controls while pointing", () => {
+  it("updates the drink lens and applies both sort controls while pointing", () => {
     render();
     const list = host.querySelector(".mapSplitList")!;
     pointer(list, "pointerover");
@@ -389,10 +408,10 @@ describe("the list beside the map, at desktop width", () => {
     ]) });
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     expect(rowNames()).toEqual(["The Anchor", "The Crown"]);
-    expect(rows()[0]?.querySelector(".price-plaque")?.textContent).toBe("£4.20");
-    expect(rows()[0]?.textContent).not.toContain("House wine");
-    expect(host.querySelector(".mapSplitListRowWalk")).toBeNull();
-    expect(host.querySelector(".mapSplitListNote")).toBeNull();
+    expect(rows()[0]?.querySelector(".price-plaque")?.textContent).toBe("£4.80");
+    expect(rows()[0]?.textContent).toContain("House wine");
+    expect(host.querySelector(".mapSplitListRowWalk")).not.toBeNull();
+    expect(host.querySelector(".mapSplitListNote")).not.toBeNull();
     act(() => button("Nearest").click());
     expect(rowNames()).toEqual(["The Crown", "The Anchor"]);
     expect(rows()[0]?.textContent).toContain("House wine");
@@ -714,6 +733,13 @@ describe("the list beside the map, at desktop width", () => {
     act(() => button("Show 5 more").click());
     expect(rows()).toHaveLength(45);
     expect(document.activeElement).toBe(rows()[40]);
+    render({ visibleVenues: many, filteredVenues: many });
+    act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
+    const scroller = host.querySelector<HTMLElement>(".mapSplitListScroll")!;
+    scroller.scrollTop = 250;
+    act(() => button("Nearest").click());
+    expect(rows()).toHaveLength(40);
+    expect(scroller.scrollTop).toBe(0);
   });
 
   it("says when nothing is in view, and waits honestly while the view is still being read", () => {
@@ -723,7 +749,7 @@ describe("the list beside the map, at desktop width", () => {
     render({ visibleVenues: [], loaded: true });
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     expect(status()).toBe("Nothing in view");
-    expect(host.querySelector(".mapSplitListEmpty")?.textContent).toMatch(/^Nothing in view fits that/);
+    expect(host.querySelector(".mapSplitListEmpty")?.textContent).toBe("No places in view. Move the map to look somewhere else.");
   });
 
   it("never says nothing is in view before its read of the current view has answered", () => {

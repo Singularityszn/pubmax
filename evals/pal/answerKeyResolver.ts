@@ -209,7 +209,6 @@ function staticAnswerKeyFields(caseId: string): Partial<PalEvalAnswerExpectation
     case "cheapest-no-anchor":
     case "wine-lamb-honest":
     case "dearest-soho-honest":
-    case "find-desk-angel":
     case "map-open-lamb":
     case "open-map-bank":
     case "report-crowd-lamb":
@@ -219,6 +218,8 @@ function staticAnswerKeyFields(caseId: string): Partial<PalEvalAnswerExpectation
     // Late food answers only from recorded service hours, and Covent Garden has none.
     case "food-midnight-covent":
       return { expectEmpty: true };
+    case "find-desk-angel":
+      return { minCards: 1 };
     case "tube-delays":
       return { expectEmpty: true, expectDegraded: true };
     case "area-buzz-camden":

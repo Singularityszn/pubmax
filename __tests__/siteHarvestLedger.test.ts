@@ -17,6 +17,18 @@ import { defined } from "@/__tests__/helpers/defined";
 describe("site harvest ledger", () => {
   const owners = loadCuratedUkBaseOwners();
 
+  it("corrects the two recorded cocktail recipes without changing their evidence", () => {
+    for (const drinkLabel of [
+      "BELFAST COFFEE Bán Poitín, Cold Brew Coffee, Cream, Demerara, Nutmeg",
+      "Morgan Spiced, Sugar Syrup, Strawberry purée, Fresh Lime blended with Ice",
+    ]) {
+      const row = { category: "beer", drinkLabel, priceGbp: 8.5 };
+      expect(normalizeSiteHarvestLedgerRow(row)).toEqual({ ...row, category: "cocktail" });
+      expect(row.category).toBe("beer");
+    }
+    expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: "Hogs Back TEA" }).category).toBe("beer");
+  });
+
   it("classifies recorded cider servings as other without changing their evidence", () => {
     const cider = {
       venueId: "venue-uk-n1", category: "beer", drinkLabel: "Blush Cider",

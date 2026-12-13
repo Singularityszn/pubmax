@@ -418,11 +418,7 @@ describe("sanitizeEvent", () => {
       expect(sanitizeEvent("invite_created", { inviteId: 12345 })?.props).toEqual({});
     });
 
-    it("accepts a bounded numeric dayBucket for activity_pulse", () => {
-      expect(sanitizeEvent("activity_pulse", { dayBucket: 20_285 })?.props).toEqual({ dayBucket: 20_285 });
-      expect(sanitizeEvent("activity_pulse", { dayBucket: Number.NaN })?.props).toEqual({});
-      expect(sanitizeEvent("activity_pulse", { dayBucket: -1 })?.props).toEqual({});
-    });
+
 
     it("carries no props for the A2HS install funnel events", () => {
       expect(sanitizeEvent("pwa_install_prompt_available", { extra: "x" })).toEqual({
@@ -541,24 +537,23 @@ describe("community-price funnel events", () => {
     expect(isKnownEvent("price_submit_viewed")).toBe(true);
     expect(isKnownEvent("price_submitted")).toBe(true);
     expect(isKnownEvent("price_submit_failed")).toBe(true);
+    expect(isKnownEvent("pint_drop_price_submitted")).toBe(true);
     expect(isKnownEvent("price_impact_opened")).toBe(true);
     expect(isKnownEvent("contribution_gate")).toBe(true);
   });
 
   it("keeps the drink category and the failure reason", () => {
-    expect(sanitizeEvent("price_submit_viewed", { category: "beer" })).toEqual({
-      name: "price_submit_viewed",
-      props: { category: "beer" },
-    });
-    expect(sanitizeEvent("price_submitted", { category: "cocktail" })).toEqual({
+    expect(sanitizeEvent("price_submit_viewed", { category: "beer", source: "pub" }))
+      .toEqual({ name: "price_submit_viewed", props: { category: "beer", source: "pub" } });
+    expect(sanitizeEvent("price_submitted", { category: "cocktail", source: "pub" })).toEqual({
       name: "price_submitted",
-      props: { category: "cocktail" },
+      props: { category: "cocktail", source: "pub" },
     });
     expect(
-      sanitizeEvent("price_submit_failed", { category: "wine", reason: "rejected" }),
+      sanitizeEvent("price_submit_failed", { category: "wine", reason: "rejected", source: "pub" }),
     ).toEqual({
       name: "price_submit_failed",
-      props: { category: "wine", reason: "rejected" },
+      props: { category: "wine", reason: "rejected", source: "pub" },
     });
     expect(sanitizeEvent("price_impact_opened", {
       handle: "night_owl",
@@ -573,15 +568,16 @@ describe("community-price funnel events", () => {
   it("never carries the venue, the price, or the error sentence", () => {
     const ev = sanitizeEvent("price_submitted", {
       category: "beer",
+      source: "pub",
       venueId: "the-lamb",
       venueName: "The Lamb",
       priceGbp: 4.2,
     });
-    expect(ev).toEqual({ name: "price_submitted", props: { category: "beer" } });
+    expect(ev).toEqual({ name: "price_submitted", props: { category: "beer", source: "pub" } });
   });
 
   it("fails closed on an off-taxonomy category or an unknown reason", () => {
-    expect(sanitizeEvent("price_submitted", { category: "absinthe" })).toBeNull();
+    expect(sanitizeEvent("price_submitted", { category: "absinthe", source: "pub" })).toBeNull();
     expect(sanitizeEvent("price_submitted", {})).toBeNull();
     expect(
       sanitizeEvent("price_submit_failed", { category: "beer", reason: "server_said_no" }),

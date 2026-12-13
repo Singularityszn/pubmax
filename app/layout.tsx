@@ -25,14 +25,13 @@ import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import { siteJsonLd } from "@/lib/siteJsonLd";
 import JsonLd from "@/components/seo/JsonLd";
 import { serializeInlineScriptJson } from "@/lib/inlineScriptJson";
-import DailyActivityPulse from "@/components/DailyActivityPulse";
 import EntryBootStamp from "@/components/native/EntryBootStamp";
 import ThemeAttribute from "@/components/ThemeAttribute";
 import A2HSTracking from "@/components/A2HSTracking";
-import AnalyticsConsentPrompt from "@/components/AnalyticsConsentPrompt";
 import PosthogPageviews from "@/components/PosthogPageviews";
 import PosterLandingAnalytics from "@/components/PosterLandingAnalytics";
 import SkipLink from "@/components/a11y/SkipLink";
+import ServiceNoticeBanner from "@/components/notice/ServiceNoticeBanner";
 import SplashAperture from "@/components/splash/SplashAperture";
 import DeploymentSkewRecovery from "@/components/DeploymentSkewRecovery";
 import FaceHoldRelease from "@/components/FaceHoldRelease";
@@ -391,6 +390,7 @@ export default async function RootLayout({
         <SocialFriendsLaunchProvider value={socialFriendsLaunchEnabled}>
         <SplashAperture />
         <SkipLink />
+        <ServiceNoticeBanner />
         {/* ClerkProvider is additive beside AuthProvider and sits OUTSIDE it.
             Both identity systems run side by side; Clerk gates no route.
 
@@ -441,9 +441,7 @@ export default async function RootLayout({
                       production-only, registers after load. */}
                   <OfflineReady />
                   <ClientErrorReporter />
-                  {/* Metrics funnel (Wave M) — consent-gated, render-nothing
-                      signals: daily return-rate pulse and the A2HS install funnel. */}
-                  <DailyActivityPulse />
+                  {/* Install funnel signals share the analytics preference. */}
                   <A2HSTracking />
                   {/* Keep Home reachable after a direct launch into another route. */}
                   <EntryBootStamp />
@@ -464,7 +462,6 @@ export default async function RootLayout({
                 <PalVoiceHost />
                 <OfflineReady />
                 <ClientErrorReporter />
-                <DailyActivityPulse />
                 <A2HSTracking />
                 <EntryBootStamp />
                 <ThemeAttribute />
@@ -483,7 +480,6 @@ export default async function RootLayout({
           <PosthogPageviews />
           <PosterLandingAnalytics />
         </Suspense>
-        <AnalyticsConsentPrompt />
         <DeploymentSkewRecovery />
         <FaceHoldRelease />
         {/* Wild switch preview (lib/wildMode.ts): Night falls. Renders nothing

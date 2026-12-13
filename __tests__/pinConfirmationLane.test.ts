@@ -20,8 +20,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
-import type { VenueSignal } from "@/components/map/canvas/types";
+import { pubsToGeoJSON } from "@/lib/mapGeoJson";
+import type { VenueSignal } from "@/lib/venueSignal";
 import {
   confirmedPriceInputFor,
   type ConfirmableDrop,

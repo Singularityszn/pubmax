@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NIGHT_AREAS } from "@/lib/nightAreas";
@@ -78,11 +75,6 @@ describe("/plan, the blank composer", () => {
     expect(JSON.stringify(metadata.openGraph?.images)).toContain("/og.png");
     expect(JSON.stringify(metadata.twitter?.images)).toContain("/og.png");
   });
-
-  it("stays out of the sitemap, because a noindex route may not be submitted", () => {
-    const sitemap = readFileSync(join(process.cwd(), "app/sitemap.ts"), "utf8");
-    expect(sitemap).not.toMatch(/["'`]\/plan["'`]/);
-  });
 });
 
 describe("/plan/[id], the public invitation card", () => {
@@ -106,7 +98,8 @@ describe("/plan/[id], the public invitation card", () => {
     const title = String(metadata.openGraph?.title);
     const description = String(metadata.openGraph?.description);
     expect(title).toContain(AREA.name);
-    expect(description).toMatch(/\b2 stops\b/);
+    expect(description).toContain("20:00 · 2 stops. Can you make it?");
+    expect(JSON.stringify(metadata)).not.toContain("24 Jul");
     expect(metadata.openGraph?.url).toBe(`/plan/${PLAN_ID}`);
   });
 

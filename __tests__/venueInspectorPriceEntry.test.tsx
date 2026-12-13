@@ -14,7 +14,7 @@ const account = vi.hoisted(() => ({
 const missions = vi.hoisted(() => ({ current: null as PriceEvidenceMission | null }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => account }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => account }));
-vi.mock("@/components/auth/SignInButton", () => ({ default: () => "Sign in" }));
+vi.mock("@/components/auth/SignInButton", () => ({ default: ({ next }: { next?: string }) => createElement("button", { "data-next": next }, "Sign in") }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/map",
   useSearchParams: () => new URLSearchParams(),
@@ -80,6 +80,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
   Element.prototype.scrollIntoView = vi.fn();
   window.localStorage.clear();
+  window.sessionStorage.clear();
   window.history.replaceState(null, "", "/map");
   account.user = null;
   account.handle = null;
@@ -132,4 +133,12 @@ describe("the inspector opens the price-first composer", () => {
     await click('[data-testid="price-form"]');
     expect(missions.current).toBeNull();
   });
+});
+
+it("returns a signed-out wine contributor to the chosen pub after sign-in", async () => {
+  window.history.replaceState(null, "", "/map/bristol?drink=wine&sel=synthetic-price-entry");
+  await render();
+  await click(".venueHeroLog");
+  const signIn = [...host.querySelectorAll("button")].find((button) => button.textContent === "Sign in");
+  expect(signIn?.getAttribute("data-next")).toBe("/map/bristol?sel=synthetic-price-entry&drink=wine&contribute=price");
 });
