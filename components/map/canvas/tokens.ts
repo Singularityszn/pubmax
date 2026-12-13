@@ -102,7 +102,6 @@ export const AMBIENT_MOTION_EASE_MS = GLOW_PULSE_PERIOD_MS / 2;
 // falls hardest on the phone that can least afford it. Opacity is a PAINT
 // property: the pins are placed, hit-testable and being drawn from the first
 // frame, and the entrance is the fade it was always described as.
-export const PIN_ENTRANCE_BUCKETS = 14;
 export const PIN_ENTRANCE_STAGGER_MS = 220;
 export const PIN_ENTRANCE_RAMP_MS = 180;
 export const PIN_ENTRANCE_TOTAL_MS = PIN_ENTRANCE_STAGGER_MS + PIN_ENTRANCE_RAMP_MS;

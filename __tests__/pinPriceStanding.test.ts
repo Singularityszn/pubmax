@@ -5,8 +5,8 @@ import { createExpression } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
 
 import { pinSortKeyExpr } from "@/components/map/canvas/filters";
-import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
-import type { VenueSignal } from "@/components/map/canvas/types";
+import { pubsToGeoJSON } from "@/lib/mapGeoJson";
+import type { VenueSignal } from "@/lib/venueSignal";
 import { priceStandingFor, type PriceStandingDecision } from "@/lib/priceTier";
 import type { Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";

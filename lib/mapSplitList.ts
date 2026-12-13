@@ -10,7 +10,7 @@
 // precedence in lib/venuePriceLane.ts, worded by the phone peek's chip
 // (`peekPriceChip`). Nothing here decides a price, a standing or a trust state.
 
-import type { VenueSignal } from "@/components/map/canvas/types";
+import type { VenueSignal } from "@/lib/venueSignal";
 import { BEERS, favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import { comparablePint, isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { comparableLensPrice, comparablePintAlternative, comparableVenuePint, selectedVenuePintEvidence } from "@/lib/comparableVenuePint";

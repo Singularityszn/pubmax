@@ -27,11 +27,25 @@ import {
   type PriceStanding,
   type PriceStandingDecision,
 } from "@/lib/priceTier";
-import type { VenueSignal } from "./types";
-import { hashEntranceSeed } from "./filters";
-import { PIN_ENTRANCE_BUCKETS } from "./tokens";
+import type { VenueSignal } from "@/lib/venueSignal";
 
-/** Re-export so existing geojson.ts importers (the pin drawing code, its tests) keep resolving it. */
+/** How many stagger groups the pin entrance fades in by. */
+export const PIN_ENTRANCE_BUCKETS = 14;
+
+// M7 pin entrance — deterministic FNV-1a-style hash of a pub id into
+// 0..buckets-1, stashed once as `entranceSeed` on the GeoJSON feature so the
+// stagger is stable across re-renders/theme rebuilds without a second
+// per-frame hash pass. Pure: any string in, a bounded bucket index out.
+function hashEntranceSeed(id: string, buckets: number): number {
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return Math.abs(hash) % Math.max(1, buckets);
+}
+
+/** Re-export so existing lib/mapGeoJson.ts importers (the pin drawing code, its tests) keep resolving it. */
 export { priceBucket };
 
 /**

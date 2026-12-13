@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import type { VenueSignal } from "@/components/map/canvas/types";
+import type { VenueSignal } from "@/lib/venueSignal";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import {
   MAP_SPLIT_LIST_NO_PRICE,

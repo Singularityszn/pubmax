@@ -1,7 +1,7 @@
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { groundOffsetPx, MAP_OPENING_PREVIEW_CAMERA, projectAtCamera } from "@/lib/mapOpeningPreview";
 import { PHONE_OPENING_OFFSET_Y } from "@/lib/phoneOpeningFrame";
-import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
+import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import { slimVenuesToPins } from "@/lib/slimPins";
 import { defaultVenueKindVisibility, filterVenuesByKind, isPubVenue } from "@/lib/venueKindFilters";
 

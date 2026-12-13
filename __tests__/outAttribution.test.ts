@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { OutCard } from "@/components/out/OutCard";
 import { SourceCredit } from "@/components/out/SourceCredit";
-import { priceBucket, pubsToGeoJSON } from "@/components/map/canvas/geojson";
-import type { VenueSignal } from "@/components/map/canvas/types";
+import { priceBucket, pubsToGeoJSON } from "@/lib/mapGeoJson";
+import type { VenueSignal } from "@/lib/venueSignal";
 import { mergeCommunityPriceSignals } from "@/components/map/communityPriceSignals";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { trustedDrinkLensPrices } from "@/lib/mapExperienceLens";
