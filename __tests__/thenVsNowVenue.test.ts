@@ -414,6 +414,30 @@ describe("computeVenuePriceStory", () => {
     expect(markup).not.toContain("Pint Prices");
   });
 
+  it("shows the newer listed row the headline shows, not the superseded dataset price", () => {
+    const listed = {
+      priceGbp: 6.2, drinkLabel: "AMSTEL", servingSize: "pint", publisher: "thealbionpub.com",
+      sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf", observedAt: "2026-10-12T20:05:37.035Z",
+    };
+    const venue = Object.assign(v({
+      id: "v1", name: "The Albion", cheapestPrice: 5.5, cheapestPint: "AMSTEL",
+      prices: [{
+        pint_name: "AMSTEL", measure: "pint", price_gbp: 5.5,
+        pub_url: "https://pint-prices.com/pub/albion", scraped_at_values: "2026-09-09T13:07:13Z",
+      } as VenuePrice],
+    }), { bundlePrices: { listed } });
+    expect(computeVenuePriceStory(venue, [], NOW).baseline).toMatchObject({
+      gbp: 6.2, label: "Listed",
+      evidence: { drink: "AMSTEL", serving: "pint", publisher: "thealbionpub.com", recordedAt: listed.observedAt },
+    });
+    const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
+    expect(markup).toContain("£6.20");
+    expect(markup).not.toContain("£5.50");
+
+    const listedOnly = Object.assign(v({ id: "v1", name: "The Albion", cheapestPrice: null }), { bundlePrices: { listed } });
+    expect(computeVenuePriceStory(listedOnly, [], NOW).baseline?.gbp).toBe(6.2);
+  });
+
   it("keeps a merged community amount with its own report instead of the old dataset row", () => {
     const report = drop({
       venueId: "v1", priceGbp: 3, drink: "Guinness", measure: "pint", provenance: "contributor",
