@@ -10,7 +10,7 @@ import { readDeviceNightProfileProvenance } from "@/lib/nightProfileDeviceProven
 import { tryGetNightArea } from "@/lib/nightAreas";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { useSavedNightProfile } from "@/lib/useSavedNightProfile";
-import type { CityId } from "@/lib/cities";
+import { CITIES, pointInCityBounds, type CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
 import type { NightProfileInput } from "@/lib/nightProfile";
 import type { SavedDrink } from "@/lib/savedDrinkPreference";
@@ -70,7 +70,7 @@ export default function SavedMapChoices({ cityId, drinkLane, noAlcoholView, onSh
     if (stored.kind === "night-area") {
       const area = tryGetNightArea(stored.slug);
       if (area?.cityId === cityId) saved = { kind: "night-area", cityId, slug: area.slug, label: area.name, center: [area.centre.lng, area.centre.lat] };
-    } else saved = stored;
+    } else if (pointInCityBounds(stored.center[1], stored.center[0], CITIES[cityId])) saved = stored;
     source = "Saved on this device";
   }
   return <>

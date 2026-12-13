@@ -444,6 +444,13 @@ describe("saved area in the picker", () => {
     render("london");
     expect(host.textContent).toContain("Use Camden");
   });
+  it("does not offer a stored locality outside its labelled city", () => {
+    writeMapChosenArea({ cityId: "london", kind: "locality", slug: "locality:wrong-city", label: "Wrong city", center: [-2.24, 53.48] }, localStorage);
+    render("london");
+    expect(host.textContent).toBe("");
+    act(() => writeMapChosenArea({ cityId: "london", kind: "locality", slug: "locality:willesden", label: "Willesden", center: [-0.23, 51.55] }, localStorage));
+    expect(host.textContent).toContain("Use Willesden");
+  });
   it("does not fail when device storage refuses reads", () => {
     const denied = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("denied"); });
     try {
