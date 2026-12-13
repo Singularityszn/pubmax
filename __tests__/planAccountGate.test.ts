@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 import { addLinkAwareDestination } from "@/lib/addLink";
+import { planShortlistVoteReturnPath } from "@/lib/planShortlistVoteReturn";
 import {
   planAccountGate,
   planPubReturnPath,
@@ -66,6 +67,12 @@ describe("the planner's account gate", () => {
     const claim = planHandleClaimHref(planner);
     expect(claim).toBe(`/u/you?returnTo=${encodeURIComponent(planner)}`);
     expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${claim}`)).toBe(planner);
+  });
+
+  it("keeps a selected shared-invite pub through provider or email sign-in and handle setup", () => {
+    const invite = planShortlistVoteReturnPath("0123456789abcdef0123456789abcdef", "pub-a")!;
+    expect(planSignInHref(invite)).toBe(`/login?from=${encodeURIComponent(invite)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${planHandleClaimHref(invite)}`)).toBe(invite);
   });
 
   it("keeps the comparison pubs through sign-in and handle setup", () => {
