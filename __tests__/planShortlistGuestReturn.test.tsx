@@ -183,6 +183,20 @@ it("does not restore a choice from a link without its device marker", async () =
   expect(pending.filter((call) => call.method === "POST")).toHaveLength(0);
 });
 
+it("lets a signed-out guest restart sign-in from a stale vote return", async () => {
+  auth.userId = null;
+  auth.handle = null;
+  window.history.replaceState(null, "", `/invite/${token}?vote=pub-a`);
+  const pending = installFetch();
+  await render();
+
+  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Vote for Pub A")!.click());
+
+  expect(doors.signIn).toHaveBeenCalledWith(`/invite/${token}?vote=pub-a`);
+  expect(container!.textContent).not.toContain("Checking your choice");
+  expect(pending.filter((call) => call.method === "POST")).toHaveLength(0);
+});
+
 it("asks for a fresh choice when the selected pub leaves the current shortlist", async () => {
   markPlanShortlistVoteDoorTaken(localStorage, token, "plan-1", "pub-a", "account-a", Date.now());
   window.history.replaceState(null, "", `/invite/${token}?vote=pub-a`);

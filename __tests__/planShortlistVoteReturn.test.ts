@@ -4,6 +4,7 @@ import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountO
 import { planHandleClaimHref } from "@/lib/planAccountGate";
 import {
   PLAN_SHORTLIST_VOTE_DOOR_PREFIX,
+  bindPlanShortlistVoteDoor,
   hasPendingPlanShortlistVoteClaimReturn,
   markPlanShortlistVoteDoorTaken,
   pendingPlanShortlistVote,
@@ -62,7 +63,8 @@ describe("restoring a shortlist choice after sign-in", () => {
     expect(markPlanShortlistVoteDoorTaken(device, TOKEN, PLAN_ID, "pub-a", null, NOW)).toBe(true);
 
     expect(pendingPlanShortlistVote("?vote=pub-a", TOKEN, PLAN_ID, "account-a", device, NOW + 1)).toBe("pub-a");
-    expect(device.getItem(`${PLAN_SHORTLIST_VOTE_DOOR_PREFIX}${TOKEN}`)).toContain('"accountId":"account-a"');
+    expect(device.getItem(`${PLAN_SHORTLIST_VOTE_DOOR_PREFIX}${TOKEN}`)).toContain('"accountId":null');
+    expect(bindPlanShortlistVoteDoor(device, TOKEN, PLAN_ID, "pub-a", "account-a", NOW + 1)?.accountId).toBe("account-a");
     expect(pendingPlanShortlistVote("?vote=pub-a", TOKEN, PLAN_ID, "account-b", device, NOW + 2)).toBeNull();
     expect(pendingPlanShortlistVote("?vote=pub-a", TOKEN, "replaced-plan", "account-a", device, NOW + 3)).toBeNull();
   });
@@ -73,7 +75,16 @@ describe("restoring a shortlist choice after sign-in", () => {
     expect(pendingPlanShortlistVote("", TOKEN, PLAN_ID, "account-a", device, NOW)).toBeNull();
     expect(pendingPlanShortlistVote("?vote=pub-b", TOKEN, PLAN_ID, "account-a", device, NOW)).toBeNull();
     expect(pendingPlanShortlistVote("?vote=pub-a", OTHER_TOKEN, PLAN_ID, "account-a", device, NOW)).toBeNull();
-    expect(device.getItem(`${PLAN_SHORTLIST_VOTE_DOOR_PREFIX}${TOKEN}`)).toBeNull();
+    expect(device.getItem(`${PLAN_SHORTLIST_VOTE_DOOR_PREFIX}${TOKEN}`)).not.toBeNull();
+  });
+
+  it("checks an account-bound return without changing the stored state", () => {
+    const device = storage();
+    markPlanShortlistVoteDoorTaken(device, TOKEN, PLAN_ID, "pub-a", null, NOW);
+    const before = device.getItem(`${PLAN_SHORTLIST_VOTE_DOOR_PREFIX}${TOKEN}`);
+
+    expect(pendingPlanShortlistVote("?vote=pub-a", TOKEN, PLAN_ID, "account-a", device, NOW + 1)).toBe("pub-a");
+    expect(device.getItem(`${PLAN_SHORTLIST_VOTE_DOOR_PREFIX}${TOKEN}`)).toBe(before);
   });
 
   it("expires after thirty minutes and refuses a future timestamp", () => {
@@ -98,6 +109,7 @@ describe("restoring a shortlist choice after sign-in", () => {
   it("keeps the choice through the first sign-in and clears it on sign-out", () => {
     const local = storage();
     markPlanShortlistVoteDoorTaken(local, TOKEN, PLAN_ID, "pub-a", null, NOW);
+    expect(bindPlanShortlistVoteDoor(local, TOKEN, PLAN_ID, "pub-a", "account-a", NOW + 1)?.accountId).toBe("account-a");
     expect(bindDeviceAccountOwner("account-a", local, storage())).toBe(true);
     expect(local.getItem(DEVICE_ACCOUNT_OWNER_KEY)).toBe("account-a");
     expect(pendingPlanShortlistVote("?vote=pub-a", TOKEN, PLAN_ID, "account-a", local, NOW + 1)).toBe("pub-a");
@@ -111,9 +123,12 @@ describe("restoring a shortlist choice after sign-in", () => {
   it("defers optional account steps only for this account's pending invite choice", () => {
     const device = storage();
     markPlanShortlistVoteDoorTaken(device, TOKEN, PLAN_ID, "pub-a", null, NOW);
+    bindPlanShortlistVoteDoor(device, TOKEN, PLAN_ID, "pub-a", "account-a", NOW + 1);
+    const before = device.getItem(`${PLAN_SHORTLIST_VOTE_DOOR_PREFIX}${TOKEN}`);
     const claim = `https://pubmaxxing.com${planHandleClaimHref(`/invite/${TOKEN}?vote=pub-a`)}`;
     expect(hasPendingPlanShortlistVoteClaimReturn(claim, device, "account-a", NOW + 1)).toBe(true);
     expect(hasPendingPlanShortlistVoteClaimReturn(claim, device, "account-b", NOW + 2)).toBe(false);
+    expect(device.getItem(`${PLAN_SHORTLIST_VOTE_DOOR_PREFIX}${TOKEN}`)).toBe(before);
     expect(hasPendingPlanShortlistVoteClaimReturn(claim, storage(), "account-a", NOW + 2)).toBe(false);
   });
 });
