@@ -35,6 +35,7 @@
 // `priceStandingFor` for a standing); this module only says what colour a
 // figure that MAY be painted is painted.
 
+import { formatGbp } from "@/lib/formatGbp";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import thresholdsTable from "@/public/data/price_bands/thresholds.json";
 
@@ -224,10 +225,6 @@ export function priceBandLabel(band: PriceBand): string {
   }
 }
 
-function gbp(value: number): string {
-  return `£${value.toFixed(2).replace(/\.00$/, "")}`;
-}
-
 /**
  * The legend line for a band, carrying the thresholds it was cut at, so a
  * reader learns the numbers and not only the colours. The map's legend, the
@@ -237,11 +234,11 @@ export function priceBandLegendLabel(band: PriceBand, area?: PriceBandArea): str
   const { cheapMaxGbp, averageMaxGbp } = priceBandThresholdsFor(area);
   switch (band) {
     case "cheap":
-      return `${gbp(cheapMaxGbp)} or less`;
+      return `${formatGbp(cheapMaxGbp)} or less`;
     case "average":
-      return `Over ${gbp(cheapMaxGbp)}, up to ${gbp(averageMaxGbp)}`;
+      return `Over ${formatGbp(cheapMaxGbp)}, up to ${formatGbp(averageMaxGbp)}`;
     case "expensive":
-      return `Over ${gbp(averageMaxGbp)}`;
+      return `Over ${formatGbp(averageMaxGbp)}`;
   }
 }
 

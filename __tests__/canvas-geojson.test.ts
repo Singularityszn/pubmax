@@ -487,7 +487,7 @@ describe("pubsToGeoJSON experience-lens price isolation", () => {
 
     expect(knownFeature?.properties).toMatchObject({
       bucket: priceBucket(6),
-      priceLabel: "£6",
+      priceLabel: "£6.00",
     });
     expect(unknownFeature?.properties?.bucket).toBe(priceBucket(null));
     expect(unknownFeature?.properties?.priceLabel).toBeUndefined();
@@ -517,10 +517,8 @@ describe("pubsToGeoJSON experience-lens price isolation", () => {
 });
 
 describe("formatPinPriceLabel", () => {
-  it("drops the pence on a whole pound and keeps both otherwise", () => {
-    // Two dead zeroes cost a third of the glyph's width and say nothing.
-    expect(formatPinPriceLabel(6)).toBe("£6");
-    expect(formatPinPriceLabel(6.0)).toBe("£6");
+  it("always prints pounds and pence", () => {
+    expect(formatPinPriceLabel(6)).toBe("£6.00");
     expect(formatPinPriceLabel(5.4)).toBe("£5.40");
     expect(formatPinPriceLabel(5.45)).toBe("£5.45");
     expect(formatPinPriceLabel(12.5)).toBe("£12.50");
@@ -528,7 +526,7 @@ describe("formatPinPriceLabel", () => {
 
   it("rounds to the nearest penny rather than printing float noise", () => {
     expect(formatPinPriceLabel(5.405)).toBe("£5.41");
-    expect(formatPinPriceLabel(6.999)).toBe("£7");
+    expect(formatPinPriceLabel(6.999)).toBe("£7.00");
   });
 
   it("returns null for anything that is not a real, positive figure", () => {
@@ -751,7 +749,7 @@ describe("pubsToGeoJSON Pint Drop trust gate (AGENTS.md pin law: an uncorroborat
     const props = pinPropsFor(venue, [makeDrop({ priceGbp: 4.5 })]);
     // Band and figure stay on the curated price - the drop moved neither lane.
     expect(props.bucket).toBe(priceBucket(6));
-    expect(props.priceLabel).toBe("£6");
+    expect(props.priceLabel).toBe("£6.00");
     // Visibility without authority: the pin says someone reported here.
     expect(props.provisional).toBe(true);
   });

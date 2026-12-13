@@ -105,7 +105,7 @@ const SPOONS_EMPTY_CLUSTER_NOTE =
 const FOOD_CLUSTER_NOTE =
   "Food prices do not colour this map. A cluster shows every venue in it.";
 
-const PRICE_CLUSTER: MapKeyCluster = { note: PRICE_CLUSTER_NOTE, sample: "£4", samplePriced: true };
+const PRICE_CLUSTER: MapKeyCluster = { note: PRICE_CLUSTER_NOTE, sample: "£4.00", samplePriced: true };
 
 function countCluster(note: string): MapKeyCluster {
   return { note, sample: "12", samplePriced: false };

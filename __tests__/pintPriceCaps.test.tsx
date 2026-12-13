@@ -27,8 +27,8 @@ import { initialFilters, NO_PINT_PRICE_CAP } from "@/lib/venues";
 describe("the shared pint price caps", () => {
   it("is five caps, Any first, and Any is the one OFF value", () => {
     expect(PINT_PRICE_CAPS.map((cap) => cap.maxPrice)).toEqual([NO_PINT_PRICE_CAP, 7, 6, 5.5, 5]);
-    expect(PINT_PRICE_CAPS.map((cap) => cap.label)).toEqual(["Any", "≤ £7", "≤ £6", "≤ £5.50", "≤ £5"]);
-    expect(PINT_PRICE_CAPS.map((cap) => cap.shortLabel)).toEqual(["Any", "£7", "£6", "£5.50", "£5"]);
+    expect(PINT_PRICE_CAPS.map((cap) => cap.label)).toEqual(["Any", "≤ £7.00", "≤ £6.00", "≤ £5.50", "≤ £5.00"]);
+    expect(PINT_PRICE_CAPS.map((cap) => cap.shortLabel)).toEqual(["Any", "£7.00", "£6.00", "£5.50", "£5.00"]);
     expect(PINT_PRICE_CAPS_ASCENDING.map((cap) => cap.maxPrice)).toEqual([5, 5.5, 6, 7, NO_PINT_PRICE_CAP]);
   });
 
@@ -82,7 +82,7 @@ describe("the shared pint price caps", () => {
     expect(labels(phone, /<button[^>]*>([\s\S]*?)<\/button>/g)).toEqual(
       PINT_PRICE_CAPS.map((cap) => cap.shortLabel),
     );
-    expect(phone).toMatch(/class="isActive" aria-pressed="true">£6</);
+    expect(phone).toMatch(/class="isActive" aria-pressed="true">£6\.00</);
     expect([...PRICE_CHOICES]).toEqual(PINT_PRICE_CAPS.map((cap) => cap.maxPrice));
   });
 });
@@ -134,7 +134,7 @@ describe("the rail's max pint slider", () => {
     expect(host.querySelector(".rangeLine strong")?.textContent).toBe("≤ £6.25");
     act(() => root.render(createElement(ControlRail, { ...(props as object), filters: { ...initialFilters, maxPrice: 11 } } as never)));
     expect(slider!.value).toBe(String(PINT_PRICE_CAPS_ASCENDING.length - 1));
-    expect(slider!.getAttribute("aria-valuetext")).toBe("≤ £11");
+    expect(slider!.getAttribute("aria-valuetext")).toBe("≤ £11.00");
     act(() => root.render(createElement(ControlRail, props)));
 
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
@@ -281,13 +281,13 @@ describe("a £5 onboarding budget", () => {
     );
     const slider = host.querySelector<HTMLInputElement>('input[aria-label="Maximum pint price"]');
     expect(slider?.value).toBe("0");
-    expect(slider?.getAttribute("aria-valuetext")).toBe("≤ £5");
+    expect(slider?.getAttribute("aria-valuetext")).toBe("≤ £5.00");
 
     const chips = renderToStaticMarkup(
       createElement(MapPriceFilterChips, { filters, onFiltersChange: noop, onPicked: noop }),
     );
     expect(chips.match(/aria-pressed="true"/g)?.length).toBe(1);
-    expect(chips).toMatch(/aria-pressed="true"><i[^>]*><\/i>≤ £5</);
+    expect(chips).toMatch(/aria-pressed="true"><i[^>]*><\/i>≤ £5\.00</);
 
     const legend = mapPriceLegend({
       kind: "default",
@@ -297,6 +297,6 @@ describe("a £5 onboarding budget", () => {
       createElement(MobilePriceChoices, { maxPrice: 5, legend, onMaxPriceChange: noop }),
     );
     expect(phone.match(/aria-pressed="true"/g)?.length).toBe(1);
-    expect(phone).toContain('aria-pressed="true">£5<');
+    expect(phone).toContain('aria-pressed="true">£5.00<');
   });
 });

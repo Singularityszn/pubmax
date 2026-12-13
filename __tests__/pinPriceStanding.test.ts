@@ -66,7 +66,7 @@ describe("a pin's price standing", () => {
   it("prices the pin and cluster from an old recorded price", () => {
     const venue = makeVenue({ cheapestPrice: 4, priceSource: "Pub menu", priceObservedAt: "2020-01-01" });
     const feature = defined(build([venue], null)[0]);
-    expect(feature.properties?.priceLabel).toBe("£4");
+    expect(feature.properties?.priceLabel).toBe("£4.00");
     expect(feature.properties?.clusterPrice).toBe(4);
   });
   it("changes nothing at all when no standings are passed", () => {

@@ -408,7 +408,7 @@ async function openCappedRefreshAnswer(page: Page) {
   const errors = await prepare(page, 390, { rows: REFRESH_ROWS, savedCocktails: true });
   await openMap(page);
   const filters = await openFilters(page);
-  const cap = filters.getByRole("button", { name: "£5", exact: true });
+  const cap = filters.getByRole("button", { name: "£5.00", exact: true });
   await cap.click();
   await expect(cap).toHaveAttribute("aria-pressed", "true");
   await closeSheet(page, filters);

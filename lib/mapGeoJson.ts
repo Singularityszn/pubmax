@@ -1,5 +1,6 @@
 import type { MapRouteStop } from "@/lib/curatedWalk";
 import { fairPence } from "@/lib/fairPintPricing";
+import { formatPence } from "@/lib/formatGbp";
 import { favoritePintPriceEvidence } from "@/lib/beers";
 import { priceBucket } from "@/lib/communityPrice";
 import { priceBandAreaForVenue } from "@/lib/priceBand";
@@ -52,11 +53,8 @@ export { priceBucket };
  * The pin's price tag text, or null when this pub has no figure it is allowed
  * to say out loud.
  *
- * Short on purpose: a pin glyph is ~28px wide, so the label has to read in one
- * saccade next to a dozen neighbours. Whole pounds drop the pence ("£6", not
- * "£6.00") because two dead zeroes cost a third of the glyph's width and carry
- * no information; anything else keeps both decimals ("£5.40") so the column of
- * prices down a street stays comparable at a glance.
+ * Always pounds and pence ("£6.00", "£5.40"), the one money format the app
+ * prints everywhere (owner decision 13 Dec 2026).
  *
  * Null for anything that is not a real, positive figure - a missing price is
  * NEVER a placeholder on this map ("£?" is a worse answer than silence).
@@ -68,7 +66,7 @@ export function formatPinPriceLabel(
     return null;
   const pence = Math.round(price * 100);
   if (pence <= 0) return null;
-  return pence % 100 === 0 ? `£${pence / 100}` : `£${(pence / 100).toFixed(2)}`;
+  return formatPence(pence);
 }
 
 /**
