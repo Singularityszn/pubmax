@@ -1,4 +1,5 @@
 import "server-only";
+import { isRecordedPintPrice } from "@/lib/beerPintServing";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
@@ -35,9 +36,9 @@ export async function readPublicBasePricePresence(ids: readonly string[]): Promi
       const updates = await venuePriceUpdatesFor(menuKeys).catch(() => null);
       if (keys.some((key) => (drops.status === "fulfilled" && drops.value.has(key)) ||
         (community.status === "fulfilled" && community.value.has(key)) ||
-        (bundle.status === "fulfilled" && bundle.value.byVenue.get(key)?.some((row) => row.standing !== "estimate"))) ||
+        (bundle.status === "fulfilled" && bundle.value.byVenue.get(key)?.some((row) => isRecordedPintPrice(row)))) ||
         priceUpdates.some((row) => menuKeys.includes(row.venueKey)) ||
-        updates?.drink.some((row) => row.lane !== "demo") ||
+        updates?.drink.some((row) => row.lane !== "demo" && isRecordedPintPrice({ ...row, drinkLabel: row.drinkName })) ||
         (owner && ownerPresence.status === "fulfilled" && ownerPresence.value[owner] === "present")) {
         result[id] = "present";
       } else if (updates !== null && drops.status === "fulfilled" && community.status === "fulfilled" && bundle.status === "fulfilled" && bundle.value.status !== "unavailable" &&

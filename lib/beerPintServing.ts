@@ -55,3 +55,12 @@ export function listedBeerPintRow(row: { category: string; servingSize?: string 
   return (drinkSubtypeFromText(row.drinkLabel, "beer")?.id !== "beer-cider" || isPintServingField(row.servingSize))
     && beerPintServing(row.category, row.servingSize, row.drinkLabel);
 }
+
+/**
+ * A recorded price for a pint of beer. Wine, other drinks, a bottle or an estimate leave a pub on its area estimate.
+ * An old beer row with no label and no serving is a pint, as `runtimePintBundleRows` reads it.
+ */
+export function isRecordedPintPrice(row: { category: string; servingSize?: string | null; drinkLabel?: string | null; standing?: string }): boolean {
+  if (row.standing === "estimate" || row.category !== "beer") return false;
+  return (!row.drinkLabel?.trim() && row.servingSize == null) || listedBeerPintRow(row);
+}
