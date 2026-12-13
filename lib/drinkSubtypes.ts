@@ -711,6 +711,7 @@ const NAME_SUBTYPE_HINTS: ReadonlyArray<[string, DrinkSubtypeId]> = [
   ["tribute", "beer-ale"],
   ["youngs original", "beer-ale"],
   ["young s original", "beer-ale"],
+  ["cold river", "beer-cider"],
   ["aspall", "beer-cider"],
   ["thatchers", "beer-cider"],
   ["strongbow", "beer-cider"],
