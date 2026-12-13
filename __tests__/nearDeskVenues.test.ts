@@ -47,6 +47,15 @@ function pack(venues: unknown[], extras: Partial<DeskPackJson> = {}): unknown {
 }
 
 describe("parseDeskPack", () => {
+  it("joins access evidence only to the exact venue identity", () => {
+    const parsed = parseDeskPack(pack([
+      row({ ref: "w217340531", name: "Second Home", kind: "coworking" }),
+      row({ ref: "w999", name: "Second Home", kind: "coworking" }),
+    ]));
+    expect(parsed.venues[0]?.verifiedWorkAccess?.some((fact) => fact.statement.includes("£25"))).toBe(true);
+    expect(parsed.venues[1]?.verifiedWorkAccess ?? []).toEqual([]);
+  });
+
   it("drops a pub Google verified as permanently closed", () => {
     const parsed = parseDeskPack(
       pack([
