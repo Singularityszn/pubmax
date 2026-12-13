@@ -164,19 +164,18 @@ is the machine definition. Seven numbers in nine insights. Tiles 2 and 7 have co
 | 4 | Price contributions and corroboration | Quick pub prices, full Pint Drop prices, corroboration and refusals. Food-place prices and note-only Moments are excluded. |
 | 5 | Top routes by LCP | `$web_vitals`, p75 of `$web_vitals_LCP_value`, by `$pathname` |
 | 6 | The four loop moments | `late_food_viewed` / `late_food_added`, `briefing_viewed` / `briefing_opened`, `voice_started`, `recap_viewed` |
-| 7 | Guest comparison to published vote | One-day ordered funnel from eligible result through account signals to poll publication |
+| 7 | Guest comparison to published vote | Same-day progression from eligible results through account signals to poll publication |
 | 7b | Poll use outcomes | Separate publication, share, invite open, changed vote and confirmation counts |
 
 Four limits to state every time a figure is quoted.
 
-1. Every rate is a rate over CONSENTED visitors. It is never a rate over all traffic.
-2. A named event carries `$session_id` only when the browser SDK had one, so a
-   session-scoped funnel over named events undercounts. Use a time window over
-   `distinct_id`.
+1. Rates cover delivered events. Privacy choices, blockers and delivery failures leave gaps.
+2. Named events carry no session ID. Use schema 3 and the daily `distinct_id`.
+   Keep each day's identifiers separate.
 3. Tile 3 crosses both transports. Read step 1 to step 3 as the reliable pair.
-4. Tile 7 is a same-browser signal, not an account conversion rate. The signup
-   event estimates a recent verification. The other poll outcomes can come from
-   different devices, so read tile 7b as separate counts.
+4. Tile 7 estimates same-day progress. It cannot measure account conversion.
+   The signup event estimates a recent verification. Read tile 7b as separate
+   counts because the host and guests can use different devices.
 
 ### 3.2 Who acts on which number
 

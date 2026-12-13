@@ -2,7 +2,7 @@
   "$schema_note": "PostHog dashboard definition for issue #1361. Not consumed by the app. docs/analytics/TRACKING_PLAN.md section 3.1 has the exact API calls the captain runs once with a personal API key. The Vercel project holds only the write-only ingest token, which cannot create a dashboard.",
   "dashboard": {
     "name": "PUBMAXX weekly",
-    "description": "The release loop, once a week. Owner actions per number: docs/analytics/TRACKING_PLAN.md section 4. Every figure is a figure about consented visitors."
+    "description": "Read the results weekly. See docs/analytics/TRACKING_PLAN.md section 4 for owner actions. Privacy choices and failed delivery leave gaps."
   },
   "prerequisite_action": {
     "name": "First meaningful action",
@@ -127,6 +127,7 @@
               "math": "total",
               "properties": [
                 { "key": "environment", "value": ["production"], "operator": "exact", "type": "event" },
+                { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" },
                 { "key": "source", "value": ["pub"], "operator": "exact", "type": "event" }
               ]
             },
@@ -136,7 +137,8 @@
               "name": "Pint Drop prices",
               "math": "total",
               "properties": [
-                { "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }
+                { "key": "environment", "value": ["production"], "operator": "exact", "type": "event" },
+                { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }
               ]
             },
             {
@@ -146,6 +148,7 @@
               "math": "total",
               "properties": [
                 { "key": "environment", "value": ["production"], "operator": "exact", "type": "event" },
+                { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" },
                 { "key": "source", "value": ["pub"], "operator": "exact", "type": "event" },
                 { "key": "outcome", "value": ["trusted"], "operator": "exact", "type": "event" }
               ]
@@ -157,6 +160,7 @@
               "math": "total",
               "properties": [
                 { "key": "environment", "value": ["production"], "operator": "exact", "type": "event" },
+                { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" },
                 { "key": "source", "value": ["pub"], "operator": "exact", "type": "event" }
               ]
             }
@@ -211,20 +215,20 @@
     },
     {
       "name": "7. Guest comparison to published vote",
-      "description": "One-day ordered funnel on the same consented browser identity. user_signed_up is a recent-verification estimate, not unique first verifications. Every step filters production.",
+      "description": "Same-day progression using daily cookieless visitor estimates. A network change or a new day can split the sequence. user_signed_up estimates recent verifications. The series cannot count new accounts.",
       "query": {
         "kind": "InsightVizNode",
         "source": {
           "kind": "FunnelsQuery",
           "dateRange": { "date_from": "-12w" },
           "series": [
-            { "kind": "EventsNode", "event": "pub_comparison_guest_result_viewed", "name": "Saw two complete pub totals", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
-            { "kind": "EventsNode", "event": "plan_shortlist_guest_previewed", "name": "Opened guest vote preview", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
-            { "kind": "EventsNode", "event": "plan_shortlist_auth_requested", "name": "Requested sign-in", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
-            { "kind": "EventsNode", "event": "sign_in_initiated", "name": "Started a provider sign-in", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
-            { "kind": "EventsNode", "event": "user_signed_up", "name": "Recent-verification estimate", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
-            { "kind": "EventsNode", "event": "account_claimed", "name": "Claimed a handle", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
-            { "kind": "EventsNode", "event": "plan_shortlist_created", "name": "Published a vote", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] }
+            { "kind": "EventsNode", "event": "pub_comparison_guest_result_viewed", "name": "Saw two complete pub totals", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }, { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_guest_previewed", "name": "Opened guest vote preview", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }, { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_auth_requested", "name": "Requested sign-in", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }, { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "sign_in_initiated", "name": "Started a provider sign-in", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }, { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "user_signed_up", "name": "Recent-verification estimate", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }, { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "account_claimed", "name": "Claimed a handle", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }, { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_created", "name": "Published a vote", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }, { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }] }
           ],
           "funnelsFilter": {
             "funnelWindowInterval": 1,
@@ -244,11 +248,11 @@
           "dateRange": { "date_from": "-12w" },
           "interval": "week",
           "series": [
-            { "kind": "EventsNode", "event": "plan_shortlist_created", "name": "Votes published", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
-            { "kind": "EventsNode", "event": "plan_shortlist_shared", "name": "Share actions", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
-            { "kind": "EventsNode", "event": "plan_shortlist_invite_opened", "name": "Invite opens", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
-            { "kind": "EventsNode", "event": "plan_shortlist_vote_submitted", "name": "Changed vote submissions", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
-            { "kind": "EventsNode", "event": "plan_shortlist_confirmed", "name": "Confirmations", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] }
+            { "kind": "EventsNode", "event": "plan_shortlist_created", "name": "Votes published", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }, { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_shared", "name": "Share actions", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }, { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_invite_opened", "name": "Invite opens", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }, { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_vote_submitted", "name": "Changed vote submissions", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }, { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_confirmed", "name": "Confirmations", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }, { "key": "schema_version", "value": [3], "operator": "exact", "type": "event" }] }
           ],
           "trendsFilter": { "display": "ActionsLineGraph" }
         }

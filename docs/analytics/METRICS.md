@@ -202,7 +202,7 @@ count is never reported as a rate.
 | Near answers served | `near_answer_ready` with `resultBand` other than `0` | All `near_answer_ready` | An empty answer is reported, so the denominator is honest |
 | Pub price loop | `price_submitted` where `source = 'pub'` | `price_submit_viewed` where `source = 'pub'` | The pub price panel funnel. Read `price_submit_failed` with `source = 'pub'` separately |
 | Pint Drop prices | `pint_drop_price_submitted` | Not a rate | A successful full Pint Drop with a stored positive price. Note-only Moments are excluded. |
-| Guest comparison to published vote | One-day ordered funnel from `pub_comparison_guest_result_viewed` to `plan_shortlist_created`, with the named auth and account steps | Eligible guest result views on the same `distinct_id` | Browser-level progression among consented visitors, not an account conversion rate or unique account count |
+| Guest comparison to published vote | Daily visitor estimates that reach `plan_shortlist_created` through the ordered steps | Daily visitor estimates with `pub_comparison_guest_result_viewed` | The ratio estimates same-day progress. It cannot establish account conversion. |
 | Loop moments | Each of the six in TRACKING_PLAN 5.10 | Its own pair | Read as pairs. Neither line alone says anything |
 | Release health | `$web_vitals` p75 by `$pathname` | Not a rate | Compare across `release` to see what a deploy moved |
 
@@ -286,11 +286,13 @@ consented event. It does not prove that nobody joined or consented.
 
 ### 3.4 Guest comparison and vote use
 
-The dashboard's one-day funnel follows a consented browser identity through an
-eligible complete comparison, an opened guest vote preview, an auth request,
-provider sign-in start, the existing recent-verification signup estimate, a
-successful handle claim and a newly published poll. Every event in the query
-filters `properties.environment = 'production'`.
+Tile 7 uses the daily cookieless `distinct_id`. It counts an eligible
+comparison, a guest vote preview, a sign-in request, a provider start,
+a recent verification, a handle claim and poll publication in order.
+Each step requires `properties.environment = 'production'` and
+`properties.schema_version = 3`. The daily identifier changes at the day
+boundary. A journey that crosses it can appear incomplete. Shared networks
+can combine visits. Never infer that a single browser or person took every step.
 
 `user_signed_up` means a sign-in landed within five minutes of `confirmed_at`.
 This is an estimate, not a count of unique first verifications. The exact count

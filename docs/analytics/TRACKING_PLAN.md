@@ -30,18 +30,17 @@ Do not infer recipient engagement from a share-sheet close or a copied link.
 Search Console and Bing reports remain separate measurements. Missing access is
 unknown, not zero. Experimental AI answers are observations, not ranking positions.
 
-The conversion dashboard keeps the named steps separate. Its one-day ordered
-funnel follows a consented browser identity from an eligible result through a
-vote preview, auth request, provider start, the recent-verification signup
-estimate, handle claim and poll publication. It is a browser-level signal, not
-proof that one person created a new account. `user_signed_up` is the existing
-five-minute `confirmed_at` proxy. A unique first verification count is unknown
-because the event stream carries no account identity. Handle claims are event
-counts, not unique accounts. Poll share actions, invite opens, changed vote
-submissions and confirmations are separate counts because those events can
-come from different devices. A share action is not delivery, an invite open
-does not identify a unique mate, a changed vote is not a unique mate, and a
-confirmation is not attendance.
+Tile 7 estimates same-day progress from an eligible comparison to poll
+publication. It uses the daily cookieless identifier. People on the same
+network with the same browser can share one identifier. A network change
+or a new day can split one visit. Do not join identifiers across days.
+
+The intermediate steps record a vote preview, a sign-in request, a provider
+start, a recent verification and a handle claim. `user_signed_up` uses a
+five-minute window around `confirmed_at`. The events cannot establish the
+number of new accounts. Tile 7b counts share actions, invite opens, changed
+votes and confirmations separately. These events cannot establish delivery,
+the number of people or attendance.
 
 The `price_submit_*` events carry a closed `source`: `pub` for the quick pub
 price form and `food_place` for a food-place price. The pub price loop filters
@@ -188,14 +187,14 @@ in nine insights: tiles 2 and 7 each ship a funnel or outcome companion.
 | 4 | Price contributions and corroboration | Pub price submissions, Pint Drop prices, corroboration and refusals. Food-place prices and note-only Moments are excluded. |
 | 5 | Top routes by LCP | `$web_vitals`, p75 of `$web_vitals_LCP_value`, broken down by `$pathname` |
 | 6 | The four loop moments (5.10) | `late_food_viewed` / `late_food_added`, `briefing_viewed` / `briefing_opened`, `voice_started`, `recap_viewed` |
-| 7 | Guest comparison to published vote | One-day ordered funnel from eligible result view through auth, signup estimate, handle claim and poll publication |
+| 7 | Guest comparison to published vote | Same-day progression from a complete comparison through sign-in, a recent verification and a handle claim to publication |
 | 7b | Poll use outcomes | Separate counts for poll publication, share actions, invite opens, changed votes and confirmations |
 
 The dashboard does not join tile 7b events across devices or report them as
-unique people. Every series in tiles 4, 7 and 7b filters
-`properties.environment = 'production'`.
+unique people. Every series in tiles 4, 7 and 7b requires
+`properties.environment = 'production'` and `properties.schema_version = 3`.
 
-Two honest limits on that table.
+Three limits apply to this table.
 
 - **Tile 3 crosses both transports.** Its middle step is a browser SDK `$pageview`,
   because no named event marks arriving on the Map. A visitor whose SDK is blocked
@@ -324,7 +323,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `event_chip_view` | A tonight chip was shown on a venue. |
 | `booking_click` | A booking link was taken. |
 | `table_request_sent` | Did a completed table request reach the pub, or need the reader to contact it directly, and did the request start in Pal or the venue sheet? Counts consented completed requests, not bookings, seated groups or revenue. |
-| `price_submit_viewed` | A pub price entry panel was seen. The pub-price funnel's denominator. |
+| `price_submit_viewed` | A price entry panel was seen. The contribution funnel's denominator. |
 | `price_submitted` | A pub or food-place price landed, separated by its closed `source` value. |
 | `pint_drop_price_submitted` | A full Pint Drop saved a positive price. A note-only Moment does not emit it. |
 | `price_submit_outcome` | What a pub price turned out to be worth: trusted, still one voice, or kept on the page. |
@@ -458,7 +457,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `founding_grant` | A claim landed inside the first hundred. |
 | `message_attach_selected` | Which attachment door a message used. |
 
-`user_signed_up` is an estimate of a recent first verification. It does not
+`user_signed_up` is an estimate of a recent verification. It does not
 prove a unique new account. `account_claimed` records successful claims, but
 the anonymous event stream cannot establish unique accounts or first-ever
 claims. A genuine unique verification measure remains unknown.
