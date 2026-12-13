@@ -13,13 +13,17 @@
 // not optional presentation. Native presentation extras release immediately.
 
 import nextDynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 // Console-only easter egg. Imported directly rather than lazily: it is a few
 // lines that render null, so its own chunk would cost more than it saves.
 import CellarNotice from "@/components/CellarNotice";
+import { useAuth } from "@/components/auth/AuthProvider";
 import NativeBackGesture from "@/components/native/NativeBackGesture";
 import { isNativeApp } from "@/lib/nativePlatform";
+
+const MessageOnlineHeartbeat = nextDynamic(() => import("@/components/messages/MessageOnlineHeartbeat"), { ssr: false });
 
 const DEFERRED_SHELL_FALLBACK_MS = 30_000;
 const E2E_DEFER_SHELL_RELEASE_KEY = "pubmax:e2e-defer-shell:v1";
@@ -69,6 +73,9 @@ const PlanMutationOutboxHost = nextDynamic(
 
 export default function DeferredShellExtras() {
   const [ready, setReady] = useState(false);
+  const [onlineReady, setOnlineReady] = useState(false);
+  const { user } = useAuth();
+  const pathname = usePathname();
 
   useEffect(() => {
     const release = () => setReady(true);
@@ -89,10 +96,16 @@ export default function DeferredShellExtras() {
     return () => window.clearTimeout(fallback);
   }, []);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setOnlineReady(true), DEFERRED_SHELL_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const outbox = (
     <>
       <NativeBackGesture />
       <PlanMutationOutboxHost />
+      {user && (onlineReady || pathname === "/messages" || pathname?.startsWith("/messages/")) ? <MessageOnlineHeartbeat /> : null}
     </>
   );
 

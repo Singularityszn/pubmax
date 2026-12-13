@@ -1,5 +1,7 @@
 "use client";
 
+import AccountActivity from "@/components/auth/AccountActivity";
+
 // App-wide auth context. Holds the current Supabase session/user (or null) and
 // exposes Google, Apple, Microsoft, passwordless email, and sign-out actions. Additive only:
 // anonymous browsing is unaffected - nothing here gates a route or blocks a
@@ -1772,6 +1774,7 @@ export function AuthProvider({
 
   return (
     <AuthContext.Provider value={publishedValue}>
+      <AccountActivity session={session} />
       {children}
       {authBannedNotice ? (
         session?.user ? null : <AuthAccountBannedNotice onDismiss={() => setAuthBannedNotice(false)} />

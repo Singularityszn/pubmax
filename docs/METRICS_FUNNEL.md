@@ -1,16 +1,10 @@
 # Metrics funnel (Wave M)
 
-First-class product metrics, computed entirely from the existing
-consent-gated analytics rail (`lib/analytics.ts` → `POST /api/events` →
-`lib/posthogServer.ts`). No new PII, no fingerprinting, no third-party
-additions. Every event below is in the closed registry
-(`lib/analyticsEvents.ts`) with an allow-listed prop shape; anything else is
-dropped before it can leave the device or land in the log.
-
-Consent gating is unchanged and certified (PR #294): `trackEvent()` no-ops
-without explicit analytics consent, and `POST /api/events` re-validates
-consent + the pseudonymous anon id server-side before forwarding anything to
-PostHog. Nothing in this wave weakens that gate.
+Current metric definitions live in [analytics/METRICS.md](analytics/METRICS.md).
+Event meanings live in [analytics/TRACKING_PLAN.md](analytics/TRACKING_PLAN.md).
+The closed registry and the shared off switch still apply. Daily identity is
+an estimate, changes each day, and never joins an account. Treat the older
+feature notes below as event context, not permission to calculate retention.
 
 ## 0. Crew Night metrics (S1)
 
@@ -123,30 +117,12 @@ A dedicated durable-store and client replay test remains required before treatin
 The [invitation response definitions](analytics/METRICS.md#32-invitation-response-measures) own the ratios, denominators and limits.
 The non-secret `inviteId` permits per-invitation joins between creation and redemption events.
 
-## 3. Return rate (daily basis)
+## 3. Daily visitor estimates
 
-**New event:** `activity_pulse` — `{ dayBucket }`, where `dayBucket` is a
-plain integer: whole UTC days since the Unix epoch
-(`lib/dailyActivity.ts::dayBucketFromDate`). No timestamp, no session
-length, nothing derived from the visitor.
-
-Fired by `components/DailyActivityPulse.tsx`, mounted once in
-`app/layout.tsx` (alongside the other render-nothing analytics components).
-On mount, if analytics consent is already granted, it compares today's day
-bucket against the last one recorded in `localStorage`
-(`pubmaxx:last-activity-day:v1`) and fires **at most once per UTC calendar
-day** — a repeat visit or reload within the same day never double-counts
-(`shouldRecordDailyActivity` in `lib/dailyActivity.ts`).
-
-The event carries the same anonymous identity as every other event in the
-rail (the pseudonymous id from `lib/analyticsIdentity.ts` / `anonymousAnalyticsId()`
-in `lib/analytics.ts`) — no account identity, new identity concept, or
-fingerprinting.
-
-```
-return_rate(window=Nd) = count(distinct_ids with >= 2 distinct dayBucket values in window)
-                        / count(distinct_ids with >= 1 dayBucket value in window)
-```
+The persistent `activity_pulse` and its stored day bucket were removed.
+Daily pageview uniques are estimates. Adding days counts a person once per day
+visited. Cross-day return rates cannot be calculated from daily analytics
+identity. Account DAU/WAU belongs to the separate database work.
 
 ## 4. A2HS (Add to Home Screen) installs
 
@@ -255,46 +231,19 @@ required keys, and the validator that closes each vocabulary, are under
 
 ## 6. Press arrival (the London Pint Index)
 
-One press hit is meant to convert above 2% to a second session. That claim is
-only checkable if three numbers are separable: how many ARRIVED, how many
-reached a MAP VIEW of an area they care about, and how many CAME BACK.
+This funnel measures Index page views, area taps and map arrivals. It cannot measure cross-day return rates.
 
-**Events (all new):**
-- `pint_index_viewed` - `{ surface, visit }`. Fires once per Pint Index page
-  view from `components/pintindex/PintIndexArrival.tsx` (a ref guard keeps a
-  re-running effect from inflating the denominator). `surface` is `index` (the
-  live page) or `archive` (a dated monthly edition), because a press link to a
-  frozen edition and one to the live page convert differently. `visit` is
-  `first` or `repeat`, from a one-key local marker
-  (`pubmaxx:pint-index-seen:v1`) that is only read or written once analytics
-  consent exists, exactly like the daily activity pulse.
-- `pint_index_area_opened` - `{ surface, area }`. The tap on an area chip.
-  `area` is a London borough code from the closed list the Index itself is
-  built on (`PINT_INDEX_AREA_CODES`), never a venue id, a coordinate, or
-  anything typed.
-- `pint_index_map_reached` - no props. Fires from
-  `components/pintindex/PintIndexMapArrival.tsx` when the map route actually
-  loads carrying the arrival marker, so an abandoned navigation cannot inflate
-  reach. That component then strips the marker out of the URL, so a shared map
-  link can never report strangers as Index arrivals.
+- `pint_index_viewed` carries only `surface`, either `index` or `archive`.
+- `pint_index_area_opened` carries `surface` and a closed London borough code. It carries no venue identifier or coordinates.
+- `pint_index_map_reached` fires when the map loads with the arrival marker. The marker is removed from the URL after arrival.
 
 ```
 arrivals            = count(pint_index_viewed)
 map_reach_rate      = count(pint_index_map_reached) / count(pint_index_area_opened)
 arrival_to_map_rate = count(pint_index_map_reached) / count(pint_index_viewed)
-index_return_rate   = count(pint_index_viewed where visit = "repeat") / arrivals
 ```
 
-**Second session** reuses the existing return-rate rail rather than inventing a
-new one: an identity that fired `pint_index_viewed` on day D and any
-`activity_pulse` with a later `dayBucket` came back to the product, not just to
-the page.
-
-```
-second_session_rate = count(distinct ids with pint_index_viewed on day D
-                            and activity_pulse on any day > D)
-                    / count(distinct ids with pint_index_viewed)
-```
+There is no persistent first/repeat visitor marker or activity pulse. Do not join daily visitor identities to estimate a later return. Account DAU/WAU belongs to the separate database work.
 
 ## 7. Invite loop (a Plan's public invite page)
 
@@ -406,7 +355,6 @@ All six new event names were added to `ANALYTICS_EVENTS` in
 ```ts
 invite_created: ["inviteId"],
 invite_redeemed: ["inviteId"],
-activity_pulse: ["dayBucket"],
 pwa_install_prompt_available: [],
 pwa_install_completed: [],
 pwa_standalone_launch: [],
@@ -443,11 +391,11 @@ because a missing mission names no drink. `mission_impact_opened` requires
 `surface` only.
 
 The press-arrival funnel added three more, with the same treatment
-(`isAllowedPintIndexArrivalProp`) so `surface`, `visit` and `area` each keep
+(`isAllowedPintIndexArrivalProp`) so `surface` and `area` each keep
 their own closed vocabulary:
 
 ```ts
-pint_index_viewed: ["surface", "visit"],
+pint_index_viewed: ["surface"],
 pint_index_area_opened: ["surface", "area"],
 pint_index_map_reached: [],
 ```
@@ -573,48 +521,8 @@ Draft storage may retain the signed proof and operation for recovery, but never
 a writable grounding boolean. Manual venue edits invalidate both in the composer,
 and the API independently fails closed for stale, forged, or cross-operation proof reuse.
 
-Acceptance and completion loop events use a consent-gated verified-delivery
-path. Their canonical API responses return stable signed tokens on both the
-original response and every idempotent replay. The browser keeps unacknowledged
-tokens in a bounded local outbox and retries them. Revoking consent in any tab
-aborts active delivery requests, clears persistent and tab-local outboxes, and
-advances each observing tab's consent epoch. Cross-tab storage changes replace,
-never merge, verified memory after revocation, so granting consent again cannot
-replay an event retained by another tab. `/api/events` verifies the
-exact sanitized event, claims a service-role-only `analytics_event_receipts`
-row, and forwards a stable derived event id as PostHog `$insert_id`. The signed
-token, Plan/completion id, and receipt hash are never event props. Provider or
-acknowledgement loss leaves the receipt pending for retry; completed receipts
-make later submissions no-ops. Verified events use the occurrence time signed
-into their token as the provider timestamp, including after a delayed retry;
-ordinary events continue to use server receipt time and ignore client-supplied
-timestamps. This delivery rail is funnel telemetry only and
-does not change the PNC ledger authority below.
-
-The signing root is operator-configured (at least 32 random bytes) for every
-Supabase-backed or production process. A non-production keyless demo instead
-gets one random process-local key, matching its in-memory lifetime; there is no
-public development signing constant. The storage-only `PUBMAX_E2E_KEYLESS`
-escape never changes this signing policy. If trusted signing is misconfigured, Plan
-generation, creation, and completion fail before mutation with a retryable 503,
-while verified event ingestion retains pending delivery for retry. Once a
-configured key is present, tokens with invalid signatures are discarded.
-
-Weekly Meaningful Pubmaxxers is the number of distinct pseudonymous identities
-with at least one `meaningful_core_action` in a seven-day window. Its `action`
-is a fixed enum and can only be one of:
-
-- `plan_accepted`
-- `plan_saved`
-- `plan_completed`
-- `memory_reviewed`
-- `story_published`
-
-Route generation, claim steps, generic page views, install signals, and passive opens
-do not qualify. Each qualifying event is emitted beside its primary loop event
-only after the corresponding product action succeeds. Confirmed Planned Nights
-remain defined solely by the durable, service-role-only
-`pnc_qualified_completions` view. The browser `plan_completed` event is only
-funnel and Weekly Meaningful Pubmaxxers telemetry; it cannot increment or
-replace PNC. Loop depth uses `memory_reviewed` after completion, while Story
-publication remains separately queryable through `story_published`.
+Acceptance and completion loop events use verified delivery tokens. The browser
+keeps at most 20 pending outcomes in memory while analytics is enabled. An off
+choice clears that memory and aborts the active flush. No analytics event
+outbox persists across page loads. Server deduplication never attaches an
+account identity to visitor analytics.

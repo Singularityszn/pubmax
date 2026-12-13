@@ -3,10 +3,10 @@ export const ANALYTICS_CONSENT_STORAGE_KEY = "pubmaxx:analytics-consent:v1";
 
 export type AnalyticsConsentDecision = "granted" | "denied";
 
-const ANONYMOUS_ANALYTICS_ID = /^anon_[a-f0-9-]{16,64}$/;
+export const COOKIELESS_ANALYTICS_ID = "$posthog_cookieless";
 
 export function isAnonymousAnalyticsId(value: unknown): value is string {
-  return typeof value === "string" && ANONYMOUS_ANALYTICS_ID.test(value);
+  return value === COOKIELESS_ANALYTICS_ID;
 }
 
 export function isAnalyticsConsentDecision(value: unknown): value is AnalyticsConsentDecision {

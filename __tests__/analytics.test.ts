@@ -177,13 +177,13 @@ describe("trackEvent", () => {
     setWindow();
     const fetchMock = vi.fn().mockResolvedValue(new Response(null));
     vi.stubGlobal("fetch", fetchMock);
-    expect(anonymousAnalyticsId()).toBeNull();
+    expect(anonymousAnalyticsId()).toBe("$posthog_cookieless");
 
     setAnalyticsConsent(true);
     const first = anonymousAnalyticsId();
     const second = anonymousAnalyticsId();
 
-    expect(first).toMatch(/^anon_[a-f0-9-]{16,64}$/);
+    expect(first).toBe("$posthog_cookieless");
     expect(second).toBe(first);
     expect(first).not.toContain("@");
 
@@ -213,7 +213,7 @@ describe("trackEvent", () => {
     expect(anonymousAnalyticsId()).toBeNull();
 
     setAnalyticsConsent(true);
-    expect(anonymousAnalyticsId()).toMatch(/^anon_[a-f0-9-]{16,64}$/);
+    expect(anonymousAnalyticsId()).toBe("$posthog_cookieless");
     expect(analyticsConsentDecision()).toBe("granted");
 
     setAnalyticsConsent(false);
@@ -229,7 +229,7 @@ describe("trackEvent", () => {
     const freshAnalytics = await import("@/lib/analytics");
 
     expect(freshAnalytics.analyticsConsentDecision()).toBeNull();
-    expect(freshAnalytics.analyticsCollectionAllowed()).toBe(false);
+    expect(freshAnalytics.analyticsCollectionAllowed()).toBe(true);
   });
 
   it("never infers a consent decision from a missing storage record", () => {
@@ -238,7 +238,7 @@ describe("trackEvent", () => {
     storage.delete("pubmaxx:analytics-consent:v1");
 
     expect(analyticsConsentDecision()).toBeNull();
-    expect(analyticsCollectionAllowed()).toBe(false);
+    expect(analyticsCollectionAllowed()).toBe(true);
   });
 
   it("forwards with empty props when none are given", () => {
@@ -292,8 +292,9 @@ describe("trackEvent", () => {
     expect(blob).toBeInstanceOf(Blob);
   });
 
-  it("sends nothing to any analytics destination before consent", () => {
+  it("sends nothing to any analytics destination after opting out", () => {
     setWindow();
+    setAnalyticsConsent(false);
     expect(analyticsCollectionAllowed()).toBe(false);
     trackEvent("tonight_screen_view");
     const beacon = (globalThis as { navigator: FakeNavigator }).navigator
@@ -302,8 +303,9 @@ describe("trackEvent", () => {
     expect(consentAwareBeforeSend({ type: "pageview", url: "/tonight" })).toBeNull();
   });
 
-  it("sends the reviewed Weekly Meaningful Pubmaxxers roll-up through the same consent gate", () => {
+  it("sends the reviewed Weekly Meaningful Pubmaxxers roll-up through the same preference", () => {
     setWindow();
+    setAnalyticsConsent(false);
     trackMeaningfulCoreAction("plan_completed");
     const beacon = (globalThis as { navigator: FakeNavigator }).navigator
       .sendBeacon as ReturnType<typeof vi.fn>;

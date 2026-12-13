@@ -50,6 +50,10 @@ alter table auth.users
   add column if not exists encrypted_password text;
 alter table auth.users
   add column if not exists banned_until timestamptz;
+alter table auth.users
+  add column if not exists last_sign_in_at timestamptz;
+alter table auth.users
+  add column if not exists is_anonymous boolean not null default false;
 
 create table if not exists auth.sessions (
   id uuid primary key,
@@ -121,3 +125,14 @@ $$;
 grant execute on function realtime.topic() to anon, authenticated, service_role;
 
 commit;
+
+-- Plain PostgreSQL harness substitute for the Supabase pg_cron catalog.
+create schema if not exists cron;
+create table if not exists cron.job (jobid bigint generated always as identity primary key, jobname text unique, schedule text, command text);
+create or replace function cron.schedule(text, text, text) returns bigint language sql as $$
+  insert into cron.job(jobname, schedule, command) values ($1, $2, $3)
+  on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid
+$$;
+create or replace function cron.unschedule(bigint) returns boolean language sql as $$
+  with deleted as (delete from cron.job where jobid = $1 returning 1) select exists(select 1 from deleted)
+$$;

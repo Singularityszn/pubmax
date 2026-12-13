@@ -5,6 +5,7 @@ import { unauthorized } from "next/navigation";
 import { canOpenAdminDocument } from "@/lib/adminAuth";
 
 import AdminClient from "./AdminClient";
+import { accountActivityMetrics } from "@/lib/accountActivity.server";
 
 // Server shell for /admin so the route carries real metadata (the client
 // component can't export it). This is the token-gated moderator console, so it
@@ -20,5 +21,5 @@ export default async function AdminPage() {
   if (!canOpenAdminDocument(headerList)) {
     unauthorized();
   }
-  return <AdminClient />;
+  return <AdminClient activityMetrics={await accountActivityMetrics()} />;
 }

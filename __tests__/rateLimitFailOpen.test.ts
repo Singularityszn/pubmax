@@ -124,6 +124,15 @@ describe("isLimited fail-open WARN", () => {
     logSpy.mockRestore();
   });
 
+  it("refuses silently when a fail-closed caller opts out of outage logs", async () => {
+    const { isLimited } = await loadPintDrops();
+    rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await isLimited("local:quiet", "durable:quiet", 8, 60_000, { failClosed: true, silent: true })).toBe(true);
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
   it("does NOT emit fail_open for a fail-CLOSED caller (it refuses instead)", async () => {
     const { isLimited } = await loadPintDrops();
     rpc.mockResolvedValue({ data: null, error: { message: "boom" } });

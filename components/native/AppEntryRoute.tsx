@@ -6,7 +6,6 @@ import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { readAuthCallbackAttempt } from "@/lib/authRedirect";
-import { resetConsentWaitForEntryRewrite } from "@/lib/consentAnswerMoment";
 import {
   decideEntry,
   entryFirstRunHref,
@@ -38,10 +37,6 @@ export default function AppEntryRoute(): null {
       clearNativeFirstRunHandoff();
       return;
     }
-    // An automatic entry rewrite must not count as the reader's second route.
-    // Naming the destination excludes the preceding route from consent timing,
-    // regardless of which effect runs first (lib/consentAnswerMoment.ts).
-    resetConsentWaitForEntryRewrite(new URL(decision.href, href).pathname);
     if (decision.reason === "native-first-run") {
       // Eligibility is carried out-of-URL and consumed by the guarded route.
       issueNativeFirstRunHandoff();

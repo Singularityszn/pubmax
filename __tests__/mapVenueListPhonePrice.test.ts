@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
+import { comparablePintAlternative } from "@/lib/comparableVenuePint";
 import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
 import { buildPhoneMapVenueListModel } from "@/lib/mapPhoneVenueList";
-import { usesDrinkPriceList } from "@/lib/mapDrinkList";
+import { drinkListOptionsFor, usesDrinkPriceList } from "@/lib/mapDrinkList";
 import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
 import { zoneEstimatePinStandings } from "@/lib/zonePriceEstimate";
 import type { Venue } from "@/lib/venues";
@@ -47,8 +48,16 @@ describe("phone list price evidence", () => {
     );
     expect(empty.emptyMessage).toBe("No wine prices in view.");
   });
-  it.each(["beer", "wine", "cocktail", "coffee", "alcohol-free"] as const)("uses drink-priced rows for the %s lane", (lane) => {
-    expect(usesDrinkPriceList(lane, "all")).toBe(true);
+  it("keeps unpriced pubs in the uncapped pint list", () => {
+    const options = drinkListOptionsFor("beer", "all", null, "pint", "ready");
+    expect(options).toBeUndefined();
+    const pubs = [venue({ id: "unpriced" }), venue({ id: "priced", cheapestPrice: 4.2 })];
+    const model = buildPhoneMapVenueListModel(pubs, null, undefined, null, "pint", "ready", "cheapest", null, null, undefined, options);
+    expect(model.rows.map((row) => row.id)).toEqual(["priced", "unpriced"]);
+    expect(drinkListOptionsFor("beer", "all", 400, "pint", "ready")).toBeDefined();
+  });
+  it.each(["wine", "cocktail", "coffee", "alcohol-free"] as const)("uses drink-priced rows for the %s lane", (lane) => {
+    expect(usesDrinkPriceList(lane, "all", null)).toBe(true);
   });
   it("prints the figure the desktop row prints beside a listed bundle row", () => {
     const pub = { ...venue({ id: "listed", cheapestPrice: 4, prices: [] }), bundlePrices: { listed: {
@@ -121,14 +130,40 @@ describe("phone list price evidence", () => {
     { servingSize: "half pint", drinkLabel: "Lager" },
     { servingSize: undefined, drinkLabel: "Lager 330ml" },
   ])("does not rank a listed non-pint as a cheapest pint: %o", (serving) => {
-    const half = { ...venue({ id: "listed-half", cheapestPrice: 3, prices: [] }), bundlePrices: { listed: {
-      priceGbp: 3, sourceUrl: "https://example.com/menu", observedAt: RECENT_READ, ...serving,
+    const half = { ...venue({ id: "listed-half", cheapestPrice: 3, measure: "half", prices: [] }), bundlePrices: { listed: {
+      priceGbp: 3, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: RECENT_READ, ...serving,
     } } };
     const pint = venue({ id: "pint", cheapestPrice: 5 });
     const venues = [half, pint];
     expect(buildPhoneMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["pint", "listed-half"]);
     expect(buildMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["pint", "listed-half"]);
     expect(mapVenueListCheapest(venues)).toMatchObject({ venue: { id: "pint" }, priceGbp: 5 });
+  });
+  it("keeps a separately sourced pint at the same price as a listed half", () => {
+    const pub = { ...venue({ id: "same-price", cheapestPrice: 3, prices: [] }), sourcedPrice: { provenance: "sourced" as const, sourceLabel: "Pub menu", sourceUrl: "https://example.com/menu", observedAt: RECENT_READ }, bundlePrices: { listed: { priceGbp: 3, servingSize: "half pint", sourceUrl: "https://example.com/half" } } };
+    expect(comparablePintAlternative(pub, null)).toBe(3);
+    expect(buildMapVenueListModel([pub], null).rows[0]?.priceLabel).toBe("£3.00");
+    expect(phoneRow([pub], null)?.priceEvidence?.priceLabel).toBe("£3.00");
+  });
+  it.each([3, 5])("keeps a £%s lager with unstated serving beside a half stout from the same menu", (price) => {
+    const pub = { ...venue({ id: "same-menu", cheapestPrice: price, cheapestPint: "Lager", priceSource: "Pub menu", prices: [] }), bundlePrices: { listed: { priceGbp: 3, drinkLabel: "Stout", servingSize: "half pint", sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: "2025-01-01" } } };
+    expect(comparablePintAlternative(pub, null)).toBe(price);
+    expect(buildMapVenueListModel([pub], null).rows[0]?.priceLabel).toBe(`£${price}.00`);
+    expect(phoneRow([pub], null)?.priceEvidence?.priceLabel).toBe(`£${price}.00`);
+    for (const pint_name of ["Stout", "Lager"]) {
+      const withHalfRow = { ...pub, prices: [{ price_gbp: 3, pint_name, measure: "half", pub_url: "https://example.com/menu" }] } as unknown as Venue;
+      expect(comparablePintAlternative(withHalfRow)).toBe(price);
+      expect(buildMapVenueListModel([withHalfRow], null).rows[0]?.priceLabel).toBe(`£${price}.00`);
+    }
+  });
+  it("shows a comparable pint instead of a listed half on both list models", () => {
+    const half = { ...venue({ id: "half-with-pint", cheapestPrice: 5, priceSource: "Pub menu", prices: [] }), bundlePrices: { listed: { priceGbp: 3, servingSize: "half pint", sourceUrl: "https://example.com/menu" } } };
+    expect(buildMapVenueListModel([half], null).rows[0]?.priceLabel).toBe("£5.00");
+    expect(phoneRow([half], null)?.priceEvidence?.priceLabel).toBe("£5.00");
+    expect(buildPhoneMapVenueListModel([half], null, undefined, null, "this view", "ready", "nearest", null, null, 6, { noun: "pint", status: "ready", maxDrinkPence: 600 }).rows).toEqual([]);
+    const noPint = { ...half, cheapestPrice: null };
+    expect(buildMapVenueListModel([noPint], null).rows[0]?.priceLabel).not.toContain("£3.00");
+    expect(phoneRow([noPint], null)?.priceEvidence).toBeNull();
   });
   it("does not attach an anchor to an old listed price", () => {
     const bar = { ...venue({ id: "old", kind: "bar", cheapestPrice: null, anchorLabel: "Half pint lager", anchorObservedAt: RECENT_READ, anchorSourceUrl: "https://example.com/menu" }), bundlePrices: { listed: {

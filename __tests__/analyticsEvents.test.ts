@@ -418,11 +418,7 @@ describe("sanitizeEvent", () => {
       expect(sanitizeEvent("invite_created", { inviteId: 12345 })?.props).toEqual({});
     });
 
-    it("accepts a bounded numeric dayBucket for activity_pulse", () => {
-      expect(sanitizeEvent("activity_pulse", { dayBucket: 20_285 })?.props).toEqual({ dayBucket: 20_285 });
-      expect(sanitizeEvent("activity_pulse", { dayBucket: Number.NaN })?.props).toEqual({});
-      expect(sanitizeEvent("activity_pulse", { dayBucket: -1 })?.props).toEqual({});
-    });
+
 
     it("carries no props for the A2HS install funnel events", () => {
       expect(sanitizeEvent("pwa_install_prompt_available", { extra: "x" })).toEqual({

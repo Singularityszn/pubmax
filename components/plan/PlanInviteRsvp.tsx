@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import Link from "next/link";
 
 import InviteMapLink from "@/components/plan/InviteMapLink";
+import InviteReplySummary from "@/components/plan/InviteReplySummary";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import { useInviteAccount, useInviteReplay, usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
 import { discardBody } from "@/lib/responseBody";
@@ -334,12 +335,29 @@ export default function PlanInviteRsvp({
 }: {
   token: string;
   planId: string;
-  initialRsvp: PlanInviteRsvpSummary;
+  initialRsvp: PlanInviteRsvpSummary | null;
   initialReactions: ReactionSummary;
   venueIds: string[];
   anchorVenueId?: string | null;
 }) {
   const [rsvp, setRsvp] = useState(initialRsvp);
+  const [retryingReplies, setRetryingReplies] = useState(false);
+  const retryController = useRef<AbortController | null>(null);
+  useEffect(() => () => retryController.current?.abort(), [token, planId]);
+  const retryReplies = useCallback(() => {
+    if (retryController.current) return;
+    const controller = new AbortController();
+    retryController.current = controller;
+    setRetryingReplies(true);
+    void fetch(`/api/invite/${encodeURIComponent(token)}/rsvp`, { cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) { discardBody(response); return; }
+        const data = await response.json() as { summary?: unknown };
+        if (!controller.signal.aborted && isPlanInviteRsvpSummary(data.summary)) setRsvp(current => current ?? data.summary as PlanInviteRsvpSummary);
+      }).catch(() => undefined).finally(() => {
+        if (retryController.current === controller) { retryController.current = null; setRetryingReplies(false); }
+      });
+  }, [token]);
   const [reactions, setReactions] = useState<ReactionSummary>({ ...initialReactions, mine: [] });
   const { user, handle, account, accountReady } = useInviteAccount();
   const [selectedStatus, setStatus] = useState<RsvpStatus | null>(null);
@@ -422,6 +440,7 @@ export default function PlanInviteRsvp({
           return;
         }
         setRsvp((current) => {
+          if (!current) return current;
           const guest = current.guests.find((candidate) => candidate.id === rsvpId);
           if (!guest) return current;
           return {
@@ -702,50 +721,7 @@ export default function PlanInviteRsvp({
         </p>
       ) : null}
 
-      <div className="inviteRsvp__summary">
-        <span>
-          <span className="inviteRsvp__count">{rsvp.counts.going}</span>{" "}
-          <span className="inviteRsvp__countLabel">going</span>
-        </span>
-        <span>
-          <span className="inviteRsvp__count">{rsvp.counts.maybe}</span>{" "}
-          <span className="inviteRsvp__countLabel">maybe</span>
-        </span>
-      </div>
-
-      {rsvp.guests.length > 0 ? (
-        <ul className="inviteRsvp__guests">
-          {rsvp.guests.map((guest) => (
-            <li className="inviteRsvp__guest" key={guest.id}>
-              <span className="inviteRsvp__guestName">{guest.displayName}</span>
-              <span key={stamp?.id === guest.id ? stamp.revision : "rest"} data-stamp={stamp?.id === guest.id ? "true" : undefined} className={`inviteRsvp__guestStatus inviteRsvp__guestStatus--${guest.status}`}>
-                {guest.status === "going" ? "Going" : "Maybe"}
-              </span>
-              {isHost ? (
-                <button
-                  type="button"
-                  className="inviteRsvp__guestRemove"
-                  disabled={removingId === guest.id}
-                  onClick={() => void removeGuest(guest.id)}
-                  aria-label={`Remove ${guest.displayName}`}
-                >
-                  Remove
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {rsvp.counts.going + rsvp.counts.maybe > rsvp.guests.length ? (
-        <p className="inviteRsvp__more">
-          +{rsvp.counts.going + rsvp.counts.maybe - rsvp.guests.length} more
-        </p>
-      ) : null}
-
-      {rsvp.guests.length === 0 ? (
-        <p className="inviteRsvp__empty">No public replies yet.</p>
-      ) : null}
+      <InviteReplySummary rsvp={rsvp} stamp={stamp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} retry={retryReplies} retrying={retryingReplies} />
 
       {removeError ? (
         <p className="inviteRsvp__error" role="status">
