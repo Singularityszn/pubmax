@@ -1,10 +1,14 @@
 import type { Route } from "next";
 
-import { tryGetNightArea } from "@/lib/nightAreas";
+import { LONDON_NIGHT_AREA_SLUGS } from "@/lib/nightAreaSlugs";
 
 const PRICE_ALERT_RETURN_PARAM = "priceAlert";
 const PRICE_ALERT_AREA_PARAM = "priceAlertArea";
 const SAFE_VENUE_ID = /^[\w:-]{1,200}$/;
+
+function londonAreaSlug(value: string | null | undefined): string | null {
+  return (LONDON_NIGHT_AREA_SLUGS as readonly string[]).includes(value ?? "") ? value! : null;
+}
 
 export type PriceAlertReturnIntent = {
   area: string | null;
@@ -13,12 +17,12 @@ export type PriceAlertReturnIntent = {
 
 /** Build a map return that names the selected pub and an explicit London area. */
 export function priceAlertSignInReturnTo(venueId: string, areaSlug: string): Route | null {
-  const area = tryGetNightArea(areaSlug);
-  if (!SAFE_VENUE_ID.test(venueId) || area?.cityId !== "london") return null;
+  const area = londonAreaSlug(areaSlug);
+  if (!SAFE_VENUE_ID.test(venueId) || !area) return null;
   const params = new URLSearchParams({
     sel: venueId,
     [PRICE_ALERT_RETURN_PARAM]: "1",
-    [PRICE_ALERT_AREA_PARAM]: area.slug,
+    [PRICE_ALERT_AREA_PARAM]: area,
   });
   return `/map?${params.toString()}` as Route;
 }
@@ -63,12 +67,12 @@ export function consumePriceAlertReturnIntent(
   }
 
   const requestedAreas = params.getAll(PRICE_ALERT_AREA_PARAM);
-  const area = requestedAreas.length === 1 ? tryGetNightArea(requestedAreas[0]!) : null;
+  const area = requestedAreas.length === 1 ? londonAreaSlug(requestedAreas[0]) : null;
   params.delete(PRICE_ALERT_RETURN_PARAM);
   params.delete(PRICE_ALERT_AREA_PARAM);
 
   return {
-    area: area?.cityId === "london" ? area.slug : null,
+    area,
     search: params.toString(),
   };
 }
