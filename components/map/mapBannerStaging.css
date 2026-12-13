@@ -483,6 +483,7 @@ body:has(.mapConciergeAsk--open) .palSummon {
    until the panel closes. */
 @media (min-width: 641px) {
   body:has(.tonightLane--open) .fairPintCard,
+  body:has(.mapVenueList--open) .fairPintCard,
   body:has(.mapToolbar [aria-expanded="true"]) .fairPintCard {
     visibility: hidden;
   }
