@@ -245,7 +245,7 @@ export function huntRowNamesItsDrink(row: {
   drinkLabel?: string | null;
   servingSize?: string | null;
 }): boolean {
-  return !isNonAlcoholicDrink(row.drinkLabel ?? "") && (isPintServingField(row.servingSize) ||
+  return !isNonAlcoholicDrink(row.drinkLabel ?? "") && (isPintServingField(row.servingSize) || isPintServingField(row.drinkLabel) ||
     (labelNamesADrink(row.drinkLabel) && headlineDrink(row.drinkLabel) !== null));
 }
 

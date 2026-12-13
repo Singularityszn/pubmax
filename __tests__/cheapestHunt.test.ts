@@ -654,3 +654,7 @@ it("ranks an unrecorded beer serving and excludes misleading labels", () => {
 it("does not crown an unnamed beer without a recorded serving", () => {
   expect(bundle([unnamedRow({priceGbp: 2.99, servingSize: "unknown"})])).toEqual([]);
 });
+
+it("keeps a pint named by the source label without a drink name", () => {
+  expect(bundle([row({drinkLabel: "Pint", servingSize: undefined, priceGbp: 6.5})])).toMatchObject([{ priceGbp: 6.5 }]);
+});
