@@ -76,6 +76,8 @@ import { pintTrustFor, pintTrustSignalFields, type PintTrustState } from "@/lib/
 import { isPintDropRating, PINT_DROP_STARS_NOT_SAVED } from "@/lib/pintDropRating";
 import type { RatingValue } from "@/lib/ratings";
 
+const PRICE_FALL_CLOCK_MS = 60_000;
+
 function submittedRatingNotSaved(
   rating: RatingValue | null,
   data: { ratingSaved?: unknown; drop?: { rating?: unknown } | null },
@@ -1073,6 +1075,8 @@ export function usePintDrops(
     [dropsByVenueId, mapVenues, reportedDropIds],
   );
 
+  // A "Cheaper now" claim ends with its 24-hour window, not the next drop read.
+  const [priceFallClock, setPriceFallClock] = useState(0);
   const venueSignals = useMemo(() => {
     const signals = new Map<
       string,
@@ -1108,6 +1112,7 @@ export function usePintDrops(
         priceFall: PriceFall | null;
       }
     >();
+    void priceFallClock; // a tick re-reads the time for priceFallFor
     const now = new Date();
     for (const [venueId, venueDrops] of mapDropsByVenueId) {
       // ONE READING of the drop lane (lib/pintTrust.ts), projected into every
@@ -1140,7 +1145,18 @@ export function usePintDrops(
       });
     }
     return signals;
-  }, [mapDropsByVenueId]);
+  }, [mapDropsByVenueId, priceFallClock]);
+  useEffect(() => {
+    const claimed = [...venueSignals].filter(([, signal]) => signal.priceFall);
+    if (claimed.length === 0) return;
+    // Rebuild only when a claim has ended, so pins are not re-read each minute.
+    const timer = window.setInterval(() => {
+      const now = new Date();
+      const ended = claimed.some(([venueId]) => !priceFallFor(venueId, mapDropsByVenueId.get(venueId) ?? [], now));
+      if (ended) setPriceFallClock(now.getTime());
+    }, PRICE_FALL_CLOCK_MS);
+    return () => window.clearInterval(timer);
+  }, [venueSignals, mapDropsByVenueId]);
 
   return {
     dropsByVenueId: mapDropsByVenueId,
