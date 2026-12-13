@@ -429,7 +429,7 @@ import {
 import { useLondonRestaurants, useStableRestaurantList } from "@/components/map/useLondonRestaurants";
 import { useFilteredLondonRestaurants } from "@/components/map/useFilteredLondonRestaurants";
 import { useLondonFoodSelection } from "@/components/map/useLondonFoodPlaces";
-import type { CoffeePilotCafe } from "@/lib/coffeePilot";
+import { coffeePilotCafesInView, coffeePilotLensStatus, type CoffeePilotCafe } from "@/lib/coffeePilot";
 import { mapSeedNeedsCuratedCrawlLookup } from "@/lib/mapSeedCrawlPolicy";
 import { completeNeighbourhoodCountSlugs } from "@/lib/mapAreaPicker";
 const ZonePicker = dynamic(() => import("@/components/map/ZonePicker"), { ssr: false });
@@ -1925,6 +1925,9 @@ export default function PubMap({
   );
   const { retry: retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
   const drinkIndexStatus = combinedDrinkIndexStatus(communityDrinkIndexStatus, listedStatus, namedServingBudget);
+  // The coffee lens lists the same capped cafes its pins draw, and calls no list empty before the pilot answers.
+  const coffeeRowsInView = useMemo(() => coffeePilotLensOn ? coffeePilotCafesInView(coffeePilot.listRows, mapBounds) : null, [coffeePilotLensOn, coffeePilot.listRows, mapBounds]);
+  const listLensStatus = coffeePilotLensOn && coffeePilot.status !== "ready" ? coffeePilotLensStatus(coffeePilot.status) : drinkIndexStatus;
   const noAlcoholLensPrices = useMemo(
     () =>
       trustedNoAlcoholLensPrices(
@@ -2979,9 +2982,9 @@ export default function PubMap({
   const mapVenueListVenues = useMapVenueListVenues({ cityId, venues: kindVisibleMapVenues, visible: visibleVenueState, stalled: mapRecoverySlow, recoveryCentre: recoveryView.center });
   const mapVenueListInput = useMemo<PhoneMapVenueListInput>(
     () => [mapVenueListVenues, mapViewport.center, undefined, activeLensPrices,
-      activeLensNoun ?? undefined, drinkIndexStatus, mapListSortMode, venueSignals,
-      zoneIndex, effectiveMapFilters.maxPrice, drinkListOptionsFor(activeMapDrinkLane, experienceLens, activeBudgetPence, activeLensNoun, drinkIndexStatus)],
-    [activeLensNoun, activeLensPrices, drinkIndexStatus, mapListSortMode,
+      activeLensNoun ?? undefined, listLensStatus, mapListSortMode, venueSignals,
+      zoneIndex, effectiveMapFilters.maxPrice, drinkListOptionsFor(activeMapDrinkLane, experienceLens, activeBudgetPence, activeLensNoun, listLensStatus), coffeeRowsInView],
+    [activeLensNoun, activeLensPrices, coffeeRowsInView, listLensStatus, mapListSortMode,
       activeBudgetPence, activeMapDrinkLane, effectiveMapFilters.maxPrice, experienceLens,
       mapVenueListVenues, mapViewport.center, venueSignals, zoneIndex],
   );
@@ -5663,7 +5666,8 @@ export default function PubMap({
         venues={pubVenues} zoneIndex={zoneIndex}
         lensPrices={drinkLensPrices}
         drinkCategory={mapDrinkLensCategory}
-        lensStatus={drinkIndexStatus}
+        lensStatus={coffeePilotLensOn ? coffeePilotLensStatus(coffeePilot.status) : drinkIndexStatus}
+        cafes={coffeePilotLensOn ? coffeePilot.listRows : null}
         distanceFrom={areaSheetDistanceFrom}
         onSelectVenue={selectVenue}
         onFlyToArea={flyToArea}
@@ -5918,8 +5922,8 @@ export default function PubMap({
       <DesktopMapSplitShell
         visible={desktopSplitListVisible}
         cityName={mapContextName} visibleVenues={mapVenueListVenues} filteredVenues={kindVisibleMapVenues}
-        ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} ukBaseStatus={ukBaseStatus}
-        dropSignals={dropSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={drinkIndexStatus} drinkList={usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
+        ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} cafes={coffeeRowsInView ?? undefined} filteredCafes={coffeePilotLensOn ? coffeePilot.listRows : undefined} ukBaseStatus={ukBaseStatus}
+        dropSignals={dropSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
         venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} viewLanding={viewShardsLanding}

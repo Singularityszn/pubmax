@@ -1,15 +1,52 @@
 import { buildMapVenueListModel, mapVenueListPintAnchor, mapVenueListPintFigure, mapVenueListPintIsObserved, mapVenueListSortPrice, type MapVenueListModel, type MapVenueListVenueSignals } from "@/lib/mapVenueList";
+import type { CoffeePilotListRow } from "@/lib/coffeePilot";
 import { formatGbp } from "@/lib/formatGbp";
+import { haversineKm } from "@/lib/haversine";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { filterVenuesByDrinkMax } from "@/lib/pourBudgetFilter";
 import { hasDrinkListPrice, type DrinkListOptions, type DrinkListPrice } from "@/lib/mapDrinkList";
 import type { CategoryPriceIndexStatus, MapLensPrice } from "@/lib/mapExperienceLens";
 import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
+import { venueKindLabel } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
 export type PhoneDrinkListOptions = DrinkListOptions;
-export type PhoneMapVenueListInput = [...Parameters<typeof buildMapVenueListModel>, PhoneDrinkListOptions?];
+export type PhoneMapVenueListInput = [...Parameters<typeof buildMapVenueListModel>, PhoneDrinkListOptions?, (readonly CoffeePilotListRow[] | null)?];
+
+/**
+ * List view under the coffee lens: the pilot cafes in view lead, at the figure
+ * and drink their pins print (lib/coffeePilot.ts), merged into the list's own order.
+ */
+export function withCoffeePilotRows(
+  model: MapVenueListModel,
+  cafes: readonly CoffeePilotListRow[] | null | undefined,
+  center: [number, number] | null,
+  nearest = false,
+): MapVenueListModel {
+  if (!cafes || cafes.length === 0) return model;
+  const rows: MapVenueListModel["rows"] = cafes.map((cafe) => {
+    const priceLabel = `${formatGbp(cafe.priceGbp)} ${cafe.drink}`;
+    return {
+      id: cafe.id,
+      name: cafe.name,
+      kind: "cafe",
+      typeLabel: venueKindLabel("cafe"),
+      priceLabel,
+      anchor: null,
+      priceEvidence: { priceGbp: cafe.priceGbp, priceLabel },
+      rankGbp: cafe.priceGbp,
+      ...(center ? { distanceKm: haversineKm(center, [cafe.lng, cafe.lat]) } : {}),
+    };
+  });
+  // One order for cafes and pubs together. A stable sort keeps the pub list's own tie-breaks.
+  const merged = [...rows, ...model.rows].sort(nearest
+    ? (left, right) => (left.distanceKm ?? Infinity) - (right.distanceKm ?? Infinity)
+    : (left, right) => (left.rankGbp ?? Infinity) - (right.rankGbp ?? Infinity));
+  const next: MapVenueListModel = { ...model, rows: merged, total: model.total + rows.length, shown: model.shown + rows.length };
+  delete next.emptyMessage;
+  return next;
+}
 
 export function buildPhoneMapVenueListModel(
   venues: Venue[],

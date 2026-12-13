@@ -14,10 +14,10 @@
 // 3. AN ABSENT DRINK STAYS ABSENT. A cafe whose page did not state a matcha
 //    latte has no matcha latte row, and no copy here says it costs nothing.
 
-import { filterVenuesByDrinkMax } from "@/lib/pourBudgetFilter";
 import { formatGbp } from "@/lib/formatGbp";
 import type { LondonVenue } from "@/lib/londonVenueShards";
-import type { ShardEntry } from "@/lib/slimShards";
+import type { CategoryPriceIndexStatus } from "@/lib/mapExperienceLens";
+import type { MapBounds, ShardEntry } from "@/lib/slimShards";
 import {
   COFFEE_PILOT_BOX,
   COFFEE_PILOT_DRINKS,
@@ -50,13 +50,66 @@ export type CoffeePilotCafe = {
   prices: CoffeePilotPrice[];
 };
 
+/**
+ * THE ONE ANSWER to "which coffee prices may show under this cap". A drink over
+ * the cap shows nowhere: not on the pin, in a list or in the sheet. A cafe with
+ * no drink left at or under the cap drops. With no cap, every cafe stays whole.
+ */
 export function filterCoffeePilotCafes(cafes: CoffeePilotCafe[], maxPence: number | null): CoffeePilotCafe[] {
-  const prices = new Map<string, number>();
-  for (const cafe of cafes) {
-    const flatWhite = cafe.prices.find((price) => price.drink === "flat white");
-    if (flatWhite) prices.set(cafe.id, Math.round(flatWhite.priceGbp * 100));
-  }
-  return filterVenuesByDrinkMax(cafes, prices, maxPence);
+  if (maxPence === null) return cafes;
+  return cafes.flatMap((cafe) => {
+    const prices = cafe.prices.filter((price) => Math.round(price.priceGbp * 100) <= maxPence);
+    if (prices.length === 0) return [];
+    return [prices.length === cafe.prices.length ? cafe : { ...cafe, prices }];
+  });
+}
+
+/** The cafes inside the map's settled view, in their given order. No view yet means none in view. */
+export function coffeePilotCafesInView<T extends { lng: number; lat: number }>(
+  cafes: readonly T[],
+  bounds: MapBounds | null,
+): T[] {
+  if (!bounds) return [];
+  return cafes.filter(
+    (cafe) =>
+      cafe.lng >= bounds.west &&
+      cafe.lng <= bounds.east &&
+      cafe.lat >= bounds.south &&
+      cafe.lat <= bounds.north,
+  );
+}
+
+/** The pilot read, worded as the drink lens's status, so a list never calls a read in flight empty. */
+export function coffeePilotLensStatus(status: CoffeePilotStatus): CategoryPriceIndexStatus {
+  if (status === "ready") return "ready";
+  return status === "failed" ? "degraded" : "loading";
+}
+
+/** A cafe as a list row: the figure and drink its pin prints, cheapest first. */
+export type CoffeePilotListRow = {
+  id: string;
+  name: string;
+  lng: number;
+  lat: number;
+  priceGbp: number;
+  drink: CoffeePilotDrink;
+};
+
+/** The lists read the pin's own figure, so a row never disagrees with its pin. */
+export function coffeePilotListRows(cafes: readonly CoffeePilotCafe[]): CoffeePilotListRow[] {
+  return cafes
+    .flatMap((cafe) => {
+      const lead = cafe.prices[0];
+      return lead
+        ? [{ id: cafe.id, name: cafe.name, lng: cafe.lng, lat: cafe.lat, priceGbp: lead.priceGbp, drink: lead.drink }]
+        : [];
+    })
+    .sort(
+      (left, right) =>
+        left.priceGbp - right.priceGbp ||
+        left.name.localeCompare(right.name) ||
+        left.id.localeCompare(right.id),
+    );
 }
 
 /** The London venue shards that can hold a pilot cafe. */

@@ -13,6 +13,8 @@ import {
 } from "react";
 import type * as maplibregl from "maplibre-gl";
 
+import type { CoffeePilotListRow } from "@/lib/coffeePilot";
+
 import PriceBadge from "@/components/PriceBadge";
 import CheaperNowList, { CheaperNowMark } from "@/components/map/CheaperNowList";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
@@ -54,6 +56,8 @@ import "./mapSplitList.css";
 
 type Point = { lng: number; lat: number };
 
+const NO_CAFES: readonly CoffeePilotListRow[] = [];
+
 /** The slice of the live MapLibre map the halo needs, so a test can hand in its own. */
 export type MapSplitListMap = Pick<maplibregl.Map, "getContainer" | "project" | "on" | "off">
   & Partial<Pick<maplibregl.Map, "loaded" | "isMoving">>;
@@ -62,6 +66,7 @@ export type MapSplitListMap = Pick<maplibregl.Map, "getContainer" | "project" | 
 type HeldView = {
   key: string;
   venueIds: ReadonlySet<string>;
+  cafeIds: ReadonlySet<string>;
   basePubs: UkBasePubListModel["rows"];
   restaurants: LondonRestaurantListModel["rows"];
   viewportCenter: [number, number] | null;
@@ -69,6 +74,7 @@ type HeldView = {
 
 type LiveView = {
   venues: readonly Venue[];
+  cafes: readonly CoffeePilotListRow[];
   basePubs: UkBasePubListModel["rows"];
   restaurants: LondonRestaurantListModel["rows"];
   viewportCenter: [number, number] | null;
@@ -78,6 +84,7 @@ type LiveView = {
 function liveViewKey(view: LiveView): string {
   return mapSplitListMembershipKey({
     venueIds: view.venues.map((venue) => venue.id),
+    cafeIds: view.cafes.map((row) => row.id),
     basePubIds: view.basePubs.map((row) => row.id),
     restaurantIds: view.restaurants.map((row) => row.id),
   });
@@ -234,6 +241,7 @@ function listStatusLine(
 
 const GROUP_TITLES = {
   venue: "Listed pubs and venues",
+  cafe: "Cafés with coffee prices",
   base: "Other pubs and bars",
   restaurant: "Restaurants · no listed price",
   all: "Places",
@@ -260,6 +268,8 @@ export default function MapSplitList({
   filteredVenues,
   ukBaseModel,
   restaurantModel,
+  cafes = NO_CAFES,
+  filteredCafes = NO_CAFES,
   ukBaseStatus = "ready",
   dropSignals,
   lensPrices = null,
@@ -290,6 +300,10 @@ export default function MapSplitList({
   filteredVenues: readonly Venue[];
   ukBaseModel: UkBasePubListModel;
   restaurantModel: LondonRestaurantListModel;
+  /** The pilot cafes in view under the coffee lens, already through the cap. */
+  cafes?: readonly CoffeePilotListRow[];
+  /** Every pilot cafe through the lens and cap, in view or not (for a held view). Empty off the coffee lens. */
+  filteredCafes?: readonly CoffeePilotListRow[];
   ukBaseStatus?: UkBaseStreamStatus;
   /** The UNMERGED Pint Drop signal the venue sheet reads. */
   dropSignals: ReadonlyMap<string, VenueSignal>;
@@ -344,12 +358,13 @@ export default function MapSplitList({
   const live = useMemo<LiveView>(
     () => ({
       venues: visibleVenues,
+      cafes,
       basePubs: ukBaseModel.rows,
       restaurants: restaurantModel.rows,
       viewportCenter,
       contextKey: releaseKey,
     }),
-    [restaurantModel.rows, ukBaseModel.rows, viewportCenter, visibleVenues, releaseKey],
+    [cafes, restaurantModel.rows, ukBaseModel.rows, viewportCenter, visibleVenues, releaseKey],
   );
   const settled = useDebouncedValue(live, MAP_SPLIT_LIST_DEBOUNCE_MS);
   const settledKey = useMemo(() => liveViewKey(settled), [settled]);
@@ -358,6 +373,7 @@ export default function MapSplitList({
     (view: LiveView, key: string): HeldView => ({
       key,
       venueIds: new Set(view.venues.map((venue) => venue.id)),
+      cafeIds: new Set(view.cafes.map((row) => row.id)),
       basePubs: view.basePubs,
       restaurants: view.restaurants,
       viewportCenter: view.viewportCenter,
@@ -380,6 +396,7 @@ export default function MapSplitList({
     () =>
       buildMapSplitListGroups({
         venues,
+        cafes: shownView ? filteredCafes.filter((row) => shownView.cafeIds.has(row.id)) : settled.cafes,
         basePubs: shownView?.basePubs ?? settled.basePubs,
         restaurants: shownView?.restaurants ?? settled.restaurants,
         dropSignals,
@@ -394,7 +411,7 @@ export default function MapSplitList({
         drinkList,
         maxDrinkPence,
       }),
-    [drinkList, dropSignals, favoritePint, lensNoun, lensPrices, lensStatus, maxDrinkPence, reader, settled, shownView, sort, venues, zoneIndex],
+    [drinkList, dropSignals, favoritePint, filteredCafes, lensNoun, lensPrices, lensStatus, maxDrinkPence, reader, settled, shownView, sort, venues, zoneIndex],
   );
 
   const liveListKey = shownView?.key ?? settledKey;
@@ -443,7 +460,7 @@ export default function MapSplitList({
   }
   const paged = useMemo(() => pageMapSplitListGroups(groups, limit), [groups, limit]);
   const shownRows = useMemo(
-    () => paged.orderedRows ?? [...paged.venues, ...paged.basePubs, ...paged.restaurants],
+    () => paged.orderedRows ?? [...paged.venues, ...paged.cafes, ...paged.basePubs, ...paged.restaurants],
     [paged],
   );
   const generation = useNewListGeneration(shownRows);
@@ -591,8 +608,8 @@ export default function MapSplitList({
                   onClick={() => open(row)}
                   onPointerEnter={() => {
                     point(row);
-                    // Base pubs have no venue record, so there is nothing to warm.
-                    if (row.group !== "base") onPrefetchVenue(row.id);
+                    // Base pubs and pilot cafes have no venue record, so there is nothing to warm.
+                    if (row.group === "venue" || row.group === "restaurant") onPrefetchVenue(row.id);
                   }}
                   onPointerLeave={() => unpoint(row)}
                   onFocus={(event) => {
@@ -603,7 +620,7 @@ export default function MapSplitList({
                       if (!restoringFocusRef.current) setKeyboardInRows(true);
                       point(row);
                     }
-                    if (row.group !== "base") onPrefetchVenue(row.id);
+                    if (row.group === "venue" || row.group === "restaurant") onPrefetchVenue(row.id);
                   }}
                   onBlur={(event) => {
                     unpoint(row);
@@ -722,6 +739,7 @@ export default function MapSplitList({
             <p className="sr-only">Use the up and down arrow keys to move between places.</p>
             {renderGroup("all", paged.orderedRows ?? [])}
             {renderGroup("venue", paged.orderedRows ? [] : paged.venues)}
+            {renderGroup("cafe", paged.orderedRows ? [] : paged.cafes)}
             {renderGroup("base", paged.orderedRows ? [] : paged.basePubs)}
             {renderGroup("restaurant", paged.orderedRows ? [] : paged.restaurants)}
             {paged.more > 0 ? (

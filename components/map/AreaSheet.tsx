@@ -15,6 +15,7 @@ import {
   AREA_SHEET_LEAD_ROWS,
   areaElsewhereOptions,
   areaSheetOverflowLabel,
+  cheapestCafesNearPoint,
   cheapestDrinksInArea,
   cheapestDrinksNearPoint,
   type AreaDistanceFrom,
@@ -28,6 +29,7 @@ import {
   type CategoryPriceIndexStatus,
   type MapLensPrice,
 } from "@/lib/mapExperienceLens";
+import type { CoffeePilotListRow } from "@/lib/coffeePilot";
 import type { ZonePintIndex } from "@/lib/zones";
 import type { Venue } from "@/lib/venues";
 
@@ -74,6 +76,8 @@ type AreaSheetProps = {
    * is worse than either word alone.
    */
   drinkCategory?: DrinkCategory | null;
+  /** Under the coffee lens, the pilot cafes the sheet lists instead of pubs. */
+  cafes?: readonly CoffeePilotListRow[] | null;
   /** How complete the selected drink's cross-venue read was. A failed or
    *  truncated index may never be rendered as "none here yet". */
   lensStatus?: CategoryPriceIndexStatus;
@@ -164,6 +168,18 @@ function destinationRadius(destination: ReturnType<typeof useDestinationIntent>)
     ? getNightArea(destination.slug)?.radiusKm ?? 1.2 : 1.2;
 }
 
+/** The coffee lens lists the pilot cafes inside the same ring the pubs would come from. */
+function cafesInFocus(
+  cafes: readonly CoffeePilotListRow[],
+  destination: ReturnType<typeof useDestinationIntent>,
+  placeFocus: AreaSheetPlaceFocus | null,
+  area: NightArea | null,
+) {
+  if (destination) return cheapestCafesNearPoint(destination.center, destinationRadius(destination), cafes, destination.name);
+  if (placeFocus) return cheapestCafesNearPoint(placeFocus.center, placeFocus.radiusKm, cafes, placeFocus.name);
+  return area ? cheapestCafesNearPoint([area.centre.lng, area.centre.lat], area.radiusKm, cafes, area.name) : [];
+}
+
 function focusedAreaName(...places: ({ name: string } | null | undefined)[]) {
   return places.find(Boolean)?.name ?? null;
 }
@@ -177,6 +193,7 @@ export default function AreaSheet({
   lensPrices = null,
   drinkCategory = null,
   lensStatus = "ready",
+  cafes = null,
   distanceFrom,
   onSelectVenue,
   onFlyToArea,
@@ -203,7 +220,8 @@ export default function AreaSheet({
   // owns the list. The name shown in the header follows the same precedence.
   const pubs = useMemo(
     () =>
-      destination ? rankDestinationVenues({ destination, venues, mood, zoneIndex, radiusKm: destinationRadius(destination),
+      cafes ? cafesInFocus(cafes, destination, placeFocus, area)
+      : destination ? rankDestinationVenues({ destination, venues, mood, zoneIndex, radiusKm: destinationRadius(destination),
         lensPrices, drinkLabel, lensStatus }) : placeFocus
         ? cheapestDrinksNearPoint(
             placeFocus.center,
@@ -225,7 +243,7 @@ export default function AreaSheet({
               lensStatus,
             )
           : [],
-    [destination, mood, zoneIndex, placeFocus, area, venues, distanceFrom, lensPrices, drinkLabel, lensStatus],
+    [cafes, destination, mood, zoneIndex, placeFocus, area, venues, distanceFrom, lensPrices, drinkLabel, lensStatus],
   );
   // The lead the sheet prints. The rest stay on the map, and the row below the
   // lead says how many they are.
@@ -279,7 +297,7 @@ export default function AreaSheet({
 
   return (
     <div className="areaSheet">
-      <DestinationMoodControl visible={Boolean(destination)} mood={mood} onChange={setMood} />
+      <DestinationMoodControl visible={Boolean(destination) && !cafes} mood={mood} onChange={setMood} />
       <section
         className="areaSheetSection"
         aria-label={

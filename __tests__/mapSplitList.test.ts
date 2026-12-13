@@ -119,6 +119,16 @@ describe("which venues the list shows", () => {
     const nearest = buildMapSplitListGroups(input({ sort: "nearest", venues: Array.from({ length: 40 }, (_, i) => venue({ id: `far-${i}`, longitude: -0.14 })), basePubs: [{ id: "base", name: "Base", priceLabel: "£4.10", rankGbp: 4.1, pub: nearby }] }));
     expect(pageMapSplitListGroups(nearest, 40).orderedRows?.[0]?.id).toBe("base");
   });
+  it("lists the coffee lens's pilot cafes at their pin figure when no pub has a coffee price", () => {
+    const cafes = [
+      { id: "venue-osm-a", name: "A", lng: -0.077, lat: 51.525, priceGbp: 4.7, drink: "flat white" as const },
+      { id: "venue-osm-b", name: "B", lng: -0.078, lat: 51.524, priceGbp: 3.7, drink: "latte" as const },
+    ];
+    const groups = buildMapSplitListGroups(input({ venues: [venue({ id: "pub" })], cafes, lensPrices: new Map(), lensNoun: "coffee", lensStatus: "ready", drinkList: true, maxDrinkPence: 500 }));
+    expect(groups.venues).toEqual([]);
+    expect(groups.cafes.map((row) => [row.id, row.price?.figure, row.price?.caption])).toEqual([["venue-osm-b", "£3.70", "Latte"], ["venue-osm-a", "£4.70", "Flat white"]]);
+    expect(groups.total).toBe(2);
+  });
   it("keeps an unpriced cocktail list when no venue has a cocktail price", () => {
     const pub = { id: "base", name: "Base", lng: -0.13, lat: 51.513 } as UkBasePub;
     const groups = buildMapSplitListGroups(input({ venues: [venue({ id: "unknown" })], basePubs: [{ id: "base", name: "Base", priceLabel: "Other pub", pub }], lensPrices: new Map(), lensNoun: "cocktail", lensStatus: "ready", drinkList: true, maxDrinkPence: 500 }));

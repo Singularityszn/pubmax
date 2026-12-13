@@ -12,6 +12,7 @@
 
 import type { VenueSignal } from "@/lib/venueSignal";
 import { BEERS, favoritePintPriceEvidence, type Beer } from "@/lib/beers";
+import { coffeePilotDrinkLabel, type CoffeePilotListRow } from "@/lib/coffeePilot";
 import { comparablePint, isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { comparableLensPrice, comparablePintAlternative, comparableVenuePint, selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import { beerPintServing } from "@/lib/beerPintServing";
@@ -82,8 +83,8 @@ export type MapSplitListRow = {
   name: string;
   lng: number;
   lat: number;
-  /** A curated venue opens the venue sheet; the other two groups carry no price. */
-  group: "venue" | "base" | "restaurant";
+  /** A curated venue or pilot cafe opens its sheet; the base and restaurant groups carry no price. */
+  group: "venue" | "cafe" | "base" | "restaurant";
   /** Straight-line distance from the reader, else from the middle of the map. */
   distanceKm: number | null;
   /** Minutes on foot from the reader's own fix, or null when there is none. */
@@ -317,6 +318,8 @@ export type MapSplitListInput = {
   basePubs: UkBasePubListModel["rows"];
   /** The London restaurants in view, as List view holds them. */
   restaurants: LondonRestaurantListModel["rows"];
+  /** The Shoreditch pilot cafes in view under the coffee lens (lib/coffeePilot.ts). */
+  cafes?: readonly CoffeePilotListRow[];
   /** The UNMERGED Pint Drop signal the venue sheet reads (components/PubMap.tsx). */
   dropSignals: ReadonlyMap<string, VenueSignal>;
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
@@ -336,6 +339,7 @@ export type MapSplitListInput = {
 
 export type MapSplitListGroups = {
   venues: MapSplitListRow[];
+  cafes: MapSplitListRow[];
   basePubs: MapSplitListRow[];
   restaurants: MapSplitListRow[];
   orderedRows?: MapSplitListRow[];
@@ -402,6 +406,19 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     venue: null,
     basePub: null,
   }));
+  const cafeRows = (input.cafes ?? []).map<MapSplitListRow>((row) => ({
+    id: row.id,
+    name: row.name,
+    lng: row.lng,
+    lat: row.lat,
+    group: "cafe",
+    distanceKm: distanceFrom(origin, row.lng, row.lat),
+    walkMinutes: walkFrom(reader, row.lng, row.lat),
+    price: { ...NO_PRICE, figure: formatPrice(row.priceGbp), observed: true, caption: coffeePilotDrinkLabel(row.drink), rankGbp: row.priceGbp },
+    unpricedLabel: null,
+    venue: null,
+    basePub: null,
+  }));
   const pricedRows = input.drinkList ? venueRows.filter((row) => {
     return hasDrinkListPrice(row.price, input.lensPrices != null);
   }) : venueRows;
@@ -412,14 +429,15 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
   const selectedRows = noCocktailPrices ? venueRows : filterVenuesByDrinkMax(pricedRows, prices, input.maxDrinkPence ?? null);
   const venues = sortMapSplitListRows(selectedRows, input.sort);
   const orderedRows = !input.drinkList && input.lensNoun == null && input.maxDrinkPence == null
-    ? sortMapSplitListRows([...venues, ...baseRows, ...restaurantRows], input.sort) : undefined;
+    ? sortMapSplitListRows([...venues, ...cafeRows, ...baseRows, ...restaurantRows], input.sort) : undefined;
   return {
     venues,
+    cafes: sortMapSplitListRows(cafeRows, input.sort),
     // The unpriced groups have nothing to rank, so they are always nearest first.
     basePubs: [...baseRows].sort(byDistance),
     restaurants: [...restaurantRows].sort(byDistance),
     ...(orderedRows ? { orderedRows } : {}),
-    total: selectedRows.length + baseRows.length + restaurantRows.length,
+    total: selectedRows.length + cafeRows.length + baseRows.length + restaurantRows.length,
   };
 }
 
@@ -433,7 +451,7 @@ export function pageMapSplitListGroups(
 ): MapSplitListGroups & { shown: number; more: number } {
   if (groups.orderedRows) {
     const orderedRows = groups.orderedRows.slice(0, Math.max(0, Math.floor(limit)));
-    return { venues: orderedRows.filter((row) => row.group === "venue"), basePubs: orderedRows.filter((row) => row.group === "base"), restaurants: orderedRows.filter((row) => row.group === "restaurant"), orderedRows, total: groups.total, shown: orderedRows.length, more: groups.total - orderedRows.length };
+    return { venues: orderedRows.filter((row) => row.group === "venue"), cafes: orderedRows.filter((row) => row.group === "cafe"), basePubs: orderedRows.filter((row) => row.group === "base"), restaurants: orderedRows.filter((row) => row.group === "restaurant"), orderedRows, total: groups.total, shown: orderedRows.length, more: groups.total - orderedRows.length };
   }
   let budget = Math.max(0, Math.floor(limit));
   const take = (rows: MapSplitListRow[]) => {
@@ -442,10 +460,11 @@ export function pageMapSplitListGroups(
     return page;
   };
   const venues = take(groups.venues);
+  const cafes = take(groups.cafes);
   const basePubs = take(groups.basePubs);
   const restaurants = take(groups.restaurants);
-  const shown = venues.length + basePubs.length + restaurants.length;
-  return { venues, basePubs, restaurants, total: groups.total, shown, more: groups.total - shown };
+  const shown = venues.length + cafes.length + basePubs.length + restaurants.length;
+  return { venues, cafes, basePubs, restaurants, total: groups.total, shown, more: groups.total - shown };
 }
 
 /**
@@ -473,10 +492,11 @@ export function mapSplitListVenues(input: {
 /** One string for a membership, so the column can tell when the map shows something new. */
 export function mapSplitListMembershipKey(ids: {
   venueIds: readonly string[];
+  cafeIds?: readonly string[];
   basePubIds: readonly string[];
   restaurantIds: readonly string[];
 }): string {
-  return [ids.venueIds, ids.basePubIds, ids.restaurantIds]
+  return [ids.venueIds, ids.cafeIds ?? [], ids.basePubIds, ids.restaurantIds]
     .map((group) => [...group].sort().join("\u0000"))
     .join("\u0001");
 }

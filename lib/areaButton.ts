@@ -7,6 +7,7 @@
 // thin render over these models. No fs, no serverEnv, no route imports — safe
 // to import on the client and to unit test without a DOM.
 
+import { coffeePilotDrinkLabel, type CoffeePilotListRow } from "@/lib/coffeePilot";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import type { CityId } from "@/lib/cities";
 import type { MapChosenAreaSelection } from "@/lib/mapChosenArea";
@@ -421,6 +422,33 @@ export function cheapestDrinksNearPoint(
     lensCategoryLabel,
     lensStatus,
   );
+}
+
+/**
+ * The Shoreditch pilot cafes inside a ring, in the order and at the figure
+ * their pins print (lib/coffeePilot.ts). The coffee lens lists these, not pubs.
+ */
+export function cheapestCafesNearPoint(
+  center: [number, number],
+  radiusKm: number,
+  cafes: readonly CoffeePilotListRow[],
+  placeName: string | null,
+): AreaPubRow[] {
+  const [lng, lat] = center;
+  if (!Number.isFinite(lng) || !Number.isFinite(lat)) return [];
+  return cafes.flatMap((cafe) => {
+    const distanceKm = haversineKm([cafe.lng, cafe.lat], center);
+    if (distanceKm > radiusKm) return [];
+    const distanceLabel = formatAreaDistance(distanceKm, "map");
+    return [{
+      id: cafe.id,
+      name: cafe.name,
+      price: cafe.priceGbp,
+      priceLabel: `${coffeePilotDrinkLabel(cafe.drink)} · ${formatGbp(cafe.priceGbp)}`,
+      distanceKm,
+      distanceLabel: placeName ? distanceLabel.replace("map centre", `${placeName} centre`) : distanceLabel,
+    }];
+  });
 }
 
 type AreaCoverageTone = "review" | "capture" | "discovery" | "paused";
