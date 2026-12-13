@@ -662,7 +662,7 @@ function routeStopsFromValue(
   value: unknown, priceOrigin: PlanPintPriceOrigin, alternativePool: unknown, unfinished: boolean,
 ): DraftStop[] {
   if (!Array.isArray(value)) return [];
-  const candidates = value.slice(0, 6);
+  const candidates = value.slice(0, MAX_PLAN_STOP_COUNT);
   const currentVenueIds = new Set(candidates.flatMap((candidate) => {
     if (!candidate || typeof candidate !== "object") return [];
     const row = candidate as { venueId?: unknown };

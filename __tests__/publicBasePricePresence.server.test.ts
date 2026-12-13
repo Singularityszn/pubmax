@@ -35,10 +35,12 @@ describe("base pub price presence", () => {
     sources.community.mockResolvedValue(new Set(["venue-uk-n1"]));
     expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "present" });
   });
-  it("treats an estimate as an estimate, and a recorded row as present", async () => {
+  it("treats an estimate or a wine row as no pint price, and a recorded pint as present", async () => {
     sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["venue-uk-n1", [{ standing: "estimate" }]]]) });
     expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "absent" });
-    sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["venue-uk-n1", [{ standing: "listed" }]]]) });
+    sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["venue-uk-n1", [{ standing: "listed", category: "wine", drinkLabel: "Merlot" }]]]) });
+    expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "absent" });
+    sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["venue-uk-n1", [{ standing: "listed", category: "beer" }]]]) });
     expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "present" });
   });
   it("does not hide a recorded price on the curated owner", async () => {

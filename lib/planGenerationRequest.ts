@@ -21,7 +21,7 @@ import {
   type PlanningIntentSource,
 } from "@/lib/planningIntent";
 import { isPlanIdempotencyKey } from "@/lib/planStore";
-import { isPlanStopCount } from "@/lib/planStopCount";
+import { isPlanStopCount, MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 
 export const MAX_PLAN_GENERATION_BODY_BYTES = 16_384;
 const MAX_PLAN_GENERATION_QUERY_LENGTH = 500;
@@ -140,7 +140,7 @@ function parseAnchor(value: unknown): PlanGenerationAnchor | null | undefined {
   const startsAt = canonicalIsoOrNull(value.startsAt);
   if (startsAt === undefined) return undefined;
   if (value.venueIds !== undefined && (!Array.isArray(value.venueIds)
-    || value.venueIds.length < 2 || value.venueIds.length > 6
+    || value.venueIds.length < 2 || value.venueIds.length > MAX_PLAN_STOP_COUNT
     || value.venueIds.some((id) => typeof id !== "string" || !ANCHOR_VENUE_ID_PATTERN.test(id))
     || new Set(value.venueIds).size !== value.venueIds.length
     || !value.venueIds.includes(value.venueId))) return undefined;

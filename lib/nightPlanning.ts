@@ -221,7 +221,7 @@ export function inferNightContext(rawQuery: unknown, now = new Date()): Inferred
   const groupSize = numeric ? Number(numeric[1]) : word?.[1] ?? null;
   if (groupSize) reasons.push({ field: "groupSize", evidence: numeric?.[1] ?? (word?.[0].replace(/^./, (c) => c.toUpperCase()) ?? ""), explanation: "Matched the stated group size." });
 
-  const stopCount = inferPlanStopCount(lower, NUMBER_WORDS);
+  const stopCount = inferPlanStopCount(lower);
   if (stopCount !== DEFAULT_PLAN_STOP_COUNT) {
     reasons.push({ field: "stopCount", evidence: `${stopCount} stops`, explanation: "Matched the requested number of stops." });
   }
