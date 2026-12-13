@@ -59,7 +59,7 @@ function freshMondaySchedule(): PlanOpeningSchedule {
 }
 
 describe("selectGroundedPlanRoute", () => {
-  it.each([4, 5, 6])("selects exactly %i distinct grounded stops", (stopCount) => {
+  it.each([4, 5, 6, 10])("selects exactly %i distinct grounded stops", (stopCount) => {
     const candidates = Array.from({ length: stopCount + 1 }, (_, index) => candidate(`venue-${index}`));
     const result = selectGroundedPlanRoute(candidates, constraints({ stopCount } as Partial<GroundedPlanRouteConstraints>));
 

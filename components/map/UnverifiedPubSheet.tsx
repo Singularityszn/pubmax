@@ -348,8 +348,8 @@ function PublishedBaseMenu({ pub, drinks, open, onToggle }: {
   );
 }
 
-function canShowEstimate(pricesKnown: boolean, hasRows: boolean, hasListed: boolean, hasMenu: boolean, experienceLens: MapExperienceLens, drinkLensCategory: DrinkCategory | null, absent: boolean): boolean {
-  return pricesKnown && !hasRows && !hasListed && !hasMenu && experienceLens === "all" && !drinkLensCategory && absent;
+function canShowEstimate(pricesKnown: boolean, hasRows: boolean, hasListed: boolean, experienceLens: MapExperienceLens, drinkLensCategory: DrinkCategory | null, absent: boolean): boolean {
+  return pricesKnown && !hasRows && !hasListed && experienceLens === "all" && !drinkLensCategory && absent;
 }
 
 export default function UnverifiedPubSheet({
@@ -392,7 +392,7 @@ export default function UnverifiedPubSheet({
   const listedPrice = visibleListedPint(listed, pub.id, Boolean(communityPrice), experienceLens, drinkLensCategory);
   const menuDrinks = menuInView(menu, pub.id, experienceLens, drinkLensCategory);
   const hasMenu = menuDrinks.length > 0;
-  const estimate = pub.estimate && canShowEstimate(pricesKnown, Boolean(rows?.length), Boolean(listedPrice), hasMenu, experienceLens, drinkLensCategory, presence.get(pub.id) === "absent")
+  const estimate = pub.estimate && canShowEstimate(pricesKnown, Boolean(rows?.length), Boolean(listedPrice), experienceLens, drinkLensCategory, presence.get(pub.id) === "absent")
     ? { ...pub.estimate, basis: `${pub.estimate.basis}:${pub.estimate.detail}` } : null;
   const drinkLensNoun = drinkLensCategory
     ? drinkLensPriceNoun(drinkLensCategory)

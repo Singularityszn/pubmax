@@ -1,4 +1,5 @@
 import { haversineKm } from "@/lib/haversine";
+import { beamRoutePrefixes } from "@/lib/planRouteBeam";
 import { WALK_KMH } from "@/lib/routeLegs";
 import {
   MAX_PLAN_STOP_COUNT,
@@ -469,76 +470,23 @@ function searchBestRouteCombinations<T>(
   return best;
 }
 
-function partialRouteAllowed<T>(
-  route: readonly GroundedPlanRouteCandidate<T>[],
-  constraints: GroundedPlanRouteConstraints,
-): boolean {
-  if (constraints.oneStopPerOperator && repeatsOperator(route)) return false;
-  if (constraints.budgetLimitPence !== null) {
-    if (!route.every((candidate) => priceEvidenceUsableForCeiling(candidate.price))) return false;
-    if (route.reduce((total, candidate) => total + candidate.price.pence!, 0) > constraints.budgetLimitPence) return false;
-  }
-  let distance = 0;
-  for (let index = 1; index < route.length; index += 1) {
-    const leg = walkKm(route[index - 1]!, route[index]!, constraints);
-    if (leg > MAX_PLAN_ROUTE_SEGMENT_KM) return false;
-    distance += leg;
-  }
-  return distance <= MAX_PLAN_ROUTE_WALKING_KM;
-}
-
 function beamBestRoute<T>(
-  seeds: readonly (readonly GroundedPlanRouteCandidate<T>[])[],
+  seeds: readonly GroundedPlanRouteCandidate<T>[],
   additions: readonly GroundedPlanRouteCandidate<T>[],
   target: number,
   constraints: GroundedPlanRouteConstraints,
 ): EvaluatedRoute<T> | null {
-  const cheapest = constraints.budgetLimitPence === null ? [] : [...additions]
-    .sort((left, right) => left.price.pence! - right.price.pence!);
-  let beam = seeds.map((route) => ({ route: [...route], score: route.reduce((total, candidate) => total + candidate.score, 0) }));
-  while (beam[0] && beam[0].route.length < target) {
-    const next: { route: GroundedPlanRouteCandidate<T>[]; score: number; key: string; distance: number }[] = [];
-    for (const partial of beam) {
-      const used = new Set(partial.route.map((candidate) => candidate.venueId));
-      for (const candidate of additions) {
-        if (used.has(candidate.venueId)) continue;
-        const route = [...partial.route, candidate];
-        if (!partialRouteAllowed(route, constraints)) continue;
-        if (constraints.budgetLimitPence !== null) {
-          // Do not spend the beam on prefixes that cannot afford even the
-          // cheapest unused pubs. This is only a lower bound: other hard
-          // constraints still run when the complete route is evaluated.
-          const routeIds = new Set([...used, candidate.venueId]);
-          let remaining = target - route.length;
-          let minimumTotal = route.reduce((total, stop) => total + stop.price.pence!, 0);
-          for (const addition of cheapest) {
-            if (remaining === 0) break;
-            if (routeIds.has(addition.venueId)) continue;
-            minimumTotal += addition.price.pence!;
-            remaining -= 1;
-          }
-          if (remaining > 0 || minimumTotal > constraints.budgetLimitPence) continue;
-        }
-        let distance = 0;
-        for (let index = 1; index < route.length; index += 1) {
-          distance += walkKm(route[index - 1]!, route[index]!, constraints);
-        }
-        next.push({
-          route,
-          score: partial.score + candidate.score,
-          key: route.map((entry) => entry.venueId).join("|"),
-          distance,
-        });
-      }
-    }
-    next.sort((left, right) => right.score - left.score
-      || left.distance - right.distance
-      || left.key.localeCompare(right.key, "en-GB"));
-    beam = next.slice(0, ROUTE_BEAM_WIDTH).map(({ route, score }) => ({ route, score }));
-  }
   let best: EvaluatedRoute<T> | null = null;
-  for (const partial of beam) {
-    const evaluated = evaluateRoute(partial.route, constraints);
+  for (const route of beamRoutePrefixes(seeds, additions, {
+    target,
+    width: ROUTE_BEAM_WIDTH,
+    budgetLimitPence: constraints.budgetLimitPence,
+    oneStopPerOperator: constraints.oneStopPerOperator === true,
+    maxLegKm: MAX_PLAN_ROUTE_SEGMENT_KM,
+    maxWalkKm: MAX_PLAN_ROUTE_WALKING_KM,
+    walkKm: (left, right) => walkKm(left, right, constraints),
+  })) {
+    const evaluated = evaluateRoute(route, constraints);
     if (evaluated && better(evaluated, best)) best = evaluated;
   }
   return best;
@@ -561,15 +509,23 @@ function searchWithBudgetFallback<T>(
   return search(affordable);
 }
 
+/** False when even zero-minute walks cannot fit this many stops in the route window. */
+function routeWindowCanHold(target: number, routeWindow: GroundedPlanRouteConstraints["routeWindow"]): boolean {
+  if (!routeWindow) return true;
+  const minutes = (Date.parse(routeWindow.endsAt) - Date.parse(routeWindow.startsAt)) / 60_000;
+  return !(minutes < PLAN_STOP_MINUTES * target + PLAN_TRANSFER_UNCERTAINTY_MINUTES * (target - 1));
+}
+
 /** Bound route ordering work without reducing the evidence available for alternatives. */
 function findBestRoute<T>(
   eligible: readonly GroundedPlanRouteCandidate<T>[],
   constraints: GroundedPlanRouteConstraints,
 ): EvaluatedRoute<T> | null {
   const target = planStopCount(constraints.stopCount);
+  if (!routeWindowCanHold(target, constraints.routeWindow)) return null;
   // Keep the complete eligible set for scarcity counts and per-stop alternatives.
   return searchWithBudgetFallback(eligible, constraints, (ranked) => target > 3
-    ? beamBestRoute(ranked.map((candidate) => [candidate]), ranked, target, constraints)
+    ? beamBestRoute(ranked, ranked, target, constraints)
     : searchBestRouteCombinations(ranked, target, [], constraints));
 }
 
@@ -735,12 +691,13 @@ function findBestAnchoredRoute<T>(
   constraints: GroundedPlanRouteConstraints,
 ): EvaluatedRoute<T> | null {
   const targetCompanions = planStopCount(constraints.stopCount) - 1;
+  if (!routeWindowCanHold(targetCompanions + 1, constraints.routeWindow)) return null;
   // The anchor's own operator counts: a companion from its chain is the repeat.
   const eligible = constraints.oneStopPerOperator && anchor.operator
     ? companions.filter((candidate) => candidate.operator !== anchor.operator)
     : companions;
   return searchWithBudgetFallback(eligible, constraints, (ranked) => targetCompanions > 2
-    ? beamBestRoute([[anchor]], ranked, planStopCount(constraints.stopCount), constraints)
+    ? beamBestRoute([anchor], ranked, planStopCount(constraints.stopCount), constraints)
     : searchBestRouteCombinations(ranked, targetCompanions, [anchor], constraints));
 }
 

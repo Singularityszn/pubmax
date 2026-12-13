@@ -52,8 +52,8 @@ describe("palPlanDraftFor: the drafted crawl rides only with its own ask", () =>
     expect(palPlanDraftFor(raw({ stopIds: ["a", "b", "c d"] }), ASK)).toBeNull();
     expect(palPlanDraftFor(raw({ stopNames: ["A", "B"] }), ASK)).toBeNull();
     expect(palPlanDraftFor(raw({ stopNames: ["A", "B", " "] }), ASK)).toBeNull();
-    const seven = ["a", "b", "c", "d", "e", "f", "g"];
-    expect(palPlanDraftFor(raw({ stopIds: seven, stopNames: seven }), ASK)).toBeNull();
+    const eleven = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"];
+    expect(palPlanDraftFor(raw({ stopIds: eleven, stopNames: eleven }), ASK)).toBeNull();
   });
 
   it("names Ask the map as the origin only when it says so", () => {

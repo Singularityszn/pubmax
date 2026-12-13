@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isRecordedPintPrice } from "@/lib/beerPintServing";
 import { communityPriceStore } from "@/lib/communityPriceStore";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
@@ -27,14 +28,14 @@ export async function readPublicPricePresence(venueIds: readonly string[]): Prom
       const keys = aliases.storedIds(id);
       if (keys.some((key) => (drops.status === "fulfilled" && drops.value.has(key))
         || (community.status === "fulfilled" && community.value.has(key))
-        || (bundle.status === "fulfilled" && bundle.value.byVenue.get(key)?.some((row) => row.standing !== "estimate")))) {
+        || (bundle.status === "fulfilled" && bundle.value.byVenue.get(key)?.some((row) => isRecordedPintPrice(row))))) {
         result[id] = "present";
         return;
       }
       try {
         const detail = await lookupVenueDetail(aliases.canonical(id));
         if (detail.status !== "found" && detail.status !== "retired") return;
-        if (detail.venue.cheapestPrice !== null || detail.venue.prices.some((price) => price.price_gbp !== null)) {
+        if (detail.venue.cheapestPrice !== null) {
           result[id] = "present";
           return;
         }
@@ -44,7 +45,7 @@ export async function readPublicPricePresence(venueIds: readonly string[]): Prom
           return;
         }
         const updates = await venuePriceUpdatesFor(menuKeys);
-        if (updates?.drink.some((row) => row.lane !== "demo")) {
+        if (updates?.drink.some((row) => row.lane !== "demo" && isRecordedPintPrice({ ...row, drinkLabel: row.drinkName }))) {
           result[id] = "present";
           return;
         }
