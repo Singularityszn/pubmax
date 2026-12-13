@@ -205,8 +205,8 @@ The London fair-pint card instead uses `fairPintSearchSuppresses` in
 `lib/fairPint.ts`. It reads the shared arrival keys but allows `max` alone.
 It also suppresses the card for the presence of `place` or `uk`, even when their values are invalid.
 
-While the card is on screen, the analytics consent prompt stands down. See
-[`docs/PROMPT_ORCHESTRATION.md`](PROMPT_ORCHESTRATION.md) for that contract.
+The card shares the interruptive prompt budget described in
+[`docs/PROMPT_ORCHESTRATION.md`](PROMPT_ORCHESTRATION.md). Analytics has no popup.
 
 ## Parameter table
 

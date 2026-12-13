@@ -24,7 +24,7 @@ analytics content to become a shadow user profile.
 - Vercel remains the deployment, runtime-log, Web Analytics, and Web Vitals
   authority. Its high-level pageview counter is separate from PostHog's
   coarse route pageviews for product funnels.
-  Browser pageviews and vitals require consent and must pass Do Not Track
+  Browser pageviews and vitals start by default and must pass the off switch, Do Not Track
   and password-recovery protection. The current URL, event URL, and any supplied
   vital route must match the same-origin public paths in
   [`ConsentAwareVercelAnalytics.tsx`](../../components/ConsentAwareVercelAnalytics.tsx).
@@ -43,13 +43,7 @@ analytics content to become a shadow user profile.
 ## Consequences
 
 - The shared analytics registry remains the code-level schema even when a sink changes.
-- Events are forwarded to PostHog only after explicit analytics consent. The stable
-  pseudonymous browser identifier contains no account data, is deleted on revocation,
-  and is never merged with account identity.
-- Session replay and automatic product capture remain disabled until a separate
-  consent, redaction, and retention review passes. ADR 0009 owns the allowed
-  browser SDK event classes and context. Browser exceptions remain consent-gated
-  and are stripped to anonymous/device identifiers plus bounded error types
-  before transport.
+- Visitor statistics start by default unless the site switch, an earlier No thanks, or Do Not Track disables them. PostHog estimates daily visitors without person profiles or stored browser identifiers. Visitor identity never joins an account or another day.
+- Session replay and automatic product capture remain disabled. ADR 0009 owns the allowed browser SDK event classes and context. Browser exceptions share the off switch and contain bounded error types and coarse surfaces, without messages or stacks.
 - Browser exceptions use PostHog's supported error tracking; server errors remain in
   Vercel logs. Arize is not a general error-monitoring sink.

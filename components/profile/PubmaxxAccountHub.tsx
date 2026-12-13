@@ -680,15 +680,6 @@ export default function PubmaxxAccountHub() {
         <p>Been here taps move when you sign in and open your profile. Night preferences and recaps wait for your choice.</p>
       </div>
       {deviceNightProfile ? <DeviceNightProfileReadout profile={deviceNightProfile} /> : null}
-      {/* ONE CONSENT CONTROL ON ANY SCREEN. The signed-out panel used to carry
-          a SECOND Allow / No thanks pair of its own, so a stranger on /u/you
-          met the analytics question twice in one column of copy. The docked
-          consent card (components/AnalyticsConsentPrompt.tsx) is the one place
-          an undecided reader is asked now, and the settings block stays where
-          a decision can be REVERSED, which needs an account.
-
-          The weekly nudge is not offered here: it needs an account, and the
-          invitation at the top of the page already names it. */}
       <div className="accountHubGrid">
         <AppearancePref />
       </div>

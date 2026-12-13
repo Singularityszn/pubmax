@@ -95,7 +95,7 @@ Exact deletion windows for live stores, backups, provider records, and moderatio
 
 ## Analytics contract
 
-Social funnel events must fire only after analytics consent. The shared analytics registry must own a closed event and property allowlist. Unknown properties must be dropped before transmission.
+Social funnel events must stop under the site off switch or Do Not Track. The shared analytics registry must own a closed event and property allowlist. Unknown properties must be dropped before transmission.
 
 Properties must be low-cardinality and must exclude raw viewer coordinates, precise location, handles, post or message text, hashtags, media contents, imported places, direct identifiers, and companion names. Area-level measurement may be used only where it cannot expose exact venue or movement history. Product metrics must never become reach ranking.
 

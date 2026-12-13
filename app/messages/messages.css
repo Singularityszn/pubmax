@@ -1441,16 +1441,6 @@ html[data-theme="dark"] .messageBubblePhoto {
     box-shadow: none;
   }
 
-  /* The consent card's desktop lane (app/globals.css reserves it as body foot
-     padding) comes off the panel's fixed height, or the panel keeps its
-     viewport-sized box and the card lands on the composer row at its foot
-     (verify-preview-4, 7.2 at 1440). */
-  body:has(.analyticsConsentPrompt) .messagesSplit {
-    --messages-consent-clearance: calc(
-      var(--analytics-consent-clearance) + max(12px, env(safe-area-inset-bottom, 0px))
-    );
-  }
-
   .messagesMainInbox .messagesThreadPane,
   .messagesMainThread .messagesInboxPane {
     display: block;
@@ -2203,13 +2193,6 @@ html[data-theme="dark"] .messageBubblePhoto {
     --composer-clearance: 0px;
   }
 
-  body:has(.analyticsConsentPrompt) .messageThreadShell:not([data-keyboard-open]):not([data-viewport-reduced]) {
-    --composer-clearance: calc(
-      var(--thread-tabbar-clearance)
-        + var(--analytics-consent-reserve, var(--analytics-consent-clearance))
-    );
-  }
-
   body:has(.messageThreadShell:is([data-keyboard-open], [data-viewport-reduced])) .mobileTabBar {
     visibility: hidden;
     opacity: 0;
@@ -2273,7 +2256,7 @@ html[data-theme="dark"] .messageBubblePhoto {
 }
 
 @media (min-width: 641px) and (max-width: 1023px) {
-  body:not(:has(.analyticsConsentPrompt)) .messageThreadShell:not([data-keyboard-open]):not([data-viewport-reduced]) .composerDock {
+  body .messageThreadShell:not([data-keyboard-open]):not([data-viewport-reduced]) .composerDock {
     padding-bottom: max(var(--composer-dock-padding), env(safe-area-inset-bottom, 0px));
   }
 }
@@ -2287,13 +2270,6 @@ html[data-theme="dark"] .messageBubblePhoto {
 
   .messagesSplit:has(.messageThreadShell:is([data-keyboard-open], [data-viewport-reduced])) {
     --messages-consent-clearance: 0px;
-  }
-}
-
-@media (max-width: 1023px), (pointer: coarse) {
-  body:has(.messageThreadShell:is([data-keyboard-open], [data-viewport-reduced])) .analyticsConsentPrompt {
-    visibility: hidden;
-    pointer-events: none;
   }
 }
 

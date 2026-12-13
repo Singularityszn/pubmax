@@ -629,14 +629,14 @@ Walk every row on `https://pubmaxxing.com` after the release, on a phone and on 
 | 13 | A price without a bill | A typed price with no bill saves as "not checked", shows on the venue, and does not colour the pin | | | | |
 | 14 | Ask the pub for a table | On a pub with a verified operator, the operator gets the email. On a pub without one, the dialog says the request was not sent | | | | |
 | 15 | No demo content | No Pint Drop, menu row or presence count on the map, the venue sheet or Recent prices carries the DEMO label | | | | |
-| 16 | Analytics arrive | Checklist row 2.11: a consented visit gives `discovery_viewed` with `surface = 'landing'` in PostHog within a minute | | | | |
+| 16 | Analytics arrive | Checklist row 2.11: a visit with statistics enabled gives `discovery_viewed` with `surface = 'landing'` in PostHog within a minute | | | | |
 | 17 | Uptime monitor | `gh run list --repo Singularityszn/pubmax --workflow uptime.yml --limit 3` shows success after the release | | | | |
 
 ### 8.4 PostHog: the four crew-night events (Owner action)
 
 Before launch, prove that `plan_invite_sent`, `plan_accepted`, `crew_committed` and `plan_completed` arrive with `environment = production` from the new deployment (launch plan section 10). Every event carries `environment` and `release`, the first 7 characters of the commit (`lib/analyticsAttribution.mjs`).
 
-1. Make the events. Use two browsers: the host, and a second phone or a private window as the guest. In each browser, accept analytics in the consent bar and turn off Do Not Track, because each of the two stops every event.
+1. Make the events. Use two browsers: the host, and a second phone or a private window as the guest. In each browser, leave statistics enabled on `/privacy` and turn off Do Not Track. Then prove that the site switch stops collection.
    1. Host: make a plan on `/plan` and lock it in. This sends `plan_accepted`.
    2. Host: use "Send on WhatsApp" for this check. Read copy actions separately under the [invitation definitions](analytics/METRICS.md#32-invitation-response-measures).
    3. Guest: open the invite and join, or RSVP Going. The second person on the plan sends `crew_committed`.
