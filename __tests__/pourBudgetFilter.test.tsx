@@ -93,7 +93,14 @@ describe("pour budget links and filtering", () => {
       { venueId: "pub-1", category: "cocktail", standing: "listed", drinkLabel: "Negroni", priceGbp: 9, sourceUrl: "https://example.com/menu", observedAt: "2026-12-01T10:00:00Z" },
       { venueId: "pub-1", category: "cocktail", standing: "listed", drinkLabel: "Negroni", priceGbp: 11, sourceUrl: "https://example.com/menu", observedAt: "2026-12-01T15:00:00Z" },
     ] as UkPriceBundleRow[];
-    expect(selectListedPourObservations(rows, new Map([["pub-1", { borough: "Camden" }]]), () => true).cocktail["pub-1"]?.pricePence).toBe(1100);
+    const pick = (list: UkPriceBundleRow[]) =>
+      selectListedPourObservations(list, new Map([["pub-1", { borough: "Camden" }]]), () => true).cocktail["pub-1"]?.pricePence;
+    expect(pick(rows)).toBe(1100);
+    const sameReading = (drinkLabel: string, priceGbp: number) => ({ ...rows[1], drinkLabel, priceGbp }) as UkPriceBundleRow;
+    expect(pick([...rows, sameReading("Negroni", 10)])).toBe(1100);
+    expect(pick([...rows, sameReading("Spritz", 10)])).toBe(1000);
+    const column = (priceColumn: number, priceGbp: number) => ({ ...rows[1], drinkLabel: "Negroni", priceGbp, priceColumn }) as UkPriceBundleRow;
+    expect(pick([...rows, column(1, 13), column(2, 9)])).toBe(900);
   });
 
   it("loads the compact file only when a non-beer lens opens", async () => {

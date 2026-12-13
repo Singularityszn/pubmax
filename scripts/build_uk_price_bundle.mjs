@@ -228,17 +228,10 @@ export async function collectRows(report, computedAt) {
   const notes = [];
   const held = new Map();
 
-  // ONE ROW PER PUB, DRINK AND LANE. What decides is the FRESHEST READING
-  // first, and the cheapest figure within it second.
-  //
-  // Each half answers a different question. A lane states many lines for one
-  // pub's beer in ONE reading, and the figure a drinker can walk in and pay is
-  // the lowest of them, so the cheapest wins there; keeping whichever happened
-  // to be read first would publish an arbitrary one. Across two readings of the
-  // same page, though, cheapest-wins publishes LAST YEAR'S price the moment a
-  // pub puts a figure up, and dates it to the day it was cheap. A reading is
-  // stamped once per page, so the rows of one page share an instant and tie
-  // into the cheapest rule, and a later reading supersedes an earlier one whole.
+  // ONE ROW PER PUB, DRINK AND LANE, by `bundleRowSupersedes`: the freshest
+  // reading first, and the dearer figure on a tie of dates. Cheapest-wins
+  // across two readings publishes LAST YEAR'S price the moment a pub puts a
+  // figure up. The reader still picks the cheapest of DIFFERENT drinks.
   const push = (row) => {
     if (isCategoryQuarantined(row)) {
       report.droppedCategoryContradiction += 1;
