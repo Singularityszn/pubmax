@@ -599,7 +599,7 @@ export function stableVenueIdFromKey(key: string): string {
   return `venue-${(hash >>> 0).toString(36)}`;
 }
 
-export function groupVenuePrices(rows: VenuePrice[]): Venue[] {
+export function groupVenuePrices(rows: VenuePrice[], now: number = Date.now()): Venue[] {
   const grouped = new Map<string, [VenuePrice, ...VenuePrice[]]>();
   for (const row of rows) {
     const key = venueGroupingKey(row);
@@ -610,7 +610,7 @@ export function groupVenuePrices(rows: VenuePrice[]): Venue[] {
   return Array.from(grouped.entries()).map(([key, groupRows]) => {
     // A beer's older row stays on record but sorts after its kept row at the
     // same price, so every reader of the cheapest row names a kept one.
-    const kept = new Set(newestPintRowPrices(groupRows.filter(isBeerPintPriceRow)));
+    const kept = new Set(newestPintRowPrices(groupRows.filter(isBeerPintPriceRow), now));
     const sortedRows = [...groupRows].sort((a, b) => {
       const left = a.price_gbp ?? Number.POSITIVE_INFINITY;
       const right = b.price_gbp ?? Number.POSITIVE_INFINITY;
