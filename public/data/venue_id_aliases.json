@@ -2,9 +2,12 @@
   "version": 1,
   "generatedBy": "scripts/canonicalize_venue_dataset.mjs",
   "note": "Each former venue ID maps to its canonical venue ID. A duplicate merge collapses records of the same physical pub across dataset lineages into one venue. An address correction uses a verified sourced address that changes a venue's identity hash, so the old ID maps to the new ID. A stored reference to a former ID resolves to its canonical ID through lib/venueAliases.ts. No ID is ever deleted silently.",
-  "aliasCount": 149,
+  "aliasCount": 152,
   "aliases": {
     "food-duck-waffle": "restaurant-duck-and-waffle",
+    "venue-1h7w6h3": "venue-1sv40c8",
+    "venue-1nxu3kq": "venue-ef5fl6",
+    "venue-mbs1zh": "venue-cze06l",
     "venue-e0phsw": "venue-1f5ygjb",
     "venue-1qxsjqv": "venue-1tmmi9v",
     "venue-1i5w333": "venue-10paqy",
@@ -156,12 +159,34 @@
   },
   "clusters": [
     {
-      "canonicalId": "venue-1f5ygjb",
-      "canonicalName": "The Bohemia",
+      "canonicalId": "venue-1sv40c8",
+      "canonicalName": "Bell Bush Lane EC4",
       "mergedFrom": [
         {
-          "id": "venue-e0phsw",
-          "name": "The Bohemia",
+          "id": "venue-1h7w6h3",
+          "name": "The Bell",
+          "rows": 1
+        }
+      ]
+    },
+    {
+      "canonicalId": "venue-ef5fl6",
+      "canonicalName": "The Winchester",
+      "mergedFrom": [
+        {
+          "id": "venue-1nxu3kq",
+          "name": "The Winchester, Highgate",
+          "rows": 1
+        }
+      ]
+    },
+    {
+      "canonicalId": "venue-cze06l",
+      "canonicalName": "Piano Restaurant",
+      "mergedFrom": [
+        {
+          "id": "venue-mbs1zh",
+          "name": "Piano",
           "rows": 1
         }
       ]

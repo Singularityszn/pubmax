@@ -16,11 +16,20 @@ describe("merged venue pins", () => {
     ["venue-1i5w333", "venue-10paqy"],
     ["food-duck-waffle", "restaurant-duck-and-waffle"],
     ["venue-e0phsw", "venue-1f5ygjb"],
+    ["venue-1h7w6h3", "venue-1sv40c8"],
+    ["venue-1nxu3kq", "venue-ef5fl6"],
+    ["venue-mbs1zh", "venue-cze06l"],
   ])("emits only the canonical pin for %s", (former, canonical) => {
     const aliases = read("venue_id_aliases.json").aliases;
     const rows = read("venues_slim.json").rows as { id: string }[];
     expect(aliases[former]).toBe(canonical);
     expect(rows.filter((row) => row.id === former || row.id === canonical).map((row) => row.id)).toEqual([canonical]);
+  });
+
+  it("gives the Piano bar's OSM pin to the venue its record merged into", () => {
+    const prefix = read("uk_base/manifest.json").urlPrefix.replace(/^\/data\//, "");
+    const rows = read(`${prefix}51.25_-0.50.json`).pubs as unknown[][];
+    expect(rows.find((row) => row[0] === "n11809363657")?.[5]).toBe("venue-cze06l");
   });
 
   it("clears the former Wetherspoon website on the OSM record", () => {

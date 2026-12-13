@@ -6333,12 +6333,12 @@
     "sourced": true
   },
   {
-    "venueId": "venue-1nxu3kq",
+    "venueId": "venue-ef5fl6",
     "name": "The Winchester, Highgate",
     "slug": "the-winchester-highgate",
     "borough": "Haringey",
-    "lat": 51.5735,
-    "lng": -0.1408,
+    "lat": 51.5736749,
+    "lng": -0.1409024,
     "hook": "pub in Haringey, London, England, UK",
     "facts": [
       {

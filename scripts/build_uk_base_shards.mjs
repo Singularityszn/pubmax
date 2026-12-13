@@ -224,11 +224,9 @@ async function loadCuratedVenueOwners() {
   // name-and-distance rule the outer-London seed uses, after the dataset row
   // the promotion wrote (`appPriceId`): canonicalize:venues may since have
   // merged that row into a venue with another name, and the row follows it.
+  const londonDataset = JSON.parse(await readFile(LONDON_DATASET_PATH, "utf8"));
   const venueIdByAppPriceId = new Map(
-    JSON.parse(await readFile(LONDON_DATASET_PATH, "utf8")).map((row) => [
-      row.app_price_id,
-      stableVenueIdFromKey(venueGroupingKey(row)),
-    ]),
+    londonDataset.map((row) => [row.app_price_id, stableVenueIdFromKey(venueGroupingKey(row))]),
   );
   const ledger = await readPromotionLedger(LONDON_PROMOTION_LEDGER_PATH);
   for (const entry of Array.isArray(ledger?.promotions) ? ledger.promotions : []) {
@@ -238,6 +236,14 @@ async function loadCuratedVenueOwners() {
       outerLondonOwnerForPub(entry, londonVenues, venueAliases) ??
       "";
     if (venueId) ownersByOsmId.set(String(entry.osmId), venueId);
+  }
+  // A dataset row read from an OSM object owns that object, and keeps it when
+  // canonicalize:venues merges the row into a venue with another name.
+  for (const row of londonDataset) {
+    const osmId = /(?:^|\|)osm_overpass\|((?:node|way|relation)\/\d+)(?:\||$)/
+      .exec(String(row.data_quality_notes ?? ""))?.[1];
+    const venueId = venueIdByAppPriceId.get(row.app_price_id);
+    if (osmId && drawable.has(venueId) && !ownersByOsmId.has(osmId)) ownersByOsmId.set(osmId, venueId);
   }
 
   for (const [cityId, city] of Object.entries(CITIES)) {
@@ -438,7 +444,7 @@ async function main() {
   // name-and-distance match the outer-London seed already uses. Without it a
   // curated cocktail bar would get a second, unpriced pin beside itself.
   for (const bar of renderableBars) {
-    const curatedVenueId = outerLondonOwnerForPub(bar, curatedVenues) ?? "";
+    const curatedVenueId = ownersByOsmId.get(String(bar.osmId)) ?? outerLondonOwnerForPub(bar, curatedVenues) ?? "";
     if (curatedVenueId) matchedOwners += 1;
     addRow(bar, toRow(bar, curatedVenueId, "bar"));
   }
