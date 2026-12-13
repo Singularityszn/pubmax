@@ -10,18 +10,34 @@ function abbreviatedPint(value: string): boolean {
   return /^(?:1\s*)?pt$/i.test(value.trim());
 }
 
+// Bundle builds classify the same few thousand labels for every pub.
+const BEER_LABEL_CACHE_LIMIT = 10_000;
+const beerLabelCache = new Map<string, boolean>();
+
+function beerLabel(label: string): boolean {
+  const cached = beerLabelCache.get(label);
+  if (cached !== undefined) return cached;
+  if (beerLabelCache.size >= BEER_LABEL_CACHE_LIMIT) beerLabelCache.clear();
+  const result = readBeerLabel(label);
+  beerLabelCache.set(label, result);
+  return result;
+}
+
+function readBeerLabel(label: string): boolean {
+  if (isNonAlcoholicDrink(label)) return false;
+  if (label.trim() && !headlineDrink(label) && !isPintServingField(label)) return false;
+  const namedCategories = drinkCategoriesInText(label.replace(BEER_STYLE_WORDS, " "));
+  return namedCategories.size === 0 || (namedCategories.has("beer")
+    && [...namedCategories].every((named) => named === "beer" || named === "coffee"));
+}
+
 /** Resolve a recorded beer serving without changing other drinks or named measures. */
 export function beerPintServing(category: unknown, serving: unknown, label: unknown, allowLegacyUnlabelled = false): boolean {
   const unnamed = label == null || (typeof label === "string" && !label.trim());
   const unrecorded = serving == null || (typeof serving === "string" && (!serving.trim() || serving.trim().toLowerCase() === "unknown"));
   if (unnamed && unrecorded) return allowLegacyUnlabelled && serving == null && category === "beer";
-  if (category !== "beer" || !isComparablePintServing({ cheapestPint: label })
-    || (typeof label === "string" && isNonAlcoholicDrink(label))) return false;
-  if (typeof label === "string" && label.trim() && !headlineDrink(label)
-    && !isPintServingField(label)) return false;
-  const namedCategories = typeof label === "string" ? drinkCategoriesInText(label.replace(BEER_STYLE_WORDS, " ")) : new Set<string>();
-  if (namedCategories.size > 0 && (!namedCategories.has("beer")
-    || [...namedCategories].some((named) => named !== "beer" && named !== "coffee"))) return false;
+  if (category !== "beer" || !isComparablePintServing({ cheapestPint: label })) return false;
+  if (typeof label === "string" && !beerLabel(label)) return false;
   if (serving == null) return true;
   if (typeof serving !== "string") return false;
   const value = serving.trim();
@@ -29,7 +45,6 @@ export function beerPintServing(category: unknown, serving: unknown, label: unkn
 }
 
 export function effectiveBeerServing(category: unknown, serving: string | null, label: unknown): string | null {
-  if (beerPintServing(category, serving, label) && (serving === null || serving.trim() === ""
-    || serving.trim().toLowerCase() === "unknown" || abbreviatedPint(serving))) return "pint";
-  return serving;
+  const unlabelled = serving === null || serving.trim() === "" || serving.trim().toLowerCase() === "unknown" || abbreviatedPint(serving);
+  return unlabelled && beerPintServing(category, serving, label) ? "pint" : serving;
 }
