@@ -1053,15 +1053,16 @@
 .planDescribeFirst__empty { margin: 8px 0 0; color: var(--color-negative); font-size: var(--text-sm); font-weight: 700; }
 .planDescribeFirst__form input[aria-invalid="true"] { border-color: var(--color-negative); }
 .planDescribeFirst__form input { min-height: 48px; border: 1px solid var(--color-border-input); border-radius: var(--radius); padding: 0 16px; font: inherit; background: var(--panel-raised); color: var(--ink); }
-/* Six 44px targets plus the label do not fit one 390px line, so the row wraps
-   rather than shrinking a tap target or scrolling sideways. */
+/* Ten 44px targets do not fit one 390px line, so a phone shows two rows of
+   five rather than shrinking a tap target, scrolling sideways or leaving three. */
 .planStopCount { margin: var(--space-2) 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
 .planStopCount__label { color: var(--muted); font-size: var(--text-xs); font-weight: 800; }
 /* Layout only. Each count is the shared number square, painted by
    components/ui/chip.css from the --control-* row, so the planner and the
    /pubs fare-zone picker are one family rather than a 10px square beside a
    6px one (the 6 Sep 2026 design review). */
-.planStopCount__choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.planStopCount__choices { display: grid; grid-template-columns: repeat(5, auto); gap: 6px; }
+@media (min-width: 768px) { .planStopCount__choices { grid-template-columns: repeat(10, auto); } }
 .planDescribeFirst__chips { margin: var(--space-2) 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
 /* The £20 crawl and Dry round options: the shared chip
    (components/ui/chip.css) with its one line beside it, wrapping under it on

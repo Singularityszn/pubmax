@@ -22,9 +22,6 @@ import {
 } from "@/lib/planRouteOptimizer";
 
 const NOW = Date.parse("2026-07-20T12:00:00.000Z");
-const NUMBER_WORDS: Record<string, number> = {
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
-};
 
 function constraints(
   overrides: Partial<GroundedPlanRouteConstraints> = {},
@@ -77,9 +74,9 @@ function intake(overrides: Record<string, unknown> = {}): Record<string, unknown
 
 describe("the stop-count table", () => {
   it("offers one and two stops, because an outing is often one venue or two", () => {
-    expect(PLAN_STOP_COUNTS).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(PLAN_STOP_COUNTS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(MIN_PLAN_STOP_COUNT).toBe(1);
-    expect(MAX_PLAN_STOP_COUNT).toBe(6);
+    expect(MAX_PLAN_STOP_COUNT).toBe(10);
     expect(isPlanStopCount(1)).toBe(true);
     expect(isPlanStopCount(2)).toBe(true);
   });
@@ -88,18 +85,18 @@ describe("the stop-count table", () => {
     expect(DEFAULT_PLAN_STOP_COUNT).toBe(3);
     expect(normalizePlanStopCount(undefined)).toBe(3);
     expect(normalizePlanStopCount(0)).toBe(3);
-    expect(normalizePlanStopCount(7)).toBe(3);
+    expect(normalizePlanStopCount(11)).toBe(3);
     expect(normalizePlanStopCount("2")).toBe(3);
   });
 
   it("derives the range sentence, so a refusal cannot rot apart from the table", () => {
-    expect(PLAN_STOP_COUNT_RANGE_SENTENCE).toBe("one to six");
+    expect(PLAN_STOP_COUNT_RANGE_SENTENCE).toBe("one to ten");
   });
 
   it("names one pub a meetup and everything else a crawl", () => {
     expect(planOutingNoun(1)).toBe("meetup");
     expect(planOutingNoun(2)).toBe("crawl");
-    expect(planOutingNoun(6)).toBe("crawl");
+    expect(planOutingNoun(10)).toBe("crawl");
     expect(planOutingNoun(undefined)).toBe("crawl");
   });
 });
@@ -111,14 +108,16 @@ describe("reading a stop count out of free text", () => {
     ["just two stops tonight", 2],
     ["three venues in Camden", 3],
     ["big crawl in Shoreditch", 6],
+    ["10 pubs in Soho", 10],
+    ["ten stops in Camden", 10],
   ])("reads %s as %i stops", (query, expected) => {
-    expect(inferPlanStopCount(query, NUMBER_WORDS)).toBe(expected);
+    expect(inferPlanStopCount(query)).toBe(expected);
   });
 
   it("never reads a GROUP size as a stop count", () => {
     // The captain's own case: "for 2" is two drinkers, not two pubs.
-    expect(inferPlanStopCount("quiet in Clapham for 2", NUMBER_WORDS)).toBe(DEFAULT_PLAN_STOP_COUNT);
-    expect(inferPlanStopCount("party of two in Soho", NUMBER_WORDS)).toBe(DEFAULT_PLAN_STOP_COUNT);
+    expect(inferPlanStopCount("quiet in Clapham for 2")).toBe(DEFAULT_PLAN_STOP_COUNT);
+    expect(inferPlanStopCount("party of two in Soho")).toBe(DEFAULT_PLAN_STOP_COUNT);
     const inferred = inferNightContext("quiet in Clapham for 2");
     expect(inferred.context.groupSize).toBe(2);
     expect(inferred.context.stopCount).toBe(DEFAULT_PLAN_STOP_COUNT);
@@ -167,14 +166,14 @@ describe("the generator respects the count it was given", () => {
 });
 
 describe("the request boundary admits one and two", () => {
-  it.each([1, 2, 3, 4, 5, 6])("accepts intake stopCount %i", (stopCount) => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])("accepts intake stopCount %i", (stopCount) => {
     const parsed = parsePlanGenerationIntake(intake({ stopCount }));
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.value.handoff.stopCount).toBe(stopCount);
   });
 
-  it.each([0, 7, 2.5])("still refuses intake stopCount %s", (stopCount) => {
+  it.each([0, 11, 2.5])("still refuses intake stopCount %s", (stopCount) => {
     const parsed = parsePlanGenerationIntake(intake({ stopCount }));
     expect(parsed.ok).toBe(false);
   });

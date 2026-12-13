@@ -131,7 +131,7 @@ describe("parsePlanGenerationRequest", () => {
 
   it("rejects stop counts outside the planner choices", async () => {
     const result = await parsePlanGenerationRequest(
-      request({ query: "Camden", context: { stopCount: 7 } }),
+      request({ query: "Camden", context: { stopCount: 11 } }),
       NOW,
     );
 

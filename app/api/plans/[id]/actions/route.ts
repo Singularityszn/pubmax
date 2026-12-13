@@ -4,7 +4,7 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
 import { resolveContributionIdentity } from "@/lib/contributionIdentity.server";
-import { isPlanId, type PlanActionDTO } from "@/lib/plan";
+import { isPlanId, PLAN_STOP_MAX, type PlanActionDTO } from "@/lib/plan";
 import { planStore } from "@/lib/planStore";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { PLAN_IDEMPOTENCY_ERROR, planMutationIdempotencyKey } from "@/lib/planMutationHttp";
@@ -54,7 +54,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
   const type = typeof body.type === "string" && ACTIONS.includes(body.type as PlanActionDTO["type"]) ? body.type as PlanActionDTO["type"] : null;
-  const stopPosition = typeof body.stopPosition === "number" && Number.isInteger(body.stopPosition) && body.stopPosition >= 0 && body.stopPosition < 8 ? body.stopPosition : undefined;
+  const stopPosition = typeof body.stopPosition === "number" && Number.isInteger(body.stopPosition) && body.stopPosition >= 0 && body.stopPosition < PLAN_STOP_MAX ? body.stopPosition : undefined;
   if (!type || stopPosition === undefined) return publicApiError("Add a valid stop action.", "PLAN_ACTION_INVALID", 400);
   const bound = body.expectedRouteRevision !== undefined || body.venueId !== undefined;
   if (bound && (!Number.isInteger(body.expectedRouteRevision) || Number(body.expectedRouteRevision) < 1

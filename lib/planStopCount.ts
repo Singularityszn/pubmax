@@ -11,14 +11,16 @@ import { lastOf } from "@/lib/tuple";
  * venue you meet at, or two. Three stays the DEFAULT, so a night nobody sized
  * still builds the crawl it always built.
  */
-export const PLAN_STOP_COUNTS = [1, 2, 3, 4, 5, 6] as const;
+export const PLAN_STOP_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 export type PlanStopCount = (typeof PLAN_STOP_COUNTS)[number];
 export const MIN_PLAN_STOP_COUNT = PLAN_STOP_COUNTS[0];
 export const MAX_PLAN_STOP_COUNT = lastOf(PLAN_STOP_COUNTS);
 /** Explicitly 3, never the first row of the table: widening the floor may not move the default. */
 export const DEFAULT_PLAN_STOP_COUNT: PlanStopCount = 3;
 
-const NUMBER_WORDS = ["", "one", "two", "three", "four", "five", "six"] as const;
+const NUMBER_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"] as const;
+/** "A big crawl" stays six: a ten-stop night is asked for by number, never guessed from a word. */
+const BIG_CRAWL_STOP_COUNT: PlanStopCount = 6;
 
 /** The stop-count range in words, derived so a refusal sentence cannot rot apart from the table. */
 export const PLAN_STOP_COUNT_RANGE_SENTENCE =
@@ -66,21 +68,15 @@ export function planStopCountPhrase(stopCount: unknown): string {
   return `${count} stop${count === 1 ? "" : "s"}`;
 }
 
-export function matchPlanStopCount(
-  query: string,
-  numberWords: Readonly<Record<string, number>> = Object.fromEntries(NUMBER_WORDS.map((word, count) => [word, count])),
-): PlanStopCount | undefined {
-  const explicitNumeric = query.match(/\b([1-6])\s*(?:pubs?|stops?|venues?)\b/i);
+export function matchPlanStopCount(query: string): PlanStopCount | undefined {
+  const explicitNumeric = query.match(/\b(10|[1-9])\s*(?:pubs?|stops?|venues?)\b/i);
   if (explicitNumeric) return Number(explicitNumeric[1]) as PlanStopCount;
-  for (const [word, value] of Object.entries(numberWords)) {
-    if (value < MIN_PLAN_STOP_COUNT || value > MAX_PLAN_STOP_COUNT) continue;
-    if (new RegExp(`\\b${word}\\s+(?:pubs?|stops?|venues?)\\b`, "i").test(query)) {
-      return value as PlanStopCount;
-    }
+  for (const count of PLAN_STOP_COUNTS) {
+    if (new RegExp(`\\b${NUMBER_WORDS[count]}\\s+(?:pubs?|stops?|venues?)\\b`, "i").test(query)) return count;
   }
-  return /\bbig\s+crawl\b/i.test(query) ? MAX_PLAN_STOP_COUNT : undefined;
+  return /\bbig\s+crawl\b/i.test(query) ? BIG_CRAWL_STOP_COUNT : undefined;
 }
 
-export function inferPlanStopCount(query: string, numberWords: Readonly<Record<string, number>>): PlanStopCount {
-  return matchPlanStopCount(query, numberWords) ?? DEFAULT_PLAN_STOP_COUNT;
+export function inferPlanStopCount(query: string): PlanStopCount {
+  return matchPlanStopCount(query) ?? DEFAULT_PLAN_STOP_COUNT;
 }
