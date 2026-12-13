@@ -1,4 +1,3 @@
-import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 // GET /api/venue/[id] - the full venue detail (prices or typed anchors,
 // amenities, and curation)
 // for a single id, loaded server-side so it never rides in the client bundle.
@@ -16,6 +15,7 @@ import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 //
 import { NextResponse } from "next/server";
 
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { publicApiError } from "@/lib/apiError";
 
 import { canGroupGetIn, estimateBusyness, resolveBookingOption } from "@/lib/busyness";

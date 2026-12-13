@@ -95,7 +95,7 @@ export function cleanPlanPintPrice(
   if (observedAt === null) return listed;
   return {
     ...listed,
-    pintPriceEvidence: { venueId, pence, serving: beerPintServing("beer", undefined, null, true) ? "pint" : null, source: { label: null, url: null, observedAt } },
+    pintPriceEvidence: { venueId, pence, serving: "pint", source: { label: null, url: null, observedAt } },
   };
 }
 
