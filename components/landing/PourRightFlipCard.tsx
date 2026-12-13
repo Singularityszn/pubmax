@@ -250,7 +250,7 @@ export default function PourRightFlipCard({
                     className: `prfcBoroughTile prfcBoroughTile--${state}`,
                     style: { gridColumn: tile.col + 1, gridRow: tile.row + 1 },
                     title: label,
-                    "aria-label": label,
+                    "aria-label": `${tile.code}, ${label}`,
                     onMouseEnter: () => setHoveredBorough(tile.name),
                     onMouseLeave: () => setHoveredBorough(null),
                   };
