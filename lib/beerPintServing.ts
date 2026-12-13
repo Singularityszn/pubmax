@@ -3,8 +3,8 @@ import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
 
-// Beer styles that the drink keywords also read as a cocktail or a whisky.
-const BEER_STYLE_WORDS = /\b(?:sour|rye)\b/gi;
+// Beer names that the drink keywords also read as a cocktail, a whisky or a wine.
+const BEER_STYLE_WORDS = /\b(?:sour|rye|white|red)\b/gi;
 
 function abbreviatedPint(value: string): boolean {
   return /^(?:1\s*)?pt$/i.test(value.trim());
