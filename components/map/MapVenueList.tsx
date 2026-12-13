@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ForkKnife, MapPin } from "lucide-react";
 
@@ -243,13 +243,41 @@ export default function MapVenueList({
   const listRef = useRef<HTMLElement>(null);
   const returnToLayers = useCallback(() => {
     requestAnimationFrame(() => {
-      if (document.activeElement !== document.body) return;
+      const active = document.activeElement;
+      // Focus left on a closing, inert surface is already lost.
+      if (active && active !== document.body && !active.closest("[inert]")) return;
       const trigger = document.querySelector<HTMLButtonElement>(".mapLayersControl > .mapLayersFab");
       if (trigger && trigger.getClientRects().length && getComputedStyle(trigger).visibility === "visible") trigger.focus();
     });
   }, []);
-  const closeList = useCallback(() => { onOpenChange(false); if (!phone) returnToLayers(); }, [onOpenChange, phone, returnToLayers]);
+  const closeList = useCallback(() => onOpenChange(false), [onOpenChange]);
   useDismissOnEscape(open && !phone, closeList, listRef);
+  // Every way the list closes can take focus with it: its own close, Escape,
+  // and a pub drawer above it that goes straight home.
+  const wasOpenRef = useRef(open);
+  useEffect(() => {
+    const closed = wasOpenRef.current && !open;
+    wasOpenRef.current = open;
+    if (closed && !phone) returnToLayers();
+  }, [open, phone, returnToLayers]);
+
+  // A changing list can redraw or drop the focused row. Focus goes back to that row, else the nearest one.
+  const focusedRowRef = useRef<{ id: string; index: number; groups: HTMLElement } | null>(null);
+  useLayoutEffect(() => {
+    const focused = focusedRowRef.current;
+    if (!focused || (document.activeElement && document.activeElement !== document.body)) return;
+    focusedRowRef.current = null;
+    if (!open) return;
+    const drawn = Array.from(focused.groups.querySelectorAll<HTMLButtonElement>(".mapVenueListItem"));
+    const next = drawn.find((row) => row.dataset.venueId === focused.id) ?? drawn[Math.min(focused.index, drawn.length - 1)];
+    if (!next) {
+      if (!phone) returnToLayers();
+      return;
+    }
+    automaticFocus.current = true;
+    next.focus();
+    automaticFocus.current = false;
+  });
 
   useEffect(() => {
     if (phone) return;
@@ -346,6 +374,20 @@ export default function MapVenueList({
             </p>
           ) : (
             <div className="mapVenueListGroups" ref={groupsRef}
+              onFocusCapture={(event) => {
+                const row = (event.target as HTMLElement).closest<HTMLButtonElement>(".mapVenueListItem");
+                const groups = event.currentTarget;
+                const drawn = Array.from(groups.querySelectorAll(".mapVenueListItem"));
+                focusedRowRef.current = row?.dataset.venueId ? { id: row.dataset.venueId, index: drawn.indexOf(row), groups } : null;
+              }}
+              onBlurCapture={(event) => {
+                const left = event.target as HTMLElement;
+                const moved = event.relatedTarget !== null;
+                // Chrome blurs a row as the list removes it. Only a row still drawn gave up focus.
+                queueMicrotask(() => {
+                  if (focusedRowRef.current?.id === left.dataset.venueId && (moved || left.isConnected)) focusedRowRef.current = null;
+                });
+              }}
               onPointerEnter={(event) => { if (event.pointerType !== "touch") setPointerOnRows(true); }}
               onPointerLeave={() => setPointerOnRows(false)}>
               {orderedRows ? (
@@ -527,7 +569,7 @@ export default function MapVenueList({
               backLabel={backLabel}
               onBack={onBack}
               homeLabel={backLabel ? homeActionLabel(homeTitle) : "Close venue list"}
-              onHome={onHome ? () => { onHome(); returnToLayers(); } : closeList}
+              onHome={onHome ?? closeList}
               closeRef={closeButtonRef}
             />
           </header>
