@@ -34,7 +34,7 @@ const drinksList = `
 
 function mockAnswersForBatch(
   questionMap: Record<string, unknown>,
-  what: "draught_pint" | "wine_glass" = "draught_pint",
+  what: "draught_pint" | "bottle_or_can" | "wine_glass" = "draught_pint",
 ) {
   const count = Object.keys(questionMap).filter((key) => key.startsWith("whatIsPriced_")).length;
   const answers: Record<string, unknown> = {};
@@ -223,8 +223,7 @@ describe("readVenueDrinkPricesJudged batch failures", () => {
       expect(judged.kept.find((row) => row.priceGbp === 5.25)).toMatchObject({
         drinkLabel: "Rioja", servingSize: "125ml",
       });
-      expect(judged.kept.find((row) => row.priceGbp === 10.5)).toMatchObject({ drinkLabel: "250ml" });
-      expect(judged.kept.find((row) => row.priceGbp === 10.5)).not.toHaveProperty("servingSize");
+      expect(judged.kept.find((row) => row.priceGbp === 10.5)).toBeUndefined();
     } finally {
       vi.unstubAllEnvs();
       vi.mocked(systemOneOutcome).mockReset();
@@ -332,13 +331,32 @@ describe("readVenueDrinkPricesJudged batch failures", () => {
 describe("explicit servings survive successful model judgment", () => {
   it("keeps a gluten-free pint while rejecting a food item", async () => {
     vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+    vi.mocked(systemOneOutcome).mockReset();
     vi.mocked(systemOneOutcome).mockImplementation(async (_state, questions) => mockAnswersForBatch(questions));
     try {
       const reading = await readVenueDrinkPricesJudged(
         "<h2>Draught</h2><p>Session IPA (Gluten Free) pint £6.20</p><p>Guinness rarebit on toast £7.00</p>",
         { pubName: "The Crown", pageUrl: "https://thecrown.co.uk/drinks" }, "html",
       );
-      expect(reading.kept).toEqual([expect.objectContaining({ category: "beer", priceGbp: 6.2 })]);
+      expect(systemOneOutcome).toHaveBeenCalledOnce();
+      expect(vi.mocked(systemOneOutcome).mock.calls[0]?.[0]).toEqual(expect.objectContaining({
+        candidates: [expect.objectContaining({ priceText: "£6.20" })],
+      }));
+      expect(reading.kept).toEqual([expect.objectContaining({ category: "beer", priceGbp: 6.2, servingSize: "pint" })]);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.mocked(systemOneOutcome).mockReset();
+    }
+  });
+  it("excludes a drink-flavoured dessert before model judgment", async () => {
+    vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+    vi.mocked(systemOneOutcome).mockReset();
+    try {
+      const reading = await readVenueDrinkPricesJudged("Small plates\nGuinness ice cream £6", {
+        pubName: "The Crown", pageUrl: "https://thecrown.co.uk/drinks",
+      });
+      expect(reading.kept).toEqual([]);
+      expect(systemOneOutcome).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllEnvs();
       vi.mocked(systemOneOutcome).mockReset();
@@ -374,7 +392,20 @@ describe("explicit servings survive successful model judgment", () => {
     }
   });
 
-  it("requires menu evidence before a model can classify a price as a pint", async () => {
+  it.each(["draught_pint", "bottle_or_can"] as const)("keeps the printed size when the model says %s", async (answer) => {
+    vi.stubEnv("TYPESAFE_API_KEY", "test-key");
+    vi.mocked(systemOneOutcome).mockImplementation(async (_state, questions) => mockAnswersForBatch(questions, answer));
+    try {
+      const reading = await readVenueDrinkPricesJudged("SOL (330ml) £4.60\nOLD MOUT BERRIES & CHERRIES (500ml) £4.10",
+        { pubName: "The Crown", pageUrl: "https://thecrown.co.uk/drinks" });
+      expect(reading.kept.map((row) => row.servingSize)).toEqual(["330ml", "500ml"]);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.mocked(systemOneOutcome).mockReset();
+    }
+  });
+
+  it("keeps a judged draught beer without inventing a pint serving", async () => {
     vi.stubEnv("TYPESAFE_API_KEY", "test-key");
     vi.mocked(systemOneOutcome).mockImplementation(async (_state, questions) => mockAnswersForBatch(questions));
     try {
@@ -383,7 +414,7 @@ describe("explicit servings survive successful model judgment", () => {
         "<p>Guinness rarebit on toast £7.00</p><h2>Draught</h2><p>Moonlight £6.20</p>", {
         pubName: "The Crown", pageUrl: "https://thecrown.co.uk/drinks",
       }, "html");
-      expect(reading.kept).toEqual([expect.objectContaining({ category: "beer", priceGbp: 6.2 })]);
+      expect(reading.kept).toEqual([expect.objectContaining({ category: "beer", priceGbp: 6.2, servingSize: "unknown" })]);
     } finally {
       vi.unstubAllEnvs();
       vi.mocked(systemOneOutcome).mockReset();

@@ -48,6 +48,16 @@ const drinksList = `
 </body></html>`;
 
 describe("what a page states", () => {
+  it("keeps named pint prices before a cider heading", () => {
+    const menus = [`Beer\nAecht Schlenkerla Rauchbier – Märzen pint £8.25\nInfinity Dark pint £6.60\nBrixton Haze Multiverse Nelson pint £6.50\nConfetti Moment pint £7.80\nCider\nWood For the Trees pint £6.00`,
+      `Beer\nNastro Azzurro pint £6.95\nHelles pint £7.50\nPeople, Money, Space, Time pint £7.30\nJack Frost pint £5.65\nLondon Pride pint £5.45\nCider\nFire Dancer pint £5.75`];
+    const rows = menus.flatMap((menu) => readVenueDrinkPrices(menu).kept);
+    for (const [drinkLabel, priceGbp] of [
+      ["Infinity Dark", 6.6], ["Brixton Haze Multiverse Nelson", 6.5], ["Confetti Moment", 7.8],
+      ["People, Money, Space, Time", 7.3], ["Jack Frost", 5.65], ["London Pride", 5.45]] as const) {
+      expect(rows).toEqual(expect.arrayContaining([expect.objectContaining({ drinkLabel: `${drinkLabel} pint`, priceGbp, servingSize: "pint" })]));
+    }
+  });
   it.each([
     "Guinness pint £6.20 Kernel stout £6.00 (2/3)",
     "Guinness pint £6.20 Kernel stout (2/3) £6.00",
@@ -110,8 +120,9 @@ describe("what a page states", () => {
       <p>Wild Juice Chase, Juicy Pale Ale, 0.5%, Below Brew (Bath) £6.90</p>
       <p>Forgot to Take my Pils, Pilsner, 0.5%, Below Brew (Bath) £6.90</p>
       <p>Draught</p><p>Guinness pint £6.20</p>`, "html");
-    expect(reading.kept.map((row) => row.priceGbp)).toEqual([6.2]);
-    expect(reading.drops).toEqual(Array(3).fill("bottled-measure-not-a-pint"));
+    expect(reading.kept.map((row) => [row.priceGbp, row.servingSize]))
+      .toEqual([[6.9, "440ml"], [6.9, "440ml"], [6.9, "440ml"], [6.2, "pint"]]);
+    expect(reading.drops).toEqual([]);
   });
 
   it.each(["Bottled Beers", "Bottled Beers & Ciders"])("ends %s at the captured On Draught heading", (heading) => {
@@ -119,10 +130,11 @@ describe("what a page states", () => {
       const lines = [heading, "Peroni £5.50", "On Draught", "Guinness £6.20"];
       const menu = format === "text" ? lines.join("\n") : lines.map((line) => `<p>${line.replace(/&/g, "&amp;")}</p>`).join("");
       const reading = readVenueDrinkPrices(menu, format);
-      expect(reading.kept.map(({ category, priceGbp }) => ({ category, priceGbp }))).toEqual([{ category: "beer", priceGbp: 6.2 }]);
-      expect(reading.drops).toEqual(["bottled-measure-not-a-pint"]);
+      expect(reading.kept.map((row) => [row.category, row.priceGbp, row.servingSize, Boolean(row.item?.packaged)]))
+        .toEqual([["beer", 5.5, "bottle", true], ["beer", 6.2, "unknown", false]]);
+      expect(reading.drops).toEqual([]);
       const decisions = [...readKeylessUkPriceDecisions(menu, format).values()];
-      expect(decisions.map((decision) => decision.drop ?? decision.kept?.priceGbp)).toEqual(["bottled-measure-not-a-pint", 6.2]);
+      expect(decisions.map((decision) => decision.drop ?? decision.kept?.priceGbp)).toEqual([5.5, 6.2]);
     }
   });
 
@@ -141,12 +153,13 @@ describe("what a page states", () => {
       for (const format of ["text", "html"] as const) {
         const menu = format === "text" ? lines.join("\n") : lines.map((line) => `<p>${line}</p>`).join("");
         const reading = readVenueDrinkPrices(menu, format);
-        expect(reading.kept.filter((row) => row.category === "beer").map((row) => row.priceGbp))
+        expect(reading.kept.filter((row) => row.category === "beer" && !row.item?.packaged).map((row) => row.priceGbp))
           .toEqual([7.8, 6.2, 7.5, 7.5, 7, 7.8, 7.8, 7.2]);
-        expect(reading.drops).toHaveLength(7);
-        expect(reading.kept.some((row) => row.drinkLabel?.includes("330ml"))).toBe(false);
+        expect(reading.drops).toHaveLength(4);
+        expect(reading.kept.filter((row) => row.drinkLabel?.includes("330ml")).map((row) => row.servingSize))
+          .toEqual(["330ml", "330ml", "330ml"]);
         expect(pageStatesADrinksList(reading)).toBe(true);
-        expect([...readKeylessUkPriceDecisions(menu, format).values()].filter((row) => row.kept)).toHaveLength(9);
+        expect([...readKeylessUkPriceDecisions(menu, format).values()].filter((row) => row.kept)).toHaveLength(12);
       }
     },
   );
@@ -275,17 +288,17 @@ describe("what a page states", () => {
     );
     expect(cheapestPerCategory(reading)).toEqual([
       { category: "alcohol-free", priceGbp: 5.8, drinkLabel: "LUCKY SAINT" },
-      { category: "beer", priceGbp: 6.5, drinkLabel: "CAMDEN HELLS" },
-      { category: "beer", priceGbp: 6.5, drinkLabel: "ROTHAUS PILSNER" },
+      { category: "beer", priceGbp: 6.5, drinkLabel: "CAMDEN HELLS", servingSize: "unknown" },
+      { category: "beer", priceGbp: 6.5, drinkLabel: "ROTHAUS PILSNER", servingSize: "unknown" },
     ]);
   });
 
   it("keeps a stated price per drink and names its category", () => {
     const reading = readVenueDrinkPrices(drinksList);
     expect(cheapestPerCategory(reading)).toEqual([
-      { category: "beer", priceGbp: 6.4, drinkLabel: "Guinness pint" },
-      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint" },
-      { category: "beer", priceGbp: 6.8, drinkLabel: "Neck Oil pint" },
+      { category: "beer", priceGbp: 6.4, drinkLabel: "Guinness pint", servingSize: "pint" },
+      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint", servingSize: "pint" },
+      { category: "beer", priceGbp: 6.8, drinkLabel: "Neck Oil pint", servingSize: "pint" },
       { category: "gin", priceGbp: 8, drinkLabel: "Gordon's gin and tonic" },
       { category: "wine", priceGbp: 7.5, drinkLabel: "House red wine", servingSize: "175ml" },
     ]);
@@ -377,7 +390,7 @@ describe("what a page states", () => {
     const reading = readVenueDrinkPrices(menu);
     expect(pageStatesADrinksList(reading)).toBe(true);
     expect(cheapestPerCategory(reading)).toEqual([
-      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint" },
+      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint", servingSize: "pint" },
       { category: "gin", priceGbp: 8, drinkLabel: "Gordon's gin" },
       { category: "soft-drink", priceGbp: 3, drinkLabel: "Frobishers Juice (250ml)" },
       { category: "wine", priceGbp: 7.5, drinkLabel: "House red wine", servingSize: "175ml" },
@@ -411,7 +424,7 @@ describe("what a page states", () => {
     const reading = readVenueDrinkPrices(menu);
     expect(pageStatesADrinksList(reading)).toBe(true);
     expect(cheapestPerCategory(reading)).toEqual([
-      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint" },
+      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint", servingSize: "pint" },
       { category: "cocktail", priceGbp: 12, drinkLabel: "Picante Spritz Altos Plata tequila, Beesou honey, green chilli, lime, soda" },
       { category: "shot", priceGbp: 4, drinkLabel: "House tequila shot" },
       { category: "wine", priceGbp: 7.5, drinkLabel: "House red wine", servingSize: "175ml" },
@@ -465,7 +478,7 @@ describe("what a page states", () => {
       <p>Absolut vodka soda £6.50</p>`;
     const reading = readVenueDrinkPrices(menu);
     expect(cheapestPerCategory(reading)).toEqual([
-      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint" },
+      { category: "beer", priceGbp: 6.2, drinkLabel: "Madri pint", servingSize: "pint" },
       { category: "gin", priceGbp: 8, drinkLabel: "Gordon's gin" },
       { category: "vodka", priceGbp: 6.5, drinkLabel: "Absolut vodka soda" },
       { category: "wine", priceGbp: 7.5, drinkLabel: "House red wine", servingSize: "175ml" },
@@ -599,12 +612,12 @@ describe("what a page states", () => {
     expect(categoryFor("Pepsi Max / Lemonade 16oz, Pint")).toBe("soft-drink");
   });
 
-  it("leaves a bottle behind, because it is not the pint on the same page", () => {
+  it("keeps each bottled beer with its own size", () => {
     const reading = readVenueDrinkPrices(
       "<p>Bottled beer Corona 330ml &pound;3.85 Holsten Pils 440ml &pound;3.80</p>",
     );
-    expect(reading.kept).toEqual([]);
-    expect(reading.drops).toContain("bottled-measure-not-a-pint");
+    expect(reading.kept.map((row) => [row.priceGbp, row.servingSize])).toEqual([[3.85, "330ml"], [3.8, "440ml"]]);
+    expect(reading.drops).toEqual([]);
   });
 
   it("bands only categories it can be honest about, and never `other`", () => {

@@ -3,7 +3,7 @@
 // PURE ON PURPOSE. The CLI in scripts/harvest_chain_menu_prices.mjs does the
 // fetching; everything that decides what counts as a price lives in
 // lib/harvest/ukPriceCrawl.ts, the one reader. This file keeps the chain
-// lane's own shape: pint-only kept rows and this lane's drop-reason names.
+// lane's own shape: beer rows with their stated serving and this lane's drop-reason names.
 //
 // THE ABSOLUTE RULE, inherited from scripts/harvest_outer_london_prices.mjs: a
 // price is kept only if the exact figure appears LITERALLY in the page text we
@@ -14,6 +14,7 @@
 // second. Whether a host may be read at all is lib/harvest/sourcePolicy.ts and
 // lib/harvest/robots.ts, asked live, before anything here runs.
 
+import { isRecordedPintPrice } from "@/lib/beerPintServing";
 import {
   CATEGORY_PRICE_BANDS,
   pageText as harvestPageText,
@@ -47,6 +48,7 @@ type ChainPriceCandidate = {
   /** The text either side, which is what the drink and food words are read from. */
   context: string;
   drinkLabel?: string;
+  servingSize: string;
 };
 
 export type ChainPriceReading = {
@@ -73,7 +75,7 @@ function chainDropFromUk(reason: UkPriceDropReason): ChainPriceDropReason {
 }
 
 /**
- * Map a shared drinks reading onto this lane's pint-only shape, keeping this
+ * Map a shared reading onto the chain's beer rows, keeping this
  * lane's drop-reason names.
  */
 export function chainPintReadingFromUk(reading: UkPriceReading): ChainPriceReading {
@@ -83,7 +85,7 @@ export function chainPintReadingFromUk(reading: UkPriceReading): ChainPriceReadi
     if (row.category === "beer") {
       const drinkLabel =
         row.drinkLabel ?? drinkLabelFromPriceContext(row.context, row.verbatim) ?? undefined;
-      kept.push({ priceGbp: row.priceGbp, verbatim: row.verbatim, context: row.context, drinkLabel });
+      kept.push({ priceGbp: row.priceGbp, verbatim: row.verbatim, context: row.context, drinkLabel, servingSize: row.servingSize ?? "unknown" });
     } else {
       drops.push("no-drink-word-nearby");
     }
@@ -93,7 +95,7 @@ export function chainPintReadingFromUk(reading: UkPriceReading): ChainPriceReadi
 }
 
 /**
- * Every pint price a page STATES, with each rejection counted.
+ * Every beer price a page states, with each rejection counted.
  *
  * A page with no figure at all answers one `no-price-on-page` drop rather than
  * an empty result, because "we read it and it says nothing" is a finding and an
@@ -103,28 +105,22 @@ export function readChainPintPrices(html: string): ChainPriceReading {
   return chainPintReadingFromUk(readVenueDrinkPrices(html, "html"));
 }
 
-/**
- * The cheapest pint a page states, which is the figure a pub's own row carries.
- * Null when the page states none.
- */
-
-/**
- * The cheapest stated pint and its printed menu name, when the page named it.
- */
+/** The cheapest beer the shared pint rule accepts: a stated pint or a beer with no recorded serving, never cider. */
 export function cheapestStatedPintRow(
   reading: ChainPriceReading,
-): { priceGbp: number; drinkLabel?: string } | null {
-  let best = reading.kept[0];
-  if (!best) return null;
+): { priceGbp: number; drinkLabel?: string; servingSize: string } | null {
+  let best: ChainPriceCandidate | undefined;
   for (const row of reading.kept) {
-    if (row.priceGbp < best.priceGbp) best = row;
+    const servingSize = row.servingSize === "unknown" ? null : row.servingSize;
+    const pint = isRecordedPintPrice({ category: "beer", servingSize, drinkLabel: row.drinkLabel });
+    if (pint && (!best || row.priceGbp < best.priceGbp)) best = row;
   }
-  return { priceGbp: best.priceGbp, drinkLabel: best.drinkLabel };
+  if (!best) return null;
+  return { priceGbp: best.priceGbp, drinkLabel: best.drinkLabel, servingSize: best.servingSize };
 }
 
 export function cheapestStatedPint(reading: ChainPriceReading): number | null {
-  if (reading.kept.length === 0) return null;
-  return reading.kept.reduce((low, row) => (row.priceGbp < low ? row.priceGbp : low), Infinity);
+  return cheapestStatedPintRow(reading)?.priceGbp ?? null;
 }
 
 export type ChainCoverageRow = {

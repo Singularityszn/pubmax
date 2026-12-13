@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { chainPintReadingFromUk, cheapestStatedPint } from "@/lib/harvest/chainMenuPrices";
+import { extractPintPrices } from "@/lib/harvest/tavilyPintPrices";
 import { findUkPriceCandidates, pageStatesADrinksList, readVenueDrinkPrices } from "@/lib/harvest/ukPriceCrawl";
 
 // Exact price lines from The Eagle's permission-checked PDF read on 13 October 2026.
@@ -11,6 +13,120 @@ Tanqueray 0.0%, Lyre’s Italian Spritz
 *(46 kcal)*`;
 
 describe("published menu markdown", () => {
+  it("recognises whole shot names without reclassifying longer beer names", () => {
+    const menu = "Pink Stout\n£4.20\nBABY STOUT £3.85\nMini Beer £3.90\nbaby guinness £5\nBaby Guinness 25ml £5\nSession Pink Stout £6";
+    expect(readVenueDrinkPrices(menu).kept.map((row) => row.category))
+      .toEqual(["shot", "shot", "shot", "shot", "shot", "beer"]);
+  });
+
+  it("rejects food containing a drink name at admission", () => {
+    expect(readVenueDrinkPrices("Fanta cake £5\nGin brownie £6\nGin marinated olives £5\nCoke cake £4").kept).toEqual([]);
+    for (const item of ["Guinness ice cream", "Gin sorbet", "Stout cheesecake", "Coffee affogato", "Cyder battered onion rings"]) {
+      expect(readVenueDrinkPrices(`Small plates\n${item} £6`).kept).toEqual([]);
+    }
+    for (const drink of ["Apple Pie Moonshine whisky", "Salted Caramel vodka", "Chocolate Stout", "Vanilla Porter",
+      "Pint of Chocolate Brownie Stout", "Pint of Jaffa Cake Stout", "Pint of Apple Crumble Cider",
+      "Salted Caramel Cheesecake Martini"]) {
+      expect(readVenueDrinkPrices(`${drink} £6`).kept).toHaveLength(1);
+    }
+  });
+
+  it("retains the original named drink prices when a flattened list has several items", () => {
+    const menu = "### GIN Arber - Arboretum £4.50 Hendricks £5 Engine Pure Organic £6";
+    expect(readVenueDrinkPrices(menu).kept.map(({ priceGbp }) => priceGbp)).toEqual([4.5, 5, 6]);
+  });
+
+  it("rejects dish prices even when a garnish or the next dish names a drink", () => {
+    const menu = `**Sausage rolls |** BBQ sauce … £8
+
+**Classic scotch egg** | Piccalilli, rocket … £9
+
+**Bangers & mash** | Mashed potatoes, seasonal veg, red wine gravy … £17`;
+    expect(readVenueDrinkPrices(menu).kept).toEqual([]);
+  });
+
+  it("pairs each price with its following glass size and the wine above the list", () => {
+    const menu = `#### Organic Verdejo
+
+Castillo de Mureva Organic Verdejo, Spain
+
+£25.25 – Bottle, £8.85 – 250ml, £6.60 – 175ml, £5.60 – 125ml
+
+#### Malbec
+
+Portillo Malbec, Uco Valley, Menoza, Argentina
+
+£31.95 – Botlle, £10.85 – 250ml, £8.00 – 175ml, £7.00 – 125ml`;
+    expect(readVenueDrinkPrices(menu).kept.map(({ drinkLabel, servingSize, priceGbp }) =>
+      [drinkLabel, servingSize, priceGbp])).toEqual([
+      ...[8.85, 6.6, 5.6].map((price, index) =>
+        ["Castillo de Mureva Organic Verdejo, Spain", ["250ml", "175ml", "125ml"][index], price]),
+      ...[10.85, 8, 7].map((price, index) =>
+        ["Portillo Malbec, Uco Valley, Menoza, Argentina", ["250ml", "175ml", "125ml"][index], price]),
+    ]);
+  });
+
+  it("keeps a food subsection closed to dishes named after drinks", () => {
+    const menu = "Food\nSmall plates\nGuinness mousse £6\nDrinks\nGuinness £6.20";
+    const reading = readVenueDrinkPrices(menu);
+    expect(reading.drops).toEqual(["food-word-nearby"]);
+    expect(reading.kept.map((row) => row.priceGbp)).toEqual([6.2]);
+  });
+
+  it("keeps the pint heading across names and descriptions until the next section", () => {
+    const menu = "Pints\nGuinness\n£6.20\nLight and fresh\nCarling £6.40\nOn Draught\nPeroni £5";
+    const reading = readVenueDrinkPrices(menu);
+    expect(reading.kept.map((row) => row.servingSize)).toEqual(["pint", "pint", "unknown"]);
+    expect(cheapestStatedPint(chainPintReadingFromUk(reading))).toBe(5);
+    expect(extractPintPrices(menu).map((row) => row.priceGbp)).toEqual([6.2, 6.4]);
+  });
+
+  it("retains the explicit Pints unit and ends it at Bottles", () => {
+    const menu = "### Pints\n\nCarling £2.60\n\nFosters £2.55\n\n### Bottles\n\nGuinness £3";
+    expect(readVenueDrinkPrices(menu).kept.map(({ drinkLabel, servingSize }) =>
+      [drinkLabel, servingSize])).toEqual([["Carling", "pint"], ["Fosters", "pint"], ["Guinness", "bottle"]]);
+  });
+
+  it("keeps the named glass price without guessing volumes for unlabelled columns", () => {
+    const menu = `White Wine (7)
+Organic Pinot Grigio, Riff, Italy
+Mouth-watering fresh with gentle fruit flavours of green apple and citrus fruit, & notes of honey, 11.5%
+glass £6.10  / £7.10  / £9.05
+bottle £24.50
+
+Red Wine (7)
+Douro DOC, Ribeira
+Elegant aromas of blackberry and black plum, balanced with a long fruity finish, 13.0%
+glass £5.10  / £6.10  / £7.60
+bottle £21.50`;
+    expect(readVenueDrinkPrices(menu).kept.map(({ drinkLabel, priceGbp, servingSize }) =>
+      [drinkLabel, priceGbp, servingSize])).toEqual([
+      ["Organic Pinot Grigio, Riff, Italy", 6.1, undefined],
+      ["Douro DOC, Ribeira", 5.1, undefined],
+    ]);
+  });
+
+  it("does not attach a missing wine name or a conflicting serving to a price", () => {
+    expect(readVenueDrinkPrices("Wines\n£8 – 250ml, £6 – 175ml, £5 – 125ml").kept).toEqual([]);
+    const pours = readVenueDrinkPrices("### Pints\nCarling 330ml £4\n### Bottles\nFosters £4");
+    expect(pours.kept.map((row) => row.servingSize)).toEqual(["330ml", "bottle"]);
+    expect(readVenueDrinkPrices("Carling £3").kept[0]?.servingSize).toBe("unknown");
+  });
+
+  it("reads each named glass before a colon and stops at the bottle", () => {
+    const menu = "##### La Lejania Merlot 175ml : £7.00 | 250ml : £10.00 | Bottle : £27.50";
+    expect(readVenueDrinkPrices(menu).kept.map(({ drinkLabel, servingSize, priceGbp }) =>
+      [drinkLabel, servingSize, priceGbp])).toEqual([
+      ["La Lejania Merlot", "175ml", 7], ["La Lejania Merlot", "250ml", 10],
+    ]);
+  });
+
+  it("rejects unnamed prices and food under a snack heading", () => {
+    const menu = "### Bar Snacks\nChorizo £6.25\nMini Pies £6.25\nScotch Egg £6.25\nCrispy Smashed Potatoes £6.05";
+    expect(readVenueDrinkPrices(menu).kept).toEqual([]);
+    expect(readVenueDrinkPrices("Wine\n125ml £6 / £8 / £10").kept).toEqual([]);
+  });
+
   it.each([
     ["Madri pint £6.50.", "beer", 6.5],
     ["House red wine 175ml £7.50.", "wine", 7.5],

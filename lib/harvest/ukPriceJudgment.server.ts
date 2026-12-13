@@ -6,6 +6,7 @@ import { systemOneOutcome, type SystemOneOutcome } from "@/lib/ai/typesafe.serve
 import { DRINK_CATEGORIES } from "@/lib/drinks";
 import { batchUkPriceCandidates } from "@/lib/harvest/ukPriceJudgmentBatch";
 import {
+  DRAUGHT_PINT_PUBLISH_THRESHOLD,
   DRINK_CATEGORY_JUDGMENT_OPTIONS,
   UK_PRICE_JUDGMENT_SNIPPET_CHARS,
   decisionFromJudgment,
@@ -15,6 +16,7 @@ import {
 import {
   coffeePriceExcludedAt,
   findUkPriceCandidates,
+  hasPrintedName,
   readKeylessUkPriceDecisions,
   readPrintedPriceLayout,
   printedPriceItem,
@@ -293,15 +295,29 @@ export async function readVenueDrinkPricesJudged(
         drops.push("not-verbatim-on-page");
         continue;
       }
+      if (!hasPrintedName(evidence.label)) {
+        drops.push("no-category-word-nearby");
+        continue;
+      }
       const outcome = applyJudgmentToCandidate(raw, probs, ctx, evidence);
+      const printed = keylessDecisions.get(raw.at)?.kept;
+      if (outcome.drops.includes("bottled-measure-not-a-pint") && printed?.category === "beer" && printed.item?.packaged
+        && probs.whatIsPriced.bottle_or_can >= DRAUGHT_PINT_PUBLISH_THRESHOLD
+        && probs.drinkCategory.beer >= DRAUGHT_PINT_PUBLISH_THRESHOLD) {
+        kept.push(printed);
+        continue;
+      }
       const servingDrop = outcome.kept?.category === "beer" ? pintServingDrop(text, evidence) : null;
-      if (servingDrop) {
+      if (servingDrop && servingDrop !== "bottled-measure-not-a-pint") {
         drops.push(servingDrop);
         continue;
       }
-      if (outcome.kept?.category === "beer" && keylessDecisions.get(raw.at)?.kept?.category !== "beer") {
-        drops.push("no-category-word-nearby");
-        continue;
+      if (outcome.kept?.category === "beer") {
+        if (printed?.category !== "beer") {
+          drops.push("no-category-word-nearby");
+          continue;
+        }
+        outcome.kept.servingSize = printed.servingSize ?? "unknown";
       }
       if (outcome.kept) {
         outcome.kept.item = printedPriceItem(text, evidence);

@@ -17,7 +17,7 @@ export type TavilyPrice = {
   drinkName: string;
   category: "beer";
   priceGbp: number;
-  servingSize: "pint" | "568ml";
+  servingSize: "pint" | "568ml" | "unknown";
   source: { label: string; url: string; licence: string };
   observedAt: string;
 };
@@ -61,7 +61,7 @@ export function isOfficialResult(
 ): boolean;
 export function extractPintPrices(
   markdown: string,
-): Array<{ drinkName: string; priceGbp: number; servingSize: "pint" | "568ml" }>;
+): Array<{ drinkName: string; priceGbp: number; servingSize: "pint" | "568ml" | "unknown" }>;
 export function mergeCanonicalPrices<T extends {
   venueKey: string;
   drinkName: string;
