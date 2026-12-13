@@ -122,10 +122,10 @@ export default function VenuePintsTab({
               reportDrop={reportDrop}
             />
           ) : null}
-          {!composerOpen && hasUnderFivePint ? (
-            <PriceAlertOffer venueId={venue.id} venueName={venue.name} returnArea={returnArea} />
-          ) : null}
         </section>
+        {!composerOpen && hasUnderFivePint ? (
+          <PriceAlertOffer venueId={venue.id} venueName={venue.name} returnArea={returnArea} />
+        ) : null}
       </div>
     </>
   );
