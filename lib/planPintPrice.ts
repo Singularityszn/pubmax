@@ -75,7 +75,7 @@ export function cleanPlanPintPrice(
     // The canonical generator price comes from the comparable pint reader.
     const comparable = source.label && source.url
       && (quote.confidenceState === "fresh" || quote.confidenceState === "aging" || quote.confidenceState === "stale");
-    const serving = row.priceServing === "pint" || (comparable && beerPintServing("beer", row.priceServing, null)) ? "pint" : null;
+    const serving = row.priceServing === "pint" || (comparable && beerPintServing("beer", row.priceServing, null, true)) ? "pint" : null;
     return { ...listed, pintPriceEvidence: { venueId, pence, serving, source } };
   }
 
@@ -95,7 +95,7 @@ export function cleanPlanPintPrice(
   if (observedAt === null) return listed;
   return {
     ...listed,
-    pintPriceEvidence: { venueId, pence, serving: beerPintServing("beer", undefined, null) ? "pint" : null, source: { label: null, url: null, observedAt } },
+    pintPriceEvidence: { venueId, pence, serving: beerPintServing("beer", undefined, null, true) ? "pint" : null, source: { label: null, url: null, observedAt } },
   };
 }
 

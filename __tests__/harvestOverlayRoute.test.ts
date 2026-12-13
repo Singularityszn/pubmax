@@ -249,10 +249,10 @@ describe("GET /api/harvest-overlay listed pint", () => {
     expect(body.listedPrice).toBeUndefined();
   });
 
-  it("presents an unrecorded base pub beer serving as a pint", async () => {
+  it("does not present a base pub price with no drink and no serving as a pint", async () => {
     bundleRows.rows = [row("listing-site", "listed", { observedAt: new Date().toISOString() })];
     const body = await (await get("venueId=venue-uk-n1720298837")).json();
-    expect(body.listedPrice).toMatchObject({ priceGbp: 6.75, servingSize: "pint" });
+    expect(body.listedPrice).toBeUndefined();
   });
 
   it("lists a curated owner's pint on its base pub when its serving is unrecorded or a pint", async () => {
