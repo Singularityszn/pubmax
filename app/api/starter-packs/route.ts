@@ -61,7 +61,7 @@ export async function GET(request: Request): Promise<Response> {
     return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
   }
   const limiterKey = `starter-packs:${hashIp(clientIp(request))}`;
-  if (await isLimited(limiterKey, limiterKey)) {
+  if (await isLimited(limiterKey, limiterKey, undefined, undefined, { read: true })) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
       retryable: true,
     });

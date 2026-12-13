@@ -58,7 +58,7 @@ export async function GET(request: Request): Promise<Response> {
   const access = await requireVerifiedSocialActor(request);
   if (!access.ok) return accessError(access);
   const key = `summon-read:${hashActor(access.actor.profileId)}`;
-  if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS)) return slowDown();
+  if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS, { read: true })) return slowDown();
   try {
     const mates = await summonableMates(access.actor);
     return jsonNoStore({ mates }, { headers: NO_STORE });

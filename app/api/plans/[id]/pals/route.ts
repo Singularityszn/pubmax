@@ -29,7 +29,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-pals:${id}:${hashIp(clientIp(request))}`;
-  if (await isLimited(limiterKey, limiterKey)) {
+  if (await isLimited(limiterKey, limiterKey, undefined, undefined, { read: true })) {
     return publicApiError("Too many requests, slow down.", "PLAN_PALS_RATE_LIMITED", 429, { retryable: true });
   }
   const member = await planSeatToken(request, id, undefined, { read: true });

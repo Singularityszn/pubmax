@@ -178,7 +178,7 @@ export async function GET(request: Request): Promise<Response> {
     return publicApiError("Sign in to see your pub's table requests.", "UNAUTHENTICATED", 401);
   }
   const readKey = `table-request-read:${identity.id}`;
-  if (await isLimited(readKey, readKey, READ_LIMIT, READ_WINDOW_MS)) return rateLimited();
+  if (await isLimited(readKey, readKey, READ_LIMIT, READ_WINDOW_MS, { read: true })) return rateLimited();
 
   const rawVenue = new URL(request.url).searchParams.get("venueId")?.trim() ?? "";
   if (!rawVenue || rawVenue.length > VENUE_ID_MAX) {
