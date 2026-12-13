@@ -50,6 +50,20 @@ describe("resolvePalLocality", () => {
       expect(locality.grounded).toBe(true);
     });
 
+  it("grounds an exact London Night Area alias without swallowing a station query", () => {
+    const angelArea = resolvePalLocality("Somewhere to work with wifi in Angel", null, ["find_desk"], 5);
+    expect(angelArea).toMatchObject({
+      scope: "query",
+      area: { kind: "night-patch", id: "islington" },
+      label: "Islington",
+      grounded: true,
+    });
+    expect(palLocalityLine(angelArea)).not.toMatch(/couldn't place/i);
+
+    const angelStation = resolvePalLocality("Somewhere to work near Angel station", null, ["find_desk"], 5);
+    expect(angelStation).toMatchObject({ scope: "london-wide", grounded: false, unplaced: "Angel" });
+  });
+
   it("matches lower-case place names and does not mistake a longer unknown place for one", () => {
     expect(resolvePalLocality("pubs near liverpool street tonight", null).label).toBe("Liverpool Street");
     expect(resolvePalLocality("pubs near Bank Holiday Village", null).unplaced).toBe("Bank Holiday Village");
