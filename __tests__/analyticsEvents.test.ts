@@ -547,10 +547,8 @@ describe("community-price funnel events", () => {
   });
 
   it("keeps the drink category and the failure reason", () => {
-    expect(sanitizeEvent("price_submit_viewed", { category: "beer", source: "pub" })).toEqual({
-      name: "price_submit_viewed",
-      props: { category: "beer", source: "pub" },
-    });
+    expect(sanitizeEvent("price_submit_viewed", { category: "beer", source: "pub" }))
+      .toEqual({ name: "price_submit_viewed", props: { category: "beer", source: "pub" } });
     expect(sanitizeEvent("price_submitted", { category: "cocktail", source: "pub" })).toEqual({
       name: "price_submitted",
       props: { category: "cocktail", source: "pub" },

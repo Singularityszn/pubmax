@@ -82,6 +82,14 @@ function submittedRatingNotSaved(
   return rating !== null && (data.ratingSaved === false || data.drop?.rating !== rating);
 }
 
+function trackPintDropPriceOnce(priceGbp: unknown, alreadyTracked: boolean): boolean {
+  if (alreadyTracked || typeof priceGbp !== "number" || !Number.isFinite(priceGbp) || priceGbp <= 0) {
+    return alreadyTracked;
+  }
+  trackEvent("pint_drop_price_submitted");
+  return true;
+}
+
 // The API DTO carries photo URLs on every drop; lib/pintDrops owns the base
 // shape, so we augment it here at the client boundary rather than editing lib/*.
 export type DropWithPhotos = PintDrop & {
@@ -925,10 +933,7 @@ export function usePintDrops(
         writeLastLoggedDrink(safeLocalStorage(), user?.id ?? null, submittedDrink);
         const ratingNotSaved = submittedRatingNotSaved(submittedRating, data);
         const savedPriceGbp = (data?.drop as { priceGbp?: unknown } | null | undefined)?.priceGbp;
-        if (!priceContributionTracked && typeof savedPriceGbp === "number" && Number.isFinite(savedPriceGbp) && savedPriceGbp > 0) {
-          trackEvent("pint_drop_price_submitted");
-          priceContributionTracked = true;
-        }
+        priceContributionTracked = trackPintDropPriceOnce(savedPriceGbp, priceContributionTracked);
         trackEvent("night_moment_saved", { kind: "pint_drop", visibility: submittedVisibility });
         notifyCheapPintPingQualified();
 

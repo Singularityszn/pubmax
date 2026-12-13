@@ -19,6 +19,10 @@ import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 const NO_DEVICE_IDENTITY = "";
 
+function trackComparisonVoteAuthRequest(isVotePath: boolean, isSignedOut: boolean): void {
+  if (isVotePath && isSignedOut) trackEvent("plan_shortlist_auth_requested");
+}
+
 function readDeviceIdentity(): string {
   return JSON.stringify([deviceAccountOwner(safeLocalStorage()), readDeviceHandle()]);
 }
@@ -117,7 +121,7 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
             <Link<string>
               href={planSignInHref(returnPath)}
               onClick={() => {
-                if (vote && session.signedOut) trackEvent("plan_shortlist_auth_requested");
+                trackComparisonVoteAuthRequest(vote, session.signedOut);
                 keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage());
               }}
             >

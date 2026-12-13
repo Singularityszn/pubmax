@@ -138,7 +138,7 @@ describe("guest comparison conversion events", () => {
     await renderResults(result(2));
     expect(callsFor("pub_comparison_guest_result_viewed")).toHaveLength(2);
 
-    await renderResults(result(2, [venues[0], { ...venues[1]!, totalPence: null }]));
+    await renderResults(result(2, [venues[0]!, { ...venues[1]!, totalPence: null }]));
     expect(callsFor("pub_comparison_guest_result_viewed")).toHaveLength(2);
   });
 
