@@ -125,12 +125,11 @@ async function dismissFirstRunChrome(page: Page): Promise<void> {
   });
 }
 
-// The Overview's own chip. From 641px the action card (VenueActionCard) sits
-// in place at the top of the same sheet and repeats the price with its trust
-// state, so it is left out here and read on its own below.
+// The Overview's own chip. The hero price at the top of the same sheet repeats
+// the price with its trust state, so it is left out here and read on its own below.
 const chip = (page: Page, state: TrustState) =>
   page.locator(
-    `.venueInspector [data-pint-trust="${state}"][data-venue-id="${VENUE_ID}"]:not(.venueActionCard *)`,
+    `.venueInspector [data-pint-trust="${state}"][data-venue-id="${VENUE_ID}"]:not(.venueActionCard *):not([data-venue-hero-price] *)`,
   );
 
 const actionCardChip = (page: Page, state: TrustState) =>
@@ -162,6 +161,7 @@ for (const viewport of [
 
         const sheet = page.locator(".venueInspector").first();
         await expect(sheet).toBeVisible({ timeout: 60_000 });
+        if (viewport.name === "phone") await sheet.getByText("Price details", { exact: true }).click();
         await expect(chip(page, state)).toBeVisible({ timeout: 30_000 });
         await expect(chip(page, state)).toContainText("£4.50");
 

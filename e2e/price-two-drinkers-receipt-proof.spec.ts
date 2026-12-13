@@ -125,10 +125,9 @@ for (const viewport of VIEWPORTS) {
     await page.goto(`/map?sel=${HATTON}`);
     const inspector = await openVenueSheet(page);
     if (viewport.width <= 640) await inspector.getByText("Price details", { exact: true }).click();
-    // The Overview's price area. From 641px the action card (VenueActionCard)
-    // at the top of the sheet repeats the price with its trust state; it says
-    // the same split and is read on its own after this one.
-    const priceArea = inspector.locator('[data-pint-trust="disputed"]:not(.venueActionCard *)');
+    // The Overview's price area. The hero price at the top of the sheet repeats
+    // the price with its trust state. It says the same split and is read on its own.
+    const priceArea = inspector.locator('[data-pint-trust="disputed"]:not(.venueActionCard *):not([data-venue-hero-price] *)');
     await expect(priceArea).toBeVisible({ timeout: 30_000 });
     // Both prices as one range, and the line that may never stand here.
     await expect(priceArea.locator(".priceBadge").first()).toHaveText("£4.50-£4.70");
