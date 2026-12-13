@@ -161,12 +161,15 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
         <fieldset className="planChatSend__chats" disabled={busy}>
           <legend>Send it to</legend>
           {previousGroup ? (
-            <>
-              <p>Last used for another Plan</p>
-              <Button type="button" variant="secondary" size="large" onClick={() => void send(previousGroup)}>
-                Send to {conversationRowName(previousGroup, handle)} again
-              </Button>
-            </>
+            <Button
+              type="button"
+              variant="secondary"
+              size="large"
+              aria-label={`Send to ${conversationRowName(previousGroup, handle)} again. Last used for another Plan.`}
+              onClick={() => void send(previousGroup)}
+            >
+              Send to {conversationRowName(previousGroup, handle)} again
+            </Button>
           ) : null}
           {selectedChats.filter((chat) => chat.id !== previousGroup?.id).map((chat) => (
             <Button key={chat.id} type="button" variant="secondary" size="large" onClick={() => void send(chat)}>

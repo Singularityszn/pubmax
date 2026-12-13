@@ -145,8 +145,8 @@ it("offers the most recent group from another plan as a separate explicit send",
     await click(host, "Send to the group chat");
 
     const choices = [...host.querySelectorAll("fieldset button")].map((node) => node.textContent);
-    expect(host.textContent).toContain("Last used for another Plan");
     expect(choices).toEqual(["Send to Friday lot again", "Saturday lot"]);
+    expect(host.querySelector('button[aria-label="Send to Friday lot again. Last used for another Plan."]')).not.toBeNull();
     expect(post).not.toHaveBeenCalled();
 
     await click(host, "Send to Friday lot again");
@@ -171,7 +171,6 @@ it("does not offer a previous group after the current inbox says the host left i
     await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
     await click(host, "Send to the group chat");
 
-    expect(host.textContent).not.toContain("Last used for another Plan");
     expect([...host.querySelectorAll("fieldset button")].map((node) => node.textContent)).toEqual(["Saturday lot"]);
   } finally {
     await act(async () => root.unmount());
@@ -192,7 +191,6 @@ it("does not reuse a saved group when browser storage is unavailable", async () 
     await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
     await click(host, "Send to the group chat");
 
-    expect(host.textContent).not.toContain("Last used for another Plan");
     expect([...host.querySelectorAll("fieldset button")].map((node) => node.textContent)).toEqual(["Friday lot"]);
   } finally {
     await act(async () => root.unmount());
