@@ -26,6 +26,10 @@ function budgetInPence(value: string): number | null | undefined {
   if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed) || amount <= 0 || amount > 10000) return null;
   return Math.round(amount * 100);
 }
+function draftWithBudget(request: PubComparisonRequest, budget: string) {
+  const amount = budgetInPence(budget);
+  return { ...request, ...(typeof amount === "number" ? { budgetPence: amount } : {}) };
+}
 function NearbyResults({ result, budget, busy, compare }: {
   result: NearbyPubComparisonResult | null; budget: string; busy: boolean; compare: (id: string) => void;
 }) {
@@ -136,6 +140,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
       setSelected(draft.venueIds.map((id) => ({ id, name: "Selected pub", area: "" })));
       setOrder(draft.order);
       setMeetingPointId(draft.meetingPointId ?? "");
+      setBudget(draft.budgetPence === undefined ? "" : (draft.budgetPence / 100).toFixed(2));
     });
     return () => { active = false; };
   }, [owner]);
@@ -217,7 +222,10 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     submitRef.current = controller; setBusy(true); setError("");
     try {
       const value = await fetchPubComparison({ ...request, venueIds: [request.venueIds[0]!, id] }, controller.signal);
-      if (!controller.signal.aborted) setAlternative({ key: nearbyKey, value });
+      if (!controller.signal.aborted) {
+        if (owner) saveComparisonDraft(draftWithBudget(request, budget), owner);
+        setAlternative({ key: nearbyKey, value });
+      }
     } catch (cause) {
       if (!controller.signal.aborted) setError(offlineOrMessage(cause instanceof Error ? cause.message : "Could not compare these pubs."));
     } finally {
@@ -238,7 +246,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
       const body = await fetchPubComparison(request, controller.signal);
       if (controller.signal.aborted) return;
       setResult({ key: requestKey, value: body });
-      if (owner) saveComparisonDraft(request, owner);
+      if (owner) saveComparisonDraft(draftWithBudget(request, budget), owner);
       trackEvent(body.completeVenueCount >= 2 ? "pub_comparison_ready" : "pub_comparison_incomplete");
     } catch (cause) {
       if (!controller.signal.aborted) setError(offlineOrMessage(cause instanceof Error ? cause.message : "Could not compare this order. Try again."));

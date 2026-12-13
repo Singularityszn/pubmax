@@ -4,7 +4,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PubComparisonCatalogue, PubComparisonResponse } from "@/lib/pubComparison";
-import { saveComparisonDraft } from "@/lib/pubComparisonDraft";
+import { readComparisonDraft, saveComparisonDraft } from "@/lib/pubComparisonDraft";
 import { saveComparisonSeed } from "@/lib/pubComparisonSeed";
 
 const session = vi.hoisted(() => ({ accountRevision: 0 }));
@@ -91,10 +91,15 @@ describe("comparison request lifecycle", () => {
     session.accountRevision = 1;
     await render();
     await reply(latest(), catalogue("Guinness"));
+    const budget = container.querySelector<HTMLInputElement>("#comparison-budget")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(budget, "24.00");
+      budget.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     await click("Find nearby pubs for this order");
     const search = latest("POST");
     expect(JSON.parse(search.init.body as string)).toEqual({ nearby: {
-      request: { venueIds: ["venue-a", "venue-b", "venue-c"], order }, excludedVenueIds: [],
+      request: { venueIds: ["venue-a", "venue-b", "venue-c"], order }, excludedVenueIds: [], budgetPence: 2400,
     } });
     const origin = result(700).venues[0]!;
     await reply(search, { origin, venues: [{ ...result(600).venues[1], id: "venue-d", name: "The George", distanceKm: 0.11 }] });
@@ -103,10 +108,12 @@ describe("comparison request lifecycle", () => {
     await click("Compare The George");
     const comparison = latest("POST");
     expect(JSON.parse(comparison.init.body as string)).toEqual({ venueIds: ["venue-a", "venue-d"], order });
+    sessionStorage.clear();
     await reply(comparison, result(600));
     expect(container.querySelector('ul[aria-label="Selected pubs"]')?.children).toHaveLength(3);
     expect(container.querySelector(".pubComparisonResults")?.textContent).toContain("Order total £6.00");
     expect(document.activeElement?.id).toBe("comparison-result-title");
+    expect(readComparisonDraft("guest")).toEqual({ venueIds: ["venue-a", "venue-b", "venue-c"], order, budgetPence: 2400 });
   });
 
   it("discards a nearby search when the order changes", async () => {
