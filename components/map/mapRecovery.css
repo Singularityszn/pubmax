@@ -6,6 +6,7 @@
   z-index: 25;
   inset: calc(var(--mobile-map-chrome-full-h, 170px) + 12px) 16px calc(var(--float-stack-top-plan, 136px) + 12px);
   height: fit-content;
+  max-height: calc(100% - var(--mobile-map-chrome-full-h, 170px) - var(--float-stack-top-plan, 136px) - 24px);
   overflow-y: auto;
   padding: 16px;
   border: 1px solid var(--line);
