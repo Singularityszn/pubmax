@@ -472,12 +472,12 @@ it("keeps the Eagle's unknown serving unknown", async () => {
 });
 
 it.each([
-  "Price of Coke at The Eagle", "Meal prices at The Lamb",
-  "Price of a double gin at The Lamb", "How much is a gin and tonic at The Lamb?",
+  "Price of Coke at The Eagle", "Meal prices at The Ship",
+  "Price of a double gin at The Ship", "How much is a gin and tonic at The Ship?",
   "How much for Coke at The Eagle?", "Coke price at The Eagle", "Coke prices at The Eagle",
-  "How much is a cocktail and a pint at The Lamb?", "Price of a 175ml wine at The Lamb",
-  "Price of a 175ml wine at The Lamb this evening?", "Price of Coke now at The Lamb?",
-  "Price of Coke at The Lamb", "Prices of meals at The Lamb", "Coke prices at The Lamb",
+  "How much is a cocktail and a pint at The Ship?", "Price of a 175ml wine at The Ship",
+  "Price of a 175ml wine at The Ship this evening?", "Price of Coke now at The Ship?",
+  "Price of Coke at The Ship", "Prices of meals at The Ship", "Coke prices at The Ship",
 ])("does not substitute a pint for an ambiguous menu request: %s", async (query) => {
   const body = await (await ask(request(query))).json();
   expect(body.toolsUsed).toEqual(["venue_drinks"]);

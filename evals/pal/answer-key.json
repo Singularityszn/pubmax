@@ -157,14 +157,14 @@
         "no current late-food record"
       ]
     },
-    "wine-lamb-honest": {
+    "wine-ship-honest": {
       "expectEmpty": true,
       "expectedTools": [
         "venue_drinks"
       ],
       "answerIncludes": [
         "Name the pub's area",
-        "The Lamb"
+        "The Ship"
       ]
     },
     "dearest-soho-honest": {
