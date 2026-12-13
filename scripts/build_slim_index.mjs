@@ -25,6 +25,7 @@ import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
 import { compactFairPintPayload } from "../lib/slimListingPrices.mjs";
 import { cleanVenueName } from "../lib/curatedVenueName.mjs";
+import { verifiedVenuePoint } from "../lib/verifiedVenuePoint.mjs";
 
 import {
   CORE_FILE,
@@ -1000,8 +1001,9 @@ async function main() {
       .map((row) => String(row.locality ?? "").trim())
       .find(Boolean);
 
-    const lat = Number(first.latitude);
-    const lng = Number(first.longitude);
+    const point = verifiedVenuePoint(id);
+    const lat = point?.lat ?? Number(first.latitude);
+    const lng = point?.lng ?? Number(first.longitude);
     const nearest = nearestStationZone(lat, lng, stationZones);
     const zone = nearest ? nearest.zone : null;
     if (zone === null) zoneUnknown += 1;
