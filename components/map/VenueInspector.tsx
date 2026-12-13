@@ -49,6 +49,7 @@ import { useVenueShare } from "./inspector/useVenueShare";
 import VenueInspectorHeader from "./inspector/VenueInspectorHeader";
 import VenueOverviewTab from "./inspector/VenueOverviewTab";
 import VenuePhotosTab from "./inspector/VenuePhotosTab";
+import VenueStoryTab from "./inspector/VenueStoryTab";
 import VenueAskSection from "./inspector/VenueAskTab";
 import VenueGettingHomeSection from "./inspector/VenueGettingHomeTab";
 import VenueActionCard from "./inspector/VenueActionCard";
@@ -58,11 +59,6 @@ import "./venueSheet.css";
 import "./accessibilityFilters.css";
 import { scrollMotionBehavior } from "@/lib/scrollMotion";
 
-const VenueStoryTab = lazyPanel(
-  () => import("./inspector/VenueStoryTab"),
-  "The story did not open. Check your signal.",
-  <div role="tabpanel" id="venuePanel-story" aria-labelledby="venueTab-story" className="venueTabPanel lazyPanelWait"><span role="status">Loading the pub’s story…</span></div>,
-);
 const VenueMenuTab = lazyPanel(
   () => import("./inspector/VenueMenuTab"),
   "The menu did not open. Check your signal.",
@@ -129,10 +125,10 @@ type VenueInspectorProps = {
   onGrabDragMove?: (event: React.PointerEvent<HTMLElement>) => void;
   onGrabDragEnd?: (event: React.PointerEvent<HTMLElement>) => void;
   onComposerOpen?: () => void;
-  /** City landmark catalog for Lore "Around here". Defaults to London. */
-  cityLandmarks?: Landmark[];
-  /** City Place-story corridors. Defaults to London. */
-  cityStoryBands?: StoryBand[];
+  /** City landmark catalog for Lore "Around here". */
+  cityLandmarks: Landmark[];
+  /** City Place-story corridors. */
+  cityStoryBands: StoryBand[];
   /** City curated crawls for Place-story deep links. Defaults to London. */
   cityCuratedCrawls?: CuratedCrawl[];
   /** Active map city — drives Last Pint / Last Tram provider. Defaults to London. */
@@ -626,7 +622,6 @@ export default function VenueInspector({
       ) : null}
 
       {/* Story — description / heritage note + provenance-stamped claims. */}
-      <div hidden={tab !== "story"}>
       <VenueStoryTab
         venue={venue}
         tab={tab}
@@ -640,7 +635,6 @@ export default function VenueInspector({
         // Ask - the grounded "Ask Pub Pal" heritage panel, a section of Lore.
         ask={<VenueAskSection venue={venue} />}
       />
-      </div>
 
       {presenceGateDialog}
       {priceOnboardingOpen ? (

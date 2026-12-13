@@ -15,8 +15,10 @@ import { presentableNightOutPlaceDescription as presentableDescription } from "@
 import { heritageFactNamesAYear } from "@/lib/crawlBingo";
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { DropWithPhotos } from "@/components/map/usePintDrops";
-import { bandsForVenue, STORY_BANDS, type StoryBand } from "@/lib/storyBands";
-import { landmarks as londonLandmarks, nearestLandmarks, type Landmark } from "@/lib/landmarks";
+import { bandsForVenueIn } from "@/lib/storyBandVenueProximity";
+import type { StoryBand } from "@/lib/storyBands";
+import { nearestLandmarksIn } from "@/lib/landmarkVenueProximity";
+import type { Landmark } from "@/lib/landmarks";
 import { curatedCrawlsForBand, placeStoryMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 import type { CityId } from "@/lib/cities";
 import type { TabKey } from "@/lib/venueInspectorTabs";
@@ -36,8 +38,8 @@ export default function VenueStoryTab({
   tab,
   drops,
   cityId,
-  cityLandmarks = londonLandmarks,
-  cityStoryBands = STORY_BANDS,
+  cityLandmarks,
+  cityStoryBands,
   cityCuratedCrawls,
   revealRecord = false,
   revealRecordLate = false,
@@ -47,8 +49,8 @@ export default function VenueStoryTab({
   tab: TabKey;
   drops: DropWithPhotos[];
   cityId: CityId;
-  cityLandmarks?: Landmark[];
-  cityStoryBands?: StoryBand[];
+  cityLandmarks: Landmark[];
+  cityStoryBands: StoryBand[];
   cityCuratedCrawls?: CuratedCrawl[];
   revealRecord?: boolean;
   revealRecordLate?: boolean;
@@ -69,11 +71,11 @@ export default function VenueStoryTab({
   // Place stories (Wave D): which curated corridors pass through this venue,
   // plus nearby landmark names for the Lore "Around here" section.
   const placeStories = useMemo(
-    () => bandsForVenue(venue, cityStoryBands, cityLandmarks),
+    () => bandsForVenueIn(venue, cityStoryBands, cityLandmarks),
     [venue, cityStoryBands, cityLandmarks],
   );
   const aroundHere = useMemo(
-    () => nearestLandmarks([venue.longitude, venue.latitude], 3, 0.75, cityLandmarks),
+    () => nearestLandmarksIn([venue.longitude, venue.latitude], 3, 0.75, cityLandmarks),
     [venue.latitude, venue.longitude, cityLandmarks],
   );
 

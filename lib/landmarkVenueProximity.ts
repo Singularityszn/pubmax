@@ -29,3 +29,11 @@ export function nearestStoryPubs(
     .sort((a, b) => a.km - b.km)
     .slice(0, limit);
 }
+
+/** Nearest landmarks from the caller's city catalogue. */
+export function nearestLandmarksIn(
+  coordinates: [number, number], limit: number, maxKm: number, catalog: readonly Landmark[],
+): { landmark: Landmark; km: number }[] {
+  return catalog.map((landmark) => ({ landmark, km: haversineKm(landmark.coordinates, coordinates) }))
+    .filter((row) => row.km <= maxKm).sort((a, b) => a.km - b.km).slice(0, limit);
+}

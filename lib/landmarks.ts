@@ -1,7 +1,7 @@
 // London landmarks for the map's history layer. Static, curated, sourced —
 // rendered as a brass symbol layer in PubMapCanvas, tapped for a history card.
 
-import { haversineKm } from "@/lib/haversine";
+import { nearestLandmarksIn } from "@/lib/landmarkVenueProximity";
 export { nearestStoryPubs } from "@/lib/landmarkVenueProximity";
 export type { NearbyStoryPub } from "@/lib/landmarkVenueProximity";
 import attributionTable from "@/public/data/landmark_image_attribution.json";
@@ -537,12 +537,5 @@ export function nearestLandmarks(
   maxKm = 0.75,
   catalog: readonly Landmark[] = landmarks,
 ): NearbyLandmark[] {
-  return catalog
-    .map((landmark) => ({
-      landmark,
-      km: haversineKm(landmark.coordinates, coordinates),
-    }))
-    .filter((row) => row.km <= maxKm)
-    .sort((a, b) => a.km - b.km)
-    .slice(0, limit);
+  return nearestLandmarksIn(coordinates, limit, maxKm, catalog);
 }
