@@ -3,11 +3,12 @@
 // harvested, historical or area-estimate price never reaches it.
 //
 // Authority is not decided here. It is the pin's own reading (`pintTrustFor`,
-// lib/pintTrust.ts), asked twice: once over every drop, and once over the drops
-// logged before the newest one. The newest drop must be what paints the pin
-// now, and the reference is what painted it before.
+// lib/pintTrust.ts). The newest drop must be what paints the pin now. The new
+// figure must have taken the pin in the last 24 hours, and the reference is what
+// painted the pin just before it did. A later drinker who agrees with the new
+// figure adds evidence and never moves the reference.
 
-import { drinkAgreementKey } from "@/lib/pintDropAgreement";
+import { drinkAgreementKey, pintDropsAgree } from "@/lib/pintDropAgreement";
 import { formatGbp } from "@/lib/formatGbp";
 import { observationOrderOf } from "@/lib/priceObservationDate";
 import { PINT_TRUST_PIN_PAINT, pintTrustFor } from "@/lib/pintTrust";
@@ -63,15 +64,24 @@ export function priceFallFor(
   const drink = drinkAgreementKey(newest);
   if (drink === null) return null;
 
+  const lead = newest;
+  const atOf = (drop: SummaryDrop) => observationOrderOf(drop.createdAt, now);
+  const agreeing = organic.filter((drop) => pintDropsAgree(drop, lead)).sort((a, b) => atOf(a) - atOf(b));
+  const takeover = agreeing.find((drop) => {
+    const held = authorityDrop(organic.filter((other) => atOf(other) <= atOf(drop)), now);
+    return held !== null && pintDropsAgree(held, lead);
+  });
+  if (!takeover || now - atOf(takeover) > FRESH_MS) return null;
+
   // A drop that names no drink can still be the second drinker behind a figure.
   const earlier = organic.filter((drop) => {
-    if (observationOrderOf(drop.createdAt, now) >= newestAt) return false;
+    if (atOf(drop) >= atOf(takeover)) return false;
     const key = drinkAgreementKey(drop);
     return key === null || key === drink;
   });
   const reference = authorityDrop(earlier, now);
   if (!reference || drinkAgreementKey(reference) !== drink) return null;
-  if (now - observationOrderOf(reference.createdAt, now) > REFERENCE_MAX_AGE_MS) return null;
+  if (now - atOf(reference) > REFERENCE_MAX_AGE_MS) return null;
 
   const nowPennies = pennies(newest.priceGbp!);
   const wasPennies = pennies(reference.priceGbp!);

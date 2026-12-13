@@ -27,6 +27,8 @@ describe("priceFallFor", () => {
   it.each<[string, SummaryDrop[], { nowGbp: number; wasGbp: number } | null]>([
     ["a trusted fall of 30p or more", [...was, ...backed(4.2, 2)], { nowGbp: 4.2, wasGbp: 5 }],
     ["a fall of exactly 30p", [...was, ...backed(4.7, 2)], { nowGbp: 4.7, wasGbp: 5 }],
+    ["a third drinker agreeing with the new price", [...was, ...backed(4.2, 2), drop(4.2, 1, "third")], { nowGbp: 4.2, wasGbp: 5 }],
+    ["a fall that took the pin days ago", [...was, ...backed(4.2, 24 * 3), drop(4.2, 1, "third")], null],
     ["a fall of 29p", [...was, ...backed(4.71, 2)], null],
     ["a half", [...was, ...backed(2.5, 2, { measure: "half" })], null],
     ["a different drink", [...was, ...backed(4.2, 2, { drink: "Camden Hells" })], null],
