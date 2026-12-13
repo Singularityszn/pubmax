@@ -3,7 +3,9 @@ import { lastOf } from "@/lib/tuple";
 import { isRecentReport } from "@/lib/priceAskWindow";
 import type { Provenance } from "@/lib/curation";
 import type { OptimisticSpillState } from "@/lib/feed";
-import { heldPriceWord, venueSourcedPrice } from "@/lib/venuePriceLane";
+import { heldPriceWord, venueBundlePrices, venueSourcedPrice } from "@/lib/venuePriceLane";
+import type { ListedPriceInput } from "@/lib/priceTier";
+import { trustPillLabel } from "@/lib/trustPill";
 import { heldPriceEvidence } from "@/lib/heldPriceEvidence";
 import { formatFreshness, hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
@@ -330,9 +332,31 @@ function priceRecordDate(value: unknown, now: number): string | null {
 
 type SelectedPriceRecord = { stamp: VenuePriceStamp; report: VenuePriceStoryDrop | null };
 
+function listedPriceRecord(listed: ListedPriceInput, now: number): SelectedPriceRecord {
+  return {
+    report: null,
+    stamp: {
+      gbp: listed.priceGbp,
+      provenance: "sourced",
+      label: trustPillLabel("listed"),
+      evidence: {
+        drink: listed.drinkLabel?.trim() || null,
+        serving: listed.servingSize?.trim() || null,
+        publisher: listed.publisher?.trim() || null,
+        sourceUrl: firstHttp(listed.sourceUrl) || null,
+        recordedAt: priceRecordDate(listed.observedAt, now),
+        dateKind: "read",
+      },
+    },
+  };
+}
+
+// The same precedence as the headline (venuePriceLane): a listed bundle row
+// outranks the dataset baseline.
 function selectedPriceRecord(venue: Venue, drops: VenuePriceStoryDrop[], now: number): SelectedPriceRecord | null {
   const gbp = venue.cheapestPrice;
-  if (!isFiniteNumber(gbp)) return null;
+  const listed = venueBundlePrices(venue).listed;
+  if (!isFiniteNumber(gbp)) return listed ? listedPriceRecord(listed, now) : null;
 
   // A refresh owns the amount even when a dataset row has the same number.
   // The refresh contract records no drink or serving.
@@ -384,6 +408,8 @@ function selectedPriceRecord(venue: Venue, drops: VenuePriceStoryDrop[], now: nu
         },
       };
     }
+
+    if (listed) return listedPriceRecord(listed, now);
 
     const selected = selectedVenuePintEvidence(venue, now);
     const row = venue.prices?.find((price) => price.price_gbp === gbp);
