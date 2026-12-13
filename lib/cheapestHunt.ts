@@ -22,8 +22,8 @@
 //   - The UK price bundle (public/data/uk_prices/rows.json): beer rows only,
 //     each pub's figure being the one its own venue sheet quotes
 //     (`bundlePricesForCategory`), after the pint-row rule
-//     (`isLivePintBundleRow`, lib/priceRowEligibility.mjs) has held out any
-//     row whose own words or serving name a half, a third or a bottle.
+//     (`isBeerPintBundleRow`, lib/beerPintServing.ts) has held out any
+//     cider and any row whose own words or serving name a half, a third or a bottle.
 //     Nothing is ever scaled.
 //
 // THE WETHERSPOON UK DATA IS NOT A LANE. The chain's directory carries no
@@ -87,7 +87,7 @@
 
 import type { Route } from "next";
 
-import { beerPintServing, effectiveBeerServing } from "@/lib/beerPintServing";
+import { beerPintServing, effectiveBeerServing, isBeerPintBundleRow, isCiderLabel } from "@/lib/beerPintServing";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 
@@ -95,7 +95,6 @@ import { CITIES, enabledCityContainingPoint, listEnabledCities, type CityId } fr
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isComparablePintServing, isPintServingField, pintObservationTime } from "@/lib/comparablePint.mjs";
-import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 import { answerEvidenceFor } from "@/lib/landingHero";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
@@ -340,6 +339,7 @@ function londonFigureRows(venue: Venue, priceGbp: number): Venue["prices"] {
       Math.abs(price.price_gbp - priceGbp) < 0.005 &&
       huntRowNamesItsDrink({ drinkLabel: price.pint_name }) &&
       isComparablePintServing({ measure: price.measure, cheapestPint: price.pint_name }) &&
+      !isCiderLabel(price.pint_name) &&
       huntPriceIsCorroborated({ lane: "london-list", row: price }),
   );
 }
@@ -472,7 +472,7 @@ function bundlePubPints(
       const servingSize = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
       const normalized = { ...row, servingSize: servingSize ?? undefined };
       originalServings.set(normalized, row.servingSize);
-      return isLivePintBundleRow(normalized) ? [normalized] : [];
+      return isBeerPintBundleRow(normalized) ? [normalized] : [];
     });
     if (pintRows.length === 0) continue;
     const place = placeOf(venueId, pintRows);

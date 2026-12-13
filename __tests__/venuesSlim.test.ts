@@ -216,7 +216,7 @@ describe("slim legacy and curated price boundaries", () => {
     expect(loaded.rows.filter((row) => row.legacyOsmBar === true).map((row) => row.id)).toEqual(marked.map((row) => row.id));
   });
 
-  it.each(["venue-1uvk466", "venue-8rf7pi", "venue-fw3cy8"])("preserves %s evidence through normalization and offline reads", async (id) => {
+  it.each(["venue-1uvk466", "venue-fw3cy8"])("preserves %s evidence through normalization and offline reads", async (id) => {
     const row = defined(slim.find((row) => row.id === id));
     const payload = { revision: "legacy-roundtrip", rows: [row] };
     const url = "/data/legacy-roundtrip.json";
@@ -235,7 +235,7 @@ describe("slim legacy and curated price boundaries", () => {
       .toEqual({ rows: [row], status: "ready" });
   });
 
-  it.each(["venue-1uvk466", "venue-8rf7pi", "venue-fw3cy8"])("preserves %s evidence through pin and resume conversions", async (id) => {
+  it.each(["venue-1uvk466", "venue-fw3cy8"])("preserves %s evidence through pin and resume conversions", async (id) => {
     const row = defined(slim.find((row) => row.id === id));
     if (row.cheapestPrice === null) throw new Error(`expected a recorded pint price for ${id}`);
     const pin = slimVenueToPin(row);
@@ -383,7 +383,6 @@ describe("slim listed price evidence", () => {
 
 describe("legacy bar pint map semantics", () => {
   const legacyPrices = [
-    { id: "venue-8rf7pi", price: 6, pinLabel: "£6", listLabel: "£6.00", band: "average" },
     { id: "venue-1uvk466", price: 5, pinLabel: "£5", listLabel: "£5.00", band: "cheap" },
     { id: "venue-fw3cy8", price: 3.6, pinLabel: "£3.60", listLabel: "£3.60", band: "cheap" },
   ];
@@ -433,9 +432,9 @@ describe("legacy bar pint map semantics", () => {
     });
   });
 
-  it("applies a GBP5.50 maximum to Tattoo Bar's GBP6 pint", () => {
-    const venue = slimVenueToPin(defined(slim.find((row) => row.id === "venue-8rf7pi")));
-    expect(filterVenues([venue], makeFilters({ maxPrice: 5.5 }))).toEqual([]);
+  it("never lets Tattoo Bar's cider stand as its pint", () => {
+    expect(defined(slim.find((row) => row.id === "venue-8rf7pi")).cheapestPrice).toBeNull();
+    expect(defined(fullVenuesById.get("venue-8rf7pi")).cheapestPrice).toBeNull();
   });
 
   it("keeps legacy presence records unpriced and outside pub-only filters", () => {

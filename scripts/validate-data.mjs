@@ -53,7 +53,7 @@ import {
 import { nightOutPlaceRowValidationErrors } from "../lib/nightOutPlaceContract.mjs";
 import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
 import { CITY_VENUE_PACKS } from "../lib/cityVenuePacks.mjs";
-import { isLivePintPriceRow, priceSupersededErrors } from "../lib/priceRowEligibility.mjs";
+import { priceSupersededErrors } from "../lib/priceRowEligibility.mjs";
 import { CITY_BOUNDS } from "../lib/cityBounds.mjs";
 import { EDITORIAL_FEEDS, EDITORIAL_ITEM_KEYS } from "../lib/editorialRss.mjs";
 import {
@@ -65,6 +65,7 @@ import {
   HERITAGE_DATE_TYPES,
   heritageDateIsAgeEvidence,
 } from "../lib/heritageDate.mjs";
+const { isBeerPintPriceRow } = await (await import("tsx/esm/api")).tsImport("../lib/beerPintServing.ts", import.meta.url);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, "..");
@@ -1351,9 +1352,8 @@ function validateSlimVenues() {
   for (const [key, prices] of grouped) {
     const first = prices[0];
     if (isReplacedByFamousVenue(first, liveFamousRows)) continue;
-    // A superseded row is dated history and a bottle is not a pint: neither is a pin price (lib/priceRowEligibility.mjs).
     const numericPrices = prices
-      .filter(isLivePintPriceRow)
+      .filter(isBeerPintPriceRow)
       .map((p) => p.price_gbp)
       .filter((p) => typeof p === "number" && Number.isFinite(p));
     const kind = legacyOsmVenueKind(prices);

@@ -7,6 +7,7 @@
 // The house rule this follows is AGENTS.md's: "A fact several modules need
 // lives in ONE leaf module", the same shape `lib/handleNormalize.ts` has.
 
+import { isCiderLabel } from "@/lib/beerPintServing";
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { observationOrderOf } from "@/lib/priceObservationDate";
 
@@ -57,6 +58,7 @@ type ConfirmationDrop = {
   createdAt: string;
   priceGbp: number | null;
   measure?: DrinkMeasure;
+  drink?: string | null;
   provenance?: string;
   optimistic?: unknown;
   confirmation?: PintDropConfirmation | null;
@@ -68,7 +70,8 @@ function isPintPriced(drop: ConfirmationDrop): boolean {
     drop.provenance !== "demo" &&
     typeof drop.priceGbp === "number" &&
     Number.isFinite(drop.priceGbp) &&
-    measureIsPint(drop.measure)
+    measureIsPint(drop.measure) &&
+    !isCiderLabel(drop.drink)
   );
 }
 
