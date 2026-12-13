@@ -269,7 +269,7 @@ export function PalMeetingScreen({
         titleId="pal-meeting-title"
         lede={yearDoor
           ? "Your Year in Pints lives here. Your Pal reads back the nights you kept, the stops you walked and the prices you mapped. Free, always."
-          : "Find a pub or plan a route. You choose its look, voice and what it can remember."}
+          : "Tell me where you fancy going and what you’d pay for a pint."}
         answer={
           <>
             <PalMeetingAsk question={speech} />
@@ -281,6 +281,7 @@ export function PalMeetingScreen({
         secondary={
           <>
             {meet}
+            <p>You choose your Pal’s look, voice and what it can remember.</p>
             <Link href="/map">Back to the map</Link>
           </>
         }

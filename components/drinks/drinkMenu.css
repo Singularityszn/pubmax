@@ -289,6 +289,16 @@ html[data-legacy="1"] .drinkCategoryTitle {
   flex: 0 0 auto;
 }
 
+.drinkComparisonEntry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 750;
+  text-underline-offset: 4px;
+}
+
 .drinkPrice {
   min-inline-size: 4.2rem;
   padding: 4px 8px;

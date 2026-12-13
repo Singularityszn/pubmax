@@ -146,6 +146,10 @@
     display: none;
   }
 
+  .appShell:has(> .mapSplitList):is(.planning-open, .story-open):has(.mapRail) .mapStage .maplibregl-ctrl-top-right {
+    right: var(--map-chrome-inset, 10px);
+  }
+
   .appShell:has(> .mapSplitList) .mapSearchSuggest--toolbar {
     width: 100%;
     min-width: 0;
@@ -281,12 +285,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-}
-
-/* The consent bar is docked over the bottom of every map width; the last rows
-   scroll clear of it instead of sitting under it. */
-body:has(.analyticsConsentPrompt) .mapSplitListScroll {
-  padding-bottom: 72px;
 }
 
 .mapSplitListGroup + .mapSplitListGroup {

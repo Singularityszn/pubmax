@@ -1,14 +1,8 @@
-// The pint figure the venue Overview treats as "today" for pubs — the stack
-// mug-check and then-and-now compare against, not the ungated community row.
+// The drinker's pint figure the pin paints, for the venue Overview's price lane.
 //
-// Authority order mirrors mergeCommunityPriceSignals:
-//   1. the community beer figure the map paints (`mapPintOf`), unless a Pint
-//      Drop we know is newer outranks it;
-//   2. the unmerged Pint Drop (`latestContributorPrice`);
-//   3. curated cheapest on record (`cheapestPrice`, sourced or baseline).
-//
-// Any other uncorroborated community report never wins, so the yardstick
-// matches the figure on the pin.
+// Authority order mirrors mergeCommunityPriceSignals: the community beer figure
+// the map paints (`mapPintOf`), unless a newer Pint Drop outranks it, then the
+// unmerged Pint Drop. Any other uncorroborated community report never wins.
 
 import {
   confirmedPintPrice,
@@ -26,8 +20,8 @@ type PaintedPintInput = {
 };
 
 /**
- * The drinker figure the pin paints and when it was observed: steps 1 and 2
- * above, the merged `latestContributorPrice` the map hands its pins. A price
+ * The drinker figure the pin paints and when it was observed: the
+ * merged `latestContributorPrice` the map hands its pins. A price
  * lane fed this cannot call a pub unpriced while its pin shows a price.
  */
 export function mapPaintedPint({
@@ -52,22 +46,4 @@ export function mapPaintedPint({
     return pintDrop;
   }
   return { priceGbp: candidate.priceGbp, observedAt: candidate.submittedAt };
-}
-
-export function overviewDisplayablePintGbp({
-  cheapestPrice,
-  ...painted
-}: PaintedPintInput & { cheapestPrice: number | null | undefined }): number | null {
-  const pint = mapPaintedPint(painted);
-  if (pint !== null) return pint.priceGbp;
-
-  if (
-    typeof cheapestPrice === "number" &&
-    Number.isFinite(cheapestPrice) &&
-    cheapestPrice > 0
-  ) {
-    return cheapestPrice;
-  }
-
-  return null;
 }

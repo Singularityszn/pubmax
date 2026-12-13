@@ -86,18 +86,6 @@ export function arrivalMapHref(area: ArrivalArea): Route {
   return `/map?${params.toString()}`;
 }
 
-/**
- * The marker that tells a first arrival from a return. One key, one value,
- * written only after analytics consent (same rule as the daily activity pulse)
- * and holding nothing but "this browser has been here before".
- */
-export const ARRIVAL_VISIT_STORAGE_KEY = "pubmaxx:pint-index-seen:v1";
-export const ARRIVAL_VISIT_MARKER = "seen";
-
-export function visitFromMarker(stored: string | null): "first" | "repeat" {
-  return stored === ARRIVAL_VISIT_MARKER ? "repeat" : "first";
-}
-
 /** Did this map view come from the Pint Index? Reads a raw `location.search`. */
 export function isPintIndexArrival(search: string): boolean {
   const query = search.startsWith("?") ? search.slice(1) : search;

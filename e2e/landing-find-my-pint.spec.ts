@@ -15,6 +15,7 @@ import {
   LANDING_MAP_HREF,
   LANDING_MAP_NAME,
 } from "./helpers/landingHero";
+import { coveredControls } from "./helpers/screenRules";
 
 // The live desktop browser reserves a scrollbar gutter, including at phone
 // viewport widths. Playwright hides it by default and misses that layout.
@@ -276,12 +277,7 @@ test.describe("landing hierarchy", () => {
         expect(tabBar).not.toBeNull();
         expect(box!.y + box!.height).toBeLessThanOrEqual(tabBar!.y);
         await expect(page.getByTestId("create-fab")).toHaveCount(0);
-        const hitsPrimary = await primary.evaluate((anchor) => {
-          const rect = anchor.getBoundingClientRect();
-          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-          return hit !== null && anchor.contains(hit);
-        });
-        expect(hitsPrimary).toBe(true);
+        expect(await coveredControls(primary, { atRest: true })).toEqual([]);
       }
 
       // Every door on the quiet row carries the tap floor, not just the first.

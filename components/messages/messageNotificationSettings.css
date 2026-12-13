@@ -4,7 +4,7 @@
 .messageAlertsPanel h2 { margin: 0; font-size: var(--text-base); line-height: 1.4; font-weight: 600; }
 .messageAlertsPanel .uiButton { min-height: var(--control-height); }
 .messageAlertsPanel label { display: flex; align-items: flex-start; gap: 8px; font-size: var(--text-sm); line-height: 1.5; }
-.messageAlertsPanel input { width: 20px; height: 20px; flex: 0 0 auto; }
+.messageAlertsPanel input { width: 20px; height: 20px; flex: 0 0 auto; accent-color: var(--ink); }
 .messageAlertsPanel [aria-disabled="true"] { opacity: .6; }
 .messageAlertsHint { font-size: var(--text-sm); line-height: 1.5; color: var(--ink-soft); }
 .threadHeader > .messageAlerts { margin-left: auto; }

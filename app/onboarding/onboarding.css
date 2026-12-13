@@ -11,17 +11,7 @@
 .firstRunOnboardingGate {
   min-height: 100dvh;
 }
-
-/* Reserve the consent card lane. The stage scrolls above the shared action bar. */
 :root {
-  --first-run-consent-lane: calc(
-    var(--analytics-consent-clearance) + max(12px, env(safe-area-inset-bottom, 0px))
-  );
-}
-
-body:has(.analyticsConsentPrompt) .firstRunOnboarding {
-  height: calc(100dvh - var(--first-run-consent-lane));
-  min-height: 0;
 }
 
 .firstRunOnboarding,
@@ -349,11 +339,6 @@ body:has(.analyticsConsentPrompt) .firstRunOnboarding {
   background: var(--paper);
 }
 
-/* The consent lane already clears the home indicator. */
-body:has(.analyticsConsentPrompt) .firstRunActions {
-  padding-bottom: 12px;
-}
-
 .firstRunActionsInner {
   width: min(100%, 35rem);
   margin-inline: auto;
@@ -657,10 +642,6 @@ body:has(.analyticsConsentPrompt) .firstRunActions {
 }
 
 @media (max-width: 900px) {
-  /* The surface is exactly the viewport and scrolls its own stage, so the foot
-     padding the tab bar and consent lanes add to the body would be dead window
-     scroll that pushes the top bar off screen. Those lane rules stack up to
-     three pseudo-classes, so this wins outright rather than by specificity. */
   body:has(.firstRunOnboarding) {
     padding-bottom: 0 !important;
   }
@@ -673,35 +654,6 @@ body:has(.analyticsConsentPrompt) .firstRunActions {
      buttons stack, so the lane is the phone length globals.css publishes.
      Only the token is restated; every rule above reads it. */
   :root {
-    --first-run-consent-lane: calc(
-      var(--analytics-consent-mobile-clearance)
-        + max(12px, env(safe-area-inset-bottom, 0px))
-    );
-  }
-
-  /* With consent visible, the photograph yields before the question and actions. */
-  body:has(.analyticsConsentPrompt) .firstRunStage,
-  body:has(.analyticsConsentPrompt)
-    .firstRunOnboarding[data-stage="companion"] .firstRunStage {
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-
-  /* The narrowest phones stack each reviewed row onto three lines, so the
-     panel alone is within about 50px of the whole lane-reduced stage and the
-     picture would be a sliver. These four are the panel's own rhythm, trimmed
-     only while the card is up, so the band stays a photograph rather than a
-     stripe. Nothing here changes a designed length once consent is answered. */
-  body:has(.analyticsConsentPrompt) .firstRunPanel {
-    padding-top: 18px;
-    padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
-  }
-
-  body:has(.analyticsConsentPrompt) .firstRunLead {
-    margin-top: 10px;
-  }
-
-  body:has(.analyticsConsentPrompt) .firstRunAreaList {
-    margin-top: 14px;
   }
 
   .firstRunTopbar {
@@ -790,15 +742,6 @@ body:has(.analyticsConsentPrompt) .firstRunActions {
 
 @media (max-width: 900px) {
   /* The result heading already shows the price and pub name. */
-  body:has(.analyticsConsentPrompt)
-    .firstRunOnboarding[data-stage="result"] .firstRunStage:has(.firstRunFigureHero) {
-    grid-template-rows: auto;
-  }
-
-  body:has(.analyticsConsentPrompt)
-    .firstRunOnboarding[data-stage="result"] .firstRunVisual:has(.firstRunFigureHero) {
-    display: none;
-  }
 }
 
 /* Short screens give the photograph less space and keep every question scrollable. */
@@ -815,64 +758,10 @@ body:has(.analyticsConsentPrompt) .firstRunActions {
     display: none;
   }
 
-  body:has(.analyticsConsentPrompt) .firstRunPanel {
-    padding-top: 8px;
-    padding-bottom: 0;
-  }
-
-  body:has(.analyticsConsentPrompt) .firstRunPanel h1 {
-    max-width: none;
-    font-size: clamp(1.6rem, 7.6vw, 2.2rem);
-  }
-
-  body:has(.analyticsConsentPrompt) .firstRunEyebrow {
-    margin-bottom: 4px;
-  }
-
-  body:has(.analyticsConsentPrompt) .firstRunLead {
-    margin-top: 4px;
-    font-size: var(--text-sm);
-    line-height: 1.35;
-  }
-
-  body:has(.analyticsConsentPrompt) .firstRunAreaList {
-    margin-top: 8px;
-    gap: 4px;
-  }
-
   /* A row is TWO lines: the name, then the way home and the reviewed stamp
      on one line with a middle dot between them. The three-column row wrapped
      "Home via Clapham Common" beside the stamp at 320px and stood 69 to 87px
      tall; the stamp on a line of its own was 87px. Nothing is dropped. */
-  body:has(.analyticsConsentPrompt) .firstRunAreaList article {
-    min-height: 0;
-    padding: 6px 11px;
-  }
-
-  body:has(.analyticsConsentPrompt) .firstRunAreaList article div {
-    display: block;
-  }
-
-  body:has(.analyticsConsentPrompt) .firstRunAreaList strong {
-    display: block;
-    font-size: var(--text-sm);
-    line-height: 1.2;
-  }
-
-  body:has(.analyticsConsentPrompt) .firstRunAreaList span,
-  body:has(.analyticsConsentPrompt) .firstRunAreaList small {
-    display: inline;
-    font-size: var(--text-2xs);
-    line-height: 1.3;
-  }
-
-  body:has(.analyticsConsentPrompt) .firstRunAreaList small::before {
-    content: "\00A0\00B7\00A0";
-  }
-
-  body:has(.analyticsConsentPrompt) .firstRunPrimary {
-    min-height: 44px;
-  }
 }
 
 @media (max-width: 360px) {

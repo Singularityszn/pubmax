@@ -119,8 +119,7 @@ export default function PintPassport({
               reason to fill it and the two ways to start. */}
           {isOwn ? (
             <p className="passportFirstRunCopy">
-              In this city, a blank one takes discipline. Every pint you log
-              stamps a page: pubs visited, boroughs crossed, beers tried, the
+              Every pint you log stamps a page: pubs visited, boroughs crossed, beers tried, the
               cheapest pint you&apos;ve found.
             </p>
           ) : null}

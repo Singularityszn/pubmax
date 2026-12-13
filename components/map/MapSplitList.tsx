@@ -234,6 +234,7 @@ const GROUP_TITLES = {
   venue: "Listed pubs and venues",
   base: "Other pubs and bars",
   restaurant: "Restaurants · no listed price",
+  all: "Places",
 } as const;
 
 /**
@@ -322,11 +323,17 @@ export default function MapSplitList({
   const [held, setHeld] = useState<HeldView | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [pointerInside, setPointerInside] = useState(false);
+  // The controls never move, so a pointer resting on them must not freeze the rows below.
+  const [pointerOnControls, setPointerOnControls] = useState(false);
+  // A keyboard reader on a row must not lose it when a new list draws without it.
+  const [keyboardInRows, setKeyboardInRows] = useState(false);
+  if (!loaded && keyboardInRows) setKeyboardInRows(false);
   const halo = usePinHalo(map);
   const pointedIdRef = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const focusAfterMoreRef = useRef<number | null>(null);
   const focusedRowIdRef = useRef<string | null>(null);
+  const restoringFocusRef = useRef(false);
 
   // The view, as it stood once the camera stopped settling. A pan can settle
   // several times in a row, and the list re-reads once.
@@ -401,11 +408,23 @@ export default function MapSplitList({
       coverageNote: liveCoverageNote,
       heldIsStale: liveHeldIsStale,
     },
-    pointerInside,
+    pointerInside: keyboardInRows || (pointerInside && !pointerOnControls),
     loaded,
   });
   const { displayed: { groups, key: listKey, order, coverageNote, heldIsStale }, release: releaseInspection } =
     useMapSplitListInspectionHold({ current: pointerView, detailOpen, filterState, map, scrollRef, viewSettled: !viewLanding && settled === live && pointerView.groups === liveGroups });
+
+  // Moving the map asks for its new view, even with focus left on a row.
+  useEffect(() => {
+    if (!map || !keyboardInRows) return;
+    const moved = (event: { originalEvent?: unknown }) => {
+      if (event.originalEvent) setKeyboardInRows(false);
+    };
+    map.on("movestart", moved);
+    return () => {
+      map.off("movestart", moved);
+    };
+  }, [keyboardInRows, map]);
 
   // A new view starts at its first page again.
   const [limit, setLimit] = useState(MAP_SPLIT_LIST_PAGE_SIZE);
@@ -416,7 +435,7 @@ export default function MapSplitList({
   }
   const paged = useMemo(() => pageMapSplitListGroups(groups, limit), [groups, limit]);
   const shownRows = useMemo(
-    () => [...paged.venues, ...paged.basePubs, ...paged.restaurants],
+    () => paged.orderedRows ?? [...paged.venues, ...paged.basePubs, ...paged.restaurants],
     [paged],
   );
   const generation = useNewListGeneration(shownRows);
@@ -445,9 +464,11 @@ export default function MapSplitList({
     const scroll = scrollRef.current;
     if (id === null || !scroll || scroll.contains(document.activeElement)) return;
     focusedRowIdRef.current = null;
+    restoringFocusRef.current = true;
     Array.from(scroll.querySelectorAll<HTMLElement>("[data-split-row]"))
       .find((row) => row.dataset.venueId === id)
       ?.focus();
+    restoringFocusRef.current = false;
   }, [generation]);
 
   // "Show more" hands focus to the first row it revealed.
@@ -504,6 +525,15 @@ export default function MapSplitList({
     rows[next]?.focus();
   };
 
+  const changeSort = (next: MapSplitListSort) => {
+    releaseInspection();
+    releasePointerView();
+    if (next !== sort) {
+      setLimit(MAP_SPLIT_LIST_PAGE_SIZE);
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    }
+    setSort(next);
+  };
   const toggleFollow = (next: boolean) => {
     releaseInspection();
     releasePointerView();
@@ -527,7 +557,7 @@ export default function MapSplitList({
   const emptyState = total === 0 ? emptyListState(venueDataFailed, loaded, !busy, ukBaseStatus) : null;
   const status = listStatusLine(total, emptyState, shownView !== null, order);
 
-  const renderGroup = (group: MapSplitListRow["group"], rows: MapSplitListRow[]) =>
+  const renderGroup = (group: MapSplitListRow["group"] | "all", rows: MapSplitListRow[]) =>
     rows.length === 0 ? null : (
       <section
         className="mapSplitListGroup"
@@ -558,7 +588,10 @@ export default function MapSplitList({
                     focusedRowIdRef.current = row.id;
                     setActiveId(row.id);
                     // Closing a pub with the mouse hands focus back here. Only keyboard focus rings the pin.
-                    if (event.currentTarget.matches(":focus-visible")) point(row);
+                    if (event.currentTarget.matches(":focus-visible")) {
+                      if (!restoringFocusRef.current) setKeyboardInRows(true);
+                      point(row);
+                    }
                     if (row.group !== "base") onPrefetchVenue(row.id);
                   }}
                   onBlur={(event) => {
@@ -566,7 +599,9 @@ export default function MapSplitList({
                     // Chrome also blurs a row as a new list removes it. Only a row still drawn lost focus.
                     const left = event.currentTarget;
                     queueMicrotask(() => {
-                      if (left.isConnected && focusedRowIdRef.current === row.id) focusedRowIdRef.current = null;
+                      if (!left.isConnected || focusedRowIdRef.current !== row.id) return;
+                      focusedRowIdRef.current = null;
+                      setKeyboardInRows(false);
                     });
                   }}
                 >
@@ -611,17 +646,17 @@ export default function MapSplitList({
           <h2 className="mapSplitListTitle">Pubs in this view</h2>
           <p className="mapSplitListCount" role="status" aria-live="polite">{status}</p>
         </div>
-        <div className="mapSplitListControls">
+        <div
+          className="mapSplitListControls"
+          onPointerEnter={() => setPointerOnControls(true)}
+          onPointerLeave={() => setPointerOnControls(false)}
+        >
           {drinkList && lensPrices !== null ? null : <div className="mapSplitListSort" role="group" aria-label="Sort the list">
             <button
               type="button"
               className="mapSplitListSortChip"
               aria-pressed={sort === "cheapest"}
-              onClick={() => {
-                releaseInspection();
-                releasePointerView();
-                setSort("cheapest");
-              }}
+              onClick={() => changeSort("cheapest")}
             >
               Cheapest
             </button>
@@ -629,11 +664,7 @@ export default function MapSplitList({
               type="button"
               className="mapSplitListSortChip"
               aria-pressed={sort === "nearest"}
-              onClick={() => {
-                releaseInspection();
-                releasePointerView();
-                setSort("nearest");
-              }}
+              onClick={() => changeSort("nearest")}
             >
               Nearest
             </button>
@@ -669,16 +700,17 @@ export default function MapSplitList({
                 ? "Unlisted pubs could not load. Try the map again."
                 : drinkList && lensPrices !== null
                   ? lensStatus === "ready" ? `No ${lensNoun?.toLowerCase() ?? "drink"} prices in view.` : (coverageNote ?? "Loading…")
-                : "Nothing in view fits that, which takes some doing round here. Move the map, push the price cap up or drop a filter and the pubs come back."}
+                : "No places in view. Move the map to look somewhere else."}
             </p>
           )
         ) : (
           <Fragment key={generation}>
             {venueDataFailed ? readFailed(VENUE_LIST_READ_FAILED.partialLine) : null}
             <p className="sr-only">Use the up and down arrow keys to move between places.</p>
-            {renderGroup("venue", paged.venues)}
-            {renderGroup("base", paged.basePubs)}
-            {renderGroup("restaurant", paged.restaurants)}
+            {renderGroup("all", paged.orderedRows ?? [])}
+            {renderGroup("venue", paged.orderedRows ? [] : paged.venues)}
+            {renderGroup("base", paged.orderedRows ? [] : paged.basePubs)}
+            {renderGroup("restaurant", paged.orderedRows ? [] : paged.restaurants)}
             {paged.more > 0 ? (
               <button
                 type="button"

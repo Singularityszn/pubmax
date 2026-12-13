@@ -6,6 +6,7 @@ import { CITIES, parseCityId, type CityId } from "@/lib/cities";
 import type { EventsProvider } from "@/lib/events/provider";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { log } from "@/lib/log";
+import { compareListingStartState } from "@/lib/listingTiming";
 import { isVibesListingForTonight } from "@/lib/vibesListingPresentation";
 import { eventIsInCity, fillEventArea } from "@/lib/out/eventArea";
 import { outSourceAttribution } from "@/lib/out/attribution";
@@ -413,6 +414,7 @@ export async function buildOutResponse(
     .map(fillEventArea)
     .sort(
       (left, right) =>
+        compareListingStartState(left, right, now) ||
         (left.startsAt ?? left.startsDate ?? "").localeCompare(
           right.startsAt ?? right.startsDate ?? "",
         ) || left.id.localeCompare(right.id),

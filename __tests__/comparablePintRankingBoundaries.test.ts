@@ -227,7 +227,8 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     const pub = venue("rejected", 3, { prices: [{ price_gbp: 3, pub_url: "https://pub.example/menu", scraped_at_values: "2026-10-01", pint_name: "Lager", ...change } as VenuePrice] });
     expect(comparableVenuePint(pub)).toBeNull();
     expect(rankCityCheapest([venueToPricedPoint(pub)])).toEqual([]);
-    expect(mapSplitListPrice(pub, undefined).figure).toBe("£3.00");
+    const nonPint = "pint_name" in change || "measure" in change;
+    expect(mapSplitListPrice(pub, undefined).figure).toBe(nonPint ? null : "£3.00");
   });
 
   it("uses the full row's evidence and serving instead of stale flat fields", () => {

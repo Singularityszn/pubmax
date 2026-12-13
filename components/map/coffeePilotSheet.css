@@ -104,3 +104,25 @@
   color: inherit;
   text-decoration: underline;
 }
+
+.coffeePair {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+  color: var(--ink);
+}
+
+.coffeePair h3, .coffeePair p { margin: 0; }
+.coffeePair label { font-weight: 600; }
+.coffeePair select, .coffeePair input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  color: var(--ink);
+}
+.coffeePair ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.coffeePair li { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.coffeePair li span, .coffeePair p { color: var(--ink-soft); font-size: var(--text-sm); }

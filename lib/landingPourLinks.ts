@@ -35,8 +35,10 @@ function pourMapParams(laneId: PourLaneId, budgetPence: number): URLSearchParams
 }
 
 /** The hero's "Open the map" link: the drink lane plus, for pints, the budget. */
-export function buildPourMapHref(laneId: PourLaneId, budgetPence: number): Route {
-  return cityAwareMapPath("london", pourMapParams(laneId, budgetPence));
+export function buildPourMapHref(laneId: PourLaneId, budgetPence: number, matchingVenueId?: string): Route {
+  const params = pourMapParams(laneId, budgetPence);
+  if (laneId !== "beer" && matchingVenueId) params.set("sel", matchingVenueId);
+  return cityAwareMapPath("london", params);
 }
 
 /**

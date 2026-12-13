@@ -28,8 +28,14 @@ export type PubmaxSelectionHistory = {
 // A clean Map entry removes them.
 // Everything else (pubs, mode, plan, log, style, band, …) is owned passthrough
 // and is preserved on every rewrite.
-const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet", ...PINT_DROP_SERVING_PARAMS] as const;
+const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet", "pairedPint", ...PINT_DROP_SERVING_PARAMS] as const;
 const ACCEPTANCE_PARAMS = ["accept", "src"] as const;
+
+export function isPairedPint(
+  coffeeLens: boolean, params: Pick<URLSearchParams, "get"> | null, venueId: string | null, pairedVenueId = "",
+): boolean {
+  return coffeeLens && !!venueId && (pairedVenueId === venueId || params?.get("pairedPint") === venueId);
+}
 
 /**
  * `sel` may travel with a companion location hint (`at=<lat>,<lng>`). A UK base
@@ -138,6 +144,7 @@ export function browseSelectionUrl(
   for (const key of ACCEPTANCE_PARAMS) params.delete(key);
   params.delete("table");
   params.delete("meet");
+  if (params.get("pairedPint") !== venueId) params.delete("pairedPint");
   if (params.get("sel") !== venueId) {
     for (const key of PINT_DROP_SERVING_PARAMS) params.delete(key);
   }
