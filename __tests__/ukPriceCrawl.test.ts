@@ -131,7 +131,7 @@ describe("what a page states", () => {
       const menu = format === "text" ? lines.join("\n") : lines.map((line) => `<p>${line.replace(/&/g, "&amp;")}</p>`).join("");
       const reading = readVenueDrinkPrices(menu, format);
       expect(reading.kept.map((row) => [row.category, row.priceGbp, row.servingSize, Boolean(row.item?.packaged)]))
-        .toEqual([["beer", 5.5, "unknown", true], ["beer", 6.2, "unknown", false]]);
+        .toEqual([["beer", 5.5, "bottle", true], ["beer", 6.2, "unknown", false]]);
       expect(reading.drops).toEqual([]);
       const decisions = [...readKeylessUkPriceDecisions(menu, format).values()];
       expect(decisions.map((decision) => decision.drop ?? decision.kept?.priceGbp)).toEqual([5.5, 6.2]);

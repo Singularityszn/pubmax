@@ -5,15 +5,14 @@ import {
   coffeePriceLabelExcluded,
 } from "@/lib/coffeePricePilot";
 import type { DrinkCategory } from "@/lib/drinks";
-import { hasFoodWords as hasSharedFoodWords } from "@/lib/nonDrinkMenuItem.mjs";
 import { parse, parseFragment, serializeOuter, type DefaultTreeAdapterTypes } from "parse5";
-import { UK_PRICE_PATTERN, printedMeasurePairs, listedWinePrices, pairedCoffeeNames, printedPackageSize } from "./printedMeasures";
-
-// Menu descriptions can name a drink as an ingredient or a dish as a spirit.
-const FOOD_DESCRIPTION = /\b(?:cakes?|brownies?|ice cream|sorbet|cheesecake|affogato|battered|crumble|shortbread|marinated olives|pitted olives|dry roasted peanuts|maple roasted squash|mature cheddar|carved ham|bbq sauce|gravy|charcuterie board|padron peppers|mini pies|crispy smashed potatoes|chorizo|scotch eggs?|bangers (?:and|&) mash|mashed potatoes|sausage rolls?|bar snacks?|smoked anchovies)\b/i;
+import { hasMenuFoodWords } from "./menuFoodWords";
+import {
+  UK_PRICE_PATTERN, printedMeasurePairs, listedWinePrices, pairedCoffeeNames, printedPackageSize, packagedBeerServing,
+} from "./printedMeasures";
 
 export function hasFoodWords(text: string): boolean {
-  return hasSharedFoodWords(text.replace(/\bapple pie moonshine\b/gi, "")) || FOOD_DESCRIPTION.test(text);
+  return hasMenuFoodWords(text, categoryFor);
 }
 
 /** Why a candidate figure on a permitted page did not become a row. */
@@ -106,7 +105,7 @@ export const CATEGORY_PRICE_BANDS: Readonly<
 /** How much page text either side of a figure is read for its drink word. */
 const PRICE_CONTEXT_CHARS = 80;
 
-const ZERO_ALCOHOL_MARKER = /(?<![\w.,])0(?:\.0+)?\s*%(?![\d.])/i;
+const ZERO_ALCOHOL_MARKER = /(?<![\w.,])0(?:[.,]0+)?\s*%(?![\d.])/i;
 
 const SOFT_DRINK_WEARING_A_BEER_WORD = /\b(ginger\s+(ale|beer)|bitter\s+lemon|root\s+beer|dandelion\s*(and|&)\s*burdock)\b/i;
 
@@ -1959,7 +1958,7 @@ export function pintServingDrop(text: string, evidence: PrintedPriceEvidence): U
 type KeylessPriceDecision = { kept?: UkPriceCandidate; drop?: UkPriceDropReason };
 
 function beerServingSize(item: PrintedPriceItem, evidence: PrintedPriceEvidence): string {
-  if (item.packaged) return item.packageSize ?? "unknown";
+  if (item.packaged) return packagedBeerServing(item.text, item.packageSize);
   return evidence.pintHeading || namesFullPint(evidence.label, evidence.tail) ? "pint" : "unknown";
 }
 

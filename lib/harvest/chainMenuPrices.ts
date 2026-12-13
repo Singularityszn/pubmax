@@ -14,6 +14,7 @@
 // second. Whether a host may be read at all is lib/harvest/sourcePolicy.ts and
 // lib/harvest/robots.ts, asked live, before anything here runs.
 
+import { isRecordedPintPrice } from "@/lib/beerPintServing";
 import {
   CATEGORY_PRICE_BANDS,
   pageText as harvestPageText,
@@ -104,15 +105,15 @@ export function readChainPintPrices(html: string): ChainPriceReading {
   return chainPintReadingFromUk(readVenueDrinkPrices(html, "html"));
 }
 
-/**
- * Only a stated pint can supply the chain pint price.
- */
+/** The cheapest beer the shared pint rule accepts: a stated pint or a beer with no recorded serving, never cider. */
 export function cheapestStatedPintRow(
   reading: ChainPriceReading,
 ): { priceGbp: number; drinkLabel?: string; servingSize: string } | null {
   let best: ChainPriceCandidate | undefined;
   for (const row of reading.kept) {
-    if (row.servingSize === "pint" && (!best || row.priceGbp < best.priceGbp)) best = row;
+    const servingSize = row.servingSize === "unknown" ? null : row.servingSize;
+    const pint = isRecordedPintPrice({ category: "beer", servingSize, drinkLabel: row.drinkLabel });
+    if (pint && (!best || row.priceGbp < best.priceGbp)) best = row;
   }
   if (!best) return null;
   return { priceGbp: best.priceGbp, drinkLabel: best.drinkLabel, servingSize: best.servingSize };

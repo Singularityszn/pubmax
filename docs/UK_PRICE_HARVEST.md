@@ -521,8 +521,11 @@ recovered only if it is a heading or the page has no headings.
   serving field and its publication contract.
 * **Beer readings preserve serving evidence.**
   The shared reader marks a stated pint as `pint` and an unstated serving as
-  `unknown`. It can retain packaged beer with its printed size, or `unknown`
-  when the package has no size. The chain lane selects only stated pints.
+  `unknown`. It can retain packaged beer with its printed size. A package with
+  no size carries `bottle` or `can`, and a 568ml package carries `568ml bottle`
+  or `568ml can`. Neither reads as a pint.
+  The chain lane picks its cheapest pint with `isRecordedPintPrice` in
+  `lib/beerPintServing.ts`: a stated pint or an unmeasured beer, never cider.
   `pintServingDrop` checks the complete printed item for conflicting measures.
   Recognised halves, fractions, schooners, and uncertain serving descriptions withhold
   the price.

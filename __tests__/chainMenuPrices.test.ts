@@ -35,15 +35,15 @@ describe("reading a chain menu page", () => {
     ]);
   });
 
-  it("keeps packaged and unmeasured beers out of the cheapest stated pint", () => {
+  it("counts an unmeasured draught beer as a pint and keeps packaged beer out", () => {
+    const draught = readChainPintPrices(menuPage("<h2>Draught</h2><p>Carling £4.50</p><p>Guinness £5.20</p>" +
+      "<p>Camden Hells £5.90</p><p>London Pride £5.10</p>"));
+    expect(cheapestStatedPintRow(draught)).toEqual({ priceGbp: 4.5, drinkLabel: "Carling", servingSize: "unknown" });
     const menu = "<h2>Bottles</h2><p>SOL (330ml) £4.60</p><p>Guinness £3.00</p>" +
       "<h2>On Draught</h2><p>Peroni £4.90</p>";
     const reading = readChainPintPrices(menuPage(menu));
-    expect(reading.kept.map((row) => row.servingSize)).toEqual(["330ml", "unknown", "unknown"]);
-    expect(cheapestStatedPint(reading)).toBeNull();
-    const mixed = readChainPintPrices(menuPage(menu + "<p>Carling pint £6.20</p>"));
-    expect(cheapestStatedPint(mixed)).toBe(6.2);
-    expect(cheapestStatedPintRow(mixed)?.drinkLabel).toBe("Carling pint");
+    expect(reading.kept.map((row) => row.servingSize)).toEqual(["330ml", "bottle", "unknown"]);
+    expect(cheapestStatedPintRow(reading)?.drinkLabel).toBe("Peroni");
   });
 
   it("takes a pint price the page states", () => {

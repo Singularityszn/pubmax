@@ -24,7 +24,9 @@ describe("published menu markdown", () => {
     for (const item of ["Guinness ice cream", "Gin sorbet", "Stout cheesecake", "Coffee affogato", "Cyder battered onion rings"]) {
       expect(readVenueDrinkPrices(`Small plates\n${item} £6`).kept).toEqual([]);
     }
-    for (const drink of ["Apple Pie Moonshine whisky", "Salted Caramel vodka", "Chocolate Stout", "Vanilla Porter"]) {
+    for (const drink of ["Apple Pie Moonshine whisky", "Salted Caramel vodka", "Chocolate Stout", "Vanilla Porter",
+      "Pint of Chocolate Brownie Stout", "Pint of Jaffa Cake Stout", "Pint of Apple Crumble Cider",
+      "Salted Caramel Cheesecake Martini"]) {
       expect(readVenueDrinkPrices(`${drink} £6`).kept).toHaveLength(1);
     }
   });
@@ -75,14 +77,14 @@ Portillo Malbec, Uco Valley, Menoza, Argentina
     const menu = "Pints\nGuinness\n£6.20\nLight and fresh\nCarling £6.40\nOn Draught\nPeroni £5";
     const reading = readVenueDrinkPrices(menu);
     expect(reading.kept.map((row) => row.servingSize)).toEqual(["pint", "pint", "unknown"]);
-    expect(cheapestStatedPint(chainPintReadingFromUk(reading))).toBe(6.2);
+    expect(cheapestStatedPint(chainPintReadingFromUk(reading))).toBe(5);
     expect(extractPintPrices(menu).map((row) => row.priceGbp)).toEqual([6.2, 6.4]);
   });
 
   it("retains the explicit Pints unit and ends it at Bottles", () => {
     const menu = "### Pints\n\nCarling £2.60\n\nFosters £2.55\n\n### Bottles\n\nGuinness £3";
     expect(readVenueDrinkPrices(menu).kept.map(({ drinkLabel, servingSize }) =>
-      [drinkLabel, servingSize])).toEqual([["Carling", "pint"], ["Fosters", "pint"], ["Guinness", "unknown"]]);
+      [drinkLabel, servingSize])).toEqual([["Carling", "pint"], ["Fosters", "pint"], ["Guinness", "bottle"]]);
   });
 
   it("keeps the named glass price without guessing volumes for unlabelled columns", () => {
@@ -107,7 +109,7 @@ bottle £21.50`;
   it("does not attach a missing wine name or a conflicting serving to a price", () => {
     expect(readVenueDrinkPrices("Wines\n£8 – 250ml, £6 – 175ml, £5 – 125ml").kept).toEqual([]);
     const pours = readVenueDrinkPrices("### Pints\nCarling 330ml £4\n### Bottles\nFosters £4");
-    expect(pours.kept.map((row) => row.servingSize)).toEqual(["330ml", "unknown"]);
+    expect(pours.kept.map((row) => row.servingSize)).toEqual(["330ml", "bottle"]);
     expect(readVenueDrinkPrices("Carling £3").kept[0]?.servingSize).toBe("unknown");
   });
 

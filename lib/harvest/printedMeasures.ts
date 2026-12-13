@@ -1,4 +1,5 @@
 import { canonicalCoffeePilotDrink } from "@/lib/coffeePricePilot";
+import { isPintServingField } from "@/lib/comparablePint.mjs";
 
 export const UK_PRICE_PATTERN = /£\s?(\d{1,2}(?:\.\d{1,2})?)(?![\da-z]|\.\d)/gi;
 const JOINED_PRICE_LIST = new RegExp(`^\\s*((?:${UK_PRICE_PATTERN.source})(?:\\s*\\/\\s*(?:${UK_PRICE_PATTERN.source}))*)`, "i");
@@ -85,6 +86,13 @@ export function printedPackageSize(label: string, heading: string): string | und
     if (sizes.size) return sizes.size === 1 ? [...sizes][0] : undefined;
   }
   return undefined;
+}
+
+/** A packaged beer's serving. A missing or pint-sized measure names the package, so it never reads as a pint. */
+export function packagedBeerServing(text: string, size: string | undefined): string {
+  if (size && !isPintServingField(size)) return size;
+  const kind = /\b(?:cans?|canned)\b/i.test(text) && !/\bbottle/i.test(text) ? "can" : "bottle";
+  return size ? `${size} ${kind}` : kind;
 }
 
 /** Two names in printed order followed by two amounts, with no intervening description. */
