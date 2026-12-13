@@ -16,6 +16,7 @@
 
 import {
   drinkSubtypeFromText,
+  drinkBrandCategoryAtStart,
   haystackIsTopShelf,
 } from "@/lib/drinkSubtypes";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -263,7 +264,7 @@ export function drinkCategoriesInText(
   if (typeof text !== "string") return found;
   for (const span of drinkKeywordSpans(text.trim().toLowerCase())) found.add(span.category);
   if (found.size === 0) {
-    const fallback = drinkSubtypeFromText(text)?.category;
+    const fallback = drinkBrandCategoryAtStart(text) ?? drinkSubtypeFromText(text)?.category;
     if (fallback) found.add(fallback);
   }
   return found;

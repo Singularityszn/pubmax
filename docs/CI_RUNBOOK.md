@@ -55,12 +55,12 @@ skip a change that only touches docs (`docs/**`, `*.md`), data (`data/**`,
 diff and a diff that cannot be read run them. They run in every merge group
 and on a main push that no green merge queue run proved.
 
-`Browser tests check` in `e2e.yml` covers the layout pins. It runs only on a
-dispatch or on a pull request with the `layout-pins` label, so other pull
+`Browser tests check` in `e2e.yml` covers the layout pins. It runs only on the
+nightly or on a pull request with the `layout-pins` label, so other pull
 requests hold no runner for it. It excludes the two full-suite jobs and
 `nightly-failure-issue`. These jobs never run for pull requests. The summary
 needs `Build the browser servers`, because the layout pins wait for it. That
-job runs only on a dispatch, and a skipped job passes.
+job runs only on the nightly, and a skipped job passes.
 The browser workflow excludes unrelated label events, as described below.
 
 `ci.yml` also listens for `merge_group`. The queue tests each pull request on
@@ -70,7 +70,7 @@ change classifiers read `merge_group` as `code`, so those Linux jobs run in
 full. Freshness checks the queue diff and runs its data checks only when data
 changed.
 
-The macOS layout pins run on the nightly full-suite dispatch. They also run
+The layout pins run in the nightly full suite. They also run
 on a pull request from this repository while it carries the `layout-pins`
 label. Adding the label cancels the older browser run and starts a new one.
 Each later push runs the pins again while the label stays. The pins skip changes
@@ -78,7 +78,6 @@ with no screen code unless classification fails. Other label events skip every
 job and use separate, non-cancelling runs. Their check names start with
 `Not run for label - `, so they cannot replace the real browser checks.
 `e2e.yml` does not start on merge groups or main pushes.
-See [Self-hosted Mac runners](#self-hosted-mac-runners) for runner setup.
 
 The queue moves `main` to the exact commit it tested. In `ci.yml` the
 `Merge queue proof` job runs on a push only. It looks for a green
@@ -179,15 +178,18 @@ The `MACOS_JOBS` list in `scripts/ci/workflow-runner-policy.mjs` owns the
 macOS exceptions and their reasons. They run on the self-hosted `pubmax-mac` pool
 (see "Self-hosted Mac runners" below):
 
-- The layout pins and the two nightly full-suite jobs. Their specs were proved on
-  macOS glyph widths. Both use the same self-hosted webfonts, but Linux
-  Chromium draws some lines a few pixels wider. On 16 Oct 2026 four layout
-  specs failed on `ubuntu-latest` (for example 7px short at 320px), and the
-  full suite failed 19 more tests than the macOS nightly.
 - The two `performance.yml` jobs. Their route budgets were measured on macOS.
 - `prod-smoke.yml`. It runs once per production deploy.
 
-The `PINNED_LINUX` list in the same file owns hosted Ubuntu image pins. The
+The `PINNED_LINUX` list in the same file owns hosted Ubuntu image pins.
+The layout pins and the nightly full-suite jobs use `ubuntu-24.04` (captain,
+13 Dec 2026). The Mac pool was offline from 7 Dec 2026, and every nightly
+waited about 23 hours for a runner and was then cancelled. Their specs were
+proved on macOS glyph widths. Linux Chromium draws some lines a few pixels
+wider: on 16 Oct 2026 four layout specs failed on `ubuntu-latest` (for example
+7px short at 320px), and the full suite failed 19 more tests than the macOS
+nightly. These jobs install Playwright's Chromium without `--with-deps`, so
+they run no apt step. Their WebGL projects use SwiftShader and need no GPU. The
 `RLS session check` job uses `ubuntu-24.04` on GitHub because that image has PostgreSQL 16.
 `Browser law pins` also uses `ubuntu-24.04`. A hosted Ubuntu 26.04 image
 updated only Microsoft's apt indexes and could not install Playwright's font
@@ -334,20 +336,14 @@ access boundary. The repository setting "Require approval for all outside
 collaborators" adds a GitHub approval control. These controls sit outside
 pull-request-controlled YAML.
 
-The layout pins are the only Mac jobs on the pull-request path. Their `if`
-condition adds defence in depth. A fork can edit workflow YAML, so this
-condition cannot enforce runner access:
+No Mac job runs on the pull-request path. The Mac jobs listen only for
+`schedule`, `workflow_dispatch` or `deployment_status`. No workflow with a Mac
+job listens for `pull_request_target`.
 
-```yaml
-(github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-```
-
-The other Mac jobs listen only for `schedule`, `workflow_dispatch` or
-`deployment_status`. No workflow with a Mac job
-listens for `pull_request_target`. A skipped job counts as passed in branch
-protection, so a fork pull request reports its layout pins as skipped. Read
-such a pull request's screen changes by hand, or push its branch to this
-repository and add the `layout-pins` label to run the pins.
+The layout pins skip a fork pull request. A skipped job counts as passed in
+branch protection, so read such a pull request's screen changes by hand, or
+push its branch to this repository and add the `layout-pins` label to run the
+pins.
 
 Browser jobs need no shared queue: one place runs one job at a time, and
 each hosted Linux job is its own machine.
@@ -453,8 +449,8 @@ the shard matrix and project lists. No shard builds the app. Each one serves
 the build that `Build the browser servers` made, as
 [The nightly full suite](#the-nightly-full-suite) describes. These jobs use
 the worker limit defined above.
-A dispatch also runs the three layout-pin jobs without quarantine exclusions.
-[The nightly full suite](#the-nightly-full-suite) owns dispatch timing and
+The nightly also runs the three layout-pin jobs without quarantine exclusions.
+[The nightly full suite](#the-nightly-full-suite) owns its timing and
 quarantine exclusions.
 
 Each workflow has its own concurrency group. A newer pull request head supersedes that pull request's older runs of the same workflow, so rerun the latest workflow run for the current head. The nightly browser suite, manual dispatches and merge queue runs each get a separate concurrency group (`run-<run_id>`). Main pushes and scheduled runs of `ci.yml` also get a group of their own. GitHub keeps only one waiting run per group, so the old per-ref group dropped waiting main pushes. There is no repo-wide group and no shared browser queue.
@@ -473,39 +469,21 @@ suite once, not once in the shards and again for coverage.
 
 ### The nightly full suite
 
-The full suite and layout pins run on the nightly dispatch. The full suite
-never runs on a pull request or a push to `main`. It has no `schedule`.
-GitHub started the old 03:17 UTC schedule six to
-eight hours late (29 Oct to 7 Nov 2026), and the 20:17 UTC schedule at 23:38
-and 23:43 UTC (7 and 8 Nov 2026), while pull requests still came in. A pull
-request waited p50 79 minutes for a Mac place while the full suite ran,
-against 27 minutes when it did not (6 to 9 Nov 2026).
+The full suite and layout pins run on the nightly. The full suite never runs
+on a pull request or a push to `main`. A `schedule` starts it at 02:30 UTC on
+`main`. GitHub can start a schedule hours late. That is acceptable, because the
+nightly jobs run on hosted runners and hold no shared machine. A
+`workflow_dispatch` runs the same jobs on any branch:
+`gh workflow run e2e.yml --ref <branch>`.
 
-A launchd agent on the Mac Studio starts the nightly at 05:00 Mac local time
-(Europe/London: 05:00 UTC in winter, 04:00 UTC in summer). It runs
-`gh workflow run e2e.yml --repo Singularityszn/pubmax --ref main` with the
-Studio's `gh` login, and logs to `~/Library/Logs/pubmax-nightly-browser-suite.log`.
-launchd runs a missed time after the Mac wakes, so the agent dispatches nothing
-at or after 07:00 UTC. Install it, or reinstall it after a change to the file:
-
-```sh
-cp scripts/ci/com.pubmax.nightly-browser-suite.plist ~/Library/LaunchAgents/
-launchctl bootout "gui/$(id -u)/com.pubmax.nightly-browser-suite" 2>/dev/null
-launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/com.pubmax.nightly-browser-suite.plist
-```
-
-`launchctl kickstart "gui/$(id -u)/com.pubmax.nightly-browser-suite"` runs it
-once now. Before 07:00 UTC that dispatches a full run.
-
-A dispatch builds the app once. The `Build the browser servers` job runs on a
-hosted Linux runner, so the build takes no Mac place. It runs
+The nightly builds the app once. The `Build the browser servers` job runs
 `scripts/e2e/build-playwright-servers.ts`, which builds the normal and keyless
 production servers with the environment `playwright.config.ts` gives them. It
 uploads each build as an artifact of the run. Every full-suite shard and every
 layout pin then waits for that job, unpacks the build with
 `.github/actions/pubmax-e2e-prebuilt` and sets `PW_PREBUILT=1`. Playwright then
-only starts each server. When every job built its own copy, the three Mac
-places ran three builds at once for the whole night. On 22 Nov 2026 the static
+only starts each server. When every job built its own copy, three builds ran
+at once for the whole night. On 22 Nov 2026 the static
 pages took more than Next's 60 seconds each, and every web server timed out
 before a test ran.
 
@@ -514,11 +492,14 @@ the build wrote. It does not hold `public/data`. The build wrapper restores
 `public/data` from `HEAD`, so a checkout of the same commit serves the same data
 packs. Each pack names its commit, and the action refuses a pack from another
 commit. A pull request has no such build, so its layout pins still build their
-own server. If the build job fails on a dispatch, the shards are skipped and
+own server. If the build job fails on the nightly, the shards are skipped and
 the layout pins build their own.
 
-When the build job or a full-suite job of a dispatch on `main` fails or is
+When the build job or a full-suite job of the nightly on `main` fails or is
 cancelled, the `nightly-failure-issue` job reports the result. This includes timeout cancellations.
+GitHub gives a cancelled job's `needs` result as `failure`, so the report lists
+each job's own conclusion from the run. A run where no job failed but one was
+cancelled says that it was cancelled.
 A dispatch on any other branch is a check of that branch and reports nothing.
 The job comments on an open issue with the exact title "Nightly full browser suite failed".
 If no open issue has that exact title, the job creates one.
@@ -658,7 +639,7 @@ The diff runs with `--no-renames`, so a file moved counts under both its old and
 
 The job still starts and reports. Only its steps are skipped, so it shows green under its real name. A matrix job skipped at the job level reports one check under its unexpanded name, `Unit tests (${{ matrix.shard }}/3)`, and a required `Unit tests (1/3)` would then wait for ever. These heavy jobs therefore skip individual steps. Since 7 Nov 2026 the ruleset requires only the summary checks, which accept a skipped job, so this limit no longer binds, but these heavy jobs retain their step gates. The freshness gate steps skip when no data changed. The gated checkouts fetch two commits, the merge and its base. Every copy of the classifier is identical, and `npm run lint:workflows` holds them to that.
 
-The macOS layout pins also skip whole to avoid holding a runner (owner decision, 17 Oct 2026). A job that starts only to skip its steps still holds a runner. Before the Mac pool migration, three layout shards per pull request filled the hosted macOS queue. Docs-only pull requests waited up to 53 minutes for a job that then ran for 1 minute. In `e2e.yml` one Linux job, `Change scope`, runs the classifiers. `Browser layout pins (1/3)`, `(2/3)` and `(3/3)` are three named jobs that need it. When `Change scope` succeeds and `Classify the layout change` outputs `none`, GitHub skips all three jobs without starting a Mac job. If `Change scope` fails, the layout jobs run for events eligible under [The required checks and the merge queue](#the-required-checks-and-the-merge-queue). This preserves layout checks when classification fails, because a skipped job passes its summary. The three jobs share one step list through a YAML anchor and differ only in `LAYOUT_SHARD`.
+The macOS layout pins also skip whole to avoid holding a runner (owner decision, 17 Oct 2026). A job that starts only to skip its steps still holds a runner. Before the Mac pool migration, three layout shards per pull request filled the hosted macOS queue. Docs-only pull requests waited up to 53 minutes for a job that then ran for 1 minute. In `e2e.yml` one Linux job, `Change scope`, runs the classifiers. `Browser layout pins (1/3)`, `(2/3)` and `(3/3)` are three named jobs that need it. When `Change scope` succeeds and `Classify the layout change` outputs `none`, GitHub skips all three jobs without starting a runner. If `Change scope` fails, the layout jobs run for events eligible under [The required checks and the merge queue](#the-required-checks-and-the-merge-queue). This preserves layout checks when classification fails, because a skipped job passes its summary. The three jobs share one step list through a YAML anchor and differ only in `LAYOUT_SHARD`.
 
 The layout scope uses a denylist (captain, 23 Oct 2026). A pull request reads `none` only when every changed file belongs to these categories:
 
@@ -688,9 +669,9 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | CI / Browser law pins | green, steps skipped | green, steps skipped | follows the [browser area classifier](#the-required-checks-and-the-merge-queue) |
 | CI / law-pin failure evidence | skipped | skipped | uploads the JSON report, traces and error contexts only after failure, retained for 14 days |
 | Browser tests / Change scope | runs only with the `layout-pins` label (Linux, classifier only) | same | same |
-| Browser tests / layout pins (1-3/3) | skipped, no Mac place | skipped, no Mac place | follows the [layout-job schedule](#the-required-checks-and-the-merge-queue) and layout scope above |
+| Browser tests / layout pins (1-3/3) | skipped, no runner | skipped, no runner | follows the [layout-job schedule](#the-required-checks-and-the-merge-queue) and layout scope above |
 | Browser tests / full suite | not run on pull requests (nightly and dispatch only) | same | same |
-| Browser tests / nightly failure report | not run on pull requests (nightly dispatch on `main` only) | same | same |
+| Browser tests / nightly failure report | not run on pull requests (nightly on `main` only) | same | same |
 | Browser tests / Browser tests check | runs only with the `layout-pins` label | same | same |
 | CI / RLS session check | reports, test steps skipped | reports, test steps skipped | runs the tests |
 | CI / Security CI check (zizmor, osv-scanner, gitleaks, Semgrep) | runs | runs | runs |

@@ -22,10 +22,18 @@ describe("pub order comparison", () => {
     for (const drinkLabel of ["Guinness 20oz", "Guinness 1 pint", "Guinness 1pt", "Guinness pt", "IPA 1 x 568ml", "Kronenbourg 1664 pint", "Wadworth 6X pint", "Wadworth 6x pint", "Tin Man", "Other Half Green Diamond", "Guinness 568ml", "Session IPA, 4.0%, Two by Two"]) {
       expect(comparisonEvidenceEligible(evidence({ drinkLabel, serving: null })), drinkLabel).toBe(true);
     }
+    expect(comparePubOrders({ venueIds: ["e"], order }, [venue("e", [evidence({ serving: "" })])]).venues[0]?.totalPence).toBe(1000);
+    const bottle = [{ ...order[0]!, drinkLabel: "Guinness bottle" }];
+    expect(comparePubOrders({ venueIds: ["e"], order: bottle }, [venue("e", [evidence({ drinkLabel: "Guinness bottle" })])]).venues[0]?.totalPence).toBeNull();
     expect(comparisonCatalogueDrinks([venue("c", [
       evidence({ serving: null, drinkLabel: "Guinness half" }),
       evidence({ serving: null, category: "wine", drinkLabel: "Merlot" }),
     ])])).toEqual([]);
+  });
+  it("does not compare a coffee filed as a pint of beer", () => {
+    const drinkLabel = "BELFAST COFFEE Bán Poitín, Cold Brew Coffee, Cream, Demerara, Nutmeg";
+    const request = { venueIds: ["a"], order: [{ ...order[0]!, drinkLabel }] };
+    expect(comparePubOrders(request, [venue("a", [evidence({ drinkLabel })])]).venues[0]?.totalPence).toBeNull();
   });
   it("totals the requested serving at each exact branch without ranking incomplete orders", () => {
     const result = comparePubOrders({ venueIds: ["a", "b"], order }, [venue("a", [evidence()]), venue("b", [evidence({ serving: "half", pricePence: 280 })])]);
@@ -158,4 +166,10 @@ describe("request bounds", () => {
     expect(parsePubComparisonRequest({ venueIds: ["a"], order: [...order, ...order] })).toBeNull();
     expect(parsePubComparisonRequest({ venueIds: ["a"], order, accessibility: "step-free" })).toBeNull();
   });
+});
+
+it("does not admit navigation, strength or non-beer labels as beer pints", () => {
+  for (const drinkLabel of ["Tanqueray Flor di Sevilla 0.0%", "Drinks Menu Beer", "£ 163.85 Price range:", "3.4%", "4%", "4.6%", "5%", "/", "Now", "Copenhagen , Denmark", "E5 8EE MOYLETT'S ☘ LOWER CLAPTON ☘", "FRIENDLY ☘ OPEN 7 DAYS A WEEK ☘ ↓ SEE WHAT'S ON ↓ ☘ MOYLETT'S ☘ LOWER CLAPTON ☘", "Moylett's Blog MOYLETT'S ☘ LOWER CLAPTON ☘"]) {
+    expect(comparisonEvidenceEligible(evidence({ drinkLabel, serving: null })), drinkLabel).toBe(false);
+  }
 });

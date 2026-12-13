@@ -6,7 +6,7 @@ import {
   type CommunityPrice,
   type RecordedPriceFields,
 } from "@/lib/communityPrice";
-import type { VenueSignal } from "./canvas/types";
+import type { VenueSignal } from "@/lib/venueSignal";
 import type { ZonePintIndex } from "@/lib/zones";
 
 // The one seam that turns a submitted price into a restamped map.

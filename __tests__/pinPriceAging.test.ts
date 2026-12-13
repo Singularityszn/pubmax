@@ -7,8 +7,8 @@ import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import type { VenuePriceLane } from "@/lib/venuePriceLane";
 
 import { pricePillFilter } from "@/components/map/canvas/filters";
-import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
-import type { VenueSignal } from "@/components/map/canvas/types";
+import { pubsToGeoJSON } from "@/lib/mapGeoJson";
+import type { VenueSignal } from "@/lib/venueSignal";
 import type { Venue } from "@/lib/venues";
 
 // Captain's decision: a price shows no staleness mark. An old figure renders

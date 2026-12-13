@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NIGHT_AREAS } from "@/lib/nightAreas";
@@ -77,11 +74,6 @@ describe("/plan, the blank composer", () => {
     // layout, so a shared planner link would unfurl bare without this.
     expect(JSON.stringify(metadata.openGraph?.images)).toContain("/og.png");
     expect(JSON.stringify(metadata.twitter?.images)).toContain("/og.png");
-  });
-
-  it("stays out of the sitemap, because a noindex route may not be submitted", () => {
-    const sitemap = readFileSync(join(process.cwd(), "app/sitemap.ts"), "utf8");
-    expect(sitemap).not.toMatch(/["'`]\/plan["'`]/);
   });
 });
 

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import type { VenueSignal } from "@/components/map/canvas/types";
+import type { VenueSignal } from "@/lib/venueSignal";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import {
   MAP_SPLIT_LIST_NO_PRICE,
@@ -190,6 +190,10 @@ describe("which venues the list shows", () => {
     const prices = [{ price_gbp: 3, measure: "half", pint_name: "Lager", pub_url: "https://example.com/menu" }, { price_gbp: 5, measure: "pint", pint_name: "Lager", pub_url: "https://example.com/menu" }];
     const legacy = venue({ id: "legacy-half", cheapestPrice: 3, prices } as Partial<Venue> & { id: string });
     expect(mapSplitListPrice(legacy, undefined)).toMatchObject({ figure: "£5.00", rankGbp: 5 });
+  });
+  it("ranks an unrecorded listed beer serving as a pint", () => {
+    const pub = { ...venue({ id: "venue-1137z1c", cheapestPrice: null }), bundlePrices: { listed: { priceGbp: 6, drinkLabel: "Amstel", servingSize: "unknown", sourceUrl: "https://example.com/menu", observedAt: "2026-11-22" } } };
+    expect(mapSplitListPrice(pub, undefined).rankGbp).toBe(6);
   });
   it("ranks an old recorded pint by its displayed price", () => {
     const old = venue({ id: "old", cheapestPrice: 4, priceSource: "Pub menu", priceObservedAt: "2020-01-01" });

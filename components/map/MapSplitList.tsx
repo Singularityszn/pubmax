@@ -15,7 +15,7 @@ import type * as maplibregl from "maplibre-gl";
 
 import PriceBadge from "@/components/PriceBadge";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
-import type { VenueSignal } from "@/components/map/canvas/types";
+import type { VenueSignal } from "@/lib/venueSignal";
 import { Button } from "@/components/ui/button";
 import {
   drinkLensCoverageNote,

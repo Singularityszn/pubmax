@@ -1,3 +1,5 @@
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { effectiveBeerServing } from "@/lib/beerPintServing";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -29,7 +31,7 @@ import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
 import { venueUpdateKey } from "@/lib/pubMap";
-import { authoritativeBundleRows, BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { withZoneEstimate } from "@/lib/zonePriceEstimate";
 import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
@@ -108,7 +110,7 @@ async function resolvePublishedPrice(venue: Venue) {
     venueUpdateKey,
   )[0]!;
   const bundleRead = await ukPriceBundleRowsFor(venue.id);
-  let bundle = bundleRead.status === "unavailable" ? null : bundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
+  let bundle = bundleRead.status === "unavailable" ? null : runtimeBundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
   if (bundle && isPubVenueKind(venue.kind)) {
     const [zone, zoneIndex] = await Promise.all([loadVenueZone(venue.id), loadZonePintIndex()]);
     bundle = withZoneEstimate(bundle, zone, zoneIndex);
@@ -152,15 +154,17 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
         <p>No drink prices here yet.</p>
       ) : (
         <ul className="pubPage__pints">
-          {rows.map((row, index) => (
-            <li key={index}>
+          {rows.map((row, index) => {
+            const serving = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
+            const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
+            return <li key={index}>
               <div>
-                <span>{row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category)}</span>
-                {row.servingSize && row.servingSize !== "unknown" ? <p>{row.servingSize}</p> : null}
+                <span>{name}</span>
+                {serving && serving.toLowerCase() !== "unknown" && serving.toLowerCase() !== name.trim().toLowerCase() ? <p>{serving}</p> : null}
               </div>
               <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
-            </li>
-          ))}
+            </li>;
+          })}
         </ul>
       )}
     </section>

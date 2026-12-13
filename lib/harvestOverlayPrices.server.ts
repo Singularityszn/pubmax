@@ -1,9 +1,10 @@
 import "server-only";
 
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { isUkBaseId } from "@/lib/ukBasePubs";
 import { currentBaseListedPint, ukBasePriceRows } from "@/lib/ukBasePublishedPrices";
-import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
+import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
 import { applyDrinkPriceUpdatesToMenu } from "@/lib/drinkPriceUpdates";
@@ -20,7 +21,7 @@ export async function readHarvestOverlayPrices(venueId: string) {
     : direct;
   const listedPrice = isBase
     ? currentBaseListedPint(rows)
-    : bundlePricesForCategory(direct, BUNDLE_DEFAULT_CATEGORY).listed;
+    : runtimeBundlePricesForCategory(direct, BUNDLE_DEFAULT_CATEGORY).listed;
   const updates = isBase ? namedBundleMenuUpdates(rows) : [];
   const drinkMenu = applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey));
   return {

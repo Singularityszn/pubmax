@@ -21,6 +21,7 @@ describe("isNonAlcoholicDrink", () => {
   it("flags common 0.0 / AF brands", () => {
     for (const name of [
       "Guinness 0.0",
+      "0% Peroni",
       "Heineken 0.0",
       "BECK'S BLUE",
       "Punk AF",
@@ -41,6 +42,7 @@ describe("isNonAlcoholicDrink", () => {
       "CARLING",
       "LONDON PRIDE",
       "CAMDEN HELLS",
+      "Shenanigans Lager 4.0%",
       "",
     ]) {
       expect(isNonAlcoholicDrink(name), name).toBe(false);

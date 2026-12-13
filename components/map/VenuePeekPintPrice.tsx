@@ -1,3 +1,4 @@
+import { headlineDrink } from "@/lib/headlineDrink";
 import PriceBadge from "@/components/PriceBadge";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import { DROP_READ_UNAVAILABLE_LINE, firstDropNudgeMayClaimAbsence } from "@/lib/firstDropNudge";
@@ -21,16 +22,6 @@ function headlineDay(observedAt: string | number | null): string | null {
   if (Number.isNaN(date.getTime())) return null;
   const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
   return date.toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year });
-}
-
-// Some published labels hold a page's menu text, or only a strength, instead of a name.
-const MENU_TEXT = /[£☘↓]|\b(?:menus?|draught (?:beer|cask)|price range|loading)|^(?:now|copenhagen\s*,\s*denmark)$/i;
-
-/** The listed drink's name, or null where the label does not give one. */
-function headlineDrink(label: string | null | undefined): string | null {
-  const name = label?.trim() ?? "";
-  if (MENU_TEXT.test(name)) return null;
-  return /\p{L}{2}/u.test(name.replace(/\b(?:pint|abv)\b/gi, "")) ? name : null;
 }
 
 function PeekPriceFigure({ venueId, price, compact, noun, drink, day }: {

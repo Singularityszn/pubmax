@@ -3,7 +3,7 @@ import { comparablePintAlternative } from "@/lib/comparableVenuePint";
 import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
 import { buildPhoneMapVenueListModel } from "@/lib/mapPhoneVenueList";
 import { drinkListOptionsFor, usesDrinkPriceList } from "@/lib/mapDrinkList";
-import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
+import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import { zoneEstimatePinStandings } from "@/lib/zonePriceEstimate";
 import type { Venue } from "@/lib/venues";
 

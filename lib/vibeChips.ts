@@ -120,9 +120,7 @@ export function vibeChipById(id: string): VibeChip | undefined {
  * The seven locked public share slugs — the ONLY values `?vibe=` accepts on
  * share links and the plan-card OG route. These slugs are a public contract:
  * they already live in group chats, so they never change even if a chip label
- * is reworded (e.g. the pre-approved "Big one tonight" store fallback). The
- * plan-card route keeps its own VIBE_STAMPS literal for satori; a sync test
- * (__tests__/vibeSlugs.test.ts) pins that literal to this canonical map.
+ * is reworded (e.g. the pre-approved "Big one tonight" store fallback).
  */
 export const VIBE_SLUGS: Record<VibeChipId, string> = {
   bender: "on-a-bender",
@@ -137,6 +135,12 @@ export const VIBE_SLUGS: Record<VibeChipId, string> = {
 /** Runtime guard: is `value` one of the seven locked share slugs. */
 export function isVibeSlug(value: unknown): value is string {
   return typeof value === "string" && Object.values(VIBE_SLUGS).includes(value);
+}
+
+/** The chip label a valid share slug stamps on the plan card, else null. */
+export function vibeStampLabel(slug: unknown): string | null {
+  if (!isVibeSlug(slug)) return null;
+  return VIBE_CHIPS.find((chip) => VIBE_SLUGS[chip.id] === slug)?.label ?? null;
 }
 
 /**

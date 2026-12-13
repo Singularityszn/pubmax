@@ -25,6 +25,7 @@ on:
   workflow_run:
     workflows:
       - API performance
+      - Browser tests
       - CI
       - Database backup
       - Drink price refresh

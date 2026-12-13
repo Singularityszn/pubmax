@@ -20,7 +20,7 @@ import {
 import { discardBody } from "@/lib/responseBody";
 import { useUkBaseOverview } from "./useUkBaseOverview";
 import { useBasePricePresence } from "./useBasePricePresence";
-import type { VenueSignal } from "@/components/map/canvas/types";
+import type { VenueSignal } from "@/lib/venueSignal";
 
 // Streams the UK base layer (lib/ukBasePubs.ts) into the map's `uk-base`
 // source, one viewport at a time.

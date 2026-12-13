@@ -60,3 +60,11 @@ describe("reviewed serving labels in the real Menu renderer", () => {
     expect(row("Guinness").querySelector(".drinkPrice")?.className).toMatch(/(?:^|\s)priceBand-/);
   });
 });
+
+it("shows an unrecorded published beer as a pint and keeps a chosen half", () => {
+  const drinks = [{ id: "published", category: "beer", name: "Amstel", priceGbp: 6, servingSize: "unknown", provenance: { source: "Menu", licence: "facts", observedAt: "2026-11-22", lane: "drink-price-update" } },
+    { id: "drop", category: "beer", name: "Lager", priceGbp: 3, servingSize: "half", provenance: { source: "Pint Drop", licence: "community", observedAt: "2026-11-22" } }] as const;
+  document.body.innerHTML = renderToStaticMarkup(createElement(DrinkMenu, { drinks: [...drinks], venueId: "venue-1137z1c", venueName: "The Lexington" }));
+  const rows = Array.from(document.querySelectorAll("li.drinkRow"));
+  expect(Object.fromEntries(rows.map((row) => [row.querySelector(".drinkName")?.textContent, row.querySelector(".drinkServing")?.textContent]))).toEqual({ Amstel: "pint", Lager: "half" });
+});

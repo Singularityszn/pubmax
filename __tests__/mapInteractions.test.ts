@@ -4,7 +4,7 @@ import {
   PUB_FIRST_LAYERS,
   wireClickRouting,
 } from "@/components/map/canvas/interactions";
-import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
+import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import type { Landmark } from "@/lib/landmarks";
 import type { Venue } from "@/lib/venues";
 

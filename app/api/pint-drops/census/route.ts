@@ -18,8 +18,8 @@ const WINDOW_MS = 60_000;
 export async function GET(request: Request): Promise<Response> {
   const ipHash = hashIp(clientIp(request));
   if (
-    (await isLimited(`census:${ipHash}`, `census:${ipHash}`, PER_IP_LIMIT, WINDOW_MS)) ||
-    (await isLimited("census:global", "census:global", GLOBAL_LIMIT, WINDOW_MS))
+    (await isLimited(`census:${ipHash}`, `census:${ipHash}`, PER_IP_LIMIT, WINDOW_MS, { read: true })) ||
+    (await isLimited("census:global", "census:global", GLOBAL_LIMIT, WINDOW_MS, { read: true }))
   ) {
     return publicApiError("Too many requests, slow down.", "rate_limited", 429, { retryable: true });
   }

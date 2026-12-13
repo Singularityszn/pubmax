@@ -48,9 +48,18 @@ describe("public alternatives for an empty London feed", () => {
     expect(drinkFor(" NECK OIL IPA ")).toBe("Neck Oil IPA");
   });
 
+  it("shows unrecorded beer servings as pints", () => {
+    expect(buildSocialAlternatives([VENUE], [{ ...UPDATE, servingSize: undefined }], NOW).prices[0]?.serving).toBe("pint");
+  });
+
+  it("keeps a stated cider pint without defaulting an unrecorded cider serving", () => {
+    const cider = { ...UPDATE, category: "other" as const, drinkName: "Inches Cider" };
+    expect(buildSocialAlternatives([VENUE], [cider], NOW).prices[0]?.serving).toBe("pint");
+    expect(buildSocialAlternatives([VENUE], [{ ...cider, servingSize: undefined }], NOW).prices).toEqual([]);
+  });
+
   it("omits incomplete, future, demo and unmatched observations", () => {
     const rejected: DrinkPriceUpdate[] = [
-      { ...UPDATE, servingSize: undefined },
       { ...UPDATE, source: { ...UPDATE.source, label: " " } },
       { ...UPDATE, source: { ...UPDATE.source, url: "javascript:alert(1)" } },
       { ...UPDATE, source: { ...UPDATE.source, licence: " " } },
@@ -140,7 +149,6 @@ describe("public alternatives for an empty London feed", () => {
       { ...BUNDLE, standing: "estimate", lane: "estimate" },
       { ...BUNDLE, observedAt: "2026-11-04T12:00:00Z" },
       { ...BUNDLE, observedAt: "2026-02-30T12:00:00Z" },
-      { ...BUNDLE, servingSize: undefined },
       { ...BUNDLE, publisher: null },
       { ...BUNDLE, sourceUrl: "javascript:alert(1)" },
       { ...BUNDLE, drinkLabel: undefined },

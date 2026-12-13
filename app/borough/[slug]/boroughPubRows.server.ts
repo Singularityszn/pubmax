@@ -2,7 +2,8 @@ import "server-only";
 
 import { displayDrinkName } from "@/components/listing/displayCase";
 import { selectedComparableVenuePint } from "@/lib/comparableVenuePint";
-import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { isComparablePintServing } from "@/lib/comparablePint.mjs";
+import { beerPintServing } from "@/lib/beerPintServing";
 import { priceBand, priceBandAreaForVenue, type PriceBand } from "@/lib/priceBand";
 import { venuePriceEvidence, type VenuePriceEvidence } from "@/lib/venuePriceEvidence";
 import { venueBundlePrices, venuePriceLane, venueSourcedPrice } from "@/lib/venuePriceLane";
@@ -37,8 +38,7 @@ export function boroughPubRowData(pub: Venue): BoroughPubListRow {
   const listedServing = lane?.lane === "listed" && (lane.listed.servingSize != null || lane.listed.drinkLabel != null)
     ? lane.listed : null;
   const pintServing = listedServing
-    ? (listedServing.servingSize == null || isPintServingField(listedServing.servingSize)) &&
-      isComparablePintServing({ cheapestPint: listedServing.drinkLabel })
+    ? beerPintServing("beer", listedServing.servingSize, listedServing.drinkLabel, true)
     : isComparablePintServing({
       measure: "measure" in serving ? serving.measure : undefined,
       cheapestPint: "cheapestPint" in serving ? serving.cheapestPint : undefined,

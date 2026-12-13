@@ -2,15 +2,16 @@ name: Browser tests
 
 on:
   pull_request:
-    # labeled lets the layout-pins label start the macOS layout pins on a
+    # labeled lets the layout-pins label start the layout pins on a
     # pull request (docs/CI_RUNBOOK.md, "The required checks and the merge
     # queue"). Other labels skip every job without cancelling active checks.
     types: [opened, synchronize, reopened, labeled]
   # The browser law pins moved into ci.yml, under CI check, so the merge
   # queue and main pushes start nothing here.
-  # The nightly full suite has no `schedule`: GitHub started it hours late, in
-  # the working day. A launchd timer on the Mac Studio dispatches it on main
-  # at a quiet hour (docs/CI_RUNBOOK.md, "The nightly full suite").
+  # The nightly full suite runs on hosted runners, so a late start holds no
+  # shared machine (docs/CI_RUNBOOK.md, "The nightly full suite").
+  schedule:
+    - cron: "30 2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -29,13 +30,11 @@ jobs:
   change-scope:
     # Only the layout pins read it, so it starts only where they can run: a
     # dispatch, or a pull request that carries the layout-pins label.
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'layout-pins'))) }}
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && ((github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'layout-pins'))) }}
     name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Change scope
-    # Decides once, on Linux, whether this change needs the macOS layout
-    # pins. A docs-only pull request used to hold Mac runners even when
-    # all its steps were skipped. The layout-pin jobs read the "layout" output
-    # and are skipped whole when it is not "ui", so a pull request that changes no
-    # screen code starts no macOS runner. They are three named jobs, not a
+    # Decides once whether this change needs the layout pins. The layout-pin
+    # jobs read the "layout" output and are skipped whole when it is not "ui",
+    # so a pull request that changes no screen code starts no layout runner. They are three named jobs, not a
     # matrix: a skipped matrix job reports under its unexpanded name, but a
     # skipped named job reports under its own name and counts as passed for
     # branch protection.
@@ -98,13 +97,10 @@ jobs:
     name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Build the browser servers
     # The nightly builds each production server once, here, and every nightly
     # browser job serves that build (docs/CI_RUNBOOK.md, "The nightly full
-    # suite"). When each job built its own, the Mac places ran three builds at
-    # once all night, and on 22 Nov 2026 static pages passed Next's 60-second
-    # limit and every web server timed out before a test ran.
-    # A hosted Linux runner builds it, so the build takes no Mac place. The
-    # output is JavaScript, and its native modules resolve through each
-    # shard's own node_modules.
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (github.event_name == 'workflow_dispatch') }}
+    # suite"). When each job built its own, the builds ran at once all night,
+    # and on 22 Nov 2026 static pages passed Next's 60-second limit and every
+    # web server timed out before a test ran.
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -168,18 +164,15 @@ jobs:
     # cut into three shards on separate runners, one worker each, so the law
     # pins above keep their own clock. The three jobs share one step list
     # (the YAML anchor below) and differ only in LAYOUT_SHARD.
-    # They run on macOS, on the pubmax-mac self-hosted pool. The specs were
-    # proved on macOS glyph widths, and on ubuntu-latest (16 Oct 2026) four
-    # of them failed on a measured edge, for example 7px short at 320px.
-    # Runner-up's fork guard controls runner access. GitHub also requires
-    # approval for all outside collaborators. The `if` condition adds defence
-    # in depth only (docs/CI_RUNBOOK.md, "Self-hosted Mac runners").
-    # The nightly dispatch runs all layout pins. A pull request runs them
+    # They run on hosted Ubuntu, because the self-hosted Mac pool can be
+    # offline for days. The specs were proved on macOS glyph widths, so a
+    # Linux-only measured edge is a known risk (docs/CI_RUNBOOK.md, "Runners").
+    # The nightly runs all layout pins. A pull request runs them
     # while it carries the layout-pins label and has screen changes.
     # Main pushes and merge groups do not start these jobs.
     needs: [change-scope, e2e-build]
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (!cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'layout-pins'))) && (needs.change-scope.result != 'success' || needs.change-scope.outputs.layout == 'ui')) }}
-    runs-on: pubmax-mac
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (!cancelled() && ((github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'layout-pins'))) && (needs.change-scope.result != 'success' || needs.change-scope.outputs.layout == 'ui')) }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
       LAYOUT_SHARD: 1
@@ -206,8 +199,10 @@ jobs:
       - name: Restore Playwright's browsers
         uses: ./.github/actions/pubmax-playwright-browsers
 
+      # Without --with-deps: the hosted image already has Chromium's system
+      # libraries, and apt installs stalled on hosted runners.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Choose Playwright port
         uses: ./.github/actions/pubmax-playwright-port
@@ -288,8 +283,8 @@ jobs:
   layout-pins-2:
     name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Browser layout pins (2/3)
     needs: [change-scope, e2e-build]
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (!cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'layout-pins'))) && (needs.change-scope.result != 'success' || needs.change-scope.outputs.layout == 'ui')) }}
-    runs-on: pubmax-mac
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (!cancelled() && ((github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'layout-pins'))) && (needs.change-scope.result != 'success' || needs.change-scope.outputs.layout == 'ui')) }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
       LAYOUT_SHARD: 2
@@ -298,8 +293,8 @@ jobs:
   layout-pins-3:
     name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Browser layout pins (3/3)
     needs: [change-scope, e2e-build]
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (!cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'layout-pins'))) && (needs.change-scope.result != 'success' || needs.change-scope.outputs.layout == 'ui')) }}
-    runs-on: pubmax-mac
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (!cancelled() && ((github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'layout-pins'))) && (needs.change-scope.result != 'success' || needs.change-scope.outputs.layout == 'ui')) }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
       LAYOUT_SHARD: 3
@@ -317,7 +312,7 @@ jobs:
   # The nightly full suite is not a pull request job, so it is not needed here.
   check:
     name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Browser tests check
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'layout-pins')))) }}
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (always() && ((github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'layout-pins')))) }}
     needs: [change-scope, e2e-build, layout-pins-1, layout-pins-2, layout-pins-3]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -337,10 +332,10 @@ jobs:
   full-suite:
     name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Full browser suite (${{ matrix.shard }}/8)
     needs: [e2e-build]
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (github.event_name == 'workflow_dispatch') }}
-    runs-on: pubmax-mac
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
-    # The hosted macOS runners gave Playwright one worker. Two shards of about
+    # One Playwright worker per shard. Two shards of about
     # 645 tests each did not finish inside the 45-minute ceiling (4 Oct 2026
     # nightly and dispatch), so the suite was cut into four. By 28 Oct the four
     # shards held about 620 tests each: shard 4 was cancelled at 45 minutes on
@@ -350,9 +345,9 @@ jobs:
     # plain Chromium project is cut into eight by measured time
     # (scripts/ci/full-suite-shard.mjs), and the WebGL and keyless projects
     # run as one job below.
-    # Each shard serves the build the e2e-build job made. It stays on macOS: on ubuntu-latest
-    # (16 Oct 2026) it failed 19 more tests than the macOS nightly, most of
-    # them layout measures.
+    # Each shard serves the build the e2e-build job made. The shards were
+    # timed on macOS. On ubuntu-latest (16 Oct 2026) the suite failed 19 more
+    # tests than the macOS nightly, most of them layout measures.
     strategy:
       fail-fast: false
       matrix:
@@ -380,8 +375,10 @@ jobs:
       - name: Restore Playwright's browsers
         uses: ./.github/actions/pubmax-playwright-browsers
 
+      # Without --with-deps: the hosted image already has Chromium's system
+      # libraries, and apt installs stalled on hosted runners.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Choose Playwright port
         uses: ./.github/actions/pubmax-playwright-port
@@ -392,9 +389,8 @@ jobs:
           enabled: ${{ needs.e2e-build.result == 'success' }}
 
       # The Chromium project needs no keyless server, so a shard starts one.
-      # One worker, the count a hosted macOS runner gave it. Left unset, the
-      # Mac pool's 18 cores would start 9 against one production server, and
-      # four already killed that server on this rig.
+      # One worker. Left unset, Playwright starts one per two cores against
+      # one production server, and four already killed that server.
       # e2e/full-suite-quarantine.txt leaves out each known-red test until its
       # tracking issue is fixed, so a new failure turns the run red.
       - name: Run full browser shard
@@ -426,8 +422,8 @@ jobs:
   full-suite-gl:
     name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Full browser suite (WebGL and keyless)
     needs: [e2e-build]
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (github.event_name == 'workflow_dispatch') }}
-    runs-on: pubmax-mac
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     # Every project the Chromium shards above do not run: the SwiftShader map
     # journeys, the service-worker map, the no-WebGL fallback and the keyless
@@ -456,8 +452,10 @@ jobs:
       - name: Restore Playwright's browsers
         uses: ./.github/actions/pubmax-playwright-browsers
 
+      # Without --with-deps: the hosted image already has Chromium's system
+      # libraries, and apt installs stalled on hosted runners.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Choose Playwright port
         uses: ./.github/actions/pubmax-playwright-port
@@ -496,13 +494,16 @@ jobs:
     # alert-on-failure.yml requires a webhook secret, so this job reports
     # without one. It checks out nothing and runs no repository code.
     # docs/CI_RUNBOOK.md, "The nightly full suite", owns the reporting policy.
-    # The nightly is a dispatch on main. A dispatch on any other branch is a
-    # check of that branch, so it reports nothing here.
+    # The nightly runs on main. A dispatch on any other branch is a check of
+    # that branch, so it reports nothing here.
+    # GitHub gives a cancelled job's `needs` result as "failure", so the
+    # report reads each job's own conclusion from the run.
     needs: [e2e-build, full-suite, full-suite-gl]
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))) }}
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       issues: write
     steps:
       - name: Open or update the nightly failure issue
@@ -510,16 +511,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
           HEAD_SHA: ${{ github.sha }}
-          BUILD_RESULT: ${{ needs.e2e-build.result }}
-          SHARDS_RESULT: ${{ needs.full-suite.result }}
-          GL_RESULT: ${{ needs.full-suite-gl.result }}
         run: |
           set -euo pipefail
           title="Nightly full browser suite failed"
-          body="$(printf '%s\n\n- Run: %s\n- Commit: %s\n- Build the browser servers: %s\n- Full browser suite (n/8): %s\n- Full browser suite (WebGL and keyless): %s\n' \
-            "The nightly full browser suite did not pass." \
-            "$RUN_URL" "$HEAD_SHA" "$BUILD_RESULT" "$SHARDS_RESULT" "$GL_RESULT")"
+          jobs="$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.name | startswith("Build the browser servers") or startswith("Full browser suite")) | "\(.name)\t\(.conclusion // "unfinished")"' \
+            | sort)"
+          red="$(awk -F '\t' '$2 != "success" && $2 != "skipped" && $2 != "cancelled"' <<< "$jobs")"
+          if [ -n "$red" ]; then
+            lead="The nightly full browser suite did not pass."
+          else
+            lead="The nightly full browser suite was cancelled before it finished."
+          fi
+          body="$(printf '%s\n\n- Run: %s\n- Commit: %s\n' "$lead" "$RUN_URL" "$HEAD_SHA"
+            printf '%s\n' "$jobs" | awk -F '\t' '{ printf "- %s: %s\n", $1, $2 }')"
+          echo "$body"
           number="$(gh issue list --state open --search "in:title \"$title\"" --json number,title --limit 20 \
             | jq -r --arg t "$title" '[.[] | select(.title == $t)][0].number // empty')"
           if [ -n "$number" ]; then

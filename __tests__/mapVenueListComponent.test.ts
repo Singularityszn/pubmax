@@ -58,7 +58,32 @@ describe("MapVenueList", () => {
       act(() => host.querySelector<HTMLButtonElement>('[aria-label="Close venue list"]')!.click());
       act(() => { while (frames.length) frames.shift()!(0); });
       expect(document.activeElement).not.toBe(trigger);
+      vi.mocked(trigger.getClientRects).mockReturnValue([{}] as unknown as DOMRectList);
+      render(true);
+      sheet.setAttribute("inert", "");
+      act(() => { sheet.focus(); render(false); });
+      act(() => { while (frames.length) frames.shift()!(0); });
+      expect(document.activeElement).toBe(trigger);
     } finally { act(() => root.unmount()); host.remove(); layers.remove(); sheet.remove(); vi.unstubAllGlobals(); }
+  });
+
+  it("moves focus from a row that leaves the list to the nearest row still drawn", () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const row = (id: string) => ({ id, name: id, typeLabel: "Pub", priceLabel: "£5.00", anchor: null });
+    const render = (ids: string[]) => act(() => root.render(createElement(MapVenueList, {
+      model: { rows: ids.map(row), total: ids.length, shown: ids.length, truncated: false, coverageNote: null },
+      ukBaseModel: emptyBase, cityName: "London", open: true, loaded: true,
+      onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
+    })));
+    try {
+      render(["a", "b", "c"]);
+      act(() => host.querySelector<HTMLButtonElement>('[data-venue-id="b"]')!.focus());
+      render(["a", "c"]);
+      expect(document.activeElement).toBe(host.querySelector('[data-venue-id="c"]'));
+    } finally { act(() => root.unmount()); host.remove(); }
   });
 
   it.each([false, true])("refreshes a held estimate and releases it for another drink on phone=%s", (phone) => {

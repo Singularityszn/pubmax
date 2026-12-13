@@ -69,6 +69,7 @@ export type InternetAccessEvidence = "wlan" | "internet" | "wired" | "terminal" 
 export type VerifiedWorkAccessEvidence = {
   statement: string;
   topic?: "wifi";
+  dayPassEndsAtLocal?: string;
   sourceName: string;
   sourceUrl: string;
   observedAt: string;

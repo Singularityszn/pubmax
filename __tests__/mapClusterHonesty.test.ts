@@ -1,12 +1,8 @@
 import { Color, createExpression } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
 
-import {
-  CLUSTER_PRICE_KEY_NONE,
-  CLUSTER_PRICE_KEY_PROPERTY,
-  CLUSTER_PRICE_NONE,
-  clusterLabelExpr,
-} from "@/components/map/canvas/filters";
+import { CLUSTER_PRICE_KEY_PROPERTY, clusterLabelExpr } from "@/components/map/canvas/filters";
+import { CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE } from "@/lib/mapClusterSource";
 import {
   buildDonutMarkerSvg,
   clusterLabelText,

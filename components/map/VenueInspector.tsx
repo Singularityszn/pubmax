@@ -54,6 +54,7 @@ import VenueAskSection from "./inspector/VenueAskTab";
 import VenueGettingHomeSection from "./inspector/VenueGettingHomeTab";
 import VenueActionCard from "./inspector/VenueActionCard";
 import { VenueHeroPriceSlotContext } from "./inspector/venueHeroPriceSlot";
+import VenueCheaperNow from "./inspector/VenueCheaperNow";
 
 import "./venueSheet.css";
 import "./accessibilityFilters.css";
@@ -485,6 +486,7 @@ export default function VenueInspector({
       <VenueInspectorHeader
         venue={venue}
         sheetNotices={sheetNotices}
+        priceFall={<VenueCheaperNow venueId={venue.id} drops={drops} />}
         communityPhotoUrl={communityPhotoUrl}
         TABS={TABS}
         tab={tab}

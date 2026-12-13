@@ -79,7 +79,7 @@ it("drops a made receipt when the route or its prices change", async () => {
   vi.stubGlobal("navigator", {});
   await render([620, 580]);
   await press("Get the receipt");
-  expect(host.querySelector("img")?.alt).toContain("£12 a head");
+  expect(host.querySelector("img")?.alt).toContain("£12.00 a head");
 
   await render([620, 700]);
   expect(host.querySelector("img")).toBeNull();

@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { priceBucket, pubsToGeoJSON } from "@/components/map/canvas/geojson";
+import { priceBucket, pubsToGeoJSON } from "@/lib/mapGeoJson";
 import { readCounts } from "@/components/map/canvas/donutClusters";
 import { mapPriceLegend, type MapPriceLegendModel } from "@/lib/mapPriceLegend";
 import { deriveMapRenderedState } from "@/lib/mapRenderedState";
@@ -14,7 +14,6 @@ import {
   SPOONS_VALUE_BANDS,
   applySpoonsValueCut,
   bestValueRoundLine,
-  formatBasketCost,
   formatRoundLine,
   formatUnits,
   formatUnitsLabel,
@@ -320,8 +319,6 @@ describe("the words", () => {
     );
     expect(formatUnitsLabel(12_785)).toBe("12.8 units");
     expect(formatUnits(12_785)).toBe("12.8");
-    expect(formatBasketCost(1000)).toBe("£10");
-    expect(formatBasketCost(995)).toBe("£9.95");
   });
 
   it("opens a joined pub on the map and offers nothing for an unjoined one", () => {

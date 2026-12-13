@@ -28,6 +28,7 @@
 
 import { getCity } from "@/lib/cities";
 import { MAP_ARRIVAL_BEARING_DEG } from "@/lib/mapArrivalBearing";
+import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
 
 /** The world is 512 px wide at zoom 0 in MapLibre's 512-px tile pyramid. */
 const TILE_SIZE = 512;
@@ -246,18 +247,6 @@ export function projectAtCamera(
 export const MAP_OPENING_PREVIEW_RETRACT_EVENT = "pubmax:opening-preview-retract";
 
 /**
- * The clustering the pubs source is created with, restated so this module (and
- * the preview's client half) does not pull the scene builder in behind it.
- * __tests__/mapOpeningPreview.test.ts holds each to its owner:
- * CLUSTER_RADIUS_PX and CLUSTER_MAX_ZOOM (components/map/canvas/buildScene.ts),
- * CLUSTER_PRICE_NONE (components/map/canvas/filters.ts).
- */
-export const OPENING_CLUSTER_RADIUS_PX = 88;
-export const OPENING_CLUSTER_MAX_ZOOM = 13;
-export const OPENING_CLUSTER_PRICE_NONE = 9999;
-export const OPENING_CLUSTER_PRICE_KEY_NONE = 99_999_999;
-
-/**
  * The event the canvas dispatches, before its pins are revealed, each time it
  * hands the pubs source its features: what it is about to draw, and from where.
  */
@@ -295,18 +284,18 @@ export function openingDiscClaims(features: readonly GeoJSON.Feature[]): Opening
       return { lng, lat, properties: feature.properties };
     }),
     {
-      radiusPx: OPENING_CLUSTER_RADIUS_PX,
-      maxZoom: OPENING_CLUSTER_MAX_ZOOM,
+      radiusPx: CLUSTER_RADIUS_PX,
+      maxZoom: CLUSTER_MAX_ZOOM,
       zoom: Math.floor(MAP_OPENING_PREVIEW_CAMERA.zoom),
       map: (properties) => {
         const price = properties?.clusterPrice;
         const bucket = typeof properties?.bucket === "number" ? properties.bucket : 3;
         return {
-          minPrice: typeof price === "number" ? price : OPENING_CLUSTER_PRICE_NONE,
+          minPrice: typeof price === "number" ? price : CLUSTER_PRICE_NONE,
           minPriceKey:
             typeof price === "number"
               ? Math.round(price * 100) * 10 + Math.min(bucket, 3)
-              : OPENING_CLUSTER_PRICE_KEY_NONE,
+              : CLUSTER_PRICE_KEY_NONE,
         };
       },
       reduce: (into, next) => {
@@ -316,7 +305,7 @@ export function openingDiscClaims(features: readonly GeoJSON.Feature[]): Opening
     },
   );
   return clusters
-    .filter((cluster) => cluster.props.minPrice < OPENING_CLUSTER_PRICE_NONE)
+    .filter((cluster) => cluster.props.minPrice < CLUSTER_PRICE_NONE)
     .map((cluster) => ({
       id: cluster.id,
       count: cluster.count,

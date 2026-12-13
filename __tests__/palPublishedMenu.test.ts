@@ -632,3 +632,10 @@ it("stores configured intercepted evidence in the owner's existing thread", asyn
   expect(replay).toMatchObject({ query, cards: [{ price: 5, menuEvidence: { caloriesKcal: 163 } }] });
   expect(await readOwnedPubPalToolTurn("conv_menureplay01", "another-owner")).toBeNull();
 });
+
+it("finds an unrecorded beer serving when a pint is requested", async () => {
+  const { cards } = await publishedMenuCards("venue-1137z1c", "Price of a pint of Amstel at The Lexington", "beer");
+  expect(cards).toEqual(expect.arrayContaining([expect.objectContaining({
+    price: 6, menuEvidence: expect.objectContaining({ itemName: "Amstel", serving: "pint" }),
+  })]));
+});

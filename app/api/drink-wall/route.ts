@@ -220,7 +220,7 @@ export async function POST(request: Request): Promise<Response> {
 
 export async function GET(request: Request): Promise<Response> {
   const key = `drink-wall-list:${hashIp(clientIp(request))}`;
-  if (await isLimited(key, key, 120, 60_000)) {
+  if (await isLimited(key, key, 120, 60_000, { read: true })) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
   const params = new URL(request.url).searchParams;

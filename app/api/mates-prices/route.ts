@@ -38,7 +38,7 @@ export async function GET(request: Request): Promise<Response> {
     return publicApiError("Choose a pub.", "INVALID_VENUE", 400, { headers: NO_STORE });
   }
   const key = `mates-prices:${hashActor(access.actor.profileId)}`;
-  if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS)) {
+  if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS, { read: true })) {
     return publicApiError("Too many requests. Slow down.", "RATE_LIMITED", 429, {
       retryable: true,
       headers: NO_STORE,

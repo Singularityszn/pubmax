@@ -16,6 +16,7 @@ import {
   GLOW_PULSE_MIN_WIDTH,
   GLOW_PULSE_MAX_WIDTH,
 } from "./tokens";
+import { CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE } from "@/lib/mapClusterSource";
 import { SELECTED_PIN_SIZE_SCALE } from "./easing";
 
 // Ambient categories render as soft coloured dots; transport (TRANSPORT_CATEGORIES)
@@ -241,16 +242,8 @@ export const SELECTED_PIN_PRICE_LABEL_EXPR: maplibregl.ExpressionSpecification =
 ];
 
 /**
- * What a cluster's `minPrice` reads when none of its pubs says a price. The
- * reduce in buildScene's clusterProperties is a `min`, which has no "nothing"
- * to start from, so a silent pub contributes this instead and a cluster still
- * at this figure prints its count.
- */
-export const CLUSTER_PRICE_NONE = 9999;
-
-/**
  * A cluster disc's figure: the CHEAPEST price any pub inside it says, written
- * the way a pin writes one (`formatPinPriceLabel` in ./geojson - whole pounds
+ * the way a pin writes one (`formatPinPriceLabel` in lib/mapGeoJson.ts - whole pounds
  * drop the pence, anything else keeps both decimals), or the count where no pub
  * in it says a price. The twin of that function, because a cluster label is a
  * claim exactly as a pin tag is and the two must never disagree on a figure.
@@ -279,12 +272,6 @@ export const CLUSTER_FIGURE_EXPR: maplibregl.ExpressionSpecification = (() => {
     ["to-string", ["get", "point_count_abbreviated"]],
   ];
 })();
-
-/**
- * What a cluster's `minPriceKey` reads when none of its pubs says a price: past
- * every real key, and 9 in its last digit, which is no band.
- */
-export const CLUSTER_PRICE_KEY_NONE = 99_999_999;
 
 /**
  * The cheapest sayable price inside a cluster AND the band of the pub that says
@@ -565,20 +552,6 @@ export function selectedGlowPaint(now: number, level: number): { opacity: number
 // invisible dash still redraws the whole map.
 export function routeLineShowsDash(routeLine: GeoJSON.FeatureCollection): boolean {
   return routeLine.features.some((feature) => feature.properties?.source === "straight");
-}
-
-// M7 pin entrance — deterministic FNV-1a-style hash of a pub id into
-// 0..buckets-1, stashed once as `entranceSeed` on the GeoJSON feature
-// (components/map/canvas/geojson.ts) so the stagger is stable across
-// re-renders/theme rebuilds without a second per-frame hash pass. Pure,
-// unit-tested: any string in, a bounded bucket index out.
-export function hashEntranceSeed(id: string, buckets: number): number {
-  let hash = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    hash ^= id.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return Math.abs(hash) % Math.max(1, buckets);
 }
 
 // MapLibre-expression twin of pinEntranceLocalT — data-driven off the
