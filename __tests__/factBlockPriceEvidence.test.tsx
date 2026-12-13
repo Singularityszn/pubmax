@@ -46,7 +46,7 @@ function documentFor(pubs: PricedPubLike[]) {
 describe("fact prices keep their own evidence and population", () => {
   it("excludes bundled bottles and prices without their own source and read date", async () => {
     const pubs = await loadPintPriceLandingVenues();
-    expect(pubs).toHaveLength(2162);
+    expect(pubs).toHaveLength(2159);
     const bohemia = pubs.filter((row) => row.name === "The Bohemia");
     expect(bohemia).toHaveLength(1);
     expect(bohemia[0]).toMatchObject({ id: "venue-1f5ygjb", cheapestPrice: 4.7 });
@@ -58,7 +58,7 @@ describe("fact prices keep their own evidence and population", () => {
     expect(listedDrinkCoverage([bbar], [])).toMatchObject({ total: 1, pricedPubs: 0, counts: { beer: 0 } });
     const stats = pintFactStats(pubs, "London", "london");
     expect(stats.pubCount).toBe(867);
-    expect(stats.totalPubCount).toBe(2162);
+    expect(stats.totalPubCount).toBe(2159);
     expect(stats.undatedCount).toBe(0);
     expect(stats.publisherCount).toBe(stats.pubCount);
     expect(stats.minPubName).toBe("J.J. Moon's");
