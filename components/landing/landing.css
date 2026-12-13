@@ -9,6 +9,61 @@
   color: var(--ink);
 }
 
+.lp .discoveryIntentChoices--landing {
+  padding: 12px var(--page-gutter);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.lp .discoveryIntentChoices--landing .discoveryIntentTagline,
+.lp .discoveryIntentChoices--landing .discoveryIntentCoverage {
+  margin: 0;
+}
+
+.lp .discoveryIntentChoices--landing .discoveryIntentTagline {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.lp .discoveryIntentChoices--landing .discoveryIntentLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.lp .discoveryIntentChoices--landing .discoveryIntentCoverage {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+@media (max-width: 767px) {
+  .lp .discoveryIntentChoices--landing {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .lp .discoveryIntentChoices--landing {
+    flex-direction: column;
+    gap: var(--space-2);
+    text-align: center;
+  }
+}
+
+@media (min-width: 768px) {
+  .lp:has(.dpHero) .dpHero {
+    min-height: min(860px, calc(100svh - 68px));
+  }
+}
+
 body:has(.lp) {
   background: var(--paper);
 }

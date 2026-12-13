@@ -12,6 +12,7 @@ import {
   LANDING_QUIET_DOORS,
 } from "@/lib/landingHero";
 import type { PourLane } from "@/lib/landingPourData";
+import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 
 import DesktopPourHero from "./DesktopPourHero";
 
@@ -38,6 +39,7 @@ export default function LandingHero({
 
   return (
     <>
+      <DiscoveryIntentChoices surface="landing" />
       <DesktopPourHero lanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
 
       <div className="lpMobileHeroFallback">
