@@ -311,3 +311,24 @@
     box-shadow: var(--shadow-sm);
   }
 }
+
+/* A trusted fall under the price: the figures, then the drink and its age under them. */
+.venueCheaperNow {
+  display: grid;
+  justify-items: end;
+  margin: 0;
+  text-align: end;
+}
+
+.venueCheaperNow strong {
+  color: var(--tint-ink-positive);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+}
+
+.venueCheaperNow small {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}

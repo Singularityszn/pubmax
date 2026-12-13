@@ -2,15 +2,16 @@
 // surface calls. It compares two Pint Drops and nothing else. A listed,
 // harvested, historical or area-estimate price never reaches it.
 //
-// Authority is not decided here. It is the pin's own lane
-// (`authoritativePriceDrop`, lib/venues.ts), asked twice: once over every drop,
-// and once over the drops logged before the newest one. The newest drop must be
-// what that lane answers now, and the reference is what it answered before.
+// Authority is not decided here. It is the pin's own reading (`pintTrustFor`,
+// lib/pintTrust.ts), asked twice: once over every drop, and once over the drops
+// logged before the newest one. The newest drop must be what paints the pin
+// now, and the reference is what painted it before.
 
 import { drinkAgreementKey } from "@/lib/pintDropAgreement";
 import { formatGbp } from "@/lib/formatGbp";
 import { observationOrderOf } from "@/lib/priceObservationDate";
-import { authoritativePriceDrop, type SummaryDrop } from "@/lib/venues";
+import { PINT_TRUST_PIN_PAINT, pintTrustFor } from "@/lib/pintTrust";
+import type { SummaryDrop } from "@/lib/venues";
 
 const HOUR_MS = 60 * 60 * 1000;
 const FRESH_MS = 24 * HOUR_MS;
@@ -26,6 +27,12 @@ export type PriceFall = {
   /** When the newest drop was logged (ISO). */
   loggedAt: string;
 };
+
+/** The drop whose figure paints the pin, or null. */
+function authorityDrop(drops: readonly SummaryDrop[], now: number): SummaryDrop | null {
+  const reading = pintTrustFor(drops, now);
+  return PINT_TRUST_PIN_PAINT[reading.state] === "authority" ? reading.drop : null;
+}
 
 function pennies(priceGbp: number): number {
   return Math.round(priceGbp * 100);
@@ -52,7 +59,7 @@ export function priceFallFor(
     }
   }
   if (!newest || now - newestAt > FRESH_MS) return null;
-  if (authoritativePriceDrop(organic, now) !== newest) return null;
+  if (authorityDrop(organic, now) !== newest) return null;
   const drink = drinkAgreementKey(newest);
   if (drink === null) return null;
 
@@ -62,7 +69,7 @@ export function priceFallFor(
     const key = drinkAgreementKey(drop);
     return key === null || key === drink;
   });
-  const reference = authoritativePriceDrop(earlier, now);
+  const reference = authorityDrop(earlier, now);
   if (!reference || drinkAgreementKey(reference) !== drink) return null;
   if (now - observationOrderOf(reference.createdAt, now) > REFERENCE_MAX_AGE_MS) return null;
 

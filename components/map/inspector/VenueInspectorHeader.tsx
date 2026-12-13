@@ -23,6 +23,8 @@ type TabDef = { key: TabKey; label: string };
 type VenueInspectorHeaderProps = {
   venue: Venue;
   sheetNotices?: ReactNode;
+  /** The "Cheaper now" line under the price, or null. */
+  priceFall?: ReactNode;
   /** Most recent community Pint Drop photo for this venue (E3′ fallback source). */
   communityPhotoUrl?: string | null;
   TABS: TabDef[];
@@ -46,6 +48,7 @@ type VenueInspectorHeaderProps = {
 export default function VenueInspectorHeader({
   venue,
   sheetNotices,
+  priceFall = null,
   communityPhotoUrl,
   TABS,
   tab,
@@ -110,6 +113,7 @@ export default function VenueInspectorHeader({
         </div>
         <div className="venueHeroPriceActions">
           <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="" />
+          {priceFall}
           {onLogPrice ? <Button type="button" variant="secondary" className="venueHeroLog" onClick={onLogPrice}>{LOG_PRICE_DOOR_LABEL}</Button> : null}
         </div>
       </div>
