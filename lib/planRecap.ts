@@ -1,4 +1,4 @@
-import { cleanEndingSelection, isPlanId, type CrawlEnding, type EndingSelection, type PlanCompletionDTO } from "@/lib/plan";
+import { cleanEndingSelection, isPlanId, PLAN_STOP_MAX, type CrawlEnding, type EndingSelection, type PlanCompletionDTO } from "@/lib/plan";
 
 const PENDING_PLAN_RECAP_VERSION = 1 as const;
 const KEY_PREFIX = "pubmaxx.pending-plan-recap.v1:";
@@ -66,7 +66,7 @@ export function validatePendingPlanRecap(value: unknown): PendingPlanRecap | nul
   if (typeof row.completedAt !== "string" || !Number.isFinite(Date.parse(row.completedAt))) return null;
   if (typeof row.savedAt !== "string" || !Number.isFinite(Date.parse(row.savedAt))) return null;
   const title = boundedText(row.title, 120);
-  if (!title || !Array.isArray(row.stops) || row.stops.length < 1 || row.stops.length > 8) return null;
+  if (!title || !Array.isArray(row.stops) || row.stops.length < 1 || row.stops.length > PLAN_STOP_MAX) return null;
   const stops = row.stops.map((stop, index) => {
     if (!stop || typeof stop !== "object") return null;
     const item = stop as Partial<PendingPlanRecapStop>;

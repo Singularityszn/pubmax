@@ -2,14 +2,14 @@ import type { CrewMemberDTO } from "@/lib/crew";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { cleanText } from "@/lib/textClean";
 import { cleanNightContext, type NightContext } from "@/lib/nightPlanning";
-import { isPlanStopCount } from "@/lib/planStopCount";
+import { isPlanStopCount, MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import type { PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import type { DrinkCategory } from "@/lib/drinks";
 
 export const PLAN_TITLE_MAX = 80;
 export const DEFAULT_PLAN_COMPOSER_TITLE = "Tonight, sorted";
-export const PLAN_STOP_MAX = 8;
+export const PLAN_STOP_MAX = MAX_PLAN_STOP_COUNT;
 const PLAN_VENUE_ID_MAX = 80;
 const PLAN_VENUE_NAME_MAX = 120;
 

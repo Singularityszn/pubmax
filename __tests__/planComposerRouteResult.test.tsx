@@ -2610,7 +2610,7 @@ describe("the Plan result", () => {
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(requested);
   });
 
-  it.each([undefined, 7])("keeps the route and uses the default picker for legacy or invalid count %s", async (count) => {
+  it.each([undefined, 11])("keeps the route and uses the default picker for legacy or invalid count %s", async (count) => {
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({ title: "Night", creatorName: "", startTime: "", conciergeQuery: "", stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }], requestedStopCount: count }));
     await mountComposer();
     expect(document.body.textContent).toContain("Pub A");

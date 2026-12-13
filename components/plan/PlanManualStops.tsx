@@ -83,7 +83,7 @@ export default function PlanManualStops({
             replacing={replacement?.venueName}
             onCancel={replacement ? () => setReplacementKey(null) : undefined} />
         </div>
-      ) : null}
+      ) : <p className="planOwnCrawl__dragHint" role="status">A plan holds {MAX_PLAN_STOP_COUNT} stops at most. Remove one to add another.</p>}
       {stops.length > 0 ? (
         <fieldset className="planComposer__stops">
           <legend>Stops</legend>

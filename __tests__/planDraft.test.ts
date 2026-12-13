@@ -118,7 +118,7 @@ describe("parsePlanDraft", () => {
     expect(readPlanDraftEnvelope(storage)?.draft.handPickedVenueId).toBe(expected);
   });
 
-  it.each([0, 7, 1.5, "1", null])("keeps a valid route when an optional count is invalid: %s", (requestedStopCount) => {
+  it.each([0, 11, 1.5, "1", null])("keeps a valid route when an optional count is invalid: %s", (requestedStopCount) => {
     const raw = JSON.stringify({ title: "Night", creatorName: "", startTime: "", conciergeQuery: "", stops: [{ key: 1, venueId: "v1", venueName: "Pub" }], requestedStopCount });
     expect(parsePlanDraft(raw)).toMatchObject({ stops: [{ venueId: "v1" }] });
     expect(parsePlanDraft(raw)).not.toHaveProperty("requestedStopCount");
