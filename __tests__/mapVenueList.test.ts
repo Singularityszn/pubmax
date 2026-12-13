@@ -11,7 +11,7 @@ import {
   mapVenueListCheapest,
   MAP_VENUE_LIST_LIMIT,
 } from "@/lib/mapVenueList";
-import type { UkBasePub } from "@/lib/ukBasePubs";
+import { ukBasePubsWithEstimateLabels, type UkBasePub } from "@/lib/ukBasePubs";
 import type { Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -625,6 +625,25 @@ describe("buildUkBasePubListModel", () => {
       priceLabel: "Other pub",
       pub: basePubs[1],
     });
+  });
+
+  it("shows a confirmed estimate without ranking it as a recorded pint", () => {
+    const estimated = { ...basePubs[0]!, mapEstimateLabel: "£4.50" };
+    const priced = { ...basePubs[1]!, listedPint: [500, "2026-01-01"] as [number, string] };
+    const model = buildUkBasePubListModel([estimated, priced], null);
+    expect(model.rows[0]).toMatchObject({ priceLabel: "£4.50", rankGbp: null });
+    expect(model.rows[1]).toMatchObject({ priceLabel: "£5.00", rankGbp: 5 });
+  });
+
+  it("uses an estimate only while public price absence is confirmed", () => {
+    const pub = { ...basePubs[0]!, estimate: { priceGbp: 4.5, basis: "locality" as const, sampleSize: 3, detail: "Nottingham", computedAt: "2026-01-01" } };
+    const withPresence = (value: "absent" | "present" | "unknown", provisional: ReadonlySet<string> | null = null) =>
+      defined(ukBasePubsWithEstimateLabels([pub], provisional, null, new Map([[pub.id, value]]))[0]);
+    const estimated = withPresence("absent");
+    expect(estimated.mapEstimateLabel).toBe("£4.50");
+    for (const value of ["present", "unknown"] as const) expect(withPresence(value).mapEstimateLabel).toBeUndefined();
+    expect(withPresence("absent", new Set([pub.id])).mapEstimateLabel).toBeUndefined();
+    expect(ukBasePubsWithEstimateLabels([estimated], null, null, new Map())[0]?.mapEstimateLabel).toBeUndefined();
   });
 });
 

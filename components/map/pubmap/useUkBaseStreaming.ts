@@ -10,6 +10,7 @@ import {
   createUkBaseLoader,
   isUkBaseId,
   parseUkBaseEstimate,
+  ukBasePubsWithEstimateLabels,
   ukBasePubsForDrawableVenues,
   ukBasePubsToGeoJSON,
   type UkBaseLoader,
@@ -490,5 +491,9 @@ export function useUkBaseStreaming({
 
   // Suspension answers zero the moment it is set, ahead of the debounce that
   // empties the source, so the list beside the map never outlives the pins.
-  return visibleUkBaseStreamState(published, scopeKey, suspended);
+  return useMemo(() => {
+    const state = visibleUkBaseStreamState(published, scopeKey, suspended);
+    if (!showEstimates || !estimatePresence.size) return state;
+    return { ...state, pubs: ukBasePubsWithEstimateLabels(state.pubs, provisionalVenueIds, spoonsValue, estimatePresence) };
+  }, [published, scopeKey, suspended, showEstimates, estimatePresence, provisionalVenueIds, spoonsValue]);
 }
