@@ -96,6 +96,19 @@ describe("profileStats", () => {
     expect(stats.cheapestPintGbp).toBe(7);
   });
 
+  it("counts and prices only pints: a half, a bottle or a cider pint never supplies the cheapest pint", () => {
+    const drops = [
+      drop({ priceGbp: 5.4, measure: "pint", drink: "Lager" }),
+      drop({ priceGbp: 3.1, measure: "half", drink: "Lager" }),
+      drop({ priceGbp: 4.2, measure: "bottle", drink: "Lager" }),
+      drop({ priceGbp: 3.5, measure: "pint", drink: "Strongbow" }),
+    ];
+    const stats = profileStats(drops);
+    expect(stats.pintsLogged).toBe(2);
+    expect(stats.cheapestPintGbp).toBe(5.4);
+    expect(computeBadges(drops, stats).find((b) => b.id === "cheap-legend")?.earned).toBe(false);
+  });
+
   it("returns null cheapest when no drop has a price", () => {
     const stats = profileStats([drop({ priceGbp: null }), drop({ priceGbp: null })]);
     expect(stats.cheapestPintGbp).toBeNull();
