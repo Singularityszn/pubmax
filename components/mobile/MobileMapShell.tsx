@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Ellipsis, LocateOff, X } from "lucide-react";
 
 import DestinationMapChip from "@/components/map/DestinationMapChip";
@@ -196,6 +196,22 @@ export default function MobileMapShell({
       else if (sessionStorage.getItem(MAP_CONTROLS_CHUNK_RELOAD_KEY) === location.href) onOverlayChange("layers");
     } catch { /* The map still works without session storage. */ }
   }, [onOverlayChange, sheetsEnabled]);
+  // The phone chrome publishes its bottom edge, as MapToolbar does on a
+  // desktop, so a notice docks under the chip rows instead of over them.
+  useEffect(() => {
+    const chrome = chromeRef.current;
+    if (!chrome || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      if (chrome.getClientRects().length === 0) root.style.removeProperty("--mobile-map-chrome-bottom");
+      else root.style.setProperty("--mobile-map-chrome-bottom", `${Math.ceil(chrome.getBoundingClientRect().bottom)}px`);
+    });
+    observer.observe(chrome);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--mobile-map-chrome-bottom");
+    };
+  }, []);
   useLayoutEffect(() => {
     const chrome = chromeRef.current;
     const shell = chrome?.closest<HTMLElement>(".appShell");
