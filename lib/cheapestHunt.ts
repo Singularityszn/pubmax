@@ -31,18 +31,9 @@
 // tenner, which by law may never become a price. London's Wetherspoon pints
 // reach this module through the London lane like any other listed pint.
 //
-// THE HEADLINE BAR: A WINNER NAMES ITS DRINK (`huntRowNamesItsDrink`). The map
-// reads an unstated measure as a pint, and that is right for a pin. It is not
-// enough for "the cheapest pint in Britain": the first build of this module
-// crowned a £2.00 taplist "beer" row (Enid Street Tavern, read 18 Oct 2026)
-// that stated no drink and no serving, from a harvest whose other labels read
-// "/" and "13.0% (", which is the shape of a third-pint price parsed loose.
-// So a figure may stand in ANY line here (Britain's cheapest, a city's
-// cheapest, London's dearest) only on a row whose own label names a drink in
-// real words, or whose own serving field states a pint. The London list holds
-// no serving field, so its row must name its pint (`pint_name`), and a row that
-// names none cannot win. The measure law still holds out a half or a third
-// first, and nothing is ever scaled.
+// A bundle beer row with no recorded name or serving is a pint. An
+// explicit non-pint measure or a label that is not a drink cannot win.
+// The London legacy list has no category and still requires a drink name.
 //
 // THE SECOND HEADLINE BAR: A WINNER'S PRICE WAS SEEN AT THAT PUB
 // (`huntPriceIsCorroborated`). A figure may stand in any line here only when
@@ -434,8 +425,7 @@ function bundleFigures(rows: readonly UkPriceBundleRow[]): BundleFigure[] {
 /**
  * The bundle lane: one pint per pub, the cheapest figure that pub may claim,
  * placed in a map city by `placeOf`. A pub the resolver cannot place in one is
- * left out. Only rows that clear the headline bar (`huntRowNamesItsDrink`)
- * are read.
+ * left out. Unnamed bundle beer rows are pints; invalid labels remain excluded.
  */
 export function bundleHuntPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
@@ -480,12 +470,12 @@ function bundlePubPints(
     const pubName = pintRows.find((row) => row.name?.trim())?.name?.trim() ?? place.pubName;
     if (!pubName || !isPublicRankablePub({ name: pubName })) continue;
     // The sheet's own reading, taken over the rows that were seen at THIS pub
-    // and, for a winner, rows that name their drink.
+    // and, for a winner, rows with a valid label or no recorded label.
     const pub = { name: pubName, placeName: place.placeName, address: place.address };
     const beer = pintRows.filter(
       (row) =>
         huntPriceIsCorroborated({ lane: "uk-bundle", sourceUrl: row.sourceUrl, pub }) &&
-        (!namedOnly || huntRowNamesItsDrink({ ...row, servingSize: originalServings.get(row) })),
+        (!namedOnly || !row.drinkLabel?.trim() || huntRowNamesItsDrink({ ...row, servingSize: originalServings.get(row) })),
     );
     if (beer.length === 0) continue;
     const displayedListed = bundlePricesForCategory(pintRows, BUNDLE_DEFAULT_CATEGORY).listed;

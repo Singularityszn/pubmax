@@ -234,17 +234,14 @@ describe("what may win a cheapest line", () => {
   });
 });
 
-// THE HEADLINE BAR: a winner names its drink. The first build crowned Enid
-// Street Tavern's £2.00 taplist "beer" (read 18 Oct 2026), a row with no label
-// and no serving from a harvest whose other labels read "/" and "13.0% (".
-describe("the headline bar: a winner names its drink", () => {
-  it("never lets the Enid Street row shape win: beer, £2, no label, no serving", () => {
+describe("the headline bar: valid or absent beer labels", () => {
+  it("counts an unlabelled beer row as a pint", () => {
     const pints = bundle([
       unnamedRow({ venueId: "venue-uk-n5", name: "Enid Street Tavern" }),
       row({ priceGbp: 3.4, drinkLabel: "Neck Oil" }),
     ]);
-    expect(pints.map((pint) => [pint.pubName, pint.priceGbp])).toEqual([["The Test Arms", 3.4]]);
-    expect(buildCheapestHunt(pints).britain).toMatchObject({ pubName: "The Test Arms", priceGbp: 3.4 });
+    expect(pints.map((pint) => [pint.pubName, pint.priceGbp])).toEqual([["Enid Street Tavern", 2], ["The Test Arms", 3.4]]);
+    expect(buildCheapestHunt(pints).britain).toMatchObject({ pubName: "Enid Street Tavern", priceGbp: 2 });
   });
 
   it("lets a labelled pint win, and a stated pint serving win with no label", () => {
@@ -277,9 +274,9 @@ describe("the headline bar: a winner names its drink", () => {
     expect(pints.map((pint) => pint.pubName)).toEqual(["The Listed Lion"]);
   });
 
-  it("keeps a city that holds only unnamed prices off the empty line, without crowning it", () => {
+  it("keeps a city that holds an unnamed pint off the empty line", () => {
     const rows = [unnamedRow({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford" })];
-    expect(bundle(rows)).toEqual([]);
+    expect(bundle(rows)).toMatchObject([{ priceGbp: 2, drinkLabel: null }]);
     const unnamed = citiesWithUnnamedPints(byVenue(rows), placeOf);
     expect([...unnamed]).toEqual(["oxford"]);
     const hunt = buildCheapestHunt([], unnamed);
@@ -288,14 +285,14 @@ describe("the headline bar: a winner names its drink", () => {
     expect(hunt.cities.find((city) => city.cityId === "bath")).toMatchObject({ pint: null, unnamedPricesHeld: false });
   });
 
-  it("does not crown a named price when the venue displays a cheaper unnamed price", () => {
+  it("uses a cheaper unnamed pint when the venue displays it", () => {
     const rows = [
       unnamedRow({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford", priceGbp: 3 }),
       row({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford", priceGbp: 4 }),
     ];
     const hunt = buildCheapestHunt(bundle(rows), citiesWithUnnamedPints(byVenue(rows), placeOf));
     expect(hunt.cities.find((city) => city.cityId === "oxford"))
-      .toMatchObject({ pint: null, unnamedPricesHeld: true });
+      .toMatchObject({ pint: { priceGbp: 3 }, unnamedPricesHeld: false });
   });
 
   it("keeps an old London price visible", () => {
@@ -649,4 +646,10 @@ it("ranks an unrecorded beer serving and excludes misleading labels", () => {
     row({ drinkLabel: "Pale Ale half", servingSize: "unknown", priceGbp: 2.4 }),
   ];
   expect(bundle(entries)).toEqual([expect.objectContaining({ drinkLabel: "Pale Ale", priceGbp: 4, servingSize: "pint" })]);
+});
+
+it("treats unnamed beer with no recorded serving as a pint in the hunt", () => {
+  expect(bundle([unnamedRow({ priceGbp: 2.5 })])).toEqual([
+    expect.objectContaining({ priceGbp: 2.5, drinkLabel: null, servingSize: "pint" }),
+  ]);
 });

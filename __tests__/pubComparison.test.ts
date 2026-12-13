@@ -167,3 +167,9 @@ describe("request bounds", () => {
     expect(parsePubComparisonRequest({ venueIds: ["a"], order, accessibility: "step-free" })).toBeNull();
   });
 });
+
+it("does not admit navigation, strength or non-beer labels as beer pints", () => {
+  for (const drinkLabel of ["Tanqueray Flor di Sevilla 0.0%", "Drinks Menu Beer", "£ 163.85 Price range:", "3.4%", "4%", "4.6%", "5%", "/", "Now", "Copenhagen , Denmark", "E5 8EE MOYLETT'S ☘ LOWER CLAPTON ☘", "FRIENDLY ☘ OPEN 7 DAYS A WEEK ☘ ↓ SEE WHAT'S ON ↓ ☘ MOYLETT'S ☘ LOWER CLAPTON ☘", "Moylett's Blog MOYLETT'S ☘ LOWER CLAPTON ☘"]) {
+    expect(comparisonEvidenceEligible(evidence({ drinkLabel, serving: null })), drinkLabel).toBe(false);
+  }
+});
