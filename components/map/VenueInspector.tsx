@@ -36,6 +36,7 @@ import { useVenueReveal, type VenueRevealState } from "@/components/map/useVenue
 import { useVenueSheetOpened } from "@/components/map/useVenueSheetOpened";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import { prefetchLastRide } from "@/lib/lastRideClient";
+import { consumePriceAlertReturnIntent } from "@/lib/priceAlertIntent";
 import {
   hasPriceContributionIntent,
   hasNonBeerPriceLens,
@@ -260,6 +261,24 @@ export default function VenueInspector({
     revealRootRef,
     revealStyle,
   } = useVenueReveal(revealInterrupted);
+  const [priceAlertReturn] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const intent = consumePriceAlertReturnIntent(window.location.search, venue.id, cityId);
+    return intent ? { venueId: venue.id, ...intent } : null;
+  });
+  const returnArea = priceAlertReturn?.venueId === venue.id ? priceAlertReturn.area : null;
+
+  useEffect(() => {
+    if (!priceAlertReturn || priceAlertReturn.venueId !== venue.id) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("sel") !== venue.id || params.get("priceAlert") !== "1") return;
+    const query = priceAlertReturn.search ? `?${priceAlertReturn.search}` : "";
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${query}${window.location.hash}`,
+    );
+  }, [priceAlertReturn, venue.id]);
 
   const pendingPriceFocus = useRef<(() => void) | null>(null);
   useEffect(() => {
@@ -316,7 +335,7 @@ export default function VenueInspector({
   const drops = useMemo(() => dropsByVenueId.get(venue.id) ?? [], [dropsByVenueId, venue.id]);
   const pubVenue = isPubVenue(venue);
   const TABS = useMemo(() => tabsForVenue(venue.kind), [venue.kind]);
-  const safeInitialTab = resolveVenueTab(initialTab, venue.kind);
+  const safeInitialTab = resolveVenueTab(returnArea ? "pints" : initialTab, venue.kind);
 
   // E3′ — the header photo prefers a chain (scraped) photo but falls back to
   // the most recent community Pint Drop photo for this venue so a pub with no
@@ -585,12 +604,15 @@ export default function VenueInspector({
           hidden={tab !== "pints"}
         >
           <VenuePintsTab
+            key={`${venue.id}:${returnArea ?? ""}`}
             venue={venue}
             tab={tab}
             pintDrops={pintDrops}
             drops={drops}
             lastTrainDecision={lastTrainDecision}
             onComposerOpen={onComposerOpen}
+            isLondon={cityId === "london"}
+            returnArea={returnArea}
           />
         </div>
       ) : null}

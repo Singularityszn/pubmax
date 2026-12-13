@@ -8,6 +8,13 @@ export function isPriceAlertThreshold(value: unknown): value is number {
   return value === PRICE_ALERT_THRESHOLD_PENCE;
 }
 
+/** Match the displayed penny value at the alert's strict under-£5 boundary. */
+export function isUnderFivePintPrice(priceGbp: unknown): priceGbp is number {
+  if (typeof priceGbp !== "number" || !Number.isFinite(priceGbp)) return false;
+  const pricePence = Math.round(priceGbp * 100);
+  return pricePence > 0 && pricePence < PRICE_ALERT_THRESHOLD_PENCE;
+}
+
 export type PriceAlertPreference = {
   area: string;
   thresholdPence: number;

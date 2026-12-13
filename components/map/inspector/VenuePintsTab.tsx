@@ -14,8 +14,10 @@ import { DROP_READ_UNAVAILABLE_LINE } from "@/lib/firstDropNudge";
 import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import type { TabKey } from "@/lib/venueInspectorTabs";
 import DutyCensusAfterLog from "@/components/census/DutyCensusAfterLog";
+import { PriceAlertOffer } from "@/components/profile/PriceAlertPref";
 import PintDropsList from "./PintDropsList";
 import { pubPintRows } from "@/lib/pubPintRows";
+import { isUnderFivePintPrice } from "@/lib/priceAlert";
 
 const PintDropComposer = lazyPanel(
   () => import("@/components/map/PintDropComposer"),
@@ -29,6 +31,8 @@ export default function VenuePintsTab({
   drops,
   lastTrainDecision,
   onComposerOpen,
+  isLondon = false,
+  returnArea = null,
 }: {
   venue: Venue;
   tab: TabKey;
@@ -37,13 +41,17 @@ export default function VenuePintsTab({
   lastTrainDecision: LastPintDecision | null;
   /** Opening the price form asks the phone sheet for room. */
   onComposerOpen?: () => void;
+  isLondon?: boolean;
+  returnArea?: string | null;
 }) {
   const { composerOpen, setComposerOpen, dealComposerOpen, setDealComposerOpen, dropMsg, reportDrop } = pintDrops;
   const readStatus = pintDrops.venueDropStatus.get(venue.id) ?? "idle";
   const emptyMessage = readStatus === "ready" ? undefined
     : readStatus === "unavailable" ? DROP_READ_UNAVAILABLE_LINE : PRICE_PENDING_LINE;
+  const pintRows = pubPintRows(venue.prices ?? []);
   const hasDisplayedPrice = venue.hasRecordedPrice === true || venue.publicPricePresence === "present" ||
-    typeof venue.latestContributorPrice === "number" || pubPintRows(venue.prices ?? []).length > 0;
+    typeof venue.latestContributorPrice === "number" || pintRows.length > 0;
+  const hasUnderFivePint = isLondon && pintRows.some((row) => isUnderFivePintPrice(row.price));
   const hasDemoDrops = drops.some((drop) => drop.provenance === "demo");
   return (
     <>
@@ -115,6 +123,9 @@ export default function VenuePintsTab({
             />
           ) : null}
         </section>
+        {!composerOpen && hasUnderFivePint ? (
+          <PriceAlertOffer venueId={venue.id} venueName={venue.name} returnArea={returnArea} />
+        ) : null}
       </div>
     </>
   );
