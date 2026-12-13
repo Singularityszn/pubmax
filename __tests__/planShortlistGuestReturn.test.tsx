@@ -161,10 +161,10 @@ it("rechecks a saved vote after a failed refresh without submitting it", async (
   window.history.replaceState(null, "", `/invite/${token}?vote=pub-a`);
   const pending = installFetch();
   await render();
-  await act(async () => pending[0].resolve(json({}, 503)));
+  await act(async () => pending[0]!.resolve(json({}, 503)));
   await act(async () => { window.dispatchEvent(new Event("focus")); });
   expect(pending.map((call) => call.method)).toEqual(["GET", "GET"]);
-  await act(async () => pending[1].resolve(json({ shortlist: view })));
+  await act(async () => pending[1]!.resolve(json({ shortlist: view })));
   expect(container!.textContent).toContain("Confirm vote for Pub A");
   expect(pending.some((call) => call.method === "POST")).toBe(false);
 });
