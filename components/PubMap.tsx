@@ -442,9 +442,7 @@ const MapArrivalCard = dynamic(() => import("@/components/map/MapArrivalCard"), 
   ssr: false,
 });
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
-import {
-  type PlaceSuggestion,
-} from "@/lib/mapSearchSuggest";
+import type { PlaceSuggestion } from "@/lib/mapSearchSuggest";
 import { haversineKm } from "@/lib/haversine";
 import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
 import {

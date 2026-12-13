@@ -1,8 +1,37 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { readSavedNightProfile } from "@/lib/useSavedNightProfile";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useAuth } from "@/components/auth/authContext";
+import {
+  deviceAccountOwner, readDeviceAccountSessionRevision, subscribeDeviceAccountSession, subscribeDeviceIdentity,
+} from "@/lib/deviceAccountIdentity";
+import { safeLocalStorage } from "@/lib/safeStorage";
+import { readSavedNightProfile, useSavedNightProfile } from "@/lib/useSavedNightProfile";
 import type { NightProfile } from "@/lib/nightProfile";
+
+function readOwner() {
+  return deviceAccountOwner(safeLocalStorage());
+}
+
+export function useSavedChoiceAccount() {
+  const auth = useAuth();
+  const deviceOwner = useSyncExternalStore(subscribeDeviceIdentity, readOwner, () => null);
+  const revision = useSyncExternalStore(subscribeDeviceAccountSession, readDeviceAccountSessionRevision, () => 0);
+  const userId = auth.user?.id ?? auth.session?.user.id ?? null;
+  const consistent = !auth.user || !auth.session || auth.user.id === auth.session.user.id;
+  const owner = auth.providerAuthState === "authenticated" && auth.identityResolved && userId
+    && auth.getCurrentUserId() === userId && consistent && (!deviceOwner || deviceOwner === userId)
+    ? userId : null;
+  const account = useSavedNightProfile(owner ? `${owner}:${auth.accountRevision}` : null);
+  return {
+    owner,
+    deviceOwner,
+    profile: account.status === "ready" ? account.profile : null,
+    pending: auth.providerAuthState !== "signed-out" && (!owner || account.status !== "ready"),
+    isCurrent: () => auth.getCurrentUserId() === userId && readOwner() === deviceOwner
+      && readDeviceAccountSessionRevision() === revision,
+  };
+}
 
 export function useCheckSavedChoice() {
   const request = useRef<AbortController | null>(null);
