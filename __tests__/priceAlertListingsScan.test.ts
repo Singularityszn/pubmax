@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ rows: [] as unknown[], version: "v1", reads: 0, delayFirstRead: false, recipients: true, recipientCount: 1, enabledAt: "2026-11-20T12:00:00Z", activateNow: false, storageDelay: 0, activated: 0, retries: [] as unknown[], send: vi.fn(), claim: vi.fn(), dismiss: vi.fn() }));
-vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleRowsByVenue: async () => { state.reads++; if (state.delayFirstRead) { state.delayFirstRead = false; vi.setSystemTime(new Date("2026-11-20T11:00:21Z")); } return { status: "ready", byVenue: new Map([["v", state.rows]]) }; } }));
+vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleRowsByVenue: async () => { state.reads++; if (state.delayFirstRead) { state.delayFirstRead = false; vi.setSystemTime(Date.now() + 21_000); } return { status: "ready", byVenue: new Map([["v", state.rows]]) }; } }));
 vi.mock("@/lib/venueIndex", () => ({ getVenueIndexSnapshot: async () => ({ loadedCities: new Set(["london"]), index: new Map([["v", { id: "v", name: "Example Arms", borough: "Camden", lat: 51.539, lng: -0.143 }]]) }) }));
 vi.mock("@/lib/priceAlertStore", () => ({ priceAlertStore: () => ({
   listAll: async (after: string | null, limit: number) => {
@@ -235,5 +235,42 @@ it("finishes 2,500 baseline listings within one budget and reaches an older arri
     expect((await scanListedPriceAlerts()).incomplete).toBe(false);
     expect(state.send).toHaveBeenCalledTimes(25);
     expect(state.send.mock.calls.every(([, payload]) => payload.body.includes("£4.25"))).toBe(true);
+  } finally { vi.useRealTimers(); }
+});
+
+it.each([
+  { label: "a completed", halfDone: false, enabledAt: "2026-12-10T12:00:00Z" },
+  { label: "a half-done", halfDone: true, enabledAt: "2026-12-20T13:00:00Z" },
+])("baselines old unrecorded beer servings after $label snapshot and alerts a later one", async ({ halfDone, enabledAt }) => {
+  vi.useFakeTimers();
+  try {
+    const pint = { ...row, observedAt: "2026-12-01T13:00:00Z" };
+    const unrecorded = { ...row, priceGbp: 3.9, servingSize: undefined, drinkLabel: "Camden Hells", observedAt: "2026-12-02T20:00:00Z" };
+    const cider = { ...unrecorded, priceGbp: 3.5, drinkLabel: "Strongbow", observedAt: "2026-12-20T18:00:00Z" };
+    vi.setSystemTime(new Date("2026-12-10T11:00:00Z"));
+    state.rows = [pint, unrecorded];
+    state.enabledAt = enabledAt;
+    expect((await scanListedPriceAlerts()).incomplete).toBe(false);
+
+    vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
+    state.version = "v2";
+    state.delayFirstRead = halfDone;
+    state.retries = [{ recipient: { userId: "a", area: "camden", thresholdPence: 500, token: "t", enabled: true, enabledAt }, event: { id: listedPriceAlertId(unrecorded), venueId: "v", venueName: "Example Arms", pricePence: 390, lat: 51.539, lng: -0.143, observedAt: unrecorded.observedAt, sourceLabel: "Example menu", visibility: "public", status: "visible", measure: "pint" }, recordedAt: "2026-12-20T12:00:00Z" }];
+    expect((await scanListedPriceAlerts()).incomplete).toBe(halfDone);
+    if (halfDone) expect((await scanListedPriceAlerts()).incomplete).toBe(false);
+    expect(state.send).not.toHaveBeenCalled();
+    expect(state.dismiss).toHaveBeenCalledWith("a", listedPriceAlertId(unrecorded));
+    state.retries = [];
+
+    vi.setSystemTime(new Date("2026-12-21T12:00:00Z"));
+    state.version = "v3";
+    const arrival = { ...unrecorded, priceGbp: 3.75, servingSize: "unknown", observedAt: "2026-12-20T18:00:00Z" };
+    state.rows = [pint, unrecorded, cider, arrival];
+    state.claim.mockRejectedValueOnce(new Error("claim unavailable"));
+    await expect(scanListedPriceAlerts()).rejects.toThrow("claim unavailable");
+    expect((await scanListedPriceAlerts()).incomplete).toBe(false);
+    expect(state.send).toHaveBeenCalledOnce();
+    expect(state.send.mock.calls[0]?.[1].body).toContain("£3.75");
+    expect(state.claim.mock.calls.map(([, eventId]) => eventId)).toEqual([listedPriceAlertId(arrival), listedPriceAlertId(arrival)]);
   } finally { vi.useRealTimers(); }
 });
