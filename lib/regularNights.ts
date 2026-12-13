@@ -26,6 +26,7 @@
 // expired row are dropped here too, whatever the route sent.
 
 import { haversineKm } from "@/lib/haversine";
+import { isRecord } from "@/lib/isRecord";
 import {
   isLiveRegularNightReport,
   isRegularNightReportKind,
@@ -112,10 +113,6 @@ function rowsOf(file: unknown): RawRow[] {
   if (Array.isArray(file)) return file.filter(isRecord);
   if (isRecord(file) && Array.isArray(file.rows)) return file.rows.filter(isRecord);
   return [];
-}
-
-function isRecord(value: unknown): value is RawRow {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function text(value: unknown): string {
