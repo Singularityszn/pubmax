@@ -244,10 +244,6 @@
 [chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › offers Step Out with no Home Screen note in a browser tab off iOS
 [chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › on an iPhone Safari tab › documents Home Screen install when not standalone
 
-# https://github.com/Singularityszn/pubmax/issues/3864 trust-read.spec.ts
-[chromium] › trust-read.spec.ts › phone 390x844 › logged-once: the chip carries the state and the sheet words no absence
-[chromium] › trust-read.spec.ts › phone 390x844 › confirmed: the chip carries the state and the sheet words no absence
-
 # https://github.com/Singularityszn/pubmax/issues/3864 wild-borough-bingo-boundaries.spec.ts
 [chromium] › wild-borough-bingo-boundaries.spec.ts › loaded old-owner marks disappear during a mounted account switch
 [chromium] › wild-borough-bingo-boundaries.spec.ts › leaving the private card keeps its pending index request usable by map search

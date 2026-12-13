@@ -155,6 +155,9 @@ export type CwvBaseline = {
 
 export const CWV_BASELINE = baselineJson as CwvBaseline;
 
+/** The selected venue sheet the baseline recorded. A sweep must measure this same pub. */
+export const SELECTED_VENUE_BASELINE_PATH = "/map?sel=venue-4xlgb0";
+
 /**
  * The routes the audit's R2 named. The fence holds the recorded table to this
  * list, because an unrecorded route is one nothing can regress - which is the
@@ -163,7 +166,7 @@ export const CWV_BASELINE = baselineJson as CwvBaseline;
 export const REQUIRED_BASELINE_ROUTES = [
   "/",
   "/map",
-  "/map?sel=venue-4xlgb0",
+  SELECTED_VENUE_BASELINE_PATH,
   "/tonight",
   "/today",
   "/plan",

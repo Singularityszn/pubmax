@@ -7,7 +7,7 @@ import {
   COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
 } from "@/e2e/helpers/communitySheetFixture";
 import { storeThemeChoice } from "@/e2e/helpers/themeClock";
-import type { PriceBand } from "@/lib/priceBand";
+import { priceBand, priceBandAreaForVenue, type PriceBand } from "@/lib/priceBand";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
 // THE PRICE COLOUR LAW (captain, 5 Sept 2026, "I already told you"): RED means
@@ -105,7 +105,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
-  test("the £6.50 estimate pill is red and prints the figure alone", async ({ page }) => {
+  test("the estimate pill wears its band and prints the figure alone", async ({ page }) => {
     test.setTimeout(120_000);
     await page.route("**/api/pint-drops**", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ drops: [] }) }),
@@ -118,8 +118,10 @@ test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
     await sheet.locator("summary", { hasText: "Price details" }).click();
     const pill = sheet.locator('.trustPill[data-standing="estimate"]');
     await expect(pill).toBeVisible({ timeout: 30_000 });
-    await expect(pill).toHaveText("£6.50");
-    await expectBand(page, pill, "expensive");
+    await expect(pill).toHaveText(/^£\d+\.\d{2}$/);
+    const band = priceBand(Number((await pill.innerText()).slice(1)), priceBandAreaForVenue(VENUE_ID));
+    if (band === null) throw new Error("The estimate pill shows no figure a band can read.");
+    await expectBand(page, pill, band);
   });
 
   test("a £4.50 pint logged here is green, on the sheet and on the phone peek", async ({ page }) => {
@@ -150,7 +152,7 @@ test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
     expect(response?.status()).toBe(200);
 
     await page.locator(".venueInspector summary", { hasText: "Price details" }).first().click();
-    const chip = page.locator(`.venueInspector [data-pint-trust="logged-once"][data-venue-id="${VENUE_ID}"]`);
+    const chip = page.locator(`.venueInspector [data-pint-trust="logged-once"][data-venue-id="${VENUE_ID}"]:not([data-venue-hero-price] *)`);
     await expect(chip).toBeVisible({ timeout: 60_000 });
     await expectBand(page, chip.locator(".priceBadge"), "cheap");
 

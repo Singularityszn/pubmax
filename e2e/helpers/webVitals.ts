@@ -1,9 +1,8 @@
 
 import { expect, type CDPSession, type Page } from "@playwright/test";
 
-import type { VitalsDevice } from "../../lib/webVitalsBaseline";
+import { SELECTED_VENUE_BASELINE_PATH, type VitalsDevice } from "../../lib/webVitalsBaseline";
 
-import { COMMUNITY_SHEET_FIXTURE_MAP_PATH } from "./communitySheetFixture";
 import { mobileMapShellControl } from "./mobileMapShell";
 
 /**
@@ -324,7 +323,7 @@ export const PRIMARY_INTERACTIONS: Record<string, PrimaryInteraction> = {
     kind: "click",
     label: "the map layers control",
   },
-  [COMMUNITY_SHEET_FIXTURE_MAP_PATH]: {
+  [SELECTED_VENUE_BASELINE_PATH]: {
     selector: ".venueInspector [role='tab']",
     kind: "click",
     label: "a venue sheet tab",

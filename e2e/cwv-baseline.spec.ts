@@ -5,12 +5,11 @@ import path from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { COMMUNITY_SHEET_FIXTURE_MAP_PATH } from "./helpers/communitySheetFixture";
-
 import {
   BASELINE_ROUTES_BY_DEVICE,
   CWV_BASELINE,
   MEASURABLE_BASELINE_ROUTES,
+  SELECTED_VENUE_BASELINE_PATH,
   carriedDebtKeys,
   formatBaselineTable,
   formatProductTimingTable,
@@ -100,22 +99,13 @@ const ROUTE_READY: Record<string, string> = {
   // its whole budget on the other if that ever stopped being true.
   "/pal": "main.palExperience",
   "/map": ".mapShell, .mobileMapShell, main",
-  [COMMUNITY_SHEET_FIXTURE_MAP_PATH]: ".venueInspector",
+  [SELECTED_VENUE_BASELINE_PATH]: ".venueInspector",
 };
 
 const ROUTE_READY_TIMEOUT_MS = 180_000;
 
 /** These interactions need a claimed account. */
 const ACCOUNT_ROUTES: ReadonlySet<string> = new Set(["/tonight", "/today", "/pal"]);
-
-/**
- * The venue the sel-variant opens.
- *
- * Named once here because it appears in the route path, in the product timing
- * and in perf/route-budgets.json, and three copies of one id is three chances
- * for a sweep to measure a pub that is not the pub the baseline recorded.
- */
-const SELECTED_VENUE_PATH = COMMUNITY_SHEET_FIXTURE_MAP_PATH;
 
 type FailedCell =
   | {
@@ -336,7 +326,7 @@ test.describe("Core Web Vitals baseline", () => {
         "map-venue-sheet",
         "a selected venue sheet (/map?sel=)",
         "navigation start",
-        () => timeVenueSheet(page, SELECTED_VENUE_PATH),
+        () => timeVenueSheet(page, SELECTED_VENUE_BASELINE_PATH),
       );
       await collect("plan-editable", "an editable plan on /plan", "navigation start", () =>
         timePlanEditable(page),
