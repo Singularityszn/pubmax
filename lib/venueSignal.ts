@@ -1,4 +1,5 @@
 import type { PintTrustState } from "@/lib/pintTrust";
+import type { PriceFall } from "@/lib/priceFall";
 import type { ConfirmedPriceInput } from "@/lib/priceTier";
 
 export type VenueSignal = {
@@ -45,4 +46,6 @@ export type VenueSignal = {
    * "not checked"; nothing on the pin reads it.
    */
   uncheckedBy?: string | null;
+  /** The pint that is cheaper now than its last trusted Pint Drop, or null. */
+  priceFall?: PriceFall | null;
 };

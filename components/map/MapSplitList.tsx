@@ -14,6 +14,7 @@ import {
 import type * as maplibregl from "maplibre-gl";
 
 import PriceBadge from "@/components/PriceBadge";
+import CheaperNowList, { CheaperNowMark } from "@/components/map/CheaperNowList";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
 import type { VenueSignal } from "@/lib/venueSignal";
 import { Button } from "@/components/ui/button";
@@ -617,6 +618,7 @@ export default function MapSplitList({
                 >
                   <span className="mapSplitListRowMain">
                     <span className="mapSplitListRowName">{row.name}</span>
+                    {row.group === "venue" ? <CheaperNowMark signals={dropSignals} venueId={row.id} /> : null}
                     {facts.length > 0 ? (
                       <span className="mapSplitListRowFacts">{facts.join(" · ")}</span>
                     ) : null}
@@ -701,6 +703,7 @@ export default function MapSplitList({
       {sidebarFeatures ? <div className="mapSplitListFeatures">{sidebarFeatures}</div> : null}
 
       <div className="mapSplitListScroll" ref={scrollRef} onKeyDown={onRowsKeyDown}>
+        {lensPrices === null ? <CheaperNowList venues={filteredVenues} signals={dropSignals} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} /> : null}
         {total === 0 ? (
           emptyState === "awaiting" || emptyState === "zoom" ? null : emptyState === "failed" ? (
             readFailed(VENUE_LIST_READ_FAILED.line)

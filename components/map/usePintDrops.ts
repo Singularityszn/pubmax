@@ -29,6 +29,7 @@ import {
   type PintDropConfirmationOutcome,
 } from "@/lib/pintDropSecondDrinker";
 import type { ConfirmedPriceInput } from "@/lib/priceTier";
+import { priceFallFor, type PriceFall } from "@/lib/priceFall";
 import {
   cityDropsWithVenueReads,
   venueDropsAfterRead,
@@ -1103,8 +1104,11 @@ export function usePintDrops(
         disputedPrices: PintPriceSplit | null;
         /** Epoch ms the freshest of those was logged, or null. */
         disputedAt: number | null;
+        /** The pint that got cheaper here (lib/priceFall.ts), or null. */
+        priceFall: PriceFall | null;
       }
     >();
+    const now = new Date();
     for (const [venueId, venueDrops] of mapDropsByVenueId) {
       // ONE READING of the drop lane (lib/pintTrust.ts), projected into every
       // drop-lane field of the signal. What has earned the map, what is one
@@ -1132,6 +1136,7 @@ export function usePintDrops(
         dropCount: venueDrops.length,
         latestDemoPrice,
         ...trust,
+        priceFall: priceFallFor(venueId, venueDrops, now),
       });
     }
     return signals;

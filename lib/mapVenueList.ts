@@ -19,6 +19,7 @@ import { comparableLensPrice, comparablePintAlternative, selectedVenuePintEviden
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { beerPintServing } from "@/lib/beerPintServing";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasureText.mjs";
+import type { PriceFall } from "@/lib/priceFall";
 import { priceStandingFor } from "@/lib/priceTier";
 import { type VenuePriceLane, venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -26,7 +27,7 @@ import type { ZonePintIndex } from "@/lib/zones";
 
 export type MapVenueListVenueSignals = ReadonlyMap<
   string,
-  { latestContributorPrice: number | null; latestContributorAt?: number | null; pintTrust?: unknown }
+  { latestContributorPrice: number | null; latestContributorAt?: number | null; pintTrust?: unknown; priceFall?: PriceFall | null }
 >;
 
 // Accessibility contract (WCAG 2.1.1): WebGL pins are pointer-only. This is the
