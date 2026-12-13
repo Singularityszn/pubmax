@@ -526,12 +526,13 @@ export const CONCIERGE_TOOL_DEFINITIONS = [
     function: {
       name: "find_desk" as const,
       description:
-        "Places to sit and work. Answers only from cafe, co-working and library rows, and says so when there is no seat data.",
+        "Places to sit and work. In London, search the Work Finder pack and rank by area coordinates. It includes cafes, co-working spaces, libraries, hotel lounges and pubs with Wi-Fi recorded. Keep verified access caveats and unknowns.",
       parameters: {
         type: "object",
         properties: {
           area: { type: "string" },
           limit: { type: "number" },
+          kindFilter: { type: "string", enum: ["all", "coworking", "cafe", "library"] },
         },
       },
     },

@@ -30,7 +30,7 @@ import {
   type CheapestNearAnchor,
   type FindDeskEmptyReason,
 } from "@/lib/ask/conciergeTools";
-import { loadDeskVenues } from "@/lib/ask/deskVenues.server";
+import { loadDeskVenues, loadLondonDeskPack } from "@/lib/ask/deskVenues.server";
 import { formatGbp } from "@/lib/formatGbp";
 import type {
   AskToolArgs,
@@ -65,8 +65,24 @@ import { publishedMenuCards, publishedMenuAnswer } from "@/lib/ask/publishedMenu
 import { resolveAskPriceIntent } from "@/lib/ask/router";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
+import {
+  DESK_KIND_FILTERS,
+  DESK_TIME_ZONE,
+  deskAnswerHeadline,
+  deskEmptyLine,
+  deskPatchQuery,
+  deskWidenCaption,
+  rankDeskNearMe,
+  type DeskCard,
+  type DeskKindFilter,
+} from "@/lib/nearDesk";
+import { CENTRAL_PATCH, NIGHT_PATCHES } from "@/lib/nightPatches";
+import { areaCircleForAsk } from "@/lib/concierge/areaCircle";
+import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
+import { venueDirectionsUrl } from "@/lib/venueJourney";
 
 const DIRECTORY: AskSource = { label: "On record", kind: "directory" };
+const WORK_SPOT_DIRECTORY: AskSource = { label: "OpenStreetMap", kind: "directory" };
 const PEOPLE_LOGGED: AskSource = {
   label: "People-logged",
   kind: "community-price",
@@ -596,6 +612,8 @@ export async function toolFindDesk(
   args: AskToolArgs,
   ctx: AskToolContext,
 ): Promise<AskToolResult> {
+  if (ctx.cityId === "london") return toolFindLondonDesk(args, ctx);
+
   const area = str(args.area) || null;
   const limit = limitOf(args.limit, 4, 6);
   const read = await loadDeskVenues(ctx.cityId);
@@ -650,6 +668,155 @@ export async function toolFindDesk(
       .slice(0, 3)
       .map((card) => openProposal(card.venueId, card.title)),
     answerHint: `${places.length} place${places.length === 1 ? "" : "s"} to sit and work${resolvedArea ? ` in ${resolvedArea}` : ""}. No seat or wifi report on any of them yet.`,
+  };
+}
+
+type LondonDeskArea = {
+  label: string;
+  lat: number;
+  lng: number;
+  patchId: string | null;
+};
+
+function normaliseArea(value: string): string {
+  return value.trim().toLocaleLowerCase().replace(/\s+/g, " ");
+}
+
+function londonDeskArea(area: string | null): LondonDeskArea | null {
+  const wanted = area ? normaliseArea(area) : "";
+  if (!wanted || wanted === "london" || wanted === "central london") {
+    return { ...CENTRAL_PATCH, label: "Central London", patchId: CENTRAL_PATCH.id };
+  }
+
+  const directPatch = NIGHT_PATCHES.find((patch) => (
+    normaliseArea(patch.id) === wanted || normaliseArea(patch.label) === wanted
+  ));
+  if (directPatch) {
+    return { label: directPatch.label, lat: directPatch.lat, lng: directPatch.lng, patchId: directPatch.id };
+  }
+
+  const circle = areaCircleForAsk("london", area ?? undefined);
+  if (!circle) return null;
+  const patch = NIGHT_PATCHES.find((candidate) => normaliseArea(candidate.label) === normaliseArea(circle.label));
+  return {
+    label: patch?.label ?? circle.label,
+    lat: patch?.lat ?? circle.lat,
+    lng: patch?.lng ?? circle.lng,
+    patchId: patch?.id ?? null,
+  };
+}
+
+function londonDeskKindFilter(args: AskToolArgs, query: string): DeskKindFilter {
+  const supplied = str(args.kindFilter);
+  if ((DESK_KIND_FILTERS as readonly string[]).includes(supplied)) return supplied as DeskKindFilter;
+  const text = query.toLocaleLowerCase();
+  if (/\bco[-\s]?working\b|\bcoworking\b/.test(text)) return "coworking";
+  if (/\bcaf(?:e|é)s?\b/.test(text)) return "cafe";
+  if (/\blibrar(?:y|ies)\b/.test(text)) return "library";
+  return "all";
+}
+
+async function toolFindLondonDesk(
+  args: AskToolArgs,
+  ctx: AskToolContext,
+): Promise<AskToolResult> {
+  const area = str(args.area) || null;
+  const resolved = londonDeskArea(area);
+  const read = await loadLondonDeskPack();
+  const kindFilter = londonDeskKindFilter(args, ctx.query);
+  const finderQuery = resolved?.patchId
+    ? deskPatchQuery("", resolved.patchId)
+    : new URLSearchParams({ mode: "desk" }).toString();
+  const finderHref = `/near?${finderQuery}`;
+
+  if (read.status === "failed") {
+    return {
+      ok: false,
+      tool: "find_desk",
+      data: { area, status: "unavailable", places: [] },
+      provenance: [],
+      cards: [],
+      proposals: [],
+      answerHint: "I couldn't read the London Work Finder data just now, so I won't guess at a work spot.",
+      degraded: true,
+    };
+  }
+
+  if (!resolved) {
+    return {
+      ok: false,
+      tool: "find_desk",
+      data: { area, status: "ready", places: [] },
+      provenance: [],
+      cards: [],
+      proposals: [],
+      answerHint: `I don't know an area called ${area}, so I haven't searched it. Try a named London area such as Shoreditch or Islington.`,
+    };
+  }
+
+  const now = new Date(ctx.now ?? Date.now());
+  const ranked = rankDeskNearMe(resolved.lat, resolved.lng, read.venues, {
+    now,
+    timeZone: DESK_TIME_ZONE,
+    observedAt: read.observedAt,
+    kindFilter,
+    maxAnswers: limitOf(args.limit, 5, 8),
+  });
+
+  if (ranked.cards.length === 0) {
+    return {
+      ok: true,
+      tool: "find_desk",
+      data: { area, areaLabel: resolved.label, status: "ready", scope: ranked.scope, places: [] },
+      provenance: [WORK_SPOT_DIRECTORY],
+      cards: [],
+      proposals: [],
+      answerHint: deskEmptyLine(kindFilter, resolved.label),
+    };
+  }
+
+  const hoursFresh = openingHoursAreFresh(read.observedAt, now.getTime());
+  const cards: AskCard[] = ranked.cards.map((place: DeskCard) => {
+    const amenityLines = place.verifiedWorkAccess.some((fact) => fact.topic === "wifi")
+      ? place.amenityLines.filter((line) => line !== "Wi-Fi not stated")
+      : place.amenityLines;
+    return {
+      key: `desk:${place.id}`,
+      venueId: "",
+      title: place.name,
+      place: place.address,
+      note: "",
+      price: null,
+      provenance: WORK_SPOT_DIRECTORY,
+      workSpot: {
+        ...place,
+        amenityLines,
+        observedAt: read.observedAt,
+        hoursFresh,
+        finderHref,
+        directionsHref: venueDirectionsUrl({ lat: place.lat, lng: place.lng }, null, { mode: "walking" }),
+      },
+    };
+  });
+  const answerHint = [
+    deskAnswerHeadline({ scope: ranked.scope, patchLabel: resolved.label, kindFilter }),
+    ...(ranked.scope === "widened" ? [deskWidenCaption(kindFilter)] : []),
+  ].join(" ");
+
+  return {
+    ok: true,
+    tool: "find_desk",
+    data: {
+      area,
+      areaLabel: resolved.label,
+      status: "ready",
+      scope: ranked.scope,
+      places: ranked.cards,
+    },
+    provenance: [WORK_SPOT_DIRECTORY],
+    cards,
+    proposals: [],
+    answerHint,
   };
 }
 

@@ -9,7 +9,7 @@ import {
   type PalAnswer,
   type PalCard,
 } from "@/lib/palChat";
-import { isAskToolName, isAskSourceKind, type AskMenuEvidence, type AskProposal, type AskTurn } from "@/lib/ask/types";
+import { isAskToolName, isAskSourceKind, type AskMenuEvidence, type AskProposal, type AskTurn, type AskWorkSpot } from "@/lib/ask/types";
 import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
 import { answerFromBody } from "@/lib/conciergeAskClient";
 import {
@@ -84,6 +84,7 @@ export function palChatResultFromBody(body: unknown): PalChatResult {
         note: typeof item.note === "string" ? item.note : "",
         ...(item.priceContext === true ? { priceContext: true } : {}),
         ...(item.menuEvidence && typeof item.menuEvidence === "object" ? { menuEvidence: item.menuEvidence as AskMenuEvidence } : {}),
+        ...(item.workSpot && typeof item.workSpot === "object" ? { workSpot: item.workSpot as AskWorkSpot } : {}),
         ...cardTiming(item),
         price:
           typeof item.price === "number" && Number.isFinite(item.price)
