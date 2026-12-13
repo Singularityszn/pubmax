@@ -16,8 +16,10 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => auth }));
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import PlanAccountGate from "@/components/plan/PlanAccountGate";
+import { trackEvent } from "@/lib/analytics";
 import { bindDeviceAccountOwner, emitDeviceIdentityChanged } from "@/lib/deviceAccountIdentity";
 
 afterEach(() => {
@@ -115,6 +117,26 @@ it("offers sign-in when the selected pub lookup fails", async () => {
   await act(async () => { root.unmount(); });
   host.remove();
   vi.unstubAllGlobals();
+});
+
+it("records a vote sign-in request only when a guest selects the vote gate", async () => {
+  auth.user = null;
+  auth.handle = null;
+  auth.identityUnavailable = false;
+  auth.providerAuthState = "signed-out";
+  history.replaceState(null, "", "/plan?shortlist=1&comparison=venue-a%2Cvenue-b");
+  vi.mocked(trackEvent).mockClear();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+
+  await act(async () => { root.render(createElement(PlanAccountGate, null, "Vote")); });
+  await act(async () => { host.querySelector<HTMLAnchorElement>("a")?.click(); });
+
+  expect(trackEvent).toHaveBeenCalledExactlyOnceWith("plan_shortlist_auth_requested");
+  await act(async () => { root.unmount(); });
+  host.remove();
+  history.replaceState(null, "", "/plan");
 });
 
 it("restores an alias return using the canonical pub id", async () => {

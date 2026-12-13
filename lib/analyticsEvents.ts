@@ -39,6 +39,7 @@ import type { DrinkCategory } from "@/lib/drinks";
 export const ANALYTICS_EVENTS = {
   pub_comparison_viewed: [],
   pub_comparison_ready: [],
+  pub_comparison_guest_result_viewed: [],
   pub_comparison_incomplete: [],
   pub_comparison_map_requested: [],
   pub_comparison_share_requested: [],
@@ -204,13 +205,11 @@ export const ANALYTICS_EVENTS = {
   // Community-price contribution funnel. The whole point is the ratio
   // price_submitted / price_submit_viewed, so `viewed` is emitted once per
   // venue-sheet open from the account-independent entry panel and gives that
-  // ratio its denominator. Props stay at the registry's usual bar: the drink
-  // category is a closed taxonomy enum and the failure reason a three-value
-  // enum - never the venue id, the venue name, the price typed, or the error
-  // sentence shown to the drinker.
-  price_submit_viewed: ["category"],
-  price_submitted: ["category"],
-  price_submit_failed: ["category", "reason"],
+  // ratio its denominator. Category, source and failure reason are closed
+  // enums. No venue, price or free text is sent.
+  price_submit_viewed: ["category", "source"],
+  price_submitted: ["category", "source"],
+  price_submit_failed: ["category", "reason", "source"],
   // What the drinker's own confirmed submission turned out to be worth, read
   // back off the same response the receipt is drawn from. `outcome` is the
   // existing three-value mission vocabulary: `trusted` (this tap corroborated
@@ -219,7 +218,10 @@ export const ANALYTICS_EVENTS = {
   // beside every confirmed price_submitted, not only inside a mission, because
   // the corroboration rate is a ratio and mission_submitted gives it a
   // denominator of missions rather than of submissions.
-  price_submit_outcome: ["category", "outcome"],
+  price_submit_outcome: ["category", "outcome", "source"],
+  // A successful full Pint Drop that includes a stored price. Note-only
+  // Moments use night_moment_saved and do not enter the price contribution count.
+  pint_drop_price_submitted: [],
   price_impact_opened: [],
   contribution_gate: ["step"],
   // Price evidence missions. Surface, reason, optional category, and
@@ -257,6 +259,8 @@ export const ANALYTICS_EVENTS = {
   // ever rides in these props - see docs/METRICS_FUNNEL.md §7 for why the
   // link-copy/rotate events carry no plan identifier at all.
   plan_shortlist_created: [],
+  plan_shortlist_guest_previewed: [],
+  plan_shortlist_auth_requested: [],
   plan_shortlist_shared: ["channel"],
   plan_shortlist_invite_opened: [],
   plan_shortlist_vote_submitted: [],
@@ -405,6 +409,7 @@ const PRICE_SUBMIT_CATEGORIES = completeDrinkTaxonomy([
   "beer", "wine", "whisky", "gin", "vodka", "rum", "cocktail", "shot",
   "alcohol-free", "soft-drink", "coffee", "other",
 ]);
+const PRICE_SUBMIT_SOURCES = ["pub", "food_place"] as const;
 
 /**
  * Why a submission did not land. `invalid` is the client-side envelope check
@@ -569,7 +574,7 @@ const CONTRIBUTION_GATE_STEPS = CONTRIBUTION_GATE_STATUSES;
 const SAFE_STRING_VALUES = new Set([
   "pasted_text",
   // fixed product surfaces and provenance
-  "landing", "home", "map", "tonight", "tomorrow", "weekend", "plan", "you", "pal", "borough", "city", "crawl", "recap",
+  "landing", "home", "map", "tonight", "tomorrow", "weekend", "plan", "you", "pal", "borough", "city", "crawl", "recap", "pub", "food_place",
   "moment", "price",
   "shared-plan", "plan-link", "crew-reinvite", "completed_plan",
   "near", "map-search", "direct-plan", "mobile-route-preview",
@@ -661,11 +666,12 @@ const TRUSTED_HANDOFF_REQUIRED_KEYS = {
   crew_arrived: ["guestsArrived"],
   message_attach_selected: ["kind"],
   meaningful_core_action: ["action"],
-  // The funnel is a ratio, so a step with no drink category would be an
-  // uncountable event rather than a partial one - fail closed like the rest.
-  price_submit_viewed: ["category"],
-  price_submitted: ["category"],
-  price_submit_failed: ["category", "reason"],
+  // Each price step needs a drink category and source, so pub contributions
+  // cannot be mixed with food-place prices.
+  price_submit_viewed: ["category", "source"],
+  price_submitted: ["category", "source"],
+  price_submit_failed: ["category", "reason", "source"],
+  price_submit_outcome: ["category", "outcome", "source"],
   contribution_gate: ["step"],
   mission_viewed: ["surface", "reason"],
   mission_opened: ["surface", "reason"],
@@ -875,6 +881,7 @@ function isAllowedPriceFunnelProp(
   if (!name.startsWith("price_submit")) return true;
   if (key === "category") return includesValue(PRICE_SUBMIT_CATEGORIES, value);
   if (key === "reason") return includesValue(PRICE_SUBMIT_FAILURE_REASONS, value);
+  if (key === "source") return includesValue(PRICE_SUBMIT_SOURCES, value);
   // The read-back verdict shares the mission vocabulary deliberately: one
   // definition of what a submission turned out to be worth, not two.
   if (key === "outcome") return includesValue(MISSION_OUTCOMES, value);

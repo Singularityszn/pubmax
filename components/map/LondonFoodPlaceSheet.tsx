@@ -180,12 +180,13 @@ function FoodPlacePriceLog({
           trackEvent("price_submit_failed", {
             category: FOOD_PLACE_PRICE_CATEGORY,
             reason: result.reason,
+            source: "food_place",
           });
           if (result.status) return { status: result.status, error: result.error };
           setError(result.error);
           return;
         }
-        trackEvent("price_submitted", { category: FOOD_PLACE_PRICE_CATEGORY });
+        trackEvent("price_submitted", { category: FOOD_PLACE_PRICE_CATEGORY, source: "food_place" });
         setLoggedPrice(validation.value.priceGbp);
         setPrice("");
       });

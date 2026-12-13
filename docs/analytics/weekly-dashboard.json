@@ -112,7 +112,7 @@
     },
     {
       "name": "4. Pint Drop submissions and corroboration",
-      "description": "Submissions, the share that corroborated so the map may paint them, and refusals. A server-minted PintDropConfirmation is not a PostHog event: see TRACKING_PLAN.md section 3, tile 4.",
+      "description": "Pub price submissions, full Pint Drop prices, corroboration and refusals. Food-place prices and note-only Moments are excluded. A server-minted PintDropConfirmation is not a PostHog event: see TRACKING_PLAN.md section 3, tile 4.",
       "query": {
         "kind": "InsightVizNode",
         "source": {
@@ -120,17 +120,46 @@
           "dateRange": { "date_from": "-12w" },
           "interval": "week",
           "series": [
-            { "kind": "EventsNode", "event": "price_submitted", "name": "Submitted", "math": "total" },
+            {
+              "kind": "EventsNode",
+              "event": "price_submitted",
+              "name": "Quick pub prices",
+              "math": "total",
+              "properties": [
+                { "key": "environment", "value": ["production"], "operator": "exact", "type": "event" },
+                { "key": "source", "value": ["pub"], "operator": "exact", "type": "event" }
+              ]
+            },
+            {
+              "kind": "EventsNode",
+              "event": "pint_drop_price_submitted",
+              "name": "Pint Drop prices",
+              "math": "total",
+              "properties": [
+                { "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }
+              ]
+            },
             {
               "kind": "EventsNode",
               "event": "price_submit_outcome",
               "name": "Corroborated on submit",
               "math": "total",
               "properties": [
+                { "key": "environment", "value": ["production"], "operator": "exact", "type": "event" },
+                { "key": "source", "value": ["pub"], "operator": "exact", "type": "event" },
                 { "key": "outcome", "value": ["trusted"], "operator": "exact", "type": "event" }
               ]
             },
-            { "kind": "EventsNode", "event": "price_submit_failed", "name": "Refused", "math": "total" }
+            {
+              "kind": "EventsNode",
+              "event": "price_submit_failed",
+              "name": "Quick pub prices refused",
+              "math": "total",
+              "properties": [
+                { "key": "environment", "value": ["production"], "operator": "exact", "type": "event" },
+                { "key": "source", "value": ["pub"], "operator": "exact", "type": "event" }
+              ]
+            }
           ],
           "trendsFilter": { "display": "ActionsLineGraph" }
         }
@@ -175,6 +204,51 @@
             { "kind": "EventsNode", "event": "briefing_opened", "name": "Brief opened from its push", "math": "total" },
             { "kind": "EventsNode", "event": "voice_started", "name": "Voice session connected", "math": "total" },
             { "kind": "EventsNode", "event": "recap_viewed", "name": "Published recap read", "math": "total" }
+          ],
+          "trendsFilter": { "display": "ActionsLineGraph" }
+        }
+      }
+    },
+    {
+      "name": "7. Guest comparison to published vote",
+      "description": "One-day ordered funnel on the same consented browser identity. user_signed_up is a recent-verification estimate, not unique first verifications. Every step filters production.",
+      "query": {
+        "kind": "InsightVizNode",
+        "source": {
+          "kind": "FunnelsQuery",
+          "dateRange": { "date_from": "-12w" },
+          "series": [
+            { "kind": "EventsNode", "event": "pub_comparison_guest_result_viewed", "name": "Saw two complete pub totals", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_guest_previewed", "name": "Opened guest vote preview", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_auth_requested", "name": "Requested sign-in", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "sign_in_initiated", "name": "Started a provider sign-in", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "user_signed_up", "name": "Recent-verification estimate", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "account_claimed", "name": "Claimed a handle", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_created", "name": "Published a vote", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] }
+          ],
+          "funnelsFilter": {
+            "funnelWindowInterval": 1,
+            "funnelWindowIntervalUnit": "day",
+            "funnelVizType": "steps"
+          }
+        }
+      }
+    },
+    {
+      "name": "7b. Poll use outcomes",
+      "description": "Separate production counts for publication, share actions, invite opens, changed vote submissions and confirmations. These can come from different devices and are not unique people or delivery rates.",
+      "query": {
+        "kind": "InsightVizNode",
+        "source": {
+          "kind": "TrendsQuery",
+          "dateRange": { "date_from": "-12w" },
+          "interval": "week",
+          "series": [
+            { "kind": "EventsNode", "event": "plan_shortlist_created", "name": "Votes published", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_shared", "name": "Share actions", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_invite_opened", "name": "Invite opens", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_vote_submitted", "name": "Changed vote submissions", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] },
+            { "kind": "EventsNode", "event": "plan_shortlist_confirmed", "name": "Confirmations", "math": "total", "properties": [{ "key": "environment", "value": ["production"], "operator": "exact", "type": "event" }] }
           ],
           "trendsFilter": { "display": "ActionsLineGraph" }
         }

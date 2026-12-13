@@ -1,13 +1,37 @@
 "use client";
 
-import { trackEvent } from "@/lib/analytics";
+import { useEffect, useRef } from "react";
 
+import { useViewerSession } from "@/components/auth/useViewerSession";
+import { trackEvent } from "@/lib/analytics";
 import type { PubComparisonResponse } from "@/lib/pubComparison";
 import { comparisonDetour, comparisonMoney, comparisonPubLabel } from "@/lib/pubComparisonPresentation";
 import PubComparisonShare from "./PubComparisonShare";
 
 export default function PubComparisonResults({ result }: { result: PubComparisonResponse }) {
+  const session = useViewerSession();
+  const displayedResult = useRef<{ result: PubComparisonResponse; phase: "unresolved" | "signed-in" | "signed-out" } | null>(null);
+  const hasTwoCompleteTotals = result.completeVenueCount >= 2
+    && result.venues.filter((venue) => venue.totalPence !== null).length >= 2;
   const first = result.venues[0];
+
+  useEffect(() => {
+    const previous = displayedResult.current;
+    if (previous?.result !== result) {
+      displayedResult.current = { result, phase: session.phase };
+      if (session.signedOut && hasTwoCompleteTotals) trackEvent("pub_comparison_guest_result_viewed");
+      return;
+    }
+    if (previous.phase !== "unresolved") return;
+    if (session.signedIn) {
+      previous.phase = "signed-in";
+      return;
+    }
+    if (session.signedOut) {
+      previous.phase = "signed-out";
+      if (hasTwoCompleteTotals) trackEvent("pub_comparison_guest_result_viewed");
+    }
+  }, [hasTwoCompleteTotals, result, session.phase, session.signedIn, session.signedOut]);
 
   return <section className="pubComparisonResults" aria-labelledby="comparison-result-title">
     <h2 id="comparison-result-title" tabIndex={-1}>Your order, pub by pub</h2>

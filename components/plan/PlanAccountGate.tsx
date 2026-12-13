@@ -14,6 +14,7 @@ import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccount
 import { readDeviceHandle } from "@/lib/identityClaimClient";
 import { isComparisonVotePath, planAccountGate, planHandleClaimHref, planSignInHref, planPubReturnPath } from "@/lib/planAccountGate";
 import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
+import { trackEvent } from "@/lib/analytics";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 const NO_DEVICE_IDENTITY = "";
@@ -115,7 +116,10 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
           <Button asChild variant="primary" shape="pill">
             <Link<string>
               href={planSignInHref(returnPath)}
-              onClick={() => keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage())}
+              onClick={() => {
+                if (vote && session.signedOut) trackEvent("plan_shortlist_auth_requested");
+                keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage());
+              }}
             >
               Sign in
             </Link>

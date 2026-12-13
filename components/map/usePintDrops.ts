@@ -900,6 +900,7 @@ export function usePintDrops(
     if (submittedReceiptFile) body.set("receipt_photo", submittedReceiptFile);
 
     let sending = false;
+    let priceContributionTracked = false;
     const send = async () => {
       if (sending || submittedAccountSignal.aborted || !ownsComposer()) return;
       sending = true;
@@ -923,6 +924,11 @@ export function usePintDrops(
         }
         writeLastLoggedDrink(safeLocalStorage(), user?.id ?? null, submittedDrink);
         const ratingNotSaved = submittedRatingNotSaved(submittedRating, data);
+        const savedPriceGbp = (data?.drop as { priceGbp?: unknown } | null | undefined)?.priceGbp;
+        if (!priceContributionTracked && typeof savedPriceGbp === "number" && Number.isFinite(savedPriceGbp) && savedPriceGbp > 0) {
+          trackEvent("pint_drop_price_submitted");
+          priceContributionTracked = true;
+        }
         trackEvent("night_moment_saved", { kind: "pint_drop", visibility: submittedVisibility });
         notifyCheapPintPingQualified();
 

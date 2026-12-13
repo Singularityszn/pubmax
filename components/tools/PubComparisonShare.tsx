@@ -112,7 +112,25 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [votePreview, setVotePreview] = useState(false);
+  const guestPreviewTracked = useRef(false);
+  const guestPreviewOpenPhase = useRef<"unresolved" | "signed-in" | "signed-out" | null>(null);
+  const completeVenueCount = venues.filter((venue) => venue.totalPence !== null).length;
   const text = comparisonShareText(venues);
+
+  useEffect(() => {
+    if (!votePreview) {
+      guestPreviewTracked.current = false;
+      return;
+    }
+    if (guestPreviewOpenPhase.current === "unresolved" && session.signedIn) {
+      guestPreviewOpenPhase.current = "signed-in";
+      return;
+    }
+    if (guestPreviewOpenPhase.current === "signed-in") return;
+    if (!session.signedOut || completeVenueCount < 2 || guestPreviewTracked.current) return;
+    guestPreviewTracked.current = true;
+    trackEvent("plan_shortlist_guest_previewed");
+  }, [completeVenueCount, session.phase, session.signedIn, session.signedOut, votePreview]);
 
   async function share(copy: boolean) {
     if (busy) return;
@@ -143,7 +161,17 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
     </div>
     {message ? <p role="status">{message}</p> : null}
     {venues.length >= 2 ? <div className="pubComparisonPoll">
-      <Button type="button" variant="secondary" aria-expanded={votePreview} onClick={() => setVotePreview((open) => !open)}>
+      <Button type="button" variant="secondary" aria-expanded={votePreview} onClick={() => {
+        if (votePreview) {
+          guestPreviewOpenPhase.current = null;
+          guestPreviewTracked.current = false;
+          setVotePreview(false);
+        } else {
+          guestPreviewOpenPhase.current = session.phase;
+          guestPreviewTracked.current = false;
+          setVotePreview(true);
+        }
+      }}>
         Let my mates choose
       </Button>
       {votePreview ? <div className="pubComparisonVotePreview">

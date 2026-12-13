@@ -171,19 +171,21 @@ a2hs_installed_base (all platforms) = distinct ids with >= 1 pwa_standalone_laun
 
 ## 5. Community-price contribution rate
 
-The key product metric for the price flywheel: how often opening a pub's sheet
-turns into a logged price.
+The quick pub price form metric for the price flywheel: how often opening a
+pub's price panel turns into a logged price. Full Pint Drop prices are a
+separate count because their composer has no matching view event.
 
 **Events (all new):**
-- `price_submit_viewed` — `{ category }`. Fires once per venue-sheet open in
+- `price_submit_viewed` — `{ category, source: "pub" }`. Fires once per venue-sheet open in
   `components/map/inspector/VenuePriceEntryPanel.tsx`, before the account branch.
   The panel is keyed by venue id, so it mounts once per pub; a ref guard makes
   the event one-per-mount even if the effect re-runs. `category` is the category
   the card opens on, never the one eventually chosen - the denominator must not
   wait for an interaction it exists to measure the absence of.
-- `price_submitted` — `{ category }`. Fires only after the POST is confirmed,
+- `price_submitted` — `{ category, source }`. Fires only after the POST is confirmed,
   never on the optimistic restamp.
-- `price_submit_failed` — `{ category, reason }`. `reason` is a three-value
+- `price_submit_failed` — `{ category, reason, source }`. `source` is `pub` or
+  `food_place`. `reason` is a three-value
   enum: `invalid` (the client-side envelope check), `rejected` (a non-2xx from
   `/api/price-submit`), `offline` (transport failure).
 - `price_impact_opened` - no properties. Fires only when a credited submitter
@@ -198,11 +200,11 @@ turns into a logged price.
   social providers are disabled.
 
 ```
-community_price_submission_rate = count(price_submitted)
-                                / count(price_submit_viewed)
+quick_pub_price_submission_rate = count(price_submitted WHERE source = 'pub')
+                                / count(price_submit_viewed WHERE source = 'pub')
 
 price_impact_open_rate = count(price_impact_opened)
-                       / count(price_submitted)
+                       / count(price_submitted WHERE source = 'pub')
 
 required_sign_in_cost = count(contribution_gate where step = sign_in_required)
                       / count(price_submit_viewed)
@@ -215,8 +217,13 @@ onboarding_cost = count(contribution_gate where step = onboarding_required)
 `DrinkCategory` by the `completeDrinkTaxonomy` helper, which enforces coverage
 in both directions: no unknown value, no missing category). No venue id, no venue name, no price,
 and no error sentence ever rides along - the funnel is answerable from the
-category alone, and the sanitizer drops everything else. All three events fail
-closed on a missing or off-enum prop.
+category and source alone, and the sanitizer drops everything else. Pub price
+events use `source = "pub"`; food-place prices use `source = "food_place"`.
+`pint_drop_price_submitted` separately counts a successful Pint Drop only when
+the response contains a stored positive price. `components/map/usePintDrops.ts`
+uses one in-memory latch across the saved-price retry. A note-only Moment is excluded.
+The price dashboard never adds `night_moment_saved` to that count. All price
+events fail closed on a missing or off-enum required prop.
 
 **Corroborated stock, not just flow.** The submission *rate* is the flow; the
 stock it builds is the count of (venue, drink category) pairs whose community
@@ -417,9 +424,11 @@ The community-price funnel added five more, with scoped validators
 keys keep the right closed set per event:
 
 ```ts
-price_submit_viewed: ["category"],
-price_submitted: ["category"],
-price_submit_failed: ["category", "reason"],
+price_submit_viewed: ["category", "source"],
+price_submitted: ["category", "source"],
+price_submit_failed: ["category", "reason", "source"],
+price_submit_outcome: ["category", "outcome", "source"],
+pint_drop_price_submitted: [],
 price_impact_opened: [],
 contribution_gate: ["step"],
 ```
@@ -509,7 +518,7 @@ of this file exists.
   it fires once per venue. It is the third step of the landing-to-Map-to-pub
   funnel, which had no step of its own: `price_submit_viewed` is scoped to pubs
   on the Overview tab and is a price denominator, never a sheet-open one.
-- `price_submit_outcome` - `{ category, outcome }`. What a confirmed submission
+- `price_submit_outcome` - `{ category, outcome, source: "pub" }`. What a confirmed submission
   turned out to be worth, read back through the existing
   `missionReceiptFromReadback`. `outcome` reuses the mission vocabulary
   (`trusted`, `needs_check`, `logged`) on purpose, so there is one definition
