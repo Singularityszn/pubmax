@@ -28,6 +28,7 @@ export type PlanShortlistVoteReturnState =
 
 export type PlanShortlistVoteReturnEvent =
   | { type: "restore_started"; choice: PlanShortlistVoteChoice; accountId: string; requestId: number }
+  | { type: "restore_failed"; accountId: string; requestId: number }
   | { type: "fresh_options"; accountId: string; requestId: number; eligibleVenueIds: string[]; confirmed: boolean }
   | { type: "options_refreshed"; accountId: string; eligibleVenueIds: string[]; confirmed: boolean }
   | { type: "choose"; accountId: string; venueId: string; eligibleVenueIds: string[] }
@@ -263,6 +264,10 @@ export function transitionPlanShortlistVoteReturn(
     case "restore_started":
       return canStartChoice(state) && event.choice.accountId === event.accountId
         ? { phase: "loading", choice: event.choice, accountId: event.accountId, requestId: event.requestId }
+        : state;
+    case "restore_failed":
+      return state.phase === "loading" && state.accountId === event.accountId && state.requestId === event.requestId
+        ? IDLE
         : state;
     case "fresh_options":
       if (state.phase !== "loading" || state.accountId !== event.accountId || state.requestId !== event.requestId) return state;

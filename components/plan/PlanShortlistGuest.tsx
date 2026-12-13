@@ -112,7 +112,7 @@ export default function PlanShortlistGuest({
       const response = await authedActionFetch(endpoint, { signal }, { requiresIdentity: true });
       const body = await readApiJson(response) as { shortlist?: ShortlistView } | null;
       if (signal?.aborted || version.current !== current || !action.same()) return;
-    if (response.status === 404 || response.status === 410) {
+      if (response.status === 404 || response.status === 410) {
         clearVoteReturn();
         if (accountId) dispatchVoteReturn({ type: "invite_closed", accountId });
         setView(null);
@@ -136,6 +136,7 @@ export default function PlanShortlistGuest({
             setMessage(confirmMessage(fresh, returnChoice.venueId));
           } else {
             clearVoteReturn();
+            setMessage("");
           }
         } else if (accountId) {
           const previousChoice = voteReturn.phase === "confirmation" ? voteReturn.selectedVenueId : null;
@@ -147,9 +148,19 @@ export default function PlanShortlistGuest({
             setMessage("The pub you chose is no longer available. Choose a pub from the current shortlist, then confirm your vote.");
           }
         }
+      } else {
+        restoreFailed();
       }
     } catch {
-      // The page still holds the server-rendered shortlist.
+      restoreFailed();
+    }
+
+    function restoreFailed() {
+      if (!returnChoice || !accountId) return;
+      dispatchVoteReturn({ type: "restore_failed", accountId, requestId: current });
+      if (!signal?.aborted && version.current === current && action.same()) {
+        setMessage("Could not check your choice. Tap a pub to try again.");
+      }
     }
   }, [account, clearVoteReturn, endpoint, planId, token, user?.id, voteReturn]);
 

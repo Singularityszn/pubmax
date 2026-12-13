@@ -156,6 +156,19 @@ it("restores a signed-out guest's choice and asks for confirmation against fresh
   expect(pending.filter((call) => call.method === "POST")).toHaveLength(1);
 });
 
+it("rechecks a saved vote after a failed refresh without submitting it", async () => {
+  markPlanShortlistVoteDoorTaken(localStorage, token, "plan-1", "pub-a", "account-a", Date.now());
+  window.history.replaceState(null, "", `/invite/${token}?vote=pub-a`);
+  const pending = installFetch();
+  await render();
+  await act(async () => pending[0].resolve(json({}, 503)));
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  expect(pending.map((call) => call.method)).toEqual(["GET", "GET"]);
+  await act(async () => pending[1].resolve(json({ shortlist: view })));
+  expect(container!.textContent).toContain("Confirm vote for Pub A");
+  expect(pending.some((call) => call.method === "POST")).toBe(false);
+});
+
 it("routes a returning account without a handle to claim before restoring the choice", async () => {
   auth.userId = null;
   auth.handle = null;
