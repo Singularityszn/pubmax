@@ -177,6 +177,17 @@ function ownerKey(source, id) {
   return `${source}\0${id}`;
 }
 
+// A dataset row read from an OSM object owns that object, and keeps it when
+// canonicalize:venues merges the row into a venue with another name.
+function addRecordedOsmOwners(ownersByOsmId, dataset, venueIdByAppPriceId, drawable) {
+  for (const row of dataset) {
+    const osmId = /(?:^|\|)osm_overpass\|((?:node|way|relation)\/\d+)(?:\||$)/
+      .exec(String(row.data_quality_notes ?? ""))?.[1];
+    const venueId = venueIdByAppPriceId.get(row.app_price_id);
+    if (osmId && drawable.has(venueId) && !ownersByOsmId.has(osmId)) ownersByOsmId.set(osmId, venueId);
+  }
+}
+
 async function loadCuratedVenueOwners() {
   const owners = new Map();
   let excludedOsmIds = new Set();
@@ -237,14 +248,7 @@ async function loadCuratedVenueOwners() {
       "";
     if (venueId) ownersByOsmId.set(String(entry.osmId), venueId);
   }
-  // A dataset row read from an OSM object owns that object, and keeps it when
-  // canonicalize:venues merges the row into a venue with another name.
-  for (const row of londonDataset) {
-    const osmId = /(?:^|\|)osm_overpass\|((?:node|way|relation)\/\d+)(?:\||$)/
-      .exec(String(row.data_quality_notes ?? ""))?.[1];
-    const venueId = venueIdByAppPriceId.get(row.app_price_id);
-    if (osmId && drawable.has(venueId) && !ownersByOsmId.has(osmId)) ownersByOsmId.set(osmId, venueId);
-  }
+  addRecordedOsmOwners(ownersByOsmId, londonDataset, venueIdByAppPriceId, drawable);
 
   for (const [cityId, city] of Object.entries(CITIES)) {
     if (!city.enabled) continue;
