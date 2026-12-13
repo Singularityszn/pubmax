@@ -1,7 +1,7 @@
 import { isPintServingField } from "@/lib/comparablePint.mjs";
 import type { Drink } from "@/lib/drinks";
-import { legacyPintPriceObservedAt } from "@/lib/legacyPriceEvidence.mjs";
-import { observationOrderOf, priceObservationSupersedes } from "@/lib/priceObservationDate";
+import { legacyPintPriceObservedAt, legacyPriceSeenAtPub } from "@/lib/legacyPriceEvidence.mjs";
+import { observationOrderOf } from "@/lib/priceObservationDate";
 
 // ONE PRICE PER BEER PER PUB: THE NEWEST.
 //
@@ -10,16 +10,20 @@ import { observationOrderOf, priceObservationSupersedes } from "@/lib/priceObser
 // The same beer is the same printed name (case and spacing folded) in the same
 // serving. An unrecorded beer serving is a pint, so a half stays its own line.
 // A row that names no beer is not the same beer as another, so it stays.
-// Newest is the row's own price date. On a tie of dates, a menu update
-// beats the pint dataset, as it does when the menu overlays it. Then the
-// cheaper row stands, the order `priceObservationSupersedes` gives
-// `strongestBundleRow`.
+// Newest is the row's own price date. On a tie of dates, the stronger
+// evidence stands: a menu update beats the pint dataset, as it does when the
+// menu overlays it, and a pint row the pub's own page showed beats one read
+// only off the price site's borough map. On a full tie the dearer row stands,
+// so no list shows a pint cheaper than its evidence supports. A price never
+// wins because it is cheaper.
 
 type BeerLine = { name: string; servingSize: string | null | undefined; observedAt: string | null | undefined; priceGbp: number; rank: number };
 
 function supersedes(candidate: BeerLine, held: BeerLine, now: number): boolean {
-  const sameDate = observationOrderOf(candidate.observedAt, now) === observationOrderOf(held.observedAt, now);
-  return sameDate && candidate.rank !== held.rank ? candidate.rank > held.rank : priceObservationSupersedes(candidate, held, now);
+  const candidateOrder = observationOrderOf(candidate.observedAt, now);
+  const heldOrder = observationOrderOf(held.observedAt, now);
+  if (candidateOrder !== heldOrder) return candidateOrder > heldOrder;
+  return candidate.rank !== held.rank ? candidate.rank > held.rank : candidate.priceGbp > held.priceGbp;
 }
 
 function beerKey({ name, servingSize }: BeerLine): string {
@@ -53,11 +57,19 @@ export function newestMenuBeerPrices(menu: readonly Drink[], now: number = Date.
 }
 
 /** A pub's pint-dataset rows with one row per beer. An unpriced row passes through. */
-export function newestPintRowPrices<T extends { pint_name?: string | null; measure?: string | null; price_gbp: number | null; scraped_at_values?: string }>(
+export function newestPintRowPrices<T extends {
+  pint_name?: string | null;
+  measure?: string | null;
+  price_gbp: number | null;
+  scraped_at_values?: string;
+  has_individual_pub_page_row?: boolean | null;
+  data_quality_notes?: string | null;
+  pub_url?: string | null;
+}>(
   rows: readonly T[],
   now: number = Date.now(),
 ): T[] {
   return newestPerBeer(rows, (row) => typeof row.price_gbp === "number"
-    ? { name: row.pint_name ?? "", servingSize: row.measure, observedAt: legacyPintPriceObservedAt(row, now), priceGbp: row.price_gbp, rank: 0 }
+    ? { name: row.pint_name ?? "", servingSize: row.measure, observedAt: legacyPintPriceObservedAt(row, now), priceGbp: row.price_gbp, rank: legacyPriceSeenAtPub(row) ? 1 : 0 }
     : null, now);
 }

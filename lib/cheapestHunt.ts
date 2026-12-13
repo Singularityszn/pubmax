@@ -97,7 +97,7 @@ import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isComparablePintServing, isPintServingField, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { answerEvidenceFor } from "@/lib/landingHero";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
-import { namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
+import { legacyPriceSeenAtPub, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { listedPriceCohort } from "@/lib/pricedPubCount";
 import {
   authoritativeBundleRows,
@@ -248,9 +248,6 @@ export function huntRowNamesItsDrink(row: {
     (labelNamesADrink(row.drinkLabel) && headlineDrink(row.drinkLabel) !== null));
 }
 
-/** What the London list builder wrote when the pub's own page never showed the row. */
-const NOT_ON_OWN_PAGE_NOTE = "not_found_on_individual_pub_page_extract";
-
 /** Path words after which a chain's URL names one of its branches. */
 const BRANCH_PATH_WORDS: ReadonlySet<string> = new Set([
   "location", "locations", "venue", "venues", "pub", "pubs", "branch", "branches",
@@ -311,16 +308,7 @@ export type HuntEvidence =
  * the map and the sheet, and may not stand in a cheapest or dearest line.
  */
 export function huntPriceIsCorroborated(evidence: HuntEvidence): boolean {
-  if (evidence.lane === "london-list") {
-    const { row } = evidence;
-    const notes = String(row.data_quality_notes ?? "");
-    const ownPage = row.has_individual_pub_page_row === true && !notes.split("|").includes(NOT_ON_OWN_PAGE_NOTE);
-    const ownSite =
-      typeof row.pub_url === "string" &&
-      row.pub_url.length > 0 &&
-      notes.includes(`price:first_party_web|${row.pub_url}|`);
-    return ownPage || ownSite;
-  }
+  if (evidence.lane === "london-list") return legacyPriceSeenAtPub(evidence.row);
   if (!evidence.sourceUrl) return false;
   const { name, placeName, address } = evidence.pub;
   return sourceNamesNoOtherBranch(evidence.sourceUrl, branchWords(name, placeName, address));

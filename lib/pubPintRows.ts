@@ -2,6 +2,7 @@
 // the receipt each figure stands on. A pure read over the venue's price rows.
 
 import { answerEvidenceFor, type AnswerPublisher } from "@/lib/landingHero";
+import { newestPintRowPrices } from "@/lib/newestBeerPrice";
 import { isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
 import type { VenuePrice } from "@/lib/venues";
 
@@ -17,11 +18,12 @@ export function pintDisplayName(name: string): string {
   return name.toLowerCase().replace(/(^|[\s(/-])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase());
 }
 
-/** The cheapest price per pint name, cheapest first: one row per pour. */
+/** One price per pint name, the one the map pin reads (`newestPintRowPrices`), cheapest first. */
 export function pubPintRows(prices: readonly VenuePrice[]): PubPintRow[] {
   const cheapest = new Map<string, { name: string; price: number; rows: VenuePrice[] }>();
-  for (const row of prices) {
-    if (typeof row.price_gbp !== "number" || !Number.isFinite(row.price_gbp) || !row.pint_name.trim() || !isLivePintPriceRow(row)) continue;
+  const pints = prices.filter((row) => typeof row.price_gbp === "number" && Number.isFinite(row.price_gbp) && row.pint_name.trim() && isLivePintPriceRow(row));
+  for (const row of newestPintRowPrices(pints)) {
+    if (typeof row.price_gbp !== "number") continue;
     const key = row.pint_name.trim().toLowerCase();
     const held = cheapest.get(key);
     if (held) {
