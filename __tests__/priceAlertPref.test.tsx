@@ -6,12 +6,17 @@ import { expect, it, vi } from "vitest";
 const fixture = vi.hoisted(() => ({
   owns: true,
   userId: "account-a" as string | null,
+  sessionPhase: null as "unresolved" | null,
   next: null as string | null,
   pushSupport: "supported" as "supported" | "unsupported" | "blocked",
   register: vi.fn(),
   fetch: vi.fn(),
 }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: fixture.userId ? { id: fixture.userId } : null }) }));
+vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => {
+  const phase = fixture.sessionPhase ?? (fixture.userId ? "signed-in" : "signed-out");
+  return { phase, signedIn: phase === "signed-in", signedOut: phase === "signed-out", unresolved: phase === "unresolved" };
+} }));
 vi.mock("@/components/auth/SignInButton", () => ({ default: ({ next }: { next?: string }) => {
   fixture.next = next ?? null;
   return createElement("button", { type: "button", "data-next": next }, "Sign in");
@@ -116,6 +121,7 @@ it("does not save an alert to another account when registration finishes after a
 
 it("asks a guest to choose an area and returns to the same pub without requesting push", async () => {
   fixture.userId = null;
+  fixture.sessionPhase = null;
   fixture.next = null;
   fixture.register.mockReset();
   fixture.fetch.mockReset();
@@ -135,6 +141,26 @@ it("asks a guest to choose an area and returns to the same pub without requestin
     expect(fixture.register).not.toHaveBeenCalled();
     expect(fixture.fetch).not.toHaveBeenCalled();
   } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});
+
+it("waits for the live session before showing a guest sign-in door", async () => {
+  fixture.userId = null;
+  fixture.sessionPhase = "unresolved";
+  fixture.next = null;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const button = (name: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === name);
+  try {
+    await act(async () => root.render(createElement(PriceAlertOffer, { venueId: "venue-11wwbzz", venueName: "The Elephants Head" })));
+    await act(async () => button("Follow local pint prices")!.click());
+    expect(container.textContent).toContain("Checking your account…");
+    expect(button("Sign in")).toBeUndefined();
+    expect(container.querySelector("select")).toBeNull();
+  } finally {
+    fixture.sessionPhase = null;
     await act(async () => root.unmount());
     container.remove();
   }

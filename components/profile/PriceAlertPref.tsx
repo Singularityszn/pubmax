@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import SignInButton from "@/components/auth/SignInButton";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import ContributionGateDoor from "@/components/identity/ContributionGateDoor";
 import { Button } from "@/components/ui/button";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
@@ -21,7 +22,8 @@ const AREAS = getNightAreasForCity("london");
 
 export default function PriceAlertPref(): React.JSX.Element | null {
   const { user } = useAuth();
-  return user ? <AccountPriceAlert key={user.id} userId={user.id} /> : null;
+  const viewerSession = useViewerSession();
+  return viewerSession.signedIn && user ? <AccountPriceAlert key={user.id} userId={user.id} /> : null;
 }
 
 /** Entry point from a London pint result. The preference stays account-owned. */
@@ -35,10 +37,24 @@ export function PriceAlertOffer({
   returnArea?: string | null;
 }): React.JSX.Element {
   const { user, loading } = useAuth();
+  const viewerSession = useViewerSession();
   const panelId = useId();
   const safeReturnArea = isLondonArea(returnArea) ? returnArea : "";
   const [open, setOpen] = useState(Boolean(safeReturnArea));
   const [guestArea, setGuestArea] = useState(safeReturnArea);
+  const checkingSession = viewerSession.unresolved || (viewerSession.signedIn && (!user || loading));
+  const offerContent = !open ? null : checkingSession ? (
+    <p role="status">Checking your account…</p>
+  ) : viewerSession.signedIn && user ? (
+    <AccountPriceAlert key={user.id} userId={user.id} initialArea={safeReturnArea} />
+  ) : viewerSession.signedOut ? (
+    <GuestPriceAlert
+      area={guestArea}
+      venueId={venueId}
+      venueName={venueName}
+      onAreaChange={setGuestArea}
+    />
+  ) : null;
 
   return (
     <section className="priceAlertOffer" aria-label="Local pint price alerts">
@@ -52,16 +68,7 @@ export function PriceAlertOffer({
         {open ? "Close alert options" : "Follow local pint prices"}
       </Button>
       <div id={panelId} className="priceAlertOfferPanel" hidden={!open}>
-        {open && loading ? <p role="status">Checking your account…</p> : open && (user ? (
-          <AccountPriceAlert key={user.id} userId={user.id} initialArea={safeReturnArea} />
-        ) : (
-          <GuestPriceAlert
-            area={guestArea}
-            venueId={venueId}
-            venueName={venueName}
-            onAreaChange={setGuestArea}
-          />
-        ))}
+        {offerContent}
       </div>
     </section>
   );
