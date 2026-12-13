@@ -39,7 +39,7 @@ import {
   standingCarriesAuthority,
 } from "@/lib/priceTier";
 import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
-import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
+import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 
 export const UK_PRICE_BUNDLE_VERSION = 1;
 
@@ -409,7 +409,7 @@ const TRUNCATED_PRICE_LABEL = /^\.\d/;
 
 export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   return row.lane === "site-harvest" && row.standing === "listed" &&
-    (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
+    (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
     TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") ||
     (GREENE_KING_REREAD_MENUS.has(row.sourceUrl ?? "") && row.observedAt?.startsWith(GREENE_KING_SUPERSEDED_READ_DAY)) ||
     CATEGORY_QUARANTINE.some((item) =>
