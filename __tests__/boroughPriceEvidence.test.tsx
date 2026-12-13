@@ -155,7 +155,7 @@ describe("borough price evidence", () => {
     dataset.venues = groupVenuePrices([
       price(),
       price({ app_price_id: "unknown", pub_name: "Unknown Arms", address: "2 Test Street", price_gbp: 2, measure: undefined, pub_url: "", scraped_at_values: "" }),
-      price({ app_price_id: "later", pub_name: "Unknown Arms", address: "2 Test Street", price_gbp: 2, pub_url: "https://borrowed.example/menu", scraped_at_values: "2026-02-12" }),
+      price({ app_price_id: "later", pub_name: "Unknown Arms", address: "2 Test Street", pint_name: "Another lager", price_gbp: 2, pub_url: "https://borrowed.example/menu", scraped_at_values: "2026-02-12" }),
       price({ app_price_id: "half", pub_name: "Half Arms", address: "3 Test Street", price_gbp: 2.5, measure: "half" }),
     ]);
     const document = new JSDOM(renderToStaticMarkup(await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) }))).window.document;

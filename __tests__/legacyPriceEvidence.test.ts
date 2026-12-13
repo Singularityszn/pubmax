@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay } from "@/lib/legacyPriceEvidence.mjs";
 import { openingPriceEvidence } from "@/lib/mapOpeningPriceEvidence";
+import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
+import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
 
 describe("opening map price evidence", () => {
   it("uses the selected price row and refuses a mismatched revision", () => {
@@ -62,6 +64,13 @@ describe("listed minimum price projection", () => {
       { price_gbp: 3, pub_url: "https://old.example/menu", scraped_at_values: "2026-07-03T23:10:47+00:00" },
       { price_gbp: 3, pub_url: "https://new.example/menu", scraped_at_values: "2026-10-02T12:00:00Z" },
     ], 3)).toBe("2026-07-04");
+  });
+
+  it("names the kept row when a beer's older row ties the cheapest pint", () => {
+    const row = (pint_name: string, price_gbp: number, day: string) => ({ pub_name: "Test Arms", address: "1 Test St", latitude: 51.5, longitude: -0.1,
+      pint_name, price_gbp, pub_url: `https://${pint_name}-${day}.example/menu`, scraped_at_values: `${day}T12:00:00Z` }) as VenuePrice;
+    const [venue] = groupVenuePrices([row("amstel", 5, "2026-10-01"), row("amstel", 7, "2026-12-01"), row("guinness", 5, "2026-11-01")]);
+    expect(selectedVenuePintEvidence(venue!)).toMatchObject({ cheapestPint: "guinness", priceSource: "guinness-2026-11-01.example" });
   });
 
   it("takes a tied pint's own row, and a bottle alone keeps its own serving", () => {

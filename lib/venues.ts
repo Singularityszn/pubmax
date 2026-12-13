@@ -9,6 +9,7 @@ import {
 } from "@/lib/communityPrice";
 import { PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
 import { observationOrderOf } from "@/lib/priceObservationDate";
+import { newestPintRowPrices } from "@/lib/newestBeerPrice";
 import { getVenueCuration, type Provenance, type VenueCuration } from "@/lib/curation";
 import { cleanVenueName } from "@/lib/curatedVenueName.mjs";
 import { verifiedVenuePoint } from "@/lib/verifiedVenuePoint.mjs";
@@ -607,10 +608,13 @@ export function groupVenuePrices(rows: VenuePrice[]): Venue[] {
   }
 
   return Array.from(grouped.entries()).map(([key, groupRows]) => {
+    // A beer's older row stays on record but sorts after its kept row at the
+    // same price, so every reader of the cheapest row names a kept one.
+    const kept = new Set(newestPintRowPrices(groupRows.filter(isLivePintPriceRow)));
     const sortedRows = [...groupRows].sort((a, b) => {
       const left = a.price_gbp ?? Number.POSITIVE_INFINITY;
       const right = b.price_gbp ?? Number.POSITIVE_INFINITY;
-      return left - right;
+      return left - right || Number(kept.has(b)) - Number(kept.has(a));
     });
     // A superseded row is dated history: it keeps the pub, its id and its story,
     // and gives nothing the pub served or charged. An out-of-band row gives no
@@ -618,7 +622,7 @@ export function groupVenuePrices(rows: VenuePrice[]): Venue[] {
     const prices = groupRows.filter(isCurrentVenueRow);
     const sortedPrices = sortedRows.filter(isLivePriceRow);
     // A bottle or a half keeps its row and its own name, never the pint figure.
-    const pintPrices = sortedPrices.filter(isLivePintPriceRow);
+    const pintPrices = sortedPrices.filter((row) => kept.has(row));
     const first = sortedPrices[0] ?? sortedRows[0] ?? groupRows[0];
     const numericPrices = pintPrices
       .map((price) => price.price_gbp)

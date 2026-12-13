@@ -910,6 +910,7 @@ async function main() {
 
   const { groupVenuePrices } = await tsImport("../lib/venues.ts", import.meta.url);
   const { canonicalPintPriceInput } = await tsImport("../lib/canonicalPintPriceInput.ts", import.meta.url);
+  const { newestPintRowPrices } = await tsImport("../lib/newestBeerPrice.ts", import.meta.url);
   const canonical = new Map(groupVenuePrices(rows).map((venue) =>
     [venue.id, canonicalPintPriceInput(venue, priceNow)]));
   const scrapedIds = await readScrapedIds();
@@ -978,7 +979,7 @@ async function main() {
   let zoneUnknown = 0;
   for (const [key, groupRows] of grouped) {
     const first = groupRows[0];
-    const prices = groupRows.filter(isLivePintPriceRow);
+    const prices = newestPintRowPrices(groupRows.filter(isLivePintPriceRow));
     const duplicateFamousVenue = famousRows.some(
       (row) =>
         normaliseVenueKeyPart(row.name) ===
@@ -1090,7 +1091,7 @@ async function main() {
   // Bind the generated ordered details and actual slim selections, plus the
   // detail reader's selection rules, rather than guessing their inputs.
   const selectionSources = await Promise.all(
-    ["lib/venues.ts", "lib/priceRowEligibility.mjs", "lib/legacyPriceEvidence.mjs", "lib/comparablePint.mjs", "lib/nonDrinkMenuItem.mjs", "lib/priceReadDay.mjs"]
+    ["lib/venues.ts", "lib/newestBeerPrice.ts", "lib/priceRowEligibility.mjs", "lib/legacyPriceEvidence.mjs", "lib/comparablePint.mjs", "lib/nonDrinkMenuItem.mjs", "lib/priceReadDay.mjs"]
       .map((file) => readFile(path.join(ROOT, file))),
   );
   const priceDatasetDigest = priceDatasetDigestFor(slim, detailText, selectionSources);

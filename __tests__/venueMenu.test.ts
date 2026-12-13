@@ -184,6 +184,27 @@ describe("venueMenuForInspector", () => {
     }
   });
 
+  it("lists one price per beer, the newest, and keeps a half apart", () => {
+    const venue = {
+      id: "venue-not-seeded",
+      prices: [{ ...fabricatedPrice("p1", "CRUZCAMPO", 6.2), scraped_at_values: "2026-11-09T13:07:13+00:00" }],
+    };
+    const update = (servingSize: string | undefined, priceGbp: number): DrinkPriceUpdate => ({
+      venueKey: defined(venueMenuLookupKeys(venue)[0]),
+      drinkName: "Cruzcampo",
+      category: "beer",
+      priceGbp,
+      ...(servingSize ? { servingSize } : {}),
+      source: { label: "The pub's menu", url: "https://example.com/menu", licence: "venue menu" },
+      observedAt: "2026-11-22T18:50:55.569Z",
+      lane: "publisher",
+    });
+
+    const menu = venueMenuForInspector(venue, [update(undefined, 6.5), update("half", 3.5)]);
+
+    expect(menu.map((drink) => [drink.servingSize ?? "pint", drink.priceGbp])).toEqual([["pint", 6.5], ["half", 3.5]]);
+  });
+
   it("returns an empty menu for null-priced rows with no seeds", () => {
     const prices = [
       fabricatedPrice("p1", "Unknown", null),
