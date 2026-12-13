@@ -106,6 +106,7 @@ describe("comparison request lifecycle", () => {
     await reply(comparison, result(600));
     expect(container.querySelector('ul[aria-label="Selected pubs"]')?.children).toHaveLength(3);
     expect(container.querySelector(".pubComparisonResults")?.textContent).toContain("Order total £6.00");
+    expect(document.activeElement?.id).toBe("comparison-result-title");
   });
 
   it("discards a nearby search when the order changes", async () => {

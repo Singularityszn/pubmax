@@ -91,6 +91,10 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   }, []);
 
   useEffect(() => {
+    if (alternative?.key === nearbyKey) document.getElementById("comparison-result-title")?.focus();
+  }, [alternative, nearbyKey]);
+
+  useEffect(() => {
     if (!owner || restoredOwnerRef.current === owner) return;
     const seed = readComparisonSeed();
     if (seed) {
