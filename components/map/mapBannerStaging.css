@@ -285,6 +285,26 @@ body:has(.mapConciergeAsk--open) .palSummon {
   }
 }
 
+/* From 641px to 768px the zoom pair stands left of the camera stack, level
+   with the place note. The note keeps the lane left of the pair: the gap, the
+   pair's 10px MapLibre margin, its 44px buttons and one 16px gutter. From
+   769px the side-drawer value in section 4 applies. */
+@media (min-width: 641px) and (max-width: 768px) {
+  .appShell.detail-open {
+    --map-detail-notice-right: calc(
+      var(--map-camera-stack-width, 102px) + var(--map-chrome-inset, 10px) +
+        var(--map-chrome-gap, 6px) + 70px
+    );
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1023px) {
+  .appShell.detail-open .mapStage > .ukPlaceArrival {
+    left: calc((var(--map-detail-lane-left) + 100% - var(--map-detail-notice-right)) / 2);
+    max-width: calc(100% - var(--map-detail-lane-left) - var(--map-detail-notice-right));
+  }
+}
+
 /* 4. The bottom chips beside an open venue drawer. Only the route chip is an
    exempt surface of the drawer's focus trap, so only it stays pressable. The
    Active Round chip moves with it to stay aligned above it, and it stays
