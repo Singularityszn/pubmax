@@ -11,14 +11,8 @@ import {
   readAcceptedArrivalSource,
   scheduleAcceptedArrivalExpiry,
 } from "@/lib/mapAcceptance";
-import {
-  createPlanningIntent,
-  parsePlanningIntent,
-  PLANNING_INTENT_CHANGED_EVENT,
-  PLANNING_INTENT_TTL_MS,
-  PLANNING_INTENT_STORAGE_KEY,
-  type PlanningIntentStorage,
-} from "@/lib/planningIntent";
+import { createPlanningIntent, parsePlanningIntent, PLANNING_INTENT_CHANGED_EVENT, PLANNING_INTENT_TTL_MS, type PlanningIntentStorage } from "@/lib/planningIntent";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 
 const NOW = Date.parse("2026-07-24T18:00:00.000Z");
 const ACCEPTED_VENUE = "venue-abc";

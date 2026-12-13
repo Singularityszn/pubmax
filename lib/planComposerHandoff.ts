@@ -23,15 +23,8 @@ import {
   writePlanRouteDraftEnvelope,
   type ParsedPlanRouteDraft,
 } from "@/lib/planRouteDraft";
-import {
-  parsePlanningIntent,
-  PLANNING_INTENT_STORAGE_KEY,
-  settlePlanningIntent,
-  type PlanningIntentArea,
-  type PlanningIntentSource,
-  type PlanningIntentStorage,
-  type PlanningIntentV1,
-} from "@/lib/planningIntent";
+import { parsePlanningIntent, settlePlanningIntent, type PlanningIntentArea, type PlanningIntentSource, type PlanningIntentStorage, type PlanningIntentV1 } from "@/lib/planningIntent";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import type { CityId } from "@/lib/cities";
 import type { PlanTemplate } from "@/lib/planTemplates";
 import type { RememberedArea } from "@/lib/nightPatches";

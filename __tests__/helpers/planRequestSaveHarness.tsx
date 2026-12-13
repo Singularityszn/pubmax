@@ -15,7 +15,8 @@ import { transferGeneratedRouteToDraft } from "@/lib/mapRouteTransfer";
 import { parsePlanGenerationIntake } from "@/lib/planGenerationIntake";
 import { reconcilePlanContext } from "@/lib/planGenerationContext";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
-import { PLANNING_INTENT_STORAGE_KEY, readPlanningIntent } from "@/lib/planningIntent";
+import { readPlanningIntent } from "@/lib/planningIntent";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 
 export type AuthSeed = { user: { id: string; user_metadata?: Record<string, unknown> } | null; handle: string | null; identityResolved: boolean };
 let authSeedFixture: AuthSeed;

@@ -29,12 +29,11 @@ import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
 import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
 import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
-import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planShortlistVoteReturn";
+import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX, PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
-import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planningIntent";
 
 /** Which account the device-cached identity artifacts below belong to. */
 export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import LandingFaq, { LANDING_FAQ } from "@/components/landing/LandingFaq";
 import { OPTIONAL_BILL_LINE } from "@/lib/pintDropReceipt";
-import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 
 /** docs/VOICE.md's own list, the ones a marketing template reaches for. */
 const BANNED = [

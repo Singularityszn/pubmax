@@ -2,16 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { planHandleClaimHref } from "@/lib/planAccountGate";
-import {
-  PLAN_SHORTLIST_VOTE_DOOR_PREFIX,
-  bindPlanShortlistVoteDoor,
-  hasPendingPlanShortlistVoteClaimReturn,
-  markPlanShortlistVoteDoorTaken,
-  pendingPlanShortlistVote,
-  planShortlistVoteReturnPath,
-  safePlanShortlistVoteReturnTo,
-  withoutPlanShortlistVote,
-} from "@/lib/planShortlistVoteReturn";
+import { bindPlanShortlistVoteDoor, hasPendingPlanShortlistVoteClaimReturn, markPlanShortlistVoteDoorTaken, pendingPlanShortlistVote, planShortlistVoteReturnPath, safePlanShortlistVoteReturnTo, withoutPlanShortlistVote } from "@/lib/planShortlistVoteReturn";
+import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planStorageKeys";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const OTHER_TOKEN = "fedcba9876543210fedcba9876543210";

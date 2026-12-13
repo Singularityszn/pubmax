@@ -1,6 +1,6 @@
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
-import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planningIntent";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import {
   IDLE_PLAN_CONTINUATION,
   PLAN_CONTINUATION_MAX_AGE_MS,

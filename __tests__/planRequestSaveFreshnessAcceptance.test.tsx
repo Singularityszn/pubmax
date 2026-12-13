@@ -48,7 +48,8 @@ import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, readPlanRouteDraftEnvelo
 import { acceptMapVenue } from "@/lib/mapAcceptance";
 import { transferGeneratedRouteToDraft } from "@/lib/mapRouteTransfer";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
-import { PLANNING_INTENT_STORAGE_KEY, readPlanningIntent } from "@/lib/planningIntent";
+import { readPlanningIntent } from "@/lib/planningIntent";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { registerPlanSaveSuite, CLEAR_REQUEST, CLIENT_PROOF_LIFETIME, T0, acceptanceRecords, action, attemptRouteSave, clientProof, createdAcceptedPlan, editInput, expectExpiredCorrelatedPreview, expectNoRouteSave, expectRequestField, fetchMock, generateAcceptedRouteForLock, generatedProofFixture, lockButton, mountComposer, openTune, pinClock, reconciledGenerationContext, rejectSessionRecordWrites, remountComposer, root, seedLaterMapAcceptance, sortAgainFromTune } from "./helpers/planRequestSaveHarness";
 
 registerPlanSaveSuite(authSeedFixture);

@@ -3,8 +3,8 @@ import { CITIES, type CityId } from "@/lib/cities";
 import { NIGHT_PATCHES, type NightPatchId } from "@/lib/nightPatches";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { isPlainRecord } from "@/lib/isRecord";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 
-export const PLANNING_INTENT_STORAGE_KEY = "pubmax:planning-intent:v1";
 /**
  * A same-tab write raises no `storage` event, so a reader that only listened
  * for one kept the previous answer until a full page load. Every write and

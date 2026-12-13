@@ -16,7 +16,7 @@ import {
   type VenueBundlePrices,
 } from "@/lib/venuePriceLane";
 import type { TabKey } from "@/lib/venueInspectorTabs";
-import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 
 /**
  * A venue is "unpriced" - and so a first-drop candidate - when the overview

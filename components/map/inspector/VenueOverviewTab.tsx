@@ -5,12 +5,8 @@ import { PlusCircle } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
 import TrustPill from "@/components/ui/trust-pill";
-import {
-  LOG_PRICE_DOOR_LABEL,
-  overviewPriceDoor,
-  trustChipStateFor,
-  type OverviewPriceDoor,
-} from "@/lib/pintTrust";
+import { overviewPriceDoor, trustChipStateFor, type OverviewPriceDoor } from "@/lib/pintTrust";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import {
   priceStandingFor,
   type ConfirmedPriceInput,

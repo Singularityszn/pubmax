@@ -12,7 +12,7 @@ import VenueTonightChips from "@/components/map/VenueTonightChips";
 import VenueImage from "@/components/media/VenueImage";
 import { TabButton } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 
 import VenueDirectionsButton from "./VenueDirectionsButton";
 import VenueHeroActions from "./VenueHeroActions";

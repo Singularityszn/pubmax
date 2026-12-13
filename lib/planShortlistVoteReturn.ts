@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
+import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planStorageKeys";
 
 const RETURN_ORIGIN = "https://pubmax.invalid";
 const INVITE_PATH_PREFIX = "/invite/";
@@ -7,7 +8,6 @@ const VOTE_PARAM = "vote";
 const PLAN_SHORTLIST_VOTE_DOOR_TTL_MS = 30 * 60_000;
 const STORAGE_VERSION = 1;
 
-export const PLAN_SHORTLIST_VOTE_DOOR_PREFIX = "pubmax:shortlist-vote-door:v1:";
 
 export type PlanShortlistVoteDoorStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
