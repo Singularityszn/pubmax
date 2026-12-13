@@ -19,7 +19,7 @@ Every event carries three attribution properties, stamped by
 |---|---|
 | `environment` | `production`, `preview`, `development` or `internal-test`. Nothing else exists |
 | `release` | The first 7 characters of the commit the build was made from. Absent when the build could not name its commit |
-| `schema_version` | The version of the envelope. `2` is the first version that carries this table |
+| `schema_version` | `3` means daily cookieless identity. `2` used persistent device identity |
 
 A product figure is a figure about `production`. Every query in this file therefore
 opens with the same fragment, and a query that omits it is answering about a mixture
@@ -35,11 +35,26 @@ Two rules ride with it.
    every row written before the attribution shipped. It states nothing about where it
    came from. A trend that crosses that date is read as two series, or the window
    starts after it. History is never reinterpreted.
-2. **`$host` is not the filter.** Browser SDK events carry `$host` because the SDK
-   sends it. A named product event is sent from the server and carries no host at
-   all, by design: a preview host is generated per deployment, so it is high
-   cardinality and names a machine rather than a lane. `environment` is the one
-   filter that works across both transports.
+2. **`$host` is a hash input, not the deployment filter.** Both visitor transports
+   send it. Filter production with `environment` and daily identity with
+   `schema_version = 3`. Schema 2 used persistent devices. Never mix the series.
+
+### 1.1a Daily unique visitor estimates
+
+Exclude fixed server telemetry with `properties.$lib != 'pubmaxx-server'` from all visitor counts.
+A daily unique is an estimate. People who share a network and browser merge.
+One person who changes network counts twice. Adding days counts a person once
+per day visited. A weekly total is visitor-days, not weekly unique people.
+Account DAU/WAU comes from our own database, built in another PR.
+No account identity joins these analytics events. Never join visitor identities
+across days, calculate individual retention, or act on one visitor.
+Collection is on by default, except for the off switch, earlier No thanks,
+Do Not Track, blockers and failed delivery. Counts therefore do not prove
+that every visit arrived. Startup waits for the first map pin frame (or the
+existing readiness ceiling), or load plus idle elsewhere. Early exits get a
+best-effort pageview beacon. The off switch stops new measurements, while
+already collected batches can finish sending. PostHog processes grouped
+statistics in the EU.
 
 ### 1.2 What may count as a kept action
 
@@ -60,13 +75,12 @@ Three consequences.
 - Every other event is an impression or an attempt. An impression may be half of a
   ratio. It is never a kept action.
 
-### 1.3 The three limits inherited from the tracking plan
+### 1.3 Daily journeys
 
-A named event carries `$session_id` only when the browser SDK had one, its page is
-the product-event surface in `path` (repeated in `$pathname`, a narrower vocabulary
-than a pageview's), and no account identity ever joins the pseudonymous id (ADR
-0009). Section 1 of `docs/analytics/TRACKING_PLAN.md` owns those facts. A window over
-`distinct_id` stays the reliable session-shaped tool; a session funnel undercounts.
+The provider assigns daily identity from calendar day, user agent, address and
+host. The browser and named-event relay send matching inputs and fresh events.
+Named events carry no browser session ID. Use a same-day time window over
+`distinct_id` for funnels. Coarse paths still differ between the two transports.
 
 ## 2. The north star: weekly repeating crew nights
 
@@ -84,64 +98,16 @@ A night qualifies when all three are true.
 3. **It was completed explicitly.** Somebody saved an ending for that night
    (`plan_completed`, verified). A night that simply stopped is not a completion.
 
-**Repeat** means the same `distinct_id` qualifies again in the following ISO week.
-
-**Guest-only participation is a separate line.** A person who joins other people's
-nights and never hosts one is a real and welcome pattern, and folding them into the
-host figure would flatter it. `crew_committed` is emitted by the joining guest's
-device, so guests already appear in the repeat measure on their own account.
-The retired `guest_plan_participated` event has no emitter.
-Guest-only depth remains unmeasured, rather than zero (section 6 of the tracking plan).
+**Repeat cannot be measured with daily analytics identity.** Weekly repeating
+crew nights remains a product goal. Its account-based measure belongs in the
+separate database activity work. Do not join daily `distinct_id` values across
+weeks or label visitor-days as returning people.
 
 ### 2.1 What the stream can answer today
 
-The three clauses above are each measurable. What is NOT measurable today is clauses
-2 and 3 for the SAME night, and the honest reason is a good one: no plan identifier
-crosses the wire, so a `crew_committed` from a guest's device and a `plan_completed`
-from whoever saved the ending cannot be joined at row level.
-
-So the north star ships as a pair of weekly figures plus a repeat rate, and the pair
-is read together:
-
-```sql
--- Weekly crew nights, completions, and the devices behind them.
-SELECT
-    toStartOfWeek(timestamp) AS week,
-    countIf(event = 'plan_accepted')  AS accepted_plans,
-    countIf(event = 'crew_committed') AS crew_nights,
-    countIf(event = 'plan_completed') AS completed_nights,
-    uniqIf(distinct_id, event IN ('crew_committed', 'plan_completed')) AS crew_or_completing_devices
-FROM events
-WHERE event IN ('plan_accepted', 'crew_committed', 'plan_completed')
-  AND properties.environment = 'production'
-  AND timestamp >= now() - INTERVAL 90 DAY
-GROUP BY week
-ORDER BY week
-```
-
-```sql
--- Repeat: devices that qualified in one week and qualified again in the next.
-WITH weekly AS (
-    SELECT DISTINCT distinct_id, toStartOfWeek(timestamp) AS week
-    FROM events
-    WHERE event IN ('crew_committed', 'plan_completed')
-      AND properties.environment = 'production'
-      AND timestamp >= now() - INTERVAL 90 DAY
-)
-SELECT
-    earlier.week AS week,
-    count() AS qualifying_devices,
-    countIf(later.distinct_id != '') AS repeated_next_week
-FROM weekly AS earlier
-LEFT JOIN weekly AS later
-    ON later.distinct_id = earlier.distinct_id
-   AND later.week = earlier.week + INTERVAL 7 DAY
-GROUP BY week
-ORDER BY week
-```
-
-The repeat denominator is the devices that qualified in that week. It is a device
-count, not a people count, and it may never be reported as one.
+Report separate weekly counts of server-verified `crew_committed` and
+`plan_completed` events. Report `plan_completed` with `crewNight = true` as crew
+completions. These are grouped event totals, not unique crews or repeat rates.
 
 ### 2.2 The one gap, closed
 
@@ -197,7 +163,7 @@ count is never reported as a rate.
 | Plan reaches a crew | `crew_committed` in the week | `plan_accepted` in the week | Two weekly counts, never a row-level join. Both are one per plan-night |
 | Night completed | `plan_completed` in the week | `plan_accepted` in the week | Includes solo nights |
 | Crew night completed | `plan_completed` with `crewNight = true` | `plan_completed` rows carrying `crewNight` at all | Never against every completion: a pre-`crewNight` receipt has no answer. See 2.2 |
-| Weekly meaningful pubmaxxers | Distinct `distinct_id` with `meaningful_core_action` | Distinct `distinct_id` with any event | The roll-up in `WEEKLY_MEANINGFUL_CORE_ACTIONS`. Five actions, no impressions |
+| Weekly meaningful pubmaxxers | Daily distinct `distinct_id` with `meaningful_core_action`, added across the week | Daily distinct `distinct_id` with any event, added across the week | The roll-up in `WEEKLY_MEANINGFUL_CORE_ACTIONS`. Five actions, no impressions |
 | Invite opened | `plan_invite_opened` | `plan_invite_sent` | Use the share actions in [3.2](#32-invitation-response-measures). Share actions and opens can occur on different devices. The weekly ratio does not measure delivery. |
 | Near answers served | `near_answer_ready` with `resultBand` other than `0` | All `near_answer_ready` | An empty answer is reported, so the denominator is honest |
 | Pub price loop | `price_submitted` where `source = 'pub'` | `price_submit_viewed` where `source = 'pub'` | The pub price panel funnel. Read `price_submit_failed` with `source = 'pub'` separately |
@@ -261,7 +227,7 @@ Count events with `guestsArrived = 4+`.
   Count one band. Never add the bands together.
   A later status change does not remove a delivered event.
 - Every member's successful status write can carry the receipts, including the host's write.
-  A consented device can deliver them. Another member's later copy can retry a failed delivery.
+  A browser with analytics enabled can deliver them. Another member's later copy can retry a failed delivery.
 
 The receipt window starts at London midnight on the plan's scheduled date.
 `crewArrivedEventToken` in `lib/verifiedAnalytics.server.ts` defines its expiry.
@@ -275,14 +241,11 @@ Open-crawl writes use the shorter window in the
 |---|---|---|---|
 | Hosted nights with 4 or more guests | `crew_arrived` with `guestsArrived = 4+` | Not a rate | At least four guests must be marked "Here" in the same status-write response. Consent and successful receipt delivery are required |
 | Join acceptances | `crew_join_accepted` count | Not a rate | Includes all crawl visibility settings. Declines, cancels and time to answer are not measured |
-| Requests per opened crawl | `crew_join_requested` count | `open_crawl_opened` count | The [tracking plan](TRACKING_PLAN.md#55-invites-crews-and-the-friend-graph) owns request emission scope. Requests include crawls outside the denominator's public-opening flow. Two weekly totals, not unique crawls or a matched cohort. Each event requires the acting device's consent |
+| Requests per opened crawl | `crew_join_requested` count | `open_crawl_opened` count | The [tracking plan](TRACKING_PLAN.md#55-invites-crews-and-the-friend-graph) owns request emission scope. Requests include crawls outside the denominator's public-opening flow. Two weekly totals, not unique crawls or a matched cohort. The acting browser must have analytics enabled |
 
 `crew_committed` rides only the joining guest's browser, and it sends nothing
-without that guest's analytics consent. On 7 November 2026 production held two
-plans that had reached two members (5 September and 23 October). The receipt
-table was empty and PostHog had no `crew_committed` row, and no consented event
-of any kind arrived around the 23 October join. A zero means no delivered,
-consented event. It does not prove that nobody joined or consented.
+when that guest has analytics off. A missing analytics event does not prove
+that nobody joined. Account activity must be measured separately in our database.
 
 ### 3.4 Guest comparison and vote use
 
@@ -321,12 +284,16 @@ product surfaces.
 
 - **A revenue or a saving.** No counterfactual exists for what a drinker would have
   paid otherwise, and nothing in the tree derives one (`lib/dealsHonesty.ts`).
-- **A person.** Every figure here counts devices that consented. ADR 0009.
+- **A person.** Daily uniques estimate visitor-days, never people. ADR 0009.
 - **A rate over all traffic.** Consent gates both transports, so every figure is a
-  figure about consented visitors.
-- **A server-minted confirmation.** Nobody consenting stands behind it. TRACKING_PLAN
+  figure about visitors with analytics enabled.
+- **A server-minted confirmation.** No visitor preference stands behind it. TRACKING_PLAN
   section 3, tile 4.
 - **A guest-only depth figure.** `guest_plan_participated` was registered and never
   emitted, and is now deleted with the other seventeen orphan names
   (TRACKING_PLAN 6). The honest answer is unchanged: guest depth is unmeasured, and
   it stays unmeasured until a surface sends something.
+
+## Account activity
+
+Account DAU, WAU and MAU count distinct signed-in accounts with a visible activity signal in the current UTC day, the last 7 UTC days and the last 30 UTC days, respectively. A window is not counted until its full period follows the start of collection. These signals can miss activity when a browser blocks requests or a person leaves the app before the signal runs.

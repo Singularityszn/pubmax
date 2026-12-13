@@ -161,13 +161,14 @@ function isMissingRateLimitRpc(error: {
  * Atomic check-and-increment against Supabase with a structured outcome so
  * callers can distinguish "no client" / "RPC missing" / generic error from a
  * real boolean verdict. `verdict` is true/false when the RPC answered, or null
- * when it could not — never silent: console.error is the observable signal.
+ * when it could not. Failures are logged unless silence is requested.
  */
 export async function checkRateLimitDurableDetailed(
   key: string,
   limit = RATE_LIMIT_MAX,
   windowMs = RATE_LIMIT_WINDOW_MS,
   signal?: AbortSignal,
+  options?: { silent?: boolean },
 ): Promise<RateLimitDurableDetailed> {
   const admin = getSupabaseAdmin();
   if (!admin) return { verdict: null, reason: "no-client" };
@@ -182,7 +183,7 @@ export async function checkRateLimitDurableDetailed(
       const reason: RateLimitDurableReason = isMissingRateLimitRpc(error)
         ? "missing-rpc"
         : "error";
-      console.error(
+      if (!options?.silent) console.error(
         `[rate-limit] durable limiter unavailable (${reason}) — failing open to in-memory:`,
         error.message,
       );
@@ -190,7 +191,7 @@ export async function checkRateLimitDurableDetailed(
     }
     return { verdict: data === true };
   } catch (err) {
-    console.error(
+    if (!options?.silent) console.error(
       "[rate-limit] durable limiter unavailable (error) — failing open to in-memory:",
       err instanceof Error ? err.message : err,
     );

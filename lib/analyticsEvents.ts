@@ -162,10 +162,6 @@ export const ANALYTICS_EVENTS = {
   // (never the raw invite token/capability) — safe to join on for k-factor.
   invite_created: ["inviteId"],
   invite_redeemed: ["inviteId"],
-  // Return rate (daily basis) — one coarse, low-cardinality signal per
-  // identity per UTC calendar day (days-since-epoch, deduped client-side
-  // before it is ever sent). No timestamp, no session length, no fingerprint.
-  activity_pulse: ["dayBucket"],
   // A2HS installs — beforeinstallprompt eligibility, the appinstalled
   // completion event (Android/Chrome), and standalone display-mode at launch
   // as the iOS-compatible proxy for "already installed". No props needed.
@@ -232,21 +228,9 @@ export const ANALYTICS_EVENTS = {
   mission_submitted: ["surface", "reason", "category", "outcome"],
   mission_newly_trusted: ["surface", "reason", "category", "outcome"],
   mission_impact_opened: ["surface"],
-  // Press-arrival funnel (the London Pint Index). Three questions, and these
-  // events exist to answer exactly those: how many ARRIVED on the Index or one
-  // of its dated editions (pint_index_viewed, once per page view), how many
-  // REACHED A MAP VIEW of an area from there (pint_index_area_opened is the
-  // tap, pint_index_map_reached is the map actually loading with the arrival
-  // marker, so an abandoned navigation cannot inflate the reach), and how many
-  // CAME BACK (`visit`, plus the existing activity_pulse day rail for the
-  // second session; see docs/METRICS_FUNNEL.md).
-  //
-  // Props stay at the registry's usual bar. `surface` is a two-value enum,
-  // `visit` a two-value enum from a consent-gated local marker (no timestamp,
-  // no session length, no fingerprint), and `area` a borough code from the
-  // closed London list the Index itself is built on - never a coordinate, a
-  // postcode, or anything the visitor typed.
-  pint_index_viewed: ["surface", "visit"],
+  // The press-arrival funnel counts views, area taps and map reaches.
+  // It keeps no persistent first/repeat visitor marker.
+  pint_index_viewed: ["surface"],
   pint_index_area_opened: ["surface", "area"],
   pint_index_map_reached: [],
   // One roll-up event gives Reach a stable denominator in PostHog. Only the
@@ -511,9 +495,6 @@ export type LateFoodAnalyticsConfidence = (typeof LATE_FOOD_CONFIDENCES)[number]
 export const RECAP_VISIBILITIES = ["public", "unlisted"] as const;
 export type RecapVisibility = (typeof RECAP_VISIBILITIES)[number];
 
-/** First time this browser has opened a Pint Index page, or a return. */
-const PINT_INDEX_VISITS = ["first", "repeat"] as const;
-
 /** The closed set of area codes a Pint Index arrival tap may report. */
 const PINT_INDEX_AREA_CODES = LONDON_BOROUGH_NAMES.map(boroughCode);
 
@@ -626,10 +607,8 @@ const SAFE_STRING_VALUES = new Set([
   ...MISSION_REASONS,
   ...MISSION_OUTCOMES,
   ...CONTRIBUTION_GATE_STEPS,
-  // Press-arrival vocabulary: the two Pint Index surfaces, the two visit
-  // kinds, and the London borough codes an arrival tap may name.
+  // Press-arrival vocabulary: Index surfaces and London borough codes.
   ...PINT_INDEX_SURFACES,
-  ...PINT_INDEX_VISITS,
   ...PINT_INDEX_AREA_CODES,
   ...NIGHT_AREA_SLUGS,
   // Invite loop vocabulary: RSVP status and the closed reaction set.
@@ -681,7 +660,7 @@ const TRUSTED_HANDOFF_REQUIRED_KEYS = {
   mission_impact_opened: ["surface"],
   // An arrival with no surface, or a tap with no area, is an uncountable step
   // in a funnel whose whole value is the ratio between its steps.
-  pint_index_viewed: ["surface", "visit"],
+  pint_index_viewed: ["surface"],
   pint_index_area_opened: ["surface", "area"],
   // Invite loop: a page view with no RSVP context, an RSVP with no status, or
   // a reaction toggle with no reaction/direction is an uncountable step in a
@@ -923,7 +902,7 @@ function isAllowedContributionGateProp(
 }
 
 /**
- * Press-arrival strictness. `surface`, `visit` and `area` each have their own
+ * Press-arrival strictness. `surface` and `area` each have their own
  * closed vocabulary, and `area` shares no key name with another event, so the
  * check is scoped to the three arrival events rather than to the keys.
  */
@@ -934,7 +913,6 @@ function isAllowedPintIndexArrivalProp(
 ): boolean {
   if (!name.startsWith("pint_index_")) return true;
   if (key === "surface") return includesValue(PINT_INDEX_SURFACES, value);
-  if (key === "visit") return includesValue(PINT_INDEX_VISITS, value);
   if (key === "area") return includesValue(PINT_INDEX_AREA_CODES, value);
   return true;
 }

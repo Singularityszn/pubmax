@@ -112,10 +112,10 @@ async function setStatus(planId: string, memberToken: string, status: CrewPresen
   return body.crewArrived ?? [];
 }
 
-async function ingest(receipt: Receipt, anonymousId = "anon_8d8f4a52-8a1d-4a49-9b3a-2a0f9a3d6c11"): Promise<string | null> {
+async function ingest(receipt: Receipt, anonymousId = "$posthog_cookieless"): Promise<string | null> {
   const response = await EVENTS(new Request("http://localhost/api/events", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "x-real-ip": "198.51.100.80", "user-agent": "Mozilla/5.0" },
     body: JSON.stringify({
       name: "crew_arrived",
       props: { guestsArrived: receipt.guestsArrived },
@@ -233,8 +233,8 @@ describe("crew_arrived receipts on a status write", () => {
     const fromHost = await setStatus(planId, hostToken, "here");
     forward.mockResolvedValue(new Response(null, { status: 200 }));
     for (const receipt of fromHost) {
-      expect(await ingest(receipt, "anon_0123456789abcdef")).toBe("delivered");
-      expect(await ingest(receipt, "anon_0123456789abcdef")).toBe("delivered");
+      expect(await ingest(receipt, "$posthog_cookieless")).toBe("delivered");
+      expect(await ingest(receipt, "$posthog_cookieless")).toBe("delivered");
     }
     expect(fromHost).toEqual(fromGuest);
     expect(forward).toHaveBeenCalledTimes(6);

@@ -87,31 +87,23 @@ describe("legal content pages", () => {
   });
 
   it("keeps the privacy notice honest about how analytics actually work", () => {
-    // Each of these mirrors a real gate: the first-visit choice
-    // (components/AnalyticsConsentPrompt.tsx), later withdrawal in the account
-    // hub, Do Not Track (client beacon + app/api/events/route.ts), the
-    // header-stripping first-party proxy (app/ingest/[...path]/route.ts), and
-    // hashed-never-stored IP rate limits plus consent-gated PostHog request
-    // context (lib/supabase.ts clientIp/hashIp).
-    expect(privacy).toMatch(/off by default/i);
-    expect(privacy).toMatch(/first visit/i);
-    expect(privacy).toMatch(/Allow or No thanks/i);
-    expect(privacy).toMatch(/remembers\s+that choice/i);
-    expect(privacy).toMatch(/page visits/i);
-    expect(privacy).toMatch(/account settings/i);
+    expect(privacyText).toMatch(/on by default/i);
+    expect(privacyText).not.toMatch(/off until you switch them on|tap Allow or No thanks/i);
+    expect(privacyText).toMatch(/without signing in/i);
+    expect(privacyText).toMatch(/An earlier No thanks still means off/i);
+    expect(privacyText).toMatch(/identifier that changes each day/i);
+    expect(privacyText).toMatch(/PostHog processes these statistics for us/i);
     // The self-serve portable copy (GET /api/account/export) is part of the
     // data path, so the notice names it beside the self-serve deletion.
     expect(privacy).toMatch(/choose Download your data/);
     expect(privacy).toMatch(/Do Not Track/);
-    expect(privacy).toMatch(/persistent\s+device\s+identifier/i);
+    expect(privacyText).toMatch(/no analytics cookies or stored visitor identifier/i);
     expect(privacy).toMatch(/browser\s+and\s+version/i);
     expect(privacy).toMatch(/operating\s+system/i);
     expect(privacy).toMatch(/device\s+type/i);
     expect(privacy).toMatch(/screen\s+and\s+viewport\s+size/i);
     expect(privacy).toMatch(/referrer/i);
-    expect(privacy).toMatch(/campaign\s+parameters/i);
     expect(privacy).toMatch(/Web\s+Vitals/i);
-    expect(privacy).toMatch(/person\s+and\s+device\s+records/i);
     expect(privacy).toMatch(/raw\s+IP\s+address[\s\S]*PostHog/i);
     expect(privacy).not.toMatch(/no forwarded IP address/i);
     expect(privacy).not.toMatch(/person profiles are switched off/i);
@@ -119,22 +111,18 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/PostHog/);
     expect(privacy).toMatch(/Supabase/);
     expect(privacy).toMatch(/Vercel/);
-    expect(privacy).toMatch(/PUBMAXX never stores raw IP addresses in its own/);
+    expect(privacyText).toMatch(/PUBMAXX never stores raw IP addresses in its own analytics logs/);
     expect(privacy).not.toMatch(/We never store your IP address/);
     expect(privacy).not.toMatch(/Browsing is anonymous/);
     expect(privacy).not.toMatch(/Anonymous usage analytics/);
   });
 
   it("keeps analytics optional in the terms as well as the privacy notice", () => {
-    expect(terms).toMatch(/Browsing doesn’t need an account or analytics/);
-    expect(terms).toMatch(/Allow or No thanks/);
-    expect(terms).toMatch(/same app either way/);
-    expect(terms).toMatch(/persistent\s+device\s+identifier/i);
-    expect(terms).toMatch(/browser,\s+operating\s+system\s+and\s+device\s+type/i);
-    expect(terms).toMatch(/screen\s+size/i);
-    expect(terms).toMatch(/referrer\s+and\s+campaign/i);
-    expect(terms).toMatch(/performance/i);
-    expect(terms).not.toMatch(/optional anonymous analytics/i);
+    expect(termsText).toContain("Browsing doesn’t need an account or analytics.");
+    expect(termsText).toContain("on by default");
+    expect(termsText).toContain("turn them off on the privacy page without signing in");
+    expect(termsText).toContain("Do Not Track");
+    expect(termsText).toContain("never link the daily identifier to your account");
   });
 
   it("discloses Social account access and publication", () => {
@@ -242,16 +230,13 @@ describe("legal content pages", () => {
     expect(privacyText).toMatch(/private removal\s+audit/i);
   });
 
-  it("states both 12-month analytics retention clocks on both legal pages", () => {
-    expect(privacy).toMatch(
-      /PostHog\s+deletes\s+analytics\s+events\s+12 months after collection/i,
-    );
-    expect(privacy).toMatch(
-      /It\s+deletes\s+pseudonymous\s+person\s+and\s+device\s+records\s+12 months after their last activity/i,
-    );
-    expect(terms).toMatch(
-      /PostHog\s+deletes\s+analytics\s+events\s+12 months after collection\s+and\s+pseudonymous\s+person\s+and\s+device\s+records\s+12 months after their last activity/i,
-    );
+  it("describes intended retention without claiming a confirmed provider setting", () => {
+    expect(privacyText).toMatch(/We intend to keep analytics\s+events for about one year, although deletion can take longer\./i);
+    expect(privacyText).not.toMatch(/a year on our current plan/);
+    expect(termsText).toMatch(/privacy notice explains\s+the intended retention period/i);
+    for (const page of [privacyText, termsText]) {
+      expect(page).not.toMatch(/12 months after collection/);
+    }
   });
 
   it("discloses same-journey referral signup and post-erasure blocking", () => {

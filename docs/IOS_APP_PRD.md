@@ -111,11 +111,11 @@ Two adjacent (non-stacked) prompt surfaces the shell must coordinate with:
 
 ### 2.4 Prompt orchestration (identity > push > A2HS)
 
-Three interruptive prompts can become eligible around the same session. Current source enforces **location or map first-visit arrival > analytics consent > identity > push > A2HS** through `docs/PROMPT_ORCHESTRATION.md` and `lib/promptBudget.ts`:
+Three interruptive prompts can become eligible around the same session. Current source enforces **location or map first-visit arrival > identity > push > A2HS** through `docs/PROMPT_ORCHESTRATION.md` and `lib/promptBudget.ts`:
 - **Native push never prompts on its own.** iOS' permission dialog is one-shot, so the shell asks only when a signed-in person turns on an account alert.
 - **A2HS has its own proven-value gate** (`lib/a2hsPrompt.ts`: second distinct day OR one completed night), uses the shared per-session budget, and classifies a Capacitor shell as already installed.
 
-The shared budget is adopted by the tour, analytics consent, identity nudge,
+The shared budget is adopted by the tour, identity nudge,
 web push, and A2HS surfaces. `PlanCrew` also encodes the same-tap
 identity-before-push rule explicitly. These are source guarantees only until a
 wrapped runtime pass exercises them.

@@ -9,7 +9,7 @@ vi.mock("@/lib/walkRouteStore", () => ({ walkRouteStore: () => ({ getLeg: data.c
 vi.mock("@/lib/walkRouteProvider", () => ({ orsApiKey: data.key, fetchWalkLeg: data.route }));
 vi.mock("@/lib/walkRouteBudget", () => ({ reserveOrsBudget: data.reserve }));
 
-import { loadPubComparison, loadPubComparisonCatalogue } from "@/lib/pubComparison.server";
+import { loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed } from "@/lib/pubComparison.server";
 
 const request = { venueIds: ["venue-a"], order: [{ category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 1 }] };
 const price = { pint_name: "Guinness", price_gbp: 5, pub_url: "https://example.com/pub/a", scraped_at_values: "2026-10-01" };
@@ -29,6 +29,23 @@ beforeEach(() => {
 });
 
 describe("comparison service", () => {
+  it("starts with the chosen pub and the same serving at nearby eligible pubs", async () => {
+    const rows = [
+      { id: "venue-a", latitude: 51.51, longitude: -0.12, measure: "pint" },
+      { id: "venue-b", latitude: 51.511, longitude: -0.12, measure: "half" },
+      { id: "venue-c", latitude: 51.512, longitude: -0.12, measure: "pint" },
+      { id: "venue-d", latitude: 51.6, longitude: -0.12, measure: "pint" },
+    ];
+    data.prices.mockResolvedValue(rows.map((row) => ({ ...priced[0], ...row,
+      prices: [{ ...price, measure: row.measure }] })));
+    data.lookup.mockImplementation(async (id: string) => {
+      const row = rows.find((item) => item.id === id)!;
+      return { status: "found", canonicalId: id, venue: { id, name: id, kind: "pub", borough: "London",
+        lat: row.latitude, lng: row.longitude }, slimVenue: {} };
+    });
+    const seed = await loadPubComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" });
+    expect(seed.request).toEqual({ venueIds: ["venue-a", "venue-c"], order: request.order });
+  });
   it("compares an undated listed bundle price", async () => {
     data.prices.mockResolvedValue([]);
     data.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["venue-a", [{

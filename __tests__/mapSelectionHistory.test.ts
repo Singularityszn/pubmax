@@ -4,6 +4,7 @@ import {
   browseSelectionUrl,
   cleanMapUrl,
   formatSelectionHint,
+  isPairedPint,
   isSelectionSentinel,
   parseSelectionHint,
   PUBMAX_SELECTION_SENTINEL,
@@ -88,6 +89,16 @@ describe("cleanMapUrl", () => {
 });
 
 describe("browseSelectionUrl", () => {
+  it("shows a paired pint only for the selected pub and leaves coffee on the map", () => {
+    const search = "?drink=coffee&sel=pub-a&pairedPint=pub-a";
+    expect(isPairedPint(true, new URLSearchParams(search), "pub-a")).toBe(true);
+    expect(isPairedPint(true, new URLSearchParams(search), "pub-b")).toBe(false);
+    expect(isPairedPint(false, new URLSearchParams(search), "pub-a")).toBe(false);
+    expect(browseSelectionUrl("/map", search, "pub-a")).toBe(`/map${search}`);
+    expect(browseSelectionUrl("/map", search, "pub-b")).toBe("/map?drink=coffee&sel=pub-b");
+    expect(cleanMapUrl("/map", search)).toBe("/map?drink=coffee");
+  });
+
   it("keeps a report's serving only at its original pub", () => {
     const search = "?sel=pub-a&log=1&logDrink=Fixture+Ale&logMeasure=half";
     expect(browseSelectionUrl("/map", search, "pub-a")).toBe(`/map${search}`);

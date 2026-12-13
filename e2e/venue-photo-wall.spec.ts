@@ -68,11 +68,6 @@ test("a signed-out reader is told how to join in, not handed a dead button", asy
   expect(errors).toEqual([]);
 });
 
-// THE FIRST TAP COUNTS. A first visit mounts the consent card when the venue
-// sheet opens, and the sheet hides it. Its focus handler still cleared focused
-// controls out of the hidden card's lane, so a tap in the sheet's bottom band
-// scrolled the sheet by about 50px between pointerdown and pointerup: the
-// share box did not toggle and Post photo did not post until a second tap.
 test("a first tap in the sheet's bottom band reaches the share box and Post photo", async ({
   page,
 }) => {
@@ -96,11 +91,6 @@ test("a first tap in the sheet's bottom band reaches the share box and Post phot
     });
   });
   const stub = await installAuthDoubles(page);
-  // A first visit has not answered the consent card yet. This runs after the
-  // doubles' own script, which records a refusal.
-  await page.addInitScript(() => {
-    window.localStorage.removeItem("pubmaxx:analytics-consent:v1");
-  });
   await page.goto("/");
   await stub.signedInAs("A");
   await openVenueSheet(page);
@@ -112,10 +102,6 @@ test("a first tap in the sheet's bottom band reaches the share box and Post phot
   await wall.getByRole("button", { name: "Add a photo" }).click();
   await wall.locator("#venue-photo-file").setInputFiles("e2e/fixtures/bill.jpg");
   await wall.getByRole("button", { name: "Use photo" }).click();
-
-  // The defect needs the hidden card mounted; without it this test proves nothing.
-  await expect(page.locator(".analyticsConsentPrompt")).toBeAttached();
-  await expect(page.locator(".analyticsConsentPrompt")).toBeHidden();
 
   const body = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileSharedSheetBody');
   const bodyBox = await body.boundingBox();

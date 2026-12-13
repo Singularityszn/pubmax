@@ -177,7 +177,7 @@ export function PlanAccountClaim({ id }: { id: string }) {
 // ambushes their join flow. An accepted mate does get Night Mode — joining
 // writes the same capability event (role "guest") the host gets at creation
 // (role "host"), so a mate who joins mid-visit picks this up live, no reload.
-export default function ActivePlanMarker({ id, startTime }: { id: string; startTime: string }) {
+export function PlanActiveMark({ id, startTime }: { id: string; startTime: string }) {
   const { user, loading, getCurrentUserId } = useAuth();
   const role = usePlanRole(id);
 
@@ -188,5 +188,9 @@ export default function ActivePlanMarker({ id, startTime }: { id: string; startT
     }
   }, [id, startTime, role, loading, user?.id, getCurrentUserId]);
 
-  return <PlanAccountClaim id={id} />;
+  return null;
+}
+
+export default function ActivePlanMarker({ id, startTime }: { id: string; startTime: string }) {
+  return <><PlanAccountClaim id={id} /><PlanActiveMark id={id} startTime={startTime} /></>;
 }

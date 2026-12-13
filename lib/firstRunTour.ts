@@ -156,9 +156,8 @@ export function writeFirstRunCompanion(
  */
 export function tourHasPromptBudget(
   storage?: Storage | null,
-  consentStorage?: Storage | null,
 ): boolean {
-  return hasPromptBudgetFor(TOUR_PROMPT_SURFACE, storage, consentStorage);
+  return hasPromptBudgetFor(TOUR_PROMPT_SURFACE, storage);
 }
 
 /**
@@ -168,9 +167,8 @@ export function tourHasPromptBudget(
  */
 export function claimTourPromptBudget(
   storage?: Storage | null,
-  consentStorage?: Storage | null,
 ): boolean {
-  return claimPromptBudget(TOUR_PROMPT_SURFACE, storage, consentStorage);
+  return claimPromptBudget(TOUR_PROMPT_SURFACE, storage);
 }
 
 /**

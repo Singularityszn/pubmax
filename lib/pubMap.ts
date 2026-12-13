@@ -123,7 +123,10 @@ export function buildMapSeed(search: string, _cityId: CityId = DEFAULT_CITY_ID):
   if (isDrinkShapeArrival(search)) {
     return { ...seeded, activeCrawl: null, routeMapped: false };
   }
-  const arrivalFilters = new URLSearchParams(search).get("drink") === DEFAULT_DRINK_LANE
+  const params = new URLSearchParams(search);
+  const arrivalFilters = params.get("drink") === DEFAULT_DRINK_LANE
+    && !params.get("brand")?.trim() && !params.get("sub")?.trim()
+    && params.get("topshelf") !== "1" && params.get("cocktails") !== "1"
     ? applyDrinkLane(seeded.filters, DEFAULT_DRINK_LANE, { clearRefinements: true })
     : seeded.filters;
   const hintedAltStyle =

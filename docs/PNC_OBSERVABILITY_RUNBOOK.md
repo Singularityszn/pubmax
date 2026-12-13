@@ -46,7 +46,7 @@ underlying table also has unique constraints.
 ## Provider boundary
 
 - Supabase is authoritative for PNC.
-- PostHog EU measures consented interaction funnels; it is not the PNC counter.
+- PostHog EU measures enabled same-day interaction funnels; it is not the PNC counter.
 - Vercel owns deployment/runtime evidence and Web Vitals.
 - Arize is reserved for redacted Pub Pal AI traces and evaluations.
 

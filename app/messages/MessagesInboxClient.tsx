@@ -24,6 +24,7 @@ import {
   conversationRowMatches,
   conversationRowName,
 } from "@/lib/messages";
+import { MessageOnlineCount } from "@/components/messages/MessageOnlineLabels";
 import { inboxTimeLabel } from "@/lib/messageTimeline";
 
 import { useInboxThreadsLoader } from "./useInboxThreadsLoader";
@@ -301,7 +302,7 @@ export default function MessagesInboxClient({
                       <GroupChatAvatar key={`${accountRevision}:${c.id}:${c.photoGeneration}`}
                         conversationId={c.id} generation={c.photoGeneration} handle={handle} size={48} />
                     ) : (
-                      <MessageAvatar handle={c.otherHandle} avatarUrl={c.otherAvatarUrl} label={c.otherDisplayName} size={48} />
+                      <MessageAvatar handle={c.otherHandle} avatarUrl={c.otherAvatarUrl} label={c.otherDisplayName} size={48} onlineStatus />
                     )}
                     <div className="conversationBody">
                       {/* ONE naming rule for every kind (`conversationRowName`):
@@ -315,7 +316,7 @@ export default function MessagesInboxClient({
                         ) : null}
                       </div>
                       <div className="conversationPreview">
-                        {c.kind === "group" ? <span className="conversationGroupLabel">Group · </span> : null}
+                        {c.kind === "group" ? <span className="conversationGroupLabel">Group<MessageOnlineCount members={c.memberHandles} viewer={handle} /> · </span> : null}
                         {c.lastBody
                           ? `${c.lastFromMe && !c.lastGroupEvent ? "You: " : ""}${c.lastBody}`
                           : "No messages yet"}

@@ -74,6 +74,8 @@ export type PubComparisonResponse = {
   meetingPoint: { id: string; name: string } | null;
 };
 export type PubComparisonDrink = Pick<PubComparisonOrderLine, "category" | "drinkLabel" | "serving"> & { key: string };
+export type PubComparisonSeed = { venueId: string; category: DrinkCategory; drinkLabel: string; serving?: string };
+export type PubComparisonSeedResult = { request: PubComparisonRequest; venues: PubComparisonVenue[] };
 export type PubComparisonCatalogue = {
   status: "ready";
   venues: PubComparisonVenue[];
@@ -91,6 +93,15 @@ function onlyKeys(value: Record<string, unknown>, allowed: readonly string[]): b
 function text(value: unknown, max: number): string | null {
   if (typeof value !== "string" || !value.trim() || value.length > max || /[\u0000-\u001f<>]/.test(value)) return null;
   return value.trim().replace(/\s+/g, " ");
+}
+
+export function parsePubComparisonSeed(value: unknown): PubComparisonSeed | null {
+  if (!record(value) || !onlyKeys(value, ["venueId", "category", "drinkLabel", "serving"])) return null;
+  const ids = parseComparisonVenueIds([value.venueId]);
+  const drinkLabel = text(value.drinkLabel, DRINK_LABEL_MAX);
+  const serving = value.serving === undefined ? undefined : text(value.serving, SERVING_MAX);
+  if (!ids || !isDrinkCategory(value.category) || !drinkLabel || serving === null) return null;
+  return { venueId: ids[0]!, category: value.category, drinkLabel, ...(serving ? { serving } : {}) };
 }
 function comparisonTextKey(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-GB");

@@ -15,7 +15,7 @@ describe("PostHog browser privacy boundary", () => {
       uuid: UUID,
       event: "$pageleave",
       properties: {
-        distinct_id: `anon_${UUID}`,
+        distinct_id: "$posthog_cookieless",
         $pathname: "/plan/private-plan",
         $current_url: "https://pubmaxxing.com/plan/private-plan?invite=secret#token",
         $pageview_id: UUID,
@@ -55,7 +55,7 @@ describe("PostHog browser privacy boundary", () => {
         uuid: UUID,
         event: "$pageleave",
         properties: {
-          distinct_id: `anon_${UUID}`,
+          distinct_id: "$posthog_cookieless",
           $pathname: pathname,
           $prev_pageview_pathname: pathname,
           $prev_pageview_id: UUID,
@@ -65,13 +65,44 @@ describe("PostHog browser privacy boundary", () => {
     },
   );
 
+  it.each([
+    ["/messages/secret-thread", "/messages/[id]"], ["/u/night_owl", "/u/[handle]"],
+    ["/activity", "/activity"], ["/you", "/you"], ["/profile", "/profile"],
+  ])("keeps only a coarse pageview for %s", (path, coarse) => {
+    const clean = sanitizePosthogEvent({ uuid: UUID, event: "$pageview", properties: {
+      distinct_id: "$posthog_cookieless", $pubmaxx_anonymous_id: "$posthog_cookieless",
+      $pathname: path, $current_url: `https://pubmaxxing.com${path}?token=secret`,
+      $pageview_id: UUID, $prev_pageview_id: UUID, $prev_pageview_duration: 12,
+      $prev_pageview_max_scroll_percentage: 0.9,
+    } });
+    expect(clean?.properties.$pathname).toBe(coarse);
+    expect(clean?.properties.$current_url).toBe(`https://pubmaxxing.com${coarse}`);
+    expect(Object.keys(clean!.properties).filter(key => /pageview_|scroll|duration/.test(key))).toEqual([]);
+  });
+
+  it("keeps bounded campaign labels and drops click, language and timezone properties", () => {
+    const clean = sanitizePosthogEvent({ uuid: UUID, event: "$pageview", properties: {
+      distinct_id: "$posthog_cookieless", $pubmaxx_anonymous_id: "$posthog_cookieless", $pathname: "/map",
+      utm_source: "poster", utm_medium: "qr", utm_campaign: "winter", utm_content: "beer-mat", utm_term: "cheap-pints",
+      utm_id: "unique-click", gclid: "unique-click", fbclid: "unique-click", ttclid: "unique-click",
+      $browser_language: "en-GB", $browser_language_prefix: "en", $timezone: "Europe/London", $timezone_offset: 0,
+    } });
+    expect(clean?.properties).toMatchObject({ utm_source: "poster", utm_medium: "qr", utm_campaign: "winter", utm_content: "beer-mat", utm_term: "cheap-pints" });
+    expect(JSON.stringify(clean)).not.toMatch(/unique-click|browser_language|timezone/);
+    const unsafe = sanitizePosthogEvent({ uuid: UUID, event: "$pageview", properties: {
+      distinct_id: "$posthog_cookieless", $pubmaxx_anonymous_id: "$posthog_cookieless", $pathname: "/map",
+      utm_source: "person@example.com", utm_medium: "x".repeat(101), utm_campaign: "private text",
+    } });
+    expect(Object.keys(unsafe!.properties).filter(key => key.startsWith("utm_"))).toEqual([]);
+  });
+
   it("drops previous engagement after an excluded route interrupts a visit", () => {
     const clean = sanitizePosthogEvent({
       uuid: UUID,
       event: "$pageview",
       properties: {
-        distinct_id: `anon_${UUID}`,
-        $pubmaxx_anonymous_id: `anon_${UUID}`,
+        distinct_id: "$posthog_cookieless",
+        $pubmaxx_anonymous_id: "$posthog_cookieless",
         $pathname: "/map",
         $pageview_id: UUID,
         $prev_pageview_pathname: "/tonight",
@@ -104,7 +135,7 @@ describe("PostHog browser privacy boundary", () => {
   });
 
   it("keeps standard device, screen, referrer, and campaign context on explicit pageviews", () => {
-    const anonymousId = `anon_${UUID}`;
+    const anonymousId = "$posthog_cookieless";
     const event: CaptureResult = {
       uuid: UUID,
       event: "$pageview",
@@ -163,12 +194,10 @@ describe("PostHog browser privacy boundary", () => {
   });
 
   it.each([
-    ["/u/night_owl", "/u/[handle]"],
-    ["/messages/private-thread", "/messages/[id]"],
     ["/rounds/secret-share-code", "/rounds/[code]"],
     ["/plan/6ab5ca40-836b-4970-9477-d1779fdd31ab", "/plan/[id]"],
   ])("coarsens dynamic pageview path %s before egress", (pathname, expected) => {
-    const anonymousId = `anon_${UUID}`;
+    const anonymousId = "$posthog_cookieless";
     const event: CaptureResult = {
       uuid: UUID,
       event: "$pageview",
@@ -193,7 +222,7 @@ describe("PostHog browser privacy boundary", () => {
     "/unknown/private-value",
     "/u/night_owl%2Fprivate",
   ])("drops unsafe or unknown pageview path %s", (pathname) => {
-    const anonymousId = `anon_${UUID}`;
+    const anonymousId = "$posthog_cookieless";
     const event: CaptureResult = {
       uuid: UUID,
       event: "$pageview",
@@ -210,7 +239,7 @@ describe("PostHog browser privacy boundary", () => {
   });
 
   it("removes exception messages, stack traces, URLs, person props, and arbitrary context", () => {
-    const anonymousId = `anon_${UUID}`;
+    const anonymousId = "$posthog_cookieless";
     const event: CaptureResult = {
       uuid: UUID,
       event: "$exception",
@@ -275,7 +304,7 @@ describe("PostHog browser privacy boundary", () => {
   });
 
   it("separates crashes by coarse surface so one JS type is not one issue", () => {
-    const anonymousId = `anon_${UUID}`;
+    const anonymousId = "$posthog_cookieless";
     const crashOn = (pathname: string, currentUrl: string): CaptureResult => ({
       uuid: UUID,
       event: "$exception",
@@ -305,7 +334,7 @@ describe("PostHog browser privacy boundary", () => {
   });
 
   it("templates dynamic segments and stays redacted on an unknown surface", () => {
-    const anonymousId = `anon_${UUID}`;
+    const anonymousId = "$posthog_cookieless";
     const sanitize = (pathname: string, currentUrl: string) =>
       sanitizePosthogEvent({
         uuid: UUID,
@@ -323,10 +352,7 @@ describe("PostHog browser privacy boundary", () => {
       "/u/person@example.com",
       "https://pubmaxxing.com/u/person@example.com",
     );
-    expect(dynamic?.properties.$exception_list).toEqual([
-      { type: "Error", value: "Redacted (/u/[handle])" },
-    ]);
-    expect(dynamic?.properties.$pathname).toBe("/u/[handle]");
+    expect(dynamic).toBeNull();
 
     const unknown = sanitize(
       "/internal/person@example.com",
@@ -339,7 +365,7 @@ describe("PostHog browser privacy boundary", () => {
   });
 
   it("recovers the surface from the current URL when $pathname is absent", () => {
-    const anonymousId = `anon_${UUID}`;
+    const anonymousId = "$posthog_cookieless";
     const sanitized = sanitizePosthogEvent({
       uuid: UUID,
       event: "$exception",
@@ -372,7 +398,7 @@ describe("PostHog browser privacy boundary", () => {
   });
 
   it("keeps only closed web vital fields and strips query-bearing URLs", () => {
-    const anonymousId = `anon_${UUID}`;
+    const anonymousId = "$posthog_cookieless";
     const event: CaptureResult = {
       uuid: UUID,
       event: "$web_vitals",
@@ -441,22 +467,9 @@ describe("PostHog browser privacy boundary", () => {
     });
   });
 
-  it("seeds repeated SDK initializations from the same consent-created device id", () => {
-    const anonymousId = `anon_${UUID}`;
-    const values = new Map([["pubmaxx:analytics-id:v1", anonymousId]]);
-    Object.defineProperty(globalThis, "window", {
-      configurable: true,
-      value: {
-        localStorage: {
-          getItem: (key: string) => values.get(key) ?? null,
-        },
-      },
-    });
-
-    expect(posthogBrowserConfig.get_device_id?.("generated-first")).toBe(anonymousId);
-    expect(posthogBrowserConfig.get_device_id?.("generated-after-reload")).toBe(anonymousId);
-
-    delete (globalThis as { window?: unknown }).window;
+  it("uses cookieless identity with no persistent device resolver", () => {
+    expect(posthogBrowserConfig).toMatchObject({ cookieless_mode: "always", disable_persistence: true });
+    expect(posthogBrowserConfig).not.toHaveProperty("get_device_id");
   });
 
   it("enables standard product analytics with replay, heatmaps, flags, and surveys off", () => {
@@ -477,18 +490,18 @@ describe("PostHog browser privacy boundary", () => {
       disable_conversations: true,
       disable_external_dependency_loading: false,
       request_batching: true,
-      persistence: "localStorage+cookie",
-      save_campaign_params: true,
+      persistence: "memory",
+      save_campaign_params: false,
       save_referrer: true,
       opt_in_site_apps: false,
-      person_profiles: "always",
+      person_profiles: "never",
       advanced_disable_flags: true,
       disable_capture_url_hashes: true,
-      opt_out_capturing_by_default: true,
+      opt_out_capturing_by_default: false,
       opt_out_persistence_by_default: true,
       respect_dnt: true,
     });
     expect(posthogBrowserConfig).not.toHaveProperty("session_recording");
-    expect(posthogBrowserConfig.before_send).toBe(sanitizePosthogEvent);
+    expect(posthogBrowserConfig.before_send).toEqual(expect.any(Function));
   });
 });

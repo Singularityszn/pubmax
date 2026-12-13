@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PubComparisonCatalogue, PubComparisonResponse } from "@/lib/pubComparison";
 import { saveComparisonDraft } from "@/lib/pubComparisonDraft";
+import { saveComparisonSeed } from "@/lib/pubComparisonSeed";
 
 const session = vi.hoisted(() => ({ accountRevision: 0 }));
 vi.mock("@/components/auth/authContext", () => ({
@@ -85,6 +86,21 @@ afterEach(async () => {
 });
 
 describe("comparison request lifecycle", () => {
+  it("replaces an old draft with the chosen pub and drink, and lets the guest edit them", async () => {
+    saveComparisonSeed({ venueId: "venue-c", category: "beer", drinkLabel: "Guinness", serving: "pint" });
+    session.accountRevision = 1;
+    await render();
+    const start = latest("POST");
+    expect(JSON.parse(start.init.body as string)).toEqual({ seed: { venueId: "venue-c", category: "beer", drinkLabel: "Guinness", serving: "pint" } });
+    await reply(start, { request: { venueIds: ["venue-c", "venue-b"], order }, venues: [
+      { id: "venue-c", name: "Starting pub", address: "3 High Street", borough: "London" }, pubs[1],
+    ] });
+    expect(container.querySelector('ul[aria-label="Selected pubs"]')?.textContent).toContain("Starting pub");
+    expect(container.querySelector('ul[aria-label="Selected pubs"]')?.textContent).not.toContain("1 High Street");
+    expect(container.querySelector('ul[aria-label="Your order"]')?.textContent).toContain("1 × Guinness, pint");
+    await click("Remove");
+    expect(container.querySelectorAll('ul[aria-label="Selected pubs"] li')).toHaveLength(1);
+  });
   it("reuses recent prefix results and keeps a search session below six requests", async () => {
     await reply(latest(), catalogue("Guinness"));
     vi.useFakeTimers();

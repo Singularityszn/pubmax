@@ -3,6 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import { authedActionFetch } from "@/lib/authedFetch";
+import { useMessageOnline } from "@/lib/messageOnlineClient";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { HANDLE_MAX } from "@/lib/handleNormalize";
 import { useKeyboardInset } from "@/lib/keyboardInset";
@@ -41,6 +42,7 @@ function RecipientResults({ rows, selected, busy, onToggle, onMessage }: {
   onToggle: (recipient: MessageRecipient) => void;
   onMessage?: (recipient: MessageRecipient) => void;
 }) {
+  const online = useMessageOnline().online;
   return (
     <div className="messagesNewGroupResults" aria-label="People">
       {rows.map((person) => {
@@ -50,12 +52,12 @@ function RecipientResults({ rows, selected, busy, onToggle, onMessage }: {
             <button
               type="button"
               className="messagesNewGroupResult"
-              aria-label={`${onMessage ? "Message" : chosen ? "Remove" : "Add"} @${person.handle}`}
+              aria-label={`${onMessage ? "Message" : chosen ? "Remove" : "Add"} @${person.handle}${online.includes(person.handle) ? ", online" : ""}`}
               aria-pressed={onMessage ? undefined : chosen}
               disabled={busy || (!chosen && selected.length >= MAX_RECIPIENTS)}
               onClick={() => onMessage ? onMessage(person) : onToggle(person)}
             >
-              <MessageAvatar handle={person.handle} avatarUrl={person.avatarUrl} />
+              <MessageAvatar handle={person.handle} avatarUrl={person.avatarUrl} onlineStatus />
               <span className="messagesNewGroupResultText">
                 <span className="messagesNewGroupResultName">
                   {person.displayName || `@${person.handle}`}

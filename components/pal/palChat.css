@@ -584,8 +584,6 @@
     padding-bottom: var(--night-pill-clearance, 0px);
   }
   .palChatComposer {
-    /* The phone's own foot: the bar's lane and the re-open pill. The consent
-       rule below stands on this rather than restating it. */
     --pal-composer-foot: calc(
       var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + var(--night-pill-clearance, 0px)
     );
@@ -597,32 +595,6 @@
      only thing under the composer is the keyboard's own inset. */
   .palChatComposer[data-keyboard-open] {
     --pal-composer-clearance: 0px;
-  }
-  /* THE CONSENT CARD NEVER COVERS THE FIELD. The card parks in the lane above
-     the tab bar (app/globals.css) and publishes its measured height
-     (--analytics-consent-reserve), so while it is up the composer stands on
-     it, as the message thread's composer does (app/messages/messages.css).
-     Before this the field and the Ask button sat under the card on a fresh
-     /pal/chat at 390 and 360 (Pal UI audit, 19 Oct 2026). With the keyboard
-     up the card steps aside instead: a person typing has the field first. */
-  body:has(.analyticsConsentPrompt) .palChatComposer:not([data-keyboard-open]) {
-    --pal-composer-clearance: calc(
-      var(--pal-composer-foot)
-        + var(--analytics-consent-reserve, var(--analytics-consent-mobile-clearance))
-    );
-  }
-  body:has(.palChatComposer[data-keyboard-open]) .analyticsConsentPrompt {
-    visibility: hidden;
-    pointer-events: none;
-  }
-}
-
-/* The desktop consent strip is fixed to the foot of the window, so the sticky
-   composer stands on its measured top edge rather than sliding under it (the
-   field and the Ask button were under the strip at 1440x900 and 1280x720). */
-@media (min-width: 641px) {
-  body:has(.analyticsConsentPrompt) .palChatComposer {
-    --pal-composer-clearance: var(--analytics-consent-reserve, var(--analytics-consent-clearance));
   }
 }
 

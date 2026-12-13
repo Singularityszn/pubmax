@@ -138,6 +138,7 @@ export default function VenuePriceEntryPanel({
     />
   ) : showSignInGate ? (
     <VenuePriceSignInGate
+      venueId={venueId}
       venueName={venueName}
       loading={authLoading}
     />

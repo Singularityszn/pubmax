@@ -89,28 +89,18 @@ function canAddInviteToCalendar(plan: PlanDTO, now = Date.now()): boolean {
   return !isPlanTerminal(plan.status) && Date.parse(plan.startTime) > now;
 }
 
-const EMPTY_SUMMARIES: { rsvp: PlanInviteRsvpSummary; reactions: ReactionSummary } = {
-  rsvp: { counts: { going: 0, maybe: 0 }, guests: [] },
-  reactions: { counts: {}, mine: [] },
-};
-
-// Never blocks the card: an RSVP/reaction read failure falls back to an honest
-// zero state rather than taking the whole invite down.
 async function loadInitialSummaries(
   planId: string,
-): Promise<{ rsvp: PlanInviteRsvpSummary; reactions: ReactionSummary }> {
-  try {
-    const [rsvp, reactions] = await Promise.all([
-      rsvpStore().summarize(planId),
-      // Empty submitter hash: this is the server-rendered aggregate read, not
-      // one guest's device — "mine" stays empty until the client island fetches
-      // with the real device id.
-      reactionStore().summarize(planId, ""),
-    ]);
-    return { rsvp, reactions };
-  } catch {
-    return EMPTY_SUMMARIES;
-  }
+): Promise<{ rsvp: PlanInviteRsvpSummary; rsvpAvailable: boolean; reactions: ReactionSummary }> {
+  const [rsvp, reactions] = await Promise.allSettled([
+    Promise.resolve().then(() => rsvpStore().summarize(planId)),
+    Promise.resolve().then(() => reactionStore().summarize(planId, "")),
+  ]);
+  return {
+    rsvp: rsvp.status === "fulfilled" ? rsvp.value : { counts: { going: 0, maybe: 0 }, guests: [] },
+    rsvpAvailable: rsvp.status === "fulfilled",
+    reactions: reactions.status === "fulfilled" ? reactions.value : { counts: {}, mine: [] },
+  };
 }
 
 // A bearer invite identifies one crew's night, so every branch stays noindex.
@@ -188,8 +178,8 @@ function InviteNotFound({ expired = false }: { expired?: boolean }) {
         <p className="invite__eyebrow">Invite</p>
         <h1 className="invite__emptyTitle">{expired ? "This invite link has expired" : "This invite link isn’t valid"}</h1>
         <p className="invite__emptyBody">{expired ? "Ask the organiser for a new shortlist." : "Ask the person who sent it for a fresh link."}</p>
-        <Link className="invite__primary" href="/plan" prefetch={false}>
-          Start your own plan
+        <Link className="invite__primary" href="/map" prefetch={false}>
+          Open the map
         </Link>
       </div>
     </main>
@@ -331,7 +321,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
           <PlanInviteRsvp
             token={token}
             planId={lookup.planId}
-            initialRsvp={summaries.rsvp}
+            initialRsvp={summaries.rsvpAvailable ? summaries.rsvp : null}
             initialReactions={summaries.reactions}
             venueIds={stops.map((stop) => stop.venueId)}
             anchorVenueId={state.plan.anchorVenueId}

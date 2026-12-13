@@ -77,6 +77,8 @@ function desktopStatusSize(style: CSSStyleDeclaration | null) {
   return {
     gap: Number.parseFloat(style?.getPropertyValue("--city-status-desktop-gap") ?? "") || 82,
     height: Number.parseFloat(style?.getPropertyValue("--city-status-desktop-height") ?? "") || 58,
+    // cityStatusBanner.css docks the strip under the zoom column at this width.
+    underZoom: !["", "0px"].includes(style?.getPropertyValue("--city-status-desktop-floor").trim() ?? ""),
   };
 }
 
@@ -232,8 +234,10 @@ function toolbarReserveBottom(
   }
   // Reserve the banner below the actual toolbar, including its lower tablet
   // position, before transport data arrives.
-  const { gap, height } = desktopStatusSize(style);
-  return bounds.bottom - containerTop + (shortLandscape ? STOP_TARGET_CLEARANCE_PX : gap + height + 16);
+  if (shortLandscape) return bounds.bottom - containerTop + STOP_TARGET_CLEARANCE_PX;
+  const { gap, height, underZoom } = desktopStatusSize(style);
+  const zoom = underZoom ? document.querySelector(".mapStage .maplibregl-ctrl-top-right")?.getBoundingClientRect() : null;
+  return Math.max(bounds.bottom + gap, zoom?.height ? zoom.bottom : 0) - containerTop + height + 16;
 }
 
 function routeFitPadding(
