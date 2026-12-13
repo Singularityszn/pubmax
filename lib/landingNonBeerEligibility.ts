@@ -58,7 +58,7 @@ export function selectListedPourObservations(
   venues: ReadonlyMap<string, { borough?: string }>,
   recent: (observedAt: string) => boolean,
 ): NonBeerListedIndex {
-  const candidates = new Map<string, { lane: NonBeerLane; venueId: string; observation: ListedPourObservation }[]>();
+  const candidates = new Map<string, { lane: NonBeerLane; venueId: string; priceColumn?: number; observation: ListedPourObservation }[]>();
   for (const row of rows) {
     const lane = nonBeerPourLane(row.category);
     const venue = venues.get(row.venueId);
@@ -71,7 +71,7 @@ export function selectListedPourObservations(
     if (!eligible) continue;
     const key = `${lane}\0${row.venueId}`;
     const list = candidates.get(key) ?? [];
-    list.push({ lane, venueId: row.venueId, observation: {
+    list.push({ lane, venueId: row.venueId, priceColumn: row.priceColumn, observation: {
       pricePence: eligible.pricePence, drink: eligible.drink,
       servingSize: row.servingSize && row.servingSize !== "unknown" ? row.servingSize : null,
       sourceUrl: row.sourceUrl, observedAt: row.observedAt,
@@ -82,7 +82,8 @@ export function selectListedPourObservations(
   for (const list of candidates.values()) {
     const best = cheapestDrinkOfNewestReading(
       list,
-      ({ observation }) => `${observation.drink.toLowerCase()}\0${observation.servingSize ?? ""}`,
+      // A menu's price columns are separate offerings, as the bundle reader keys them.
+      ({ observation, priceColumn }) => `${observation.drink.toLowerCase()}\0${observation.servingSize ?? ""}\0${priceColumn ?? ""}`,
       ({ observation }) => ({ observedAt: observation.observedAt, priceGbp: observation.pricePence / 100 }),
     );
     if (best) selected[best.lane][best.venueId] = best.observation;

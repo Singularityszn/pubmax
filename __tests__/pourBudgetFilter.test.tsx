@@ -99,6 +99,8 @@ describe("pour budget links and filtering", () => {
     const sameReading = (drinkLabel: string, priceGbp: number) => ({ ...rows[1], drinkLabel, priceGbp }) as UkPriceBundleRow;
     expect(pick([...rows, sameReading("Negroni", 10)])).toBe(1100);
     expect(pick([...rows, sameReading("Spritz", 10)])).toBe(1000);
+    const column = (priceColumn: number, priceGbp: number) => ({ ...rows[1], drinkLabel: "Negroni", priceGbp, priceColumn }) as UkPriceBundleRow;
+    expect(pick([...rows, column(1, 13), column(2, 9)])).toBe(900);
   });
 
   it("loads the compact file only when a non-beer lens opens", async () => {
