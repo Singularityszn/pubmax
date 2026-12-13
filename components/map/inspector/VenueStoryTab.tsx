@@ -19,7 +19,7 @@ import { bandsForVenueIn } from "@/lib/storyBandVenueProximity";
 import type { StoryBand } from "@/lib/storyBands";
 import { nearestLandmarksIn } from "@/lib/landmarkVenueProximity";
 import type { Landmark } from "@/lib/landmarks";
-import { curatedCrawlsForBandIn, placeStoryMapHrefIn } from "@/lib/curatedCrawlStoryLinks";
+import { curatedCrawlsForBandIn, placeStoryMapHrefIn as placeStoryMapHref } from "@/lib/curatedCrawlStoryLinks";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { CityId } from "@/lib/cities";
 import type { TabKey } from "@/lib/venueInspectorTabs";
@@ -277,7 +277,7 @@ export default function VenueStoryTab({
                   <div className="placeStoryActions">
                     <Link<string>
                       className="placeStoryWalk"
-                      href={placeStoryMapHrefIn(
+                      href={placeStoryMapHref(
                         band.id,
                         primaryCrawl?.id,
                         cityId,
