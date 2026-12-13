@@ -1,10 +1,18 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { listEnabledCities } from "@/lib/cities";
-import { buildMapSearchIndex, mapSearchPostcode, mapSearchPintRank, prepareMapSearchIndex } from "@/lib/mapSearchIndex";
+import {
+  buildMapSearchIndex,
+  mapSearchAmbiguousVenueIds,
+  mapSearchPostcode,
+  mapSearchPintRank,
+  mapSearchStreet,
+  prepareMapSearchIndex,
+} from "@/lib/mapSearchIndex";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { normalizeRows } from "@/lib/normalizeSlimVenues";
+import { venueDetailAddress } from "@/lib/venueDetailIndex";
 
 async function main() {
   const cities = listEnabledCities();
@@ -28,7 +36,13 @@ async function main() {
       })),
     };
   }));
-  const prepared = prepareMapSearchIndex(buildMapSearchIndex(cities, packs));
+  const index = buildMapSearchIndex(cities, packs);
+  const ambiguous = mapSearchAmbiguousVenueIds(index);
+  const venues = await Promise.all(index.venues.map(async (venue) => {
+    const street = ambiguous.has(venue.id) ? mapSearchStreet(await venueDetailAddress(venue.id), venue.area) : undefined;
+    return street ? { ...venue, street } : venue;
+  }));
+  const prepared = prepareMapSearchIndex({ ...index, venues });
   await writeFile(join(process.cwd(), "public/data/map-search-index.json"), JSON.stringify(prepared));
 }
 

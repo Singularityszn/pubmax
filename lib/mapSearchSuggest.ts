@@ -41,7 +41,7 @@ import {
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
-import { mapSearchLabelName, mapSearchNameTier, mapSearchPintRank, mapSearchPostcode, mapSearchVenueScore, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
+import { mapSearchLabelName, mapSearchNameTier, mapSearchPintRank, mapSearchPostcode, mapSearchVenueScore, type MapSearchIndex, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
 import { mapSearchNameTierForQuery, prepareMapSearchQuery } from "@/lib/mapSearchNameMatch";
 
 export type { UkBasePubSuggestion };
@@ -169,15 +169,19 @@ export function mapSearchDuplicateVenueLabelKeys(
   return new Set([...counts].filter(([, count]) => count > 1).map(([key]) => key));
 }
 
-export function mapSearchDuplicateVenuePostcode(
+/** The street or postcode that tells a venue apart from others with the same label. */
+export function mapSearchDuplicateVenueQualifier(
   entry: MapSearchVenueSuggestion,
   duplicateLabels: ReadonlySet<string>,
   cityId: CityId,
   cities: readonly { id: CityId; name: string }[],
   venues: readonly Venue[],
+  indexedVenues: MapSearchIndex["venues"] = [],
 ): string | undefined {
   if (!duplicateLabels.has(mapSearchVenueLabelKey(entry, cityId, cities))) return undefined;
-  if (entry.type === "indexedVenue") return entry.item.postcode;
+  const indexed = entry.type === "indexedVenue" ? entry.item : indexedVenues.find((candidate) => candidate.id === entry.item.id);
+  if (indexed?.street || indexed?.postcode) return indexed.street ?? indexed.postcode;
+  if (entry.type === "indexedVenue") return undefined;
   const venue = venues.find((candidate) => candidate.id === entry.item.id);
   return mapSearchPostcode(venue?.address) ?? mapSearchPostcode(venue?.filterHints?.searchText);
 }

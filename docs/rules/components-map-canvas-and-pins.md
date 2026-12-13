@@ -90,7 +90,7 @@ Moved from [`components/AGENTS.md`](../../components/AGENTS.md). Authoritative p
 
   A separate **Search London pubs** button appears before the phone toolbar on bare `/map` visits with no query parameters. It requires a viewport up to 640 CSS pixels wide and browser support for native popovers. Search works before React hydrates and finds London pubs by name or area. Selecting a result opens its full map details. The opening search button hides when the phone toolbar appears.
 
-  `components/map/MapOpeningSearch.tsx` and `public/map-opening-search.js` provide this search independently of the early price controls and their kill switch. `GET /api/map-search?opening=1&q=...` returns `{ results: [{ name, area, href }] }` from the shipped London slim pack. This search returns up to six pubs without price ranking. `lib/mapOpeningSearch.server.ts` owns the lookup. Regression coverage lives in `__tests__/mapSearchRoute.test.ts` and `e2e/map-search-no-results.spec.ts`.
+  `components/map/MapOpeningSearch.tsx` and `public/map-opening-search.js` provide this search independently of the early price controls and their kill switch. `GET /api/map-search?opening=1&q=...` returns `{ results: [{ name, area, qualifier?, href }] }` from the London pubs in the prepared map search index. `qualifier` is the street or postcode that tells same-named pubs in one area apart. This search returns up to six pubs without price ranking. `lib/mapOpeningSearch.server.ts` owns the lookup. Regression coverage lives in `__tests__/mapSearchRoute.test.ts` and `e2e/map-search-no-results.spec.ts`.
 
 <a id="the-opening-prices-stand-on-a-picture-of-the-opening-streets-and-only-for-the-ca"></a>
 
