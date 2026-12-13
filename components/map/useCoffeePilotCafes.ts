@@ -10,13 +10,21 @@ import {
   type SetStateAction,
 } from "react";
 
-import { filterCoffeePilotCafes, type CoffeePilotCafe, type CoffeePilotStatus } from "@/lib/coffeePilot";
+import {
+  coffeePilotListRows,
+  filterCoffeePilotCafes,
+  type CoffeePilotCafe,
+  type CoffeePilotListRow,
+  type CoffeePilotStatus,
+} from "@/lib/coffeePilot";
 import { loadCoffeePilotCafes } from "@/lib/coffeePilotLoader";
 
 export type CoffeePilotState = {
   status: CoffeePilotStatus;
   cafes: readonly CoffeePilotCafe[];
   byId: ReadonlyMap<string, CoffeePilotCafe>;
+  /** The same cafes as list rows, cheapest first, at the figure each pin prints. */
+  listRows: readonly CoffeePilotListRow[];
   /** Read the pilot again after a failed read. */
   retry: () => void;
 };
@@ -55,7 +63,8 @@ export function useCoffeePilotCafes(wanted: boolean, maxPence: number | null = n
     () => new Map(cafes.map((cafe) => [cafe.id, cafe] as const)),
     [cafes],
   );
-  return { status, cafes, byId, retry };
+  const listRows = useMemo(() => coffeePilotListRows(cafes), [cafes]);
+  return { status, cafes, byId, listRows, retry };
 }
 
 /**

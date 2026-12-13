@@ -15,6 +15,8 @@ import { PUB_FIRST_LAYERS } from "@/components/map/canvas/interactions";
 import { OSM_ATTRIBUTION, type Tokens } from "@/components/map/canvas/tokens";
 import {
   coffeePilotCafes,
+  coffeePilotCafesInView,
+  coffeePilotListRows,
   filterCoffeePilotCafes,
   coffeePilotPinLabel,
   coffeePilotShards,
@@ -61,18 +63,23 @@ const row = (overrides: Partial<CoffeePilotRow> = {}): CoffeePilotRow => ({
 });
 
 describe("coffee pilot cafes", () => {
-  it("caps pilot pins by their own flat white and keeps unknown flat-white prices", () => {
+  it("shows no drink over the cap anywhere, and the pins, list rows and view all read that one answer", () => {
     const cafes = coffeePilotCafes([
       row({ venueId: "cheap", priceGbp: 3.75 }),
       row({ venueId: "at-cap", priceGbp: 4 }),
       row({ venueId: "above", priceGbp: 4.5 }),
       row({ venueId: "above", drink: "latte", priceGbp: 3 }),
-      row({ venueId: "unknown", drink: "matcha latte", priceGbp: 5.5 }),
-    ], ["cheap", "at-cap", "above", "unknown"].map((id) => cafe({ id })));
+      row({ venueId: "matcha-only", drink: "matcha latte", priceGbp: 5.5 }),
+    ], ["cheap", "at-cap", "above", "matcha-only"].map((id) => cafe({ id, name: id, lng: id === "cheap" ? -0.2 : -0.077 })));
     const filtered = filterCoffeePilotCafes(cafes, 400);
-    expect(filtered.map(({ id }) => id).sort()).toEqual(["at-cap", "cheap", "unknown"]);
-    expect(coffeePilotToGeoJSON(filtered).features.map(({ properties }) => properties?.id).sort())
-      .toEqual(["at-cap", "cheap", "unknown"]);
+    expect(filtered.flatMap(({ prices }) => prices).every(({ priceGbp }) => priceGbp <= 4)).toBe(true);
+    expect(coffeePilotToGeoJSON(filtered).features.map(({ properties }) => [properties?.id, properties?.label]))
+      .toEqual([["above", "£3.00 latte"], ["at-cap", "£4.00 flat white"], ["cheap", "£3.75 flat white"]]);
+    const rows = coffeePilotListRows(filtered);
+    expect(rows.map(({ id, priceGbp }) => [id, priceGbp])).toEqual([["above", 3], ["cheap", 3.75], ["at-cap", 4]]);
+    expect(coffeePilotCafesInView(rows, { west: -0.1, east: -0.05, south: 51.5, north: 51.55 }).map(({ id }) => id))
+      .toEqual(["above", "at-cap"]);
+    expect(coffeePilotCafesInView(rows, null)).toEqual([]);
     expect(filterCoffeePilotCafes(cafes, null)).toBe(cafes);
   });
 
