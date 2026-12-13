@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { cheaperNowLine, priceFallFor } from "@/lib/priceFall";
-import { formatFreshness, type SummaryDrop } from "@/lib/venues";
+import type { SummaryDrop } from "@/lib/venues";
 
 const CLOCK_TICK_MS = 60_000;
 
@@ -16,11 +16,10 @@ export default function VenueCheaperNow({ venueId, drops }: { venueId: string; d
   }, []);
   const fall = useMemo(() => priceFallFor(venueId, drops, now), [venueId, drops, now]);
   if (!fall) return null;
-  const freshness = formatFreshness(fall.loggedAt, now);
   return (
     <p className="venueCheaperNow" data-price-fall="">
       <strong>{cheaperNowLine(fall)}</strong>
-      <small>{freshness ? `${fall.drink} · ${freshness}` : fall.drink}</small>
+      <small>{fall.drink}</small>
     </p>
   );
 }

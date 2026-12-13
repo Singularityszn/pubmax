@@ -312,7 +312,7 @@
   }
 }
 
-/* A trusted fall under the price: the figures, then the drink and its age under them. */
+/* A trusted fall under the price: the figures, then the drink under them. */
 .venueCheaperNow {
   display: grid;
   justify-items: end;
