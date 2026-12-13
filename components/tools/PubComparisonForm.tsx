@@ -32,8 +32,10 @@ function NearbyResults({ result, budget, busy, compare }: {
   if (!result) return null;
   return <section aria-label="Nearby complete orders">
     <p>Within 2 km of {result.origin.name}, measured in a straight line. Ranked by complete order price.</p>
-    {result.venues.length ? <ul>{result.venues.map((venue) => <li key={venue.id}>
-      <p>{venue.name}{venue.address ? `, ${venue.address}` : ""}: {comparisonMoney(venue.totalPence!)}
+    {result.venues.length ? <ul className="pubComparisonResultList">{result.venues.map((venue) => <li className="pubComparisonResult" key={venue.id}>
+      <h3>{venue.name}</h3>
+      {venue.address ? <p>{venue.address}</p> : null}
+      <p className="pubComparisonTotal">{comparisonMoney(venue.totalPence!)}
         {result.origin.totalPence !== null ? result.origin.totalPence === venue.totalPence ? " (same total)"
           : ` (${comparisonMoney(Math.abs(result.origin.totalPence - venue.totalPence!))} ${result.origin.totalPence > venue.totalPence! ? "less" : "more"})` : ""}
         {` · ${(venue.distanceKm * 1000).toFixed(0)} m in a straight line`}</p>
@@ -303,8 +305,8 @@ function ComparisonSession({ owner }: { owner: string | null }) {
         <label htmlFor="comparison-budget">Maximum order total per pub, optional (£)</label>
         <input id="comparison-budget" type="number" min="0.01" max="10000" step="0.01" value={budget}
           onChange={(event) => changeInputs(() => setBudget(event.target.value))} />
-        <Button variant="secondary" type="button" disabled={!order.length || nearbyBusy}
-          onClick={() => void findNearby()}>{nearbyBusy ? "Finding pubs…" : "Find nearby pubs for this order"}</Button>
+        <p><Button variant="secondary" type="button" disabled={!order.length || nearbyBusy}
+          onClick={() => void findNearby()}>{nearbyBusy ? "Finding pubs…" : "Find nearby pubs for this order"}</Button></p>
         <NearbyResults result={visibleNearby} budget={budget} busy={busy} compare={(id) => void compareAlternative(id)} />
       </fieldset> : null}
 
