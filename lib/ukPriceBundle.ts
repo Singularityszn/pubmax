@@ -365,6 +365,24 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   // The 2026-12-02 read of the same menu no longer lists these drinks.
   { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu", observedAt: "2026-11-30T23:54:21.272Z", category: "wine", priceGbp: 47.5, servingSize: "bottle", drinkLabel: "La Ruchette Doree Cotes du Rhone" },
   { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/lamb-and-flag/menu", observedAt: "2026-12-01T00:00:24.369Z", category: "wine", priceGbp: 31, servingSize: "bottle", drinkLabel: "Picpoul de Pinet, Mirou, France" },
+  // Menu text with no drink in it: a separator, a shop button, a price range,
+  // a bare strength, a heading, a place and the pub's own banner.
+  { sourceUrl: "https://www.maltandhopslondon.co.uk/menu/drinks/", category: "beer", priceGbp: 4.5, drinkLabel: "/" },
+  { sourceUrl: "https://thegoldenark.co.uk/collections/beers", category: "beer", priceGbp: 4.29, drinkLabel: "Now" },
+  { sourceUrl: "https://tringbrewery.co.uk/product-category/cask-beers/", category: "beer", priceGbp: 5.35, drinkLabel: "\u00a3 163.85 Price range:" },
+  { sourceUrl: "https://thecottonmillpub.com", category: "beer", priceGbp: 5.5, drinkLabel: "3.4%" },
+  { sourceUrl: "https://thecottonmillpub.com", category: "beer", priceGbp: 6.4, drinkLabel: "4.6%" },
+  { sourceUrl: "https://thecottonmillpub.com", category: "beer", priceGbp: 6.2, drinkLabel: "4%" },
+  { sourceUrl: "https://thecottonmillpub.com", category: "beer", priceGbp: 6.2, drinkLabel: "5%" },
+  { sourceUrl: "https://www.thebluemonklondon.com/bar", category: "beer", priceGbp: 5.9, drinkLabel: "Drinks Menu Beer" },
+  { sourceUrl: "https://alfordarms.co.uk/drinks-welcome-to-the-alford-arms-frithsden/", category: "beer", priceGbp: 5, drinkLabel: "Copenhagen , Denmark" },
+  { sourceUrl: "https://moyletts.co.uk", category: "beer", priceGbp: 5.8, drinkLabel: "E5 8EE MOYLETT'S \u2618 LOWER CLAPTON \u2618" },
+  { sourceUrl: "https://moyletts.co.uk", category: "beer", priceGbp: 5.8, drinkLabel: "FRIENDLY \u2618 OPEN 7 DAYS A WEEK \u2618 \u2193 SEE WHAT'S ON \u2193 \u2618 MOYLETT'S \u2618 LOWER CLAPTON \u2618" },
+  { sourceUrl: "https://moyletts.co.uk/blog/moyletts-spotlight-2-matt-leppier-our-in-house-kitchen", category: "beer", priceGbp: 5.8, drinkLabel: "Moylett's Blog MOYLETT'S \u2618 LOWER CLAPTON \u2618" },
+  // An online shop's can price, under a label that runs two products together.
+  { sourceUrl: "https://radbeer.com/collections/beer", category: "beer", priceGbp: 2.95, drinkLabel: "opian Golden Thread Salopian Golden Thread Loading image: Utopian Premium Lager" },
+  // The 2026-11-22 read lists Young's Original by name alone at the same price.
+  { sourceUrl: "https://www.windmillclapham.co.uk/food-drink/", observedAt: "2026-09-21T18:26:42.094Z", category: "beer", priceGbp: 6.35, drinkLabel: "Draught Cask Ales, Beers & Cider Young's Original" },
 ];
 
 /**
