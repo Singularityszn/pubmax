@@ -5922,7 +5922,7 @@ export default function PubMap({
       <DesktopMapSplitShell
         visible={desktopSplitListVisible}
         cityName={mapContextName} visibleVenues={mapVenueListVenues} filteredVenues={kindVisibleMapVenues}
-        ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} cafes={coffeeRowsInView ?? undefined} ukBaseStatus={ukBaseStatus}
+        ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} cafes={coffeeRowsInView ?? undefined} filteredCafes={coffeePilotLensOn ? coffeePilot.listRows : undefined} ukBaseStatus={ukBaseStatus}
         dropSignals={dropSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}

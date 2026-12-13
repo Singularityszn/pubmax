@@ -16,7 +16,7 @@ export type PhoneMapVenueListInput = [...Parameters<typeof buildMapVenueListMode
 
 /**
  * List view under the coffee lens: the pilot cafes in view lead, at the figure
- * and drink their pins print (lib/coffeePilot.ts), in the list's own order.
+ * and drink their pins print (lib/coffeePilot.ts), merged into the list's own order.
  */
 export function withCoffeePilotRows(
   model: MapVenueListModel,
@@ -39,8 +39,11 @@ export function withCoffeePilotRows(
       ...(center ? { distanceKm: haversineKm(center, [cafe.lng, cafe.lat]) } : {}),
     };
   });
-  if (nearest) rows.sort((left, right) => (left.distanceKm ?? Infinity) - (right.distanceKm ?? Infinity));
-  const next: MapVenueListModel = { ...model, rows: [...rows, ...model.rows], total: model.total + rows.length, shown: model.shown + rows.length };
+  // One order for cafes and pubs together. A stable sort keeps the pub list's own tie-breaks.
+  const merged = [...rows, ...model.rows].sort(nearest
+    ? (left, right) => (left.distanceKm ?? Infinity) - (right.distanceKm ?? Infinity)
+    : (left, right) => (left.rankGbp ?? Infinity) - (right.rankGbp ?? Infinity));
+  const next: MapVenueListModel = { ...model, rows: merged, total: model.total + rows.length, shown: model.shown + rows.length };
   delete next.emptyMessage;
   return next;
 }

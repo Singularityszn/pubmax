@@ -66,7 +66,7 @@ export type MapSplitListMap = Pick<maplibregl.Map, "getContainer" | "project" | 
 type HeldView = {
   key: string;
   venueIds: ReadonlySet<string>;
-  cafes: readonly CoffeePilotListRow[];
+  cafeIds: ReadonlySet<string>;
   basePubs: UkBasePubListModel["rows"];
   restaurants: LondonRestaurantListModel["rows"];
   viewportCenter: [number, number] | null;
@@ -269,6 +269,7 @@ export default function MapSplitList({
   ukBaseModel,
   restaurantModel,
   cafes = NO_CAFES,
+  filteredCafes = NO_CAFES,
   ukBaseStatus = "ready",
   dropSignals,
   lensPrices = null,
@@ -301,6 +302,8 @@ export default function MapSplitList({
   restaurantModel: LondonRestaurantListModel;
   /** The pilot cafes in view under the coffee lens, already through the cap. */
   cafes?: readonly CoffeePilotListRow[];
+  /** Every pilot cafe through the lens and cap, in view or not (for a held view). Empty off the coffee lens. */
+  filteredCafes?: readonly CoffeePilotListRow[];
   ukBaseStatus?: UkBaseStreamStatus;
   /** The UNMERGED Pint Drop signal the venue sheet reads. */
   dropSignals: ReadonlyMap<string, VenueSignal>;
@@ -370,7 +373,7 @@ export default function MapSplitList({
     (view: LiveView, key: string): HeldView => ({
       key,
       venueIds: new Set(view.venues.map((venue) => venue.id)),
-      cafes: view.cafes,
+      cafeIds: new Set(view.cafes.map((row) => row.id)),
       basePubs: view.basePubs,
       restaurants: view.restaurants,
       viewportCenter: view.viewportCenter,
@@ -393,7 +396,7 @@ export default function MapSplitList({
     () =>
       buildMapSplitListGroups({
         venues,
-        cafes: shownView?.cafes ?? settled.cafes,
+        cafes: shownView ? filteredCafes.filter((row) => shownView.cafeIds.has(row.id)) : settled.cafes,
         basePubs: shownView?.basePubs ?? settled.basePubs,
         restaurants: shownView?.restaurants ?? settled.restaurants,
         dropSignals,
@@ -408,7 +411,7 @@ export default function MapSplitList({
         drinkList,
         maxDrinkPence,
       }),
-    [drinkList, dropSignals, favoritePint, lensNoun, lensPrices, lensStatus, maxDrinkPence, reader, settled, shownView, sort, venues, zoneIndex],
+    [drinkList, dropSignals, favoritePint, filteredCafes, lensNoun, lensPrices, lensStatus, maxDrinkPence, reader, settled, shownView, sort, venues, zoneIndex],
   );
 
   const liveListKey = shownView?.key ?? settledKey;
