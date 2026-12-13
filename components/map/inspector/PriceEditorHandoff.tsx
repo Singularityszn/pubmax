@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { readProviderAccountRevision, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import type { DrinkCategory } from "@/lib/drinks";
+import type { CommunityPrice } from "@/lib/communityPrice";
 import type VenuePriceSubmit from "@/components/map/VenuePriceSubmit";
 
 type Owner = { venueId: string; category: DrinkCategory; accountId: string; revision: number };
@@ -23,13 +24,34 @@ function sameOwner(a: Owner, b: Owner) {
   return a.venueId === b.venueId && a.category === b.category && a.accountId === b.accountId && a.revision === b.revision;
 }
 
+const priceFields = {
+  id: true, venueId: true, drinkCategory: true, priceGbp: true, submittedAt: true,
+  source: true, accountVerified: true, pending: true, corroborations: true,
+} satisfies Record<Exclude<keyof CommunityPrice, "confirmed" | "mapCandidate">, true>;
+
+function samePrice(a: CommunityPrice | undefined, b: CommunityPrice | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keys = Object.keys(priceFields) as (keyof typeof priceFields)[];
+  return keys.every((key) => Object.is(a[key], b[key])) &&
+    a.mapCandidate?.priceGbp === b.mapCandidate?.priceGbp &&
+    a.mapCandidate?.submittedAt === b.mapCandidate?.submittedAt &&
+    a.mapCandidate?.corroborations === b.mapCandidate?.corroborations &&
+    Boolean(a.mapCandidate) === Boolean(b.mapCandidate) && samePrice(a.confirmed, b.confirmed);
+}
+
+function samePriceRows(a: CommunityPrice[] | undefined, b: CommunityPrice[] | undefined): boolean {
+  if (!a?.length && !b?.length) return true;
+  return Boolean(a && b && a.length === b.length && a.every((price, index) => samePrice(price, b[index])));
+}
+
 function sameEditor(a: Editor, b: Editor): boolean {
   const x = a.props, y = b.props;
   const omit = new Set(["communityPrices", "mission", "onLogged", "onDraftChange"]);
   const left = x as unknown as Record<string, unknown>, right = y as unknown as Record<string, unknown>;
   const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
   return [...keys].every((key) => omit.has(key) || Object.is(left[key], right[key])) &&
-    x.communityPrices.byVenueId === y.communityPrices.byVenueId &&
+    samePriceRows(x.communityPrices.byVenueId.get(x.venueId), y.communityPrices.byVenueId.get(y.venueId)) &&
     x.communityPrices.submit === y.communityPrices.submit &&
     x.communityPrices.submitting === y.communityPrices.submitting &&
     x.mission?.reason === y.mission?.reason &&

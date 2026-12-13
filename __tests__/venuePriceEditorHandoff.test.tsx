@@ -186,3 +186,21 @@ it("updates the mounted editor when submission state changes", async () => {
   await act(async () => root.render(renderLayout()));
   expect(host.querySelector<HTMLButtonElement>(".vpsubLog")!.disabled).toBe(false);
 });
+
+it("refreshes changed prices while keeping the editor mounted", async () => {
+  const wine = { venueId: "venue-1", drinkCategory: "wine" as const, priceGbp: 4, submittedAt: 1, source: "community" as const };
+  prices = { ...prices, byVenueId: new Map([["venue-1", [wine]]]) };
+  await act(async () => root.render(renderLayout()));
+  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!.click());
+  const input = host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+  const amount = input.value;
+  prices = { ...prices, byVenueId: new Map([["venue-1", [{ ...wine }]]]) };
+  await act(async () => root.render(renderLayout()));
+  expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
+  expect(input.value).toBe(amount);
+  prices = { ...prices, byVenueId: new Map([["venue-1", [{ ...wine, priceGbp: 20 }]]]) };
+  await act(async () => root.render(renderLayout()));
+  await act(async () => host.querySelector<HTMLButtonElement>(".vpsubLog")!.click());
+  expect(host.querySelector(".vpsubFar")?.textContent).toContain("£20.00");
+  expect(submit).not.toHaveBeenCalled();
+});
