@@ -73,6 +73,18 @@ describe("listed minimum price projection", () => {
     expect(selectedVenuePintEvidence(venue!)).toMatchObject({ cheapestPint: "guinness", priceSource: "guinness-2026-11-01.example" });
   });
 
+  it("on one read day, keeps the beer's row the pub's own page showed, then the dearer, never the cheaper", () => {
+    const row = (app_price_id: string, price_gbp: number, ownPage: boolean) => ({ app_price_id, pub_name: "Test Arms", address: "1 Test St", latitude: 51.5, longitude: -0.1,
+      pint_name: "BUD LIGHT", price_gbp, pub_url: "https://pub.example/menu", scraped_at_values: "2026-11-09T13:07:13+00:00",
+      has_individual_pub_page_row: ownPage, data_quality_notes: ownPage ? "" : "not_found_on_individual_pub_page_extract" }) as VenuePrice;
+    for (const rows of [[row("map", 2.49, false), row("page", 3.45, true)], [row("page", 3.45, true), row("map", 2.49, false)]]) {
+      expect(groupVenuePrices(rows)[0]).toMatchObject({ cheapestPrice: 3.45, cheapestPint: "BUD LIGHT" });
+    }
+    const [first, second] = [row("a", 3.45, true), row("b", 2.49, true)];
+    expect(groupVenuePrices([first, second])[0]?.cheapestPrice).toBe(3.45);
+    expect(groupVenuePrices([second, first])[0]?.cheapestPrice).toBe(3.45);
+  });
+
   it("takes a tied pint's own row, and a bottle alone keeps its own serving", () => {
     const bottle = { price_gbp: 3, pint_name: "BOTTLED BEER", measure: "bottle", pub_url: "https://pub.example/menu", scraped_at_values: "2026-10-01" };
     expect(legacyCheapestPriceEvidence([

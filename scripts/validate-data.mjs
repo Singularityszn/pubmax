@@ -63,6 +63,7 @@ import {
   heritageDateIsAgeEvidence,
 } from "../lib/heritageDate.mjs";
 const { isBeerPintPriceRow } = await (await import("tsx/esm/api")).tsImport("../lib/beerPintServing.ts", import.meta.url);
+const { newestPintRowPrices } = await (await import("tsx/esm/api")).tsImport("../lib/newestBeerPrice.ts", import.meta.url);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, "..");
@@ -1349,8 +1350,7 @@ function validateSlimVenues() {
   for (const [key, prices] of grouped) {
     const first = prices[0];
     if (isReplacedByFamousVenue(first, liveFamousRows)) continue;
-    const numericPrices = prices
-      .filter(isBeerPintPriceRow)
+    const numericPrices = newestPintRowPrices(prices.filter(isBeerPintPriceRow), builtAt)
       .map((p) => p.price_gbp)
       .filter((p) => typeof p === "number" && Number.isFinite(p));
     const kind = legacyOsmVenueKind(prices);

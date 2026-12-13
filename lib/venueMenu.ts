@@ -4,7 +4,7 @@ import {
   type DrinkPriceUpdate,
 } from "@/lib/drinkPriceUpdates";
 import type { Drink } from "@/lib/drinks";
-import { newestMenuBeerPrices } from "@/lib/newestBeerPrice";
+import { newestMenuBeerPrices, newestPintRowPrices } from "@/lib/newestBeerPrice";
 import {
   venueCoordsGroupingKey,
   venueGroupingKey,
@@ -45,7 +45,9 @@ export function venueMenuForInspector(
   venue: VenueMenuVenue,
   updates: DrinkPriceUpdate[] = [],
 ): Drink[] {
-  const base = venueDrinkMenu(venue.id, venue.prices);
+  // The dataset rows pick their one row per beer by the map pin's rule first:
+  // a menu drink no longer knows which row the pub's own page showed.
+  const base = venueDrinkMenu(venue.id, newestPintRowPrices(venue.prices));
   return newestMenuBeerPrices(applyDrinkUpdatesForKeys(base, venueMenuLookupKeys(venue), updates));
 }
 

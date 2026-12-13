@@ -205,6 +205,19 @@ describe("venueMenuForInspector", () => {
     expect(menu.map((drink) => [drink.servingSize ?? "pint", drink.priceGbp])).toEqual([["pint", 6.5], ["half", 3.5]]);
   });
 
+  it("lists the beer's row the pub's own page showed, as the map pin does", () => {
+    const read = { scraped_at_values: "2026-11-09T13:07:13+00:00" };
+    const venue = {
+      id: "venue-not-seeded",
+      prices: [
+        { ...fabricatedPrice("map", "BUD LIGHT", 3.45), ...read, has_individual_pub_page_row: false, data_quality_notes: "not_found_on_individual_pub_page_extract" },
+        { ...fabricatedPrice("page", "BUD LIGHT", 2.49), ...read, has_individual_pub_page_row: true },
+      ],
+    };
+
+    expect(venueMenuForInspector(venue).map((drink) => drink.priceGbp)).toEqual([2.49]);
+  });
+
   it("returns an empty menu for null-priced rows with no seeds", () => {
     const prices = [
       fabricatedPrice("p1", "Unknown", null),

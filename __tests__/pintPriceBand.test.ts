@@ -140,6 +140,16 @@ describe("a bottle, a can or a half is never a pub's pint price", () => {
     expect(pubPintRows(rows).map((pint) => pint.name)).toEqual(["Guinness pint"]);
   });
 
+  it("prints the same one price per beer the map pin reads", () => {
+    const read = { scraped_at_values: "2026-11-09T13:07:13+00:00" };
+    const rows = [
+      row({ ...read, pint_name: "BUD LIGHT", price_gbp: 2.49, has_individual_pub_page_row: false, data_quality_notes: "not_found_on_individual_pub_page_extract" }),
+      row({ ...read, pint_name: "BUD LIGHT", price_gbp: 3.45, has_individual_pub_page_row: true }),
+    ];
+    expect(pubPintRows(rows).map(({ name, price }) => [name, price])).toEqual([["Bud Light", 3.45]]);
+    expect(groupVenuePrices(rows)[0]?.cheapestPrice).toBe(3.45);
+  });
+
   it("reads only a pint serving as a pint price", () => {
     expect(isLivePintPriceRow(row({ pint_name: "BOTTLED BEER", price_gbp: 8 }))).toBe(false);
     expect(isLivePintPriceRow(row({ pint_name: "Bottles", price_gbp: 5 }))).toBe(false);
