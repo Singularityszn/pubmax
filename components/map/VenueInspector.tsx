@@ -48,6 +48,7 @@ import { usePresence } from "./inspector/usePresence";
 import { useVenueShare } from "./inspector/useVenueShare";
 import VenueInspectorHeader from "./inspector/VenueInspectorHeader";
 import VenueOverviewTab from "./inspector/VenueOverviewTab";
+import { useRecoveredPriceFocus } from "./inspector/PriceEditorHandoff";
 import VenuePhotosTab from "./inspector/VenuePhotosTab";
 import VenueStoryTab from "./inspector/VenueStoryTab";
 import VenueAskSection from "./inspector/VenueAskTab";
@@ -311,10 +312,7 @@ export default function VenueInspector({
     null,
   );
   const [priceOnboardingOpen, setPriceOnboardingOpen] = useState(false);
-  const [priceFocusRequest, setPriceFocusRequest] = useState<{
-    venueId: string | null;
-    count: number;
-  }>({ venueId: null, count: 0 });
+  const [priceFocusRequest, setPriceFocusRequest] = useRecoveredPriceFocus(venue.id, drinkLensCategory);
   const drops = useMemo(() => dropsByVenueId.get(venue.id) ?? [], [dropsByVenueId, venue.id]);
   const pubVenue = isPubVenue(venue);
   const TABS = useMemo(() => tabsForVenue(venue.kind), [venue.kind]);
@@ -375,7 +373,7 @@ export default function VenueInspector({
       venueId: venue.id,
       count: current.venueId === venue.id ? current.count + 1 : 1,
     }));
-  }, [selectTab, venue.id]);
+  }, [selectTab, setPriceFocusRequest, venue.id]);
 
   function requestPriceEntry(): void {
     if (hasNonBeerPriceLens(window.location.href)) {
