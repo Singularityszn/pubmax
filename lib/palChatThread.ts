@@ -76,8 +76,6 @@ function restoreAnswer(entry: Record<string, unknown>, id: string, query: string
     return !card || typeof card.title !== "string" || !card.title.trim()
       || (card.price !== null && (typeof card.price !== "number" || !Number.isFinite(card.price)));
   })) return null;
-  // A tab snapshot can be damaged. Keep only the card's primitive facts
-  // and safe source links through the same normalizer as a new response.
   const cards = answer.cards.slice(0, 6).map((rawCard) => {
     const card = record(rawCard);
     const provenance = record(card?.provenance);
@@ -88,6 +86,7 @@ function restoreAnswer(entry: Record<string, unknown>, id: string, query: string
       place: text(card?.place, 300), note: text(card?.note, 3000), price: card?.price,
       provenance: { label: text(provenance?.label, 500), kind: provenance?.kind, ...(url ? { url } : {}) },
       ...(evidence ? { menuEvidence: evidence } : {}),
+      workSpot: card?.workSpot,
       ...(card?.priceContext === true ? { priceContext: true } : {}),
       ...(typeof card?.when === "string" ? { when: card.when } : {}),
       ...(typeof card?.confidence === "string" ? { confidence: card.confidence } : {}),

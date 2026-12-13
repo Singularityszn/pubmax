@@ -20,6 +20,8 @@ import {
 import { recentPalSessionTurns, PAL_SESSION_RECENT_TURNS } from "@/lib/palSessionTurns";
 import { isPubPalConversationId } from "@/lib/pubPalConversationId";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
+import { venueDirectionsUrl } from "@/lib/venueJourney";
+import { isVenueKind } from "@/lib/venueKinds";
 
 export type PalChatResult =
   | (PalAnswer & { proposals: AskProposal[] })
@@ -45,6 +47,34 @@ function cardTiming(item: Record<string, unknown>): Pick<PalCard, "when" | "conf
   if (typeof item.when === "string" && Number.isFinite(Date.parse(item.when))) timing.when = item.when;
   if (typeof item.confidence === "string") timing.confidence = item.confidence;
   return timing;
+}
+
+function isWorkAccess(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const fact = value as Record<string, unknown>;
+  return [fact.statement, fact.sourceName, fact.observedAt].every((field) => typeof field === "string")
+    && typeof fact.sourceUrl === "string" && /^https?:\/\//.test(fact.sourceUrl)
+    && (fact.topic === undefined || fact.topic === "wifi");
+}
+
+function isWorkSpot(value: unknown): value is AskWorkSpot {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const spot = value as Record<string, unknown>;
+  const { lat, lng, finderHref } = spot;
+  if (typeof lat !== "number" || !Number.isFinite(lat) || typeof lng !== "number" || !Number.isFinite(lng)) return false;
+  if (typeof finderHref !== "string" || !/^\/near\?mode=desk(?:&patch=[a-z0-9-]+)?$/.test(finderHref)
+    || spot.directionsHref !== venueDirectionsUrl({ lat, lng }, null, { mode: "walking" })) return false;
+  return [spot.id, spot.name, spot.kindLabel, spot.address, spot.hoursCaption].every((s) => typeof s === "string")
+    && isVenueKind(spot.kind) && spot.source === "osm"
+    && (spot.wifi === "yes" || spot.wifi === "no" || spot.wifi === "unknown")
+    && (spot.laptop === "allowed" || spot.laptop === "unknown")
+    && (typeof spot.openNow === "boolean" || spot.openNow === "unknown")
+    && [spot.walkMinutes, spot.distanceKm].every((n) => n === undefined || (typeof n === "number" && Number.isFinite(n) && n >= 0))
+    && typeof spot.hoursFresh === "boolean"
+    && [spot.hoursRaw, spot.observedAt].every((s) => s === null || typeof s === "string")
+    && Array.isArray(spot.amenityLines) && spot.amenityLines.every((line) => typeof line === "string")
+    && Array.isArray(spot.internetAccess) && spot.internetAccess.every((code) => ["wlan", "internet", "wired", "terminal", "customers", "no"].includes(code))
+    && Array.isArray(spot.verifiedWorkAccess) && spot.verifiedWorkAccess.every(isWorkAccess);
 }
 
 export function palChatResultFromBody(body: unknown): PalChatResult {
@@ -84,7 +114,7 @@ export function palChatResultFromBody(body: unknown): PalChatResult {
         note: typeof item.note === "string" ? item.note : "",
         ...(item.priceContext === true ? { priceContext: true } : {}),
         ...(item.menuEvidence && typeof item.menuEvidence === "object" ? { menuEvidence: item.menuEvidence as AskMenuEvidence } : {}),
-        ...(item.workSpot && typeof item.workSpot === "object" ? { workSpot: item.workSpot as AskWorkSpot } : {}),
+        ...(isWorkSpot(item.workSpot) ? { workSpot: item.workSpot } : {}),
         ...cardTiming(item),
         price:
           typeof item.price === "number" && Number.isFinite(item.price)
