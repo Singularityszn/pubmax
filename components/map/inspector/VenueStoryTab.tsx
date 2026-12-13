@@ -15,9 +15,12 @@ import { presentableNightOutPlaceDescription as presentableDescription } from "@
 import { heritageFactNamesAYear } from "@/lib/crawlBingo";
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { DropWithPhotos } from "@/components/map/usePintDrops";
-import { bandsForVenue, type StoryBand } from "@/lib/storyBands";
-import { nearestLandmarks, type Landmark } from "@/lib/landmarks";
-import { curatedCrawlsForBand, placeStoryMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
+import { bandsForVenueIn } from "@/lib/storyBandVenueProximity";
+import type { StoryBand } from "@/lib/storyBands";
+import { nearestLandmarksIn } from "@/lib/landmarkVenueProximity";
+import type { Landmark } from "@/lib/landmarks";
+import { curatedCrawlsForBandIn, placeStoryMapHrefIn as placeStoryMapHref } from "@/lib/curatedCrawlStoryLinks";
+import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { CityId } from "@/lib/cities";
 import type { TabKey } from "@/lib/venueInspectorTabs";
 import { lazyPanel } from "@/components/map/lazyPanel";
@@ -49,7 +52,7 @@ export default function VenueStoryTab({
   cityId: CityId;
   cityLandmarks: Landmark[];
   cityStoryBands: StoryBand[];
-  cityCuratedCrawls?: CuratedCrawl[];
+  cityCuratedCrawls: CuratedCrawl[];
   revealRecord?: boolean;
   revealRecordLate?: boolean;
   /** The Ask section: a question about the pub sits with its history. */
@@ -69,11 +72,11 @@ export default function VenueStoryTab({
   // Place stories (Wave D): which curated corridors pass through this venue,
   // plus nearby landmark names for the Lore "Around here" section.
   const placeStories = useMemo(
-    () => bandsForVenue(venue, cityStoryBands, cityLandmarks),
+    () => bandsForVenueIn(venue, cityStoryBands, cityLandmarks),
     [venue, cityStoryBands, cityLandmarks],
   );
   const aroundHere = useMemo(
-    () => nearestLandmarks([venue.longitude, venue.latitude], 3, 0.75, cityLandmarks),
+    () => nearestLandmarksIn([venue.longitude, venue.latitude], 3, 0.75, cityLandmarks),
     [venue.latitude, venue.longitude, cityLandmarks],
   );
 
@@ -265,7 +268,7 @@ export default function VenueStoryTab({
           <div className="placeStoryList">
             {placeStories.map((band) => {
               const source = band.sources[0];
-              const storyCrawls = curatedCrawlsForBand(band.id, cityCuratedCrawls);
+              const storyCrawls = curatedCrawlsForBandIn(band.id, cityCuratedCrawls);
               const primaryCrawl = storyCrawls[0];
               return (
                 <article key={band.id} className="placeStoryCard">

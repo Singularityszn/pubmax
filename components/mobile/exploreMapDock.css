@@ -27,7 +27,6 @@
   }
 
   .mapStage:has(.exploreMapDock) .mapFallback {
-    padding-top: max(24px, env(safe-area-inset-top, 0px));
     padding-bottom: calc(var(--explore-dock-top) + 18px);
     scroll-padding-bottom: calc(var(--explore-dock-top) + 18px);
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crawlShareMapHref, curatedCrawlMapHref, curatedCrawls, discoveredCuratedCrawls } from "@/lib/curatedCrawls";
+import { crawlShareMapHref, curatedCrawlMapHref, curatedCrawls, curatedCrawlsForBand, discoveredCuratedCrawls, placeStoryMapHref } from "@/lib/curatedCrawls";
 import { curatedWalkKm } from "@/lib/curatedWalk";
 import { landmarks } from "@/lib/landmarks";
 import { ALT_CRAWL_STYLES, seedCrawlState } from "@/lib/crawlUrl";
@@ -24,6 +24,18 @@ const validStyles: CrawlStyle[] = [
 ];
 
 describe("curated crawls", () => {
+  it("keeps a story link in the chosen city's catalogue and preserves the London fallback", () => {
+    const crawl = curatedCrawls.find((entry) => entry.placeStoryBandId === "river-history")!;
+    expect(curatedCrawlsForBand("river-history", [crawl])).toEqual([crawl]);
+    const local = new URL(placeStoryMapHref("river-history", crawl.id, "london", [crawl]), "https://pubmaxxing.com");
+    expect(local.searchParams.get("crawl")).toBe(crawl.id);
+    expect(local.searchParams.get("pubs")).toBe(crawl.venueIds.join(","));
+    const otherCity = new URL(placeStoryMapHref("river-history", crawl.id, "manchester", []), "https://pubmaxxing.com");
+    expect(otherCity.pathname).toBe("/map/manchester");
+    expect(otherCity.searchParams.has("crawl")).toBe(false);
+    const fallback = new URL(placeStoryMapHref("river-history", crawl.id, undefined, []), "https://pubmaxxing.com");
+    expect(fallback.searchParams.get("crawl")).toBe(crawl.id);
+  });
   it("maps the complete Christmas walk in the supplied order over about 4.5 km", () => {
     const crawl = curatedCrawls.find((entry) => entry.id === "london-christmas-walk");
     expect(crawl?.walk).toBeDefined();

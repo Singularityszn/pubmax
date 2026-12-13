@@ -68,7 +68,7 @@ afterEach(async () => {
 
 async function render(value = venue) {
   await act(async () => root.render(createElement(VenueStoryTab, {
-    venue: value, tab: "story", drops: [], cityId: "london", cityLandmarks: [], cityStoryBands: [],
+    venue: value, tab: "story", drops: [], cityId: "london", cityLandmarks: [], cityStoryBands: [], cityCuratedCrawls: [],
   })));
 }
 

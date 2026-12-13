@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type * as maplibregl from "maplibre-gl";
 
-import { PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM } from "@/components/map/canvas/buildScene";
+import { PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM } from "@/components/map/canvas/pinZoom";
 import { writeSourceData } from "@/components/map/canvas/sourceData";
 import type { SpoonsValuePinLane } from "@/lib/spoonsValue";
 import {

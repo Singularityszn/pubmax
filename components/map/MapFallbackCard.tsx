@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { MapRecoveryRows, useMapRecovery } from "@/components/map/MapRecovery";
 
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
@@ -49,6 +50,7 @@ export default function MapFallbackCard({
   retryLabel?: string;
 }) {
   const [detailOpen, setDetailOpen] = useState(false);
+  const hasRecovery = useMapRecovery();
 
   return (
     <div className="mapFallback" role="alert">
@@ -76,7 +78,7 @@ export default function MapFallbackCard({
           {detailOpen ? <small className="mapFallbackDetail">{detail}</small> : null}
         </div>
       ) : null}
-      {venues.length > 0 ? (
+      {hasRecovery ? <MapRecoveryRows /> : venues.length > 0 ? (
         <ul className="mapFallbackVenues" aria-label="Pubs you can still browse">
           {venues.map((venue) => {
             const price = comparableVenuePint(venue, null, false);

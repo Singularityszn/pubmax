@@ -101,7 +101,8 @@ import type { PhoneMapVenueListInput } from "@/lib/mapPhoneVenueList";
 import { drinkListOptionsFor, usesDrinkPriceList } from "@/lib/mapDrinkList";
 import { floatingMapListOpen, focusMapSplitList, splitListShown } from "@/lib/mapSplitListFocus";
 import { logPickerStateOf, mobileShellIsReady, mapSurfaceOverlay, mapSurfaceStateOf, transition as mapSurfaceTransition, type MapSurfaceEvent, type MapSurfaceRetirement, type MapSurfaceState as VisibleMapSurface } from "@/lib/mapSurfaceState";
-import { UK_BOUNDS, type BasemapProvider } from "@/components/map/canvas/tokens";
+import type { BasemapProvider } from "@/components/map/canvas/tokens";
+import { UK_BOUNDS } from "@/components/map/canvas/mapBounds";
 import MapFallbackCard from "@/components/map/MapFallbackCard";
 import { selectMapFallbackPubs } from "@/lib/mapFallbackVenues";
 import { readStrictModalFocusTrap, useFocusTrap } from "@/lib/useFocusTrap";
@@ -400,6 +401,10 @@ import {
 } from "@/lib/slimShards";
 import { useInitialSlimShardStart } from "@/components/map/useInitialSlimShardStart";
 import { useCanvaslessShardBounds } from "@/components/map/pubmap/useCanvaslessShardBounds";
+import { useCityMapFocus } from "@/components/map/pubmap/useCityMapFocus";
+import { MapRecoveryProvider } from "@/components/map/MapRecovery";
+import { mapRecoveryView, retryMapRecoveryPrices } from "@/lib/mapRecovery";
+import { useMapVenueListVenues } from "@/components/map/pubmap/useMapVenueListVenues";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import {
   DEFAULT_CITY_ID,
@@ -564,7 +569,6 @@ import {
 import {
   nextAreaCameraFocus,
   openingCameraSettled,
-  type MapCameraFocus,
 } from "@/lib/mapCameraFocus";
 import { dismissMapFirstVisitArrivalOnMapUse } from "@/lib/mapFirstVisitArrival";
 import {
@@ -1623,6 +1627,7 @@ export default function PubMap({
       ? withCityCameraAttitude(openingViewport, city.mapView)
       : locationFirstMapView,
   );
+  const [areaFocus, setAreaFocus] = useCityMapFocus(cityId);
   // The settled view's own edges, published by the canvas on every moveend. The
   // centre alone cannot answer what the view is OVER, which is what a place
   // name claims (see areaClaimedByViewport). Null until the map first settles,
@@ -2143,6 +2148,7 @@ export default function PubMap({
     openingLoadViewport,
     settledBounds: openingLocationBounds,
   });
+  const recoveryView = mapRecoveryView({ nearby: nearbyMapResult, nearbyRead: nearbyLoadedPoint, cityId, focus: areaFocus, settled: mapViewport, settledCityId: settledMapBoundsCityId, opening: initialShardViewport });
   // Which night areas the loader can vouch a complete pub count for. A shard
   // can land carrying no pin this map had not already seen, so this is refreshed
   // off the LOADER settling rather than off the pins changing.
@@ -2221,7 +2227,7 @@ export default function PubMap({
   // keeping a second copy.
   const secondaryStreamsHeld = useMapSecondaryStreamHold({
     pinsRevealed,
-    canvasUnavailable: mapCanvasUnavailable,
+    canvasUnavailable: mapCanvasUnavailable, canvasErrored: mapCanvasErrored,
   });
   const { scheduleRingLoad, viewShardsLanding, awaitViewShards, settleViewShards } = useMapRingLoads({
     secondaryStreamsHeld,
@@ -2496,10 +2502,11 @@ export default function PubMap({
     };
   }, [arrivalSearch, awaitViewShards, cameraOwnership, city.mapView, cityId, deferInitialSpatialLoad, initialShardReady, initialShardViewport, mapCameraTouchedRef, mapResumeSeed, mergeSlimVenues, readInitialShardStart, refreshCountCoverage, scheduleRingLoad, settleViewShards, ukNationalBrowse, ukPlaceArrival, venueIndexAttempt]);
 
-  useCanvaslessShardBounds(handleMapBoundsChangeRef, {
-    canvasUnavailable: mapCanvasAvailabilityState.status === "unavailable",
+  const mapRecoverySlow = useCanvaslessShardBounds(handleMapBoundsChangeRef, {
+    canvasUnavailable: mapCanvasUnavailable, canvasErrored: mapCanvasErrored,
     canvasAttempt: mapCanvasAttempt,
-    viewport: initialShardViewport,
+    waiting: !pinsRevealed, scopeKey: cityId,
+    viewport: recoveryView,
     cityView: city.mapView,
   });
 
@@ -2969,17 +2976,7 @@ export default function PubMap({
     experienceLens,
     experienceLensPrices,
   ]);
-  // Accessibility contract: derive list membership from MapLibre's exact coordinate
-  // projection after every product filter that controls canvas membership.
-  // Before the first projection, empty is the only honest answer.
-  const mapVenueListVenues = useMemo(
-    () => {
-      if (visibleVenueState?.cityId !== cityId) return [];
-      const visibleIds = new Set(visibleVenueState.curatedVenueIds);
-      return kindVisibleMapVenues.filter((venue) => visibleIds.has(venue.id));
-    },
-    [cityId, kindVisibleMapVenues, visibleVenueState],
-  );
+  const mapVenueListVenues = useMapVenueListVenues({ cityId, venues: kindVisibleMapVenues, visible: visibleVenueState, stalled: mapRecoverySlow, recoveryCentre: recoveryView.center });
   const mapVenueListInput = useMemo<PhoneMapVenueListInput>(
     () => [mapVenueListVenues, mapViewport.center, undefined, activeLensPrices,
       activeLensNoun ?? undefined, drinkIndexStatus, mapListSortMode, venueSignals,
@@ -4326,7 +4323,6 @@ export default function PubMap({
     [mapViewport.center, userLocation],
   );
   // Area button "go somewhere else": bump a token to fly the canvas camera.
-  const [areaFocus, setAreaFocus] = useState<MapCameraFocus | null>(null);
   const { selectRouteStop, selectedWalkStopId, selectedWalkStopToken } = useCuratedWalkFocus(curatedWalk, selectVenue, setAreaFocus, setPlannerSheetSnap, retireMapSurfaces);
   /**
    * The ONE way the camera is deliberately moved to another place.
@@ -4358,7 +4354,7 @@ export default function PubMap({
       claimMapCamera();
       setAreaFocus(nextAreaCameraFocus(camera));
     },
-    [cameraOwnership, claimMapCamera],
+    [cameraOwnership, claimMapCamera, setAreaFocus],
   );
   const flyToArea = useCallback(
     (option: AreaElsewhereOption, persist = true) =>
@@ -5427,15 +5423,12 @@ export default function PubMap({
   const venuePanel = renderSelectedPlacePanel();
   const storyPanel = renderStoryPanel();
 
-  // The held frame keeps its own question (painted, tappable pins), and loses
-  // it outright the moment there is no canvas to paint them: an honest card
-  // may never sit behind the chrome that was waiting for it.
   const mapLoadingActive =
     !mapCanvasErrored &&
     !mapCanvasFrameReleased(mapCanvasAvailabilityState) &&
     mapLoadingHeld(mapLoadingStage);
 
-  const mobileShellReady = mobileShellIsReady(mapLoadingActive, mobileShellState.overlay);
+  const mobileShellReady = mobileShellIsReady(mapLoadingActive, mobileShellState.overlay, mapRecoverySlow);
   const desktopLayersReaderKey = renderDesktopLayersReaderKey();
   const desktopLayersPriceFilter = renderDesktopLayersPriceFilter();
   const drinkFiltersActive = drinkFiltersActiveFor({
@@ -5891,7 +5884,7 @@ export default function PubMap({
   }
 
   function renderMapVenueList() {
-    return pinsRevealed || mapCanvasUnavailable || mapCanvasErrored ? (
+    return pinsRevealed || mapCanvasUnavailable || mapCanvasErrored || (mapRecoverySlow && mapListOpen) ? (
       <MapVenueList
         input={mapVenueListInput}
         ukBaseModel={ukBasePubListModel}
@@ -6226,7 +6219,7 @@ export default function PubMap({
           dismissMapFirstVisitArrivalOnMapUse();
           setExplorePin(undefined);
         }}
-        onUserCameraMove={dismissAmbientBanners}
+        onUserCameraMove={() => { setAreaFocus(null); dismissAmbientBanners(); }}
         onBoundsChange={handleMapBoundsChange}
         onMapInstance={setLiveMap}
       />
@@ -6653,11 +6646,9 @@ export default function PubMap({
             arrival and national-browse banners stand down with the selection
             note rather than stacking under it. */}
         {!mobileViewport ? renderMapSurfaceToast() : null}
-        {/* Hold the pitched-London loading chrome until the canvas announces
-            painted, tappable pins. A canvas error lifts it immediately so the
-            fallback card is never hidden behind it. */}
-        {renderMapLoadingChrome()}
-        {renderMapCanvas()}
+        <MapRecoveryProvider value={{ venues: kindVisibleMapVenues, input: mapVenueListInput, center: recoveryView.center, centerLabel: recoveryView.centerLabel, ready: venueDataReady, initialShardReady, nearbyLoading, openingLocationPromptActive, pending: viewShardsLanding, failed: venueIndexFailed, onSelect: handleVenueClick, onRetry: retryMapRecoveryPrices({ venueFailed: venueIndexFailed, namedServing: namedServingBudget, listedFailed: listedStatus === "degraded", category: mapDrinkLensCategory, noAlcohol: experienceLens === "no-alcohol", reloadVenues: reloadVenueIndex, retryListed: retryListedPrices, loadCategory: loadDrinkCategoryIndex, loadNoAlcohol: loadNoAlcoholPriceIndex }), onRetryMap: retryMapCanvas }}>
+          {renderMapLoadingChrome()}{renderMapCanvas()}
+        </MapRecoveryProvider>
         {renderMapSearchEmptyState()}
         {renderCoffeePilotLoadFailed()}
         {renderDesktopToolbar()}

@@ -60,6 +60,7 @@ const PAINTED: MapLoadTimingProps = {
   scene_built_ms: 1_700,
   first_pins_ms: 1_200,
   pins_visible_ms: 2_340,
+  priced_pin_painted_ms: 2_350,
   save_data: false,
   device_memory: 4,
   hardware_concurrency: 8,
@@ -109,7 +110,7 @@ describe("map_load_timing event shape", () => {
     expect(sanitizeMapLoadTimingProps({ ...PAINTED, surface: "/u/someone?x=1" })).toBeNull();
     expect(sanitizeMapLoadTimingProps({ ...PAINTED, elapsed_ms: -1 })).toBeNull();
     expect(sanitizeMapLoadTimingProps({ ...PAINTED, venue_count: Number.NaN })).toBeNull();
-    expect(sanitizeMapLoadTimingProps({ ...PAINTED, pins_visible_ms: 90_000_000 })).toBeNull();
+    expect(sanitizeMapLoadTimingProps({ ...PAINTED, priced_pin_painted_ms: 90_000_000 })).toBeNull();
   });
 
   it("keeps a visit to a map opened late in a long-lived tab", () => {
@@ -120,6 +121,7 @@ describe("map_load_timing event shape", () => {
       scene_built_ms: 3_601_100,
       first_pins_ms: 3_600_900,
       pins_visible_ms: 3_601_800,
+      priced_pin_painted_ms: 3_601_810,
       elapsed_ms: 3_601_810,
     };
     expect(sanitizeMapLoadTimingProps(late)).toEqual(late);
@@ -127,9 +129,9 @@ describe("map_load_timing event shape", () => {
 
   it("never lets a tail visit claim a paint time, and a painted one must carry it", () => {
     expect(sanitizeMapLoadTimingProps({ ...PAINTED, outcome: "timeout" }))
-      .not.toHaveProperty("pins_visible_ms");
+      .not.toHaveProperty("priced_pin_painted_ms");
     const withoutPaint: Partial<MapLoadTimingProps> = { ...PAINTED };
-    delete withoutPaint.pins_visible_ms;
+    delete withoutPaint.priced_pin_painted_ms;
     expect(sanitizeMapLoadTimingProps(withoutPaint)).toBeNull();
   });
 
@@ -298,5 +300,69 @@ describe("map_load_timing exits before the SDK has loaded", () => {
     next.syncPosthogConsent(true);
     await vi.waitFor(() => expect(posthogState.optedOut).toBe(false));
     expect(posthogState.captures).toEqual([]);
+  });
+});
+
+it("retains the layer milestone until a priced map mark paints", async () => {
+  const { startMapLoadTiming } = await import("@/lib/mapLoadTiming");
+  const capture = vi.fn();
+  const stop = startMapLoadTiming({ mountMs: performance.now(), venueCount: () => 1, collectionAllowed: () => true, capture });
+  performance.mark("pubmax:pins-visible");
+  window.dispatchEvent(new Event("pubmax:pins-visible"));
+  expect(capture).not.toHaveBeenCalled();
+  performance.mark("pubmax:priced-pin-painted");
+  window.dispatchEvent(new Event("pubmax:priced-pin-painted"));
+  expect(capture).toHaveBeenCalledOnce();
+  expect(capture.mock.calls[0]?.[0]).toMatchObject({ outcome: "painted", pins_visible_ms: expect.any(Number), priced_pin_painted_ms: expect.any(Number) });
+  stop();
+});
+
+it.each(["default", "opted-out", "do-not-track"] as const)("uses the current analytics preference for priced-pin timing: %s", async (preference) => {
+  const { startMapLoadTiming } = await import("@/lib/mapLoadTiming");
+  const capture = vi.fn();
+  const stop = startMapLoadTiming({ mountMs: performance.now(), venueCount: () => 1, capture });
+  if (preference === "opted-out") {
+    const { setAnalyticsConsent } = await import("@/lib/analytics");
+    setAnalyticsConsent(false);
+  }
+  if (preference === "do-not-track") Object.defineProperty(window.navigator, "doNotTrack", { configurable: true, value: "1" });
+  performance.mark("pubmax:priced-pin-painted");
+  window.dispatchEvent(new Event("pubmax:priced-pin-painted"));
+  expect(capture).toHaveBeenCalledTimes(preference === "default" ? 1 : 0);
+  stop();
+});
+
+describe("visible price sampling", () => {
+  it("waits for the loading cover to leave and stops after one priced frame", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    const canvas = document.createElement("canvas");
+    canvas.className = "maplibregl-canvas";
+    canvas.checkVisibility = () => true;
+    const cover = document.createElement("div");
+    cover.className = "mapLoading";
+    document.body.append(canvas, cover);
+    const probe = vi.fn(() => [{}]);
+    Object.assign(window, { __pubmaxPaintedMapTapPoints: { priced: probe } });
+    const listener = vi.fn();
+    window.addEventListener("pubmax:priced-pin-painted", listener);
+    const { watchPaintedPrice } = await import("@/lib/watchPaintedPrice");
+    const stop = watchPaintedPrice(30_000, performance.now());
+    window.dispatchEvent(new Event("pubmax:pins-visible"));
+    expect(probe).not.toHaveBeenCalled();
+    cover.remove();
+    canvas.checkVisibility = () => false;
+    vi.advanceTimersByTime(500);
+    expect(listener).not.toHaveBeenCalled();
+    canvas.checkVisibility = () => true;
+    vi.advanceTimersByTime(600);
+    expect(listener).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(2_000);
+    expect(listener).toHaveBeenCalledOnce();
+    stop();
+    canvas.remove();
+    window.removeEventListener("pubmax:priced-pin-painted", listener);
+    delete (window as Window & { __pubmaxPaintedMapTapPoints?: unknown }).__pubmaxPaintedMapTapPoints;
+    Reflect.deleteProperty(document, "visibilityState");
   });
 });

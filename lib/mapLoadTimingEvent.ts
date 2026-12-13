@@ -44,6 +44,7 @@ export const MAP_LOAD_MILESTONES = {
   first_pins_ms: "pubmax:first-pins",
   pubs_source_loaded_ms: "pubmax:pubs-source-loaded",
   pins_visible_ms: "pubmax:pins-visible",
+  priced_pin_painted_ms: "pubmax:priced-pin-painted",
 } as const;
 export type MapLoadMilestone = keyof typeof MAP_LOAD_MILESTONES;
 
@@ -173,9 +174,9 @@ export function sanitizeMapLoadTimingProps(raw: unknown): MapLoadTimingProps | n
     if (value !== null) props[key] = value;
   }
   // A painted visit without its paint time is not a measurement.
-  if (outcome === "painted" && props.pins_visible_ms === undefined) return null;
+  if (outcome === "painted" && props.priced_pin_painted_ms === undefined) return null;
   // A timeout or abandoned visit never painted, whatever the bag claimed.
-  if (outcome !== "painted") delete props.pins_visible_ms;
+  if (outcome !== "painted") delete props.priced_pin_painted_ms;
 
   const saveData = bool(input.save_data);
   if (saveData !== null) props.save_data = saveData;

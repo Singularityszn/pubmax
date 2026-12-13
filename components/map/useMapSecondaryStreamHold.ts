@@ -18,9 +18,11 @@ import {
 export function useMapSecondaryStreamHold({
   pinsRevealed,
   canvasUnavailable,
+  canvasErrored = false,
 }: {
   pinsRevealed: boolean;
   canvasUnavailable: boolean;
+  canvasErrored?: boolean;
 }): boolean {
   const [holdCeilingLapsed, setHoldCeilingLapsed] = useState(false);
 
@@ -35,7 +37,7 @@ export function useMapSecondaryStreamHold({
 
   return mapSecondaryStreamsHeld({
     pinsRevealed,
-    canvasUnavailable,
+    canvasUnavailable: canvasUnavailable || canvasErrored,
     holdCeilingLapsed,
   });
 }

@@ -20,12 +20,14 @@ export type PubmaxPerformanceMark =
   | "pubmax:map-scene-built"
   | "pubmax:pubs-source-loaded"
   | "pubmax:pins-visible"
+  | "pubmax:priced-pin-painted"
   | "pubmax:basemap-drawn"
   | "pubmax:pin-entrance-settled";
 
 const FIRST_PINS_EVENT = "pubmax:first-pins";
 /** Dispatched on window when the pin layers are first made visible. */
 export const PINS_VISIBLE_EVENT = "pubmax:pins-visible";
+export const PRICED_PIN_PAINTED_EVENT = "pubmax:priced-pin-painted";
 /**
  * Dispatched on window, and marked, on the first frame the streets in view are
  * all drawn: a basemap tile has loaded and no tile in view is still loading.
@@ -68,7 +70,7 @@ export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
     }
   }
   if (typeof window === "undefined") return;
-  if (name === PINS_VISIBLE_EVENT || name === BASEMAP_DRAWN_EVENT) {
+  if (name === PINS_VISIBLE_EVENT || name === BASEMAP_DRAWN_EVENT || name === PRICED_PIN_PAINTED_EVENT) {
     try {
       window.dispatchEvent(new Event(name));
     } catch {

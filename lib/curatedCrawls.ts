@@ -1,11 +1,7 @@
 import type { Route } from "next";
-import {
-  DEFAULT_CITY_ID,
-  parseCityId,
-  type CityId,
-} from "@/lib/cities";
+import type { CityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
-import { cityIdFromVenueId } from "@/lib/cityVenueIds";
+import { curatedCrawlsForBandIn, placeStoryMapHrefIn, resolveCrawlHrefCity } from "@/lib/curatedCrawlStoryLinks";
 import type { AltCrawlStyle } from "@/lib/crawlUrl";
 import type { CrawlStyle } from "@/lib/venues";
 import { appendMapPlanDrinkSelection, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
@@ -340,8 +336,7 @@ export function curatedCrawlsForBand(
   bandId: string | null | undefined,
   crawls: readonly CuratedCrawl[] = curatedCrawls,
 ): CuratedCrawl[] {
-  if (!bandId) return [];
-  return crawls.filter((crawl) => crawl.placeStoryBandId === bandId);
+  return curatedCrawlsForBandIn(bandId, crawls);
 }
 
 /** Look up one curated crawl by id. */
@@ -352,19 +347,6 @@ export function curatedCrawlById(id: string | null | undefined): CuratedCrawl | 
 
 export { cityAwareMapPath };
 
-function resolveHrefCity(
-  cityId: CityId | string | null | undefined,
-  venueIds: readonly string[],
-): CityId {
-  const explicit = parseCityId(cityId);
-  if (explicit) return explicit;
-  for (const venueId of venueIds) {
-    const fromVenue = cityIdFromVenueId(venueId);
-    if (fromVenue) return fromVenue;
-  }
-  return DEFAULT_CITY_ID;
-}
-
 /** Map deep-link that opens a Place story corridor (and optional crawl stops). */
 export function placeStoryMapHref(
   bandId: string,
@@ -372,20 +354,7 @@ export function placeStoryMapHref(
   cityId?: CityId | string | null,
   crawls: readonly CuratedCrawl[] = curatedCrawls,
 ): Route {
-  const crawl = crawlId
-    ? crawls.find((c) => c.id === crawlId) ??
-      (cityId ? undefined : curatedCrawlById(crawlId))
-    : undefined;
-  if (crawl) {
-    const params = new URLSearchParams();
-    params.set("mode", "build");
-    params.set("pubs", crawl.venueIds.join(","));
-    params.set("crawl", crawl.id);
-    params.set("band", bandId);
-    return cityAwareMapPath(resolveHrefCity(cityId, crawl.venueIds), params);
-  }
-  const params = new URLSearchParams({ band: bandId });
-  return cityAwareMapPath(cityId, params);
+  return placeStoryMapHrefIn(bandId, crawlId, cityId, crawls, curatedCrawls);
 }
 
 /**
@@ -403,7 +372,7 @@ export function curatedCrawlMapHref(
   if (crawl.crawlStyle) params.set("style", crawl.crawlStyle);
   if (crawl.altStyle && crawl.altStyle !== "pint") params.set("alt", crawl.altStyle);
   if (crawl.placeStoryBandId) params.set("band", crawl.placeStoryBandId);
-  return cityAwareMapPath(resolveHrefCity(cityId, crawl.venueIds), params);
+  return cityAwareMapPath(resolveCrawlHrefCity(cityId, crawl.venueIds), params);
 }
 
 /**
@@ -425,7 +394,7 @@ export function crawlShareMapHref(input: {
     .map((id) => id.trim())
     .filter(Boolean)
     .slice(0, SHARE_MAP_STOP_CAP);
-  const city = resolveHrefCity(input.cityId, ids);
+  const city = resolveCrawlHrefCity(input.cityId, ids);
   const params = new URLSearchParams();
   appendMapPlanDrinkSelection(params, input.drinkSelection);
   const curated = input.crawlId ? (input.crawls ?? curatedCrawls).find((crawl) => crawl.id === input.crawlId) : undefined;

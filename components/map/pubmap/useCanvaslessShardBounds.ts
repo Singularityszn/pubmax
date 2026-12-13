@@ -1,41 +1,61 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
 import { openingLoadViewportFor, type MapBounds } from "@/lib/slimShards";
+import { MAP_LOADING_SLOW_AFTER_MS } from "@/lib/mapLoadingCopy";
 
 type Viewport = { center: [number, number]; zoom: number };
 
-// A canvas is the ONLY thing that ever reports map bounds, and three arrival
-// lanes (a search arrival, a UK place arrival, national browse) deliberately
-// wait for that report before reading a single shard, so the pubs land where
-// the reader was actually taken. With no canvas that wait never ends.
-// Measured with the map chunk blocked: `/map?sel=<id>` sat at zero venues for
-// the whole life of the page, which took the fallback's pub rows, the venue
-// list and the log intent with it, while a bare `/map` loaded 141. So when
-// the shell has decided there is no canvas, it hands the loader the opening
-// view ONCE per attempt, through the same door the canvas comes through.
+// Supply bounds when the canvas cannot report them, including after an area change.
 export function useCanvaslessShardBounds(
   door: RefObject<((bounds: MapBounds) => void) | null>,
   {
     canvasUnavailable,
+    canvasErrored,
     canvasAttempt,
+    waiting,
+    scopeKey,
     viewport,
     cityView,
   }: {
     canvasUnavailable: boolean;
+    canvasErrored: boolean;
     canvasAttempt: number;
+    waiting: boolean;
+    scopeKey: string;
     viewport: Viewport;
     cityView: Viewport;
   },
-): void {
-  const handedAttemptRef = useRef<number | null>(null);
+): boolean {
+  const [elapsedKey, setElapsedKey] = useState<string | null>(null);
+  const handedRef = useRef<string | null>(null);
+  const key = `${scopeKey}:${canvasAttempt}`;
   useEffect(() => {
-    if (!canvasUnavailable) return;
-    if (handedAttemptRef.current === canvasAttempt) return;
-    handedAttemptRef.current = canvasAttempt;
-    const bounds = boundsForOpeningView(openingLoadViewportFor(viewport, cityView));
-    queueMicrotask(() => door.current?.(bounds));
-  }, [canvasAttempt, canvasUnavailable, cityView, door, viewport]);
+    if (!waiting) {
+      const timer = window.setTimeout(() => setElapsedKey(null), 0);
+      return () => window.clearTimeout(timer);
+    }
+    const timer = window.setTimeout(() => setElapsedKey(key), MAP_LOADING_SLOW_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [key, waiting]);
+  const slow = waiting && elapsedKey === key;
+  const [lng, lat] = viewport.center;
+  useEffect(() => {
+    if (!canvasUnavailable && !canvasErrored && !slow) {
+      handedRef.current = null;
+      return;
+    }
+    const handoffKey = `${key}:${lng}:${lat}:${viewport.zoom}`;
+    const bounds = boundsForOpeningView(openingLoadViewportFor({ center: [lng, lat], zoom: viewport.zoom }, cityView));
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || handedRef.current === handoffKey) return;
+      handedRef.current = handoffKey;
+      door.current?.(bounds);
+    });
+    return () => { active = false; };
+  }, [canvasErrored, canvasUnavailable, cityView, door, key, lat, lng, slow, viewport.zoom]);
+  return slow;
 }

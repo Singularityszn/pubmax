@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { comparablePintAlternative } from "@/lib/comparableVenuePint";
 import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
 import { buildPhoneMapVenueListModel } from "@/lib/mapPhoneVenueList";
+import { buildMapRecoveryModel, mapRecoveryView } from "@/lib/mapRecovery";
 import { drinkListOptionsFor, usesDrinkPriceList } from "@/lib/mapDrinkList";
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import { zoneEstimatePinStandings } from "@/lib/zonePriceEstimate";
@@ -26,6 +27,43 @@ describe("phone list price evidence", () => {
     const model = buildPhoneMapVenueListModel([venue({ id: "unknown" })], null, undefined, new Map(), "cocktail", "ready", "nearest", null, null, undefined, { maxDrinkPence: 500, noun: "cocktail", status: "ready" });
     expect(model.rows.map((row) => row.id)).toEqual(["unknown"]);
     expect(model.drinkList).toBe(false);
+  });
+  it("limits recovery prices to the selected area and drink budget", () => {
+    const pubs = [venue({ id: "near", cheapestPrice: 4 }), venue({ id: "far", longitude: -0.3, cheapestPrice: 2 })];
+    const prices = new Map(pubs.map((pub) => [pub.id, { venueId: pub.id, category: "wine" as const, categoryLabel: "Wine", priceGbp: 5, source: "community" as const }]));
+    const input: Parameters<typeof buildPhoneMapVenueListModel> = [pubs, [-0.12, 51.5], undefined, prices, "wine", "ready", "nearest", null, null, undefined, { maxDrinkPence: 500, noun: "wine", status: "ready" }];
+    const model = buildMapRecoveryModel(input, [-0.12, 51.5]);
+    expect(model.rows.map((row) => row.id)).toEqual(["near"]);
+    expect(model.rows[0]?.priceEvidence?.priceLabel).toBe("Wine · £5.00");
+    expect(buildMapRecoveryModel(input, [-0.3, 51.5]).rows.map((row) => row.id)).toEqual(["far"]);
+    const lowerBudget: typeof input = [...input];
+    lowerBudget[10] = { maxDrinkPence: 499, noun: "wine", status: "ready" };
+    expect(buildMapRecoveryModel(lowerBudget, [-0.12, 51.5]).rows).toEqual([]);
+    expect(buildMapRecoveryModel([pubs, [-0.12, 51.5], undefined, new Map(), "wine", "ready", "nearest", null, null, undefined, { maxDrinkPence: null, noun: "wine", status: "ready" }], [-0.12, 51.5]).rows).toEqual([]);
+  });
+  it("finds priced venues beyond the first six unpriced neighbours", () => {
+    const pubs = Array.from({ length: 7 }, (_, i) => venue({ id: `unpriced-${i}` }));
+    pubs.push(venue({ id: "priced", latitude: 51.501, cheapestPrice: 5 }));
+    const ordinary = buildPhoneMapVenueListModel(pubs, [-0.12, 51.5]);
+    expect(ordinary.uncappedPints).toBe(true);
+    expect(ordinary.rows).toHaveLength(8);
+    const recovery = buildMapRecoveryModel([pubs, [-0.12, 51.5]], [-0.12, 51.5]);
+    expect(recovery.rows).toHaveLength(1);
+    expect(recovery.rows[0]).toMatchObject({ id: "priced", priceEvidence: { priceGbp: 5, priceLabel: "£5.00" } });
+    const cheapest = buildMapRecoveryModel([pubs, [-0.12, 51.5], undefined, null, "this view", "ready", "cheapest"], [-0.12, 51.5]);
+    expect(cheapest.rows[0]).toMatchObject({ id: "priced", rankGbp: 5 });
+  });
+  it("omits non-pint anchors from recovery while retaining ordinary list prices", () => {
+    const steak = venue({ id: "steak", kind: "restaurant", cheapestPrice: 45, anchorLabel: "Rib-eye", anchorObservedAt: RECENT_READ, anchorSourceUrl: "https://example.com/menu" });
+    const pint = venue({ id: "pint", kind: "pub", latitude: 51.501, cheapestPrice: 5 });
+    const input: Parameters<typeof buildPhoneMapVenueListModel> = [[steak, pint], [-0.12, 51.5]];
+    expect(buildPhoneMapVenueListModel(...input).rows.map((row) => row.id)).toEqual(["steak", "pint"]);
+    expect(buildMapRecoveryModel(input, [-0.12, 51.5]).rows.map((row) => row.id)).toEqual(["pint"]);
+  });
+  it("retains a loaded location and discards it when the city changes", () => {
+    const state = { nearby: { location: { lat: 52, lng: -1 } }, nearbyRead: { city: "london" as const, lat: 52, lng: -1 }, cityId: "london" as const, focus: null, settled: { center: [-0.12, 51.5] as [number, number], zoom: 12 }, settledCityId: "london" as const, opening: { center: [-2.24, 53.48] as [number, number], zoom: 12 } };
+    expect(mapRecoveryView(state)).toMatchObject({ center: [-1, 52], centerLabel: "your location" });
+    expect(mapRecoveryView({ ...state, cityId: "manchester" })).toMatchObject({ center: [-2.24, 53.48], centerLabel: "the map centre" });
   });
   const phoneRow = (...input: Parameters<typeof buildPhoneMapVenueListModel>) => buildPhoneMapVenueListModel(...input).rows[0];
   it("limits drink lists to priced venues within budget and keeps Wine selected when the budget clears", () => {

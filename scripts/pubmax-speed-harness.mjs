@@ -142,7 +142,9 @@ async function measureJourney(browser, journey, engine) {
     }
     await journey.ready(page);
     if (journey.name === "first-priced-pin") {
-      return await page.evaluate(() => window.__speedFirstPricedPin);
+      const timing = await page.evaluate(() => ({ pin: window.__speedFirstPricedPin, html: window.__speedEarlyHtmlPrice ?? null }));
+      console.log(`${engine} early-html-price: ${timing.html === null ? "unavailable" : `${Math.round(timing.html)} ms`}`);
+      return timing.pin;
     }
     return performance.now() - startedAt;
   } catch (error) {

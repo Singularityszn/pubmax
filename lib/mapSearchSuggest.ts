@@ -7,6 +7,8 @@
 // client can import these models and unit tests need no DOM.
 
 import { formatDistance } from "@/lib/formatDistance";
+import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
+export { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
 import {
   areaCoverageLabel,
   type AreaCoverageLabel,
@@ -83,10 +85,6 @@ export function mapSearchVenuesLeadAreas(input: {
     (input.pubCount > 0 || (input.indexedVenueCount ?? 0) > 0)
   );
 }
-
-/** Camera zoom a locality tap flies to. A locality is tighter than a modelled
- *  area, so it sits one notch deeper than the area fly's default (14). */
-export const LOCALITY_FLY_ZOOM = 14.5;
 
 /** Where the row distances are measured from — decides the honest label. */
 export type SuggestOrigin = "user" | "map-centre";

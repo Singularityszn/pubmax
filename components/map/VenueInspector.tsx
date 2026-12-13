@@ -8,8 +8,8 @@ import { type Venue } from "@/lib/venues";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import type { LastPintDecision } from "@/lib/tfl";
-import { landmarks as londonLandmarks, type Landmark } from "@/lib/landmarks";
-import { STORY_BANDS, type StoryBand } from "@/lib/storyBands";
+import type { Landmark } from "@/lib/landmarks";
+import type { StoryBand } from "@/lib/storyBands";
 import { type CuratedCrawl } from "@/lib/curatedCrawls";
 import { type CityId, DEFAULT_CITY_ID } from "@/lib/cities";
 import {
@@ -128,12 +128,12 @@ type VenueInspectorProps = {
   onGrabDragMove?: (event: React.PointerEvent<HTMLElement>) => void;
   onGrabDragEnd?: (event: React.PointerEvent<HTMLElement>) => void;
   onComposerOpen?: () => void;
-  /** City landmark catalog for Lore "Around here". Defaults to London. */
-  cityLandmarks?: Landmark[];
-  /** City Place-story corridors. Defaults to London. */
-  cityStoryBands?: StoryBand[];
-  /** City curated crawls for Place-story deep links. Defaults to London. */
-  cityCuratedCrawls?: CuratedCrawl[];
+  /** City landmark catalog for Lore "Around here". */
+  cityLandmarks: Landmark[];
+  /** City Place-story corridors. */
+  cityStoryBands: StoryBand[];
+  /** City curated crawls for Place-story deep links. */
+  cityCuratedCrawls: CuratedCrawl[];
   /** Active map city — drives Last Pint / Last Tram provider. Defaults to London. */
   cityId?: CityId;
   userLocation: JourneyPoint | null;
@@ -232,8 +232,8 @@ export default function VenueInspector({
   onGrabDragMove,
   onGrabDragEnd,
   onComposerOpen,
-  cityLandmarks = londonLandmarks,
-  cityStoryBands = STORY_BANDS,
+  cityLandmarks,
+  cityStoryBands,
   cityCuratedCrawls,
   cityId = DEFAULT_CITY_ID,
   userLocation,

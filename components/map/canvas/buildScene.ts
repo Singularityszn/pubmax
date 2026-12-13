@@ -42,6 +42,7 @@ import {
   OSM_ATTRIBUTION,
 } from "./tokens";
 import { registerSceneIconImages } from "./iconSprite";
+import { PIN_MIN_ZOOM } from "./pinZoom";
 import {
   AMBIENT_CATEGORIES,
   poiFilter,
@@ -90,7 +91,7 @@ import { buildUkBaseOverview } from "./ukBaseOverviewLayers";
 // CLUSTER_MAX_ZOOM stays strictly below every camera zoom that targets a single
 // venue (selection flies to `max(zoom, 14)`), so a selected pub is always a
 // real pin and never hidden inside a cluster.
-export const PIN_MIN_ZOOM = 12;
+export { PIN_MIN_ZOOM } from "./pinZoom";
 
 // The features the GL cluster disc and its count draw. Desktop donuts read the
 // same set and swap these layers' filter rather than their visibility: below

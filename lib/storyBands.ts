@@ -11,11 +11,10 @@
 // membership is trivially unit-testable without a map or network — see
 // __tests__/storyBands.test.ts.
 
-import { haversineKm } from "@/lib/haversine";
 import { landmarks, type Landmark } from "@/lib/landmarks";
 import type { Venue } from "@/lib/venues";
 import { bandAnchors as resolveBandAnchors } from "@/lib/storyBandGeometry";
-import { bandMemberPubs as matchBandMemberPubs } from "@/lib/storyBandVenueProximity";
+import { bandMemberPubs as matchBandMemberPubs, bandsForVenueIn, venueDistanceToBandIn } from "@/lib/storyBandVenueProximity";
 import type { BandMember as BandMemberResult } from "@/lib/storyBandVenueProximity";
 
 // The kind drives nothing in logic today, but tags each band so a future
@@ -301,15 +300,7 @@ export function venueDistanceToBand(
   venue: VenueBandPoint,
   catalog: readonly Landmark[] = landmarks,
 ): number | null {
-  const anchors = bandAnchors(band, catalog);
-  if (anchors.length === 0) return null;
-  const point: [number, number] = [venue.longitude, venue.latitude];
-  let nearest = Infinity;
-  for (const anchor of anchors) {
-    const km = haversineKm(anchor.coordinates, point);
-    if (km < nearest) nearest = km;
-  }
-  return Number.isFinite(nearest) ? nearest : null;
+  return venueDistanceToBandIn(band, venue, catalog);
 }
 
 /** True when the venue sits within the band's radius of any anchor. */
@@ -333,12 +324,5 @@ export function bandsForVenue(
   bands: StoryBand[] = STORY_BANDS,
   catalog: readonly Landmark[] = landmarks,
 ): StoryBand[] {
-  return bands
-    .map((band) => {
-      const km = venueDistanceToBand(band, venue, catalog);
-      return km === null ? null : { band, km };
-    })
-    .filter((row): row is { band: StoryBand; km: number } => row !== null && row.km <= row.band.radiusKm)
-    .sort((a, b) => a.km - b.km)
-    .map((row) => row.band);
+  return bandsForVenueIn(venue, bands, catalog);
 }

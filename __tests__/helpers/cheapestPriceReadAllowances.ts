@@ -119,7 +119,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "toCheapestCard", "count": 1, "reason": "Copies figures for the qualified city and borough rankers."},
     {"owner": "cheapestGuinnessNearby", "count": 3, "reason": "Preserves the public priced-venue subset while qualifying the separate Guinness row."},
   ],
-  "lib/nearPriceTrust.ts": [
+  "lib/nearPriceTrustEvidence.ts": [
     {"owner": "resolveNearPriceTrust", "count": 2, "reason": "Matches the selected card to its receipt without ranking."},
   ],
   "lib/nearbyPints.ts": [
@@ -259,7 +259,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "components/map/RoutePanel.tsx": [
     {"owner": "RoutePanel", "count": 2, "reason": "Displays reader-selected route prices."},
   ],
-  "lib/mapGeoJson.ts": [
+  "lib/mapPinPrice.ts": [
     {"owner": "pinPriceStack", "count": 1, "reason": "Preserves ordinary pin price display and other lenses."},
   ],
   "components/map/canvas/hoverCard.ts": [
