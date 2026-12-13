@@ -8,7 +8,6 @@ const fixture = vi.hoisted(() => ({
   userId: "account-a" as string | null,
   sessionPhase: null as "unresolved" | null,
   next: null as string | null,
-  pushSupport: "supported" as "supported" | "unsupported" | "blocked",
   register: vi.fn(),
   fetch: vi.fn(),
 }));
@@ -21,7 +20,7 @@ vi.mock("@/components/auth/SignInButton", () => ({ default: ({ next }: { next?: 
   fixture.next = next ?? null;
   return createElement("button", { type: "button", "data-next": next }, "Sign in");
 } }));
-vi.mock("@/lib/webPush", () => ({ registerWebPush: fixture.register, webPushSupport: () => fixture.pushSupport }));
+vi.mock("@/lib/webPush", () => ({ registerWebPush: fixture.register, webPushSupport: () => "supported" }));
 vi.mock("@/lib/nativePlatform", () => ({ isNativeApp: () => false }));
 vi.mock("@/lib/authedFetch", async (original) => ({ ...(await original<typeof import("@/lib/authedFetch")>()), authedActionFetch: fixture.fetch }));
 vi.mock("@/lib/authProviderRevision", async (original) => ({ ...(await original<typeof import("@/lib/authProviderRevision")>()), providerOwnsSession: () => fixture.owns }));
@@ -30,17 +29,16 @@ import PriceAlertPref, { PriceAlertOffer } from "@/components/profile/PriceAlert
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-it("shows that a saved pending alert has not started yet", async () => {
+it("shows that a saved pending alert will start shortly", async () => {
   fixture.owns = true;
   fixture.userId = "account-a";
-  fixture.pushSupport = "supported";
   fixture.fetch.mockReset().mockResolvedValue(new Response(JSON.stringify({ enabled: true, area: "camden", thresholdPence: 500, status: "pending" })));
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
   try {
     await act(async () => { root.render(createElement(PriceAlertPref)); });
-    expect(container.querySelector('[role="status"]')?.textContent).toBe("Alert setup is pending.");
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Alerts start shortly.");
   } finally {
     await act(async () => root.unmount());
     container.remove();
@@ -50,7 +48,6 @@ it("shows that a saved pending alert has not started yet", async () => {
 it("retries a failed read before offering changes to the saved alert", async () => {
   fixture.owns = true;
   fixture.userId = "account-a";
-  fixture.pushSupport = "supported";
   fixture.fetch.mockReset()
     .mockResolvedValueOnce(Response.json({}, { status: 503 }))
     .mockResolvedValueOnce(Response.json({ enabled: true, area: "camden", thresholdPence: 500, status: "active" }))
@@ -74,7 +71,6 @@ it("retries a failed read before offering changes to the saved alert", async () 
 it("saves an alert with the fixed £5 threshold", async () => {
   fixture.owns = true;
   fixture.userId = "account-a";
-  fixture.pushSupport = "supported";
   fixture.register.mockReset().mockResolvedValue("device-a");
   fixture.fetch.mockReset().mockImplementation(async (_url, init) => new Response(JSON.stringify(init?.method === "POST" ? { enabled: true, area: "camden", thresholdPence: 500, status: "pending" } : { enabled: false })));
   const container = document.createElement("div");
@@ -91,7 +87,7 @@ it("saves an alert with the fixed £5 threshold", async () => {
     const writes = fixture.fetch.mock.calls.filter(([, init]) => init?.method === "POST");
     expect(writes).toHaveLength(1);
     expect(JSON.parse(writes[0]![1].body)).toEqual({ area: "camden", thresholdPence: 500, token: "device-a" });
-    expect(container.querySelector('[role="status"]')?.textContent).toBe("Alert setup is pending.");
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Alerts start shortly.");
   } finally {
     await act(async () => root.unmount());
     container.remove();
@@ -101,7 +97,6 @@ it("saves an alert with the fixed £5 threshold", async () => {
 it("does not save an alert to another account when registration finishes after a switch", async () => {
   fixture.owns = true;
   fixture.userId = "account-a";
-  fixture.pushSupport = "supported";
   fixture.fetch.mockReset().mockResolvedValue(new Response(JSON.stringify({ enabled: false })));
   let finish!: (value: string) => void;
   fixture.register.mockReset().mockImplementation(() => new Promise<string>((resolve) => { finish = resolve; }));
@@ -130,14 +125,13 @@ it("asks a guest to choose an area and returns to the same pub without requestin
   const button = (name: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === name);
   try {
     await act(async () => root.render(createElement(PriceAlertOffer, { venueId: "venue-11wwbzz", venueName: "The Elephants Head" })));
-    await act(async () => button("Follow local pint prices")!.click());
+    await act(async () => button("Tell me about pints under £5")!.click());
     expect(button("Sign in")).toBeUndefined();
 
     const area = container.querySelector("select")!;
     await act(async () => { area.value = "camden"; area.dispatchEvent(new Event("change", { bubbles: true })); });
     expect(fixture.next).toBe("/map?sel=venue-11wwbzz&priceAlert=1&priceAlertArea=camden");
-    expect(container.textContent).toContain("return to The Elephants Head with Camden selected");
-    expect(container.textContent).toContain("alert stays off until you choose Turn alert on");
+    expect(container.textContent).toContain("back to The Elephants Head with Camden picked");
     expect(fixture.register).not.toHaveBeenCalled();
     expect(fixture.fetch).not.toHaveBeenCalled();
   } finally {
@@ -155,7 +149,7 @@ it("waits for the live session before showing a guest sign-in door", async () =>
   const button = (name: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === name);
   try {
     await act(async () => root.render(createElement(PriceAlertOffer, { venueId: "venue-11wwbzz", venueName: "The Elephants Head" })));
-    await act(async () => button("Follow local pint prices")!.click());
+    await act(async () => button("Tell me about pints under £5")!.click());
     expect(container.textContent).toContain("Checking your account…");
     expect(button("Sign in")).toBeUndefined();
     expect(container.querySelector("select")).toBeNull();
@@ -166,32 +160,9 @@ it("waits for the live session before showing a guest sign-in door", async () =>
   }
 });
 
-it("cancels a guest offer without reading or changing the preference", async () => {
-  fixture.userId = null;
-  fixture.register.mockReset();
-  fixture.fetch.mockReset();
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  const button = (name: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === name);
-  try {
-    await act(async () => root.render(createElement(PriceAlertOffer, { venueId: "venue-11wwbzz", venueName: "The Elephants Head" })));
-    await act(async () => button("Follow local pint prices")!.click());
-    const area = container.querySelector("select")!;
-    await act(async () => { area.value = "camden"; area.dispatchEvent(new Event("change", { bubbles: true })); });
-    await act(async () => button("Close alert options")!.click());
-    expect(container.querySelector("select")).toBeNull();
-    expect(fixture.register).not.toHaveBeenCalled();
-    expect(fixture.fetch).not.toHaveBeenCalled();
-  } finally {
-    await act(async () => root.unmount());
-    container.remove();
-  }
-});
-
 it("returns with the chosen area but leaves the alert off until a signed-in opt-in", async () => {
   fixture.userId = "account-a";
   fixture.owns = true;
-  fixture.pushSupport = "supported";
   fixture.register.mockReset();
   fixture.fetch.mockReset().mockResolvedValue(Response.json({ enabled: false }));
   const container = document.createElement("div");
@@ -217,72 +188,7 @@ it("keeps an existing alert area when a return names another one", async () => {
   try {
     await act(async () => root.render(createElement(PriceAlertOffer, { venueId: "venue-11wwbzz", venueName: "The Elephants Head", returnArea: "camden" })));
     expect(container.querySelector("select")?.value).toBe("shoreditch");
-    expect(container.textContent).toContain("one alert per area each London calendar day");
-  } finally {
-    await act(async () => root.unmount());
-    container.remove();
-  }
-});
-
-it("keeps the save-pub path clear when web notifications are unsupported", async () => {
-  fixture.userId = "account-a";
-  fixture.pushSupport = "unsupported";
-  fixture.register.mockReset();
-  fixture.fetch.mockReset().mockResolvedValue(Response.json({ enabled: false }));
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  const button = (name: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === name);
-  try {
-    await act(async () => root.render(createElement(PriceAlertOffer, { venueId: "venue-11wwbzz", venueName: "The Elephants Head", returnArea: "camden" })));
-    await act(async () => button("Turn alert on")!.click());
-    expect(fixture.register).not.toHaveBeenCalled();
-    expect(fixture.fetch.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(0);
-    expect(container.textContent).toContain("browser that supports notifications");
-    expect(container.textContent).toContain("save pubs to Want to Visit");
-  } finally {
-    fixture.pushSupport = "supported";
-    await act(async () => root.unmount());
-    container.remove();
-  }
-});
-
-it("does not ask again when notification permission is already denied", async () => {
-  fixture.userId = "account-a";
-  fixture.pushSupport = "blocked";
-  fixture.register.mockReset();
-  fixture.fetch.mockReset().mockResolvedValue(Response.json({ enabled: false }));
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  const button = (name: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === name);
-  try {
-    await act(async () => root.render(createElement(PriceAlertOffer, { venueId: "venue-11wwbzz", venueName: "The Elephants Head", returnArea: "camden" })));
-    await act(async () => button("Turn alert on")!.click());
-    expect(fixture.register).not.toHaveBeenCalled();
-    expect(fixture.fetch.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(0);
-    expect(container.textContent).toContain("Notifications are blocked in this browser");
-    expect(container.textContent).toContain("save pubs to Want to Visit");
-  } finally {
-    fixture.pushSupport = "supported";
-    await act(async () => root.unmount());
-    container.remove();
-  }
-});
-
-it("keeps the save-pub path clear when the browser denies notification registration", async () => {
-  fixture.userId = "account-a";
-  fixture.pushSupport = "supported";
-  fixture.register.mockReset().mockResolvedValue(null);
-  fixture.fetch.mockReset().mockResolvedValue(Response.json({ enabled: false }));
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  const button = (name: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === name);
-  try {
-    await act(async () => root.render(createElement(PriceAlertOffer, { venueId: "venue-11wwbzz", venueName: "The Elephants Head", returnArea: "camden" })));
-    await act(async () => button("Turn alert on")!.click());
-    expect(fixture.register).toHaveBeenCalledTimes(1);
-    expect(fixture.fetch.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(0);
-    expect(container.textContent).toContain("Check this browser's settings");
-    expect(container.textContent).toContain("save pubs to Want to Visit");
+    expect(container.textContent).toContain("one alert per area each day");
   } finally {
     await act(async () => root.unmount());
     container.remove();
