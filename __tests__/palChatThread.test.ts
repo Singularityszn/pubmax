@@ -47,6 +47,8 @@ describe("the current Pal conversation in a tab", () => {
     expect((await readPalChatThread("owner-a"))?.entries[0]).toMatchObject({ answer: { cards: [{ workSpot }] } });
 
     const damaged = [{ amenityLines: null }, { verifiedWorkAccess: [null] },
+      { amenityLines: ["x".repeat(501)] },
+      { verifiedWorkAccess: [{ ...workSpot.verifiedWorkAccess[0], statement: "x".repeat(501) }] },
       { finderHref: "//example.org" }, { directionsHref: "https://example.org" }]
       .map((fields) => ({ ...card, workSpot: { ...workSpot, ...fields } }));
     const live = palChatResultFromBody({ answer: "In Islington", cards: damaged });
