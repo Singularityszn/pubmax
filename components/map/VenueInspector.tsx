@@ -8,8 +8,8 @@ import { type Venue } from "@/lib/venues";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import type { LastPintDecision } from "@/lib/tfl";
-import { landmarks as londonLandmarks, type Landmark } from "@/lib/landmarks";
-import { STORY_BANDS, type StoryBand } from "@/lib/storyBands";
+import type { Landmark } from "@/lib/landmarks";
+import type { StoryBand } from "@/lib/storyBands";
 import { type CuratedCrawl } from "@/lib/curatedCrawls";
 import { type CityId, DEFAULT_CITY_ID } from "@/lib/cities";
 import {
@@ -49,7 +49,6 @@ import { useVenueShare } from "./inspector/useVenueShare";
 import VenueInspectorHeader from "./inspector/VenueInspectorHeader";
 import VenueOverviewTab from "./inspector/VenueOverviewTab";
 import VenuePhotosTab from "./inspector/VenuePhotosTab";
-import VenueStoryTab from "./inspector/VenueStoryTab";
 import VenueAskSection from "./inspector/VenueAskTab";
 import VenueGettingHomeSection from "./inspector/VenueGettingHomeTab";
 import VenueActionCard from "./inspector/VenueActionCard";
@@ -59,6 +58,11 @@ import "./venueSheet.css";
 import "./accessibilityFilters.css";
 import { scrollMotionBehavior } from "@/lib/scrollMotion";
 
+const VenueStoryTab = lazyPanel(
+  () => import("./inspector/VenueStoryTab"),
+  "The story did not open. Check your signal.",
+  <div role="tabpanel" id="venuePanel-story" aria-labelledby="venueTab-story" className="venueTabPanel lazyPanelWait"><span role="status">Loading the pub’s story…</span></div>,
+);
 const VenueMenuTab = lazyPanel(
   () => import("./inspector/VenueMenuTab"),
   "The menu did not open. Check your signal.",
@@ -237,8 +241,8 @@ export default function VenueInspector({
   onGrabDragMove,
   onGrabDragEnd,
   onComposerOpen,
-  cityLandmarks = londonLandmarks,
-  cityStoryBands = STORY_BANDS,
+  cityLandmarks,
+  cityStoryBands,
   cityCuratedCrawls,
   cityId = DEFAULT_CITY_ID,
   userLocation,
@@ -622,6 +626,7 @@ export default function VenueInspector({
       ) : null}
 
       {/* Story — description / heritage note + provenance-stamped claims. */}
+      <div hidden={tab !== "story"}>
       <VenueStoryTab
         venue={venue}
         tab={tab}
@@ -635,6 +640,7 @@ export default function VenueInspector({
         // Ask - the grounded "Ask Pub Pal" heritage panel, a section of Lore.
         ask={<VenueAskSection venue={venue} />}
       />
+      </div>
 
       {presenceGateDialog}
       {priceOnboardingOpen ? (

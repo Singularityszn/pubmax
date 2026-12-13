@@ -15,8 +15,8 @@ import { presentableNightOutPlaceDescription as presentableDescription } from "@
 import { heritageFactNamesAYear } from "@/lib/crawlBingo";
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { DropWithPhotos } from "@/components/map/usePintDrops";
-import { bandsForVenue, type StoryBand } from "@/lib/storyBands";
-import { nearestLandmarks, type Landmark } from "@/lib/landmarks";
+import { bandsForVenue, STORY_BANDS, type StoryBand } from "@/lib/storyBands";
+import { landmarks as londonLandmarks, nearestLandmarks, type Landmark } from "@/lib/landmarks";
 import { curatedCrawlsForBand, placeStoryMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 import type { CityId } from "@/lib/cities";
 import type { TabKey } from "@/lib/venueInspectorTabs";
@@ -36,8 +36,8 @@ export default function VenueStoryTab({
   tab,
   drops,
   cityId,
-  cityLandmarks,
-  cityStoryBands,
+  cityLandmarks = londonLandmarks,
+  cityStoryBands = STORY_BANDS,
   cityCuratedCrawls,
   revealRecord = false,
   revealRecordLate = false,
@@ -47,8 +47,8 @@ export default function VenueStoryTab({
   tab: TabKey;
   drops: DropWithPhotos[];
   cityId: CityId;
-  cityLandmarks: Landmark[];
-  cityStoryBands: StoryBand[];
+  cityLandmarks?: Landmark[];
+  cityStoryBands?: StoryBand[];
   cityCuratedCrawls?: CuratedCrawl[];
   revealRecord?: boolean;
   revealRecordLate?: boolean;
