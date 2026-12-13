@@ -161,7 +161,11 @@ describe("bounded pub price source", () => {
     expect(sanitizeEvent("price_submitted", { category: "soft-drink", source: "food_place" })).toEqual({
       name: "price_submitted", props: { category: "soft-drink", source: "food_place" },
     });
+    expect(sanitizeEvent("price_submit_outcome", { category: "beer", outcome: "trusted", source: "pub" })).toEqual({
+      name: "price_submit_outcome", props: { category: "beer", outcome: "trusted", source: "pub" },
+    });
     expect(sanitizeEvent("price_submitted", { category: "beer" })).toBeNull();
+    expect(sanitizeEvent("price_submit_outcome", { category: "beer", outcome: "trusted" })).toBeNull();
     expect(sanitizeEvent("price_submitted", { category: "beer", source: "unknown" })).toBeNull();
   });
 

@@ -691,10 +691,8 @@ const TRUSTED_HANDOFF_REQUIRED_KEYS = {
   invite_reaction_toggled: ["reaction", "active"],
   landing_cta_clicked: ["target"],
   // A sheet open with no layer cannot be told apart from a sheet open on the
-  // other layer, and a submission outcome with no drink or no verdict is an
-  // uncountable step in a ratio - both fail closed like the rest.
+  // other layer.
   venue_sheet_opened: ["layer"],
-  price_submit_outcome: ["category", "outcome"],
   // The four loop moments. Each of these is one half of a ratio - a shortlist
   // shown against a shortlist taken, a brief seen against a brief opened - so a
   // step with no band, no confidence, no personalization answer or no
