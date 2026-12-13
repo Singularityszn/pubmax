@@ -12,6 +12,7 @@ import { observationOrderOf } from "@/lib/priceObservationDate";
 import { newestPintRowPrices } from "@/lib/newestBeerPrice";
 import { getVenueCuration, type Provenance, type VenueCuration } from "@/lib/curation";
 import { cleanVenueName } from "@/lib/curatedVenueName.mjs";
+import { verifiedVenuePoint } from "@/lib/verifiedVenuePoint.mjs";
 import { displayVenueAddress, venueSourceNameField } from "@/lib/venueDisplay";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 import {
@@ -646,8 +647,10 @@ export function groupVenuePrices(rows: VenuePrice[]): Venue[] {
     const cheapestPrice = numericPrices.length ? Math.min(...numericPrices) : null;
     const { priceSource } = kind ? legacyCheapestPriceEvidence(pintPrices, cheapestPrice) : {};
     const priceObservedAt = kind ? legacyCheapestPriceReadDay(pintPrices, cheapestPrice) : null;
+    const id = stableVenueIdFromKey(key);
+    const point = verifiedVenuePoint(id);
     return {
-      id: stableVenueIdFromKey(key),
+      id,
       ...(kind ? {
         kind,
         legacyOsmBar: true as const,
@@ -657,8 +660,8 @@ export function groupVenuePrices(rows: VenuePrice[]): Venue[] {
       name: cleanVenueName(first.pub_name),
       ...venueSourceNameField(first.pub_name, cleanVenueName(first.pub_name)),
       address: displayVenueAddress(first.address),
-      latitude: first.latitude,
-      longitude: first.longitude,
+      latitude: point?.lat ?? first.latitude,
+      longitude: point?.lng ?? first.longitude,
       primaryBorough: first.primary_borough,
       ...(locality ? { locality } : {}),
       visibleBoroughs: splitList(first.boroughs_visible),

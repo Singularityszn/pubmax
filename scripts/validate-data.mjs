@@ -1,6 +1,7 @@
 import { validateCuratedReviewedLookup } from "./lib/validateCuratedReviewedLookup.mjs";
 import { legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
+import { verifiedVenuePoint } from "../lib/verifiedVenuePoint.mjs";
 import { applySlimListingPrices, expandFairPintPin } from "../lib/slimListingPrices.mjs";
 import { ukBaseListedPintsMatchShard } from "../lib/ukBaseListedPrice.mjs";
 // Build-time data validation for the bundled datasets shipped in public/data.
@@ -16,11 +17,7 @@ import { dirname, join, resolve } from "node:path";
 import { validateLateFoodEvidence } from "./lib/validateLateFoodEvidence.mjs";
 import { priceDatasetErrors } from "./lib/priceDatasetValidation.mjs";
 import { buildUkBaseOverview, UK_BASE_OVERVIEW_BUDGET_BYTES } from "./lib/ukBaseOverview.mjs";
-import {
-  COFFEE_PILOT_FILE,
-  coffeePilotProblems,
-  shoreditchCafeNames,
-} from "./lib/coffeePilotRows.mjs";
+import { COFFEE_PILOT_FILE, coffeePilotProblems, shoreditchCafeNames } from "./lib/coffeePilotRows.mjs";
 import { canonicalObservationsPayload } from "../lib/pintIndexCanonical.mjs";
 import { whatsOnRowProblems } from "../lib/whatsOnRowShape.mjs";
 import {
@@ -1364,8 +1361,8 @@ function validateSlimVenues() {
       id,
       name,
       sourceName: name === sourceName ? undefined : sourceName,
-      lat: Number(first.latitude),
-      lng: Number(first.longitude),
+      lat: verifiedVenuePoint(id)?.lat ?? Number(first.latitude),
+      lng: verifiedVenuePoint(id)?.lng ?? Number(first.longitude),
       cheapestPrice: numericPrices.length ? Math.min(...numericPrices) : null,
       borough: String(first.primary_borough || ""),
       kind,
