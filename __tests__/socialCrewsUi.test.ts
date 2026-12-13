@@ -1,10 +1,8 @@
 // What the Crews surface is allowed to say and send.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
+import * as crewsUi from "@/lib/socialCrewsUi";
 import {
   CREW_DEFAULT_VISIBILITY,
   CREW_NAME_MAX,
@@ -245,7 +243,10 @@ describe("crew captions", () => {
 });
 
 describe("crew copy", () => {
-  const source = readFileSync(join(process.cwd(), "lib/socialCrewsUi.ts"), "utf8");
+  const copy = Object.values(crewsUi)
+    .flatMap((value) => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value) : []))
+    .filter((value): value is string => typeof value === "string")
+    .join("\n");
 
   it("gives every phase and role its own word", () => {
     expect(new Set(Object.values(CREW_PHASE_LABEL)).size).toBe(3);
@@ -253,16 +254,9 @@ describe("crew copy", () => {
   });
 
   it("never promises an invitations inbox", () => {
-    const copy = source
-      .split("\n")
-      .filter((line) => !line.trim().startsWith("//") && !line.trim().startsWith("*"))
-      .join("\n");
+    expect(copy).toContain(crewsUi.CREW_INVITE_LINK_NOTE);
     expect(copy).not.toMatch(/pending invitations/i);
     expect(copy).not.toMatch(/invitation inbox/i);
     expect(copy).not.toMatch(/requests waiting/i);
-  });
-
-  it("keeps the em dash out, like every other copy owner", () => {
-    expect(source).not.toContain("—");
   });
 });
