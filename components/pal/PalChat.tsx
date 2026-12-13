@@ -26,6 +26,7 @@ import { ArrowUp, MapPin, Sparkles } from "lucide-react";
 
 import PalChatCompanion from "./PalChatCompanion";
 import PalThinkingSteps from "./PalThinkingSteps";
+import PalWorkSpotDetails from "./PalWorkSpotDetails";
 import { PubPalMascot } from "@/components/pal/PubPalMascot";
 import PalRecommendationMap from "@/components/pal/PalRecommendationMap";
 import Screen from "@/components/ui/screen";
@@ -99,7 +100,6 @@ import { VibeChipButton, VibeChips } from "@/components/vibe/VibeChips";
 import { VIBE_CHIPS } from "@/lib/vibeChips";
 import { useWhatsOnTonight } from "@/components/map/useWhatsOnTonight";
 import DeskDataCredit from "@/components/nearme/DeskDataCredit";
-import type { AskWorkSpot } from "@/lib/ask/types";
 
 import "./palChat.css";
 
@@ -206,32 +206,6 @@ function ProvChip({ card }: { card: PalCard }) {
   return <span className="palChatProv">{label}</span>;
 }
 
-function WorkSpotDetails({ workSpot }: { workSpot: AskWorkSpot }) {
-  return (
-    <section className="palChatWorkSpot" aria-label="Work spot details">
-      <p className="palChatWorkSpotKind">{workSpot.kindLabel}</p>
-      <ul className="palChatWorkSpotFacts">
-        {typeof workSpot.walkMinutes === "number" ? <li>{workSpot.walkMinutes} min walk</li> : null}
-        {workSpot.amenityLines.map((line) => <li key={line}>{line}</li>)}
-        {workSpot.verifiedWorkAccess.length > 0
-          ? workSpot.verifiedWorkAccess.map((fact) => <li key={fact.statement}>{fact.statement}</li>)
-          : <li>Work access terms and costs not stated</li>}
-        <li>{workSpot.hoursFresh ? workSpot.hoursCaption : "Hours unknown"}</li>
-      </ul>
-      {workSpot.hoursFresh && workSpot.hoursRaw ? (
-        <details className="palChatWorkSpotHours">
-          <summary>Full hours</summary>
-          <p>{workSpot.hoursRaw}</p>
-        </details>
-      ) : null}
-      <div className="palChatWorkSpotActions">
-        <a href={workSpot.finderHref} target="_blank" rel="noopener noreferrer">Work Finder</a>
-        <a href={workSpot.directionsHref} target="_blank" rel="noopener noreferrer">Walking directions</a>
-      </div>
-    </section>
-  );
-}
-
 // Explicit Pub Pal acceptance (§4.8: Pal owns its own "Use this pub", distinct
 // from browsing). Writes a source-"pal" PlanningIntent then hands off to the Map
 // acceptance URL. Storage failure is swallowed by writePlanningIntent; the href
@@ -289,7 +263,7 @@ export function AnswerCard({
             </span>
           ) : null}
         </VenueLink>
-        {card.workSpot ? <WorkSpotDetails workSpot={card.workSpot} /> : null}
+        {card.workSpot ? <PalWorkSpotDetails workSpot={card.workSpot} /> : null}
         <div className="palChatCardMeta">
           <ProvChip card={card} />
           {[card.menuEvidence?.caloriesProvenance, card.menuEvidence?.dietaryProvenance].map((field, index) => field ? (

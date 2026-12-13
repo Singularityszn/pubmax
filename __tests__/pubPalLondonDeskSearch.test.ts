@@ -50,7 +50,28 @@ describe("Pub Pal London work spot search", () => {
     });
     expect(response.status).toBe("answered");
     if (response.status === "answered") {
-      expect(response.cards[0]?.workSpot?.finderHref).toBe(card.workSpot?.finderHref);
+      if (!card?.workSpot) throw new Error("Expected a grounded work spot card");
+      expect(response.cards[0]?.workSpot?.finderHref).toBe(card.workSpot.finderHref);
+    }
+  });
+
+  it("returns nearby London work spots without promising Wi-Fi the pack does not state", async () => {
+    const result = await toolFindDesk(
+      { area: "Angel" },
+      { ...context, query: "Somewhere to work with wifi in Angel" },
+    );
+
+    expect(result.cards.length).toBeGreaterThan(0);
+    expect(result.answerHint).toContain("Wi-Fi is not stated for some places");
+    for (const card of result.cards) {
+      const workSpot = card.workSpot;
+      expect(workSpot).toBeTruthy();
+      expect(workSpot?.amenityLines).not.toEqual(
+        expect.arrayContaining(["Wi-Fi listed", "Wi-Fi not stated"]),
+      );
+      if (workSpot?.verifiedWorkAccess.some((fact) => fact.topic === "wifi")) {
+        expect(workSpot.amenityLines).not.toContain("Wi-Fi not stated");
+      }
     }
   });
 
