@@ -19,7 +19,8 @@ import { bandsForVenueIn } from "@/lib/storyBandVenueProximity";
 import type { StoryBand } from "@/lib/storyBands";
 import { nearestLandmarksIn } from "@/lib/landmarkVenueProximity";
 import type { Landmark } from "@/lib/landmarks";
-import { curatedCrawlsForBand, placeStoryMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
+import { curatedCrawlsForBandIn, placeStoryMapHrefIn } from "@/lib/curatedCrawlStoryLinks";
+import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { CityId } from "@/lib/cities";
 import type { TabKey } from "@/lib/venueInspectorTabs";
 import { lazyPanel } from "@/components/map/lazyPanel";
@@ -51,7 +52,7 @@ export default function VenueStoryTab({
   cityId: CityId;
   cityLandmarks: Landmark[];
   cityStoryBands: StoryBand[];
-  cityCuratedCrawls?: CuratedCrawl[];
+  cityCuratedCrawls: CuratedCrawl[];
   revealRecord?: boolean;
   revealRecordLate?: boolean;
   /** The Ask section: a question about the pub sits with its history. */
@@ -267,7 +268,7 @@ export default function VenueStoryTab({
           <div className="placeStoryList">
             {placeStories.map((band) => {
               const source = band.sources[0];
-              const storyCrawls = curatedCrawlsForBand(band.id, cityCuratedCrawls);
+              const storyCrawls = curatedCrawlsForBandIn(band.id, cityCuratedCrawls);
               const primaryCrawl = storyCrawls[0];
               return (
                 <article key={band.id} className="placeStoryCard">
@@ -276,7 +277,7 @@ export default function VenueStoryTab({
                   <div className="placeStoryActions">
                     <Link<string>
                       className="placeStoryWalk"
-                      href={placeStoryMapHref(
+                      href={placeStoryMapHrefIn(
                         band.id,
                         primaryCrawl?.id,
                         cityId,

@@ -65,7 +65,7 @@ const communityPrices: Props["communityPrices"] = {
 };
 const props: Props = {
   venue, phonePrice: true, latestContributorPrice: null, communityPrices,
-  cityLandmarks: [], cityStoryBands: [],
+  cityLandmarks: [], cityStoryBands: [], cityCuratedCrawls: [],
   pintDrops: {
     dropsByVenueId: new Map(), venueDropStatus: new Map(),
     setComposerOpen: noop, seedComposerPrice: noop,

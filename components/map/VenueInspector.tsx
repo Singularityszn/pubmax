@@ -129,8 +129,8 @@ type VenueInspectorProps = {
   cityLandmarks: Landmark[];
   /** City Place-story corridors. */
   cityStoryBands: StoryBand[];
-  /** City curated crawls for Place-story deep links. Defaults to London. */
-  cityCuratedCrawls?: CuratedCrawl[];
+  /** City curated crawls for Place-story deep links. */
+  cityCuratedCrawls: CuratedCrawl[];
   /** Active map city — drives Last Pint / Last Tram provider. Defaults to London. */
   cityId?: CityId;
   userLocation: JourneyPoint | null;
