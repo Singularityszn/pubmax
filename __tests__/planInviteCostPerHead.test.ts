@@ -9,7 +9,7 @@ const stop = (venueId: string, priceGbp: number | null): InviteStop => ({
   venueId,
   venueName: venueId,
   position: 0,
-  listedPint: priceGbp === null ? null : { priceGbp, pintName: "Pint", publisher: null, observedOn: null },
+  listedPint: priceGbp === null ? null : { pence: Math.round(priceGbp * 100), sourceUrl: null, sourceLabel: null, observedAt: null },
   coordinates: null,
   address: null,
 });

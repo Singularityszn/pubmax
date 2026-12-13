@@ -1,4 +1,7 @@
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { comparablePint, pintObservationTime } from "@/lib/comparablePint.mjs";
+import { selectedComparableVenuePint } from "@/lib/comparableVenuePint";
+import { normalizeRows } from "@/lib/normalizeSlimVenues";
 import type { PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { haversineKm } from "@/lib/haversine";
@@ -28,16 +31,27 @@ export type PlanVenueOption = {
   listedPint?: PlanVenueListedPint;
 };
 
-/** A current listing arrives expanded (lib/slimPayload.ts): the fairPint tuple is its exact observation, with the publisher kept on the row. */
+/**
+ * The pint the map prints for this slim row: the map's own row check
+ * (lib/normalizeSlimVenues.ts), then its comparable-pint rule
+ * (lib/comparableVenuePint.ts). The publisher and read day come from the same
+ * row. Only a Pint Prices tuple for the same figure adds a page link.
+ */
 export function listedPintFromRow(row: Record<string, unknown>): PlanVenueListedPint | undefined {
-  const fairPint = Array.isArray(row.fairPint) ? row.fairPint : null;
-  const pence = fairPint?.[0];
-  if (typeof pence !== "number" || !Number.isSafeInteger(pence) || pence <= 0) return undefined;
+  const [venue] = normalizeRows([row]);
+  const selected = venue ? selectedComparableVenuePint(venue, null, false) : null;
+  const pounds = selected ? comparablePint(selected) : null;
+  if (!venue || !selected || pounds === null) return undefined;
+  const pence = Math.round(pounds * 100);
+  const [fairPence, fairUrl, fairDate] = venue.fairPint ?? [];
+  const fair = fairPence === pence;
+  const day = selected.priceObservedAt;
   return {
     pence,
-    sourceUrl: typeof fairPint?.[1] === "string" && /^https?:\/\//i.test(fairPint[1]) ? fairPint[1] : null,
-    sourceLabel: typeof row.priceSource === "string" && row.priceSource.trim() ? row.priceSource.trim() : null,
-    observedAt: typeof fairPint?.[2] === "string" && Number.isFinite(Date.parse(fairPint[2])) ? fairPint[2] : null,
+    sourceUrl: fair && typeof fairUrl === "string" && /^https?:\/\//i.test(fairUrl) ? fairUrl : null,
+    sourceLabel: selected.priceSource?.trim() || null,
+    observedAt: fair && typeof fairDate === "string" && Number.isFinite(Date.parse(fairDate)) ? fairDate
+      : typeof day === "string" && pintObservationTime(day) !== null ? day : null,
   };
 }
 

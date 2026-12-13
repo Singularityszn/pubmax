@@ -29,12 +29,12 @@ describe("planVenueOptions", () => {
     const observedAt = new Date(Date.now() - 86_400_000).toISOString();
     expect(
       planVenueOptions([{
-        id: "castle", name: "The Rochester Castle", kind: "pub", cheapestPrice: 2.43,
+        id: "castle", name: "The Rochester Castle", kind: "pub", cheapestPrice: 2.43, lat: 51.56, lng: -0.08, borough: "Hackney",
         fairPint: [243, "https://www.pint-prices.com/pub/the-rochester-castle", observedAt],
         priceSource: "Pint Prices", priceObservedAt: observedAt.slice(0, 10),
       }]),
     ).toEqual([{
-      id: "castle", name: "The Rochester Castle", hasRecordedPrice: true,
+      id: "castle", name: "The Rochester Castle", hasRecordedPrice: true, lat: 51.56, lng: -0.08, borough: "Hackney",
       listedPint: {
         pence: 243,
         sourceUrl: "https://www.pint-prices.com/pub/the-rochester-castle",
@@ -42,6 +42,32 @@ describe("planVenueOptions", () => {
         observedAt,
       },
     }]);
+  });
+
+  it.each([
+    {
+      city: "London",
+      row: { id: "venue-ru7vbr", name: "The Argyll Arms", borough: "Westminster", lat: 51.51506, lng: -0.14126, zone: 1, cheapestPrice: 7.25,
+        cheapestPint: "ADNAMS BEST BITTER", measure: "pint", priceSource: "nicholsonspubs.co.uk", priceObservedAt: "2026-12-05" },
+      pence: 725,
+    },
+    {
+      city: "Manchester",
+      row: { id: "venue-mcr-oxp989", name: "March Hare", borough: "Manchester", lat: 53.3829, lng: -2.18562, cheapestPrice: 5.05,
+        cheapestPint: "DOOM BAR", measure: "pint", priceSource: "vintageinn.co.uk", priceObservedAt: "2026-12-05",
+        estimate: { priceGbp: 5.9, basis: "nearest_region:SK", sampleSize: 50, computedAt: "2026-12-06T18:11:07.000Z" } },
+      pence: 505,
+    },
+  ])("carries the listed pint the map prints for a $city pub with no Pint Prices tuple", ({ row, pence }) => {
+    const [option] = planVenueOptions({ rows: [row] });
+    expect(option?.listedPint).toEqual({ pence, sourceUrl: null, sourceLabel: row.priceSource, observedAt: "2026-12-05" });
+    expect(option?.estimate).toBeUndefined();
+  });
+
+  it("carries no listed pint for a half, even with a source", () => {
+    const [option] = planVenueOptions([{ id: "half", name: "Half Arms", borough: "Camden", lat: 51.54, lng: -0.14, cheapestPrice: 3.1,
+      cheapestPint: "Half of Guinness", measure: "half", priceSource: "example.co.uk" }]);
+    expect(option).toEqual({ id: "half", name: "Half Arms", borough: "Camden", lat: 51.54, lng: -0.14, hasRecordedPrice: true });
   });
 
   it("carries no listed pint for a figure without exact observation evidence", () => {

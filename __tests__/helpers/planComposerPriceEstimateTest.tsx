@@ -14,7 +14,7 @@ describe("restored Plan price estimates", () => {
   it("counts a listed fallback the result already shows on a stop card", async () => {
     localStorage.setItem(PLAN_ROUTE_DRAFT_KEY, JSON.stringify({ stops: generated.stops, nightContext: null }));
     getFetchMock().mockImplementation(async (input) => String(input) === planComposerVenueIndexPath("london")
-      ? Response.json([{ id: "venue-a", name: "Pub A", fairPint: [580, "https://example.com/menu", "2026-10-02"] }])
+      ? Response.json([{ id: "venue-a", name: "Pub A", borough: "Hackney", lat: 51.55, lng: -0.07, cheapestPrice: 5.8, priceSource: "Pint Prices", fairPint: [580, "https://example.com/menu", "2026-10-02"] }])
       : Response.json([]));
     await mountComposer();
     expect(document.querySelector(".planStops")?.textContent).toContain("£5.80");

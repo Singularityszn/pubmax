@@ -2,24 +2,30 @@ import "server-only";
 
 import type { PlanState } from "@/lib/plan";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import type { PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { listedPintFromRow } from "@/lib/planVenueOptions";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
+
+/** The listed pint the map prints for one stop's pub. A failed lookup leaves the stop unpriced. */
+export async function listedStopPint(venueId: string): Promise<PlanStopListedPint | undefined> {
+  try {
+    const found = await lookupCanonicalVenue(venueId);
+    return found.status === "found" ? listedPintFromRow(found.slimVenue as Record<string, unknown>) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * A member's read of a pint plan carries each stop's listed pint, so the made
  * plan, the guest view and the receipt price the stops the builder priced. A
- * plan in any other drink gets none. A failed lookup leaves the stop unpriced.
+ * plan in any other drink gets none.
  */
 export async function withListedStopPints(state: PlanState): Promise<PlanState> {
   if (state.context && !planUsesPintPrices(state.context)) return state;
   const stops = await Promise.all(state.stops.map(async (stop) => {
-    try {
-      const found = await lookupCanonicalVenue(stop.venueId);
-      const listedPint = found.status === "found" ? listedPintFromRow(found.slimVenue as Record<string, unknown>) : undefined;
-      return listedPint ? { ...stop, listedPint } : stop;
-    } catch {
-      return stop;
-    }
+    const listedPint = await listedStopPint(stop.venueId);
+    return listedPint ? { ...stop, listedPint } : stop;
   }));
   return { ...state, stops };
 }
