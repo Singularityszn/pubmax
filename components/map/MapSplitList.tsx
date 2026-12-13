@@ -234,6 +234,7 @@ const GROUP_TITLES = {
   venue: "Listed pubs and venues",
   base: "Other pubs and bars",
   restaurant: "Restaurants · no listed price",
+  all: "Places",
 } as const;
 
 /**
@@ -434,7 +435,7 @@ export default function MapSplitList({
   }
   const paged = useMemo(() => pageMapSplitListGroups(groups, limit), [groups, limit]);
   const shownRows = useMemo(
-    () => [...paged.venues, ...paged.basePubs, ...paged.restaurants],
+    () => paged.orderedRows ?? [...paged.venues, ...paged.basePubs, ...paged.restaurants],
     [paged],
   );
   const generation = useNewListGeneration(shownRows);
@@ -524,6 +525,15 @@ export default function MapSplitList({
     rows[next]?.focus();
   };
 
+  const changeSort = (next: MapSplitListSort) => {
+    releaseInspection();
+    releasePointerView();
+    if (next !== sort) {
+      setLimit(MAP_SPLIT_LIST_PAGE_SIZE);
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    }
+    setSort(next);
+  };
   const toggleFollow = (next: boolean) => {
     releaseInspection();
     releasePointerView();
@@ -547,7 +557,7 @@ export default function MapSplitList({
   const emptyState = total === 0 ? emptyListState(venueDataFailed, loaded, !busy, ukBaseStatus) : null;
   const status = listStatusLine(total, emptyState, shownView !== null, order);
 
-  const renderGroup = (group: MapSplitListRow["group"], rows: MapSplitListRow[]) =>
+  const renderGroup = (group: MapSplitListRow["group"] | "all", rows: MapSplitListRow[]) =>
     rows.length === 0 ? null : (
       <section
         className="mapSplitListGroup"
@@ -646,11 +656,7 @@ export default function MapSplitList({
               type="button"
               className="mapSplitListSortChip"
               aria-pressed={sort === "cheapest"}
-              onClick={() => {
-                releaseInspection();
-                releasePointerView();
-                setSort("cheapest");
-              }}
+              onClick={() => changeSort("cheapest")}
             >
               Cheapest
             </button>
@@ -658,11 +664,7 @@ export default function MapSplitList({
               type="button"
               className="mapSplitListSortChip"
               aria-pressed={sort === "nearest"}
-              onClick={() => {
-                releaseInspection();
-                releasePointerView();
-                setSort("nearest");
-              }}
+              onClick={() => changeSort("nearest")}
             >
               Nearest
             </button>
@@ -698,16 +700,17 @@ export default function MapSplitList({
                 ? "Unlisted pubs could not load. Try the map again."
                 : drinkList && lensPrices !== null
                   ? lensStatus === "ready" ? `No ${lensNoun?.toLowerCase() ?? "drink"} prices in view.` : (coverageNote ?? "Loading…")
-                : "Nothing in view fits that, which takes some doing round here. Move the map, push the price cap up or drop a filter and the pubs come back."}
+                : "No places in view. Move the map to look somewhere else."}
             </p>
           )
         ) : (
           <Fragment key={generation}>
             {venueDataFailed ? readFailed(VENUE_LIST_READ_FAILED.partialLine) : null}
             <p className="sr-only">Use the up and down arrow keys to move between places.</p>
-            {renderGroup("venue", paged.venues)}
-            {renderGroup("base", paged.basePubs)}
-            {renderGroup("restaurant", paged.restaurants)}
+            {renderGroup("all", paged.orderedRows ?? [])}
+            {renderGroup("venue", paged.orderedRows ? [] : paged.venues)}
+            {renderGroup("base", paged.orderedRows ? [] : paged.basePubs)}
+            {renderGroup("restaurant", paged.orderedRows ? [] : paged.restaurants)}
             {paged.more > 0 ? (
               <button
                 type="button"
