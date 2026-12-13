@@ -10,8 +10,9 @@ vi.mock("@/lib/planStore", () => ({
   planStateResult: store.state,
   readMemoryPlanShortlist: () => null,
 }));
-const reads = vi.hoisted(() => ({ venue: vi.fn(), rsvps: vi.fn() }));
+const reads = vi.hoisted(() => ({ venue: vi.fn(), slim: vi.fn(), rsvps: vi.fn() }));
 vi.mock("@/lib/venueDetailIndex", () => ({ lookupVenueDetail: reads.venue }));
+vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: reads.slim }));
 const covers = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: null, canEdit: false }), readPlanCoverBytes: covers.read }));
 vi.mock("@/lib/planInviteRsvpStore", () => ({ rsvpStore: () => ({ summarize: reads.rsvps }) }));
@@ -49,14 +50,11 @@ beforeEach(() => {
   store.resolve.mockReset().mockResolvedValue({ ok: true, planId: plan.plan.id });
   store.state.mockReset().mockResolvedValue({ ok: true, plan });
   covers.read.mockReset().mockResolvedValue({ ok: false, error: "not_found" });
-  reads.venue.mockReset().mockImplementation(async (id: string) => {
-    const price = id === "secret-id-one" ? 5 : 6.5;
-    return { status: "found", venue: {
-      address: "", longitude: -0.12, latitude: 51.5,
-      cheapestPrice: price, cheapestPint: "House ale",
-      prices: [{ price_gbp: price, pint_name: "House ale", source: "Private price publisher" }],
-    } };
-  });
+  reads.venue.mockReset().mockResolvedValue({ status: "found", venue: { address: "", longitude: -0.12, latitude: 51.5 } });
+  reads.slim.mockReset().mockImplementation(async (id: string) => ({ status: "found", canonicalId: id, slimVenue: {
+    id, name: id, borough: "Hackney", lat: 51.5, lng: -0.12, cheapestPrice: id === "secret-id-one" ? 5 : 6.5,
+    cheapestPint: "House ale", measure: "pint", priceSource: "Private price publisher",
+  } }));
   reads.rsvps.mockReset().mockResolvedValue({
     counts: { going: 2, maybe: 1 },
     guests: [{ name: "Private Guest", status: "going" }],
@@ -134,7 +132,7 @@ describe("invite share image privacy", () => {
 
   it("withholds unknown prices", async () => {
     store.state.mockResolvedValue({ ok: true, plan: { ...plan, context: null, plan: { ...plan.plan, startTime: "invalid" } } });
-    reads.venue.mockResolvedValueOnce({ status: "absent" });
+    reads.slim.mockResolvedValueOnce({ status: "unknown", canonicalId: "secret-id-one" });
     const output = await imageText();
     expect(output).toContain("Hidden Arms");
     expect(output).not.toContain("Secret celebration");

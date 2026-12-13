@@ -338,7 +338,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
 
                 </div>
                 {stop.listedPint ? (
-                  <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.priceGbp} venueId={stop.venueId} />
+                  <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.pence / 100} venueId={stop.venueId} />
                 ) : null}
               </li>
             ))}
