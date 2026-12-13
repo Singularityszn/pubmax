@@ -91,13 +91,14 @@ export function lintWorkflows(workflows, actions = []) {
       });
     }
     if (file === "e2e.yml") {
-      check(file, "Browser tests starts on pull requests and dispatches only", () => assert.deepEqual(Object.keys(parsed.on).sort(), ["pull_request", "workflow_dispatch"]));
+      check(file, "Browser tests starts on pull requests, its nightly schedule and dispatches only", () => assert.deepEqual(Object.keys(parsed.on).sort(), ["pull_request", "schedule", "workflow_dispatch"]));
       check(file, "browser runs replace only the intended waiting run", () => {
         for (const [context, expectedGroup, cancel] of [
           [{ event: "pull_request" }, "pr-7", true],
           [{ event: "pull_request", action: "labeled", label: "layout-pins" }, "pr-7", true],
           [{ event: "pull_request", action: "labeled", label: "needs-triage" }, "run-123", false],
           [{ event: "workflow_dispatch" }, "run-123", false],
+          [{ event: "schedule" }, "run-123", false],
         ]) {
           const group = (runId) => String(parsed.concurrency?.group ?? "").replace(/\$\{\{([\s\S]*?)\}\}/g,
             (expression) => String(browserJobExpression(expression, { ...context, runId })));

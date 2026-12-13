@@ -165,7 +165,7 @@ export function releasePolicy(workflows, check) {
         for (const upstream of needsOf(jobs[dependency])) assert(needs.includes(upstream));
         for (const result of ["success", "failure", "cancelled", "skipped"]) {
           const results = needs.map((id) => id === dependency ? result : "success");
-          for (const event of file === "e2e.yml" ? ["pull_request", "workflow_dispatch"] : ["pull_request"]) {
+          for (const event of file === "e2e.yml" ? ["pull_request", "workflow_dispatch", "schedule"] : ["pull_request"]) {
             assert.equal(browserJobCondition(summary.if, { event, labels, results, cancelled: result === "cancelled" }), true, `${event} / ${result}`);
           }
         }

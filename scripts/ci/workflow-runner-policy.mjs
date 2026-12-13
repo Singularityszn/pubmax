@@ -2,11 +2,6 @@ import assert from "node:assert/strict";
 import { browserJobCondition } from "./githubExpressions.ts";
 
 const MACOS_JOBS = {
-  "e2e.yml / layout-pins-1": "layout measured on macOS glyph widths",
-  "e2e.yml / layout-pins-2": "layout measured on macOS glyph widths",
-  "e2e.yml / layout-pins-3": "layout measured on macOS glyph widths",
-  "e2e.yml / full-suite": "layout measured on macOS glyph widths",
-  "e2e.yml / full-suite-gl": "layout measured on macOS glyph widths",
   "performance.yml / performance-budget": "budgets measured on macOS",
   "performance.yml / ux-lane-performance": "budgets measured on macOS",
 };
@@ -27,6 +22,10 @@ const PINNED_LINUX = {
     runner: "ubuntu-24.04",
     reason: "the hosted Ubuntu 26.04 image had no usable Ubuntu apt indexes for Playwright's Chromium dependencies",
   },
+  ...Object.fromEntries(["layout-pins-1", "layout-pins-2", "layout-pins-3", "full-suite", "full-suite-gl"].map((id) => [`e2e.yml / ${id}`, {
+    runner: "ubuntu-24.04",
+    reason: "the nightly must start when the self-hosted Mac pool is offline",
+  }])),
   "prod-smoke.yml / smoke": {
     runner: "ubuntu-24.04",
     reason: "uses the runner's own Chrome, so no self-hosted pool has to be online after a deploy",
