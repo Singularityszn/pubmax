@@ -1,4 +1,4 @@
-import { priceObservationSupersedes } from "@/lib/priceObservationDate";
+import { cheapestDrinkOfNewestReading } from "@/lib/priceObservationDate";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { LONDON_BOROUGH_TILES, type PourLaneId } from "@/lib/landingPourData";
@@ -52,13 +52,13 @@ export type ListedPourObservation = {
 };
 export type NonBeerListedIndex = Record<NonBeerLane, Record<string, ListedPourObservation>>;
 
-/** A budget buys a named serving from the latest eligible menu reading. */
+/** A budget buys the cheapest named serving of a pub's latest eligible menu reading. */
 export function selectListedPourObservations(
   rows: readonly UkPriceBundleRow[],
   venues: ReadonlyMap<string, { borough?: string }>,
   recent: (observedAt: string) => boolean,
 ): NonBeerListedIndex {
-  const selected: NonBeerListedIndex = { wine: {}, cocktail: {}, af: {}, coffee: {} };
+  const candidates = new Map<string, { lane: NonBeerLane; venueId: string; observation: ListedPourObservation }[]>();
   for (const row of rows) {
     const lane = nonBeerPourLane(row.category);
     const venue = venues.get(row.venueId);
@@ -69,13 +69,23 @@ export function selectListedPourObservations(
       priceGbp: row.priceGbp, borough: venue.borough ?? row.londonBorough ?? "",
     });
     if (!eligible) continue;
-    const held = selected[lane][row.venueId];
-    if (held && !priceObservationSupersedes(row, { observedAt: held.observedAt, priceGbp: held.pricePence / 100 })) continue;
-    selected[lane][row.venueId] = {
+    const key = `${lane}\0${row.venueId}`;
+    const list = candidates.get(key) ?? [];
+    list.push({ lane, venueId: row.venueId, observation: {
       pricePence: eligible.pricePence, drink: eligible.drink,
       servingSize: row.servingSize && row.servingSize !== "unknown" ? row.servingSize : null,
       sourceUrl: row.sourceUrl, observedAt: row.observedAt,
-    };
+    } });
+    candidates.set(key, list);
+  }
+  const selected: NonBeerListedIndex = { wine: {}, cocktail: {}, af: {}, coffee: {} };
+  for (const list of candidates.values()) {
+    const best = cheapestDrinkOfNewestReading(
+      list,
+      ({ observation }) => `${observation.drink.toLowerCase()}\0${observation.servingSize ?? ""}`,
+      ({ observation }) => ({ observedAt: observation.observedAt, priceGbp: observation.pricePence / 100 }),
+    );
+    if (best) selected[best.lane][best.venueId] = best.observation;
   }
   return selected;
 }

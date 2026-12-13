@@ -8,7 +8,7 @@ import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { isBeerPintBundleRow, isBeerPintPriceRow } from "@/lib/beerPintServing";
 import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 import { selectListedPourObservations, listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
-import { priceObservationSupersedes } from "@/lib/priceObservationDate";
+import { cheapestDrinkOfNewestReading } from "@/lib/priceObservationDate";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 type SnapshotRow = PourDrinkRow & { venueId: string; source: string; observedAt: string };
@@ -87,16 +87,22 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
 }
 
 function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[]): PourLane {
-  const latest = new Map<string, SnapshotRow>();
+  const byVenue = new Map<string, SnapshotRow[]>();
   for (const row of rows) {
-    const key = row.venueId;
-    const previous = latest.get(key);
-    if (!previous || priceObservationSupersedes(
-      { observedAt: row.observedAt, priceGbp: row.pricePence / 100 },
-      { observedAt: previous.observedAt, priceGbp: previous.pricePence / 100 },
-    )) latest.set(key, row);
+    const venueRows = byVenue.get(row.venueId);
+    if (venueRows) venueRows.push(row);
+    else byVenue.set(row.venueId, [row]);
   }
-  const sorted = [...latest.values()].sort((a, b) => a.pricePence - b.pricePence || a.pub.localeCompare(b.pub));
+  const latest: SnapshotRow[] = [];
+  for (const venueRows of byVenue.values()) {
+    const best = cheapestDrinkOfNewestReading(
+      venueRows,
+      (row) => row.drink.toLowerCase(),
+      (row) => ({ observedAt: row.observedAt, priceGbp: row.pricePence / 100 }),
+    );
+    if (best) latest.push(best);
+  }
+  const sorted = [...latest].sort((a, b) => a.pricePence - b.pricePence || a.pub.localeCompare(b.pub));
   const boroughMinPence: Record<string, number> = {};
   const priceHistogram: Record<number, number> = {};
   for (const row of sorted) {

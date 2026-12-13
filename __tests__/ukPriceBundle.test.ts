@@ -397,26 +397,26 @@ describe("which of two readings of the same pub and drink the bundle keeps", () 
   });
 
   it("orders fractional seconds and ties equivalent timestamps by price", () => {
-    const older = reading("2026-01-01T00:00:00Z", 5);
-    const newer = reading("2026-01-01T00:00:00.500Z", 8);
+    const older = reading("2026-01-01T00:00:00Z", 8);
+    const newer = reading("2026-01-01T00:00:00.500Z", 5);
     expect(bundleRowSupersedes(newer, older)).toBe(true);
     expect(bundleRowSupersedes(older, newer)).toBe(false);
-    const sameInstant = reading("2026-01-01T01:00:00+01:00", 8);
+    const sameInstant = reading("2026-01-01T01:00:00+01:00", 5);
     expect(bundleRowSupersedes(older, sameInstant)).toBe(true);
     expect(bundleRowSupersedes(sameInstant, older)).toBe(false);
   });
 
-  it("takes the cheapest line of ONE reading, because a page states many", () => {
+  it("keeps the dearer of two lines for one drink in ONE reading", () => {
     const held = reading("2026-09-04T00:00:00.000Z", 6.2);
-    expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 5.4), held)).toBe(true);
-    expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 7.1), held)).toBe(false);
+    expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 7.1), held)).toBe(true);
+    expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 5.4), held)).toBe(false);
   });
 
-  it("uses the cheapest price when both observation dates are uncertain", () => {
+  it("uses the dearer price when both observation dates are uncertain", () => {
     const cheap = reading("", 5);
     const dear = reading("invalid", 8);
-    expect(bundleRowSupersedes(dear, cheap)).toBe(false);
-    expect(bundleRowSupersedes(cheap, dear)).toBe(true);
+    expect(bundleRowSupersedes(dear, cheap)).toBe(true);
+    expect(bundleRowSupersedes(cheap, dear)).toBe(false);
     const valid = reading("2020-01-01T00:00:00.000Z", 8);
     const future = reading("2999-01-01T00:00:00.000Z", 5);
     expect(bundleRowSupersedes(future, valid)).toBe(false);
@@ -501,11 +501,14 @@ describe("which price a reader is handed for one pub and one drink", () => {
     expect(beer("venue-uk-w343053676")).toEqual([]);
   });
 
-  it("still takes the cheapest line WITHIN one reading, because a page states many", () => {
+  it("takes the cheapest DIFFERENT drink of one reading, and the dearer line of one drink", () => {
     const dear = listedRow("2026-09-01T00:00:00.000Z", 6.2);
-    const cheap = listedRow("2026-09-01T00:00:00.000Z", 5.4);
-    expect(bundlePricesForCategory([dear, cheap], "beer").listed?.priceGbp).toBe(5.4);
-    expect(bundlePricesForCategory([cheap, dear], "beer").listed?.priceGbp).toBe(5.4);
+    const cheapDuplicate = listedRow("2026-09-01T00:00:00.000Z", 5.4);
+    const otherDrink = { ...listedRow("2026-09-01T00:00:00.000Z", 5.9), drinkLabel: "Other Lager" };
+    for (const rows of [[dear, cheapDuplicate, otherDrink], [otherDrink, cheapDuplicate, dear]]) {
+      expect(bundlePricesForCategory(rows, "beer").listed?.priceGbp).toBe(5.9);
+    }
+    expect(bundlePricesForCategory([cheapDuplicate, dear], "beer").listed?.priceGbp).toBe(6.2);
   });
 
   it("agrees with the build side row for row", () => {

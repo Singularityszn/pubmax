@@ -149,7 +149,7 @@ describe("site harvest ledger", () => {
     const out = dedupeSiteHarvestLedgerRows(rows, owners);
     expect(out).toHaveLength(4);
     expect(out.map((row) => [row.servingSize, row.priceGbp])).toEqual([
-      [undefined, 9], ["125ml", 5.5], ["250ml", 11], ["Btl", 31.5],
+      [undefined, 9], ["125ml", 6], ["250ml", 11], ["Btl", 31.5],
     ]);
     expect(siteHarvestLedgerDuplicateKeys(out, owners)).toEqual([]);
   });

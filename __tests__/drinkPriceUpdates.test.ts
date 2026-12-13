@@ -368,17 +368,17 @@ describe("drink menu materialisation from updates", () => {
     }
   });
 
-  it("selects the cheaper equal-date price in each menu path", () => {
+  it("keeps the dearer equal-date price in each menu path", () => {
     for (const observedAt of ["2020-01-01", "", "invalid", "2999-01-01"]) {
       const expensive = makeUpdate({ drinkName: "House wine", category: "wine", servingSize: "175ml", priceGbp: 8, observedAt });
       const cheap = { ...expensive, priceGbp: 5 };
       for (const updates of [[expensive, cheap], [cheap, expensive]]) {
-        expect(parseDrinkPriceUpdates(updates, NOW)[0]?.priceGbp).toBe(5);
-        expect(applyDrinkPriceUpdatesToMenu(expensive.venueKey, [], updates)[0]?.priceGbp).toBe(5);
+        expect(parseDrinkPriceUpdates(updates, NOW)[0]?.priceGbp).toBe(8);
+        expect(applyDrinkPriceUpdatesToMenu(expensive.venueKey, [], updates)[0]?.priceGbp).toBe(8);
         const existing = makeDrink({ name: "House wine", category: "wine", servingSize: "175ml" });
-        expect(applyDrinkPriceUpdatesToMenu(expensive.venueKey, [existing], updates)[0]?.priceGbp).toBe(5);
+        expect(applyDrinkPriceUpdatesToMenu(expensive.venueKey, [existing], updates)[0]?.priceGbp).toBe(8);
         const row = makeRow({ drinkName: "House wine", category: "wine", servingSize: "175ml" });
-        expect(mergeDrinkPriceUpdates([row], updates, (item) => item.venueKey)[0]?.priceGbp).toBe(5);
+        expect(mergeDrinkPriceUpdates([row], updates, (item) => item.venueKey)[0]?.priceGbp).toBe(8);
       }
     }
   });

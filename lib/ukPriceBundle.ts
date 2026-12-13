@@ -24,7 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
-import { priceObservationSupersedes } from "@/lib/priceObservationDate";
+import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
   bundleRowDedupeDrinkKey,
@@ -565,31 +565,24 @@ export function strongestBundleRow(rows: readonly UkPriceBundleRow[]): PriceStan
 
 /**
  * The two inputs `priceStandingFor` takes, over rows already narrowed to one
- * pub and one drink.
+ * pub and one kind of drink.
  *
- * WITHIN ONE STANDING, THE READ SIDE PICKS WHAT THE BUILD SIDE KEEPS: the
- * freshest reading, and the cheapest within that reading. Both sides ask
- * `bundleRowSupersedes`, so a second listed lane landing for one pub cannot
- * make the sheet quote a figure the builder itself would have superseded. The
- * two standings are gathered apart because choosing BETWEEN them is the one
- * decider's job, never this function's.
+ * WITHIN ONE STANDING: the cheapest drink of the freshest reading. Each drink
+ * keeps the one price `bundleRowSupersedes` would keep for it, so the read side
+ * never quotes a figure the builder itself superseded. The two standings are
+ * gathered apart because choosing BETWEEN them is the one decider's job.
  */
 function bundlePriceInputs(rows: readonly UkPriceBundleRow[]): {
   listed: ListedPriceInput | null;
   estimate: EstimatedPriceInput | null;
 } {
-  let listed: UkPriceBundleRow | undefined;
-  let estimate: UkPriceBundleRow | undefined;
-  for (const row of rows) {
-    if (isCategoryQuarantined(row)) continue;
-    if (row.standing === "listed" && row.sourceUrl) {
-      if (bundleRowSupersedes(row, listed)) listed = row;
-      continue;
-    }
-    if (row.standing === "estimate" && row.basis && row.sampleSize) {
-      if (bundleRowSupersedes(row, estimate)) estimate = row;
-    }
-  }
+  const kept = rows.filter((row) => !isCategoryQuarantined(row));
+  const listed = cheapestDrinkOfNewestReading(
+    kept.filter((row) => row.standing === "listed" && row.sourceUrl), bundleRowDrinkKey, (row) => row,
+  );
+  const estimate = cheapestDrinkOfNewestReading(
+    kept.filter((row) => row.standing === "estimate" && row.basis && row.sampleSize), bundleRowDrinkKey, (row) => row,
+  );
   return {
     listed: listed
       ? {
@@ -636,22 +629,13 @@ export function bundlePricesForCategory(
 export const BUNDLE_DEFAULT_CATEGORY = "beer";
 
 /**
- * Which of two rows for one pub and one drink the bundle keeps, and the ONE
- * ordering both sides of the bundle spend: the builder folding a lane's rows
- * down to what it stores, and `bundlePriceInputs` picking what a sheet reads
- * back out. A rule stated twice is a rule that drifts, and this one drifted
- * once already.
+ * Which of two rows for one pub and one drink the bundle keeps. The builder
+ * folds a lane's rows with it, and `bundlePriceInputs` keeps each drink's price
+ * with it before it picks the cheapest drink.
  *
- * TWO QUESTIONS, ANSWERED IN ORDER, because they are about different things.
- *
- * 1. THE FRESHEST READING WINS. A page read twice is one page answering twice,
- *    and the later answer is the one that is true now. Keeping the cheaper of
- *    two readings publishes last year's figure the moment a pub puts its prices
- *    up, and dates it to the day it was cheap.
- * 2. WITHIN ONE READING, THE CHEAPEST WINS. A menu states many lines for one
- *    pub's beer, and the figure a drinker can walk in and pay is the lowest of
- *    them. A reading is stamped once per page, so the rows of one page share an
- *    instant and land here as a tie.
+ * The freshest reading wins. A page read twice is one page answering twice,
+ * and the later answer is the one that is true now. On a tie of dates the
+ * dearer row stands: a price never wins because it is cheaper.
  *
  * Returns true when `candidate` should replace `held`.
  */
@@ -664,12 +648,16 @@ export function bundleRowSupersedes(
   return priceObservationSupersedes(candidate, held, now);
 }
 
+/** One drink at one pub: its printed name, serving and price column. */
+function bundleRowDrinkKey(row: Pick<UkPriceBundleRow, "drinkLabel" | "servingSize" | "priceColumn">): string {
+  return `${bundleRowDedupeDrinkKey(row)}${row.priceColumn === undefined ? "" : `\0${row.priceColumn}`}`;
+}
+
 /** Shared collect key keeps named servings separate within each pub and lane. */
 export function ukPriceBundleCollectKey(
   row: Pick<UkPriceBundleRow, "venueId" | "category" | "lane" | "drinkLabel" | "servingSize" | "priceColumn">,
 ): string {
-  const column = row.priceColumn === undefined ? "" : `\0${row.priceColumn}`;
-  return `${row.venueId} ${row.category} ${bundleRowDedupeDrinkKey(row)}${column} ${row.lane}`;
+  return `${row.venueId} ${row.category} ${bundleRowDrinkKey(row)} ${row.lane}`;
 }
 
 /** Rows grouped by the venue they are about, in the order the bundle states them. */
