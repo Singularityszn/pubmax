@@ -9,7 +9,7 @@
 // these models (same house pattern as lib/mapSearchSuggest.ts).
 
 import { haversineKm } from "@/lib/haversine";
-import { mapSearchNameTier } from "@/lib/mapSearchNameMatch";
+import { placeNameTier, prepareMapSearchQuery } from "@/lib/mapSearchNameMatch";
 import { normalizeSearchText } from "@/lib/textSlug";
 import {
   formatSuggestDistance,
@@ -46,11 +46,6 @@ export type SearchUkBasePubsInput = {
   limit?: number;
 };
 
-/** Shared name tiers come from lib/mapSearchNameMatch.ts. */
-function matchTier(name: string, query: string): number | null {
-  return mapSearchNameTier([name], query);
-}
-
 function distanceKmFrom(origin: [number, number], point: [number, number]): number {
   if (![origin[0], origin[1], point[0], point[1]].every(Number.isFinite)) {
     return Number.NaN;
@@ -84,7 +79,7 @@ function compareMatch(
 export function searchUkBasePubsByName(
   input: SearchUkBasePubsInput,
 ): UkBasePubSuggestion[] {
-  const query = normalizeSearchText(input.query);
+  const query = prepareMapSearchQuery(normalizeSearchText(input.query));
   if (!query || input.pubs.length === 0) return [];
 
   const limit = input.limit ?? SUGGEST_UK_BASE_PUB_LIMIT;
@@ -98,11 +93,8 @@ export function searchUkBasePubsByName(
   for (const pub of input.pubs) {
     // An unnamed pub's "Pub" is a label, not a name a drinker can search for.
     if (!pub.name || pub.unnamed || seen.has(pub.id)) continue;
-    const tiers = [pub.name, pub.sourceName]
-      .map((name) => (name ? matchTier(name, query) : null))
-      .filter((value): value is number => value !== null);
-    if (tiers.length === 0) continue;
-    const tier = Math.min(...tiers);
+    const tier = placeNameTier(pub, query);
+    if (tier === null) continue;
     seen.add(pub.id);
     const distanceKm = distanceKmFrom(originPoint, [pub.lng, pub.lat]);
     matches.push({
