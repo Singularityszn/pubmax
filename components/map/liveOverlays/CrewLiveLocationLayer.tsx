@@ -4,7 +4,7 @@
 // tonight, read from the private Plan route. The reader's own dot is the
 // map's reader position, so it is never drawn twice. Nothing is cached.
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { UsersRound } from "lucide-react";
 import { createPortal } from "react-dom";
 import type * as maplibregl from "maplibre-gl";
@@ -16,6 +16,7 @@ import { forgetLiveLocationNight, type LiveLocationNight } from "@/lib/liveLocat
 import { LIVE_LOCATION_STALE_MS, parsePlanLiveLocationView, type PlanLiveLocationPerson } from "@/lib/planLiveLocation";
 import { liveLocationRequest, reconcileLiveLocationShare } from "@/lib/planLiveLocationShare";
 
+import CrewDialog from "./CrewDialog";
 import "./crewLiveLocation.css";
 
 const POLL_MS = 15_000;
@@ -115,25 +116,24 @@ function projectCrew(map: maplibregl.Map, people: PlanLiveLocationPerson[]) {
 }
 
 function CrewGroup({ marker, now }: { marker: Marker; now: number }) {
-  const id = useId();
+  const [open, setOpen] = useState(false);
   const { members, x, y } = marker;
   const names = members.map((member) => member.name).join(", ");
   const stale = members.every((member) => ageLabel(member, now));
   return (
     <>
-      <button className="crewLive__group" data-stale={stale || undefined} type="button" popoverTarget={id}
+      <button className="crewLive__group" data-stale={stale || undefined} type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
         aria-label={`Show ${members.length} crew members: ${names}`}
         style={{ transform: `translate(${Math.round(x)}px, ${Math.round(y)}px)` }}>
         <UsersRound size={17} aria-hidden="true" /> {members.length}
       </button>
-      <section id={id} className="crewLive__people" popover="auto" role="dialog" aria-label="Crew locations">
-        <strong>Crew locations</strong>
+      {open && <CrewDialog label="Crew locations" onDismiss={() => setOpen(false)}>
         <ul>{members.map((member) => {
           const age = ageLabel(member, now);
           return <li key={member.memberId}><b>{member.name}</b><span>{age ? `Last seen ${age}` : "Sharing live"}</span></li>;
         })}</ul>
-        <Button type="button" variant="secondary" popoverTarget={id} popoverTargetAction="hide">Close</Button>
-      </section>
+        <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Close</Button>
+      </CrewDialog>}
     </>
   );
 }

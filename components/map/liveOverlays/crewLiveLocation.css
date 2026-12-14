@@ -64,7 +64,17 @@
   touch-action: manipulation;
   cursor: pointer;
 }
+.crewLive__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ink-deep) 46%, transparent);
+}
 .crewLive__people {
+  overflow-y: auto;
+  max-height: 70vh;
   max-height: 70dvh;
   width: min(320px, 90vw);
   margin: auto;
