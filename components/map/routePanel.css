@@ -159,3 +159,8 @@ button.crawlCelebrationCopyBtn {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* Curated walks measure their wrapping header in curatedWalk.css. */
+.mapDrawer.left.open:has(.plannerSheetHead) {
+  scroll-padding-top: 66px;
+}
