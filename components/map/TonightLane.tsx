@@ -518,7 +518,7 @@ function TonightLaneCardBody({
         {endsCaption ? (
           <span className="tonightLaneCardEnds">{endsCaption}</span>
         ) : null}
-        {sourceRow && when !== "On now" ? <WhatsOnUrgencyBadge row={sourceRow} /> : null}
+        {sourceRow && when !== "On now" ? <WhatsOnUrgencyBadge row={sourceRow} shownLabel={when} /> : null}
       </p>
     </>
   );
