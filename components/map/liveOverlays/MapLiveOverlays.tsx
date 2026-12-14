@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useMemo, useSyncExternalStore } from "react";
 
+import type { CrewFocus } from "./CrewMapPicker";
 import { useHasBeenHere } from "@/components/map/beenHere/useBeenHere";
 import type { SunChaserMap } from "@/components/map/sunChaser/SunChaserLayer";
 import { readProviderAccountRevision, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
@@ -21,7 +22,8 @@ const BeenHereLayer = dynamic(() => import("@/components/map/beenHere/BeenHereLa
 const TwentyBuysLayer = dynamic(() => import("@/components/map/twentyBuys/TwentyBuysLayer"), { ssr: false });
 
 /** Map layers that follow live state. Each one draws nothing and loads nothing until it is needed. */
-export default function MapLiveOverlays({ map, sunChaserOn, venues, drink }: {
+export default function MapLiveOverlays({ map, onCrewFocus, sunChaserOn, venues, drink }: {
+  onCrewFocus?: CrewFocus;
   map: SunChaserMap | null; sunChaserOn: boolean; venues: readonly Venue[]; drink: DrinkCategory | null;
 }) {
   const snapshot = useSyncExternalStore(subscribeLiveLocationNight, liveLocationNightSnapshot, () => "");
@@ -34,7 +36,7 @@ export default function MapLiveOverlays({ map, sunChaserOn, venues, drink }: {
       {sunChaserOn ? <SunChaserLayer map={map} venues={venues} /> : null}
       {hasBeenHere && map ? <BeenHereLayer map={map} /> : null}
       {twentyBuys && map && drink ? <TwentyBuysLayer map={map} drink={drink} /> : null}
-      {night && map ? <CrewLiveLocationLayer key={`${owner}:${night.planId}:${night.via}`} map={map} night={night} /> : null}
+      {night && map ? <CrewLiveLocationLayer key={`${owner}:${night.planId}:${night.via}`} map={map} night={night} onCrewFocus={onCrewFocus} /> : null}
     </>
   );
 }

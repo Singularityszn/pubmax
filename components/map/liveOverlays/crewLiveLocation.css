@@ -95,3 +95,19 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+.crewLive__picker[open] {
+  display: grid;
+  gap: var(--space-2);
+  width: min(380px, 92vw);
+  max-height: 85dvh;
+  overscroll-behavior: contain;
+}
+.crewLive__picker::backdrop {
+  background: color-mix(in srgb, var(--ink-deep) 46%, transparent);
+}
+.crewLive__picker li { align-items: center; }
+.crewLive__picker li div {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}

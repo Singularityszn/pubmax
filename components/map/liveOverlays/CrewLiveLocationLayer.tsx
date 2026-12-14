@@ -13,20 +13,24 @@ import { Button } from "@/components/ui/button";
 import { authAvatarInitials } from "@/lib/authAvatarInitials";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { forgetLiveLocationNight, type LiveLocationNight } from "@/lib/liveLocationNight";
-import { LIVE_LOCATION_STALE_MS, parsePlanLiveLocationView, type PlanLiveLocationPerson } from "@/lib/planLiveLocation";
+import { parsePlanLiveLocationView, type PlanLiveLocationPerson } from "@/lib/planLiveLocation";
 import { liveLocationRequest, reconcileLiveLocationShare } from "@/lib/planLiveLocationShare";
 
+import CrewMapPicker, { ageLabel, type CrewFocus } from "./CrewMapPicker";
 import "./crewLiveLocation.css";
 
 const POLL_MS = 15_000;
 const READ_DEADLINE_MS = 8_000;
 
-function useCrewPositions(night: LiveLocationNight): PlanLiveLocationPerson[] {
-  const [people, setPeople] = useState<PlanLiveLocationPerson[]>([]);
+function useCrewPositions(night: LiveLocationNight) {
+  const [people, setPeople] = useState<PlanLiveLocationPerson[] | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     const ownerSignal = readProviderAccountSignal();
     let activeRead: AbortController | null = null;
+    const expire = () => forgetLiveLocationNight(night.planId);
+    const endsAt = Date.parse(night.endsAt);
+    let expiry = window.setTimeout(expire, endsAt - Date.now());
     const read = async () => {
       if (document.visibilityState === "hidden" || controller.signal.aborted || ownerSignal.aborted) return;
       activeRead?.abort();
@@ -40,9 +44,14 @@ function useCrewPositions(night: LiveLocationNight): PlanLiveLocationPerson[] {
         const view = response.ok ? parsePlanLiveLocationView(await response.json()) : null;
         if (activeRead !== request || request.signal.aborted || controller.signal.aborted || ownerSignal.aborted) return;
         if (view) reconcileLiveLocationShare(night, view);
-        if (response.status === 404 || (view && !view.live)) {
-          forgetLiveLocationNight(night.planId);
+        const until = view?.endsAt ? Math.min(endsAt, Date.parse(view.endsAt)) : 0;
+        if (response.status === 404 || (view && (!view.live || until <= Date.now()))) {
+          expire();
           return;
+        }
+        if (view) {
+          window.clearTimeout(expiry);
+          expiry = window.setTimeout(expire, until - Date.now());
         }
         // An unreadable answer clears the dots rather than leave stale ones up.
         setPeople(view?.people ?? []);
@@ -59,6 +68,7 @@ function useCrewPositions(night: LiveLocationNight): PlanLiveLocationPerson[] {
     return () => {
       controller.abort();
       window.clearInterval(poll);
+      window.clearTimeout(expiry);
       document.removeEventListener("visibilitychange", read);
     };
   }, [night]);
@@ -86,11 +96,6 @@ function useCameraFrame(map: maplibregl.Map): number {
     };
   }, [map]);
   return frame;
-}
-
-function ageLabel(person: PlanLiveLocationPerson, now: number): string | null {
-  const age = now - Date.parse(person.updatedAt);
-  return age >= LIVE_LOCATION_STALE_MS ? `${Math.max(1, Math.round(age / 60_000))} min ago` : null;
 }
 
 type Marker = { x: number; y: number; members: PlanLiveLocationPerson[] };
@@ -132,7 +137,10 @@ function CrewGroup({ marker, now }: { marker: Marker; now: number }) {
   );
 }
 
-export default function CrewLiveLocationLayer({ map, night }: { map: maplibregl.Map; night: LiveLocationNight }) {
+export default function CrewLiveLocationLayer({ map, night, onCrewFocus }: {
+  map: maplibregl.Map; night: LiveLocationNight; onCrewFocus?: CrewFocus;
+}) {
+  const [requested, setRequested] = useState(() => window.location.hash === "#crew");
   const people = useCrewPositions(night);
   const frame = useCameraFrame(map);
   const [now, setNow] = useState(() => Date.now());
@@ -140,10 +148,11 @@ export default function CrewLiveLocationLayer({ map, night }: { map: maplibregl.
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
-  if (!people.length) return null;
+  if (!people?.length && !requested) return null;
   return createPortal(
     <div className="crewLive" data-frame={frame}>
-      {projectCrew(map, people).map((point) => {
+      {requested && onCrewFocus && <CrewMapPicker people={people} now={now} map={map} night={night} onCrewFocus={onCrewFocus} onDismiss={() => setRequested(false)} />}
+      {people && projectCrew(map, people).map((point) => {
         const person = point.members[0]!;
         if (point.members.length > 1) return <CrewGroup key={person.memberId} marker={point} now={now} />;
         const age = ageLabel(person, now);

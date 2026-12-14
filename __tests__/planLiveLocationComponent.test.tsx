@@ -85,6 +85,46 @@ async function click(label: string) {
 }
 
 describe("live location consent at the account boundary", () => {
+  it("offers off-screen mates only on the crew link and moves once on request without sharing", async () => {
+    const mate = { memberId: "a", name: "Bea", latitude: 51.482, longitude: 0.008, updatedAt: new Date().toISOString() };
+    const people = [mate, { ...mate, memberId: "b", name: "Eli", latitude: 51.461, longitude: -0.303,
+      updatedAt: new Date(Date.now() - 240_000).toISOString() }];
+    fetcher.mockImplementation(async () => Response.json({ ...view(), people }));
+    await mountPlan();
+    const link = container.querySelector("a")!;
+    const dialog = HTMLDialogElement.prototype;
+    dialog.showModal = function () { this.open = true; };
+    dialog.close = function () { this.open = false; };
+    const onCrewFocus = vi.fn();
+    const cameraForBounds = vi.fn(() => ({ center: { lng: -0.1475, lat: 51.4715 }, zoom: 9 }));
+    vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 844));
+    const map = {
+      on: vi.fn(), off: vi.fn(), getContainer: () => container, getBearing: () => 4,
+      project: () => ({ x: -900, y: 340 }), cameraForBounds,
+    } as unknown as LiveMap;
+    history.replaceState(null, "", link.href);
+    try {
+      const props = { map, sunChaserOn: false, venues: [], drink: "beer" as const, onCrewFocus };
+      await act(async () => root.render(createElement(MapLiveOverlays, props)));
+      expect(container.textContent).toContain("Last seen 4 min ago");
+      expect(onCrewFocus).not.toHaveBeenCalled();
+      await click("Show everyone");
+      expect(cameraForBounds).toHaveBeenCalledWith([[-0.303, 51.461], [0.008, 51.482]], expect.objectContaining({ maxZoom: 16 }));
+      expect(onCrewFocus).toHaveBeenCalledWith({ center: [-0.1475, 51.4715], zoom: 9 });
+      expect(location.hash).toBe("");
+      people[0]!.longitude = 0.23;
+      await act(async () => vi.advanceTimersByTimeAsync(15_000));
+      expect(onCrewFocus).toHaveBeenCalledTimes(1);
+      expect(container.textContent).toBe("");
+      expect(watch).not.toHaveBeenCalled();
+      expect(fetcher.mock.calls.every(([, init]) => init.method === "GET")).toBe(true);
+    } finally {
+      Reflect.deleteProperty(dialog, "showModal");
+      Reflect.deleteProperty(dialog, "close");
+      history.replaceState(null, "", "/");
+    }
+  });
+
   it("keeps both names and the age of an older fix when crew markers overlap", async () => {
     const night = { planId: SEAT.planId, via: "crew" as const, endsAt: view().endsAt };
     const mate = { memberId: "a", name: "Bea", latitude: 51.52, longitude: -0.12, updatedAt: new Date().toISOString() };
