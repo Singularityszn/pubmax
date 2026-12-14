@@ -94,9 +94,10 @@ describe("live location consent at the account boundary", () => {
       { ...mate, memberId: "c", name: "Sam", longitude: -0.1 },
     ];
     fetcher.mockImplementation(async () => Response.json({ ...view(), people }));
+    const canvas = document.createElement("div");
+    vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 844));
     const map = {
-      on: vi.fn(), off: vi.fn(), getCanvasContainer: () => container,
-      getContainer: () => ({ getBoundingClientRect: () => ({ width: 390, height: 844 }) }),
+      on: vi.fn(), off: vi.fn(), getCanvasContainer: () => canvas, getContainer: () => container,
       project: ([lng]: number[]) => ({ x: lng === mate.longitude ? 90 : 300, y: 340 }),
     } as unknown as LiveMap;
     rememberLiveLocationNight(night);
@@ -374,10 +375,10 @@ describe("live location consent at the account boundary", () => {
   it("removes the old account's map dots before the next read finishes", async () => {
     const canvas = document.createElement("div");
     container.append(canvas);
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 400));
     const map = {
       on: vi.fn(), off: vi.fn(), project: () => ({ x: 50, y: 50 }),
-      getContainer: () => ({ getBoundingClientRect: () => ({ width: 400, height: 400 }) }),
-      getCanvasContainer: () => canvas,
+      getContainer: () => canvas,
     } as unknown as LiveMap;
     const person = { memberId: "mate", name: "Private mate", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() };
     fetcher.mockResolvedValue(Response.json({ ...view(), people: [person] }));
@@ -394,10 +395,10 @@ describe("live location consent at the account boundary", () => {
 
   it.each(["plan", "map"])("ignores superseded %s reads and errors after a newer empty result", async (surface) => {
     const canvas = document.createElement("div");
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 400));
     const map = {
       on: vi.fn(), off: vi.fn(), project: () => ({ x: 50, y: 50 }),
-      getContainer: () => ({ getBoundingClientRect: () => ({ width: 400, height: 400 }) }),
-      getCanvasContainer: () => canvas,
+      getContainer: () => canvas,
     } as unknown as LiveMap;
     const target = surface === "map" ? canvas : container;
     const person = { memberId: "mate", name: "Private mate", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() };

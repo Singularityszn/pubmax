@@ -163,6 +163,7 @@ export default function CrewLiveLocationLayer({ map, night }: { map: maplibregl.
         );
       })}
     </div>,
-    map.getCanvasContainer(),
+    // MapLibre handles clicks inside its canvas container as taps on the map.
+    map.getContainer(),
   );
 }
