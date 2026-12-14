@@ -43,11 +43,13 @@ export function prepareOpeningStreets(map: LiveMap, pose: OpeningCameraPose): vo
       map.off("sourcedata", onData);
       map.off("render", onDraw);
       map.off("remove", clear);
-      map.off("zoomstart", retire);
+      map.off("zoom", onZoom);
       map.off("style.load", clear);
     };
-    function retire() {
-      removeOpeningStreets(map);
+    function onZoom() {
+      // A first cluster tap zooms one level. Keep its streets until the
+      // tiles arrive, but never stretch a city picture to street detail.
+      if (Math.abs(map.getZoom() - pose.zoom) > 1.01) removeOpeningStreets(map);
     }
     function onDraw() {
       map.off("render", onDraw);
@@ -61,7 +63,7 @@ export function prepareOpeningStreets(map: LiveMap, pose: OpeningCameraPose): vo
       map.on("sourcedata", onData);
       active.set(map, clear);
       map.on("remove", clear);
-      map.on("zoomstart", retire);
+      map.on("zoom", onZoom);
       map.once("style.load", clear);
       map.addSource(ID, { type: "image", coordinates: corners(ground.rect) });
       (map.getSource(ID) as ImageSource).updateImage({ image });
