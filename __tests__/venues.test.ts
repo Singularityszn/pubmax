@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
+import { suggestedCrawl } from "@/lib/suggestedCrawl";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import {
   groupVenuePrices,
+  initialFilters,
   filterVenues,
   scoreVenue,
   buildCrawlRoute,
@@ -75,29 +77,10 @@ function makeRow(overrides: Partial<VenuePrice> = {}): VenuePrice {
 
 function makeFilters(overrides: Partial<Filters> = {}): Filters {
   return {
-    query: "",
+    ...initialFilters,
     maxPrice: 100,
-    crawlStyle: "balanced",
     stopCount: 4,
     routeWindow: 25,
-    requireBeerGarden: false,
-    requireNonAlcoholic: false,
-    requireLiveSports: false,
-    requireFood: false,
-    requireCocktails: false,
-    requireWater: false,
-    requirePintDrops: false,
-    requireHeritage: false,
-    requireStepFree: false,
-    requireAccessibleToilet: false,
-    requireSeatedService: false,
-    canonicalOnly: false,
-    openNow: false,
-    drinkCategory: "",
-    drinkBrand: "",
-    drinkSubtype: "",
-    topShelfOnly: false,
-    zone: "",
     ...overrides,
   };
 }
@@ -593,6 +576,22 @@ describe("filterVenues", () => {
   });
 });
 
+it.each(["balanced", "cheapest"] as const)("keeps %s suggestions near a sparse area before pruning", (crawlStyle) => {
+  const row = (pub_name: string, latitude: number, price_gbp: number) =>
+    makeRow({ pub_name, latitude, price_gbp, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-01" });
+  const pubs = groupVenuePrices([
+    ...Array.from({ length: 181 }, (_, i) => row(`Far ${i}`, 51.6, 3)),
+    row("Here", 51.5, 6), row("Nearby", 51.501, 6),
+  ]);
+  const filters = makeFilters({ crawlStyle, stopCount: 3 });
+  expect(suggestedCrawl(pubs, filters, undefined, null)).toEqual(buildCrawlRoute(pubs, filters));
+  expect(suggestedCrawl(pubs, filters, undefined, [-0.1, 51.4])).toHaveLength(2);
+  for (const stopCount of [2, 3]) {
+    const route = suggestedCrawl(pubs, { ...filters, stopCount }, undefined, [-0.1, 51.5]);
+    expect(route.map((pub) => pub.name).sort()).toEqual(["Here", "Nearby"]);
+  }
+});
+
 describe("cheapest crawl price evidence", () => {
   it("keeps a half pint out of the cheapest route without changing venue visibility", () => {
     const pubs = groupVenuePrices([
@@ -601,23 +600,6 @@ describe("cheapest crawl price evidence", () => {
     ]);
     expect(pubs).toHaveLength(2);
     expect(buildCrawlRoute(pubs, makeFilters({ crawlStyle: "cheapest", stopCount: 2 })).map((pub) => pub.name)).toEqual(["Pint"]);
-  });
-
-  it("suggests the chosen place, not the cheapest crawl anywhere", () => {
-    // Cheap pubs 3.7km west (Wandsworth side) and dearer pubs at the chosen
-    // centre (Clapham). City-wide the cheap pair wins; with the centre the
-    // suggestion must stay at the chosen place.
-    const pubs = groupVenuePrices([
-      makeRow({ pub_name: "Cheap West One", address: "A", latitude: 51.457, longitude: -0.192, price_gbp: 3, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-01" }),
-      makeRow({ pub_name: "Cheap West Two", address: "B", latitude: 51.458, longitude: -0.191, price_gbp: 3, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-01" }),
-      makeRow({ pub_name: "Chosen One", address: "C", latitude: 51.462, longitude: -0.138, price_gbp: 6, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-01" }),
-      makeRow({ pub_name: "Chosen Two", address: "D", latitude: 51.463, longitude: -0.137, price_gbp: 6, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-01" }),
-    ]);
-    const filters = makeFilters({ crawlStyle: "cheapest", stopCount: 2 });
-    expect(buildCrawlRoute(pubs, filters).map((pub) => pub.name)).toEqual(["Cheap West One", "Cheap West Two"]);
-    expect(buildCrawlRoute(pubs, filters, undefined, [-0.138, 51.462]).map((pub) => pub.name)).toEqual(["Chosen One", "Chosen Two"]);
-    // A centre with too few pubs near it falls back instead of suggesting nothing.
-    expect(buildCrawlRoute(pubs, filters, undefined, [0.5, 51.9])).toHaveLength(2);
   });
 });
 

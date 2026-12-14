@@ -1456,13 +1456,6 @@ export function buildCrawlRoute(
   venues: Venue[],
   filters: Filters,
   naLensPrices?: ReadonlyMap<string, MapLensPrice>,
-  // The place the reader chose, as [lng, lat]: an area pick or a planned
-  // night area. Null/absent keeps the old city-wide suggestion. Without it
-  // the seeds are simply the best-scoring pubs anywhere in the loaded set,
-  // so choosing Clapham on the map still suggested a Wandsworth crawl until
-  // the reader typed Clapham into the planner search (which narrows the
-  // venue set itself through the query filter).
-  centre?: readonly [number, number] | null,
 ): Venue[] {
   if (!venues.length) return [];
   const scores = new Map<Venue, number>();
@@ -1474,21 +1467,8 @@ export function buildCrawlRoute(
     }
     return value;
   };
-  const eligible = venues.filter(
-    (venue) => filters.crawlStyle !== "cheapest" || comparableVenuePint(venue) !== null,
-  );
-  const centreDistanceKm = centre
-    ? (venue: Venue) => haversineKm(centre, [venue.longitude, venue.latitude])
-    : null;
-  // Constrain the pool to the chosen place when it can fill the crawl on its
-  // own (2.5km covers a night area and its edges). When it cannot, keep the
-  // whole set rather than suggest nothing: the route-score bias below still
-  // pulls the suggestion as close to the chosen place as the pubs allow.
-  const nearCentre = centreDistanceKm
-    ? eligible.filter((venue) => centreDistanceKm(venue) <= 2.5)
-    : eligible;
-  const pool = nearCentre.length >= filters.stopCount ? nearCentre : eligible;
-  const sorted = pool
+  const sorted = venues
+    .filter((venue) => filters.crawlStyle !== "cheapest" || comparableVenuePint(venue) !== null)
     .sort((a, b) => score(b) - score(a))
     .slice(0, 180);
   const maxLegKm = filters.routeWindow <= 15 ? 1.4 : filters.routeWindow <= 20 ? 1.9 : 2.8;
@@ -1517,13 +1497,9 @@ export function buildCrawlRoute(
     }
 
     const summary = crawlSummary(route);
-    const centreBias = centreDistanceKm
-      ? (route.reduce((sum, venue) => sum + centreDistanceKm(venue), 0) / route.length) * 6
-      : 0;
     const routeScore =
       route.reduce((sum, venue) => sum + score(venue), 0) -
-      summary.distance * 3 -
-      centreBias +
+      summary.distance * 3 +
       route.length * 4;
 
     return { route, routeScore };
