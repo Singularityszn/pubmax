@@ -49,14 +49,7 @@ class PanelBoundary extends Component<BoundaryProps, BoundaryState> {
 export function lazyPanel<P extends object>(
   load: Loader<P>,
   failedLabel: string,
-  // A panel that opens as an empty white box reads as broken, however fast
-  // the chunk lands. The default wait says so; a caller with a shaped
-  // skeleton of its own still passes it.
-  loading: ReactNode = (
-    <div className="lazyPanelWait lazyPanelLoading" role="status">
-      Loading…
-    </div>
-  ),
+  loading: ReactNode = null,
   reloadKey?: string,
 ): ComponentType<P> {
   const loadPanel: Loader<P> = () => load().then((panel) => {

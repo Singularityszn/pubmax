@@ -38,13 +38,11 @@ function postcodesCaption(progress: BeenHereProgress | null, on: boolean): strin
 export default function BeenHerePostcodesToggle() {
   const on = useBeenHerePostcodesOn();
   const visited = useBeenHereVenueIds();
-  const progress = useLondonBeenHereProgress(on, visited);
-  // With no Been here pubs on this device the switch can only pretend:
-  // signed out it toggled on and changed nothing. It waits for a first pub.
   const hasVisited = visited.size > 0;
+  const progress = useLondonBeenHereProgress(on && hasVisited, visited);
   const caption = hasVisited
     ? postcodesCaption(progress, on)
-    : "Mark a pub Been here first, then its postcode can show on the map.";
+    : "Mark a pub as “Been here” to see its postcode.";
   return (
     <div className="mapLayersStories" role="group" aria-label="Your pubs">
       <p className="mapLayersSectionLabel">Your pubs</p>
