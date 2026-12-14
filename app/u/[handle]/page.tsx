@@ -129,7 +129,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProfilePage({ params }: PageProps) {
   const requestedHandle = normalizeHandle((await params).handle);
-  if (requestedHandle === YOU_SENTINEL) return <YouProfileClient params={params} />;
+  if (requestedHandle === YOU_SENTINEL) return <YouProfileClient />;
   if (
     requestedHandle &&
     requestedHandle !== YOU_SENTINEL &&
@@ -144,9 +144,9 @@ export default async function ProfilePage({ params }: PageProps) {
     try {
       resolution = await identityHandleStore().resolve(requestedHandle);
     } catch {
-      return <ProfilePageClient params={params} />;
+      return <ProfilePageClient handle={requestedHandle} />;
     }
     if (!resolution) notFound();
   }
-  return <ProfilePageClient params={params} />;
+  return <ProfilePageClient handle={requestedHandle} />;
 }
