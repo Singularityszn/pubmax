@@ -161,6 +161,18 @@ describe("Social composer comment policy", () => {
     expect(transport.authedActionJson).not.toHaveBeenCalled();
   });
 
+  it("keeps an unsent caption private when another editor narrows the audience", async () => {
+    localStorage.setItem(`pubmaxx:social-composer:v1:account-a:${POST.id}`, JSON.stringify({
+      body: "Unsent caption", visibility: "public", baseMutationVersion: 1,
+    }));
+    await mount({ post: { ...POST, visibility: "private", mutationVersion: 2 } });
+    await act(async () => button(host, "Edit post").click());
+    expect(document.body.querySelector("textarea")?.value).toBe("Unsent caption");
+    const audience = [...document.body.querySelectorAll("label")]
+      .find(label => label.textContent?.startsWith("Visibility"))?.querySelector("select");
+    expect(audience?.value).toBe("private");
+  });
+
   it("offers no Comments setting on a new post", async () => {
     await mount({});
     await act(async () => {

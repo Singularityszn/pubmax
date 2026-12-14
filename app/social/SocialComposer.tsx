@@ -61,6 +61,15 @@ function isAbortError(cause: unknown): boolean {
     cause.name === "AbortError";
 }
 
+function postTagHandles(post?: SocialPostDTO) {
+  return (post?.tags ?? post?.photo?.tags ?? []).map((tag) => tag.handle).join(" ");
+}
+
+function narrowerAudience(a: Draft["visibility"], b: Draft["visibility"]) {
+  if (a === "private" || b === "private") return "private";
+  return a === "friends" || b === "friends" ? "friends" : "public";
+}
+
 function initialDraft(post?: SocialPostDTO): Draft {
   return {
     requestKey:
@@ -74,7 +83,7 @@ function initialDraft(post?: SocialPostDTO): Draft {
     visibility: post?.visibility ?? "friends",
     kind: post?.kind ?? "standard",
     hashtags: post?.hashtags.join(" ") ?? "",
-    tagHandles: (post?.tags ?? post?.photo?.tags ?? []).map((tag) => tag.handle).join(" "),
+    tagHandles: postTagHandles(post),
     rating: null,
     nameHidden: false,
   };
@@ -99,7 +108,7 @@ function draftHasChanges(
       draft.visibility !== (post?.visibility ?? "friends") ||
       draft.kind !== (post?.kind ?? "standard") ||
       draft.hashtags !== (post?.hashtags.join(" ") ?? "") ||
-      draft.tagHandles !== "" ||
+      draft.tagHandles !== postTagHandles(post) ||
       (draft.rating ?? null) !== null ||
       draft.nameHidden === true
   );
@@ -533,6 +542,23 @@ export default function SocialComposer({
   }
 
   function openComposer() {
+    // The same post can be edited from the feed or Your posts while this editor is closed.
+    if (post && post.mutationVersion > mutationVersion) {
+      const onlyAudienceChanged = basePost && basePost.revision === post.revision &&
+        basePost.area === post.area && basePost.venueId === post.venueId &&
+        postTagHandles(basePost) === postTagHandles(post);
+      // Keep the old version for conflicting content so the server still checks the draft.
+      if (!hasDraftChanges || onlyAudienceChanged) {
+        initialPostRef.current = post;
+        setBasePost(post);
+        setMutationVersion(post.mutationVersion);
+        setConflict(false);
+        setFeedback(null);
+      }
+      setDraft(hasDraftChanges
+        ? { ...draft, visibility: narrowerAudience(draft.visibility, post.visibility) }
+        : initialDraft(post));
+    }
     setConcurrent(false);
     setOpen(true);
   }
@@ -587,9 +613,15 @@ export default function SocialComposer({
         if (saved) {
           // A draft saved before the Comments setting left the composer may
           // still carry its key. A post has no comments yet, so it is dropped.
-          const restored = JSON.parse(saved) as Partial<Draft> & { commentPolicy?: unknown };
+          const { baseMutationVersion, ...restored } = JSON.parse(saved) as Partial<Draft> & {
+            commentPolicy?: unknown; baseMutationVersion?: number;
+          };
           delete restored.commentPolicy;
           nextDraft = { ...nextDraft, ...restored };
+          const savedPost = initialPostRef.current;
+          if (savedPost && savedPost.mutationVersion !== baseMutationVersion) {
+            nextDraft.visibility = narrowerAudience(nextDraft.visibility, savedPost.visibility);
+          }
         }
       } catch {
         // Ignore invalid local draft.
@@ -610,14 +642,15 @@ export default function SocialComposer({
     if (!draftReady) return;
     const timer = window.setTimeout(() => {
       draftSaveTimerRef.current = null;
-      localStorage.setItem(draftKey, JSON.stringify(draft));
+      const saved = editing ? { ...draft, baseMutationVersion: mutationVersion } : draft;
+      localStorage.setItem(draftKey, JSON.stringify(saved));
     }, 300);
     draftSaveTimerRef.current = timer;
     return () => {
       window.clearTimeout(timer);
       if (draftSaveTimerRef.current === timer) draftSaveTimerRef.current = null;
     };
-  }, [draft, draftKey, draftReady]);
+  }, [draft, draftKey, draftReady, editing, mutationVersion]);
 
   useEffect(() => {
     if (draftReady) {
