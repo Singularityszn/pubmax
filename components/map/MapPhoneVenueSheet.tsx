@@ -28,8 +28,10 @@ export default function MapPhoneVenueSheet({ open, status, onClose, backLabel, o
       homeTitle={homeTitle}
     >
       <div className="mapPhoneVenueList">
-        <p className="mapPhoneVenueListStatus" role="status">{status}</p>
-        <p className="mapPhoneVenueListNote">Distances from the map centre.</p>
+        <div className="mapPhoneVenueSummary">
+          <span role="status">{status}</span>
+          <span>Distances from the map centre.</span>
+        </div>
         {children}
       </div>
     </Sheet>

@@ -358,7 +358,7 @@ test("private visibility and comment policy survive create, owner outbox, and ed
   await dialog.getByLabel("Visibility").selectOption("private");
   await dialog.getByRole("button", { name: "Post", exact: true }).click();
 
-  const outbox = page.getByRole("region", { name: "Outbox" });
+  const outbox = page.getByRole("region", { name: "Your posts" });
   await expect(outbox.getByText("Private", { exact: true })).toBeVisible();
   await expect(outbox.getByText("Unpublished")).toHaveCount(0);
   await expect(outbox.getByText("Private plan", { exact: true })).toBeVisible();
@@ -403,7 +403,7 @@ test("owner outbox pages older posts without duplicates and labels approved visi
   });
 
   await page.goto("/social");
-  const outbox = page.getByRole("region", { name: "Outbox" });
+  const outbox = page.getByRole("region", { name: "Your posts" });
   await expect(outbox.getByText("Friends", { exact: true })).toBeVisible();
   const loadMore = outbox.getByRole("button", { name: "Load more" });
   expect((await loadMore.boundingBox())?.height).toBeGreaterThanOrEqual(44);

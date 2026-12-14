@@ -67,55 +67,49 @@ export function withoutSearchDrinkWords(query: string): string {
 
 type EvidenceFor = (venue: Venue) => CheaperNearbyEvidence | null;
 
-function underCap(evidence: CheaperNearbyEvidence | null, cap: number | null): boolean {
-  return cap === null || (evidence !== null && evidence.priceGbp < cap);
-}
-
 export type SearchPriceResult = { venue: Venue; evidence: CheaperNearbyEvidence };
 
-/**
- * The answer to a drink or price question: priced pubs, cheapest first, each
- * strictly under the cap, among the pubs the name text keeps. Null for a name
- * search, which keeps its own results, and for a drink nobody has priced.
- */
-export function searchPriceResults(
-  venues: readonly Venue[],
-  view: MapSearchView,
+type SearchAnswerMode = "none" | "name" | "drink" | number;
+
+// The name filter has already run. Typing another letter that keeps the same
+// matches must not give the canvas a new set of ids and rebuild every pin.
+export function searchAnswerMode(view: MapSearchView): SearchAnswerMode {
+  if (view.underGbp !== null) return view.underGbp;
+  if (!view.text) return "none";
+  return view.drink !== null && !view.nameText ? "drink" : "name";
+}
+
+/** Read each price once for the pins, the camera and the cheapest results. */
+export function mapSearchAnswer(
+  venues: Venue[],
+  mode: SearchAnswerMode,
   evidenceFor: EvidenceFor,
   limit = 6,
-): SearchPriceResult[] | null {
-  // A cap always asks about price. A drink word asks only when it is the whole query.
-  if (view.underGbp === null && (view.nameText || view.drink === null)) return null;
+): {
+  matches: Venue[];
+  matchIds: ReadonlySet<string> | null;
+  priceRows: SearchPriceResult[] | null;
+} {
+  if (mode === "none") return { matches: venues, matchIds: null, priceRows: null };
+
+  const cap = typeof mode === "number" ? mode : null;
+  const matches: Venue[] = cap === null ? venues : [];
+  const matchIds = new Set<string>();
   const rows: SearchPriceResult[] = [];
   for (const venue of venues) {
-    const evidence = evidenceFor(venue);
-    if (evidence && underCap(evidence, view.underGbp)) rows.push({ venue, evidence });
+    const evidence = mode === "name" ? null : evidenceFor(venue);
+    if (cap !== null) {
+      if (!evidence || !(evidence.priceGbp < cap)) continue;
+      matches.push(venue);
+    }
+    matchIds.add(venue.id);
+    if (evidence) rows.push({ venue, evidence });
   }
-  // With no cap and no priced pub, there is nothing to answer: the name
-  // results ("Gordon's Wine Bar") speak instead of an empty list.
-  if (rows.length === 0 && view.underGbp === null) return null;
-  return rows.sort((left, right) => left.evidence.priceGbp - right.evidence.priceGbp).slice(0, limit);
-}
 
-/**
- * The pubs a search answers with: the matches, less any the cap rejects. A
- * name search keeps its matches as they are.
- */
-export function searchViewMatches(venues: Venue[], view: MapSearchView, evidenceFor: EvidenceFor): Venue[] {
-  if (view.underGbp === null) return venues;
-  return venues.filter((venue) => underCap(evidenceFor(venue), view.underGbp));
-}
-
-/** The pins a search answers with. Null with no query, so nothing is dimmed. */
-export function searchViewMatchIds(
-  venues: readonly Venue[],
-  view: MapSearchView,
-  evidenceFor: EvidenceFor,
-): ReadonlySet<string> | null {
-  if (!view.text && view.underGbp === null) return null;
-  const ids = new Set<string>();
-  for (const venue of venues) {
-    if (underCap(view.underGbp === null ? null : evidenceFor(venue), view.underGbp)) ids.add(venue.id);
-  }
-  return ids;
+  // An empty cap has an explicit empty answer. An unpriced drink falls back
+  // to the name results, and its unpriced pins stay bright.
+  const priceRows = cap === null && rows.length === 0
+    ? null
+    : rows.sort((left, right) => left.evidence.priceGbp - right.evidence.priceGbp).slice(0, limit);
+  return { matches, matchIds, priceRows };
 }

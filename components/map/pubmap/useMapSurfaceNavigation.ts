@@ -32,6 +32,8 @@ import {
 } from "@/lib/surfaceStack";
 import { mapSurfaceSearch } from "@/lib/mapSurfaceState";
 import { MOBILE_SHEET_DISMISS_EVENT, type MapOverlay, type MapViewportSnapshot } from "@/lib/mobileShell";
+import type { ListCamera } from "@/lib/mapCameraFocus";
+import { PHONE_OPENING_PADDING } from "@/lib/phoneOpeningFrame";
 import type { createMapCameraOwnership } from "@/lib/mapCameraProvenance";
 import { announceAcceptedArrivalUrlChange, canonicalizeAcceptedArrivalSelection } from "@/lib/mapAcceptance";
 
@@ -193,6 +195,8 @@ export function useMapSurfaceNavigation({
   selectionHint,
   onRestore,
   onReturnToMap,
+  listViewport,
+  listMap,
   mappedRouteActive = false,
   mappedRoutePending = false,
   selectedVenueRequestToken = 0,
@@ -207,7 +211,9 @@ export function useMapSurfaceNavigation({
   surfaceState: MapSurfaceState;
   selectionHint: string;
   onRestore: (entry: SurfaceEntry<MapSurfaceState> | null) => void;
-  onReturnToMap?: (camera: NonNullable<MapSurfaceState["returnCamera"]>) => void;
+  onReturnToMap?: (camera: NonNullable<MapSurfaceState["returnCamera"]> | ListCamera, persist?: boolean) => void;
+  listViewport?: MapViewportSnapshot;
+  listMap?: { getPadding(): { top?: number; bottom?: number } } | null;
   mappedRouteActive?: boolean;
   mappedRoutePending?: boolean;
   selectedVenueRequestToken?: number;
@@ -228,6 +234,10 @@ export function useMapSurfaceNavigation({
   const pendingOpensRef = useRef<SurfaceEntry<MapSurfaceState>[]>([]);
   const onRestoreRef = useRef(onRestore);
   const onReturnToMapRef = useRef(mappedWalk ? undefined : onReturnToMap);
+  // The list may be centred on the reader. Its camera must never enter browser history or map resume.
+  const listRef = useRef({ listViewport, listMap });
+  const listCameraRef = useRef<ListCamera | null>(null);
+  useLayoutEffect(() => { listRef.current = { listViewport, listMap }; }, [listViewport, listMap]);
   const venueCloseRef = useRef({ mappedWalk, selectedVenueRequestToken, onVenueClose });
   const onHomeRef = useRef(onHome);
   const onSurfaceCloseRef = useRef(onSurfaceClose);
@@ -261,6 +271,12 @@ export function useMapSurfaceNavigation({
     (entry: SurfaceEntry<MapSurfaceState>) => {
       if (typeof window === "undefined") return;
       if (stackRef.current.length === 0) rootStateRef.current = entry.state;
+      if (entry.id === "venue" && currentSurface(stackRef.current)?.id === "venue-list") {
+        const { listViewport: view, listMap: map } = listRef.current;
+        const padding = map?.getPadding();
+        const padded = padding?.top === PHONE_OPENING_PADDING.top && padding.bottom === PHONE_OPENING_PADDING.bottom;
+        listCameraRef.current = view && map ? { ...view, padded } : null;
+      }
       const transition = openingTransition(stackRef.current, entry);
       const push = transition.kind === "push";
       if (push) onSurfaceCloseRef.current();
@@ -458,10 +474,15 @@ export function useMapSurfaceNavigation({
       const journeyRoot = next[0] ?? previous[0];
       if (journeyRoot) rootStateRef.current = journeyRoot.state;
       publishStack(next);
-      onRestoreRef.current(currentSurface(next));
-      if (next.length === 0 && rootStateRef.current?.returnCamera) {
+      const destination = currentSurface(next);
+      onRestoreRef.current(destination);
+      if (destination?.id === "venue-list" && currentSurface(previous)?.id === "venue"
+        && previous.at(-2)?.id === "venue-list" && listCameraRef.current && listRef.current.listMap) {
+        onReturnToMapRef.current?.(listCameraRef.current, false);
+      } else if (next.length === 0 && rootStateRef.current?.returnCamera) {
         onReturnToMapRef.current?.(rootStateRef.current.returnCamera);
       }
+      if (!next.some((entry) => entry.id === "venue-list")) listCameraRef.current = null;
       if (window.location.pathname === ownedPathRef.current && landed !== null && next.length === 0) {
         navigate?.();
       }

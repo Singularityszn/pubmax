@@ -1,6 +1,11 @@
 import { priceBandClass, type PriceBand } from "@/lib/priceBand";
 import type { CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
 
+/** Keep drink names and other qualifiers together with their figure. */
+export function isStandaloneAmount(label: string): boolean {
+  return /^£\d+\.\d{2}$/.test(label);
+}
+
 /** The figure, wearing its price band (lib/priceBand.ts) when it has one. */
 function Figure({ label, band }: { label: string; band: PriceBand | null }) {
   const className = priceBandClass(band);

@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ForkKnife, MapPin } from "lucide-react";
 
 import MapPhoneVenueSheet from "@/components/map/MapPhoneVenueSheet";
 import { Chip } from "@/components/ui/chip";
-import CompactVenuePrice from "@/components/map/CompactVenuePrice";
+import CompactVenuePrice, { isStandaloneAmount } from "@/components/map/CompactVenuePrice";
 import CheaperNowList, { CheaperNowMark } from "@/components/map/CheaperNowList";
 import type { CheaperNowSignals } from "@/lib/cheaperNow";
 import { formatLogNearbyDistance } from "@/lib/mapLogIntent";
@@ -25,6 +25,25 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useMapSplitListPointerHold } from "./useMapSplitListPointerHold";
 
 import "./mapVenueList.css";
+
+function venueLabel(row: MapVenueListModel["rows"][number], phone: boolean) {
+  if (phone) return row.priceEvidence?.priceLabel ?? "No price yet";
+  return <CompactVenuePrice priceLabel={row.priceLabel} anchor={row.anchor}
+    band={row.priceBand ?? null} className="mapVenueListCompactPrice" />;
+}
+
+function RowMeta({ children, label, phone }: { children: ReactNode; label: ReactNode; phone: boolean }) {
+  const amount = phone && typeof label === "string" && isStandaloneAmount(label);
+  return (
+    <>
+      <span className="mapVenueListItemMeta">
+        {children}
+        {amount ? null : typeof label === "string" ? <span>{label}</span> : label}
+      </span>
+      {amount ? <span className="mapPhoneVenueAmount">{label}</span> : null}
+    </>
+  );
+}
 
 const EMPTY_RESTAURANT_MODEL: LondonRestaurantListModel = {
   rows: [],
@@ -402,7 +421,7 @@ export default function MapVenueList({
               onPointerLeave={() => setPointerOnRows(false)}>
               {orderedRows ? (
                 <section className="mapVenueListGroup" aria-label="Places">
-                  <h3 className="mapVenueListGroupTitle">Places</h3>
+                  {phone ? null : <h3 className="mapVenueListGroupTitle">Places</h3>}
                   <ul className="mapVenueListItems" aria-label="Places"
                     onPointerDownCapture={(event) => setPressedRow({ target: event.target, touch: event.pointerType === "touch" })}
                     onFocusCapture={(event) => { if (!automaticFocus.current && !pressedRow && event.target.matches(":focus-visible")) setKeyboardInRows(true); }}
@@ -422,12 +441,13 @@ export default function MapVenueList({
                               {entry.kind === "restaurant" ? <ForkKnife size={14} aria-hidden="true" /> : <MapPin size={14} aria-hidden="true" />}
                               {row.name}
                             </span>
-                            <span className="mapVenueListItemMeta">
+                            <RowMeta phone={phone} label={entry.kind === "venue"
+                              ? venueLabel(entry.row, phone)
+                              : estimateLabel ?? row.priceLabel}>
                               {entry.kind === "venue" ? <span>{entry.row.typeLabel}</span> : null}
                               {typeof row.distanceKm === "number" ? <span className="mapVenueListItemDist">{formatLogNearbyDistance(row.distanceKm)}</span> : null}
                               {entry.kind === "venue" ? <CheaperNowMark signals={priceFalls} venueId={row.id} /> : null}
-                              {entry.kind === "venue" && !phone ? <CompactVenuePrice priceLabel={entry.row.priceLabel} anchor={entry.row.anchor} band={entry.row.priceBand ?? null} className="mapVenueListCompactPrice" /> : <span>{entry.kind === "venue" && phone ? entry.row.priceEvidence?.priceLabel ?? "No price yet" : estimateLabel ?? row.priceLabel}</span>}
-                            </span>
+                            </RowMeta>
                           </button>
                         </li>
                       );
@@ -463,23 +483,13 @@ export default function MapVenueList({
                             <MapPin size={14} aria-hidden="true" />
                             {row.name}
                           </span>
-                          <span className="mapVenueListItemMeta">
+                          <RowMeta phone={phone} label={venueLabel(row, phone)}>
                             <span>{row.typeLabel}</span>
                             {typeof row.distanceKm === "number" ? (
                               <span className="mapVenueListItemDist">{formatLogNearbyDistance(row.distanceKm)}</span>
                             ) : null}
                             <CheaperNowMark signals={priceFalls} venueId={row.id} />
-                            {phone ? (
-                              <span className="mapVenueListCompactPrice">
-                                {row.priceEvidence ? <span>{row.priceEvidence.priceLabel}</span> : "No price yet"}
-                              </span>
-                            ) : <CompactVenuePrice
-                              priceLabel={row.priceLabel}
-                              anchor={row.anchor}
-                              band={row.priceBand ?? null}
-                              className="mapVenueListCompactPrice"
-                            />}
-                          </span>
+                          </RowMeta>
                         </button>
                       </li>
                     ))}
@@ -506,12 +516,11 @@ export default function MapVenueList({
                             <MapPin size={14} aria-hidden="true" />
                             {row.name}
                           </span>
-                          <span className="mapVenueListItemMeta">
+                          <RowMeta phone={phone} label={row.priceLabel}>
                             {typeof row.distanceKm === "number" ? (
                               <span className="mapVenueListItemDist">{formatLogNearbyDistance(row.distanceKm)}</span>
                             ) : null}
-                            <span>{row.priceLabel}</span>
-                          </span>
+                          </RowMeta>
                         </button>
                       </li>
                     ))}
@@ -538,12 +547,11 @@ export default function MapVenueList({
                             <ForkKnife size={14} aria-hidden="true" />
                             {row.name}
                           </span>
-                          <span className="mapVenueListItemMeta">
+                          <RowMeta phone={phone} label={row.priceLabel}>
                             {typeof row.distanceKm === "number" ? (
                               <span className="mapVenueListItemDist">{formatLogNearbyDistance(row.distanceKm)}</span>
                             ) : null}
-                            <span>{row.priceLabel}</span>
-                          </span>
+                          </RowMeta>
                         </button>
                       </li>
                     ))}

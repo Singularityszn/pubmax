@@ -12,6 +12,9 @@ import {
   SocialViewerState,
   type SocialViewerPhase,
 } from "@/components/social/SocialViewerState";
+import { relativeTime } from "@/lib/relativeTime";
+import YourPostPhotos from "./YourPostPhotos";
+import "./yourPosts.css";
 import { SocialPostEditor } from "./SocialPostEditor";
 
 type LegacyOutboxItem = {
@@ -29,11 +32,24 @@ function isPost(item: OutboxItem): item is SocialPostDTO {
 function mergeItems(
   current: OutboxItem[],
   incoming: OutboxItem[],
+  source: "page" | "save" = "page",
 ): OutboxItem[] {
   const byId = new Map(current.map((item) => [item.id, item]));
   for (const item of incoming) {
     const existing = byId.get(item.id);
-    if (!existing || item.revision >= existing.revision) byId.set(item.id, item);
+    if (existing && isPost(existing) && isPost(item)) {
+      // Audience edits advance the mutation version without changing the content revision.
+      if (item.mutationVersion < existing.mutationVersion) continue;
+      if (source === "save") {
+        if (item.mutationVersion === existing.mutationVersion) continue;
+        // PATCH omits the extra photos. An owner read at the same version can replace them.
+        if (item.revision === existing.revision && !item.extraPhotos && existing.extraPhotos) {
+          byId.set(item.id, { ...item, extraPhotos: existing.extraPhotos });
+          continue;
+        }
+      }
+    } else if (existing && item.revision < existing.revision) continue;
+    byId.set(item.id, item);
   }
   return [...byId.values()].sort((left, right) =>
     right.createdAt.localeCompare(left.createdAt),
@@ -66,6 +82,7 @@ export default function SocialOutbox({
   const [items, setItems] = useState<OutboxItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -113,23 +130,27 @@ export default function SocialOutbox({
   useEffect(() => {
     if (viewerPhase !== "resolved") return;
     const controller = new AbortController();
-    void Promise.resolve().then(() => loadPage(null, controller.signal));
+    void Promise.resolve().then(() => {
+      if (controller.signal.aborted) return;
+      if (submittedPost) setItems(current => mergeItems(current, [submittedPost], "save"));
+      return loadPage(null, controller.signal);
+    });
     return () => controller.abort();
-  }, [loadPage, submittedPost?.id, submittedPost?.revision, viewerPhase]);
+  }, [loadPage, submittedPost, viewerPhase]);
 
   const visibleItems = submittedPost
-    ? mergeItems(items, [submittedPost])
+    ? mergeItems(items, [submittedPost], "save")
     : items;
   if (viewerPhase !== "resolved") {
     return (
       <section
-        className="socialOutbox"
+        className="socialOutbox yourPosts"
         aria-labelledby="social-outbox-title"
       >
-        <h2 id="social-outbox-title">Outbox</h2>
+        <h2 id="social-outbox-title">Your posts</h2>
         <SocialViewerState
           phase={viewerPhase}
-          loadingLabel="Loading your outbox"
+          loadingLabel="Loading your posts"
           inviteMessage="See your posts."
         />
       </section>
@@ -138,38 +159,40 @@ export default function SocialOutbox({
   if (visibleItems.length === 0 && !error) return null;
   return (
     <section
-      className="socialOutbox"
+      className="socialOutbox yourPosts"
       aria-labelledby="social-outbox-title"
       aria-busy={loading || loadingMore}
     >
-      <h2 id="social-outbox-title">Outbox</h2>
+      <h2 id="social-outbox-title">Your posts</h2>
       {error ? <p role="alert">{error}</p> : null}
       <ul>
-        {visibleItems.map((item) => (
+        {(expanded ? visibleItems : visibleItems.slice(0, 3)).map((item) => (
           <li key={item.id} className="socialOutboxItem">
-            <strong>{stateLabel(item)}</strong>
-            {isPost(item) ? (
-              <>
-                {item.body ? <p>{item.body}</p> : null}
-                {draftScope && item.ownedByViewer ? (
-                  <SocialPostEditor
-                    post={item}
-                    draftScope={draftScope}
-                    triggerLabel={
-                      item.visibility === "private"
-                        ? "Edit private post"
-                        : "Edit outbox post"
-                    }
-                    onSaved={(updated) => {
-                      if (updated) {
-                        setItems((current) => mergeItems(current, [updated]));
-                      }
-                      onPostChanged(updated);
-                    }}
-                  />
-                ) : null}
-              </>
-            ) : null}
+            {isPost(item) && item.ownedByViewer ? <YourPostPhotos post={item} /> : null}
+            <div className="yourPostDetails">
+              <div className="yourPostMeta">
+                <strong>{stateLabel(item)}</strong>
+                <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
+              </div>
+              {isPost(item) ? (
+                <>
+                  {item.body ? <p>{item.body}</p> : null}
+                  {draftScope && item.ownedByViewer ? (
+                    <SocialPostEditor
+                      post={item}
+                      draftScope={draftScope}
+                      triggerLabel={item.visibility === "private" ? "Edit private post" : "Edit"}
+                      onSaved={(updated) => {
+                        if (updated) {
+                          setItems((current) => mergeItems(current, [updated], "save"));
+                        }
+                        onPostChanged(updated);
+                      }}
+                    />
+                  ) : null}
+                </>
+              ) : null}
+            </div>
           </li>
         ))}
       </ul>
@@ -182,14 +205,19 @@ export default function SocialOutbox({
           Retry
         </button>
       ) : null}
-      {nextCursor ? (
+      {visibleItems.length > 3 ? (
+        <button className="socialOutboxMore" type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? "Show fewer posts" : "Show older posts"}
+        </button>
+      ) : null}
+      {nextCursor && (expanded || visibleItems.length <= 3) ? (
         <button
           className="socialOutboxMore"
           type="button"
           aria-busy={loadingMore}
           aria-label="Load more"
           disabled={loadingMore}
-          onClick={() => void loadPage(nextCursor)}
+          onClick={() => { setExpanded(true); void loadPage(nextCursor); }}
         >
           {loadingMore ? "Loading…" : "Load more"}
         </button>

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/signedInPal";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 const cases = [
@@ -28,7 +28,15 @@ for (const width of [390, 1440]) {
       await page.getByRole("button", { name: "Ask", exact: true }).click();
       const response = await responsePromise;
       expect(response.status()).toBe(200);
-      const card = page.locator(".palChatCard").filter({ hasText: scenario.item });
+      const matches = page.locator(".palChatCard").filter({ hasText: scenario.item });
+      const wine = scenario.item === "Organic Pinot Grigio, Riff, Italy";
+      if (wine) {
+        await expect(matches).toHaveCount(2);
+        const bottle = matches.filter({ hasText: "Published serving: bottle." });
+        await expect(bottle).toHaveCount(1);
+        await expect(bottle).toContainText("£34.00");
+      }
+      const card = wine ? matches.filter({ hasText: "Serving size not recorded." }) : matches;
       await expect(card).toHaveCount(1);
       await expect(card).toContainText(scenario.price);
       await expect(card).toContainText(scenario.note);

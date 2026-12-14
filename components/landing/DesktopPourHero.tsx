@@ -519,6 +519,7 @@ export default function DesktopPourHero({
                       className={added ? "dpAddBtn isAdded" : "dpAddBtn"}
                       aria-pressed={added}
                       aria-label={added ? `Remove ${item.pub} from crawl` : `Add ${item.pub} to crawl`}
+                      title={added ? `Remove ${item.pub} from your plan` : `Add ${item.pub} to your plan`}
                       onClick={() => toggleCrawlStop(item)}
                     >
                       {added ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
@@ -567,6 +568,7 @@ export default function DesktopPourHero({
                       className="dpCrawlChip"
                       onClick={() => toggleCrawlStop(stop)}
                       aria-label={`Remove ${stop.pub}`}
+                      title={`Remove ${stop.pub} from your plan`}
                     >
                       <span>{stop.pub}</span>
                       <X size={12} aria-hidden="true" />

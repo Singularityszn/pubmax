@@ -1,5 +1,8 @@
+import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
+
 export function normaliseMapSearchText(value: string | undefined): string {
   if (!value) return "";
+  if (/^[a-zA-Z0-9]+(?: [a-zA-Z0-9]+)*$/.test(value)) return value.toLowerCase();
   return value
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -49,27 +52,50 @@ export function prepareMapSearchQuery(rawQuery: string): MapSearchQuery | null {
 }
 
 export function prepareMapSearchNames(labels: readonly string[]): string[] {
-  return labels.flatMap((label) => label.includes("&")
-    ? [normaliseMapSearchText(label), normaliseMapSearchText(label.replaceAll("&", " "))]
-    : [normaliseMapSearchText(label)]);
+  const names: string[] = [];
+  for (const label of labels) {
+    names.push(normaliseMapSearchText(label));
+    if (label.includes("&")) names.push(normaliseMapSearchText(label.replaceAll("&", " ")));
+  }
+  return names;
 }
 
-export function mapSearchPreparedNameTier(names: readonly string[], query: MapSearchQuery): NameTier {
+type NamedPlace = { id: string; name: string; sourceName?: string };
+type PreparedName = { name: string; compact: string; whole: string; words: string[] };
+const preparedByPlace = new WeakMap<NamedPlace, NamedPlace & { labels: PreparedName[] }>();
+
+/** Names stay with the loaded row. Neither queries nor unloaded shards are retained. */
+export function placeNameTier(place: NamedPlace, query: MapSearchQuery): NameTier {
+  let saved = preparedByPlace.get(place);
+  const { id, name, sourceName } = place;
+  if (!saved || saved.id !== id || saved.name !== name || saved.sourceName !== sourceName) {
+    const labels = prepareMapSearchNames(venueSearchNames(place)).map((label) => ({
+      name: label, compact: compactName(label), whole: ` ${label} `, words: label.split(" "),
+    }));
+    saved = { id, name, sourceName, labels };
+    preparedByPlace.set(place, saved);
+  }
+  return mapSearchPreparedNameTier(saved.labels, query);
+}
+
+export function mapSearchPreparedNameTier(names: readonly (string | PreparedName)[], query: MapSearchQuery): NameTier {
   let tier: 1 | 2 | 3 | 4 | null = null;
-  for (const name of names) {
+  for (const label of names) {
+    const prepared = typeof label === "string" ? null : label;
+    const name = typeof label === "string" ? label : label.name;
     if (!name) continue;
     if (name === query.text) return 0;
-    const compact = compactName(name);
+    const compact = prepared?.compact ?? compactName(name);
     if (compact === query.compact) return 0;
     let candidate: 1 | 2 | 3 | 4 | null = null;
-    if (` ${name} `.includes(query.wholeWords)) {
+    if ((prepared?.whole ?? ` ${name} `).includes(query.wholeWords)) {
       candidate = 1;
     } else if (name.startsWith(query.text) || (query.wordPrefix !== null && name.includes(query.wordPrefix))) {
       candidate = 2;
     } else if (query.text.length >= 2 && name.includes(query.text)) {
       candidate = 3;
     } else if (oneNameEdit(query.compact, compact) ||
-      name.split(" ").some((word) => oneNameEdit(query.text, word))) {
+      (query.text.length >= 4 && (prepared?.words ?? name.split(" ")).some((word) => oneNameEdit(query.text, word)))) {
       candidate = 4;
     }
     if (candidate !== null && (tier === null || candidate < tier)) tier = candidate;
