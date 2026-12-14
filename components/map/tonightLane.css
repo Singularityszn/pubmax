@@ -121,10 +121,7 @@
   width: min(760px, calc(100vw - 24px));
   max-height: min(62vh, 520px);
   padding: 14px;
-  /* The panel scrolls inside itself at every width. With overflow hidden
-     on a phone, a tall card row was shrunk by the flex column and its
-     foot (the Plan link) was clipped instead of reachable. */
-  overflow-y: auto;
+  overflow: hidden;
   box-sizing: border-box;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -146,11 +143,6 @@
    text, it ran up over the search row and hid its own close. It is centred on
    the map's lane, so it takes its width from the lane too: beside the list, a
    window-wide panel ran off the right edge. */
-/* Children keep their height; the panel above owns the scroll. */
-.tonightLane--open:not(.tonightLane--sheet) > * {
-  flex-shrink: 0;
-}
-
 @media (min-width: 641px) {
   .tonightLane--open:not(.tonightLane--sheet) {
     width: min(760px, calc(100% - 24px));
@@ -162,6 +154,9 @@
     overflow-y: auto;
   }
 
+  .tonightLane--open:not(.tonightLane--sheet) > * {
+    flex-shrink: 0;
+  }
 }
 
 /* On a short screen the foot the panel keeps for the concierge ask leaves no
@@ -215,6 +210,8 @@
 
 .tonightLane--sheet .tonightLaneCardPlace span {
   max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .tonightLaneEmpty {
@@ -440,8 +437,6 @@
   gap: 10px;
   min-height: 0;
   margin: 0;
-  /* Inline padding so the first and last cards' borders are not clipped
-     by the scrollport edge they snap to. */
   padding: 2px 2px 4px;
   scroll-padding-inline: 2px;
   list-style: none;
