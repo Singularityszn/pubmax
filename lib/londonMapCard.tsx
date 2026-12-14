@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 
-import { MAP_OPENING_PREVIEW_CAMERA, sameCameraPose, type OpeningCameraPose } from "@/lib/mapOpeningPreview";
+import { MAP_OPENING_PREVIEW_CAMERA, sameCameraPose } from "@/lib/mapOpeningPreview";
 import { loadMapOpeningPreview } from "@/lib/mapOpeningPreview.server";
 import snapshot from "@/lib/mapOpeningSnapshot.json";
 import { loadOgFonts, OG_CACHE_HEADERS, OG_SIZE, Wordmark } from "@/lib/ogBrand";
@@ -22,7 +22,9 @@ async function mapImage() {
 }
 
 async function renderCard() {
-  if (!sameCameraPose(snapshot.camera as OpeningCameraPose, MAP_OPENING_PREVIEW_CAMERA)) return null;
+  const [lng, lat] = snapshot.camera.center;
+  if (lng === undefined || lat === undefined ||
+    !sameCameraPose({ ...snapshot.camera, center: [lng, lat] }, MAP_OPENING_PREVIEW_CAMERA)) return null;
   const [streets, discs] = await Promise.all([mapImage(), loadMapOpeningPreview()]);
   const pins: { x: number; y: number; figure: string }[] = [];
   for (const disc of discs) {
