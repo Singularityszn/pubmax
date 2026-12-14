@@ -1,4 +1,26 @@
+import type { Route } from "next";
+
 import type { ArrivalIntent } from "@/lib/arrivalWelcome";
+import { parseCityId } from "@/lib/cities";
+import { cityAwareMapPath } from "@/lib/cityMapHref";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { formatSelectionHint, parseSelectionHint } from "@/lib/mapSelectionHistory";
+
+/** Reopen the selection without replaying the action that asked for sign-in. */
+export function guestBrowseHref(from: string | null): Route {
+  const match = /^\/map(?:\/([a-z]+))?(?:\?([^#]*))?(?:#.*)?$/.exec(from ?? "");
+  if (!match) return "/map";
+  const city = match[1] ? parseCityId(match[1]) : "london";
+  if (!city) return "/map";
+  const search = match[2] ?? "";
+  const selections = new URLSearchParams(search).getAll("sel");
+  const id = selections[0];
+  if (selections.length !== 1 || !id || !/^[\w:-]{1,200}$/.test(id)) return cityAwareMapPath(city);
+  const params = new URLSearchParams({ sel: id });
+  const hint = isNationalBaseVenueId(id) ? parseSelectionHint(search) : null;
+  if (hint) params.set("at", formatSelectionHint(hint.lat, hint.lng));
+  return cityAwareMapPath(city, params);
+}
 
 /**
  * What /login says before the live session answers, and what a first-time

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./helpers/ownClientIp";
+import { setFirstPintIn } from "./helpers/planFirstPint";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
 
@@ -9,25 +10,13 @@ import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/real
 // disposable Plan auth runner (scripts/e2e/run-disposable-plan-auth.mjs),
 // because a reply needs an account GoTrue verifies.
 
-function futureLondonFirstPint(): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hour12: false,
-  }).formatToParts(new Date(Date.now() + 2 * 60 * 60 * 1000));
-  const part = (type: string) => parts.find((candidate) => candidate.type === type)?.value ?? "00";
-  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
-}
-
 async function lockInAPlan(page: Page): Promise<string> {
   await page.goto("/plan");
   await chooseDescribeFirstStopCount(page, 4);
   await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
   await describeFirstSubmit(page).click();
   await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
-  await expect(async () => {
-    await page.getByLabel("First pint").fill(futureLondonFirstPint());
-    await expect(page.getByRole("button", { name: "Regenerate route" })).toBeVisible({ timeout: 5_000 });
-  }).toPass();
+  await setFirstPintIn(page, 2 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
   await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
   await page.getByRole("button", { name: "Lock it in" }).click();

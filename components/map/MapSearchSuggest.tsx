@@ -1,5 +1,6 @@
 "use client";
 
+import LondonMapGuides from "@/components/map/LondonMapGuides";
 import MapSearchMissRecovery, { MapSearchPalHandoff, MapSearchPostcodeRecovery } from "@/components/map/MapSearchMissRecovery";
 
 import { MapPin, X } from "lucide-react";
@@ -733,6 +734,7 @@ export default function MapSearchSuggest({
             {/* The answer first, then the way on: the Pal door follows the results or the miss. */}
             <MapSearchPalHandoff query={trimmed} settled={querySettled} noResults={showEmptyLine} />
           </div>
+          <LondonMapGuides cityId={cityId} query={query} includeLocalResults={includeLocalResults} />
         </div>
       ) : null}
       <p

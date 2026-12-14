@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/signedInPal";
 
 import { slimListedPrice } from "./helpers/slimListedPrice";
 

@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/ownClientIp";
 
 import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { setFirstPintIn } from "./helpers/planFirstPint";
 import { chooseDescribeFirstStopCount } from "./helpers/planDescribeFirst";
 
 // The host rotates a real invite with a verified local account and member cookie.
@@ -23,22 +24,6 @@ const HOST_ACTION_BUDGET_MS = 20_000;
 async function openHydratedPlanComposer(page: Page): Promise<void> {
   await page.goto("/plan");
   await chooseDescribeFirstStopCount(page, 4, HOST_ACTION_BUDGET_MS);
-}
-
-/** London-local `datetime-local` value a few hours out. */
-function futureLondonFirstPint(): string {
-  const when = new Date(Date.now() + 3 * 60 * 60 * 1000);
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(when);
-  const lookup = (type: string) => parts.find((part) => part.type === type)?.value ?? "00";
-  return `${lookup("year")}-${lookup("month")}-${lookup("day")}T${lookup("hour")}:${lookup("minute")}`;
 }
 
 function inviteTokenFromHref(href: string | null): string | null {
@@ -67,7 +52,7 @@ test("M04: rotating the invite link re-points the WhatsApp share href", { tag: "
   });
   await describeAPlan(page);
   await expect(page.getByText(`Shown on the invite as @${handle}`, { exact: true })).toBeVisible();
-  await page.getByLabel("First pint").fill(futureLondonFirstPint());
+  await setFirstPintIn(page, 3 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
   await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();

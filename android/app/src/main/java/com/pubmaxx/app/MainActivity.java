@@ -3,6 +3,7 @@ package com.pubmaxx.app;
 import android.os.Bundle;
 import android.webkit.CookieManager;
 import android.webkit.WebView;
+import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
@@ -32,6 +33,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PageSystemBars.class);
         registerPlugin(OutingStepsPlugin.class);
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         if (bridge == null) return;
         bridge.setWebViewClient(new OfflineRetryWebViewClient(bridge));
         OfflineSplashRelease release = new OfflineSplashRelease(

@@ -14,7 +14,7 @@ import { metadata as homeMetadata } from "@/app/page";
 describe("the public discovery metadata", () => {
   it("gives the homepage its own friends-and-planning description in the document head", () => {
     expect(homeMetadata.title).toEqual({
-      absolute: "London pint prices and pub crawls with friends | PUBMAXX",
+      absolute: "Cheap pints, pubs and bars in London | PUBMAXX",
     });
     expect(homeMetadata.description).toContain("Plan a crawl and share the route with your mates");
     expect(homeMetadata.openGraph?.description).toBe(homeMetadata.description);
@@ -50,15 +50,15 @@ describe("the public discovery metadata", () => {
   });
 
   it("gives the London map its own canonical and matching share cards", () => {
-    expect(mapMetadata.title).toBe("London pub map");
+    expect(mapMetadata.title).toBe("London pub map with pint prices");
     expect(mapMetadata.alternates?.canonical).toBe("/map");
     expect(mapMetadata.openGraph).toMatchObject({
-      title: "London pub map",
+      title: "London pub map with pint prices",
       url: "/map",
       images: [{ url: "/api/city-map-card?city=london" }],
     });
     expect(mapMetadata.twitter).toMatchObject({
-      title: "London pub map",
+      title: "London pub map with pint prices",
       images: ["/api/city-map-card?city=london"],
     });
   });

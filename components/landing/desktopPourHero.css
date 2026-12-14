@@ -219,13 +219,22 @@
   }
 
   .dpBudgetFigure {
+    display: inline-flex;
+    align-items: baseline;
     font-family: var(--font-display);
     font-size: clamp(3rem, 5vw, 4.4rem);
     font-weight: 700;
-    line-height: 0.95;
+    line-height: 1.05;
     letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
     color: var(--dp-bottle);
+  }
+
+  /* The £ is its own span: the figure's tight tracking clipped its left
+     edge, so it keeps normal tracking and a little room of its own. */
+  .dpBudgetFigure > span {
+    letter-spacing: 0;
+    padding-inline: 0.06em 0.04em;
   }
 
   .dpBudgetFigure input {
