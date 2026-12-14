@@ -828,7 +828,7 @@ export function applySlimLocalEstimates(slim, bundle) {
     if (row.standing === "estimate" && row.category === "beer" && row.basis?.startsWith("nearby:")) local.set(row.venueId, row);
   }
   for (const venue of slim) {
-    const row = venue.cheapestPrice === null && venue.kind !== "bar" ? local.get(venue.id) : null;
+    const row = venue.cheapestPrice === null && (!venue.kind || venue.kind === "pub") ? local.get(venue.id) : null;
     if (row) venue.estimate = { priceGbp: row.priceGbp, basis: row.basis, sampleSize: row.sampleSize, computedAt: row.observedAt };
   }
 }
@@ -911,9 +911,9 @@ async function main() {
   }
 
   const { groupVenuePrices } = await tsImport("../lib/venues.ts", import.meta.url);
-  const { isBeerPintPriceRow } = await tsImport("../lib/beerPintServing.ts", import.meta.url);
+  const { isBeerPintBundleRow } = await tsImport("../lib/beerPintServing.ts", import.meta.url);
   const { canonicalPintPriceInput } = await tsImport("../lib/canonicalPintPriceInput.ts", import.meta.url);
-  const { newestPintRowPrices } = await tsImport("../lib/newestBeerPrice.ts", import.meta.url);
+  const { newestVenuePints } = await tsImport("../lib/newestBeerPrice.ts", import.meta.url);
   const canonical = new Map(groupVenuePrices(rows, priceNow).map((venue) =>
     [venue.id, canonicalPintPriceInput(venue, priceNow)]));
   const scrapedIds = await readScrapedIds();
@@ -982,7 +982,8 @@ async function main() {
   let zoneUnknown = 0;
   for (const [key, groupRows] of grouped) {
     const first = groupRows[0];
-    const prices = newestPintRowPrices(groupRows.filter(isBeerPintPriceRow), priceNow);
+    const kind = legacyOsmVenueKind(groupRows);
+    const prices = newestVenuePints(groupRows, kind, priceNow);
     const duplicateFamousVenue = famousRows.some(
       (row) =>
         normaliseVenueKeyPart(row.name) ===
@@ -1013,7 +1014,6 @@ async function main() {
     if (zone === null) zoneUnknown += 1;
     else zoneCounts[zone] = (zoneCounts[zone] ?? 0) + 1;
 
-    const kind = legacyOsmVenueKind(groupRows);
     const sourceName = String(first.pub_name);
     const name = cleanVenueName(sourceName);
     slim.push({
@@ -1070,7 +1070,7 @@ async function main() {
       1,
     );
   }
-  applySlimListingPrices(slim, bundleRows ?? [], priceNow);
+  applySlimListingPrices(slim, (bundleRows ?? []).filter(isBeerPintBundleRow), priceNow);
   applySlimLocalEstimates(slim, bundleRows);
   const ukOsmPubs = JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs;
   const featureHints = buildVenueFeatureHints(

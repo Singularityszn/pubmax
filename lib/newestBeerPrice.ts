@@ -1,3 +1,5 @@
+import { isBeerPintPriceRow } from "@/lib/beerPintServing";
+import type { VenueKind, VenuePrice } from "@/lib/venues";
 import { isPintServingField } from "@/lib/comparablePint.mjs";
 import type { Drink } from "@/lib/drinks";
 import { legacyPintPriceObservedAt, legacyPriceSeenAtPub } from "@/lib/legacyPriceEvidence.mjs";
@@ -72,4 +74,9 @@ export function newestPintRowPrices<T extends {
   return newestPerBeer(rows, (row) => typeof row.price_gbp === "number"
     ? { name: row.pint_name ?? "", servingSize: row.measure, observedAt: legacyPintPriceObservedAt(row, now), priceGbp: row.price_gbp, rank: legacyPriceSeenAtPub(row) ? 1 : 0 }
     : null, now);
+}
+
+/** Restaurant drink rows stay on the menu. Only a food anchor can price the restaurant. */
+export function newestVenuePints(rows: readonly VenuePrice[], kind: VenueKind | undefined, now: number): VenuePrice[] {
+  return kind === "restaurant" ? [] : newestPintRowPrices(rows.filter(isBeerPintPriceRow), now);
 }

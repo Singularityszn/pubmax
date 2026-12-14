@@ -9,7 +9,7 @@ import {
 } from "@/lib/communityPrice";
 import { PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
 import { observationOrderOf } from "@/lib/priceObservationDate";
-import { newestPintRowPrices } from "@/lib/newestBeerPrice";
+import { newestVenuePints } from "@/lib/newestBeerPrice";
 import { getVenueCuration, type Provenance, type VenueCuration } from "@/lib/curation";
 import { cleanVenueName } from "@/lib/curatedVenueName.mjs";
 import { verifiedVenuePoint } from "@/lib/verifiedVenuePoint.mjs";
@@ -52,7 +52,7 @@ import {
   isLivePriceRow,
   type PriceSuperseded,
 } from "@/lib/priceRowEligibility.mjs";
-import { isBeerPintPriceRow, isCiderLabel } from "@/lib/beerPintServing";
+import { isCiderLabel } from "@/lib/beerPintServing";
 import { getVenueAccessibility } from "@/lib/venueAccessibilitySeeds";
 import {
   matchesAccessibilityFilters,
@@ -610,7 +610,8 @@ export function groupVenuePrices(rows: VenuePrice[], now: number = Date.now()): 
   return Array.from(grouped.entries()).map(([key, groupRows]) => {
     // A beer's older row stays on record but sorts after its kept row at the
     // same price, so every reader of the cheapest row names a kept one.
-    const kept = new Set(newestPintRowPrices(groupRows.filter(isBeerPintPriceRow), now));
+    const kind = legacyOsmVenueKind(groupRows);
+    const kept = new Set(newestVenuePints(groupRows, kind, now));
     const sortedRows = [...groupRows].sort((a, b) => {
       const left = a.price_gbp ?? Number.POSITIVE_INFINITY;
       const right = b.price_gbp ?? Number.POSITIVE_INFINITY;
@@ -643,7 +644,6 @@ export function groupVenuePrices(rows: VenuePrice[], now: number = Date.now()): 
       .map((price) => String(price.locality ?? "").trim())
       .find(Boolean);
 
-    const kind = legacyOsmVenueKind(groupRows);
     const cheapestPrice = numericPrices.length ? Math.min(...numericPrices) : null;
     const { priceSource } = kind ? legacyCheapestPriceEvidence(pintPrices, cheapestPrice) : {};
     const priceObservedAt = kind ? legacyCheapestPriceReadDay(pintPrices, cheapestPrice) : null;
@@ -668,7 +668,7 @@ export function groupVenuePrices(rows: VenuePrice[], now: number = Date.now()): 
       id,
       ...(kind ? {
         kind,
-        legacyOsmBar: true as const,
+        ...(kind === "bar" ? { legacyOsmBar: true as const } : {}),
         ...(priceSource ? { priceSource } : {}),
         ...(priceObservedAt ? { priceObservedAt } : {}),
       } : {}),

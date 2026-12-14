@@ -27,24 +27,16 @@
     "name": "Goodman City",
     "address": "11 Old Jewry, London EC2R 8DU, UK",
     "kind": "restaurant",
-    "reason": "A steak restaurant. The price dataset lists it as a pub, so it stood in pub lists and cheapest-pint rankings as a pub. Its own site calls the City site a steak restaurant.",
-    "sourceUrl": "https://www.goodmanrestaurants.com/city",
+    "reason": "The London OpenStreetMap snapshot records a steak restaurant at 11 Old Jewry EC2R 8DU. The venue has drink prices but no verified meal price.",
+    "sourceUrl": "https://www.openstreetmap.org/node/3280460982",
     "checkedOn": "2026-12-14"
   },
   {
     "name": "Hawksmoor Guildhall",
     "address": "10 Basinghall St, London EC2V 5BQ, UK",
     "kind": "restaurant",
-    "reason": "A steak and seafood restaurant, like Hawksmoor Seven Dials, which the famous-venue list already files as a restaurant. The price dataset lists Guildhall as a pub.",
-    "sourceUrl": "https://thehawksmoor.com/locations/guildhall/",
-    "checkedOn": "2026-12-14"
-  },
-  {
-    "name": "Hippodrome Casino",
-    "address": "Cranbourn St, Leicester Square, London WC2H 7JH",
-    "kind": "club",
-    "reason": "A casino and entertainment venue with bars, not a pub. The price dataset lists it as a pub, so it stood in pub lists as one. Club keeps it on the map and in the curated cocktail crawl without calling it a pub.",
-    "sourceUrl": "https://hippodromecasino.com/",
+    "reason": "The London OpenStreetMap snapshot records a steak restaurant at 10 Basinghall Street EC2V 5BQ. The venue has drink prices but no verified meal price.",
+    "sourceUrl": "https://www.openstreetmap.org/node/11249260237",
     "checkedOn": "2026-12-14"
   }
 ]

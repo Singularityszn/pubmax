@@ -62,8 +62,8 @@ import {
   HERITAGE_DATE_TYPES,
   heritageDateIsAgeEvidence,
 } from "../lib/heritageDate.mjs";
-const { isBeerPintPriceRow } = await (await import("tsx/esm/api")).tsImport("../lib/beerPintServing.ts", import.meta.url);
-const { newestPintRowPrices } = await (await import("tsx/esm/api")).tsImport("../lib/newestBeerPrice.ts", import.meta.url);
+const { isBeerPintBundleRow } = await (await import("tsx/esm/api")).tsImport("../lib/beerPintServing.ts", import.meta.url);
+const { newestVenuePints } = await (await import("tsx/esm/api")).tsImport("../lib/newestBeerPrice.ts", import.meta.url);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, "..");
@@ -1352,10 +1352,10 @@ function validateSlimVenues() {
   for (const [key, prices] of grouped) {
     const first = prices[0];
     if (isReplacedByFamousVenue(first, liveFamousRows)) continue;
-    const numericPrices = newestPintRowPrices(prices.filter(isBeerPintPriceRow), builtAt)
+    const kind = legacyOsmVenueKind(prices);
+    const numericPrices = newestVenuePints(prices, kind, builtAt)
       .map((p) => p.price_gbp)
       .filter((p) => typeof p === "number" && Number.isFinite(p));
-    const kind = legacyOsmVenueKind(prices);
     const id = stableVenueIdFromKey(key);
     const sourceName = String(first.pub_name);
     const name = cleanVenueName(sourceName);
@@ -1389,7 +1389,7 @@ function validateSlimVenues() {
   const bundlePath = join(UK_PRICE_BUNDLE_DIR, "rows.json");
   if (existsSync(bundlePath)) {
     try {
-      applySlimListingPrices([...expected.values()], JSON.parse(readFileSync(bundlePath, "utf8")));
+      applySlimListingPrices([...expected.values()], JSON.parse(readFileSync(bundlePath, "utf8")).filter(isBeerPintBundleRow));
     } catch (error) {
       errs.add(`could not read price bundle for slim parity: ${error.message}`);
     }

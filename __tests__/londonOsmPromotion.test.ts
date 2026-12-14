@@ -1,3 +1,5 @@
+import { normalizeRows } from "@/lib/normalizeSlimVenues";
+import { groupVenuePrices } from "@/lib/venues";
 import { legacyOsmVenueKind } from "@/lib/legacyOsmVenueKind.mjs";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -201,6 +203,23 @@ describe("the committed promotion keeps its evidence", () => {
 const CLAPHAM_BARS = ["venue-5fcgge", "venue-1etf22r", "venue-19vsru5"];
 
 describe("the published London venue kind", () => {
+  it("keeps the two steak restaurants visible without turning a beer into a meal price", () => {
+    const raw = JSON.parse(readFileSync(join(ROOT, "public/data/pint_prices_app_dataset.json"), "utf8"));
+    const slim = JSON.parse(readFileSync(join(ROOT, "public/data/venues_slim.json"), "utf8"));
+    const pins = normalizeRows(slim.rows);
+    const venues = groupVenuePrices(raw);
+    for (const id of ["venue-ovr5wk", "venue-1myzicm"]) {
+      const detail = venues.find((row) => row.id === id);
+      const pin = pins.find((row) => row.id === id);
+      for (const venue of [detail, pin]) {
+        expect(venue).toMatchObject({ id, kind: "restaurant", cheapestPrice: null });
+        expect(venue?.legacyOsmBar).toBeUndefined();
+      }
+      expect(detail?.prices.some((row) => row.price_gbp !== null)).toBe(true);
+      expect(pin?.fairPint).toBeUndefined();
+    }
+  });
+
   it("keeps the source bar classification for the arena presence row", () => {
     const rows = JSON.parse(readFileSync(join(ROOT, "public/data/pint_prices_app_dataset.json"), "utf8"));
     const seed = JSON.parse(readFileSync(join(ROOT, "data/osm/outer_london_osm_pubs.json"), "utf8"));
