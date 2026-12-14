@@ -1,14 +1,8 @@
-import { expect, test, type Locator } from "@playwright/test";
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import type { Locator } from "@playwright/test";
+import { expect, test } from "./helpers/signedInPal";
 
 // WebKit service workers bypass the controlled chat-response fixture.
 test.use({ serviceWorkers: "block" });
-
-// Pal needs an account, and the e2e Supabase is fake.
-test.beforeEach(async ({ page }) => {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
-});
 
 async function pinPositions(canvas: Locator) {
   return canvas.evaluate((element) => {

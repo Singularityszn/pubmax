@@ -1,12 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/signedInPal";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
-
-// Pal needs an account, and the e2e Supabase is fake.
-test.beforeEach(async ({ page }) => {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
-});
 
 const cases = [
   { question: "Price and published calories for Mixed Olives at The New Inn", item: "Mixed Olives", price: "£5.00", venueId: "venue-17qpap6", note: "163 kcal", source: "https://www.newinnealing.com/food-and-drink" },
@@ -35,7 +28,15 @@ for (const width of [390, 1440]) {
       await page.getByRole("button", { name: "Ask", exact: true }).click();
       const response = await responsePromise;
       expect(response.status()).toBe(200);
-      const card = page.locator(".palChatCard").filter({ hasText: scenario.item });
+      const matches = page.locator(".palChatCard").filter({ hasText: scenario.item });
+      const wine = scenario.item === "Organic Pinot Grigio, Riff, Italy";
+      if (wine) {
+        await expect(matches).toHaveCount(2);
+        const bottle = matches.filter({ hasText: "Published serving: bottle." });
+        await expect(bottle).toHaveCount(1);
+        await expect(bottle).toContainText("£34.00");
+      }
+      const card = wine ? matches.filter({ hasText: "Serving size not recorded." }) : matches;
       await expect(card).toHaveCount(1);
       await expect(card).toContainText(scenario.price);
       await expect(card).toContainText(scenario.note);

@@ -779,13 +779,16 @@ function PalChatBody({ owner }: { owner: string | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once after owner and history settlement
   }, [owner, threadReady]);
 
-  const empty = entries.length === 0 && !pending;
+  // Signing in adds a greeting before the first question.
+  const first = entries[0];
+  const opening = !pending && (!first || (entries.length === 1 &&
+    first.kind === "answer" && first.answer.status === "empty" && first.answer.cards.length === 0));
   const mappedAnswer = palChatMapAnswer(entries);
   const mappedAnswerId = mappedAnswer?.answer.cards.some((card) => card.venueId) ? mappedAnswer.id : undefined;
   // Tonight-at-a-glance data: the same /api/whats-on spine the map fetches,
-  // enabled only while the transcript is empty (one light fetch; the glance
+  // enabled only before the first question (one light fetch; the glance
   // leaves the moment the conversation starts).
-  const glance = useWhatsOnTonight(empty);
+  const glance = useWhatsOnTonight(opening);
   const glanceLine = useMemo(
     () => tonightGlanceLine(countTonightKinds(glance.rows)),
     [glance.rows],
@@ -801,7 +804,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
     card: CheapestGlanceCard;
   } | null>(null);
   useEffect(() => {
-    if (!empty || cheapest) return;
+    if (!opening || cheapest) return;
     let alive = true;
     const hold = retainSlimVenuesForCity(DEFAULT_CITY_ID);
     void hold.promise
@@ -839,7 +842,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
       alive = false;
       hold.release();
     };
-  }, [empty, cheapest]);
+  }, [opening, cheapest]);
   const cheapestLine = useMemo(
     () => (cheapest ? cheapestGlanceLine(cheapest.areaLabel, cheapest.card, formatGbp) : null),
     [cheapest],
@@ -875,7 +878,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
 
       <PalChatCompanion owner={owner} state={pending ? streamText ? "speaking" : "thinking" : "idle"} />
 
-      {!empty ? <button type="button" className="palChatReset" disabled={pending} onClick={() => {
+      {!opening ? <button type="button" className="palChatReset" disabled={pending} onClick={() => {
         openingReadRef.current += 1;
         if (owner) clearPalChatThread(owner);
         mapAskRef.current += 1;
@@ -896,7 +899,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
 
       <div className="palChatScroll" ref={scrollRef}>
         <div className="palChatTranscript" aria-live="polite">
-          {empty ? (
+          {opening && !first ? (
             <div className="palChatRow palChatRow--pal">
               <p className="palChatBubble">Hi. What kind of night are you planning?</p>
             </div>
@@ -1068,7 +1071,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
           ) : null}
         </div>
 
-        {empty ? (
+        {opening ? (
           /* Vibe quick-asks (docs/VIBE_LAYER_SPEC_2026-07-19.md): the chip
              label is the user's voice; the press fires the chip's parser-tuned
              preset through the same deterministic ask path as typed text. */
@@ -1092,7 +1095,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
             first-open dead zone with receipts. Renders only before the first
             ask; an outage renders nothing (the glance never apologises — the
             ask path owns error honesty when the user actually asks). */}
-        {empty && glance.status === "ready" && glanceLine ? (
+        {opening && glance.status === "ready" && glanceLine ? (
           <div className="palGlance" role="note" aria-label="Tonight at a glance">
             <span className="palGlanceLabel">
               <Sparkles size={14} aria-hidden="true" /> Tonight
@@ -1106,7 +1109,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
             </p>
           </div>
         ) : null}
-        {empty && glance.status === "empty" ? (
+        {opening && glance.status === "empty" ? (
           <div className="palGlance" role="note" aria-label="Tonight at a glance">
             <span className="palGlanceLabel">
               <Sparkles size={14} aria-hidden="true" /> Tonight
@@ -1128,7 +1131,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
 
         {/* Cheapest-pint row (judge-w2 polish item 1): same rankNearMe answer
             Near me serves, from the remembered patch. Absent = renders nothing. */}
-        {empty && cheapestLine ? (
+        {opening && cheapestLine ? (
           <div className="palGlance" role="note" aria-label="Cheapest pint nearby">
             <span className="palGlanceLabel">
               <MapPin size={14} aria-hidden="true" /> Cheapest pint

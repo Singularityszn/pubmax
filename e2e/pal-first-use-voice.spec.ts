@@ -1,4 +1,4 @@
-import { expect, test } from "./helpers/ownClientIp";
+import { expect, test } from "./helpers/signedInPal";
 
 import { VIBE_CHIPS } from "../lib/vibeChips";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
