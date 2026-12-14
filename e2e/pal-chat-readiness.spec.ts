@@ -26,13 +26,11 @@ test('an unresolved owner cannot accept a draft before a delayed account restore
   await page.goto('/pal/chat');
   await expect.poll(() => reading).toBe(true);
   const field = page.getByRole('textbox', { name: 'Where, how many, what budget' });
-  await expect(field).toBeDisabled();
-  const chips = page.getByRole('group', { name: 'Pick a vibe' }).getByRole('button');
-  await expect(chips).toHaveCount(7);
-  for (const chip of await chips.all()) {
-    await expect(chip).toBeDisabled();
-  }
-  await expect(page.getByRole('status').filter({ hasText: 'Checking your account' })).toBeVisible();
+  // No composer at all until the session answers: a disabled box still reads
+  // as typeable, and for a signed-out drinker the gate then replaced it.
+  await expect(field).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Pick a vibe' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Checking your account…' })).toBeVisible();
   release();
   await expect(field).toBeEnabled();
   await field.click();
@@ -43,16 +41,16 @@ test('an unresolved owner cannot accept a draft before a delayed account restore
   await expect(field).toHaveValue('A quiet night in Soho');
 });
 
-test('unavailable account readiness explains the disabled field and offers recovery', async ({ page }) => {
+test('unavailable account readiness explains itself and offers recovery', async ({ page }) => {
   await installAuthDoubles(page);
   await page.route('**/api/auth/session', route => route.fulfill({ status: 503, json: { error: 'Unavailable' } }));
   await page.goto('/pal/chat');
-  await expect(page.getByRole('textbox', { name: 'Where, how many, what budget' })).toBeDisabled();
-  await expect(page.getByRole('status').filter({ hasText: 'Your account could not be checked' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Where, how many, what budget' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: "We couldn't check your account." })).toBeVisible();
   const reload = page.waitForEvent('domcontentloaded');
-  await page.getByRole('button', { name: 'Try account check again', exact: true }).click();
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
   await reload;
-  await expect(page.getByRole('textbox', { name: 'Where, how many, what budget' })).toBeDisabled();
+  await expect(page.getByRole('textbox', { name: 'Where, how many, what budget' })).toHaveCount(0);
 });
 
 test('a single first draft survives delayed client loading and submits once', async ({ page }) => {
@@ -70,9 +68,9 @@ test('a single first draft survives delayed client loading and submits once', as
   });
   await page.goto('/pal/chat', { waitUntil: 'commit' });
   const field = page.getByRole('textbox', { name: 'Where, how many, what budget' });
-  await expect(field).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Checking your account…' })).toBeVisible();
   await expect.poll(() => scripts).toBeGreaterThan(0);
-  await expect(field).toBeDisabled();
+  await expect(field).toHaveCount(0);
   release();
   await expect(field).toBeEnabled();
   await field.click();

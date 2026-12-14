@@ -42,9 +42,13 @@ export default function PalSheet() {
 
 function PalSheetDialog() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, providerAuthState } = useAuth();
   const viewer = useViewerSession();
-  const signedOut = useClientReady() && viewer.signedOut && !user;
+  const clientReady = useClientReady();
+  const signedOut = clientReady && viewer.signedOut && !user;
+  // Same rule as the chat page: until the session answers, no composer and
+  // no sign-in claim. The sheet used to flash its ask box, then the gate.
+  const checking = !user && !signedOut && (!clientReady || viewer.unresolved);
   const pal = useOwnPal();
   const sheetRef = useRef<HTMLElement>(null);
   const titleId = useId();
@@ -90,6 +94,14 @@ function PalSheetDialog() {
         {signedOut ? (
           <div className="palSheetBody">
             <PalSignInGate onDismiss={close} />
+          </div>
+        ) : checking ? (
+          <div className="palSheetBody" aria-busy={providerAuthState !== "unavailable"}>
+            <p className="palSheetBubble" role="status">
+              {providerAuthState === "unavailable"
+                ? "We couldn't check your account. Close this and try again."
+                : "Checking your account…"}
+            </p>
           </div>
         ) : (
           <>
