@@ -1,11 +1,12 @@
 import stationData from "@/data/tfl_station_zones.json";
 import stationPageData from "@/data/station_page_stations.json";
 import walkData from "@/data/station_walk_access.json";
+import { pintObservationTime } from "@/lib/comparablePint.mjs";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { streetWalkMetres } from "@/lib/stationWalkAccess";
 import { isNonPublicVenueName, isPubVenueKind } from "@/lib/venueKindFilters";
-import type { VenueRef } from "@/lib/venueIndex";
+import type { IndexedVenue, VenueRef } from "@/lib/venueIndex";
 import type { Venue } from "@/lib/venues";
 
 export type Station = { name: string; lat: number; lng: number; zone: number };
@@ -20,6 +21,21 @@ const walkStationNames = new Set(walkData.stations.map((station) => station.name
 
 export function stationFromSlug(slug: string): Station | null {
   return stations.find((station) => stationSlug(station.name) === slug) ?? null;
+}
+
+// The map can carry a listed pint for a pub whose original detail has none.
+// Keep the whole observation together and leave the shared detail cache alone.
+export function stationPintVenues(venues: readonly Venue[], index: ReadonlyMap<string, IndexedVenue> | null) {
+  if (!index) return venues;
+  return venues.map((venue) => {
+    if (venue.prices.some((row) => row.price_gbp != null) || comparableVenuePint(venue) !== null) return venue;
+    const pin = index.get(venue.id)?.slimVenue;
+    if (!pin || pin.retired || pin.measure !== "pint" || !pin.cheapestPint?.trim()) return venue;
+    const price = comparableVenuePint(pin);
+    if (price === null || pintObservationTime(pin.priceObservedAt) === null) return venue;
+    const { cheapestPint, measure, priceSource, priceObservedAt } = pin;
+    return { ...venue, cheapestPrice: price, cheapestPint, measure, priceSource, priceObservedAt };
+  });
 }
 
 const STATION_RADIUS_METRES = 1000;

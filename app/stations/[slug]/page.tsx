@@ -14,7 +14,7 @@ import { RowList, RowListItem } from "@/components/ui/row-list";
 import BoroughScreen from "@/app/borough/BoroughScreen";
 import { formatDistance } from "@/lib/formatDistance";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
-import { nearbyPricedStation, nearbyStationPlaces, nearbyStationPubs, stationFromSlug } from "@/lib/stationPages";
+import { nearbyPricedStation, nearbyStationPlaces, nearbyStationPubs, stationFromSlug, stationPintVenues } from "@/lib/stationPages";
 import { venuePriceEvidence } from "@/lib/venuePriceEvidence";
 import { formatPrice } from "@/lib/venues";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
@@ -26,11 +26,12 @@ type Props = { params: Promise<{ slug: string }> };
 const stationGuide = cache(async (slug: string) => {
   const station = stationFromSlug(slug);
   if (!station) notFound();
-  const [venues, index, selectable] = await Promise.all([
+  const [details, index, selectable] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     readCityVenueIndex(getCity("london")),
     loadMapSelectableVenueIds(),
   ]);
+  const venues = stationPintVenues(details, index);
   const pubs = nearbyStationPubs(station, venues);
   const places = nearbyStationPlaces(station, Array.from(index?.values() ?? [], ({ venue }) => venue), selectable, pubs);
   const first = pubs[0];
