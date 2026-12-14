@@ -239,6 +239,7 @@ async function runDisposableProject(shortlistProject) {
         "e2e/plan-round-bridge.spec.ts",
         "e2e/ui-empty-states-fit.spec.ts",
         "e2e/v1-night-extras.spec.ts",
+        "e2e/pal-plan-keeps-draft.spec.ts",
         "e2e/plan-night-receipt.spec.ts",
         "e2e/mobile-plan-recap.spec.ts",
         "e2e/plan-join-reveal-disposable.spec.ts",

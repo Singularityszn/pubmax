@@ -314,6 +314,17 @@ describe("cleanVenueName", () => {
     }
   });
 
+  it("corrects a misspelt shown name and drops a trailing comma", () => {
+    expect(cleanVenueName("The Pheonix")).toBe("The Phoenix");
+    expect(cleanVenueName("Pheonix")).toBe("Phoenix");
+    expect(cleanVenueName("Three Crowns (Picaddilly)")).toBe("Three Crowns (Piccadilly)");
+    expect(cleanVenueName("The Prince Of Wales")).toBe("The Prince of Wales");
+    expect(cleanVenueName("The Toucan,")).toBe("The Toucan");
+    // The operator's own spelling stands: Greene King files the Soho pub
+    // without an apostrophe, so the shown name keeps it.
+    expect(cleanVenueName("Shakespeares Head (Soho)")).toBe("Shakespeares Head (Soho)");
+  });
+
   it("never cuts away the words that say a bar is not public", () => {
     // The name is the only access evidence: the public rankings and plans read it.
     expect(cleanVenueName("The Three Tuns - LSE Student Union")).toBe("The Three Tuns - LSE Student Union");

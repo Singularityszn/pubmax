@@ -120,6 +120,8 @@ export const REGENERATED_LANES = [
       /^lib\/ukPriceBundle\.ts$/,
       /^public\/data\/venue_menu_enrichment\.json$/,
       /^data\/famous_venues\/[^/]+\.json$/,
+      // The London slim builder applies cleanVenueName to each source name.
+      /^lib\/curatedVenueName\.mjs$/,
       // Every row's kind: a reviewed correction or a recorded OSM bar.
       /^lib\/legacyOsmVenueKind\.mjs$/,
       /^data\/venue_kind_corrections\.json$/,
