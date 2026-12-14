@@ -17,6 +17,7 @@ type VenuePickerProps = {
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   drinkPriceStatus?: CategoryPriceIndexStatus;
   builtIds: string[];
+  route: readonly Venue[];
   onToggleStop: (id: string) => void;
 };
 
@@ -26,8 +27,14 @@ export default function VenuePicker({
   drinkPrices,
   drinkPriceStatus,
   builtIds,
+  route,
   onToggleStop,
 }: VenuePickerProps) {
+  const matches = filteredVenues.slice(0, PICKER_LIMIT);
+  // A shard refresh can move a picked pub out of the first 40 results.
+  const extraStops = route.filter((stop) =>
+    builtIds.includes(stop.id) && !matches.some((venue) => venue.id === stop.id),
+  );
   return (
     <section className="venuePicker">
       <div className="inspectorTitle">
@@ -35,17 +42,13 @@ export default function VenuePicker({
         <span>Add stops</span>
       </div>
       <p className="description muted">
-        Every pub that fits your filters, in a list you can use from the keyboard. You
-        don&rsquo;t need the map. Search or filter to narrow the list.
+        Add a pub from your results or remove a stop. Search or filter to narrow the list.
       </p>
       <ul className="venuePickerList">
-        {filteredVenues.slice(0, PICKER_LIMIT).map((venue) => {
+        {[...extraStops, ...matches].map((venue) => {
           const inCrawl = builtIds.includes(venue.id);
           return (
             <li key={venue.id}>
-              {/* Adding a stop stays in the planner. Selecting the venue
-                  here also opened its sheet over the planner, so building
-                  a crawl by hand jumped away on every add. */}
               <button
                 type="button"
                 aria-pressed={inCrawl}
@@ -68,7 +71,7 @@ export default function VenuePicker({
       </ul>
       {filteredVenues.length > PICKER_LIMIT ? (
         <small className="pickerNote">
-          Showing {PICKER_LIMIT} of {filteredVenues.length}. Narrow the search to see more.
+          Showing {PICKER_LIMIT} of {filteredVenues.length} matches. Narrow the search to see more.
         </small>
       ) : null}
     </section>

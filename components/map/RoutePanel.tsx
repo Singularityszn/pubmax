@@ -317,6 +317,7 @@ export default function RoutePanel({
           drinkPrices={drinkPrices}
           drinkPriceStatus={drinkPriceStatus}
           builtIds={builtIds}
+          route={route}
           onToggleStop={onToggleStop}
         />
       ) : null}
