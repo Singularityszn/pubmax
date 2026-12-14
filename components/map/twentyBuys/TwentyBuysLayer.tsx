@@ -6,7 +6,7 @@
 // the tag already prints (`figureGbp`, `minPrice`), so a pub with no price
 // shows nothing new and no pin moves. Turning the lens off puts the text back.
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import type * as maplibregl from "maplibre-gl";
 
 import { CLUSTER_FIGURE_EXPR } from "@/components/map/canvas/filters";
@@ -87,8 +87,9 @@ function reducedMotion(): boolean {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export default function TwentyBuysLayer({ map, drink }: { map: maplibregl.Map; drink: DrinkCategory }) {
-  useEffect(() => {
+export default function TwentyBuysLayer({ map, drink }: { map: maplibregl.Map | null; drink: DrinkCategory }) {
+  useLayoutEffect(() => {
+    if (!map) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const settle = () => {
       try {
@@ -114,9 +115,12 @@ export default function TwentyBuysLayer({ map, drink }: { map: maplibregl.Map; d
         // Applied on the next idle.
       }
     }
+    // The first priced frame can precede idle by the whole tile load.
+    map.on("styledata", settle);
     map.on("idle", settle);
     return () => {
       if (timer) clearTimeout(timer);
+      map.off("styledata", settle);
       map.off("idle", settle);
       try {
         restore(map);
