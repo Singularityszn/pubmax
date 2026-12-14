@@ -107,7 +107,7 @@ type InAppReviewPlugin = {
 export type NativeReviewPromptDeps = {
   /** Defaults to the canonical shell probe. */
   isNative?: () => boolean;
-  /** Defaults to the dynamic @capacitor-community/in-app-review import. */
+  /** Defaults to the dynamic @capgo/capacitor-in-app-review import. */
   loadPlugin?: () => Promise<InAppReviewPlugin>;
 };
 
@@ -121,8 +121,8 @@ export type NativeReviewPromptDeps = {
 // __tests__/capacitorPluginProxy.test.ts holds every loader to this with a
 // proxy shaped like the real one.
 async function loadInAppReviewPlugin(): Promise<InAppReviewPlugin> {
-  const { InAppReview } = await import("@capacitor-community/in-app-review");
-  return { requestReview: () => InAppReview.requestReview() };
+  const { CapgoInAppReview } = await import("@capgo/capacitor-in-app-review");
+  return { requestReview: () => CapgoInAppReview.requestReview() };
 }
 
 function readInt(key: string): number {

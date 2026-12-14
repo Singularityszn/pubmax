@@ -60,7 +60,7 @@ authentication callback, credential-bearing URL, or URL outside that origin
 falls back to the configured `app-entry` route, as does a missing failed URL.
 Retry replaces the offline page in history. A safe production-homepage retry
 keeps `/` as its destination. Back and Forward do not trigger retry matching.
-The UIScene launch and link handlers remain in `SceneDelegate`.
+SwiftUI sends app links to Capacitor through `App.swift`.
 
 In a live document, the iOS edge swipe dispatches `pubmax:ios-back` through the
 site's existing panel-first policy. Its listener mounts with the immediate shell
@@ -221,7 +221,7 @@ launches, and writes the shot to gitignored `android/build/emulator/`.
 by name when one is missing. STORE_READINESS's Local verification section has
 the SDK packages and the two emulator traps the script already handles.
 
-`ios/` was generated with Capacitor 8, which uses **Swift Package Manager**
+The native build needs Node 24+ and Xcode 27+. Capacitor 9 uses **Swift Package Manager**
 (`ios/App/CapApp-SPM`), so CocoaPods is not required. Two consequences matter
 before hand-running a build. There is no `App.xcworkspace` and no Podfile, so
 `xcodebuild` takes `-project ios/App/App.xcodeproj`, and a `-workspace`
@@ -280,43 +280,11 @@ already built `App.app` and reinstalling it launched normally in one manual
 check, so that shortcut proves nothing. The source fence in
 `__tests__/nativeWrap.test.ts` also holds the manifest and the delegate files.
 
-The Info.plist manifest follows Capacitor 8.5's `npx cap migrate` output
-(template in `@capacitor/cli`). The delegates do not. The CLI template's
-SceneDelegate builds the window by hand, and this app lets the `Main` storyboard
-build it instead. The CLI template's AppDelegate also returns the scene
-configuration from `configurationForConnecting`, and this app leaves that out
-because the manifest already names the delegate class.
-
-- `ios/App/App/Info.plist` carries `UIApplicationSceneManifest`: one scene
-  (multiple scenes off), storyboard `Main`, delegate
-  `$(PRODUCT_MODULE_NAME).SceneDelegate`.
-- `ios/App/App/SceneDelegate.swift` is its own file in the App target. It
-  forwards `willConnectTo`, `openURLContexts` and `continue userActivity` to
-  Capacitor's `SceneDelegateProxy`. A cold-start `pubmaxx://` link or universal
-  link is queued by the proxy until the bridge view has appeared. The
-  storyboard `Main` builds the window and its bridge, so the delegate never
-  builds one by hand.
-- `AppDelegate.swift` keeps the APNs token forwarding. UIKit reads the scene
-  delegate class from the manifest's `UISceneDelegateClassName`. The
-  `application(_:open:options:)` and `application(_:continue:restorationHandler:)`
-  forwards are deleted: with a scene manifest UIKit never calls them.
-
-Proof, iPhone 17 simulator on iOS 27.0 (Xcode 27.0), `npm run ios:build`:
-
-- Base commit: crashes at launch with the UIKitCore NoSceneLifecycleAdoption
-  `EXC_BREAKPOINT`. The fixed build launches, stays running and renders the
-  site, with the status bar and safe area intact.
-- Background and foreground: launching Settings and then the app resumes the
-  same process, and the scene moves `Background` then `ForegroundInactive`
-  then active.
-- `pubmaxx://` links: a warm link and a cold-start link both navigated the
-  WebView to `/map` through `SceneDelegate`, and a refused link
-  (`pubmaxx://evil/path`) opened while running was ignored. `xcrun simctl
-  openurl` stops at the system "Open in PUBMAXXING?" prompt, which needs a tap.
-- Not run: the free personal-team build on a physical iPhone (iOS 27.2), and
-  iOS 26, because no iOS 26 simulator runtime is installed on this Mac.
-- Push token forwarding and the entitlements are unchanged, and still need a
-  signed device (step 10).
+SwiftUI owns one window. `App.swift` forwards URL and universal link events
+to Capacitor through `SceneDelegateProxy`. `CapacitorView.swift` creates
+`ShellBridgeViewController`, which registers native sign-in and step counting
+and handles offline recovery and back gestures. `AppDelegate.swift` keeps the
+APNs callbacks. Test push and entitlements on a signed device.
 
 ## Remaining manual steps (need Apple developer access)
 
@@ -351,7 +319,7 @@ is the ordered checklist to work through, with one command per step.
      `didFailToRegisterForRemoteNotificationsWithError` to Capacitor's
      `.capacitorDidRegisterForRemoteNotifications` /
      `.capacitorDidFailToRegisterForRemoteNotifications` notifications
-     (canonical Capacitor 8 push setup). It compiles: `npm run ios:build` is
+     (Capacitor push setup). It compiles: `npm run ios:build` is
      green on Xcode 26.6. Compiling is not delivery, and a simulator can
      receive no push at all, so the token round trip is still step 10 on a
      device.

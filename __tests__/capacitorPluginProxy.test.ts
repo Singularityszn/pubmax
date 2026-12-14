@@ -43,8 +43,8 @@ const requestReview = vi.fn(async () => {});
 
 vi.mock("@capacitor/share", () => ({ Share: capacitorProxy("Share", { share }) }));
 vi.mock("@capacitor/browser", () => ({ Browser: capacitorProxy("Browser", { open, close }) }));
-vi.mock("@capacitor-community/in-app-review", () => ({
-  InAppReview: capacitorProxy("InAppReview", { requestReview }),
+vi.mock("@capgo/capacitor-in-app-review", () => ({
+  CapgoInAppReview: capacitorProxy("CapgoInAppReview", { requestReview }),
 }));
 const hide = vi.fn(async () => {});
 vi.mock("@capacitor/splash-screen", () => ({
@@ -124,7 +124,7 @@ describe("no native seam returns a plugin proxy from an async loader", () => {
   const PLUGIN_NAMES = [
     "Share",
     "Browser",
-    "InAppReview",
+    "CapgoInAppReview",
     "Camera",
     "Haptics",
     "PushNotifications",
