@@ -167,7 +167,7 @@ export default function CrewLiveLocationLayer({ map, night, onCrewFocus }: {
             title={label}
           >
             <span className="crewLive__dot" aria-hidden="true">{authAvatarInitials(person.name)}</span>
-            <span className="crewLive__name" aria-hidden="true">{age ? `${person.name} · ${age}` : person.name}</span>
+            <span className="crewLive__name" aria-hidden="true"><span>{person.name}</span>{age && `· ${age}`}</span>
           </div>
         );
       })}

@@ -16,6 +16,8 @@ export function ageLabel(person: PlanLiveLocationPerson, now: number): string | 
 }
 
 function crewCamera(map: LiveMap, people: PlanLiveLocationPerson[]) {
+  const bounds = map.getMaxBounds();
+  if (bounds && people.some((person) => !bounds.contains([person.longitude, person.latitude]))) return null;
   const lng = people.map((person) => person.longitude);
   const lat = people.map((person) => person.latitude);
   const { width, height } = map.getContainer().getBoundingClientRect();
@@ -83,7 +85,7 @@ export default function CrewMapPicker({ people, now, map, night, onCrewFocus, on
           {people.length > 1 && <Button onClick={() => show(people)}>Show everyone</Button>}
         </>
       )}
-      {problem && <p role="alert">We couldn’t show that spot.</p>}
+      {problem && <p role="alert">We can’t show that on this map.</p>}
       <Button variant="ghost" onClick={onDismiss}>Close</Button>
     </dialog>
   );

@@ -1,6 +1,7 @@
 .crewLive {
   position: absolute;
   inset: 0;
+  z-index: 1;
   overflow: hidden;
   pointer-events: none;
 }
@@ -30,6 +31,8 @@
   line-height: 1;
 }
 .crewLive__name {
+  display: flex;
+  gap: var(--space-1);
   max-width: 100%;
   padding: 1px var(--space-2);
   border-radius: var(--radius-sm);
@@ -38,11 +41,13 @@
   font-size: var(--text-xs);
   line-height: 1.4;
   white-space: nowrap;
+}
+.crewLive__name span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .crewLive__group[data-stale],
-.crewLive__mate--stale { opacity: 0.6; }
+.crewLive__mate--stale .crewLive__dot { border-style: dashed; }
 
 .crewLive__group {
   position: absolute;

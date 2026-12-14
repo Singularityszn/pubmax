@@ -92,6 +92,7 @@ describe("live location consent at the account boundary", () => {
     fetcher.mockImplementation(async () => Response.json({ ...view(), people }));
     await mountPlan();
     const link = container.querySelector("a")!;
+    expect(link.getAttribute("href")).toBe("/map?src=plan#crew");
     const dialog = HTMLDialogElement.prototype;
     dialog.showModal = function () { this.open = true; };
     dialog.close = function () { this.open = false; };
@@ -100,7 +101,7 @@ describe("live location consent at the account boundary", () => {
     vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 844));
     const map = {
       on: vi.fn(), off: vi.fn(), getContainer: () => container, getBearing: () => 4,
-      project: () => ({ x: -900, y: 340 }), cameraForBounds,
+      project: () => ({ x: -900, y: 340 }), getMaxBounds: () => null, cameraForBounds,
     } as unknown as LiveMap;
     history.replaceState(null, "", link.href);
     try {
@@ -123,6 +124,22 @@ describe("live location consent at the account boundary", () => {
       Reflect.deleteProperty(dialog, "close");
       history.replaceState(null, "", "/");
     }
+  });
+
+  it("removes the dots when the private read expires before the next refresh", async () => {
+    const mate = { memberId: "a", name: "Bea", latitude: 51.482, longitude: 0.008, updatedAt: new Date().toISOString() };
+    const endsAt = new Date(Date.now() + 5_000).toISOString();
+    fetcher.mockImplementation(async () => Response.json({ ...view(), endsAt, people: [mate] }));
+    rememberLiveLocationNight({ planId: SEAT.planId, via: SEAT.via, endsAt: view().endsAt });
+    vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 844));
+    const map = {
+      on: vi.fn(), off: vi.fn(), getContainer: () => container, project: () => ({ x: 195, y: 340 }),
+    } as unknown as LiveMap;
+    await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
+    expect(container.textContent).toContain("Bea");
+    await act(async () => vi.advanceTimersByTimeAsync(5_000));
+    expect(container.textContent).toBe("");
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it("keeps both names and the age of an older fix when crew markers overlap", async () => {
