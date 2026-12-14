@@ -102,6 +102,13 @@ import DeskDataCredit from "@/components/nearme/DeskDataCredit";
 
 import "./palChat.css";
 
+function isPalOpening(entries: readonly Entry[], pending: boolean) {
+  // Signing in adds a greeting before the first question.
+  const first = entries[0];
+  return !pending && (!first || (entries.length === 1 &&
+    first.kind === "answer" && first.answer.status === "empty" && first.answer.cards.length === 0));
+}
+
 /**
  * What "take me there" points at in the written chat: the newest Pal answer
  * only, never an older one. Its first pub proposal, else its first pub card;
@@ -466,12 +473,14 @@ function PalChatBody({ owner }: { owner: string | null }) {
     [knownVenueIds, router],
   );
 
+  const opening = isPalOpening(entries, pending);
+
   // Keep the newest turn in view as the transcript grows. The transcript ends
   // where its content ends (palChat.css), so the PAGE is the scroller and the
   // composer is pinned over its foot; the region's own scrollTop is set too
   // for the one case where it is the scroller (a bounded host).
   useEffect(() => {
-    if (document.activeElement?.matches(".palChatMap")) return;
+    if (opening || document.activeElement?.matches(".palChatMap")) return;
     const last = entries.at(-1);
     if (!pending && last?.kind === "answer" && last.answer.cards.length > 0 && newestAnswerRef.current?.scrollIntoView) {
       newestAnswerRef.current.scrollIntoView({ block: "start" });
@@ -479,11 +488,10 @@ function PalChatBody({ owner }: { owner: string | null }) {
     }
     const node = scrollRef.current;
     if (node) node.scrollTop = node.scrollHeight;
-    if (entries.length === 0 && !pending) return;
     const page = document.documentElement;
     if (page.scrollHeight <= window.innerHeight) return;
     window.scrollTo({ top: page.scrollHeight });
-  }, [entries, pending, streamText, keyboardInset]);
+  }, [opening, entries, pending, streamText, keyboardInset]);
 
   // "Show me the map", or "next stop" while a planned night is on, is the
   // person asking to GO to the map, so it goes there (the same decision the
@@ -779,10 +787,6 @@ function PalChatBody({ owner }: { owner: string | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once after owner and history settlement
   }, [owner, threadReady]);
 
-  // Signing in adds a greeting before the first question.
-  const first = entries[0];
-  const opening = !pending && (!first || (entries.length === 1 &&
-    first.kind === "answer" && first.answer.status === "empty" && first.answer.cards.length === 0));
   const mappedAnswer = palChatMapAnswer(entries);
   const mappedAnswerId = mappedAnswer?.answer.cards.some((card) => card.venueId) ? mappedAnswer.id : undefined;
   // Tonight-at-a-glance data: the same /api/whats-on spine the map fetches,
@@ -899,7 +903,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
 
       <div className="palChatScroll" ref={scrollRef}>
         <div className="palChatTranscript" aria-live="polite">
-          {opening && !first ? (
+          {opening && !entries.length ? (
             <div className="palChatRow palChatRow--pal">
               <p className="palChatBubble">Hi. What kind of night are you planning?</p>
             </div>

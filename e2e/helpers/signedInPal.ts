@@ -4,9 +4,9 @@ import { test as base } from "./ownClientIp";
 export { expect } from "./ownClientIp";
 
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  page: async ({ page }, provide) => {
     await installAuthDoubles(page);
     await seedSignedIn(page, "A");
-    await use(page);
+    await provide(page);
   },
 });
