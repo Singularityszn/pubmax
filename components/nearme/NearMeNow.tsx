@@ -1216,14 +1216,10 @@ function NearMeAreaAnswer({
           titledByHost={titledByHost}
         />
         {patchMessage ? <p className="nmnSub">{patchMessage}</p> : null}
-        {/* The cards rank the walkable ring around the patch centre, not the
-            whole patch, and the drink list below ranks a wider 15-minute
-            walk. Say the ring here, as the located answer does, so a
-            cheaper pub in that list never reads as the card being wrong. */}
         {patch && scope === "walkable" ? (
-          <p className="nmnSub">Within about a 12-minute walk of {patch.label}.</p>
+          <p className="nmnSub">Within 1 km of {patch.label} centre.</p>
         ) : patch && scope === "widened" ? (
-          <p className="nmnWiden">Not many priced pubs by {patch.label}. These are the nearest, a bit further out.</p>
+          <p className="nmnWiden">The nearest prices are further out from {patch.label}.</p>
         ) : null}
         {patchEvidenceNote ? <p className="nmnPatchTier">{patchEvidenceNote}</p> : null}
       </header>

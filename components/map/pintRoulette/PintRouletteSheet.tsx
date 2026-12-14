@@ -76,7 +76,7 @@ export default function PintRouletteSheet({
   useEffect(() => {
     if (landed) showMe.current?.focus({ preventScroll: true });
   }, [landed, turn]);
-  const within = `${cap === null ? "" : ` at ${pintPriceCapFigure(cap)} or less`} within ${PINT_ROULETTE_WALK_MINUTES} min on foot of the middle of the map`;
+  const within = `${cap === null ? "" : ` at ${pintPriceCapFigure(cap)} or less`} within ${PINT_ROULETTE_WALK_MINUTES} min of the map centre on foot`;
 
   const body = (
       <div className="pintRoulette">
@@ -93,7 +93,7 @@ export default function PintRouletteSheet({
                       <strong>{session.pick.name}</strong>
                       <small>
                         {session.pick.borough ? `${session.pick.borough} · ` : ""}
-                        {session.pick.walkMinutes} min walk from the middle of the map
+                        {session.pick.walkMinutes} min walk from map centre
                       </small>
                     </span>
                     <PintPriceBadge priceGbp={session.pick.priceGbp} venueId={session.pick.id} />
@@ -109,7 +109,7 @@ export default function PintRouletteSheet({
                 Spin again
               </Button>
             </div>
-            <p className="pintRouletteNote">{landed ? (session.pick.drawPoolSize === 1 ? (session.pick.poolSize === 1 ? "The only pub. " : "The only other pub. ") : `One of ${session.pick.drawPoolSize} pubs. `) : ""}A priced pint{within}.</p>
+            <p className="pintRouletteNote">{landed ? (session.pick.drawPoolSize === 1 ? (session.pick.poolSize === 1 ? "The only pub. " : "The only other pub. ") : `One of ${session.pick.drawPoolSize} pubs. `) : ""}A listed pint{within}.</p>
             {landed && session.spinsLeft === 0 ? <p className="pintRouletteNote">{PINT_ROULETTE_START.spinsLeft} spins per visit.</p> : null}
           </>
         )}
