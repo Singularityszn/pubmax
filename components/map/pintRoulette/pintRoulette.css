@@ -31,7 +31,7 @@
 
 .pintRouletteStage {
   position: relative;
-  height: 72px;
+  min-height: 72px;
   border-radius: var(--radius-lg);
   background: var(--color-surface-panel);
   overflow: hidden;
@@ -57,13 +57,14 @@
 }
 
 .pintRouletteResult {
-  position: absolute;
-  inset: 0;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: 0 var(--space-4);
+  min-height: 72px;
+  padding: var(--space-2) var(--space-4);
+  box-sizing: border-box;
 }
 
 .pintRouletteStage[data-landed] .pintRouletteResult {
@@ -81,9 +82,7 @@
 .pintRouletteName strong,
 .pintRouletteName small {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .pintRouletteName strong {

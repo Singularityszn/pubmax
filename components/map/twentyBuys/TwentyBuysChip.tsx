@@ -16,7 +16,7 @@ export default function TwentyBuysChip({ drink }: { drink: DrinkCategory }) {
   return (
     <div className="twentyBuysChip">
       <Chip aria-pressed={on} aria-describedby={noteId} onClick={() => setTwentyBuysOn(!on)}>
-        £20 buys
+        £20 buys{on ? ` · ${many}` : ""}
       </Chip>
       <p id={noteId} className="twentyBuysChipNote">
         {on ? `Each priced pin shows how many ${many} £20 buys there.` : `Show how many ${many} £20 buys at each pub.`}

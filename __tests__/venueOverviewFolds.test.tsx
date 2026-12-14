@@ -111,6 +111,13 @@ describe("the Overview fold table", () => {
     const host = render(props("pub", { drinkLensCategory: "coffee", lensPriceShown: false, lensPriceStatus: "ready" }));
     expect(host.textContent).toContain("No matching regular coffee price here yet.");
   });
+  it("keeps restaurant details without an empty pint section when there is no menu anchor", () => {
+    const input = props("restaurant");
+    const host = render({ ...input, venue: { ...input.venue, cheapestPrice: null } });
+    expect(host.querySelector("#venueFold-pub summary")?.textContent).toContain("The restaurant");
+    expect(host.querySelector("#venueFold-price")).toBeNull();
+  });
+
   it("names five folds in order, and only Price opens on arrival", () => {
     expect(OVERVIEW_FOLDS.map((fold) => fold.label)).toEqual([
       "Price",

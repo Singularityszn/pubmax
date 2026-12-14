@@ -1,3 +1,11 @@
+.areaSheetWait {
+  min-height: 6rem;
+  padding: 16px;
+  color: var(--ink-soft);
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
 .chooseAreaSheet {
   display: grid;
   gap: 14px;

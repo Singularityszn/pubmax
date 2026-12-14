@@ -51,14 +51,17 @@ export function isCiderLabel(label: unknown): boolean {
   return typeof label === "string" && ciderLabel(label);
 }
 
-/** A Pint Prices row that may stand as the pub's pint: a live pint that is not cider. */
-export function isBeerPintPriceRow(row: Parameters<typeof isLivePintPriceRow>[0]): boolean {
-  return isLivePintPriceRow(row) && !isCiderLabel(row.pint_name);
+// Cider and alcohol-free options keep their menu entries without setting the pub's beer price.
+function eligiblePintLabel(label: unknown): boolean {
+  return !isCiderLabel(label) && !(typeof label === "string" && isNonAlcoholicDrink(label));
 }
 
-/** A UK bundle row that may stand as the pub's pint: a live pint that is not cider. */
+export function isBeerPintPriceRow(row: Parameters<typeof isLivePintPriceRow>[0]): boolean {
+  return isLivePintPriceRow(row) && eligiblePintLabel(row.pint_name);
+}
+
 export function isBeerPintBundleRow(row: Parameters<typeof isLivePintBundleRow>[0]): boolean {
-  return isLivePintBundleRow(row) && !isCiderLabel(row?.drinkLabel);
+  return isLivePintBundleRow(row) && eligiblePintLabel(row?.drinkLabel);
 }
 
 const beerLabel = cachedLabelRead((label) => {

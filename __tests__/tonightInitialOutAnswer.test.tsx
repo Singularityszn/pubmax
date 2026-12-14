@@ -103,6 +103,21 @@ describe("Vibes serialized listings", () => {
     expect(html).not.toContain("Theatre show");
   });
 
+  it("links the newest observation of one show and keeps a different show at the same time", () => {
+    vi.mocked(useOutListings).mockReturnValue({ body: null, failed: false, pending: true, retry: vi.fn() });
+    vi.mocked(useWhatsOnTonight).mockReturnValue({ rows: [], summary: new Map(), status: "idle", asOf: null,
+      sourceObservedAt: null, sourceFreshnessKind: "unknown", kindObservedAt: {}, retry: vi.fn() });
+    const earlier = { ...pub, id: "older", sourceId: "spine" };
+    const newer = { ...pub, id: "newer", sourceId: "out", observedAt: "2026-10-22T11:00:00Z" };
+    const other = { ...pub, id: "other", title: "Another room", sourceId: "other" };
+    for (const [first, second] of [[earlier, newer], [newer, earlier]] as const) {
+      const html = documentFor({ ...answer, body: { ...body, events: [second] } }, { ...whatsOn, rows: [first, other] });
+      expect(html).toContain("/tonight/listing/newer?");
+      expect(html).not.toContain("/tonight/listing/older?");
+      expect(html).toContain("Another room");
+    }
+  });
+
   it("keeps eligible pub events and only one row for the unmatched-listings notice", () => {
     const initial = initialTonightOutAnswer(answer, NOW);
 

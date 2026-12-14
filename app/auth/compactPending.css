@@ -1,0 +1,25 @@
+/* The provider has not settled. Reserve the account slot without inviting sign-in. */
+.authCompactPending {
+  pointer-events: none;
+}
+
+.authCompactPending .authCompactTrigger {
+  cursor: default;
+  background: transparent;
+  border-color: transparent;
+}
+
+.authCompactPending .authCompactIcon::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.authCompactPending .authCompactLabel {
+  align-self: center;
+  height: 0.8em;
+  border-radius: var(--radius-sm);
+  background: var(--line);
+}

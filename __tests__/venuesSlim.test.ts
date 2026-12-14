@@ -836,7 +836,7 @@ describe("venues_slim.json", () => {
     const rows = slim as SlimVenue[];
     const bars = rows.filter((row) => row.kind === "bar" && row.anchorLabel !== undefined);
     const food = rows.filter((row) => row.kind === "food");
-    const restaurants = rows.filter((row) => row.kind === "restaurant");
+    const restaurants = rows.filter((row) => row.kind === "restaurant" && row.anchorLabel !== undefined);
     const expected = expectedSlimFamousCounts();
     expect(bars).toHaveLength(expected.bar);
     expect(food).toHaveLength(expected.food);

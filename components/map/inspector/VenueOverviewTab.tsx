@@ -1020,7 +1020,8 @@ export default function VenueOverviewTab({
     if (priceAnswered) markPriceAnswerMoment("venue-price");
   }, [priceAnswered]);
 
-  const priceFoldPresent = overviewPriceFoldPresent(experienceLens, showsPriceSummary, pub);
+  const emptyRestaurantPrice = venue.kind === "restaurant" && restingPintView && !priceLane && !drinkPriceRows?.length;
+  const priceFoldPresent = !emptyRestaurantPrice && overviewPriceFoldPresent(experienceLens, showsPriceSummary, pub);
   const journeyFold = journeyFoldMount(journeyFoldOpenKey);
   const deals = useDealPrices(venue.id, isPubVenue(venue));
 
@@ -1107,6 +1108,7 @@ export default function VenueOverviewTab({
       <OverviewFold
         key={phonePrice ? `price:${venue.id}` : "price"}
         foldKey="price"
+        venueKind={venue.kind}
         present={priceFoldPresent}
         compact={phonePrice}
       >
@@ -1234,7 +1236,7 @@ export default function VenueOverviewTab({
         />
         {gettingHome}
       </OverviewFold>
-      <OverviewFold foldKey="pub" compact={phonePrice}>
+      <OverviewFold foldKey="pub" venueKind={venue.kind} compact={phonePrice}>
         <p className="venueAddress">{venue.address}</p>
         {/* The pub's own page: prices, hours, what's there and what your lot
             said, laid out on one screen (app/pubs/[id]). */}

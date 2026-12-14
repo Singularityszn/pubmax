@@ -22,5 +22,21 @@
     "reason": "A live music bar and record shop. OpenStreetMap tags it amenity=pub, but its own site calls it the home of live music. Issue #3272.",
     "sourceUrl": "https://www.vennstreetrecords.com/",
     "checkedOn": "2026-10-03"
+  },
+  {
+    "name": "Goodman City",
+    "address": "11 Old Jewry, London EC2R 8DU, UK",
+    "kind": "restaurant",
+    "reason": "The London OpenStreetMap snapshot records a steak restaurant at 11 Old Jewry EC2R 8DU. The venue has drink prices but no verified meal price.",
+    "sourceUrl": "https://www.openstreetmap.org/node/3280460982",
+    "checkedOn": "2026-12-14"
+  },
+  {
+    "name": "Hawksmoor Guildhall",
+    "address": "10 Basinghall St, London EC2V 5BQ, UK",
+    "kind": "restaurant",
+    "reason": "The London OpenStreetMap snapshot records a steak restaurant at 10 Basinghall Street EC2V 5BQ. The venue has drink prices but no verified meal price.",
+    "sourceUrl": "https://www.openstreetmap.org/node/11249260237",
+    "checkedOn": "2026-12-14"
   }
 ]

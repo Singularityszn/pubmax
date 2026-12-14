@@ -4,6 +4,7 @@
 @import "./glass.css";
 @import "./materials.css";
 @import "./auth/auth.css";
+@import "./auth/compactPending.css";
 @import "../components/nav/navigation.css";
 @import "../components/nav/navPendingIndicator.css";
 @import "../components/ui/primitives.css";

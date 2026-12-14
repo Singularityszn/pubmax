@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { setFirstPintIn } from "./helpers/planFirstPint";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 
 const CAPABILITY_COOKIE = (planId: string) => `pubmax_plan_member_${planId}`;
@@ -9,21 +10,6 @@ const RECOVERY_OBSERVATION_BUDGET_MS = 20_000;
 async function openHydratedPlanComposer(page: Page): Promise<void> {
   await page.goto("/plan");
   await chooseDescribeFirstStopCount(page, 4);
-}
-
-function futureLondonFirstPint(): string {
-  const when = new Date(Date.now() + 2 * 60 * 60 * 1000);
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(when);
-  const lookup = (type: string) => parts.find((part) => part.type === type)?.value ?? "00";
-  return `${lookup("year")}-${lookup("month")}-${lookup("day")}T${lookup("hour")}:${lookup("minute")}`;
 }
 
 function trackMainFrameDocumentNavigations(page: Page): () => number {
@@ -48,14 +34,7 @@ async function lockInAPlan(
   await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
   await describeFirstSubmit(page).click();
   await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
-  // The Regenerate route button appears only once the First pint change marks
-  // the route stale. A change event the composer consumed without the stale
-  // mark would leave the button absent for good, so the fill itself retires:
-  // refill until the notice answers.
-  await expect(async () => {
-    await page.getByLabel("First pint").fill(futureLondonFirstPint());
-    await expect(page.getByRole("button", { name: "Regenerate route" })).toBeVisible({ timeout: 5_000 });
-  }).toPass({ timeout: RECOVERY_OBSERVATION_BUDGET_MS });
+  await setFirstPintIn(page, 2 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
   await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();

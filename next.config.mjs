@@ -371,6 +371,7 @@ const nextConfig = {
       { source: "/dog-of-the-week", destination: "/wall", permanent: true },
       { source: "/press", destination: "/pint-index", permanent: true },
       { source: "/pint-index/2026-06", destination: "/pint-index", permanent: true },
+      { source: "/plan/create", destination: "/plan", permanent: false },
       { source: "/tools", destination: "/plan#compare-pubs", permanent: true },
       { source: "/guinness-index", destination: "/drink/guinness", permanent: true },
       { source: "/soft-drinks-and-water", destination: "/map?drink=soft-drink", permanent: true },

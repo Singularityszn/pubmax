@@ -38,16 +38,20 @@ function postcodesCaption(progress: BeenHereProgress | null, on: boolean): strin
 export default function BeenHerePostcodesToggle() {
   const on = useBeenHerePostcodesOn();
   const visited = useBeenHereVenueIds();
-  const progress = useLondonBeenHereProgress(on, visited);
-  const caption = postcodesCaption(progress, on);
+  const hasVisited = visited.size > 0;
+  const progress = useLondonBeenHereProgress(on && hasVisited, visited);
+  const caption = hasVisited
+    ? postcodesCaption(progress, on)
+    : "Mark a pub as “Been here” to see its postcode.";
   return (
     <div className="mapLayersStories" role="group" aria-label="Your pubs">
       <p className="mapLayersSectionLabel">Your pubs</p>
       <div className="mapLayersBandRow">
         <button
           type="button"
-          className={on ? "mapLayersChip isOn" : "mapLayersChip"}
-          aria-pressed={on}
+          className={on && hasVisited ? "mapLayersChip isOn" : "mapLayersChip"}
+          aria-pressed={on && hasVisited}
+          disabled={!hasVisited}
           onClick={() => setBeenHerePostcodesOn(!on)}
         >
           Your postcodes

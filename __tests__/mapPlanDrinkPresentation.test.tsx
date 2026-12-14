@@ -384,7 +384,18 @@ describe("selected-drink hand-built Plan", () => {
       button("Reverse route").click();
     });
     expect(props.onToggleStop.mock.calls.map(([id]) => id)).toEqual([duke.id, dove.id]);
+    expect(props.onSelectVenue).not.toHaveBeenCalled();
     expect(reverse).toHaveBeenCalledOnce();
+    await act(async () => { container.querySelector<HTMLButtonElement>(".routeList > li > button")!.click(); });
+    expect(props.onSelectVenue).toHaveBeenCalledExactlyOnceWith(duke.id);
+    expect(props.onToggleStop).toHaveBeenCalledTimes(2);
+
+    await render({ route: [duke], filteredVenues: [dove] });
+    const remove = container.querySelector<HTMLButtonElement>('.venuePickerList button[aria-pressed="true"]');
+    expect(remove?.textContent).toContain(duke.name);
+    await act(async () => { remove!.click(); });
+    expect(props.onToggleStop).toHaveBeenLastCalledWith(duke.id);
+    expect(props.onSelectVenue).toHaveBeenCalledTimes(1);
   });
 
   it("keeps Beer stories but withholds story entry when the reader would lose drink context and unknown totals", async () => {

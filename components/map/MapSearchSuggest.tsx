@@ -38,6 +38,7 @@ import {
   UK_BASE_SEARCH_GROUP_LABEL,
   UK_PLACE_SEARCH_GROUP_LABEL,
 } from "@/lib/mapSearchSuggest";
+import { useMapSearchStations } from "./useMapSearchStations";
 import type { Locality } from "@/lib/localities";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import type { UkPlace } from "@/lib/ukPlaceSearch";
@@ -159,7 +160,10 @@ export default function MapSearchSuggest({
 
   const deferredQuery = useDeferredValue(query);
   const [searchIndex, setSearchIndex] = useState<MapSearchIndex | null>(null);
-  const [searchIndexLoading, setSearchIndexLoading] = useState(false);
+  const [venueIndexLoading, setSearchIndexLoading] = useState(false);
+  const panelEnabled = mode === "overlay" || toolbarFocused;
+  const { stations, loading: stationsLoading } = useMapSearchStations({ cityId, includeLocalResults, panelEnabled, query });
+  const searchIndexLoading = venueIndexLoading || stationsLoading;
   const searchIndexPromiseRef = useRef<Promise<MapSearchIndex | null> | null>(null);
   // An index missing a city pack is shown, and asked for again on the next
   // focus or keystroke rather than kept until the page reloads.
@@ -230,6 +234,7 @@ export default function MapSearchSuggest({
       venues,
       drinkCategory,
       localities,
+      stations,
       places,
       includeLocalResults,
       ukBasePubs,
@@ -237,7 +242,7 @@ export default function MapSearchSuggest({
       userLocation,
       mapCenter,
     }),
-    [cityId, deferredQuery, venues, drinkCategory, localities, places, includeLocalResults,
+    [cityId, deferredQuery, venues, drinkCategory, localities, stations, places, includeLocalResults,
       ukBasePubs, indexedResults, userLocation, mapCenter],
   );
   // The map holds only the shards around its viewport, so a pub of this city
@@ -306,14 +311,12 @@ export default function MapSearchSuggest({
   // Panel stays present for a typed miss so the combobox never collapses into a
   // silent empty state. Toolbar search still closes when focus deliberately
   // leaves the search surface; overlay search remains open until Escape/X.
-  const panelEnabled = mode === "overlay" || toolbarFocused;
   const showPanel = panelEnabled && (trimmed.length > 0 || items.length > 0);
   const hasResults =
     priceResults !== null ||
     suggestions.hasResults ||
-    indexedCities.length > 0 ||
-    indexedVenues.length > 0 ||
-    mergedUkBasePubs.length > 0;
+    [indexedCities, indexedVenues, mergedUkBasePubs].some((rows) => rows.length > 0);
+  const searchBusy = !querySettled || searchIndexLoading;
   const { showEmptyLine, liveAnnouncement } = useMapSearchMiss({
     showPanel,
     trimmed,
@@ -577,7 +580,7 @@ export default function MapSearchSuggest({
         onClick={() => setToolbarFocused(true)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        aria-busy={!querySettled || searchIndexLoading}
+        aria-busy={searchBusy}
         autoFocus={mode === "overlay"}
       />
 
@@ -596,7 +599,8 @@ export default function MapSearchSuggest({
               </IconButton>
             </div>
           ) : null}
-          <MapSearchPostcodeRecovery query={trimmed} areaNames={missAreaNames} hasResults={hasResults} onChooseArea={() => onQueryChange("")} />
+          <MapSearchPostcodeRecovery query={trimmed} areaNames={missAreaNames} hasResults={hasResults}
+            stationsLoading={stationsLoading} busy={searchBusy} onChooseArea={() => onQueryChange("")} />
           {priceResults}
           <div id={listboxId} role="listbox" aria-label="Search suggestions" className="mapSearchSuggestScroll">
             {indexedCities.length > 0 ? (
@@ -732,7 +736,7 @@ export default function MapSearchSuggest({
             ) : null}
 
             {/* The answer first, then the way on: the Pal door follows the results or the miss. */}
-            <MapSearchPalHandoff query={trimmed} settled={querySettled} noResults={showEmptyLine} />
+            <MapSearchPalHandoff query={trimmed} settled={!searchBusy} noResults={showEmptyLine} />
           </div>
           <LondonMapGuides cityId={cityId} query={query} includeLocalResults={includeLocalResults} />
         </div>

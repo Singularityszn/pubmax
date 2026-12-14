@@ -51,6 +51,7 @@ import type { ZonePintIndex } from "@/lib/zones";
 
 import { useMapSplitListPointerHold } from "./useMapSplitListPointerHold";
 import { useMapSplitListInspectionHold } from "./useMapSplitListInspectionHold";
+import { formatLogNearbyDistance } from "@/lib/mapLogIntent";
 
 import "./mapSplitList.css";
 
@@ -236,7 +237,7 @@ function listStatusLine(
 ): string {
   if (emptyState !== null) return EMPTY_LIST_STATUS[emptyState];
   const places = `${total.toLocaleString("en-GB")} ${total === 1 ? "place" : "places"}`;
-  return `${places}${fromLastSearch ? " from your last search" : ""}, ${order}`;
+  return `${places}${fromLastSearch ? " from your last search" : " in view"}, ${order}`;
 }
 
 const GROUP_TITLES = {
@@ -647,6 +648,8 @@ export default function MapSplitList({
                     {amount ? <span className="mapSplitListRowTrust mapSplitListAmount">{caption}</span> : null}
                     {row.walkMinutes !== null ? (
                       <span className="mapSplitListRowWalk">{row.walkMinutes} min walk</span>
+                    ) : row.distanceKm !== null ? (
+                      <span className="mapSplitListRowWalk">{formatLogNearbyDistance(row.distanceKm)} from {row.distanceOrigin}</span>
                     ) : null}
                   </span>
                   {amount ? null : <span className="mapSplitListRowTrust">{row.price?.anchor && row.price.figure ? (
