@@ -111,7 +111,7 @@ afterEach(async () => {
 });
 async function mount(surface: "social" | "discover" | "you") {
   const content = surface === "you"
-    ? createElement(ProfilePageClient, { params: Promise.resolve({ handle: "you" }) })
+    ? createElement(ProfilePageClient, { handle: "you" })
     : createElement(SocialAccountGate, { returnTo: "/social", server: "ready" }, createElement(SocialPageClient, {
         initialState: surface === "discover"
           ? { valid: true, tab: "discover", feed: null, area: null }

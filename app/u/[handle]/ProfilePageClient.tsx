@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { notFound, useRouter, useSearchParams } from "next/navigation";
-import { use, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import ClaimMomentWelcome from "@/components/profile/ClaimMomentWelcome";
 import ContributionLanesCard from "@/components/profile/ContributionLanesCard";
@@ -420,9 +420,8 @@ function EmptyProfileTimeline() {
   );
 }
 
-export default function ProfilePageClient({ params }: { params: Promise<{ handle: string }> }) {
-  // Route params are a promise in the App Router; unwrap with `use`.
-  const routeHandle = normalizeHandle(use(params)?.handle);
+export default function ProfilePageClient({ handle }: { handle: string }) {
+  const routeHandle = normalizeHandle(handle);
   const isYouRoute = routeHandle === YOU_SENTINEL;
   const router = useRouter();
   const editRequested = useSearchParams().get("edit") === "1";
