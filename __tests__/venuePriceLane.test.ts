@@ -223,7 +223,7 @@ describe("venuePriceLane — one precedence for the overview price area", () => 
     const detail = makeVenue({
       prices: [{ price_gbp: 5, pint_name: "Peroni", measure: "half" } as Venue["prices"][number]],
     });
-    const [merged] = mergeLazyDetailPins([pin], new Map([[detail.id, detail]]));
+    const merged = mergeLazyDetailPins([pin], new Map([[detail.id, detail]]))[0]!;
     expect(venuePriceLane(merged, null, null)).toMatchObject({ drinkLabel: "Guinness" });
     expect(venuePriceLane({ ...merged, measure: "bottle" }, null, null)).toMatchObject({ drinkLabel: null });
     expect(venuePriceLane({ ...merged, cheapestPint: "" }, null, null)).toMatchObject({ drinkLabel: null });
