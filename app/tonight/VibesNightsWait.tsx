@@ -51,9 +51,9 @@ export function useNightsWait(view: string, status: string, shown: number, list:
   return { count, height: count && typeof wait?.height === "number" ? wait.height : 0 };
 }
 
-export default function VibesNightsWait({ count, height, emptyLine }: { count: number; height: number; emptyLine: string }) {
+export default function VibesNightsWait({ count, height, emptyLine, past }: { past: boolean; count: number; height: number; emptyLine: string }) {
   return <SampleSkeleton label="Getting your nights together">
-    {count ? <ul className="vibesNightsList" style={height ? { height, overflow: "hidden" } : undefined}>{Array.from({ length: count }, (_, index) => <VibesNightRow key={index} night={SAMPLE_NIGHT} now={SAMPLE_NOW} mates={NO_MATES} onChange={() => {}} />)}</ul>
+    {count ? <ul className="vibesNightsList" style={height ? { height, overflow: "hidden" } : undefined}>{Array.from({ length: count }, (_, index) => <VibesNightRow key={index} featured={!past && index === 0} past={past} night={SAMPLE_NIGHT} now={SAMPLE_NOW} mates={NO_MATES} onChange={() => {}} />)}</ul>
       : <p className="vibesEmpty">{emptyLine}</p>}
   </SampleSkeleton>;
 }
