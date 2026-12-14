@@ -366,7 +366,7 @@ export default function MapSearchSuggest({
   );
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
-    query, querySettled, items, activate, mode, setToolbarFocused, onClose,
+    query, querySettled, searchIndexLoading, items, activate, mode, setToolbarFocused, onClose,
   });
 
   // Typing invalidates the highlight — reset it in the change handler (an event,

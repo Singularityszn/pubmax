@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type SearchKeyboardOptions<T> = {
   query: string;
   querySettled: boolean;
+  searchIndexLoading: boolean;
   items: readonly T[];
   activate: (entry: T | undefined) => void;
   mode: "toolbar" | "overlay";
@@ -11,7 +12,7 @@ type SearchKeyboardOptions<T> = {
 };
 
 export function useMapSearchKeyboard<T>({
-  query, querySettled, items, activate, mode, setToolbarFocused, onClose,
+  query, querySettled, searchIndexLoading, items, activate, mode, setToolbarFocused, onClose,
 }: SearchKeyboardOptions<T>) {
   const [activeIndex, setActiveIndex] = useState(-1);
   // Keyboard events can arrive before React commits the previous highlight.
@@ -20,7 +21,7 @@ export function useMapSearchKeyboard<T>({
   const activeIndexRef = useRef(-1);
   const pendingEnter = useRef<string | null>(null);
   const chooseActiveIndex = useCallback((next: number) => {
-    if (next === -1) pendingEnter.current = null;
+    pendingEnter.current = null;
     activeIndexRef.current = next;
     setActiveIndex(next);
   }, []);
@@ -33,11 +34,11 @@ export function useMapSearchKeyboard<T>({
   // A fast Enter can arrive while React still shows the previous query's rows.
   useEffect(() => {
     if (pendingEnter.current === null) return;
-    if (pendingEnter.current === query && !querySettled) return;
+    if (pendingEnter.current === query && (!querySettled || searchIndexLoading)) return;
     const submit = pendingEnter.current === query;
     pendingEnter.current = null;
     if (submit && items.length > 0) activate(items[0]);
-  }, [activate, items, query, querySettled]);
+  }, [activate, items, query, querySettled, searchIndexLoading]);
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -61,7 +62,8 @@ export function useMapSearchKeyboard<T>({
       }
       if (event.key === "Enter") {
         event.preventDefault();
-        if (!querySettled) {
+        // Explicit choices stay usable while the full index is loading.
+        if (!querySettled || (searchIndexLoading && eventActive < 0)) {
           pendingEnter.current = query.trim() ? query : null;
           return;
         }
@@ -91,7 +93,7 @@ export function useMapSearchKeyboard<T>({
         });
       }
     },
-    [activate, chooseActiveIndex, items, mode, onClose, query, querySettled, setToolbarFocused],
+    [activate, chooseActiveIndex, items, mode, onClose, query, querySettled, searchIndexLoading, setToolbarFocused],
   );
 
   return { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter };

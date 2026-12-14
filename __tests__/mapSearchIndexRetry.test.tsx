@@ -73,6 +73,26 @@ describe("Map search index retry", () => {
     act(() => recovery!.click());
     expect(onQueryChange).toHaveBeenCalledWith("");
   });
+  it("holds Enter for a pub outside the loaded map while the index arrives", async () => {
+    const pending = Promise.withResolvers<MapSearchIndex>();
+    loadMapSearchIndex.mockReturnValueOnce(pending.promise);
+    const onSelectVenue = vi.fn();
+    container = document.createElement("div");
+    document.body.append(container);
+    await act(async () => {
+      root = createRoot(container);
+      root.render(createElement(MapSearchSuggest, {
+        id: "map-search", mode: "overlay", cityId: "london", query: "Blackfriar",
+        onQueryChange: vi.fn(), venues: [], localities: [], userLocation: null,
+        mapCenter: [-0.1276, 51.5072], placeholder: "Search the map", onSelectVenue, onFlyToArea: vi.fn(),
+      }));
+    });
+    act(() => { container.querySelector("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(onSelectVenue).not.toHaveBeenCalled();
+    await act(async () => pending.resolve(COMPLETE_INDEX));
+    expect(onSelectVenue.mock.calls).toEqual([["venue-eltcmh", "london"]]);
+  });
+
   it("asks again on the next focus after an index missing a city pack", async () => {
     loadMapSearchIndex
       .mockResolvedValueOnce(PARTIAL_INDEX)
