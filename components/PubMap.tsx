@@ -4796,7 +4796,7 @@ export default function PubMap({
     selectionHint,
     onRestore: restoreMapSurface,
     onReturnToMap: moveMapCameraTo,
-    listViewport: mobileViewport ? mapViewport : null,
+    listViewport: mapViewport, listMap: mobileViewport ? liveMap : null,
     mappedRouteActive: routeForMap.length >= 2,
     mappedRoutePending: routePending,
     selectedVenueRequestToken,

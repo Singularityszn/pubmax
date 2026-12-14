@@ -1,7 +1,7 @@
 import type { MapRouteStop } from "@/lib/curatedWalk";
 import { MIN_ROUTE_CONTENT_PX, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { projectedRouteCamera } from "./projectedRouteCamera";
-import { releaseOpeningFrame } from "./openingFrame";
+import { releaseOpeningFrame, restorePhoneOpeningPadding } from "./openingFrame";
 export { measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { fairPintRouteInsets } from "@/components/map/fairpint/fairPintRouteInsets";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -458,14 +458,17 @@ export function useMapCamera(refs: CameraRefs) {
   );
 
   // Explicit camera move for venue, route, and city navigation.
-  const cinematic = useCallback((options: maplibregl.EaseToOptions, kind: CameraIntentKind, owner: CameraIntentOwner, requestToken = owner === "user" ? nextCameraRequestToken() : 0) => {
+  const cinematic = useCallback((options: maplibregl.EaseToOptions, kind: CameraIntentKind, owner: CameraIntentOwner, requestToken = owner === "user" ? nextCameraRequestToken() : 0, restorePadding = false) => {
     const duration = reducedRef.current ? 0 : (options.duration ?? 1000);
     const center = Array.isArray(options.center)
       ? options.center.join(",")
       : options.center && "lng" in options.center
         ? `${options.center.lng},${options.center.lat}`
         : "current";
-    scheduleCamera(owner, kind, `${kind}:${center}:${options.zoom ?? "current"}:${options.pitch ?? "current"}`, (map) => map.easeTo({ ...options, duration }), requestToken);
+    scheduleCamera(owner, kind, `${kind}:${center}:${options.zoom ?? "current"}:${options.pitch ?? "current"}`, (map) => {
+      if (restorePadding) restorePhoneOpeningPadding(map);
+      map.easeTo({ ...options, duration });
+    }, requestToken);
   }, [reducedRef, scheduleCamera]);
 
   // The map's opening turn. ONE eased move, once, and the camera is still

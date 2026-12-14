@@ -24,11 +24,12 @@ export function useMapFocusPoint(
       focusKeyRef.current = mapCameraFocusKey(focusPoint);
       cinematic(
         { center: focusPoint.center, zoom: focusPoint.zoom,
-          ...focusPoint.orientation, duration: focusPoint.orientation ? 0 : 900,
+          ...(focusPoint.listView ? { pitch: focusPoint.listView.pitch, bearing: focusPoint.listView.bearing, duration: 0 } : { duration: 900 }),
           ...(focusPoint.source === "landmark" ? { offset: walkSurfaceOffset() ?? [0, 0] } : {}) },
         cameraIntentForFocusSource(focusPoint.source),
         focusPoint.source === "opening-location" ? "automatic" : "user",
         focusPoint.source !== "opening-location" ? focusPoint.token : 0,
+        focusPoint.listView?.padded,
       );
     };
     if (focusPoint.source === "landmark") return whenWalkPanelSettles(move);

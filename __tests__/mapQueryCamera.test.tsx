@@ -197,6 +197,10 @@ describe("a phone's opening frame", () => {
     run(() => camera.cinematic({ center: [-0.13, 51.51], zoom: 15 }, "venue", "user"));
     expect(padding).toEqual(none);
     expect(jumpTo.mock.invocationCallOrder[0]).toBeLessThan(easeTo.mock.invocationCallOrder[2]!);
+    run(() => camera.cinematic(city, "area", "user", nextCameraRequestToken(), true));
+    expect(padding.bottom).toBe(296);
+    run(() => camera.cinematic({ center: [-0.15, 51.5], zoom: 15 }, "venue", "user"));
+    expect(padding).toEqual(none);
   });
 
   it("stands the preview down and drops the padding when the phone breakpoint changes during the opening", () => {

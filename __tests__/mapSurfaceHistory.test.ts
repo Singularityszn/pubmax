@@ -193,6 +193,7 @@ describe("characterisation: map surface open, back, home and reorder", () => {
       onRestore,
       onReturnToMap,
       listViewport: viewport,
+      listMap: { getPadding: () => ({ top: 112, bottom: 296 }) },
       mappedRouteActive,
       onVenueClose,
       onHome,
@@ -403,7 +404,7 @@ describe("characterisation: map surface open, back, home and reorder", () => {
     openSurfaces({ id: "venue-list", title: "List view" }, venue);
     expect(JSON.stringify(window.history.state)).not.toContain(String(viewport.center[0]));
     await traverse(() => navigation.back());
-    expect(onReturnToMap).toHaveBeenCalledWith(viewport, false);
+    expect(onReturnToMap).toHaveBeenCalledWith({ ...viewport, padded: true }, false);
     await traverse(() => navigation.back());
     expect(onReturnToMap).toHaveBeenCalledOnce();
   });
