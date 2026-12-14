@@ -52,7 +52,7 @@ export function stationMatches(
   const seen = new Set<string>();
   for (const station of stations) {
     const name = `${station.name} station`;
-    const tier = matchTier([station.name, name], query);
+    const tier = matchTier(query.includes(" ") ? [station.name, name] : [station.name], query);
     if (tier === null || !Number.isFinite(station.lng) || !Number.isFinite(station.lat)) continue;
     const slug = `station:${kebabSlug(station.name)}`;
     const key = `${slug}:${station.lat},${station.lng}`;

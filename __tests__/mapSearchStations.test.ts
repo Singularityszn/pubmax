@@ -26,9 +26,9 @@ describe("station suggestions", () => {
     expect(result.hasResults).toBe(true);
   });
 
-  it("keeps stations out of the empty-query prompt and off other cities", () => {
+  it.each(["", "station"])("keeps stations out of generic prompts (%s) and other cities", (query) => {
     const empty = buildMapSearchSuggestions({
-      cityId: "london", query: "", venues: [], stations,
+      cityId: "london", query, venues: [], stations,
       userLocation: null, mapCenter: CENTRE,
     });
     expect(empty.areas.some((area) => area.slug.startsWith("station:"))).toBe(false);
