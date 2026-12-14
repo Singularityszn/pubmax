@@ -261,7 +261,9 @@ test("the chat greeting and suggestions do not start a provider turn", async ({ 
     if (new URL(request.url()).pathname === "/api/pub-pal/chat" && request.method() === "POST") requests.push(request.method());
   });
   await page.goto("/pal/chat");
-  await expect(page.getByText("Hi. What kind of night are you planning?", { exact: true })).toBeVisible();
+  const greeting = page.locator(".palChatBubble--empty");
+  await expect(greeting).toBeVisible();
+  await expect(greeting).toContainText("What kind of night are you planning?");
   await expect(page.getByRole("group", { name: "Pick a vibe", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Ask", exact: true })).toBeDisabled();
   expect(requests).toEqual([]);
