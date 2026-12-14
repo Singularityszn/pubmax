@@ -6,7 +6,9 @@
 // components/map/MapSearchSuggest.tsx. No fs, serverEnv or route imports, so the
 // client can import these models and unit tests need no DOM.
 
-import { formatDistance } from "@/lib/formatDistance";
+import { distanceKmFrom, formatSuggestDistance, matchTier, appendStationMatches } from "@/lib/mapSearchAreaMatches";
+import type { Station } from "@/lib/stationPageStations";
+export { formatSuggestDistance } from "@/lib/mapSearchAreaMatches";
 import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
 export { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
 import {
@@ -18,7 +20,6 @@ import { slugifyBorough } from "@/lib/boroughs";
 import { formatGbp } from "@/lib/formatGbp";
 import { listEnabledCities, type CityId } from "@/lib/cities";
 import { buildCityChooserSearchResults } from "@/lib/cityChooserSearch";
-import { haversineKm } from "@/lib/haversine";
 import type { Locality } from "@/lib/localities";
 import { getNightAreasForCity } from "@/lib/nightAreas";
 import {
@@ -272,6 +273,12 @@ export type MapSearchSuggestInput = {
    *  landed yet, simply falls back to the modelled areas + boroughs. */
   localities?: Locality[];
   /**
+   * London stations (lib/stationPages.ts set), lazy-loaded by the shell on
+   * first typed query. Optional + defaults to []: before it lands, or off
+   * London, the panel answers with areas and pubs as before.
+   */
+  stations?: readonly Station[];
+  /**
    * National UK place index (lazy-loaded). Optional + defaults to []: until
    * places.json lands, the panel keeps answering with local areas and pubs.
    */
@@ -368,27 +375,6 @@ export function buildMapPlaceSuggestions(input: {
 
 
 /**
- * Match tier of a query against a set of labels (name + aliases):
- * 0 = whole-label exact, 1 = starts a label or one of its words, 2 = appears
- * inside a label (only for queries of two or more characters, so a single stray
- * key never floods the panel). null = no match.
- */
-function matchTier(labels: readonly string[], query: string): number | null {
-  let best: number | null = null;
-  for (const label of labels) {
-    const hay = normalizeSearchText(label);
-    if (!hay) continue;
-    if (hay === query) return 0;
-    if (hay.startsWith(query) || hay.split(" ").some((word) => word.startsWith(query))) {
-      best = best === null ? 1 : Math.min(best, 1);
-    } else if (query.length >= 2 && hay.includes(query)) {
-      best = best === null ? 2 : Math.min(best, 2);
-    }
-  }
-  return best;
-}
-
-/**
  * The price the map's pins already show for a venue: a contributor's verified
  * drop overrides the baseline. Mirrors lib/areaButton so the popup and the area
  * sheet never disagree on a pub's price.
@@ -398,22 +384,6 @@ export function mapSearchVerifiedPrice(venue: Venue): number | null {
     ? venue.latestContributorPrice ?? venue.cheapestPrice
     : venue.cheapestPrice;
   return typeof price === "number" && Number.isFinite(price) && price > 0 ? price : null;
-}
-
-function distanceKmFrom(origin: [number, number], point: [number, number]): number {
-  if (![origin[0], origin[1], point[0], point[1]].every(Number.isFinite)) return Number.NaN;
-  return haversineKm(origin, point);
-}
-
-/** Show a distance only when the viewer's position is known. */
-export function formatSuggestDistance(km: number, origin: SuggestOrigin): string {
-  if (origin !== "user" || !Number.isFinite(km) || km < 0) return "";
-  if (km < 0.1) return "right here";
-  return formatDistance(km * 1000, {
-    roundToMetres: 1,
-    metres: (metres) => `${metres} m away`,
-    kilometres: (kilometres) => `${kilometres.toFixed(1)} km away`,
-  });
 }
 
 /**
@@ -699,6 +669,9 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
       });
     }
 
+    if (cityId === "london" && !isEmptyQuery && input.stations) {
+      appendStationMatches(areaMatches, input.stations, query, originPoint, origin);
+    }
     appendLocalityAndBoroughMatches({
       areaMatches,
       localities,
