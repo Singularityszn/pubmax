@@ -76,12 +76,12 @@ export default function PintRouletteSheet({
   useEffect(() => {
     if (landed) showMe.current?.focus({ preventScroll: true });
   }, [landed, turn]);
-  const within = `${cap === null ? "" : ` at ${pintPriceCapFigure(cap)} or less`} within ${PINT_ROULETTE_WALK_MINUTES} min of the map centre on foot`;
+  const within = `${cap === null ? "" : ` at ${pintPriceCapFigure(cap)} or less`} within ${PINT_ROULETTE_WALK_MINUTES} minutes’ walk`;
 
   const body = (
       <div className="pintRoulette">
         {session.phase === "empty" || session.phase === "ready" ? (
-          <p className="pintRouletteEmpty">No priced pint{within}. Move the map and spin again.</p>
+          <p className="pintRouletteEmpty">No listed pint{within} of the map centre. Move the map and spin again.</p>
         ) : (
           <>
             <div className="pintRouletteStage" data-landed={landed ? "" : undefined}>
@@ -109,7 +109,12 @@ export default function PintRouletteSheet({
                 Spin again
               </Button>
             </div>
-            <p className="pintRouletteNote">{landed ? (session.pick.drawPoolSize === 1 ? (session.pick.poolSize === 1 ? "The only pub. " : "The only other pub. ") : `One of ${session.pick.drawPoolSize} pubs. `) : ""}A listed pint{within}.</p>
+            <p className="pintRouletteNote">
+              {landed ? session.pick.drawPoolSize > 1
+                ? `One of ${session.pick.drawPoolSize} pubs`
+                : session.pick.poolSize === 1 ? "The only pub" : "The only other pub"
+                : "Looking for a pub"} with a listed pint{within}.
+            </p>
             {landed && session.spinsLeft === 0 ? <p className="pintRouletteNote">{PINT_ROULETTE_START.spinsLeft} spins per visit.</p> : null}
           </>
         )}
