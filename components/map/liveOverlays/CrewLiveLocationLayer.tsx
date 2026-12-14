@@ -32,8 +32,13 @@ function useCrewPositions(night: LiveLocationNight) {
     const endsAt = Date.parse(night.endsAt);
     let expiry = window.setTimeout(expire, endsAt - Date.now());
     const read = async () => {
-      if (document.visibilityState === "hidden" || controller.signal.aborted || ownerSignal.aborted) return;
+      if (controller.signal.aborted || ownerSignal.aborted) return;
       activeRead?.abort();
+      if (document.visibilityState === "hidden") {
+        activeRead = null;
+        setPeople([]);
+        return;
+      }
       const request = new AbortController();
       activeRead = request;
       const abort = () => request.abort();
@@ -106,7 +111,8 @@ function projectCrew(map: maplibregl.Map, people: PlanLiveLocationPerson[]) {
   for (const person of people) {
     const { x, y } = map.project([person.longitude, person.latitude]);
     if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > width || y > height) continue;
-    const near = markers.find((pin) => Math.abs(pin.x - x) < 60 && Math.abs(pin.y - y) < 54);
+    // Reserve the full 120px name label below the dot, including the age.
+    const near = markers.find((pin) => Math.abs(pin.x - x) < 120 && Math.abs(pin.y - y) < 60);
     if (near) near.members.push(person);
     else markers.push({ x, y, members: [person] });
   }
