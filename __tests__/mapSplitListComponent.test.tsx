@@ -221,7 +221,7 @@ describe("the list beside the map, at desktop width", () => {
 
   it("gives a walk time only when the map knows where the reader is", () => {
     render();
-    expect(host.querySelector(".mapSplitListRowWalk")).toBeNull();
+    expect(host.querySelector(".mapSplitListRowWalk")?.textContent).toBe("69 m from map centre");
     render({ reader: { lng: -0.13, lat: 51.513 } });
     expect(host.querySelector(".mapSplitListRowWalk")?.textContent).toBe("1 min walk");
     expect(status()).toBe("2 places in view, cheapest first");
@@ -362,7 +362,7 @@ describe("the list beside the map, at desktop width", () => {
     render({ visibleVenues: [CROWN], loaded: true });
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     expect(rowNames()).toEqual(["The Crown"]);
-    expect(status()).toBe("1 place, cheapest first");
+    expect(status()).toBe("1 place in view, cheapest first");
     expect(host.querySelector(".mapSplitListEmpty")).toBeNull();
   });
 
@@ -759,7 +759,7 @@ describe("the list beside the map, at desktop width", () => {
     expect(status()).toBe("Counting them up…");
     expect(host.querySelector(".mapSplitListEmpty")).toBeNull();
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
-    expect(status()).toBe("1 place, cheapest first");
+    expect(status()).toBe("1 place in view, cheapest first");
 
     // A view whose own shards are still landing is not yet an empty view.
     render({ visibleVenues: [], viewLanding: true });
@@ -785,14 +785,14 @@ describe("the list beside the map, at desktop width", () => {
     expect(status()).toBe("Counting them up…");
     render({ visibleVenues: [CROWN], loaded: true, venueDataFailed: false, onRetryVenueData });
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
-    expect(status()).toBe("1 place, cheapest first");
+    expect(status()).toBe("1 place in view, cheapest first");
   });
 
   it("still offers Retry when the venue read failed but some places are in view", () => {
     const onRetryVenueData = vi.fn();
     render({ visibleVenues: [CROWN], loaded: true, venueDataFailed: true, onRetryVenueData });
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
-    expect(status()).toBe("1 place, cheapest first");
+    expect(status()).toBe("1 place in view, cheapest first");
     expect(host.querySelector(".mapSplitListFailed")?.textContent).toBe("The pub list hasn’t loaded, so pubs with prices are missing here.Retry");
     act(() => button("Retry").click());
     expect(onRetryVenueData).toHaveBeenCalledTimes(1);

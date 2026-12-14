@@ -649,7 +649,7 @@ export default function MapSplitList({
                     {row.walkMinutes !== null ? (
                       <span className="mapSplitListRowWalk">{row.walkMinutes} min walk</span>
                     ) : row.distanceKm !== null ? (
-                      <span className="mapSplitListRowWalk">{formatLogNearbyDistance(row.distanceKm)}</span>
+                      <span className="mapSplitListRowWalk">{formatLogNearbyDistance(row.distanceKm)} from {row.distanceOrigin}</span>
                     ) : null}
                   </span>
                   {amount ? null : <span className="mapSplitListRowTrust">{row.price?.anchor && row.price.figure ? (
