@@ -57,7 +57,14 @@ export function nearbyStationPlaces(
     const distanceMetres = haversineMeters(station.lat, station.lng, venue.lat, venue.lng);
     if (distanceMetres <= STATION_RADIUS_METRES) places.push({ venue, distanceMetres });
   }
-  return places.sort((a, b) => a.distanceMetres - b.distanceMetres).slice(0, 3);
+  // These short suggestions show no street address. Keep the nearest match
+  // for each display name without merging map records or changing the ranking.
+  const names = new Set(pubs.map(({ venue }) => venue.name));
+  return places.sort((a, b) => a.distanceMetres - b.distanceMetres).filter(({ venue }) => {
+    if (names.has(venue.name)) return false;
+    names.add(venue.name);
+    return true;
+  }).slice(0, 3);
 }
 
 // Do not widen an empty guide's 1 km radius. Offer a separate guide only

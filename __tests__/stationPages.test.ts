@@ -51,6 +51,7 @@ describe("station pages", () => {
     const places = [
       place("far", 51.6), place("Members Only Bar", 51.501), place("missing", 51.501),
       place("ranked", 51.501), place("second", 51.503), place("first", 51.502),
+      { ...place("duplicate", 51.504), name: "first" },
       { ...place("food", 51.501), kind: "restaurant" as const },
       { ...place("local", 51.5005), kind: "pub" as const },
     ];
