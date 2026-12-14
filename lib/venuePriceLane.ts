@@ -9,6 +9,7 @@
 // silently stop matching the gate (#1413). Both now ask this module, so the
 // nudge cannot stand over a recorded price or an unfinished read.
 
+import { listedBeerPintRow } from "@/lib/beerPintServing";
 import type { PintPriceSplit } from "@/lib/pintDropAgreement";
 import type { AnswerPublisher } from "@/lib/landingHero";
 import { heldPriceEvidence, type HeldPrice } from "@/lib/heldPriceEvidence";
@@ -163,7 +164,7 @@ export function venuePriceFallbackPending(
  */
 export function venuePriceLane(
   venue: Pick<Venue, "cheapestPrice"> &
-    Partial<Pick<Venue, "kind" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "cheapestPint">>,
+    Partial<Pick<Venue, "kind" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "cheapestPint" | "measure">>,
   latestContributorPrice: number | null | undefined,
   sourcedPrice: PricedVenue["sourcedPrice"],
   bundle: VenueBundlePrices = {},
@@ -216,14 +217,10 @@ export function venuePriceLane(
     };
   }
   if (cheapestPrice !== null) {
-    // The drink travels with the figure: the price row that carries this
-    // figure names it first, and the venue's own cheapest-pint name is the
-    // fallback. Without it the sheet printed a category and a date but
-    // never what the money buys.
-    const row = venue.prices?.find(
-      (price) => typeof price.price_gbp === "number" && Math.abs(price.price_gbp - cheapestPrice) < 0.005,
-    );
-    const drinkLabel = row?.pint_name?.trim() || venue.cheapestPint?.trim() || null;
+    // Lazy detail can contain a different drink at the same price. The pin carries its own serving.
+    const name = venue.cheapestPint?.trim();
+    const drinkLabel = name && listedBeerPintRow({ category: "beer", drinkLabel: name, servingSize: venue.measure })
+      ? name : null;
     return { lane: "baseline", cheapestPrice, drinkLabel, ...heldPriceEvidence(venue, cheapestPrice) };
   }
   // AND A MODELLED FIGURE IS LAST, below every price somebody observed. It is
@@ -270,32 +267,6 @@ export function venueSourcedPrice(venue: Venue): PricedVenue["sourcedPrice"] {
 function heldListedDay(lane: HeldPrice): string | null {
   if (lane.standing === "listed" && lane.publisher && lane.observedOn) return lane.observedOn;
   return lane.listedIndex?.observedOn ?? null;
-}
-
-/**
- * When the lane's figure was seen or read, for the pub sheet's headline: the
- * one place a price date shows. Null when no day is held, and for an estimate.
- */
-export function venuePriceLaneObservedAt(
-  lane: VenuePriceLane,
-  contributorAt: number | null = null,
-): string | number | null {
-  switch (lane.lane) {
-    case "contributor":
-      return contributorAt;
-    case "sourced":
-      return lane.sourcedPrice.observedAt;
-    case "listed":
-      return lane.listed.observedAt;
-    case "provisional":
-    case "disputed":
-      return lane.observedAt;
-    case "baseline":
-      return heldListedDay(lane) ?? lane.observedOn;
-    case "anchor":
-    case "estimate":
-      return null;
-  }
 }
 
 /** The one word a held price wears on every surface: "Listed", or "Price on record". */
