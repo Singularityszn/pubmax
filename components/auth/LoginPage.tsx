@@ -46,6 +46,7 @@ import type { DeviceAccountSwitchOutcome } from "@/lib/deviceAccountSwitch";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import {
+  guestBrowseHref,
   loginPageGate,
   loginPageHasSessionHint,
   loginPageHeadCopy,
@@ -417,10 +418,10 @@ function renderLoginPageHeadActions({
   return { primary, secondary };
 }
 
-function LoginPageFooter({ legalLead }: { legalLead?: string }): React.JSX.Element {
+function LoginPageFooter({ from, legalLead }: { from: string | null; legalLead?: string }): React.JSX.Element {
   return (
     <footer className="loginPageFoot">
-      <Link href="/map" className="loginPageQuietLink">
+      <Link<string> href={guestBrowseHref(from)} className="loginPageQuietLink">
         <LogIn size={14} aria-hidden="true" />
         Browse without signing in
       </Link>
@@ -432,7 +433,7 @@ function LoginPageFooter({ legalLead }: { legalLead?: string }): React.JSX.Eleme
   );
 }
 
-function SignInUnavailable({ signedIn }: { signedIn: boolean }): React.JSX.Element {
+function SignInUnavailable({ signedIn, from }: { signedIn: boolean; from: string | null }): React.JSX.Element {
   return (
     <main id="main" className="loginPage">
       <div className="loginPageInner">
@@ -447,7 +448,7 @@ function SignInUnavailable({ signedIn }: { signedIn: boolean }): React.JSX.Eleme
         <p className="loginPageNotice" role="alert">{signedIn
           ? "You are still signed in. Sign-in is unavailable, so you cannot add another account."
           : "Your account could not be checked."}</p>
-        {!signedIn ? <LoginPageFooter /> : null}
+        {!signedIn ? <LoginPageFooter from={from} /> : null}
       </div>
     </main>
   );
@@ -720,7 +721,7 @@ export default function LoginPage({
   });
 
   if (configured && !loading && supabaseAuthState === "unavailable" && (!user || adding)) {
-    return <SignInUnavailable signedIn={Boolean(user)} />;
+    return <SignInUnavailable signedIn={Boolean(user)} from={from} />;
   }
 
   return (
@@ -825,7 +826,7 @@ export default function LoginPage({
           </section>
         ) : null}
 
-        <LoginPageFooter legalLead={door.legalLead} />
+        <LoginPageFooter from={from} legalLead={door.legalLead} />
       </div>
     </main>
   );
