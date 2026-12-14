@@ -602,6 +602,19 @@ describe("cheapest crawl price evidence", () => {
     expect(pubs).toHaveLength(2);
     expect(buildCrawlRoute(pubs, makeFilters({ crawlStyle: "cheapest", stopCount: 2 })).map((pub) => pub.name)).toEqual(["Pint"]);
   });
+
+  it("never builds a leg longer than the max walk setting", () => {
+    // Two pubs about 1.7km apart (0.0153 degrees of latitude): inside the old
+    // 1.9km bucket for a 20-minute setting, but 1.7km at 4.8km/h is a
+    // 22-minute leg, so the 20-minute promise must keep them apart. At
+    // 25 minutes (2.0km) the same pair joins up.
+    const pubs = groupVenuePrices([
+      makeRow({ pub_name: "Near", address: "A", latitude: 51.5, longitude: -0.1, price_gbp: 5, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-01" }),
+      makeRow({ pub_name: "Far", address: "B", latitude: 51.5153, longitude: -0.1, price_gbp: 5, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-01" }),
+    ]);
+    expect(buildCrawlRoute(pubs, makeFilters({ stopCount: 2, routeWindow: 20 }))).toHaveLength(1);
+    expect(buildCrawlRoute(pubs, makeFilters({ stopCount: 2, routeWindow: 25 }))).toHaveLength(2);
+  });
 });
 
 describe("scoreVenue", () => {
