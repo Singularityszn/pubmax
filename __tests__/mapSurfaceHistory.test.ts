@@ -403,7 +403,7 @@ describe("characterisation: map surface open, back, home and reorder", () => {
     openSurfaces({ id: "venue-list", title: "List view" }, venue);
     expect(JSON.stringify(window.history.state)).not.toContain(String(viewport.center[0]));
     await traverse(() => navigation.back());
-    expect(onReturnToMap).toHaveBeenCalledWith({ center: viewport.center, zoom: viewport.zoom }, false);
+    expect(onReturnToMap).toHaveBeenCalledWith(viewport, false);
     await traverse(() => navigation.back());
     expect(onReturnToMap).toHaveBeenCalledOnce();
   });

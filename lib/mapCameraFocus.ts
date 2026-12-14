@@ -1,3 +1,4 @@
+import type { MapViewportSnapshot } from "@/lib/mobileShell";
 import { nextCameraRequestToken, type CameraIntentKind } from "@/lib/cameraIntent";
 
 // Opening-location tokens do not use the user request sequence. Keep the
@@ -9,6 +10,7 @@ type MapCameraFocusSource = "opening-location" | "area" | "landmark";
 export type MapCameraFocus = {
   center: [number, number];
   zoom: number;
+  orientation?: Pick<MapViewportSnapshot, "pitch" | "bearing">;
   source: MapCameraFocusSource;
   token: number;
 };
@@ -80,11 +82,12 @@ export function cameraIntentForFocusSource(
  * place the last pick named: the reader may have panned away since.
  */
 export function nextAreaCameraFocus(
-  camera: { center: [number, number]; zoom: number },
+  camera: Pick<MapViewportSnapshot, "center" | "zoom"> | MapViewportSnapshot,
 ): MapCameraFocus {
   return {
     center: camera.center,
     zoom: camera.zoom,
+    ...("pitch" in camera ? { orientation: { pitch: camera.pitch, bearing: camera.bearing } } : {}),
     source: "area",
     token: nextCameraRequestToken(),
   };

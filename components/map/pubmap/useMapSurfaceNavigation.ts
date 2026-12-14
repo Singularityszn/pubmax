@@ -208,7 +208,7 @@ export function useMapSurfaceNavigation({
   surfaceState: MapSurfaceState;
   selectionHint: string;
   onRestore: (entry: SurfaceEntry<MapSurfaceState> | null) => void;
-  onReturnToMap?: (camera: NonNullable<MapSurfaceState["returnCamera"]>, persist?: boolean) => void;
+  onReturnToMap?: (camera: NonNullable<MapSurfaceState["returnCamera"]> | MapViewportSnapshot, persist?: boolean) => void;
   listViewport?: MapViewportSnapshot | null;
   mappedRouteActive?: boolean;
   mappedRoutePending?: boolean;
@@ -232,7 +232,7 @@ export function useMapSurfaceNavigation({
   const onReturnToMapRef = useRef(mappedWalk ? undefined : onReturnToMap);
   // The list may be centred on the reader. Its camera must never enter browser history or map resume.
   const viewportRef = useRef(listViewport);
-  const listCameraRef = useRef<MapSurfaceState["returnCamera"]>(null);
+  const listCameraRef = useRef<MapViewportSnapshot | null>(null);
   useLayoutEffect(() => { viewportRef.current = listViewport; }, [listViewport]);
   const venueCloseRef = useRef({ mappedWalk, selectedVenueRequestToken, onVenueClose });
   const onHomeRef = useRef(onHome);
@@ -268,8 +268,7 @@ export function useMapSurfaceNavigation({
       if (typeof window === "undefined") return;
       if (stackRef.current.length === 0) rootStateRef.current = entry.state;
       if (entry.id === "venue" && currentSurface(stackRef.current)?.id === "venue-list") {
-        const view = viewportRef.current;
-        listCameraRef.current = view ? { center: view.center, zoom: view.zoom } : null;
+        listCameraRef.current = viewportRef.current ?? null;
       }
       const transition = openingTransition(stackRef.current, entry);
       const push = transition.kind === "push";
