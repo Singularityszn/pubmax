@@ -227,19 +227,23 @@ test.describe("signed-in journeys", () => {
   async function hasSave(target: Page): Promise<boolean> {
     const response = await untilNot429(
       async () => {
-        const [answer] = await Promise.all([
-          target.waitForResponse((response) => {
-            const url = new URL(response.url());
+        // A read started during the previous toggle can finish after the write.
+        // Only trust a request that starts after this check begins.
+        const [read] = await Promise.all([
+          target.waitForRequest((request) => {
+            const url = new URL(request.url());
             return (
-              response.request().method() === "GET" &&
+              request.method() === "GET" &&
               url.pathname === "/api/saved-pubs" &&
               url.searchParams.get("handle") === HANDLE &&
               !url.searchParams.has("lists") &&
-              Boolean(response.request().headers().authorization)
+              Boolean(request.headers().authorization)
             );
           }),
           openSavePicker(target),
         ]);
+        const answer = await read.response();
+        if (!answer) throw new Error("The saved list request failed before receiving a response.");
         return answer;
       },
       (answer) => ({ status: answer.status(), headers: answer.headers(), url: answer.url() }),
