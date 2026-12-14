@@ -2,6 +2,7 @@ import type { Request } from "@playwright/test";
 import { test, expect } from "./helpers/ownClientIp";
 
 import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
+import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { pinLondonEvening } from "./helpers/planFirstPint";
 
 // Captain decision, 3 Nov 2026: Plan keeps the Pub Pal's drafted pubs. "Open
@@ -21,8 +22,8 @@ const DRAFT = [
 ];
 
 // Plan opens for an account with a handle.
-test.beforeEach(async ({ page }) => {
-  await signInForPlanner(page);
+test.beforeEach(async ({ page }, info) => {
+  if (!info.tags.includes("@disposable-plan-auth")) await signInForPlanner(page);
 });
 
 type DraftStop = { venueId: string; name: string };
@@ -75,9 +76,7 @@ async function openDraftInPlan(page: import("@playwright/test").Page): Promise<R
   return generations;
 }
 
-test("Open in Plan keeps the pubs the Pal drafted, and says so", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await pinLondonEvening(page);
+async function expectPalDraft(page: import("@playwright/test").Page, handle: string) {
   await stubPalDraft(page, DRAFT);
   const generations = await openDraftInPlan(page);
 
@@ -97,11 +96,27 @@ test("Open in Plan keeps the pubs the Pal drafted, and says so", async ({ page }
   expect(first.anchor?.venueIds).toEqual(DRAFT.map((stop) => stop.venueId));
   expect(first.context?.stopCount).toBe(3);
 
-  // The kept route locks in like any other: the grounding proof names the Pal.
-  await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Lock it in" }).first().click();
-  await expect(page).toHaveURL(/\/plan\/[^/?#]+/, { timeout: 30_000 });
-  await expect(page.getByText(`First up: ${DRAFT[0]!.name}`)).toBeVisible();
+  await expect(page.getByText(`Shown on the invite as @${handle}`, { exact: true })).toBeVisible();
+}
+
+test("Open in Plan keeps the pubs the Pal drafted, and says so", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await pinLondonEvening(page);
+  await expectPalDraft(page, ACCOUNTS.A.handle);
+});
+
+test("a signed-in host locks in the Pal's pubs", { tag: "@disposable-plan-auth" }, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const host = await seedRealPlanHost(page);
+  try {
+    const handle = await completeRealPlanHostOnboarding(page);
+    await expectPalDraft(page, handle);
+    await page.getByRole("button", { name: "Lock it in" }).first().click();
+    await expect(page).toHaveURL(/\/plan\/[^/?#]+/);
+    await expect(page.getByText(`First up: ${DRAFT[0]!.name}`)).toBeVisible();
+  } finally {
+    await host.cleanup();
+  }
 });
 
 test("a draft Plan cannot walk says so, and never claims to have kept it", async ({ page }) => {
