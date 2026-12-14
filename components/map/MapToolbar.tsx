@@ -333,10 +333,6 @@ export default function MapToolbar({
   // Same contract for the drink lane: closed at rest, and its control names the
   // lane so a map showing cocktail prices never looks like the pint map.
   const [laneOpen, setLaneOpen] = useState(false);
-  // While the search field holds focus its suggestions own the answer: the
-  // suggestion index is broader than the filtered pins, so a "no venues
-  // match" line under live suggestions contradicts them.
-  const [searchFocused, setSearchFocused] = useState(false);
   // The tray never rides a surface that has just opened. A pub drawer or the
   // planner is the reader's next question, and the tray sat open over the
   // mapped route until they closed it by hand. Adjusted while rendering, on the
@@ -466,7 +462,7 @@ export default function MapToolbar({
   const laneAvailable = experienceLens === "all";
   const showPintBrand = laneAvailable && activeLane === "beer";
   const trimmedQuery = query.trim();
-  const showNoSearchMatches = !detailOpen && !searchFocused && searchFoundNothing({
+  const showNoSearchMatches = !detailOpen && searchFoundNothing({
     searchSettled,
     searchableVenueCount,
     trimmedQuery,
@@ -508,13 +504,7 @@ export default function MapToolbar({
     >
       <div className="mapToolbarRow">
         {searchProps || searchContent ? (
-          <div
-            className="mapToolbarSearch"
-            onFocusCapture={() => setSearchFocused(true)}
-            onBlurCapture={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) setSearchFocused(false);
-            }}
-          >
+          <div className="mapToolbarSearch">
             {searchProps ? (
               <MapSearchSuggest {...searchProps} placeholder="Search" />
             ) : searchContent}
