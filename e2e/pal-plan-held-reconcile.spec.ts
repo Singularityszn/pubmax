@@ -8,7 +8,7 @@ import { signInForPlanner } from "./helpers/authDoubles";
 // Seed only the public persisted handoff contracts. The page, generator,
 // venue data, grounding proof and rendered result all run without mocks.
 const PUBS = [
-  { id: "venue-ywzy0i", name: "The Pheonix" },
+  { id: "venue-ywzy0i", name: "The Phoenix" },
   { id: "venue-l5qye7", name: "The Bread & Roses" },
   { id: "venue-e7wfn7", name: "The Coach & Horses" },
 ];

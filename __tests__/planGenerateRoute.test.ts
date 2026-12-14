@@ -38,7 +38,7 @@ describe("POST /api/plans/generate", () => {
     return {
       soho: ["The Dog & Duck", "Coach & Horses", "The Crown & Two Chairmen", "The Nellie Dean", "Shakespeares Head (Soho)"].map(named),
       hercules: named("Hercules Pillars"),
-      threeCrowns: named("Three Crowns (Picaddilly)"),
+      threeCrowns: named("Three Crowns (Piccadilly)"),
     };
   }
 

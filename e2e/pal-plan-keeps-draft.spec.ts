@@ -14,7 +14,7 @@ import { pinLondonEvening } from "./helpers/planFirstPint";
 
 const ASK = "Plan a crawl in Clapham for 4, not pricey";
 const DRAFT = [
-  { venueId: "venue-ywzy0i", name: "The Pheonix" },
+  { venueId: "venue-ywzy0i", name: "The Phoenix" },
   { venueId: "venue-l5qye7", name: "The Bread & Roses" },
   { venueId: "venue-e7wfn7", name: "The Coach & Horses" },
 ];
@@ -86,7 +86,7 @@ test("Open in Plan keeps the pubs the Pal drafted, and says so", async ({ page }
     await expect(stops.nth(index)).toContainText(stop.name);
   }
   await expect(page.locator("#plan-route-status")).toContainText(
-    "Kept your Pub Pal's pubs: The Pheonix, The Bread & Roses and The Coach & Horses.",
+    "Kept your Pub Pal's pubs: The Phoenix, The Bread & Roses and The Coach & Horses.",
   );
 
   // The first generation asked to keep the whole draft, and it was enough.
@@ -104,14 +104,14 @@ test("Open in Plan keeps the pubs the Pal drafted, and says so", async ({ page }
 });
 
 test("a draft Plan cannot walk says so, and never claims to have kept it", async ({ page }) => {
-  // The Pal's old Clapham draft: The Pheonix is 2.8 km from the other two, so
+  // The Pal's old Clapham draft: The Phoenix is 2.8 km from the other two, so
   // Plan's walking rule refuses the whole crawl.
   await page.setViewportSize({ width: 390, height: 844 });
   await pinLondonEvening(page);
   await stubPalDraft(page, [
     { venueId: "venue-1fz0jhj", name: "The London and South Western" },
     { venueId: "venue-1ros0mx", name: "Junction (Clapham)" },
-    { venueId: "venue-ywzy0i", name: "The Pheonix" },
+    { venueId: "venue-ywzy0i", name: "The Phoenix" },
   ]);
   const generations = await openDraftInPlan(page);
   const status = page.locator("#plan-route-status");
