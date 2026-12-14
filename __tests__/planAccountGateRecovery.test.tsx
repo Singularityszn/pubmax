@@ -155,3 +155,20 @@ it("restores an alias return using the canonical pub id", async () => {
   host.remove();
   vi.unstubAllGlobals();
 });
+
+it("says it is checking instead of sitting blank while the account is unresolved", async () => {
+  history.replaceState(null, "", "/plan");
+  auth.user = null;
+  auth.handle = null;
+  auth.identityResolved = false;
+  auth.identityUnavailable = false;
+  auth.providerAuthState = "unresolved";
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
+  expect(host.textContent).toContain("Checking your account…");
+  expect(host.querySelector('[aria-busy="true"]')).not.toBeNull();
+  await act(async () => { root.unmount(); });
+  host.remove();
+});
