@@ -23,7 +23,7 @@ const POLL_MS = 15_000;
 const READ_DEADLINE_MS = 8_000;
 
 function useCrewPositions(night: LiveLocationNight) {
-  const [people, setPeople] = useState<PlanLiveLocationPerson[] | null>(null);
+  const [people, setPeople] = useState<PlanLiveLocationPerson[] | "failed" | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     const ownerSignal = readProviderAccountSignal();
@@ -36,7 +36,7 @@ function useCrewPositions(night: LiveLocationNight) {
       activeRead?.abort();
       if (document.visibilityState === "hidden") {
         activeRead = null;
-        setPeople([]);
+        setPeople(null);
         return;
       }
       const request = new AbortController();
@@ -59,9 +59,9 @@ function useCrewPositions(night: LiveLocationNight) {
           expiry = window.setTimeout(expire, until - Date.now());
         }
         // An unreadable answer clears the dots rather than leave stale ones up.
-        setPeople(view?.people ?? []);
+        setPeople(view?.people ?? "failed");
       } catch {
-        if (activeRead === request && !controller.signal.aborted && !ownerSignal.aborted) setPeople([]);
+        if (activeRead === request && !controller.signal.aborted && !ownerSignal.aborted) setPeople("failed");
       } finally {
         window.clearTimeout(deadline);
         controller.signal.removeEventListener("abort", abort);
@@ -147,7 +147,8 @@ export default function CrewLiveLocationLayer({ map, night, onCrewFocus }: {
   map: maplibregl.Map; night: LiveLocationNight; onCrewFocus?: CrewFocus;
 }) {
   const [requested, setRequested] = useState(() => window.location.hash === "#crew");
-  const people = useCrewPositions(night);
+  const positions = useCrewPositions(night);
+  const people = positions === "failed" ? null : positions;
   const frame = useCameraFrame(map);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -157,7 +158,7 @@ export default function CrewLiveLocationLayer({ map, night, onCrewFocus }: {
   if (!people?.length && !requested) return null;
   return createPortal(
     <div className="crewLive" data-frame={frame}>
-      {requested && onCrewFocus && <CrewMapPicker people={people} now={now} map={map} night={night} onCrewFocus={onCrewFocus} onDismiss={() => setRequested(false)} />}
+      {requested && onCrewFocus && <CrewMapPicker failed={positions === "failed"} people={people} now={now} map={map} night={night} onCrewFocus={onCrewFocus} onDismiss={() => setRequested(false)} />}
       {people && projectCrew(map, people).map((point) => {
         const person = point.members[0]!;
         if (point.members.length > 1) return <CrewGroup key={person.memberId} marker={point} now={now} />;

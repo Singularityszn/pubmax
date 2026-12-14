@@ -38,8 +38,9 @@ function crewCamera(map: LiveMap, people: PlanLiveLocationPerson[]) {
   return { center: point, zoom: camera.zoom };
 }
 
-export default function CrewMapPicker({ people, now, map, night, onCrewFocus, onDismiss }: {
+export default function CrewMapPicker({ people, failed, now, map, night, onCrewFocus, onDismiss }: {
   people: PlanLiveLocationPerson[] | null;
+  failed: boolean;
   now: number;
   map: LiveMap;
   night: LiveLocationNight;
@@ -71,7 +72,7 @@ export default function CrewMapPicker({ people, now, map, night, onCrewFocus, on
   return (
     <dialog className="crewLive__people crewLive__picker" ref={dialog} onCancel={onDismiss} aria-label="Find your crew">
       <strong>Find your crew</strong>
-      {!people ? <p role="status">Checking who’s sharing…</p> : !people.length ? <p role="status">No locations to show.</p> : (
+      {failed ? <p role="status">Couldn’t check who’s sharing. We’ll try again.</p> : !people ? <p role="status">Checking who’s sharing…</p> : !people.length ? <p role="status">No locations to show.</p> : (
         <>
           <ul>{people.map((member) => {
             const age = ageLabel(member, now);

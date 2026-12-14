@@ -109,6 +109,17 @@ describe("live location consent at the account boundary", () => {
       await act(async () => root.render(createElement(MapLiveOverlays, props)));
       expect(container.textContent).toContain("Last seen 4 min ago");
       expect(onCrewFocus).not.toHaveBeenCalled();
+      const visibility = vi.spyOn(document, "visibilityState", "get");
+      visibility.mockReturnValue("hidden");
+      await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+      expect(container.textContent).not.toContain("Bea");
+      visibility.mockReturnValue("visible");
+      fetcher.mockRejectedValueOnce(new Error("offline"));
+      await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+      expect(container.textContent).toContain("Couldn’t check");
+      expect(container.textContent).not.toContain("Show everyone");
+      await act(async () => vi.advanceTimersByTimeAsync(15_000));
+      visibility.mockRestore();
       await click("Show everyone");
       expect(cameraForBounds).toHaveBeenCalledWith([[-0.303, 51.461], [0.008, 51.482]], expect.objectContaining({ maxZoom: 16 }));
       expect(onCrewFocus).toHaveBeenCalledWith({ center: [-0.1475, 51.4715], zoom: 9 });
