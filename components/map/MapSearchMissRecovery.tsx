@@ -34,13 +34,16 @@ export default function MapSearchMissRecovery({ query, areaNames, onChooseArea }
   </>;
 }
 
-export function MapSearchPostcodeRecovery({ query, areaNames, hasResults, onChooseArea }: {
+export function MapSearchPostcodeRecovery({ query, areaNames, hasResults, stationsLoading, busy, onChooseArea }: {
   query: string;
   areaNames: readonly string[];
   hasResults: boolean;
+  stationsLoading: boolean;
+  busy: boolean;
   onChooseArea: () => void;
 }) {
-  if (!hasResults || !isMapPostcodeQuery(query)) return null;
+  if (stationsLoading && !hasResults) return <p className="mapSearchSuggestEmpty" role="status">Searching stations…</p>;
+  if (busy || !hasResults || !isMapPostcodeQuery(query)) return null;
   return <div className="mapSearchSuggestEmpty" role="presentation">
     <MapSearchMissRecovery query={query} areaNames={areaNames} onChooseArea={onChooseArea} />
   </div>;

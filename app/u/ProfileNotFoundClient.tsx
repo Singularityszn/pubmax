@@ -18,8 +18,7 @@ export default function ProfileNotFoundClient({ fallback }: { fallback: ReactNod
       return "";
     }
   }, [pathname]);
-  const params = useMemo(() => Promise.resolve({ handle }), [handle]);
 
   if (!handle || handle === "you" || isPubmaxxHandleImpersonationBlock(handle)) return fallback;
-  return <ProfilePageClient params={params} />;
+  return <ProfilePageClient handle={handle} />;
 }

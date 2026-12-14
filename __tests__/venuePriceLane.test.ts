@@ -12,6 +12,7 @@ import type { CommunityPrice } from "@/lib/communityPrice";
 import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 
+import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
 import { isVenueUnpriced } from "@/lib/firstDropNudge";
 import {
   venueBundlePrices,
@@ -217,6 +218,17 @@ describe("venuePriceLane — one precedence for the overview price area", () => 
     }
   });
 
+  it("keeps the pin's pint when a detail row costs the same for a half", () => {
+    const pin = makeVenue({ cheapestPrice: 5, cheapestPint: "Guinness", measure: "pint" });
+    const detail = makeVenue({
+      prices: [{ price_gbp: 5, pint_name: "Peroni", measure: "half" } as Venue["prices"][number]],
+    });
+    const merged = mergeLazyDetailPins([pin], new Map([[detail.id, detail]]))[0]!;
+    expect(venuePriceLane(merged, null, null)).toMatchObject({ drinkLabel: "Guinness" });
+    expect(venuePriceLane({ ...merged, measure: "bottle" }, null, null)).toMatchObject({ drinkLabel: null });
+    expect(venuePriceLane({ ...merged, cheapestPint: "" }, null, null)).toMatchObject({ drinkLabel: null });
+  });
+
   it("carries the figure its branch prints, so the render re-tests nothing", () => {
     // The lane is a discriminated union rather than a bare name: the overview
     // branches used to narrow `latestContributorPrice` and `sourcedPrice`
@@ -239,6 +251,7 @@ describe("venuePriceLane — one precedence for the overview price area", () => 
     expect(venuePriceLane(makeVenue({ cheapestPrice: 6.2 }), null, null)).toEqual({
       lane: "baseline",
       cheapestPrice: 6.2,
+      drinkLabel: null,
       standing: "none",
       publisher: null,
       observedOn: null,

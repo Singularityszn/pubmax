@@ -102,8 +102,7 @@ function expectHeldEvidence(fixture: typeof HELD[number]) {
   const visible = host.cloneNode(true) as HTMLElement;
   visible.querySelectorAll(".sr-only").forEach((node) => node.remove());
   expect(visible.querySelector(".priceBadge, strong")?.textContent).toBe(fixture.figure);
-  // The headline is the one place a price day shows: none for a drinker's log with no time held.
-  expect(visible.textContent).toBe(`${fixture.figure}Pint${fixture.lane.lane === "contributor" ? "" : "10 Oct"}`);
+  expect(visible.textContent).toBe(`${fixture.figure}Pint`);
   expect(host.querySelector(".sr-only")?.textContent ?? null).toBe(null);
   if (fixture.trust) {
     expect(host.querySelector("[data-pint-trust]")?.getAttribute("data-pint-trust")).toBe(fixture.trust);
@@ -124,7 +123,7 @@ describe("held pint evidence while venue details load", () => {
     const lane = HELD.find((fixture) => fixture.name === "sourced")!.lane;
     await render({ lane, compact: true });
     expect(host.querySelector(".priceBadge")?.textContent).toBe("£4.70");
-    expect(host.textContent).toBe("£4.70Pint10 Oct");
+    expect(host.textContent).toBe("£4.70Pint");
   });
 
   it("does not give an estimate an unqualified figure in the compact summary", async () => {
@@ -221,7 +220,7 @@ describe("held pint evidence while venue details load", () => {
   });
 });
 
-describe("price summaries omit publishers and show the day once", () => {
+describe("price summaries keep publishers and observation dates internal", () => {
   it.each(HELD)("shows only the $name figure in compact and wide layouts", async (fixture) => {
     for (const compact of [true, false]) {
       await render({
@@ -241,8 +240,19 @@ describe("price summaries omit publishers and show the day once", () => {
       },
       detailLoading: false, compact,
     });
-    expect(host.textContent).toBe("£5.20Pint9 Oct");
+    expect(host.textContent).toBe("£5.20Pint");
     expect(host.querySelector("a")).toBeNull();
+  });
+
+  it("names the drink a baseline figure buys", async () => {
+    await render({
+      lane: {
+        lane: "baseline", cheapestPrice: 2.89, drinkLabel: "Bud Light", standing: "listed",
+        publisher: null, observedOn: "2026-11-09",
+      },
+      detailLoading: false, compact: false,
+    });
+    expect(host.textContent).toBe("£2.89Bud Light · Pint");
   });
 });
 

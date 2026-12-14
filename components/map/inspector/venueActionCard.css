@@ -181,6 +181,11 @@
 }
 
 @media (min-width: 641px) {
+  .mapDrawer.right .mapDrawerHead {
+    background: var(--sheet-material-solid);
+    z-index: 7;
+  }
+
   .mapDrawer.right .venueActionCard {
     margin: 0 0 4px;
     padding: 10px 0 12px;

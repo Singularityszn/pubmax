@@ -27,6 +27,12 @@
   /* Below the drawers (--z-map-panel 500) and toolbar (--z-map-toolbar 560); the
      rail is unmounted when a drawer opens, so it never needs to sit above one. */
   z-index: var(--z-map-hover);
+  /* The rail floats over the map: cap it to the room under the toolbar and
+     scroll inside, so a long area-news card is never clipped off the bottom
+     of the screen or left half-hidden behind the top bar. */
+  max-height: calc(100dvh - var(--map-top-clearance) - var(--map-toolbar-resting-height) - var(--map-chrome-gap) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Keep the zoom and walk controls left of the rail so both remain clear. */

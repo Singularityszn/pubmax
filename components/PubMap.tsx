@@ -52,7 +52,6 @@ const UkNationalBrowseBanner = dynamic(
 );
 
 import {
-  buildCrawlRoute,
   provisionalPintDropVenueIds,
   type Venue,
 } from "@/lib/venues";
@@ -205,7 +204,6 @@ const DrinkShapeChips = dynamic(() => import("@/components/map/DrinkShapeChips")
 // sheet sits at its resting height from its first frame. It is the venue
 // sheet's skeleton reservation (`.venueSheetSkeleton`), without the shimmer.
 // Outside the phone sheet (the desktop Layers popover) it is not drawn.
-// The area sheets use it too.
 function MoreSheetPanelReserve() {
   return <div className="mobileSheetPanelReserve" aria-hidden="true" />;
 }
@@ -401,6 +399,7 @@ import {
 } from "@/lib/slimShards";
 import { useInitialSlimShardStart } from "@/components/map/useInitialSlimShardStart";
 import { useCanvaslessShardBounds } from "@/components/map/pubmap/useCanvaslessShardBounds";
+import { useSuggestedRoute } from "@/components/map/pubmap/useSuggestedRoute";
 import { useCityMapFocus } from "@/components/map/pubmap/useCityMapFocus";
 import { MapRecoveryProvider } from "@/components/map/MapRecovery";
 import { mapRecoveryView, retryMapRecoveryPrices } from "@/lib/mapRecovery";
@@ -433,17 +432,13 @@ import { coffeePilotCafesInView, coffeePilotLensStatus, type CoffeePilotCafe } f
 import { mapSeedNeedsCuratedCrawlLookup } from "@/lib/mapSeedCrawlPolicy";
 import { completeNeighbourhoodCountSlugs } from "@/lib/mapAreaPicker";
 const ZonePicker = dynamic(() => import("@/components/map/ZonePicker"), { ssr: false });
-const AreaSheet = dynamic(() => import("@/components/map/AreaSheet"), { ssr: false, loading: MoreSheetPanelReserve });
-const ChooseAreaSheet = dynamic(() => import("@/components/map/ChooseAreaSheet"), {
-  ssr: false, loading: MoreSheetPanelReserve,
+import { AreaSheetWait, ChooseAreaDesktopDialog } from "@/components/map/AreaSheetFrame";
+const AreaSheet = dynamic(() => import("@/components/map/AreaSheet"), {
+  ssr: false, loading: () => <AreaSheetWait>Loading nearby pubs…</AreaSheetWait>,
 });
-const ChooseAreaDesktopDialog = dynamic(
-  () =>
-    import("@/components/map/ChooseAreaSheet").then((m) => ({
-      default: m.ChooseAreaDesktopDialog,
-    })),
-  { ssr: false },
-);
+const ChooseAreaSheet = dynamic(() => import("@/components/map/ChooseAreaSheet"), {
+  ssr: false, loading: () => <AreaSheetWait>Loading areas…</AreaSheetWait>,
+});
 import { useChooseDestination } from "@/components/map/useChooseDestination";
 const MapArrivalCard = dynamic(() => import("@/components/map/MapArrivalCard"), {
   ssr: false,
@@ -933,7 +928,6 @@ const BUILT_STORAGE_KEY = "pubmax_built_ids";
 // components/map/pubmap/useLandmarkJourney.ts and .../useLogIntent.ts.
 
 const TONIGHT_OVERLAY_DISMISSED_KEY = "pubmaxx.tonightOverlay.dismissed";
-const EMPTY_ROUTE: Venue[] = [];
 /** Camera-settle debounce before one viewport's base pubs are read for marks. */
 const PROVISIONAL_BASE_SETTLE_MS = 1_000;
 /**
@@ -1627,7 +1621,7 @@ export default function PubMap({
       ? withCityCameraAttitude(openingViewport, city.mapView)
       : locationFirstMapView,
   );
-  const [areaFocus, setAreaFocus] = useCityMapFocus(cityId);
+  const [areaFocus, setAreaFocus, awaitingFirstFocus] = useCityMapFocus(cityId);
   // The settled view's own edges, published by the canvas on every moveend. The
   // centre alone cannot answer what the view is OVER, which is what a place
   // name claims (see areaClaimedByViewport). Null until the map first settles,
@@ -3070,12 +3064,10 @@ export default function PubMap({
     planningOpen,
     routeMapped,
   });
-  const suggestedRoute = useMemo(
-    () =>
-      shouldBuildSuggestedRoute
-        ? buildCrawlRoute(filteredPubVenues, filters, noAlcoholLensPrices)
-        : EMPTY_ROUTE,
-    [shouldBuildSuggestedRoute, filteredPubVenues, filters, noAlcoholLensPrices],
+  const areaPending = viewShardsLanding && !mapCanvasUnavailable && !venueIndexFailed;
+  const suggestedRoute = useSuggestedRoute(
+    shouldBuildSuggestedRoute, filteredPubVenues, filters, noAlcoholLensPrices, areaFocus,
+    awaitingFirstFocus && namedAreaArrival?.cityId === cityId ? namedAreaArrival.slug : plannedNightArea, areaPending,
   );
   // C2 — a plan that's "on tonight" (lib/activePlan) draws on the map through
   // the SAME route paint the crawl planner uses. useActivePlanRoute carries the
@@ -5171,7 +5163,7 @@ export default function PubMap({
 
   const plannerPanel = planningOpen ? (
     <MapPlannerPanel
-      open={planningOpen}
+      open={planningOpen} areaPending={areaPending}
       mobileViewport={mobileViewport}
       isLondon={isLondon}
       activeCrawl={activeCrawl}
@@ -5277,7 +5269,7 @@ export default function PubMap({
             <VenueActionFavoritePintPrice venue={selectedVenue} beer={favoriteBeer} checking={selectedDetailStatus === "loading"} compact={phonePrice} />
           ) : (
             <VenuePeekPintPrice
-              venueId={selectedVenue.id} contributorAt={venueSignals.get(selectedVenue.id)?.latestContributorAt}
+              venueId={selectedVenue.id}
               isPub={selectedVenueIsPub}
               lane={peekLane}
               bundle={peekBundle}

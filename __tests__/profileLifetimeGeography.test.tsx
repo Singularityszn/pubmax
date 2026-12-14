@@ -108,17 +108,15 @@ it.each(["signed-out", "restoring", "signed-in"])("does not load profile data fo
     if (url.pathname.startsWith("/api/profiles/")) return Response.json({ profile: null });
     return Response.json({});
   }));
-  const params = Promise.resolve({ handle: "you" });
   await act(async () => {
-    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params })));
+    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle: "you" })));
   });
   expect(requests.filter((url) => url.pathname === "/api/profiles/you"
     || url.searchParams.get("author") === "you"
     || url.searchParams.get("handle") === "you").map((url) => url.pathname + url.search)).toEqual([]);
   if (phase === "signed-in") {
-    const ownedParams = Promise.resolve({ handle: author });
     await act(async () => {
-      root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params: ownedParams })));
+      root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle: author })));
     });
     expect(requests.some((url) => url.pathname === `/api/profiles/${author}`)).toBe(true);
     expect(requests.some((url) => url.searchParams.get("author") === author)).toBe(true);
@@ -138,9 +136,8 @@ it("reads signed-in profile pints only once for the passport and badge progress"
     }
     return Response.json({});
   }));
-  const params = Promise.resolve({ handle: author });
   await act(async () => {
-    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params })));
+    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle: author })));
   });
   expect(host.querySelector(".profileErrorState")).toBeNull();
   expect(reads).toBe(1);
@@ -165,9 +162,8 @@ it("can recover the signed-in pints read after repeated 429 responses", async ()
       `/api/profiles/${author}/overlap`].includes(url.pathname)) sectionReads.push(url.pathname);
     return Response.json({});
   }));
-  const params = Promise.resolve({ handle: author });
   await act(async () => {
-    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params })));
+    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle: author })));
   });
   const retry = () => [...host.querySelectorAll<HTMLButtonElement>(".profileErrorState button")]
     .find((button) => button.textContent === "Retry");
@@ -239,9 +235,8 @@ it("uses the verified author total once and hides it across viewer, revision and
     if (url.pathname === "/api/crawls") return Response.json({ crawls: [], total: 0 });
     return Response.json({});
   }));
-  const params = Promise.resolve({ handle: author });
-  const render = async (routeParams = params) => {
-    await act(async () => root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params: routeParams }))));
+  const render = async (handle = author) => {
+    await act(async () => root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle }))));
   };
   const count = () => host.querySelector('[aria-label="Social statistics"]')?.textContent;
   await render();
@@ -267,7 +262,7 @@ it("uses the verified author total once and hides it across viewer, revision and
   expect(count()).toContain("2");
   expect(count()).not.toContain("99");
 
-  await render(Promise.resolve({ handle: "another_author" }));
+  await render("another_author");
   expect(count()).toBeUndefined();
   await expect.poll(() => pending.length).toBe(4);
   await act(async () => pending[3]!(Response.json({ code: "NOT_FOUND" }, { status: 404 })));
@@ -315,9 +310,8 @@ it.each(["owner", "mutual"])("renders both permitted lifetime areas for the sign
     if (url.pathname.startsWith("/api/")) return new Response("{}");
     throw new Error("Local fixture forbids provider/network calls");
   }));
-  const params = Promise.resolve({ handle: author });
   const render = async () => act(async () => {
-    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params })));
+    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle: author })));
   });
   await render();
   const areaStat = [...host.querySelectorAll(".passportStat")].find(
@@ -389,9 +383,8 @@ it("renders complete lifetime geography from the real author API after rejecting
     if (url.pathname.startsWith("/api/")) return json({});
     throw new Error("Local fixture forbids provider/network calls");
   }));
-  const params = Promise.resolve({ handle: author });
   await act(async () => {
-    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params })));
+    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle: author })));
   });
   await act(async () => { await profileRead; });
   const areaStat = [...host.querySelectorAll(".passportStat")].find(

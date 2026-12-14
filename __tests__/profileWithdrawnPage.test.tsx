@@ -132,7 +132,7 @@ async function visit(handle: string): Promise<string> {
         createElement(
           Suspense,
           { fallback: null },
-          createElement(ProfilePageClient, { params: Promise.resolve({ handle }) }),
+          createElement(ProfilePageClient, { handle }),
         ),
       );
     } catch (error) {

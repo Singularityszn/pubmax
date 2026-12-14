@@ -122,8 +122,41 @@ function viewerNights(read: ReturnType<typeof useVibesNights>, signedOut: boolea
   return !signedOut && !userId ? { ...read, status: "loading" } : read;
 }
 
-function MatesTonightRail({ picks, userId, signedOut }: { picks: Pick[]; userId: string | null; signedOut: boolean }) {
-  return <aside className="vibesRail" aria-label="Mates out tonight"><section className="vibesMatesTonight" aria-labelledby="vibes-mates-title"><h2 id="vibes-mates-title">Mates out tonight</h2><p className="vibesNote">Ask to join and the host gets a ping.</p>{picks.length ? <ul>{picks.map((pick) => <VibesCrawlRow key={pick.key} crawl={pick.crawl!} mate />)}</ul> : <p className="vibesEmpty">{signedOut ? "Sign in to see your mates’ nights." : userId ? "No open nights from your mates tonight." : "Checking your mates’ nights…"}</p>}</section></aside>;
+function MatesTonightRail({ picks, status, retry }: {
+  picks: Pick[];
+  status: "signed-out" | "checking" | "failed" | "ready";
+  retry: () => void;
+}) {
+  return <aside className="vibesRail" aria-label="Mates out tonight">
+    <section className="vibesMatesTonight" aria-labelledby="vibes-mates-title">
+      <h2 id="vibes-mates-title">Mates out tonight</h2>
+      <p className="vibesNote">Ask to join and the host gets a ping.</p>
+      {status === "ready" && picks.length ? (
+        <ul>{picks.map((pick) => <VibesCrawlRow key={pick.key} crawl={pick.crawl!} mate />)}</ul>
+      ) : <p className="vibesEmpty" role="status">
+        {status === "signed-out" && "Sign in to see your mates’ nights."}
+        {status === "checking" && "Checking your mates’ nights…"}
+        {status === "failed" && <>Couldn’t check your mates’ nights. <Button variant="ghost" onClick={retry}>Try again</Button></>}
+        {status === "ready" && "No open nights from your mates tonight."}
+      </p>}
+    </section>
+  </aside>;
+}
+
+function latestShows(rows: WhatsOnRow[]) {
+  const shows = new Map<string, WhatsOnRow>();
+  for (const row of rows) {
+    const start = row.startsAt ? Date.parse(row.startsAt) : row.startsDate;
+    if (start === undefined) {
+      shows.set(row.id, row);
+      continue;
+    }
+    const place = row.venueId ?? row.placeName.trim().toLowerCase();
+    const key = JSON.stringify([row.kind, row.title.trim().toLowerCase(), place, start]);
+    const previous = shows.get(key);
+    if (!previous || Date.parse(row.observedAt) > Date.parse(previous.observedAt)) shows.set(key, row);
+  }
+  return Array.from(shows.values());
 }
 
 function YourNights({ nights, full, past, now, mates, destination }: {
@@ -250,7 +283,7 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
   const outAnswer = (out.pending || out.failed) && held ? held.out : out;
   const now = useListingBoundaryClock(listingClockRows(rows, outAnswer), baseNow);
   const composition = tonightLedeComposition(rows, outAnswer, rows.length ? "ready" : whatsOn.status, now);
-  const listings = composition.listingRows.filter(isVibesListingForTonight);
+  const listings = latestShows(composition.listingRows).filter(isVibesListingForTonight);
   const picks: Pick[] = [
     ...listings.map((listing) => ({ key: `listing:${listing.id}:${listing.startsAt ?? listing.startsDate ?? ""}`, at: listing.startsAt ?? (listing.startsDate ? `${listing.startsDate}T12:00:00Z` : ""), listing, mate: false })),
     ...joinableThisWeek(social && (social.userId === userId || social.userId === null) ? social.crawls : [], now)
@@ -266,6 +299,10 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
   const filtered = ranked.filter((row) => (!active || category(row, active)) && (!joinable || Boolean(row.crawl)) && (!tag || Boolean(row.crawl && matchesOpenCrawlTag(row.crawl, tag))));
   const groups = groupPicks(filtered, destination, now);
   const localCrawls = hasLocalCrawls(destination ? ranked : all, typeof destination === "string");
+  const matesStatus = viewer.signedOut ? "signed-out"
+    : !userId ? (auth.providerAuthState === "unavailable" ? "failed" : "checking")
+    : socialPending ? "checking"
+    : social?.failed ? "failed" : "ready";
   const matesTonight = ranked.filter((pick) => mateIsOutTonight(pick, now));
   const listingError = whatsOn.status === "error" || outAnswer.failed || held?.whatsOn === null;
   const loading = !held && (whatsOn.status === "idle" || out.pending);
@@ -276,7 +313,7 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
     <div className="vibesLayout">
       <YourNights nights={nights} full={full} past={past} now={now} mates={mates} destination={destination} />
       <PickedForYou destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={() => setJoinable(!joinable)} localCrawls={localCrawls} picks={filtered} showFilters={ranked.length > 0} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={listingError} socialFailed={social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); retrySocial(); }} />
-      <MatesTonightRail picks={matesTonight} userId={userId} signedOut={viewer.signedOut} />
+      <MatesTonightRail picks={matesTonight} status={matesStatus} retry={userId ? retrySocial : auth.retryIdentity} />
     </div>
   </main>;
 }

@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import PlanPubReturn from "@/components/plan/PlanPubReturn";
+import PlanPubReturn, { PlanOpening } from "@/components/plan/PlanPubReturn";
 import { canonicalizePlanningIntentVenueId, readPlanningIntent } from "@/lib/planningIntent";
 import EmptyState from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
@@ -113,7 +113,8 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
   if (state === "planner" && user?.id && openedOwner !== user.id) setOpenedOwner(user.id);
   if (state === "planner" || (state === "pending" && opened) || (state === "unavailable" && opened && !!openedOwner && openedOwner === deviceOwner && (!user || user.id === openedOwner))) return <PlanPubReturn>{children}</PlanPubReturn>;
   if (quiet) return null;
-  if (state === "pending" || (state === "sign-in" && intent && !pubName && !pubFailed)) return <div className="planAccountGate" aria-busy="true" />;
+  if (state === "pending") return <PlanOpening checkingAccount />;
+  if (state === "sign-in" && intent && !pubName && !pubFailed) return <PlanOpening />;
   return (
     <>
     <div className="planAccountGate" role="status">

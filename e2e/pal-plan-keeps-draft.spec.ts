@@ -1,6 +1,8 @@
-import { test, expect, type Request } from "@playwright/test";
+import type { Request } from "@playwright/test";
+import { test, expect } from "./helpers/ownClientIp";
 
-import { signInForPlanner } from "./helpers/authDoubles";
+import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
+import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { pinLondonEvening } from "./helpers/planFirstPint";
 
 // Captain decision, 3 Nov 2026: Plan keeps the Pub Pal's drafted pubs. "Open
@@ -14,14 +16,14 @@ import { pinLondonEvening } from "./helpers/planFirstPint";
 
 const ASK = "Plan a crawl in Clapham for 4, not pricey";
 const DRAFT = [
-  { venueId: "venue-ywzy0i", name: "The Pheonix" },
+  { venueId: "venue-ywzy0i", name: "The Phoenix" },
   { venueId: "venue-l5qye7", name: "The Bread & Roses" },
   { venueId: "venue-e7wfn7", name: "The Coach & Horses" },
 ];
 
 // Plan opens for an account with a handle.
-test.beforeEach(async ({ page }) => {
-  await signInForPlanner(page);
+test.beforeEach(async ({ page }, info) => {
+  if (!info.tags.includes("@disposable-plan-auth")) await signInForPlanner(page);
 });
 
 type DraftStop = { venueId: string; name: string };
@@ -74,9 +76,7 @@ async function openDraftInPlan(page: import("@playwright/test").Page): Promise<R
   return generations;
 }
 
-test("Open in Plan keeps the pubs the Pal drafted, and says so", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await pinLondonEvening(page);
+async function expectPalDraft(page: import("@playwright/test").Page, handle: string) {
   await stubPalDraft(page, DRAFT);
   const generations = await openDraftInPlan(page);
 
@@ -86,7 +86,7 @@ test("Open in Plan keeps the pubs the Pal drafted, and says so", async ({ page }
     await expect(stops.nth(index)).toContainText(stop.name);
   }
   await expect(page.locator("#plan-route-status")).toContainText(
-    "Kept your Pub Pal's pubs: The Pheonix, The Bread & Roses and The Coach & Horses.",
+    "Kept your Pub Pal's pubs: The Phoenix, The Bread & Roses and The Coach & Horses.",
   );
 
   // The first generation asked to keep the whole draft, and it was enough.
@@ -96,22 +96,38 @@ test("Open in Plan keeps the pubs the Pal drafted, and says so", async ({ page }
   expect(first.anchor?.venueIds).toEqual(DRAFT.map((stop) => stop.venueId));
   expect(first.context?.stopCount).toBe(3);
 
-  // The kept route locks in like any other: the grounding proof names the Pal.
-  await page.getByRole("textbox", { name: /your name/i }).fill("Alex");
-  await page.getByRole("button", { name: "Lock it in" }).first().click();
-  await expect(page).toHaveURL(/\/plan\/[^/?#]+/, { timeout: 30_000 });
-  await expect(page.getByText(`First up: ${DRAFT[0]!.name}`)).toBeVisible();
+  await expect(page.getByText(`Shown on the invite as @${handle}`, { exact: true })).toBeVisible();
+}
+
+test("Open in Plan keeps the pubs the Pal drafted, and says so", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await pinLondonEvening(page);
+  await expectPalDraft(page, ACCOUNTS.A.handle);
+});
+
+test("a signed-in host locks in the Pal's pubs", { tag: "@disposable-plan-auth" }, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const host = await seedRealPlanHost(page);
+  try {
+    const handle = await completeRealPlanHostOnboarding(page);
+    await expectPalDraft(page, handle);
+    await page.getByRole("button", { name: "Lock it in" }).first().click();
+    await expect(page).toHaveURL(/\/plan\/[^/?#]+/);
+    await expect(page.getByText(`First up: ${DRAFT[0]!.name}`)).toBeVisible();
+  } finally {
+    await host.cleanup();
+  }
 });
 
 test("a draft Plan cannot walk says so, and never claims to have kept it", async ({ page }) => {
-  // The Pal's old Clapham draft: The Pheonix is 2.8 km from the other two, so
+  // The Pal's old Clapham draft: The Phoenix is 2.8 km from the other two, so
   // Plan's walking rule refuses the whole crawl.
   await page.setViewportSize({ width: 390, height: 844 });
   await pinLondonEvening(page);
   await stubPalDraft(page, [
     { venueId: "venue-1fz0jhj", name: "The London and South Western" },
     { venueId: "venue-1ros0mx", name: "Junction (Clapham)" },
-    { venueId: "venue-ywzy0i", name: "The Pheonix" },
+    { venueId: "venue-ywzy0i", name: "The Phoenix" },
   ]);
   const generations = await openDraftInPlan(page);
   const status = page.locator("#plan-route-status");
@@ -137,7 +153,7 @@ for (const failure of [503, 429, "network"] as const) {
     await stubPalDraft(page, DRAFT);
     let failed = false;
     await page.route("**/api/plans/generate", async (route) => {
-      if (failed) return route.continue();
+      if (failed) return route.fallback();
       failed = true;
       if (failure === "network") return route.abort("failed");
       await route.fulfill({ status: failure, ...temporaryFailure });
@@ -164,7 +180,7 @@ test("changing the question after a failure spends the earlier Pal draft", async
   await stubPalDraft(page, DRAFT);
   let failed = false;
   await page.route("**/api/plans/generate", async (route) => {
-    if (failed) return route.continue();
+    if (failed) return route.fallback();
     failed = true;
     await route.fulfill({ status: 503, ...temporaryFailure });
   });
@@ -192,7 +208,7 @@ test("a failure after another tab takes over the planning request does not give 
   const takenOver = new Promise<void>((resolve) => { takeOver = resolve; });
   let failed = false;
   await page.route("**/api/plans/generate", async (route) => {
-    if (failed) return route.continue();
+    if (failed) return route.fallback();
     failed = true;
     await takenOver;
     await route.fulfill({ status: 503, ...temporaryFailure });

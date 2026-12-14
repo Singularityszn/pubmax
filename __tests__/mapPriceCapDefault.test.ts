@@ -5,12 +5,14 @@ import { PRICE_CHOICES } from "@/components/map/MobilePriceChoices";
 import { buildFiltersChip } from "@/lib/mapChromeTiers";
 import { encodeCrawl, seedCrawlState } from "@/lib/crawlUrl";
 import {
+  buildCrawlRoute,
   filterVenues,
   groupVenuePrices,
   NO_PINT_PRICE_CAP,
   type Venue,
   type VenuePrice,
 } from "@/lib/venues";
+import { suggestedCrawl } from "@/lib/suggestedCrawl";
 import { defined } from "@/__tests__/helpers/defined";
 
 // A price cap nobody can see is worse than a wrong figure: the reader cannot
@@ -128,4 +130,22 @@ describe("map price cap default", () => {
     expect(seedCrawlState("").filters.maxPrice).toBe(NO_PINT_PRICE_CAP);
     expect(seedCrawlState("?max=5.5").filters.maxPrice).toBe(5.5);
   });
+});
+
+it.each(["balanced", "cheapest"] as const)("keeps %s suggestions local even with 181 cheaper pubs elsewhere", (crawlStyle) => {
+  const pubs = [
+    ...Array.from({ length: 181 }, (_, i) => ({ ...makeVenue(`Far ${i}`, 3), latitude: 51.64 })),
+    makeVenue("Here", 6), { ...makeVenue("Nearby", 6), latitude: 51.541 },
+  ];
+  const filters = { ...initialFilters, crawlStyle, stopCount: 3 };
+  expect(suggestedCrawl(pubs, filters, undefined, null)).toEqual(buildCrawlRoute(pubs, filters));
+  const centre: [number, number] = [-0.14, 51.54];
+  const partial = pubs.slice(0, 181);
+  expect(suggestedCrawl(partial, filters, undefined, centre, { areaPending: true })).toEqual([]);
+  expect(suggestedCrawl(pubs, filters, undefined, centre, { areaPending: true })).toHaveLength(2);
+  expect(suggestedCrawl(pubs, filters, undefined, [-0.14, 51.44])).toHaveLength(2);
+  for (const stopCount of [2, 3]) {
+    const route = suggestedCrawl(pubs, { ...filters, stopCount }, undefined, [-0.14, 51.54]);
+    expect(route.map((pub) => pub.address).sort()).toEqual(["Here", "Nearby"]);
+  }
 });

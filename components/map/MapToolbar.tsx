@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
@@ -44,6 +45,7 @@ import type { ZonePintIndex } from "@/lib/zones";
 import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
 import { PLAN_HEADING } from "@/lib/planCopy";
+import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 
 const MapSearchSuggest = lazyPanel(
   () => import("@/components/map/MapSearchSuggest"),
@@ -84,11 +86,14 @@ function DrinkLaneButton({
   open: boolean;
   onToggle: () => void;
 }) {
+  // The £20 lens is remembered for the session and its switch lives inside
+  // the closed drink panel, so the button that stays on screen names it.
+  const twentyBuys = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
   return (
     <button
       type="button"
       className={
-        open || laneSelected
+        open || laneSelected || twentyBuys
           ? "mapToolbarDrinkLaneBtn isActive"
           : "mapToolbarDrinkLaneBtn"
       }
@@ -101,7 +106,7 @@ function DrinkLaneButton({
       onFocus={warmDrinkTaps}
     >
       <GlassWater size={16} aria-hidden="true" />
-      <span>{`Drink: ${laneLabel}`}</span>
+      <span>{`Drink: ${laneLabel}${twentyBuys ? " · £20 buys" : ""}`}</span>
     </button>
   );
 }
@@ -462,7 +467,7 @@ export default function MapToolbar({
   const laneAvailable = experienceLens === "all";
   const showPintBrand = laneAvailable && activeLane === "beer";
   const trimmedQuery = query.trim();
-  const showNoSearchMatches = searchFoundNothing({
+  const showNoSearchMatches = !detailOpen && searchFoundNothing({
     searchSettled,
     searchableVenueCount,
     trimmedQuery,

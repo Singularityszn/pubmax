@@ -176,6 +176,10 @@
   padding: 0;
 }
 
+.mapToolbar:has(.mapToolbarSearch .mapSearchSuggestPanel) .mapToolbarSearchStatus {
+  display: none;
+}
+
 .mapToolbarSearchStatus {
   display: flex;
   align-items: center;

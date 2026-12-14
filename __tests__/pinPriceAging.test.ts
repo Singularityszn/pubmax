@@ -114,7 +114,6 @@ describe("the phone peek's price chip", () => {
     publisher: null,
     observedOn,
   });
-  // The day line says when; the figure itself never ages.
   const render = (lane: VenuePriceLane, compact = false) =>
     renderToStaticMarkup(
       createElement(VenuePeekPintPrice, {
@@ -129,7 +128,7 @@ describe("the phone peek's price chip", () => {
         dropReadStatus: "ready",
         onLog: () => {},
       }),
-    ).replace(/<small data-price-day="">[^<]*<\/small>/, "");
+    );
 
   it.each([false, true])("renders an old or undated price exactly like a recent one in compact=%s", (compact) => {
     const recent = render(baseline(new Date(Date.now() - 20 * DAY).toISOString().slice(0, 10)), compact);
