@@ -45,6 +45,7 @@ import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
 import { redirectLegacyVenuePage, redirectMergedVenueId } from "@/lib/venuePermalinkRedirect";
 import { venueAreaLabel } from "@/lib/venueDisplay";
+import { mapSearchPostcode } from "@/lib/mapSearchIndex";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
 import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
 import { venueJsonLd } from "./venueJsonLd";
@@ -257,12 +258,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
   const { venue } = read;
-  const description = `${venue.name} in ${venueAreaLabel(venue)}: pint prices, opening hours, what's there and what your lot said.`;
+  const area = venueAreaLabel(venue);
+  const postcode = mapSearchPostcode(venue.address);
+  const location = [area, postcode].filter(part => part && !venue.name.toLowerCase().includes(part.toLowerCase())).join(" ");
+  const description = `${venue.name} in ${area}: pint prices, opening hours, what's there and what your lot said.`;
   const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
   const cardTitle = `${venue.name} · ${BRAND_NAME}`;
   const images = venue.imageUrl ? [{ url: venue.imageUrl, alt: venue.name }] : [];
   return {
-    title: venue.name,
+    title: location ? `${venue.name}, ${location}` : venue.name,
     description,
     alternates: { canonical },
     openGraph: { title: cardTitle, description, type: "website", url: canonical, images },
