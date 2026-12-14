@@ -50,7 +50,7 @@ export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenu
               aria-label={`${venue.name}, ${venue.figure}. Show price details`}
               style={{ "--x": `${venue.x}px`, "--y": `${venue.y}px` } as CSSProperties}
             >
-              <span className="mapEarlyFigure">{venue.figure}</span>
+              <span className="mapEarlyFigure" {...(index === 0 ? { elementtiming: "map-first-price" } : {})}>{venue.figure}</span>
             </button>
           ))}
         </div></div>

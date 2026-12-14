@@ -24,16 +24,18 @@ export default function FairPintMapLoader({ loading, ...props }: Omit<ComponentP
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    const frame = requestAnimationFrame(() => {
-      void (async () => {
-        await waitForFairPintRelease();
-        if (cancelled) return;
-        const loaded = await loadFairPintMap();
-        if (!cancelled) setMap(() => loaded.default);
-      })()
-        .catch(() => { if (!cancelled) setFailed(true); });
-    });
-    return () => { cancelled = true; cancelAnimationFrame(frame); };
+    // The canvas owns the no-frame watchdog. Waiting for a frame here
+    // could leave the loading screen up forever before the watchdog starts.
+    void (async () => {
+      await waitForFairPintRelease();
+      if (cancelled) return;
+      const loaded = await loadFairPintMap();
+      if (cancelled) return;
+      // The reader may have grabbed the price control during the download.
+      await waitForFairPintRelease();
+      if (!cancelled) setMap(() => loaded.default);
+    })().catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
   }, [attempt]);
   if (Map) return <Map {...props} priceReader={fairPence} />;
   return <>{loading}{failed ? (

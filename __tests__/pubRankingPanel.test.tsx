@@ -4,9 +4,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const net = vi.hoisted(() => ({ get: vi.fn(), pending: undefined as Promise<void> | undefined, confirmed: [] as unknown[] }));
+const net = vi.hoisted(() => ({ account: "owner", get: vi.fn(), pending: undefined as Promise<void> | undefined, confirmed: [] as unknown[] }));
 vi.mock("@/lib/authedFetch", () => ({ authedFetch: net.get }));
-vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: { id: "owner" } }) }));
+vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: { id: net.account } }) }));
 vi.mock("@/components/social/ComparePubFlow", () => ({
   default: ({ entries, onClose, onSaved }: {
     entries: Array<{ venueName: string }>;
@@ -22,6 +22,7 @@ vi.mock("@/components/social/ComparePubFlow", () => ({
   ),
 }));
 
+import type { TicketReview } from "@/components/social/FirstStopTicket";
 import PubRankingPanel from "@/components/social/PubRankingPanel";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -56,6 +57,7 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  net.account = "owner";
   status = 200;
   malformedError = false;
   saved = [entry("crown")];
@@ -228,4 +230,54 @@ it("removes private rows immediately when refusal precedes a stalled companion r
     : new Promise<Response>(() => {}));
   await act(async () => finish());
   expect(host.textContent).not.toContain("The crown");
+});
+
+it("plans from a loved pub and names a mate only for their own high score at that venue", async () => {
+  const lead = document.createElement("div");
+  const pub = entry("venue-mcr-abc");
+  const review = {
+    venueId: pub.venueId, venueName: pub.venueName, venueProjected: true, visibility: "friends",
+    moderationState: "approved", ownedByViewer: false, nameHidden: false, author: { handle: "bea" }, review: { rating: 4.5 },
+  } as const;
+  saved = [pub];
+  const render = async (posts: Array<Partial<TicketReview>>) => act(async () => root.render(
+    <PubRankingPanel ticketTarget={lead} viewerHandle="kit" posts={posts.map(post => ({ ...review, ...post }))} />,
+  ));
+  await render([review]);
+  expect(lead.textContent).toContain("@bea");
+  expect(lead.querySelector("a")?.getAttribute("href")).toBe("/map/manchester?mode=build&plan=1&pubs=venue-mcr-abc");
+
+  await render([{ author: { handle: "bea_new" }, review: { rating: 2 } }, review]);
+  expect(lead.textContent).not.toContain("@bea");
+
+  await render([{ visibility: "public", review: { rating: 2 } }, review]);
+  expect(lead.textContent).not.toContain("@bea");
+
+  await render([
+    { venueId: "different" }, { nameHidden: true }, { venueProjected: false }, { visibility: "public" },
+    { author: { handle: "kit" } }, { ownedByViewer: true }, { review: { rating: 2 } }, review,
+  ]);
+  expect(lead.textContent).not.toContain("@");
+  expect(lead.textContent).toContain(pub.venueName);
+  await act(async () => button("Rank a pub").click());
+  net.confirmed = [{ ...pub, band: "not_for_me" }];
+  await act(async () => button("Confirm save").click());
+  expect(lead.querySelector("a")).toBeNull();
+});
+
+it("clears the planning link on an account switch before the new ranking loads", async () => {
+  const lead = document.createElement("div");
+  const render = async () => act(async () => root.render(<PubRankingPanel ticketTarget={lead} viewerHandle={net.account} />));
+  await render();
+  expect(lead.textContent).toContain("The crown");
+  let settle!: (value: Response) => void;
+  net.get.mockImplementation((url: string) => url === "/api/social/rankings"
+    ? new Promise<Response>((resolve) => { settle = resolve; })
+    : Promise.resolve(Response.json({ entries: [] })));
+  net.account = "another";
+  await render();
+  expect(lead.textContent).toBe("");
+  await act(async () => settle(new Response(null, { status: 503 })));
+  expect(lead.textContent).toBe("");
+  expect(button("Try again")).toBeDefined();
 });

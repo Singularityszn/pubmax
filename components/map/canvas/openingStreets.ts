@@ -1,0 +1,83 @@
+import { MercatorCoordinate, type ImageSource, type Map as LiveMap, type MapSourceDataEvent } from "maplibre-gl";
+import { MAP_OPENING_PREVIEW_CAMERA, sameCameraPose, type OpeningCameraPose } from "@/lib/mapOpeningPreview";
+import snapshot from "@/lib/mapOpeningSnapshot.json";
+import { resolveOpeningGround, type MapOpeningSnapshotMeta } from "@/lib/mapOpeningSnapshot";
+
+const ID = "opening-streets";
+const active = new WeakMap<LiveMap, () => void>();
+
+export function hasOpeningStreets(map: LiveMap): boolean {
+  return active.has(map);
+}
+
+function corners(rect: typeof snapshot.ground): [[number, number], [number, number], [number, number], [number, number]] {
+  const { center, zoom } = MAP_OPENING_PREVIEW_CAMERA;
+  const origin = MercatorCoordinate.fromLngLat([center[0], center[1]]);
+  const world = 512 * 2 ** zoom;
+  const corner = (x: number, y: number): [number, number] =>
+    new MercatorCoordinate(origin.x + x / world, origin.y + y / world).toLngLat().toArray();
+  const { x, y, width, height } = rect;
+  return [corner(x, y), corner(x + width, y), corner(x + width, y + height), corner(x, y + height)];
+}
+
+// Carry the phone's existing picture through the handoff. It contains only
+// streets. Prices, gestures and hit testing all belong to the live map.
+export function prepareOpeningStreets(map: LiveMap, pose: OpeningCameraPose): void {
+  const root = document.documentElement;
+  if (root.dataset.mapPreview !== "on" || root.dataset.mapGround !== "on" ||
+      !sameCameraPose(pose, MAP_OPENING_PREVIEW_CAMERA)) return;
+  const element = document.querySelector<HTMLElement>(".mapOpeningGround");
+  if (!element?.getClientRects().length) return;
+  const ground = resolveOpeningGround(snapshot as unknown as MapOpeningSnapshotMeta, pose);
+  if (!ground) return;
+  const theme = root.dataset.theme === "dark" ? "dark" : "light";
+  const image = new Image();
+  image.src = ground[theme];
+  map.once("style.load", () => {
+    if (!image.complete || !image.naturalWidth || root.dataset.mapPreview !== "on" ||
+        root.dataset.theme !== theme || !element.getClientRects().length) return;
+    const container = map.getContainer();
+    const clear = () => {
+      active.delete(map);
+      delete container.dataset.openingStreets;
+      map.off("sourcedata", onData);
+      map.off("render", onDraw);
+      map.off("remove", clear);
+      map.off("zoom", onZoom);
+      map.off("style.load", clear);
+    };
+    function onZoom() {
+      // A first cluster tap zooms one level. Keep its streets until the
+      // tiles arrive, but never stretch a city picture to street detail.
+      if (Math.abs(map.getZoom() - pose.zoom) > 1.01) removeOpeningStreets(map);
+    }
+    function onDraw() {
+      map.off("render", onDraw);
+      if (map.getLayer(ID) && map.isSourceLoaded(ID)) container.dataset.openingStreets = "drawn";
+    }
+    function onData(event: MapSourceDataEvent) {
+      if (event.sourceId === ID && event.sourceDataType === "idle") map.once("render", onDraw);
+    }
+    try {
+      // Install before the app's own layers, so no venue or route is covered.
+      map.on("sourcedata", onData);
+      active.set(map, clear);
+      map.on("remove", clear);
+      map.on("zoom", onZoom);
+      map.once("style.load", clear);
+      map.addSource(ID, { type: "image", coordinates: corners(ground.rect) });
+      (map.getSource(ID) as ImageSource).updateImage({ image });
+      map.addLayer({ id: ID, type: "raster", source: ID, paint: { "raster-fade-duration": 0 } });
+    } catch {
+      removeOpeningStreets(map);
+    }
+  });
+}
+
+export function removeOpeningStreets(map: LiveMap): void {
+  const clear = active.get(map);
+  if (!clear) return;
+  clear();
+  if (map.getLayer(ID)) map.removeLayer(ID);
+  if (map.getSource(ID)) map.removeSource(ID);
+}

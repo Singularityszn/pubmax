@@ -441,6 +441,7 @@ function SocialPageAccountState({
     ? "checking"
     : accessRead;
   const [draftScope, setDraftScope] = useState<string | null>(null);
+  const [ticketTarget, setTicketTarget] = useState<HTMLDivElement | null>(null);
   const [viewerHandle, setViewerHandle] = useState<string | null>(null);
   // The feed search passes a handle query to the one friend-search rail.
   const [findLotQuery, setFindLotQuery] = useState("");
@@ -1000,7 +1001,7 @@ function SocialPageAccountState({
           as="section"
           title={!isPosts ? "Pubs and pints" : friendsLaunchEnabled && (viewerPhase === "signed-out" || (viewerPhase === "unresolved" && serverSignedOut)) ? "Your mates, their pints" : showPostsControls ? <span className="srOnly">{surfaceName}</span> : surfaceName}
           titleId="social-title"
-          answer={isPosts ? <SocialFeedLead compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <div className="socialStoriesLine">{reelsEntry}<SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} /></div> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
+          answer={isPosts ? <SocialFeedLead ticketRef={setTicketTarget} compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <div className="socialStoriesLine">{reelsEntry}<SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} /></div> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
         >
         {doorMode ? (
@@ -1195,7 +1196,15 @@ function SocialPageAccountState({
                 <CrewsPanelPlaceholder />
               </SampleSkeleton>
             ) : null}
-            {showViewerCards ? <PubRankingPanel refreshKey={submittedPost?.id ?? ""} /> : null}
+            {showViewerCards ? (
+              <PubRankingPanel
+                key={accountRevision}
+                refreshKey={submittedPost?.id ?? ""}
+                ticketTarget={ticketTarget}
+                viewerHandle={viewerHandle}
+                posts={feedStatus === "ready" && !refreshing && !quietFeedFailure ? posts : undefined}
+              />
+            ) : null}
             {isPosts ? <SocialTonight loadMates={showPostsControls} /> : null}
             {showViewerCards ? <SocialTagInbox /> : null}
 
