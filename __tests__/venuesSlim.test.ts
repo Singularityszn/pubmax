@@ -1,3 +1,4 @@
+import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -8,8 +9,7 @@ import {
   stableVenueIdFromKey,
   venueGroupingKey,
   groupVenuePrices,
-  type Filters,
-  type VenuePrice,
+  type Filters, type VenuePrice,
 } from "@/lib/venues";
 import {
   CURATED_CUISINE_BY_VENUE_ID,
@@ -558,13 +558,14 @@ describe("venues_slim.json", () => {
     expect(badKeySets).toEqual([]);
   });
 
-  it("loads shipped rows through the public parser except a confirmed closure", async () => {
+  it("loads every shipped row except currently confirmed closures", async () => {
     serveSlimPayload(slimPayload);
     const result = await loadSlimVenuesFromPathResult(SLIM_VENUES_PATH, {
       expectedRevision: (slimPayload as { revision: string }).revision,
     });
     expect(result.status).toBe("ready");
-    expect(result.rows.map((row) => row.id)).toEqual(slim.filter((row) => row.id !== "venue-1fabngq").map((row) => row.id));
+    const closed = expectedClosedIds();
+    expect(result.rows.map((row) => row.id)).toEqual(slim.filter((row) => !closed.has(row.id)).map((row) => row.id));
   });
 
   it.each([

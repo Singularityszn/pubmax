@@ -21,7 +21,9 @@ function closedRefSet(value: unknown): ReadonlySet<string> {
 }
 
 export function confirmedPubClosure(id: string) {
-  return confirmedClosures.find((closure) => closure.venueId === id && currentClosure(closure.observedAt)) ?? null;
+  const record = confirmedClosures.find((closure) => closure.venueId === id && currentClosure(closure.observedAt));
+  if (!record) return null;
+  return { ...record, label: record.longTerm ? "Closed long term" : "Permanently closed" };
 }
 
 function closedCuratedIdSet(value: unknown): ReadonlySet<string> {
@@ -42,7 +44,7 @@ function closureSets() {
   const current = confirmedClosures.filter((closure) => currentClosure(closure.observedAt));
   closureCache = {
     day,
-    osm: new Set([...closedRefSet(closedPubs), ...current.map((closure) => closure.osmRef)]),
+    osm: new Set([...closedRefSet(closedPubs), ...current.flatMap(({ osmRef }) => osmRef ? [osmRef] : [])]),
     curated: new Set([...closedCuratedIdSet(closedPubs), ...current.map((closure) => closure.venueId)]),
   };
   return closureCache;

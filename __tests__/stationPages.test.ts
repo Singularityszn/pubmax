@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { nearbyStationPlaces, nearbyStationPubs, stationFromSlug } from "@/lib/stationPages";
+import { nearbyStationPlaces, nearbyStationPubs, stationFromSlug, stationPintVenues } from "@/lib/stationPages";
+import type { IndexedVenue } from "@/lib/venueIndex";
 import type { Venue } from "@/lib/venues";
 
 const station = { name: "Example", lat: 51.5, lng: -0.1, zone: 1 };
@@ -60,6 +61,26 @@ describe("station pages", () => {
     expect(nearbyStationPlaces(station, places, ids, ranked).map((p) => p.venue.id)).toEqual(["first", "second"]);
     expect(nearbyStationPlaces(station, places, null, [])).toEqual([]);
     expect(nearbyStationPlaces(station, places, ids, [])[0]?.venue.id).toBe("local");
+  });
+
+  it("fills only missing station pints from the same map ID and keeps the drink with its evidence", () => {
+    const empty = { ...pub("local", null, 51.501), prices: [] };
+    const slim = { id: "local", name: "local", lat: 51.501, lng: -0.1, borough: "London",
+      cheapestPrice: 4.95, cheapestPint: "Fosters", measure: "pint", priceSource: "Pub menu", priceObservedAt: "2026-01-05" };
+    const entry: IndexedVenue = { venue: slim, slimVenue: slim };
+    const index = new Map([[slim.id, entry]]);
+    const existing = { ...pub("local", 5.75, 51.501), prices: [] };
+    expect(stationPintVenues([existing], index)[0]).toBe(existing);
+    const [filled] = stationPintVenues([empty], index);
+    expect(filled).toMatchObject({ cheapestPrice: 4.95, cheapestPint: "Fosters", measure: "pint",
+      priceSource: "Pub menu", priceObservedAt: "2026-01-05" });
+    expect(empty.cheapestPrice).toBeNull();
+    expect(stationPintVenues([empty], null)[0]).toBe(empty);
+    for (const change of [{ id: "other" }, { measure: "half" }, { priceSource: "" },
+      { cheapestPint: "Bottle of lager" }, { priceObservedAt: "not a date" }, { anchorLabel: "Estimate" }]) {
+      const pin = { ...slim, ...change };
+      expect(stationPintVenues([empty], new Map([[pin.id, { ...entry, slimVenue: pin }]]))[0]).toBe(empty);
+    }
   });
 
   it("does not list restaurants as pubs", () => {

@@ -1,3 +1,4 @@
+import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
 import { describe, expect, it, vi } from "vitest";
@@ -46,19 +47,21 @@ function documentFor(pubs: PricedPubLike[]) {
 describe("fact prices keep their own evidence and population", () => {
   it("excludes bundled bottles and prices without their own source and read date", async () => {
     const pubs = await loadPintPriceLandingVenues();
-    expect(pubs).toHaveLength(2159);
+    const closed = expectedClosedIds();
+    const expectedCount = 2160 - closed.size;
+    expect(pubs).toHaveLength(expectedCount);
     const bohemia = pubs.filter((row) => row.name === "The Bohemia");
     expect(bohemia).toHaveLength(1);
     expect(bohemia[0]).toMatchObject({ id: "venue-1f5ygjb", cheapestPrice: 4.7 });
     expect(bohemia[0]!.prices.filter((row) => row.price_gbp !== null).map((row) => row.price_gbp))
       .toEqual([4.7, 5.95]);
-    expect(pubs.some((pub) => pub.id === "venue-1fabngq")).toBe(false);
+    for (const venueId of closed) expect(pubs.some((pub) => pub.id === venueId)).toBe(false);
     const bbar = pubs.find((row) => row.name === "Bbar")!;
     expect(bbar.cheapestPrice).toBeNull();
     expect(listedDrinkCoverage([bbar], [])).toMatchObject({ total: 1, pricedPubs: 0, counts: { beer: 0 } });
     const stats = pintFactStats(pubs, "London", "london");
     expect(stats.pubCount).toBe(761);
-    expect(stats.totalPubCount).toBe(2159);
+    expect(stats.totalPubCount).toBe(expectedCount);
     expect(stats.undatedCount).toBe(0);
     expect(stats.publisherCount).toBe(stats.pubCount);
     expect(stats.minPubName).toBe("J.J. Moon's");

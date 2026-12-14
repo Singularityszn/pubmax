@@ -37,6 +37,21 @@ import {
 } from "@/lib/placesVerification";
 import { defined } from "@/__tests__/helpers/defined";
 
+it("excludes the long-closed Forest Gate pub without hiding its Barking namesake", () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-12-14T12:00:00Z"));
+    expect(isVerifiedClosedCuratedVenue("venue-s3qcbm")).toBe(true);
+    expect(confirmedPubClosure("venue-s3qcbm")?.name).toBe("Old Spotted Dog");
+    expect(isVerifiedClosedCuratedVenue("venue-1mfxgww")).toBe(false);
+    expect(isVerifiedClosedPub("venue-uk-w65382138")).toBe(true);
+    vi.setSystemTime(new Date("2027-12-15T12:00:00Z"));
+    expect(confirmedPubClosure("venue-s3qcbm")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("expires a sourced closure across both identities and the detail notice", () => {
   vi.useFakeTimers();
   try {

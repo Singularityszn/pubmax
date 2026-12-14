@@ -1,11 +1,13 @@
 import { stations, type Station } from "@/lib/stationPageStations";
 export { stations, type Station } from "@/lib/stationPageStations";
 import walkData from "@/data/station_walk_access.json";
+import { pintObservationTime } from "@/lib/comparablePint.mjs";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { streetWalkMetres } from "@/lib/stationWalkAccess";
 import { isNonPublicVenueName, isPubVenueKind } from "@/lib/venueKindFilters";
-import type { VenueRef } from "@/lib/venueIndex";
+import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
+import type { IndexedVenue, VenueRef } from "@/lib/venueIndex";
 import type { Venue } from "@/lib/venues";
 
 export function stationSlug(name: string): string {
@@ -18,7 +20,22 @@ export function stationFromSlug(slug: string): Station | null {
   return stations.find((station) => stationSlug(station.name) === slug) ?? null;
 }
 
-const STATION_RADIUS_METRES = 1000;
+// The map can carry a listed pint for a pub whose original detail has none.
+// Keep the whole observation together and leave the shared detail cache alone.
+export function stationPintVenues(venues: readonly Venue[], index: ReadonlyMap<string, IndexedVenue> | null) {
+  if (!index) return venues;
+  return venues.map((venue) => {
+    if (venue.prices.some((row) => row.price_gbp != null) || comparableVenuePint(venue) !== null) return venue;
+    const pin = index.get(venue.id)?.slimVenue;
+    if (!pin || pin.retired || pin.measure !== "pint" || !pin.cheapestPint?.trim()) return venue;
+    const price = comparableVenuePint(pin);
+    if (price === null || pintObservationTime(pin.priceObservedAt) === null) return venue;
+    const { cheapestPint, measure, priceSource, priceObservedAt } = pin;
+    return { ...venue, cheapestPrice: price, cheapestPint, measure, priceSource, priceObservedAt };
+  });
+}
+
+export const STATION_RADIUS_METRES = 1000;
 
 export function nearbyStationPubs(station: Station, venues: readonly Venue[]) {
   return venues.flatMap((venue) => {
@@ -42,7 +59,7 @@ export function nearbyStationPlaces(
   station: Station,
   venues: Iterable<VenueRef>,
   selectable: ReadonlySet<string> | null,
-  pubs: ReturnType<typeof nearbyStationPubs>,
+  pubs: readonly { venue: { id: string; name: string } }[],
 ) {
   if (!selectable) return [];
   const ranked = new Set(pubs.map(({ venue }) => venue.id));
@@ -51,7 +68,7 @@ export function nearbyStationPlaces(
     if (venue.kind !== "bar" && (ranked.size || !isPubVenueKind(venue.kind))) continue;
     if (venue.retired || ranked.has(venue.id) || !selectable.has(venue.id) || isNonPublicVenueName(venue.name)) continue;
     const distanceMetres = haversineMeters(station.lat, station.lng, venue.lat, venue.lng);
-    if (distanceMetres <= STATION_RADIUS_METRES) places.push({ venue, distanceMetres });
+    if (distanceMetres <= STATION_RADIUS_METRES && !isVerifiedClosedCuratedVenue(venue.id)) places.push({ venue, distanceMetres });
   }
   // These short suggestions show no street address. Keep the nearest match
   // for each display name without merging map records or changing the ranking.

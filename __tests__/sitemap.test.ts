@@ -1,3 +1,4 @@
+import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
 import { describe, it, expect, beforeAll, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -106,7 +107,8 @@ async function expectedCounts(): Promise<ExpectedCounts> {
     "pint_prices_app_dataset.json",
   );
   const rows = JSON.parse(await fs.readFile(file, "utf8")) as VenuePrice[];
-  const venues = groupVenuePrices(rows).filter((venue) => venue.id !== "venue-1fabngq");
+  const closed = expectedClosedIds();
+  const venues = groupVenuePrices(rows).filter((venue) => !closed.has(venue.id));
   const cities = listEnabledCities().filter((c) => c.id !== "london").length;
   const boroughs = listBoroughs(venues).length;
   const historic = (await loadHistoricPubs()).length;
@@ -168,7 +170,8 @@ describe("sitemap()", () => {
 
   it("emits exactly the dataset-derived total (no silent coverage loss)", () => {
     expect(entries.length).toBe(expected.total);
-    expect(urls).not.toContain(`${SITE}/pubs/venue-1fabngq`);
+    for (const venueId of expectedClosedIds()) expect(urls).not.toContain(`${SITE}/pubs/${venueId}`);
+    expect(urls).toContain(`${SITE}/pubs/venue-1mfxgww`);
   });
 
   it("lists the four supported station networks without tram or National Rail-only stops", () => {

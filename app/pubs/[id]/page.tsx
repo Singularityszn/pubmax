@@ -241,7 +241,7 @@ function BasePubPage({ pub, prices }: {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const closure = confirmedPubClosure(id);
-  if (closure) return { title: closure.name, description: `${closure.name} is permanently closed.`, robots: { index: false, follow: true } };
+  if (closure) return { title: closure.name, description: `${closure.name} is ${closure.label.toLowerCase()}.`, robots: { index: false, follow: true } };
   const read = await lookupPubPage(id);
   if (read.status === "base") {
     return {
@@ -286,7 +286,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
         <div className="pubPage__inner">
           <h1>{closure.name}</h1>
           <section className="pubPage__section">
-            <p>Permanently closed</p>
+            <p>{closure.label}</p>
           </section>
           <div className="pubPage__actions"><Link className="pubPage__action" href="/map" prefetch={false}>Find another pub on the map</Link></div>
         </div>
