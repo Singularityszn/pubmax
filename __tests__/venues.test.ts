@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import {
   groupVenuePrices,
+  initialFilters,
   filterVenues,
   scoreVenue,
   buildCrawlRoute,
@@ -75,29 +76,10 @@ function makeRow(overrides: Partial<VenuePrice> = {}): VenuePrice {
 
 function makeFilters(overrides: Partial<Filters> = {}): Filters {
   return {
-    query: "",
+    ...initialFilters,
     maxPrice: 100,
-    crawlStyle: "balanced",
     stopCount: 4,
     routeWindow: 25,
-    requireBeerGarden: false,
-    requireNonAlcoholic: false,
-    requireLiveSports: false,
-    requireFood: false,
-    requireCocktails: false,
-    requireWater: false,
-    requirePintDrops: false,
-    requireHeritage: false,
-    requireStepFree: false,
-    requireAccessibleToilet: false,
-    requireSeatedService: false,
-    canonicalOnly: false,
-    openNow: false,
-    drinkCategory: "",
-    drinkBrand: "",
-    drinkSubtype: "",
-    topShelfOnly: false,
-    zone: "",
     ...overrides,
   };
 }
