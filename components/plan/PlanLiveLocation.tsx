@@ -183,7 +183,10 @@ function LiveLocationMember({ seat, stopOnly }: Pick<Props, "seat" | "stopOnly">
                   return <li key={person.memberId}>{person.name}{seen ? <span className="liveLocation__muted">, {seen}</span> : null}</li>;
                 })}
               </ul>
-              <Link className="liveLocation__link" href="/map" prefetch={false}>See your crew on the map</Link>
+              <Link className="liveLocation__link" href="/map?src=plan#crew" prefetch={false}
+                onClick={() => {
+                  if (view.endsAt) rememberLiveLocationNight({ planId, via, endsAt: view.endsAt });
+                }}>See your crew on the map</Link>
             </>
           ) : <p className="liveLocation__muted">Nobody else is sharing yet.</p>}
         </>
