@@ -516,6 +516,15 @@
   scroll-margin-top: 85px;
 }
 
+/* The planner (left) drawer has the same sticky head and the same problem:
+   a control scrolled or focused into view landed under the head, so the top
+   of the panel read as clipped. The head is 10px above a 44px row; a
+   curated walk's title makes it taller and publishes its height. */
+.mapDrawer.left.open {
+  scroll-padding-top: calc(var(--curated-walk-header-height, 54px) + 12px);
+}
+
+
 /* Venue command bar. It stays pinned in the desktop inspector and moves into
    the shared sheet footer on phones. */
 .venueSheetStickyBar {

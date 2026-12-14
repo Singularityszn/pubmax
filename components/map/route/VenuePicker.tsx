@@ -17,7 +17,6 @@ type VenuePickerProps = {
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   drinkPriceStatus?: CategoryPriceIndexStatus;
   builtIds: string[];
-  onSelectVenue: (id: string) => void;
   onToggleStop: (id: string) => void;
 };
 
@@ -27,7 +26,6 @@ export default function VenuePicker({
   drinkPrices,
   drinkPriceStatus,
   builtIds,
-  onSelectVenue,
   onToggleStop,
 }: VenuePickerProps) {
   return (
@@ -45,13 +43,13 @@ export default function VenuePicker({
           const inCrawl = builtIds.includes(venue.id);
           return (
             <li key={venue.id}>
+              {/* Adding a stop stays in the planner. Selecting the venue
+                  here also opened its sheet over the planner, so building
+                  a crawl by hand jumped away on every add. */}
               <button
                 type="button"
                 aria-pressed={inCrawl}
-                onClick={() => {
-                  onSelectVenue(venue.id);
-                  onToggleStop(venue.id);
-                }}
+                onClick={() => onToggleStop(venue.id)}
               >
                 <span>
                   <strong>{venue.name}</strong>

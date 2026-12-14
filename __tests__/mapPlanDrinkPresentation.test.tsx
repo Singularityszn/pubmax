@@ -384,6 +384,9 @@ describe("selected-drink hand-built Plan", () => {
       button("Reverse route").click();
     });
     expect(props.onToggleStop.mock.calls.map(([id]) => id)).toEqual([duke.id, dove.id]);
+    // Adding or removing a stop stays in the planner: it must not also
+    // select the pub, which opens its sheet over the planner.
+    expect(props.onSelectVenue).not.toHaveBeenCalled();
     expect(reverse).toHaveBeenCalledOnce();
   });
 
