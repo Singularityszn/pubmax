@@ -298,8 +298,9 @@ export default function MobileMapShell({
                   </MapChip>
                 ))}
                 <ExploreFilter label={`More drinks. ${twentyBuys ? "£20 buys. " : ""}Drink shown on the map: ${drinkLaneLabel}`} expanded={overlay === "drink"} pressed={twentyBuys || Boolean(activeMoreDrinkLabel)} onClick={() => set("drink")}>
-                  {twentyBuys ? "£20 buys · " : ""}{!twentyBuys || !activeMoreDrinkLabel ? "More drinks" : null}
-                  {activeMoreDrinkLabel ? <span className="mobileMapActiveDrink">{activeMoreDrinkLabel}</span> : null}
+                  {twentyBuys ? (
+                    <span className="mobileMapCountDrink"><strong>£20 buys</strong>{activeMoreDrinkLabel ?? "More drinks"}</span>
+                  ) : activeMoreDrinkLabel ? <><span>More drinks</span><span className="mobileMapActiveDrink">{activeMoreDrinkLabel}</span></> : "More drinks"}
                 </ExploreFilter>
               </MapChipRow>
             )}

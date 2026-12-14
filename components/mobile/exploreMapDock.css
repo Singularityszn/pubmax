@@ -297,6 +297,12 @@
     text-overflow: ellipsis;
   }
 
+  .mobileMapCountDrink {
+    display: grid;
+    font-size: var(--text-xs);
+    line-height: 1.05;
+  }
+
   .mapChipRow .exploreFilter > .mobileMapActiveDrink {
     color: inherit;
     font-weight: 750;
