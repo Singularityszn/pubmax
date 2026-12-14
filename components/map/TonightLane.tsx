@@ -38,6 +38,7 @@ import {
   filterLaneRows,
   laneCardsFromRows,
   laneKindFacets,
+  listingUrgency,
 } from "@/lib/whatsOnBadges";
 
 /** Accessible name for the Pins overlay dismiss — closes Pins, not search or area. */
@@ -518,7 +519,10 @@ function TonightLaneCardBody({
         {endsCaption ? (
           <span className="tonightLaneCardEnds">{endsCaption}</span>
         ) : null}
-        {sourceRow && when !== "On now" ? <WhatsOnUrgencyBadge row={sourceRow} /> : null}
+        {/* The urgency badge's "later" label IS the start clock the card
+            already prints, so it only earns its place saying something
+            the clock does not ("Starts in 20 min", "Happening now"). */}
+        {sourceRow && when !== "On now" && listingUrgency(sourceRow)?.label !== when ? <WhatsOnUrgencyBadge row={sourceRow} /> : null}
       </p>
     </>
   );
