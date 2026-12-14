@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
+import { useMemo, useSyncExternalStore } from "react";
 
 import type { PriceStandingDecision } from "@/lib/priceTier";
 import type { Venue } from "@/lib/venues";
@@ -21,8 +22,10 @@ export function usePinPriceStandings(
   capActive: boolean,
   pintCap: number,
 ): ReadonlyMap<string, PriceStandingDecision> | null {
+  // A modelled price cannot establish how many drinks £20 buys.
+  const counting = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
   return useMemo(
-    () => (favoritePint || capActive ? null : zoneEstimatePinStandings(venues, signals, zoneIndex, pintCap)),
-    [venues, signals, zoneIndex, favoritePint, capActive, pintCap],
+    () => (counting || favoritePint || capActive ? null : zoneEstimatePinStandings(venues, signals, zoneIndex, pintCap)),
+    [venues, signals, zoneIndex, favoritePint, capActive, pintCap, counting],
   );
 }

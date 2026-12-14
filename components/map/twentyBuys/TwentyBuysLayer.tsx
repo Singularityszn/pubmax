@@ -13,7 +13,7 @@ import { CLUSTER_FIGURE_EXPR } from "@/components/map/canvas/filters";
 import type { DrinkCategory } from "@/lib/drinks";
 import { TWENTY_BUYS_BUDGET_PENCE, takeTwentyBuysCountUp, twentyBuysUnits } from "@/lib/twentyBuys";
 
-const PIN_LAYERS = ["pubs-point", "pubs-point-selected", "pubs-price-pill", "pubs-price-pill-selected"] as const;
+const PIN_LAYERS = ["pubs-point", "pubs-point-selected", "pubs-price-pill", "pubs-price-pill-selected", "uk-base-point", "uk-base-unnamed-point", "coffee-pilot-point"] as const;
 const CLUSTER_LAYER = "cluster-count";
 const MARK = "__twentyBuys";
 const COUNT_UP_MS = 650;
@@ -23,8 +23,7 @@ type Expr = unknown;
 const PRICE_LABEL = JSON.stringify(["get", "priceLabel"]);
 const CLUSTER_FIGURE = JSON.stringify(CLUSTER_FIGURE_EXPR);
 
-function countLabel(price: Expr, drink: DrinkCategory, share: number): Expr {
-  const [one, many] = twentyBuysUnits(drink);
+function countLabel(price: Expr, [one, many]: readonly [Expr, Expr], share: number): Expr {
   const whole = ["floor", ["/", TWENTY_BUYS_BUDGET_PENCE, ["round", ["*", price, 100]]]];
   const count = share >= 1 ? whole : ["floor", ["*", whole, share]];
   return ["concat", ["to-string", count], " ", ["case", ["==", count, 1], one, many]];
@@ -36,10 +35,17 @@ function rewrite(expression: Expr, drink: DrinkCategory, share: number): Expr {
     if (typeof node === "string") return node === "from" ? "up to" : node;
     if (!Array.isArray(node)) return node;
     const json = JSON.stringify(node);
-    if (json === PRICE_LABEL) {
-      return ["case", ["has", "figureGbp"], countLabel(["get", "figureGbp"], drink, share), node];
+    if (node[0] === "get" && node[1] === "estimateLabel") return ["case", ["has", "unnamed"], ["get", "name"], ""];
+    if (node[0] === "get" && node[1] === "listedPriceLabel") {
+      return ["case", ["has", "listedPriceGbp"], countLabel(["get", "listedPriceGbp"], twentyBuysUnits("beer"), share), ""];
     }
-    if (json === CLUSTER_FIGURE) return countLabel(["get", "minPrice"], drink, share);
+    if (node[0] === "get" && node[1] === "label" && drink === "coffee") {
+      return countLabel(["get", "figureGbp"], [["get", "drink"], ["concat", ["get", "drink"], "s"]], share);
+    }
+    if (json === PRICE_LABEL) {
+      return ["case", ["has", "figureGbp"], countLabel(["get", "figureGbp"], twentyBuysUnits(drink), share), node];
+    }
+    if (json === CLUSTER_FIGURE) return countLabel(["get", "minPrice"], twentyBuysUnits(drink), share);
     return node.map(walk);
   };
   // A marker the map keeps, so a rebuilt style (theme, breakpoint) is noticed.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { Ellipsis, LocateOff, X } from "lucide-react";
 
 import DestinationMapChip from "@/components/map/DestinationMapChip";
@@ -10,6 +10,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { buildFiltersChip, buildNearMeChip } from "@/lib/mapChromeTiers";
 import { CHOOSE_AREA_OPENING_HEADING, MAP_SHEET_TITLES, type MapOverlay, type MapSheetKind } from "@/lib/mobileShell";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 import { formatGbp } from "@/lib/formatGbp";
 
 import ExploreMapDock, { ExploreFilter, type ExplorePin } from "./ExploreMapDock";
@@ -264,6 +265,7 @@ export default function MobileMapShell({
     "pub-pal": palContent,
   });
   const sheetPresentation = contextualSheetPresentation(sheetKind, chooseAreaOpening);
+  const twentyBuys = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false) && !experienceFilterLabel;
   const activeMoreDrinkLabel = drinkChip === "wine" || drinkChip === "pints"
     ? null
     : drinkChip ? MAP_DRINK_CHIPS.find((chip) => chip.id === drinkChip)?.label
@@ -295,8 +297,9 @@ export default function MobileMapShell({
                     {chip.label}
                   </MapChip>
                 ))}
-                <ExploreFilter label={`More drinks. Drink shown on the map: ${drinkLaneLabel}`} expanded={overlay === "drink"} pressed={Boolean(activeMoreDrinkLabel)} onClick={() => set("drink")}>
-                  {activeMoreDrinkLabel ? <><span>More drinks</span><span className="mobileMapActiveDrink">{activeMoreDrinkLabel}</span></> : "More drinks"}
+                <ExploreFilter label={`More drinks. ${twentyBuys ? "£20 buys. " : ""}Drink shown on the map: ${drinkLaneLabel}`} expanded={overlay === "drink"} pressed={twentyBuys || Boolean(activeMoreDrinkLabel)} onClick={() => set("drink")}>
+                  {twentyBuys ? "£20 buys · " : ""}{!twentyBuys || !activeMoreDrinkLabel ? "More drinks" : null}
+                  {activeMoreDrinkLabel ? <span className="mobileMapActiveDrink">{activeMoreDrinkLabel}</span> : null}
                 </ExploreFilter>
               </MapChipRow>
             )}

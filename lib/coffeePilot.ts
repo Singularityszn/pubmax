@@ -196,12 +196,13 @@ export function coffeePilotToGeoJSON(
     type: "FeatureCollection",
     features: cafes.flatMap((cafe) => {
       const label = coffeePilotPinLabel(cafe);
-      if (!label) return [];
+      const lead = cafe.prices[0];
+      if (!label || !lead) return [];
       return [
         {
           type: "Feature" as const,
           geometry: { type: "Point" as const, coordinates: [cafe.lng, cafe.lat] },
-          properties: { id: cafe.id, name: cafe.name, label },
+          properties: { id: cafe.id, name: cafe.name, label, figureGbp: lead.priceGbp, drink: lead.drink },
         },
       ];
     }),
