@@ -122,8 +122,11 @@ function viewerNights(read: ReturnType<typeof useVibesNights>, signedOut: boolea
   return !signedOut && !userId ? { ...read, status: "loading" } : read;
 }
 
-function MatesTonightRail({ picks, userId, signedOut }: { picks: Pick[]; userId: string | null; signedOut: boolean }) {
-  return <aside className="vibesRail" aria-label="Mates out tonight"><section className="vibesMatesTonight" aria-labelledby="vibes-mates-title"><h2 id="vibes-mates-title">Mates out tonight</h2><p className="vibesNote">Ask to join and the host gets a ping.</p>{picks.length ? <ul>{picks.map((pick) => <VibesCrawlRow key={pick.key} crawl={pick.crawl!} mate />)}</ul> : <p className="vibesEmpty">{signedOut ? "Sign in to see your mates’ nights." : userId ? "No open nights from your mates tonight." : "Checking your mates’ nights…"}</p>}</section></aside>;
+function MatesTonightRail({ picks, checking, signedOut }: { picks: Pick[]; checking: boolean; signedOut: boolean }) {
+  // "Checking" is tied to the social read itself, not to whether an account
+  // id has landed: an unresolved session with a finished read used to sit
+  // on "Checking your mates' nights…" for good.
+  return <aside className="vibesRail" aria-label="Mates out tonight"><section className="vibesMatesTonight" aria-labelledby="vibes-mates-title"><h2 id="vibes-mates-title">Mates out tonight</h2><p className="vibesNote">Ask to join and the host gets a ping.</p>{picks.length ? <ul>{picks.map((pick) => <VibesCrawlRow key={pick.key} crawl={pick.crawl!} mate />)}</ul> : <p className="vibesEmpty">{signedOut ? "Sign in to see your mates’ nights." : checking ? "Checking your mates’ nights…" : "No open nights from your mates tonight."}</p>}</section></aside>;
 }
 
 function YourNights({ nights, full, past, now, mates, destination }: {
@@ -250,7 +253,19 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
   const outAnswer = (out.pending || out.failed) && held ? held.out : out;
   const now = useListingBoundaryClock(listingClockRows(rows, outAnswer), baseNow);
   const composition = tonightLedeComposition(rows, outAnswer, rows.length ? "ready" : whatsOn.status, now);
-  const listings = composition.listingRows.filter(isVibesListingForTonight);
+  // The same show can land twice under two source ids (the What's-On spine
+  // and an Out row for one gig). dedupeRows keeps distinct source ids apart
+  // on purpose - a multi-room venue runs two shows at once - but rows that
+  // agree on kind, title, place and start are one show said twice, so the
+  // list a reader scans drops the repeat. First row wins: the merge already
+  // ordered freshest evidence first.
+  const seenShows = new Set<string>();
+  const listings = composition.listingRows.filter(isVibesListingForTonight).filter((listing) => {
+    const key = [listing.kind, listing.title.trim().toLowerCase(), (listing.venueId ?? listing.placeName).trim().toLowerCase(), listing.startsAt ?? listing.startsDate ?? ""].join("|");
+    if (seenShows.has(key)) return false;
+    seenShows.add(key);
+    return true;
+  });
   const picks: Pick[] = [
     ...listings.map((listing) => ({ key: `listing:${listing.id}:${listing.startsAt ?? listing.startsDate ?? ""}`, at: listing.startsAt ?? (listing.startsDate ? `${listing.startsDate}T12:00:00Z` : ""), listing, mate: false })),
     ...joinableThisWeek(social && (social.userId === userId || social.userId === null) ? social.crawls : [], now)
@@ -276,7 +291,7 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
     <div className="vibesLayout">
       <YourNights nights={nights} full={full} past={past} now={now} mates={mates} destination={destination} />
       <PickedForYou destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={() => setJoinable(!joinable)} localCrawls={localCrawls} picks={filtered} showFilters={ranked.length > 0} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={listingError} socialFailed={social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); retrySocial(); }} />
-      <MatesTonightRail picks={matesTonight} userId={userId} signedOut={viewer.signedOut} />
+      <MatesTonightRail picks={matesTonight} checking={socialPending} signedOut={viewer.signedOut} />
     </div>
   </main>;
 }
