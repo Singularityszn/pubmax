@@ -85,6 +85,36 @@ async function click(label: string) {
 }
 
 describe("live location consent at the account boundary", () => {
+  it("keeps both names and the age of an older fix when crew markers overlap", async () => {
+    const night = { planId: SEAT.planId, via: "crew" as const, endsAt: view().endsAt };
+    const mate = { memberId: "a", name: "Bea", latitude: 51.52, longitude: -0.12, updatedAt: new Date().toISOString() };
+    const people = [
+      mate,
+      { ...mate, memberId: "b", name: "Kit", updatedAt: new Date(Date.now() - 240_000).toISOString() },
+      { ...mate, memberId: "c", name: "Sam", longitude: -0.1 },
+    ];
+    fetcher.mockImplementation(async () => Response.json({ ...view(), people }));
+    const map = {
+      on: vi.fn(), off: vi.fn(), getCanvasContainer: () => container,
+      getContainer: () => ({ getBoundingClientRect: () => ({ width: 390, height: 844 }) }),
+      project: ([lng]: number[]) => ({ x: lng === mate.longitude ? 90 : 300, y: 340 }),
+    } as unknown as LiveMap;
+    rememberLiveLocationNight(night);
+    await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
+    const group = container.querySelector("button[popovertarget]");
+    expect(group?.textContent).toContain("2");
+    const details = document.getElementById(group!.getAttribute("popovertarget")!);
+    expect(details?.textContent).toContain("Bea");
+    expect(details?.textContent).toContain("Kit");
+    expect(details?.textContent).toContain("4 min ago");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Sam, sharing live");
+    expect(watch).not.toHaveBeenCalled();
+    people.length = 0;
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(container.textContent).toBe("");
+    expect(details?.isConnected).toBe(false);
+  });
+
   it.each(["plan", "map"])("registers a recovered %s share for departure without resuming", async (surface) => {
     sharing = true;
     const seat = { ...SEAT, via: "crew" as const };
