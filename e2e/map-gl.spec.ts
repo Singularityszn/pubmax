@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { storeThemeChoice } from "./helpers/themeClock";
 import { expectMapToolbarReady } from "./helpers/mapToolbar";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
@@ -957,6 +958,7 @@ test("/map shows a readable fallback when the phone render loop never draws a fr
   page,
 }) => {
   test.setTimeout(90_000);
+  await storeThemeChoice(page, "light");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     // Frame loop never runs: rAF registers callbacks but never invokes them.
@@ -1001,12 +1003,14 @@ test("/map shows a readable fallback when the phone render loop never draws a fr
     expect.soft(box.height, await control.innerText()).toBeGreaterThanOrEqual(44);
   }
 
+  const paragraphs = await fallback.locator("p").all();
+  expect(paragraphs.length).toBeGreaterThan(0);
   const fallbackBackground = rgbChannels(
     await fallback.evaluate((node) => getComputedStyle(node).backgroundColor),
   );
   for (const [label, control] of [
     ["heading", fallback.locator("strong")],
-    ["explanation", fallback.locator("p")],
+    ...paragraphs.map((paragraph, index) => [`fallback paragraph ${index + 1}`, paragraph] as const),
     ["venue", fallback.locator(".mapFallbackVenueName").first()],
     ["Browse link", fallback.locator(".mapFallbackBrowse")],
     ["Technical details", fallback.locator(".mapFallbackDisclosureToggle")],
