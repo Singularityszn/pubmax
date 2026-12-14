@@ -118,7 +118,7 @@ const config: CapacitorConfig = {
       backgroundColor: BRAND_COLORS.inkDeep,
       showSpinner: false,
     },
-    // Capacitor 8 bundles SystemBars in core. CSS inset injection covers older
+    // Keep CSS inset injection for older
     // Android WebViews; the runtime seam mirrors the site's light/dark choice.
     SystemBars: {
       hidden: false,

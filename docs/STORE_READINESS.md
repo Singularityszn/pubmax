@@ -14,8 +14,8 @@
 | Version name | 1.0 | `android/app/build.gradle` `versionName`; iOS `MARKETING_VERSION` |
 | Version code / build | 1 | `android/app/build.gradle` `versionCode`; iOS `CURRENT_PROJECT_VERSION` |
 | Category | Food & Drink | Both stores |
-| Min OS | iOS 15+; Android 7.0, API 24 | `ios/App/CapApp-SPM/Package.swift`; `android/variables.gradle` `minSdkVersion = 24` |
-| Target SDK (Android) | 36 | `android/variables.gradle` `targetSdkVersion = 36`, clears the Play 2025 target-API floor |
+| Min OS | iOS 16+ and Android 8.0+ (API 26) | `ios/App/CapApp-SPM/Package.swift`; `android/variables.gradle` `minSdkVersion = 26` |
+| Target SDK (Android) | 37 | `android/variables.gradle` `compileSdkVersion = 37` sets the default target |
 
 ---
 
@@ -560,8 +560,8 @@ system image:
 
 ```sh
 sdkmanager --install "platform-tools" "emulator" \
-  "platforms;android-36" "build-tools;36.0.0" \
-  "system-images;android-36;google_apis;arm64-v8a"
+  "platforms;android-37.0" "build-tools;37.0.0" \
+  "system-images;android-37.0;google_apis;arm64-v8a"
 ```
 
 *Done when:* `BUILD SUCCESSFUL`, and the launched app lands on a page of the
@@ -831,7 +831,7 @@ export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 export ANDROID_SDK_ROOT=$ANDROID_HOME
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 yes | sdkmanager --licenses
-sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+sdkmanager --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 ```
 
 For the JDK, `brew install --cask temurin@21` runs Apple's system installer and
@@ -869,7 +869,7 @@ Both are true and both are fixed below. A `BUILD SUCCESSFUL` here means the only
 things left are account-shaped.
 
 Nothing needs changing to clear Play's target-API requirement: `compileSdk` and
-`targetSdk` are already 36 in `android/variables.gradle`.
+`targetSdk` are 37 in `android/variables.gradle`.
 
 **4. Firebase, for push.** console.firebase.google.com, create or reuse a
 project, add an Android app with package name **`com.pubmaxx.app`**, download the
