@@ -244,6 +244,17 @@ describe("price summaries omit publishers and show the day once", () => {
     expect(host.textContent).toBe("£5.20Pint9 Oct");
     expect(host.querySelector("a")).toBeNull();
   });
+
+  it("names the drink a baseline figure buys, not only the category and day", async () => {
+    await render({
+      lane: {
+        lane: "baseline", cheapestPrice: 2.89, drinkLabel: "Bud Light", standing: "listed",
+        publisher: null, observedOn: "2026-11-09",
+      },
+      detailLoading: false, compact: false,
+    });
+    expect(host.textContent).toBe("£2.89Bud Light · Pint9 Nov");
+  });
 });
 
 describe("other action-card prices omit attribution", () => {

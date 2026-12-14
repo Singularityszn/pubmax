@@ -115,6 +115,8 @@ export type VenuePriceLane =
   | {
       lane: "baseline";
       cheapestPrice: number;
+      /** The drink this figure buys, as the venue record names it. Null when it names none. */
+      drinkLabel?: string | null;
       /**
        * What this figure is worth, DECIDED once here through the same reading
        * the landing answer card makes, so the peek, the Overview and the
@@ -161,7 +163,7 @@ export function venuePriceFallbackPending(
  */
 export function venuePriceLane(
   venue: Pick<Venue, "cheapestPrice"> &
-    Partial<Pick<Venue, "kind" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt">>,
+    Partial<Pick<Venue, "kind" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "cheapestPint">>,
   latestContributorPrice: number | null | undefined,
   sourcedPrice: PricedVenue["sourcedPrice"],
   bundle: VenueBundlePrices = {},
@@ -214,7 +216,15 @@ export function venuePriceLane(
     };
   }
   if (cheapestPrice !== null) {
-    return { lane: "baseline", cheapestPrice, ...heldPriceEvidence(venue, cheapestPrice) };
+    // The drink travels with the figure: the price row that carries this
+    // figure names it first, and the venue's own cheapest-pint name is the
+    // fallback. Without it the sheet printed a category and a date but
+    // never what the money buys.
+    const row = venue.prices?.find(
+      (price) => typeof price.price_gbp === "number" && Math.abs(price.price_gbp - cheapestPrice) < 0.005,
+    );
+    const drinkLabel = row?.pint_name?.trim() || venue.cheapestPint?.trim() || null;
+    return { lane: "baseline", cheapestPrice, drinkLabel, ...heldPriceEvidence(venue, cheapestPrice) };
   }
   // AND A MODELLED FIGURE IS LAST, below every price somebody observed. It is
   // still a lane rather than nothing, because a pub we can say something honest

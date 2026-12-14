@@ -98,7 +98,11 @@ export default function VenuePeekPintPrice({
   }
   if (price) {
     const day = isPub && lane ? headlineDay(venuePriceLaneObservedAt(lane, contributorAt)) : null;
-    const drink = lane?.lane === "listed" ? headlineDrink(lane.listed.drinkLabel) : null;
+    const drink = lane?.lane === "listed"
+      ? headlineDrink(lane.listed.drinkLabel)
+      : lane?.lane === "baseline"
+        ? headlineDrink(lane.drinkLabel)
+        : null;
     return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? "Pint" : null} drink={drink} day={day} />;
   }
   if (!isPub) return null;
