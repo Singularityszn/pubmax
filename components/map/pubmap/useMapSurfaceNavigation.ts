@@ -213,7 +213,7 @@ export function useMapSurfaceNavigation({
   onRestore: (entry: SurfaceEntry<MapSurfaceState> | null) => void;
   onReturnToMap?: (camera: NonNullable<MapSurfaceState["returnCamera"]> | ListCamera, persist?: boolean) => void;
   listViewport?: MapViewportSnapshot;
-  listMap?: { getPadding(): { top: number; bottom: number } } | null;
+  listMap?: { getPadding(): { top?: number; bottom?: number } } | null;
   mappedRouteActive?: boolean;
   mappedRoutePending?: boolean;
   selectedVenueRequestToken?: number;
