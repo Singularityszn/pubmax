@@ -11,27 +11,15 @@ import {
   PRICE_PENDING_LINE,
   venuePriceFallbackPending,
   type VenueBundlePrices,
-  venuePriceLaneObservedAt,
   type VenuePriceLane,
 } from "@/lib/venuePriceLane";
 
-/** "3 Dec", with the year when it is not this one. */
-function headlineDay(observedAt: string | number | null): string | null {
-  if (observedAt === null) return null;
-  const date = new Date(observedAt);
-  if (Number.isNaN(date.getTime())) return null;
-  const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
-  return date.toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year });
-}
-
-function PeekPriceFigure({ venueId, price, compact, noun, drink, day }: {
+function PeekPriceFigure({ venueId, price, compact, noun, drink }: {
   venueId: string;
   /** What the figure buys, under it. Null off a pub. */
   noun: string | null;
   /** The drink the figure buys. A long name is cut short so it cannot push the card's button down. */
   drink: string | null;
-  /** The headline's date line. Null where no day is held. */
-  day: string | null;
   price: Pick<NonNullable<ReturnType<typeof peekPriceChip>>, "figure" | "priceGbp" | "observed" | "trust">;
   compact: boolean;
 }) {
@@ -50,7 +38,6 @@ function PeekPriceFigure({ venueId, price, compact, noun, drink, day }: {
       {noun && drink ? (
         <small className="venuePeekDrink"><span>{drink}</span><span> · {noun}</span></small>
       ) : noun ? <small>{noun}</small> : null}
-      {day ? <small data-price-day="">{day}</small> : null}
     </span>
   );
 }
@@ -66,7 +53,6 @@ export default function VenuePeekPintPrice({
   dropReadStatus,
   onLog,
   compact = false,
-  contributorAt = null,
 }: {
   venueId: string;
   isPub: boolean;
@@ -80,8 +66,6 @@ export default function VenuePeekPintPrice({
    *  already "Log what you paid" (lib/venuePlanDoor.ts), so the cell only says. */
   onLog?: () => void;
   compact?: boolean;
-  /** When the contributor lane's figure was seen. It comes from the signal that gave the figure. */
-  contributorAt?: number | null;
 }) {
   const deals = useDealPrices(venueId, isPub && lane === null && !detailLoading);
   const hasDeals = deals.deals.length > 0;
@@ -97,9 +81,12 @@ export default function VenuePeekPintPrice({
     return <span role="status"><small>{DROP_READ_UNAVAILABLE_LINE}</small></span>;
   }
   if (price) {
-    const day = isPub && lane ? headlineDay(venuePriceLaneObservedAt(lane, contributorAt)) : null;
-    const drink = lane?.lane === "listed" ? headlineDrink(lane.listed.drinkLabel) : null;
-    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? "Pint" : null} drink={drink} day={day} />;
+    const drink = lane?.lane === "listed"
+      ? headlineDrink(lane.listed.drinkLabel)
+      : lane?.lane === "baseline"
+        ? headlineDrink(lane.drinkLabel)
+        : null;
+    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? "Pint" : null} drink={drink} />;
   }
   if (!isPub) return null;
   if (deals.status !== "ready") {

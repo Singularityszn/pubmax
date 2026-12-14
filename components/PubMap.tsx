@@ -5277,7 +5277,7 @@ export default function PubMap({
             <VenueActionFavoritePintPrice venue={selectedVenue} beer={favoriteBeer} checking={selectedDetailStatus === "loading"} compact={phonePrice} />
           ) : (
             <VenuePeekPintPrice
-              venueId={selectedVenue.id} contributorAt={venueSignals.get(selectedVenue.id)?.latestContributorAt}
+              venueId={selectedVenue.id}
               isPub={selectedVenueIsPub}
               lane={peekLane}
               bundle={peekBundle}
