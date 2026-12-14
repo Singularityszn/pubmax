@@ -238,7 +238,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@capacitor/cli": "^8.6.3",
-    "@capacitor/core": "^8.6.3",
+    "@capacitor/core": "^9.1.0",
     "@capacitor/ios": "^8.6.3",
     "@copilotkit/aimock": "^1.48.1",
     "@elevenlabs/client": "1.38.0",
