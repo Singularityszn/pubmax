@@ -87,6 +87,7 @@ export type MapSplitListRow = {
   group: "venue" | "cafe" | "base" | "restaurant";
   /** Straight-line distance from the reader, else from the middle of the map. */
   distanceKm: number | null;
+  distanceOrigin: "you" | "map centre";
   /** Minutes on foot from the reader's own fix, or null when there is none. */
   walkMinutes: number | null;
   /** The sheet's reading for a curated venue; null for the unpriced groups. */
@@ -357,6 +358,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     ? validPoint({ lng: input.viewportCenter[0], lat: input.viewportCenter[1] })
     : null;
   const origin = reader ?? center;
+  const distanceOrigin = reader ? "you" : "map centre";
   const lens = {
     prices: input.lensPrices ?? (input.lensNoun ? new Map() : null),
     noun: input.lensNoun ?? null,
@@ -370,6 +372,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     lng: venue.longitude,
     lat: venue.latitude,
     group: "venue",
+    distanceOrigin,
     distanceKm: distanceFrom(origin, venue.longitude, venue.latitude),
     walkMinutes: walkFrom(reader, venue.longitude, venue.latitude),
     price: mapSplitListPrice(venue, input.dropSignals.get(venue.id), lens, input.zoneIndex ?? null),
@@ -386,6 +389,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     lng: row.pub.lng,
     lat: row.pub.lat,
     group: "base",
+    distanceOrigin,
     distanceKm: distanceFrom(origin, row.pub.lng, row.pub.lat),
     walkMinutes: walkFrom(reader, row.pub.lng, row.pub.lat),
     price: row.rankGbp != null ? { figure: null, bandGbp: null, observed: false, caption: row.priceLabel, trust: null, rankGbp: row.rankGbp } : null,
@@ -399,6 +403,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     lng: row.lng ?? Number.NaN,
     lat: row.lat ?? Number.NaN,
     group: "restaurant",
+    distanceOrigin,
     distanceKm: distanceFrom(origin, row.lng ?? Number.NaN, row.lat ?? Number.NaN),
     walkMinutes: walkFrom(reader, row.lng ?? Number.NaN, row.lat ?? Number.NaN),
     price: null,
@@ -412,6 +417,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     lng: row.lng,
     lat: row.lat,
     group: "cafe",
+    distanceOrigin,
     distanceKm: distanceFrom(origin, row.lng, row.lat),
     walkMinutes: walkFrom(reader, row.lng, row.lat),
     price: { ...NO_PRICE, figure: formatPrice(row.priceGbp), observed: true, caption: coffeePilotDrinkLabel(row.drink), rankGbp: row.priceGbp },
