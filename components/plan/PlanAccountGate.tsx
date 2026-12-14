@@ -113,7 +113,19 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
   if (state === "planner" && user?.id && openedOwner !== user.id) setOpenedOwner(user.id);
   if (state === "planner" || (state === "pending" && opened) || (state === "unavailable" && opened && !!openedOwner && openedOwner === deviceOwner && (!user || user.id === openedOwner))) return <PlanPubReturn>{children}</PlanPubReturn>;
   if (quiet) return null;
-  if (state === "pending" || (state === "sign-in" && intent && !pubName && !pubFailed)) return <div className="planAccountGate" aria-busy="true" />;
+  // Pending is a wait, not a blank page. This used to be an empty aria-busy
+  // box, so "Add to plan" sat blank for as long as the account check took
+  // (about ten seconds live) and then the gate appeared from nowhere.
+  if (state === "pending" || (state === "sign-in" && intent && !pubName && !pubFailed)) {
+    return (
+      <div className="planAccountGate" aria-busy="true">
+        <EmptyState
+          pageHeading
+          title={state === "pending" ? "Checking your account…" : "Opening your plan…"}
+        />
+      </div>
+    );
+  }
   return (
     <>
     <div className="planAccountGate" role="status">
