@@ -6,6 +6,7 @@ import { ArrowUp, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { IconButton } from "@/components/ui/icon-button";
 import { samePathWithQuery } from "@/lib/appLink";
@@ -42,13 +43,11 @@ export default function PalSheet() {
 
 function PalSheetDialog() {
   const router = useRouter();
-  const { user, providerAuthState } = useAuth();
+  const { user, providerAuthState, retryIdentity } = useAuth();
   const viewer = useViewerSession();
   const clientReady = useClientReady();
   const signedOut = clientReady && viewer.signedOut && !user;
-  // Same rule as the chat page: until the session answers, no composer and
-  // no sign-in claim. The sheet used to flash its ask box, then the gate.
-  const checking = !user && !signedOut && (!clientReady || viewer.unresolved);
+  const unavailable = providerAuthState === "unavailable";
   const pal = useOwnPal();
   const sheetRef = useRef<HTMLElement>(null);
   const titleId = useId();
@@ -95,13 +94,12 @@ function PalSheetDialog() {
           <div className="palSheetBody">
             <PalSignInGate onDismiss={close} />
           </div>
-        ) : checking ? (
-          <div className="palSheetBody" aria-busy={providerAuthState !== "unavailable"}>
+        ) : !user ? (
+          <div className="palSheetBody" aria-busy={!unavailable}>
             <p className="palSheetBubble" role="status">
-              {providerAuthState === "unavailable"
-                ? "We couldn't check your account. Close this and try again."
-                : "Checking your account…"}
+              {unavailable ? "We couldn't check your account." : "Checking your account…"}
             </p>
+            {unavailable && <Button onClick={retryIdentity}>Try again</Button>}
           </div>
         ) : (
           <>

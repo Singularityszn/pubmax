@@ -58,7 +58,7 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
  * claim: either would be a guess, and the guess used to flash and then be
  * replaced by the gate above.
  */
-export function PalCheckingGate({ unavailable }: { unavailable: boolean }) {
+export function PalCheckingGate({ unavailable, retry }: { unavailable: boolean; retry: () => void }) {
   return (
     <Screen
       as="main"
@@ -67,7 +67,7 @@ export function PalCheckingGate({ unavailable }: { unavailable: boolean }) {
       title={unavailable ? "We couldn't check your account." : "Checking your account…"}
       titleId="pal-chat-checking-title"
       primary={unavailable
-        ? <button type="button" onClick={() => window.location.reload()}>Try again</button>
+        ? <button type="button" onClick={retry}>Try again</button>
         : undefined}
       primaryShape="pill"
       secondary={<Link prefetch={false} href="/map">Back to the map</Link>}

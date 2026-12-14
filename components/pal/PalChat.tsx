@@ -301,18 +301,17 @@ export function AnswerCard({
 }
 
 export default function PalChat() {
-  const { user, providerAuthState } = useAuth();
+  const { user, providerAuthState, retryIdentity } = useAuth();
   const viewer = useViewerSession();
   const clientReady = useClientReady();
   if (clientReady && viewer.signedOut && !user) return <><SiteNav /><PalSignInGate /></>;
-  // Unresolved is not signed in: the body here flashed a composer, then the gate.
-  if (!user && (!clientReady || viewer.unresolved)) return <><SiteNav /><PalCheckingGate unavailable={providerAuthState === "unavailable"} /></>;
-  return <PalChatBody key={user?.id ?? "anonymous"} owner={user?.id ?? null} />;
+  if (!user) return <><SiteNav /><PalCheckingGate unavailable={providerAuthState === "unavailable"} retry={retryIdentity} /></>;
+  return <PalChatBody key={user.id} owner={user.id} />;
 }
 
-function PalChatBody({ owner }: { owner: string | null }) {
+function PalChatBody({ owner }: { owner: string }) {
   const router = useRouter();
-  const { user, session, providerAuthState, getCurrentUserId } = useAuth();
+  const { user, session, getCurrentUserId } = useAuth();
   const viewerSession = useViewerSession();
   const auth = captureAccountAuth(user?.id ?? null, session);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -329,7 +328,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
   }, []);
   const [threadReady, setThreadReady] = useState(false);
   const browserReady = useSyncExternalStore(() => () => {}, () => true, () => false);
-  const inputReady = threadReady && browserReady && owner !== null;
+  const inputReady = threadReady && browserReady;
   const [pending, setPending] = useState(false);
   // The answer text so far while the Pal is still writing it, "" until it starts.
   const [streamText, setStreamText] = useState("");
@@ -1153,10 +1152,6 @@ function PalChatBody({ owner }: { owner: string | null }) {
         ) : null}
       </div>
 
-      {!owner ? <p role="status">
-        {providerAuthState !== "unavailable" ? "Checking your account before you type." : "Your account could not be checked. Try again before you type."}
-        {providerAuthState === "unavailable" ? <Button type="button" variant="ghost" onClick={() => window.location.reload()}>Try account check again</Button> : null}
-      </p> : null}
       <form
         className="palChatComposer"
         onSubmit={onSubmit}

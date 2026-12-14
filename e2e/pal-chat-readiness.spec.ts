@@ -1,24 +1,32 @@
-import { expect, test } from '@playwright/test';
-import { ACCOUNTS, accessJwt, installAuthDoubles } from './helpers/authDoubles';
+import { expect, test, type Page } from '@playwright/test';
+import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
+import { ACCOUNTS, accessJwt, installAuthDoubles, signInForPlanner } from './helpers/authDoubles';
 
-test('an unresolved owner cannot accept a draft before a delayed account restore', async ({ page }) => {
+async function failThenRestore(page: Page, waitForRead?: () => Promise<void>) {
   await installAuthDoubles(page);
-  let release!: () => void;
-  const pending = new Promise<void>(resolve => { release = resolve; });
-  let reading = false;
-  let releaseOpening!: () => void;
-  const pendingOpening = new Promise<void>(resolve => { releaseOpening = resolve; });
+  let available = false;
   await page.route('**/api/auth/session', async route => {
     if (route.request().method() === 'GET') {
-      reading = true;
-      await pending;
-      return route.fulfill({ json: { hint: { maskedEmail: 'k***@example.test' } } });
+      await waitForRead?.();
+      return available
+        ? route.fulfill({ json: { hint: { maskedEmail: 'k***@example.test' } } })
+        : route.fulfill({ status: 503, json: { error: 'Unavailable' } });
     }
     if (route.request().postDataJSON()?.action === 'redeem') {
       return route.fulfill({ json: { status: 'restored', session: { access_token: accessJwt(ACCOUNTS.A), refresh_token: ACCOUNTS.A.refreshToken } } });
     }
     return route.fallback();
   });
+  return () => { available = true; };
+}
+
+test('an unresolved owner cannot accept a draft before a delayed account restore', async ({ page }) => {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let reading = false;
+  const restore = await failThenRestore(page, () => { reading = true; return pending; });
+  let releaseOpening!: () => void;
+  const pendingOpening = new Promise<void>(resolve => { releaseOpening = resolve; });
   await page.route('**/api/pub-pal/chat', async route => {
     await pendingOpening;
     return route.fulfill({ json: { answer: 'Your saved night is ready.', cards: [], proposals: [], sources: [], conversationId: 'conv_readiness123' } });
@@ -31,6 +39,7 @@ test('an unresolved owner cannot accept a draft before a delayed account restore
   await expect(field).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Pick a vibe' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Checking your account…' })).toBeVisible();
+  restore();
   release();
   await expect(field).toBeEnabled();
   await field.click();
@@ -41,19 +50,35 @@ test('an unresolved owner cannot accept a draft before a delayed account restore
   await expect(field).toHaveValue('A quiet night in Soho');
 });
 
-test('unavailable account readiness explains itself and offers recovery', async ({ page }) => {
-  await installAuthDoubles(page);
-  await page.route('**/api/auth/session', route => route.fulfill({ status: 503, json: { error: 'Unavailable' } }));
-  await page.goto('/pal/chat');
-  await expect(page.getByRole('textbox', { name: 'Where, how many, what budget' })).toHaveCount(0);
+test('retry restores the chat draft without a reload', async ({ page }) => {
+  const restore = await failThenRestore(page);
+  await page.goto('/pal/chat?draft=Quiet%20pub%20in%20Soho');
+  const field = page.getByRole('textbox', { name: 'Where, how many, what budget' });
   await expect(page.getByRole('heading', { name: "We couldn't check your account." })).toBeVisible();
-  const reload = page.waitForEvent('domcontentloaded');
+  await expect(field).toHaveCount(0);
+  const opened = await page.evaluate(() => performance.timeOrigin);
+  restore();
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
-  await reload;
-  await expect(page.getByRole('textbox', { name: 'Where, how many, what budget' })).toHaveCount(0);
+  await expect(field).toBeEnabled();
+  await expect(field).toHaveValue('Quiet pub in Soho');
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(opened);
+});
+
+test('retry restores the open Pal sheet', async ({ page }) => {
+  const restore = await failThenRestore(page);
+  await installDeterministicMapBasemap(page);
+  await page.goto('/map');
+  await page.locator('a[href="/pal"]:visible').first().click();
+  const sheet = page.getByRole('dialog', { name: 'Pub Pal' });
+  await expect(sheet).toContainText("We couldn't check your account.");
+  await expect(sheet.getByRole('textbox')).toHaveCount(0);
+  restore();
+  await sheet.getByRole('button', { name: 'Try again' }).click();
+  await expect(sheet.getByRole('textbox', { name: 'Ask Pal' })).toBeEnabled();
 });
 
 test('a single first draft survives delayed client loading and submits once', async ({ page }) => {
+  await signInForPlanner(page);
   let release!: () => void;
   const loading = new Promise<void>(resolve => { release = resolve; });
   let scripts = 0;
@@ -75,7 +100,6 @@ test('a single first draft survives delayed client loading and submits once', as
   await expect(field).toBeEnabled();
   await field.click();
   await field.fill('cheap pint near Bank');
-  release();
   await expect(page.getByRole('button', { name: 'Ask', exact: true })).toBeEnabled({ timeout: 20_000 });
   await expect(field).toHaveValue('cheap pint near Bank');
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
