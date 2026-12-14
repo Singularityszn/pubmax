@@ -22,7 +22,7 @@ export default function PubRankCompareModal({ canRank, canSignIn, unavailableRea
       <span className="socialRankCardDisc" aria-hidden="true"><Plus size={ICON_SIZE.large} /></span>
       <span className="socialRankCardText">
         <b>Log a pub visit</b>
-        <small>{viewer.signedIn ? "Rank a favourite to start a night there" : "Sign in to rank it against your list"}</small>
+        <small>{viewer.signedIn ? "Rank a favourite for tonight" : "Sign in to rank it against your list"}</small>
       </span>
     </>
   );

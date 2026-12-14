@@ -53,7 +53,7 @@ export default function FirstStopTicket({ viewerHandle, posts, compared, rows }:
   const mate = mates.get(venueId);
   const venueName = pick?.venueName ?? mate?.venueName;
   const mine = pick && ("stars" in pick ? `You gave it ${pick.stars}/5.` : "You loved it.");
-  const href = cityAwareMapPath(cityIdFromVenueId(venueId), new URLSearchParams({ mode: "build", pubs: venueId }));
+  const href = cityAwareMapPath(cityIdFromVenueId(venueId), new URLSearchParams({ mode: "build", plan: "1", pubs: venueId }));
   return (
     <section className="firstStopTicket" aria-labelledby="first-stop-pub">
       <div className="firstStopTicket__line">
