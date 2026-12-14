@@ -114,6 +114,16 @@ export type AreaSuggestion = {
   coverage: AreaCoverageLabel;
 };
 
+/** A station the search can fly to. Same shape lib/stationPages.ts publishes;
+ *  passed in (lazy-loaded by the shell) so the station data never rides the
+ *  map's first paint. */
+export type MapSearchStation = {
+  name: string;
+  lat: number;
+  lng: number;
+  zone: number;
+};
+
 export type MapSearchAreaOption = AreaElsewhereOption & {
   /** Canonical Night Area or borough slug for context surfaces such as Area news. */
   areaNewsArea: string;
@@ -271,6 +281,12 @@ export type MapSearchSuggestInput = {
    *  Optional + defaults to []: a non-London city, or a fetch that hasn't
    *  landed yet, simply falls back to the modelled areas + boroughs. */
   localities?: Locality[];
+  /**
+   * London stations (lib/stationPages.ts set), lazy-loaded by the shell on
+   * first typed query. Optional + defaults to []: before it lands, or off
+   * London, the panel answers with areas and pubs as before.
+   */
+  stations?: readonly MapSearchStation[];
   /**
    * National UK place index (lazy-loaded). Optional + defaults to []: until
    * places.json lands, the panel keeps answering with local areas and pubs.
@@ -547,6 +563,7 @@ function rankPubSuggestions(input: {
 function appendLocalityAndBoroughMatches(input: {
   areaMatches: { tier: number; suggestion: AreaSuggestion }[];
   localities: Locality[];
+  stations: readonly MapSearchStation[];
   venues: Venue[];
   modelledLabels: ReadonlySet<string>;
   query: string;
@@ -557,6 +574,7 @@ function appendLocalityAndBoroughMatches(input: {
   const {
     areaMatches,
     localities,
+    stations,
     venues,
     modelledLabels,
     query,
@@ -590,6 +608,42 @@ function appendLocalityAndBoroughMatches(input: {
           name: locality.name,
           contextLabel: locality.borough,
           areaNewsArea: slugifyBorough(locality.borough),
+          center,
+          flyZoom: LOCALITY_FLY_ZOOM,
+          distanceKm,
+          distanceLabel: formatSuggestDistance(distanceKm, origin),
+          coverage: null,
+        },
+      });
+    }
+  }
+
+  // Stations join only for a typed query, as locality-kind rows: picking one
+  // flies to the station and opens the same ad-hoc ring sheet a locality
+  // pick opens, so no new camera or sheet path is needed. The row is named
+  // "<name> station" so it never reads as the area of the same name (Camden
+  // the area and Camden station are different answers), and it carries no
+  // coverage: a station is a place to fly to, not a coverage promise.
+  if (!isEmptyQuery) {
+    const shownStationKeys = new Set<string>();
+    for (const station of stations) {
+      const tier = matchTier([station.name], query);
+      if (tier === null) continue;
+      if (!Number.isFinite(station.lng) || !Number.isFinite(station.lat)) continue;
+      const key = `station:${kebabSlug(station.name)}:${station.lat},${station.lng}`;
+      if (shownStationKeys.has(key)) continue;
+      shownStationKeys.add(key);
+      const center: [number, number] = [station.lng, station.lat];
+      const distanceKm = distanceKmFrom(originPoint, center);
+      areaMatches.push({
+        tier,
+        suggestion: {
+          key,
+          kind: "locality",
+          slug: `station:${kebabSlug(station.name)}`,
+          name: `${station.name} station`,
+          contextLabel: Number.isFinite(station.zone) ? `Station · Zone ${station.zone}` : "Station",
+          areaNewsArea: "",
           center,
           flyZoom: LOCALITY_FLY_ZOOM,
           distanceKm,
@@ -702,6 +756,7 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
     appendLocalityAndBoroughMatches({
       areaMatches,
       localities,
+      stations: cityId === "london" ? (input.stations ?? []) : [],
       venues,
       modelledLabels,
       query,

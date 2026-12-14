@@ -31,6 +31,7 @@ import {
   mergeMapSearchVenueSuggestions,
   type AreaSuggestion,
   type MapSearchAreaOption,
+  type MapSearchStation,
   type PlaceSuggestion,
   type PubSuggestion,
   type UkBasePubSuggestion,
@@ -187,6 +188,31 @@ export default function MapSearchSuggest({
     if (mode === "overlay" && !searchIndex) ensureSearchIndex();
   }, [cityId, ensureSearchIndex, mode, searchIndex]);
 
+  // London stations join the suggestions, but their data must not ride the
+  // map's first paint: the two station JSON files load as their own chunk on
+  // the first typed query, filtered to the station-page set
+  // (lib/stationPages.ts) so search and the station pages name one set.
+  // lib/stationPages.ts itself is not imported here: it also pulls the
+  // walk-access data, which search does not need.
+  const [stations, setStations] = useState<readonly MapSearchStation[]>([]);
+  const stationsPromiseRef = useRef<Promise<void> | null>(null);
+  const ensureStations = useCallback(() => {
+    if (cityId !== "london" || stationsPromiseRef.current) return;
+    stationsPromiseRef.current = Promise.all([
+      import("@/data/tfl_station_zones.json"),
+      import("@/data/station_page_stations.json"),
+    ])
+      .then(([zones, pages]) => {
+        const pageNames = new Set(pages.default.stations);
+        setStations(zones.default.stations.filter((station) => pageNames.has(station.name)));
+      })
+      .catch(() => {
+        // No station rows is the old behaviour, never a broken panel. A
+        // later keystroke may retry.
+        stationsPromiseRef.current = null;
+      });
+  }, [cityId]);
+
   const missAreaNames = useMemo(
     () => mapSearchMissAreaNames(cityId, includeLocalResults),
     [cityId, includeLocalResults],
@@ -229,6 +255,7 @@ export default function MapSearchSuggest({
       venues,
       drinkCategory,
       localities,
+      stations,
       places,
       includeLocalResults,
       ukBasePubs,
@@ -236,7 +263,7 @@ export default function MapSearchSuggest({
       userLocation,
       mapCenter,
     }),
-    [cityId, deferredQuery, venues, drinkCategory, localities, places, includeLocalResults,
+    [cityId, deferredQuery, venues, drinkCategory, localities, stations, places, includeLocalResults,
       ukBasePubs, indexedResults, userLocation, mapCenter],
   );
   // The map holds only the shards around its viewport, so a pub of this city
@@ -374,11 +401,12 @@ export default function MapSearchSuggest({
   const changeQuery = useCallback(
     (next: string) => {
       ensureSearchIndex();
+      if (next.trim().length > 0) ensureStations();
       chooseActiveIndex(-1);
       if (mode === "toolbar") setToolbarFocused(next.length > 0);
       onQueryChange(next);
     },
-    [chooseActiveIndex, ensureSearchIndex, mode, onQueryChange],
+    [chooseActiveIndex, ensureSearchIndex, ensureStations, mode, onQueryChange],
   );
 
   const dismissToolbarResults = useCallback(() => {
