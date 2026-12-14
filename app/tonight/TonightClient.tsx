@@ -140,9 +140,9 @@ function YourNights({ nights, full, past, now, mates, destination }: {
   const wait = useNightsWait(`${full ? "all" : "top"}:${past ? "past" : "upcoming"}`, nights.status, visibleNights.length, list);
   const signedOut = nights.status === "signed-out";
   const loading = nights.status === "loading";
-  const featured = !past && visibleNights.length > 0;
+  const featured = !past && (loading || visibleNights.length > 0);
   const failed = nights.status === "error" || nights.crewError;
-  const showStart = !past && !featured && !failed && (!loading || !wait.count);
+  const showStart = !past && !featured && !failed && !loading;
   const emptyLine = "No past nights here yet. The next one’s yours to plan.";
   return (
     <section aria-labelledby="vibes-nights-title" className="vibesNights">
@@ -162,7 +162,7 @@ function YourNights({ nights, full, past, now, mates, destination }: {
       </header>
       {showStart ? <FirstNight destination={destination} signedOut={signedOut} />
         : signedOut ? <p className="vibesEmpty"><Link href="/login?mode=signin&from=%2Ftonight" prefetch={false}>Sign in</Link> to see your nights.</p>
-        : loading ? <VibesNightsWait count={wait.count} height={wait.height} emptyLine={emptyLine} past={past} />
+        : loading ? <VibesNightsWait count={wait.count || (past ? 0 : 1)} height={wait.height} emptyLine={emptyLine} past={past} />
         : past && !visibleNights.length && !failed ? <p className="vibesEmpty">{emptyLine}</p> : null}
       {visibleNights.length ? (
         <ul ref={list} className="vibesNightsList">
