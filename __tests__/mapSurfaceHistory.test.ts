@@ -192,6 +192,7 @@ describe("characterisation: map surface open, back, home and reorder", () => {
       selectionHint,
       onRestore,
       onReturnToMap,
+      listViewport: viewport,
       mappedRouteActive,
       onVenueClose,
       onHome,
@@ -398,11 +399,21 @@ describe("characterisation: map surface open, back, home and reorder", () => {
     expect(onVenueClose).toHaveBeenCalledTimes(1);
   });
 
+  it("restores the list view after inspecting a pub without persisting the camera", async () => {
+    openSurfaces({ id: "venue-list", title: "List view" }, venue);
+    expect(JSON.stringify(window.history.state)).not.toContain(String(viewport.center[0]));
+    await traverse(() => navigation.back());
+    expect(onReturnToMap).toHaveBeenCalledWith({ center: viewport.center, zoom: viewport.zoom }, false);
+    await traverse(() => navigation.back());
+    expect(onReturnToMap).toHaveBeenCalledOnce();
+  });
+
   it.each(["planner", "venue-list", "landmark", "layers", "choose-area"])("requests walk recovery when a venue returns to %s", async (parent) => {
     await act(async () => root.render(createElement(Harness, { mappedRouteActive: true })));
     openSurfaces({ id: parent, title: "Parent" }, venue);
     await traverse(() => navigation.back());
     expect(onRestore).toHaveBeenLastCalledWith(expect.objectContaining({ id: parent }));
+    expect(onReturnToMap).not.toHaveBeenCalled();
     expect(onVenueClose).toHaveBeenCalledTimes(1);
     await traverse(() => navigation.back());
     expect(onRestore).toHaveBeenLastCalledWith(null);

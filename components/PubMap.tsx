@@ -4698,8 +4698,7 @@ export default function PubMap({
   // derived visible surface as a safety net, and gives every panel one Back and
   // Home contract.
   const mapSurfaceId: MapSurfaceId = mapSurfaceIdFor(
-    coordinatedMobileOverlay,
-    mapListOpen,
+    coordinatedMobileOverlay, mapListOpen,
   );
   const mapSurfaceTitle = mapSurfaceTitleFor({
     mapSurfaceId,
@@ -4797,6 +4796,7 @@ export default function PubMap({
     selectionHint,
     onRestore: restoreMapSurface,
     onReturnToMap: moveMapCameraTo,
+    listViewport: mobileViewport ? mapViewport : null,
     mappedRouteActive: routeForMap.length >= 2,
     mappedRoutePending: routePending,
     selectedVenueRequestToken,
