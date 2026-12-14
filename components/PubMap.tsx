@@ -6227,7 +6227,7 @@ export default function PubMap({
         onBoundsChange={handleMapBoundsChange}
         onMapInstance={setLiveMap}
       />
-      <MapLiveOverlays map={liveMap} sunChaserOn={sunChaserOn} venues={filteredPubVenues} drink={experienceLens === "all" ? activeMapDrinkLane : null} />
+      <MapLiveOverlays map={liveMap} onCrewFocus={(camera) => moveMapCameraTo(camera, false)} sunChaserOn={sunChaserOn} venues={filteredPubVenues} drink={experienceLens === "all" ? activeMapDrinkLane : null} />
       </MapCanvasBoundary>
     );
   }

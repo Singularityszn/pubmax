@@ -85,6 +85,70 @@ async function click(label: string) {
 }
 
 describe("live location consent at the account boundary", () => {
+  it("offers off-screen mates only on the crew link and moves once on request without sharing", async () => {
+    const mate = { memberId: "a", name: "Bea", latitude: 51.482, longitude: 0.008, updatedAt: new Date().toISOString() };
+    const people = [mate, { ...mate, memberId: "b", name: "Eli", latitude: 51.461, longitude: -0.303,
+      updatedAt: new Date(Date.now() - 240_000).toISOString() }];
+    fetcher.mockImplementation(async () => Response.json({ ...view(), people }));
+    await mountPlan();
+    const link = container.querySelector("a")!;
+    expect(link.getAttribute("href")).toBe("/map?src=plan#crew");
+    const onCrewFocus = vi.fn();
+    const cameraForBounds = vi.fn(() => ({ center: { lng: -0.1475, lat: 51.4715 }, zoom: 9 }));
+    vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 844));
+    const map = {
+      on: vi.fn(), off: vi.fn(), getContainer: () => container, getBearing: () => 4,
+      project: () => ({ x: -900, y: 340 }), getMaxBounds: () => null, cameraForBounds,
+    } as unknown as LiveMap;
+    history.replaceState(null, "", link.href);
+    try {
+      const props = { map, sunChaserOn: false, venues: [], drink: "beer" as const, onCrewFocus };
+      await act(async () => root.render(createElement(MapLiveOverlays, props)));
+      expect(document.body.textContent).toContain("Last seen 4 min ago");
+      expect(onCrewFocus).not.toHaveBeenCalled();
+      const visibility = vi.spyOn(document, "visibilityState", "get");
+      visibility.mockReturnValue("hidden");
+      await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+      expect(document.body.textContent).not.toContain("Bea");
+      visibility.mockReturnValue("visible");
+      fetcher.mockRejectedValueOnce(new Error("offline"));
+      await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+      expect(document.body.textContent).toContain("Couldn’t check");
+      expect(document.body.textContent).not.toContain("Show everyone");
+      await act(async () => vi.advanceTimersByTimeAsync(15_000));
+      visibility.mockRestore();
+      const showAll = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Show everyone");
+      await act(async () => showAll!.click());
+      expect(cameraForBounds).toHaveBeenCalledWith([[-0.303, 51.461], [0.008, 51.482]], expect.objectContaining({ maxZoom: 16 }));
+      expect(onCrewFocus).toHaveBeenCalledWith({ center: [-0.1475, 51.4715], zoom: 9 });
+      expect(location.hash).toBe("");
+      people[0]!.longitude = 0.23;
+      await act(async () => vi.advanceTimersByTimeAsync(15_000));
+      expect(onCrewFocus).toHaveBeenCalledTimes(1);
+      expect(document.body.textContent).toBe("");
+      expect(watch).not.toHaveBeenCalled();
+      expect(fetcher.mock.calls.every(([, init]) => init.method === "GET")).toBe(true);
+    } finally {
+      history.replaceState(null, "", "/");
+    }
+  });
+
+  it("removes the dots when the private read expires before the next refresh", async () => {
+    const mate = { memberId: "a", name: "Bea", latitude: 51.482, longitude: 0.008, updatedAt: new Date().toISOString() };
+    const endsAt = new Date(Date.now() + 5_000).toISOString();
+    fetcher.mockImplementation(async () => Response.json({ ...view(), endsAt, people: [mate] }));
+    rememberLiveLocationNight({ planId: SEAT.planId, via: SEAT.via, endsAt: view().endsAt });
+    vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 844));
+    const map = {
+      on: vi.fn(), off: vi.fn(), getContainer: () => container, project: () => ({ x: 195, y: 340 }),
+    } as unknown as LiveMap;
+    await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
+    expect(container.textContent).toContain("Bea");
+    await act(async () => vi.advanceTimersByTimeAsync(5_000));
+    expect(container.textContent).toBe("");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps both names and the age of an older fix when crew markers overlap", async () => {
     const night = { planId: SEAT.planId, via: "crew" as const, endsAt: view().endsAt };
     const mate = { memberId: "a", name: "Bea", latitude: 51.52, longitude: -0.12, updatedAt: new Date().toISOString() };

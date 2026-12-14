@@ -11,7 +11,6 @@ import EmptyState from "@/components/ui/empty-state";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { formatGbp } from "@/lib/formatGbp";
-import { MATES_BOARD_COPY } from "@/lib/matesBoard";
 import { CHALLENGE_COPY } from "@/lib/challenges";
 import {
   parseMatesActivity,
@@ -85,19 +84,16 @@ export default function MatesActivity() {
       aria-busy={state.status === "loading"}
     >
       <header>
-        <h2 id="mates-activity-title">Your mates&apos; pints and challenges</h2>
-        <p className="matesActivityLine">
-          Pints logged and challenges finished, newest first.
-        </p>
+        <h2 id="mates-activity-title">Your mates</h2>
         <Link prefetch={false} href="/social/leaderboard" className="matesActivityBoard">
-          {MATES_BOARD_COPY.door}
+          Leaderboard
         </Link>
       </header>
       {state.status === "loading" ? (
         <p className="matesActivityLine" role="status">Reading your mates&apos; pints.</p>
       ) : state.status === "error" ? (
         <EmptyState
-          title="We could not read your mates' pints."
+          title="Couldn’t load activity."
           action={
             <Button type="button" variant="ghost" onClick={() => {
               setState({ status: "loading" });
@@ -109,7 +105,7 @@ export default function MatesActivity() {
         />
       ) : state.items.length === 0 ? (
         <p className="matesActivityLine" role="status">
-          No pints or finished challenges from your mates yet.
+          No pints or challenges yet.
         </p>
       ) : (
         <>

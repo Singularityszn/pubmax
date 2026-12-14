@@ -132,20 +132,17 @@ Run `npm run gen:brand-assets` (`node scripts/gen-brand-assets.mjs`); it needs
 `sharp` (already a dependency). The script is only the WRITER: what each file is
 lives in `lib/brandIconAssets.mjs` as a table of tiers. Never hand-edit an icon.
 
-**Two fields, one mark.** The LIGHT tile is a white field with the coral mark
-and is what every linked icon ships as. The DARK tile is the same mark on
-`--ink-deep`. The mark takes **62% of the tile width** on the home-screen and
-browser-tab tier, and **54%** on the maskable and monochrome tier, because what
-a circular Android mask crops against is the mark's corner distance from centre
-rather than its width.
+The browser and search icons use a coral X on ink. The X spans 69% of the
+tile width to leave room for a circular crop. The home screen keeps the
+62% cut on white. Maskable and monochrome icons use the 54% safe zone.
 
 Live under `public/`:
 
 | file | field | tier |
 | --- | --- | --- |
-| `favicon.svg`, `favicon-x.svg` | light | rounded plaque |
+| `favicon.svg`, `favicon-x.svg`, `favicon-96.png` | dark | rounded plaque |
 | `favicon-dark.svg` | dark | rounded plaque |
-| `favicon.ico` | light | 16 / 32 / 48 members; the 16 takes the simplified single-slash cut |
+| `favicon.ico` | dark | 16 / 32 / 48 members; the 16 takes the simplified single-slash cut |
 | `icon-192.svg` / `.png`, `icon-512.svg` / `.png` (+ `icon-x-*`) | light | rounded plaque |
 | `icon-dark-192.png`, `icon-dark-512.png` | dark | rounded plaque |
 | `icon-maskable.svg`, `icon-maskable-512.png` | light | full bleed, safe zone, opaque |
@@ -190,9 +187,7 @@ Checked 2026-08-10. State it this way and no stronger.
 - **`purpose: "monochrome"` is the only variant selector the manifest has.**
   Android composites its own field and tint behind it. That is that platform's
   answer to a tinted Home Screen, and we ship it.
-- **A `media="(prefers-color-scheme: dark)"` favicon link works** in Chrome and
-  Firefox for the browser tab. That is where `favicon-dark.svg` is wired, and it
-  is the only place a dark icon of ours is selected.
+- Browser tabs use the same ink tile in both themes.
 - **iOS Dark and Tinted Home Screen appearances are applied to a web clip
   without asking us.** There is no web equivalent of a native app's `dark` and
   `tinted` icon slots. Tinted maps the artwork to luminance and paints the
