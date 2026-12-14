@@ -1,3 +1,4 @@
+import LondonMapGuides from "@/components/map/LondonMapGuides";
 import { Search, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import "./mapOpeningSearch.css";
@@ -36,6 +37,10 @@ export default function MapOpeningSearch({ version }: { version: string }) {
               <X size={20} aria-hidden="true" />
             </button>
           </form>
+          <div className="mapOpeningBrowse">
+            <p>Search for a pub or area to see listed pint prices on the London map.</p>
+            <LondonMapGuides cityId="london" />
+          </div>
           <p className="mapOpeningSearchStatus" role="status" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
           <ul className="mapOpeningSearchResults" aria-label="London pub results" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
         </section>

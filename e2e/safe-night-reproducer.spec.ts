@@ -1,4 +1,4 @@
-import { expect, test } from "./helpers/ownClientIp";
+import { expect, test } from "./helpers/signedInPal";
 
 test.use({ serviceWorkers: "block" });
 

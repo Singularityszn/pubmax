@@ -1,4 +1,5 @@
 import * as maplibregl from "maplibre-gl";
+import { prepareOpeningStreets } from "./openingStreets";
 
 import {
   MAP_OPENING_PREVIEW_DONE_MARK,
@@ -14,6 +15,11 @@ type View = { center: readonly [number, number]; zoom: number; pitch?: number };
 
 /** The maps that still hold their opening frame's padding. */
 const heldOpeningFrames = new WeakSet<maplibregl.Map>();
+
+export function restorePhoneOpeningPadding(map: maplibregl.Map): void {
+  map.setPadding({ ...PHONE_OPENING_PADDING });
+  heldOpeningFrames.add(map);
+}
 
 /**
  * The opening frame of a map just built. On a phone, a map built on its city's
@@ -37,8 +43,7 @@ const heldOpeningFrames = new WeakSet<maplibregl.Map>();
 export function holdOpeningFrame(map: maplibregl.Map, view: View, cityView: View): void {
   const phone = window.matchMedia(PHONE_MAP_QUERY);
   if (phone.matches && opensOnCityCamera(view, cityView)) {
-    map.setPadding({ ...PHONE_OPENING_PADDING });
-    heldOpeningFrames.add(map);
+    restorePhoneOpeningPadding(map);
   }
   const poseOf = (): OpeningCameraPose => {
     const centre = map.getCenter();
@@ -50,6 +55,7 @@ export function holdOpeningFrame(map: maplibregl.Map, view: View, cityView: View
     };
   };
   const constructedPose = poseOf();
+  prepareOpeningStreets(map, constructedPose);
   // Padding moves the picture without moving the centre.
   const paddingOf = () => JSON.stringify(map.getPadding());
   const constructedPadding = paddingOf();

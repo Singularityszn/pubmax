@@ -1,4 +1,5 @@
-import { expect, test, type Locator } from "@playwright/test";
+import type { Locator } from "@playwright/test";
+import { expect, test } from "./helpers/signedInPal";
 
 // WebKit service workers bypass the controlled chat-response fixture.
 test.use({ serviceWorkers: "block" });

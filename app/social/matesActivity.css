@@ -11,6 +11,14 @@
   margin-top: var(--space-6);
 }
 
+.matesActivity header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}
+
 .matesActivity h2 {
   margin: 0;
   font-family: var(--font-display);

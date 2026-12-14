@@ -11,6 +11,7 @@ import { openingViewportFrom } from "@/lib/pubMap";
 import ChooseAreaSheet from "@/components/map/ChooseAreaSheet";
 import FirstRunTour from "@/components/onboarding/FirstRunTour";
 import { setMapFirstVisitArrivalCardVisible } from "@/lib/mapFirstVisitArrivalGate";
+import { stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { promptBudgetHolder } from "@/lib/promptBudget";
 import { DEFAULT_NIGHT_PROFILE_INPUT } from "@/lib/nightProfile";
 import { writeDeviceNightProfile } from "@/lib/nightProfileClient";
@@ -145,6 +146,25 @@ it("consumes a pending named area when the reader takes the camera before venue 
     expect(onSelect).not.toHaveBeenCalled();
   } finally {
     act(() => root.unmount());
+  }
+});
+
+it("keeps a deferred tour out of the pub list the reader already opened", async () => {
+  localStorage.clear();
+  sessionStorage.clear();
+  const list = { id: "venue-list", title: "List view" };
+  window.history.replaceState(stampMapSurfaceHistory(null, [list], ""), "", "/map");
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(createElement(FirstRunTour)));
+    expect(host.querySelector(".tourScrim")).toBeNull();
+    expect(promptBudgetHolder()).toBeNull();
+    expect(localStorage.getItem("pubmax-tour-v2-done")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    localStorage.clear();
+    sessionStorage.clear();
   }
 });
 

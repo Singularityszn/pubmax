@@ -107,7 +107,10 @@ function ensureAvd(toolchain) {
   if ((listed.stdout ?? "").includes(`Name: ${AVD_NAME}`)) return;
 
   const abi = process.arch === "arm64" ? "arm64-v8a" : "x86_64";
-  const image = `system-images;android-${compileSdkVersion()};google_apis;${abi}`;
+  const api = compileSdkVersion();
+  // Android 17 system image package IDs include the minor API level.
+  const platform = Number(api) >= 37 ? `${api}.0` : api;
+  const image = `system-images;android-${platform};google_apis;${abi}`;
   if (!existsSync(path.join(toolchain.androidHome, image.replaceAll(";", "/")))) {
     throw new Error(
       `[pubmaxx] No AVD named ${AVD_NAME} and no system image to make one from.\n` +

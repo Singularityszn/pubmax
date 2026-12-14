@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/signedInPal";
 
 for (const width of [390, 1440]) {
   test(`historic pub Pal action reaches the conversation at ${width}px`, async ({ page }) => {

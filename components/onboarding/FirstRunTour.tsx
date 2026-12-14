@@ -29,6 +29,7 @@ import {
   orientationLegendRows,
 } from "@/lib/mapPriceLegend";
 import { isNativeApp } from "@/lib/nativePlatform";
+import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { readMobileMapSession } from "@/lib/mobileShell";
 import { getCity } from "@/lib/cities";
 import { trackEvent } from "@/lib/analytics";
@@ -91,12 +92,12 @@ export default function FirstRunTour(): React.JSX.Element | null {
   const [mounted, setMounted] = useState(false);
   // §4.7: freeze whether THIS arrival is an explicit/restored Map intent, so a
   // deep link suppresses the tour before the selected sheet mounts. Frozen at
-  // mount from the arrival URL + restored session (the sentinel keeps `sel` in
-  // the final URL, so the read is stable). Search params alone are enough here
-  // — PlanningIntent-only arrivals carry sel/accept anyway.
+  // mount. The reader can already be browsing results when the deferred tour
+  // loads. Opening the list leaves the URL unchanged.
   const [explicitIntent] = useState(() => {
     if (typeof window === "undefined") return false;
     return (
+      readMapSurfaceHistory(window.history.state)?.at(-1)?.id === "venue-list" ||
       searchHasExplicitMapIntent(window.location.search) ||
       restoredSessionHasExplicitIntent(readMobileMapSession())
     );

@@ -82,8 +82,8 @@ function standDown(): void {
 
 /**
  * After the reveal, stand down in the frame the map is there to be seen: the
- * loading frame has lifted off the canvas AND the streets in view are drawn
- * (BASEMAP_DRAWN_EVENT). Standing down on the lift alone showed the engine's
+ * loading frame has lifted and the canvas has painted either the phone's
+ * street image or live tiles. Standing down on the lift alone showed the engine's
  * pins on bare paper while its street tiles were still arriving, a blank
  * frame between the picture and the map.
  *
@@ -106,6 +106,7 @@ function standDownWhenTheMapShows(): () => void {
   // map has its prices ready: it waits for no street tile.
   const streetsDrawn = () =>
     document.documentElement.dataset.mapPreviewDiscs === "off" ||
+    document.querySelector('[data-opening-streets="drawn"]') !== null ||
     performance.getEntriesByName(BASEMAP_DRAWN_EVENT).length > 0;
   if (frameLifted() && streetsDrawn()) {
     standDown();
@@ -131,7 +132,7 @@ function standDownWhenTheMapShows(): () => void {
     stop();
     standDown();
   };
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.body, { childList: true, subtree: true, attributeFilter: ["data-opening-streets"] });
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-map-preview-discs"] });
   window.addEventListener(BASEMAP_DRAWN_EVENT, check);
   ceiling = window.setTimeout(() => {
