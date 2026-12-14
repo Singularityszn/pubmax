@@ -17,7 +17,7 @@ import type { CoffeePilotListRow } from "@/lib/coffeePilot";
 
 import PriceBadge from "@/components/PriceBadge";
 import CheaperNowList, { CheaperNowMark } from "@/components/map/CheaperNowList";
-import CompactVenuePrice from "@/components/map/CompactVenuePrice";
+import CompactVenuePrice, { isStandaloneAmount } from "@/components/map/CompactVenuePrice";
 import type { VenueSignal } from "@/lib/venueSignal";
 import { Button } from "@/components/ui/button";
 import {
@@ -597,6 +597,8 @@ export default function MapSplitList({
             const latestBase = row.group === "base" ? latestBaseRows.get(row.id) : undefined;
             const estimateLabel = !row.price && latestBase?.rankGbp == null && (row.basePub?.mapEstimateLabel || latestBase?.pub.mapEstimateLabel)
               ? latestBase?.priceLabel : undefined;
+            const caption = estimateLabel ?? rowTrustLine(row);
+            const amount = row.group === "base" && isStandaloneAmount(caption);
             return (
               <li key={row.id}>
                 <button
@@ -642,13 +644,14 @@ export default function MapSplitList({
                   </span>
                   <span className="mapSplitListRowAside">
                     <RowPrice row={row} />
+                    {amount ? <span className="mapSplitListRowTrust mapSplitListAmount">{caption}</span> : null}
                     {row.walkMinutes !== null ? (
                       <span className="mapSplitListRowWalk">{row.walkMinutes} min walk</span>
                     ) : null}
                   </span>
-                  <span className="mapSplitListRowTrust">{row.price?.anchor && row.price.figure ? (
+                  {amount ? null : <span className="mapSplitListRowTrust">{row.price?.anchor && row.price.figure ? (
                     <CompactVenuePrice priceLabel={row.price.figure} anchor={row.price.anchor} className="mapSplitListAnchor" />
-                  ) : estimateLabel ?? rowTrustLine(row)}</span>
+                  ) : caption}</span>}
                 </button>
               </li>
             );
