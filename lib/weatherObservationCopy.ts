@@ -76,7 +76,11 @@ export function formatWeatherObservationFacts(input: WeatherObservationFactsInpu
   // The line opens a sentence when fresh and follows a colon when stale.
   const temp = `${input.stale ? "feels" : "Feels"} like ${Math.round(input.feelsLikeC)}°C`;
   const condition = input.condition.trim().toLocaleLowerCase("en-GB");
-  const rain = `${Math.round(input.precipitationProbabilityPct)}% chance of rain`;
+  // A sky already drizzling cannot also carry a 0% chance of rain: the
+  // observed condition outranks the forecast figure, so the figure goes.
+  const precipitating = /drizzle|rain|shower|sleet|snow|thunder/.test(condition);
+  const rainPct = Math.round(input.precipitationProbabilityPct);
+  const rain = precipitating && rainPct === 0 ? null : `${rainPct}% chance of rain`;
   const wind =
     input.windKph !== null && Number.isFinite(input.windKph)
       ? `${Math.round(input.windKph / KPH_PER_MPH)} mph wind`
