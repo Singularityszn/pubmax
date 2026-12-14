@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import { hasNonAlcoholic, isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
+import { isBeerPintBundleRow, isBeerPintPriceRow } from "@/lib/beerPintServing";
 
 // Names taken from the real pub dataset (public/data/pint_prices_app_dataset.json)
 // plus common 0.0 brands, so this locks the detector to what it must catch — and,
@@ -57,5 +58,17 @@ describe("hasNonAlcoholic", () => {
   it("is false for an all-alcoholic list and empty input", () => {
     expect(hasNonAlcoholic(["CARLING", "GUINNESS", "ERDINGER"])).toBe(false);
     expect(hasNonAlcoholic([])).toBe(false);
+  });
+});
+
+describe("an alcohol-free pint price", () => {
+  it("never stands as the pub's pint, in either price lane", () => {
+    // The White Swan, Covent Garden, carried Lucky Saint as its only listed
+    // drink, so the 0.5% lager stood as its £7.05 pint.
+    expect(isBeerPintPriceRow({ pint_name: "Lucky Saint", price_gbp: 7.05 })).toBe(false);
+    expect(isBeerPintPriceRow({ pint_name: "PUNK IPA ALCOHOL FREE 0.5%", price_gbp: 6 })).toBe(false);
+    expect(isBeerPintBundleRow({ category: "beer", drinkLabel: "Lucky Saint", priceGbp: 7.05 })).toBe(false);
+    expect(isBeerPintPriceRow({ pint_name: "GUINNESS", price_gbp: 7.05 })).toBe(true);
+    expect(isBeerPintBundleRow({ category: "beer", drinkLabel: "Guinness", priceGbp: 7.05 })).toBe(true);
   });
 });

@@ -51,14 +51,21 @@ export function isCiderLabel(label: unknown): boolean {
   return typeof label === "string" && ciderLabel(label);
 }
 
-/** A Pint Prices row that may stand as the pub's pint: a live pint that is not cider. */
+/**
+ * A Pint Prices row that may stand as the pub's pint: a live pint that is
+ * neither cider nor alcohol-free. A 0.5% Lucky Saint is listed as the
+ * alcohol-free option it is; it is never the pub's pint price or its
+ * cheapest pint, the same rule `beerLabel` already applies to bundle rows.
+ */
 export function isBeerPintPriceRow(row: Parameters<typeof isLivePintPriceRow>[0]): boolean {
-  return isLivePintPriceRow(row) && !isCiderLabel(row.pint_name);
+  return isLivePintPriceRow(row) && !isCiderLabel(row.pint_name) &&
+    !(typeof row.pint_name === "string" && isNonAlcoholicDrink(row.pint_name));
 }
 
-/** A UK bundle row that may stand as the pub's pint: a live pint that is not cider. */
+/** A UK bundle row that may stand as the pub's pint: a live pint that is neither cider nor alcohol-free. */
 export function isBeerPintBundleRow(row: Parameters<typeof isLivePintBundleRow>[0]): boolean {
-  return isLivePintBundleRow(row) && !isCiderLabel(row?.drinkLabel);
+  return isLivePintBundleRow(row) && !isCiderLabel(row?.drinkLabel) &&
+    !(typeof row?.drinkLabel === "string" && isNonAlcoholicDrink(row.drinkLabel));
 }
 
 const beerLabel = cachedLabelRead((label) => {

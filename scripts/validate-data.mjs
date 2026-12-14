@@ -1,5 +1,5 @@
 import { validateCuratedReviewedLookup } from "./lib/validateCuratedReviewedLookup.mjs";
-import { legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
+import { CORRECTED_VENUE_KINDS, legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
 import { verifiedVenuePoint } from "../lib/verifiedVenuePoint.mjs";
 import { applySlimListingPrices, expandFairPintPin } from "../lib/slimListingPrices.mjs";
@@ -1183,7 +1183,9 @@ function validatePintPrices() {
       if (!entry?.name?.trim() || !entry?.address?.trim() || !entry?.reason?.trim()) {
         errs.add(`${where}: needs non-empty name, address and reason`);
       }
-      if (entry?.kind !== "bar") errs.add(`${where}: kind must be "bar"`);
+      if (!CORRECTED_VENUE_KINDS.includes(entry?.kind)) {
+        errs.add(`${where}: kind must be one of ${CORRECTED_VENUE_KINDS.join(", ")}`);
+      }
       if (!/^https:\/\/\S+$/.test(String(entry?.sourceUrl))) errs.add(`${where}: needs an https sourceUrl`);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(entry?.checkedOn))) errs.add(`${where}: needs a checkedOn day`);
       if (!rowKeys.has(venueKindCorrectionKey(entry?.name, entry?.address))) {
