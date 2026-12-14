@@ -378,6 +378,30 @@ describe("Social account boundary", () => {
     });
   });
 
+  it("shows saved photos in Your posts without requesting held images", async () => {
+    const photo = { mediaId: "cover", altText: "The pub garden" };
+    const post = {
+      ...A_FEED_POST, photo, body: "",
+      extraPhotos: [
+        { mediaId: "two", url: "/api/social/photos/two", slot: 2, altText: "The terrace", moderationState: "approved" },
+        { mediaId: "three", url: "/api/social/photos/three", slot: 3, altText: "Held photo", moderationState: "pending" },
+      ],
+    };
+    transport.authedActionFetch.mockReset();
+    transport.authedActionFetch.mockResolvedValue(json({
+      posts: [post, { ...A_OUTBOX_POST, photo: { ...photo, mediaId: "held" } }], nextCursor: null,
+    }));
+    await act(async () => {
+      root.render(createElement(SocialOutbox, {
+        draftScope: "a".repeat(43), submittedPost: null, onPostChanged: () => undefined,
+      }));
+    });
+    expect([...host.querySelectorAll("img")].map(image => [image.getAttribute("src"), image.alt])).toEqual([
+      ["/api/social/media/cover", "The pub garden"],
+      ["/api/social/photos/two", "The terrace"],
+    ]);
+  });
+
   it("loads the outbox through bearer auth without a cookie fallback", async () => {
     transport.authedActionFetch.mockReset();
     transport.authedActionFetch.mockResolvedValue(

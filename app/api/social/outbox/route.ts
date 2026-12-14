@@ -1,7 +1,7 @@
 import { publicApiError } from "@/lib/apiError";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { SocialPostConsentStoreError, socialPostConsentStore } from "@/lib/socialPostConsentStore";
-import { projectSocialPostVideos } from "@/lib/socialPostProjection.server";
+import { projectSocialPostVideos, withExtraPhotos } from "@/lib/socialPostProjection.server";
 import { projectSocialVenueNames } from "@/lib/socialPostVenue.server";
 
 export async function GET(request: Request): Promise<Response> {
@@ -17,7 +17,8 @@ export async function GET(request: Request): Promise<Response> {
   }
   try {
     const page = await socialPostConsentStore.outbox(access.actor, { cursor, limit });
-    return Response.json({ ...page, posts: await projectSocialPostVideos(await projectSocialVenueNames(page.posts), access.actor) }, { headers });
+    const posts = await withExtraPhotos(await projectSocialVenueNames(page.posts), access.actor);
+    return Response.json({ ...page, posts: await projectSocialPostVideos(posts, access.actor) }, { headers });
   }
   catch (error) {
     if (error instanceof SocialPostConsentStoreError && /page is not valid/i.test(error.message)) {
