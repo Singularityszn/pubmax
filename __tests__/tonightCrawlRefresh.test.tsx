@@ -5,7 +5,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { useVibesSocial } from "@/app/tonight/useVibesSocial";
 import { OPEN_TO_NEW_PEOPLE_CHANGED } from "@/lib/openToNewPeople";
 
-vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: (url: string, init: RequestInit) => fetch(url, init) }));
+vi.mock("@/lib/authedFetch", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/authedFetch")>(),
+  authedActionFetch: (url: string, init: RequestInit) => fetch(url, init),
+}));
 vi.mock("@/app/tonight/useVibesNights", () => ({ vibesRead: () => Promise.resolve(null) }));
 const crawl = {
   crewId: "50000000-0000-4000-8000-000000000001", title: "A night out", hostHandle: "host",
