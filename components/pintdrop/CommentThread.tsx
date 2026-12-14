@@ -5,6 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { discardBody } from "@/lib/responseBody";
 import { displayHandle } from "@/lib/handleDisplay";
+import { useAuth } from "@/components/auth/authContext";
+import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { safeLocalStorage } from "@/lib/safeStorage";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { subscribeToComments } from "@/lib/realtime";
 import { relativeTime } from "@/lib/relativeTime";
@@ -30,8 +33,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 //
 // React 19 hygiene: fetch happens inside an effect (with AbortController
 // cleanup); setState only ever runs in async handlers / effect callbacks, never
-// synchronously during render (react-hooks/set-state-in-effect). The remembered
-// handle is read once via lazy useState init and written only in a handler.
+// synchronously during render (react-hooks/set-state-in-effect).
 
 type Comment = {
   id: string;
@@ -42,63 +44,30 @@ type Comment = {
   avatarUrl?: string;
 };
 
-// Wave I1: same key as feed / profile / composer so comments don't invent a
-// second identity lane beside `pubmax_handle`.
-const HANDLE_STORAGE_KEY = "pubmax_handle";
-const LEGACY_HANDLE_STORAGE_KEY = "pubmax:comment:handle";
 const MAX_BODY = 500;
 
-// Lazy, guarded localStorage read — runs once in useState init, never in an
-// effect. Any access error (private mode / disabled storage) → empty handle.
-// Migrates the pre-Wave-I comment-only key so existing commenters keep identity.
-function readStoredHandle(): string {
-  if (typeof window === "undefined") return "";
-  try {
-    const current = window.localStorage.getItem(HANDLE_STORAGE_KEY);
-    if (current) return current;
-    const legacy = window.localStorage.getItem(LEGACY_HANDLE_STORAGE_KEY);
-    if (legacy) {
-      window.localStorage.setItem(HANDLE_STORAGE_KEY, legacy);
-      window.localStorage.removeItem(LEGACY_HANDLE_STORAGE_KEY);
-      return legacy;
-    }
-    return "";
-  } catch {
-    return "";
-  }
-}
-
-function writeStoredHandle(handle: string): void {
-  try {
-    window.localStorage.setItem(HANDLE_STORAGE_KEY, handle);
-  } catch {
-    // Storage full / denied — best-effort persistence; the in-memory value the
-    // user typed still drives this session.
-  }
-}
-
-export default function CommentThread({
-  dropId,
-  variant = "default",
-}: {
+type ThreadProps = {
   dropId: string;
-  // Taste fix (feed card slim, 2026-07): the feed card folds this thread's
-  // toggle into its single compact action row — a small tappable count pill
-  // instead of the always-full-width bar the standalone permalink still uses.
-  // "compact" only changes the OUTER shape (button + where the panel breaks to
-  // its own line); the fetch/post/live-subscribe behaviour above is identical.
   variant?: "default" | "compact";
-}) {
-  const [restoredDraft] = useState(() => readCommentDraft(dropId));
+};
+
+export default function CommentThread(props: ThreadProps) {
+  const { user, accountRevision } = useAuth();
+  const ownerId = user?.id ?? null;
+  return <OwnedCommentThread key={JSON.stringify([ownerId, accountRevision, props.dropId])} {...props} ownerId={ownerId} />;
+}
+
+function OwnedCommentThread({ dropId, variant = "default", ownerId }: ThreadProps & { ownerId: string | null }) {
+  const { handle: accountHandle, identityResolved, getCurrentUserId } = useAuth();
+  const [restoredDraft] = useState(() => readCommentDraft(ownerId, dropId));
   const [open, setOpen] = useState(false);
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Handle is read from storage exactly once (lazy init); the textarea below is
-  // the working draft.
-  const [handle, setHandle] = useState<string>(() => readStoredHandle());
+  const [editedHandle, setEditedHandle] = useState<string | null>(null);
+  const handle = editedHandle ?? (ownerId && identityResolved ? accountHandle ?? "" : "");
   const [body, setBody] = useState(restoredDraft.body);
   const [posting, setPosting] = useState(false);
   // Which top-level comment the reply composer is currently attached to (null =
@@ -107,15 +76,16 @@ export default function CommentThread({
   const [replyBody, setReplyBody] = useState(restoredDraft.replyBody);
 
   useEffect(() => {
-    writeCommentDraft(dropId, { body, replyTo, replyBody });
-  }, [body, dropId, replyBody, replyTo]);
+    if (!ownerId || getCurrentUserId() !== ownerId || deviceAccountOwner(safeLocalStorage()) !== ownerId) return;
+    writeCommentDraft(ownerId, dropId, { body, replyTo, replyBody });
+  }, [body, dropId, getCurrentUserId, ownerId, replyBody, replyTo]);
 
-  useEffect(() => subscribeCommentDraft(dropId, () => {
-    const next = readCommentDraft(dropId);
+  useEffect(() => subscribeCommentDraft(ownerId, dropId, () => {
+    const next = readCommentDraft(ownerId, dropId);
     setBody(next.body);
     setReplyTo(next.replyTo);
     setReplyBody(next.replyBody);
-  }), [dropId]);
+  }), [ownerId, dropId]);
 
   // A ref to the latest fetch routine so the realtime subscription (set up in a
   // separate effect keyed only on open/dropId) can trigger a refetch without
@@ -186,7 +156,6 @@ export default function CommentThread({
 
       setPosting(true);
       setError(null);
-      writeStoredHandle(trimmedHandle);
 
       try {
         const res = await authedActionFetch("/api/pint-drops/comments", {
@@ -357,7 +326,7 @@ export default function CommentThread({
               className="commentHandleInput"
               type="text"
               value={handle}
-              onChange={(e) => setHandle(e.target.value)}
+              onChange={(e) => setEditedHandle(e.target.value)}
               placeholder="Your handle"
               aria-label="Your handle"
               maxLength={40}

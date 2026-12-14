@@ -28,6 +28,8 @@ import { readOptimisticSpills, writeOptimisticSpills } from "@/lib/optimisticSpi
 import { trackEvent } from "@/lib/analytics";
 import PintDropComposer from "@/components/map/PintDropComposer";
 import PintDropMessage from "@/components/map/PintDropMessage";
+import CommentThread from "@/components/pintdrop/CommentThread";
+import { readCommentDraft } from "@/lib/socialDrafts";
 import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { readLastLoggedDrink, readPintDropDraft, takePintDropSignInHandoff, writeLastLoggedDrink, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import type { SpeechRecognitionLike } from "@/lib/pintDropSpeech";
@@ -157,6 +159,35 @@ beforeEach(async () => {
   document.body.append(container);
   root = createRoot(container);
   await act(async () => { root.render(createElement(Probe)); });
+});
+
+it("keeps an unsent Pint Drop comment private across an account switch and a reopen", async () => {
+  const showThread = async () => {
+    await act(async () => root.render(createElement(CommentThread, { dropId: publicDrop.id })));
+    const toggle = container.querySelector<HTMLButtonElement>("button")!;
+    if (toggle.getAttribute("aria-expanded") === "false") await act(async () => toggle.click());
+    return container.querySelector<HTMLTextAreaElement>('[aria-label="Your comment"]')!;
+  };
+  bindDeviceAccountOwner(auth.id, localStorage, sessionStorage);
+  localStorage.setItem("pubmax_handle", "alice");
+  const typeComment = (field: HTMLTextAreaElement, text: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, text);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await typeComment(await showThread(), "Private thought");
+  await act(async () => root.render(null));
+  expect((await showThread()).value).toBe("Private thought");
+  switchAccount("pending-account-b", "bob");
+  bindDeviceAccountOwner(auth.id, localStorage, sessionStorage);
+  expect((await showThread()).value).toBe("");
+  expect(container.querySelector<HTMLInputElement>('[aria-label="Your handle"]')?.value).toBe("bob");
+  await act(async () => root.render(null));
+  const field = await showThread();
+  expect(field.value).toBe("");
+  // Another tab signs out before this tab receives the provider event.
+  releaseDeviceAccountOwner(localStorage, sessionStorage);
+  await typeComment(field, "Late edit");
+  expect(readCommentDraft(auth.id, publicDrop.id).body).toBe("");
 });
 
 it("does not celebrate an optimistic price that the server refuses", async () => {
