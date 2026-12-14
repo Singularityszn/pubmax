@@ -9,18 +9,16 @@ function stationText(text: string): string {
   return normalizeSearchText(text.replace(/['’]/g, "").replace(/&/g, " and ").replace(/[^a-zA-Z0-9]+/g, " "));
 }
 
-export function stationQuery(text: string): string {
-  const query = stationText(text)
-    .replace(/^(?:(?:cheap|cheapest|best) )?(?:pubs?|pints?|bars?|drinks?) (?:near|by|at|around|in) /, "")
-    .replace(/ (?:tube |train |underground |railway )?station$/, "");
-  return query === "me" && isNearbyPubQuery(text) ? "" : query;
-}
-
-export function isNearbyPubQuery(text: string): boolean {
-  return /^(?:(?:cheap|cheapest|best) )?(?:pubs?|pints?|bars?|drinks?) near me$/.test(stationText(text));
+export function stationQuery(text: string) {
+  const normalized = stationText(text);
+  const match = /^(?:(?:cheap|cheapest|best) )?(?:pubs?|pints?|bars?|drinks?) (near|by|at|around|in) (.+)$/.exec(normalized);
+  const nearby = match?.[1] === "near" && match[2] === "me";
+  const place = match?.[2] ?? normalized;
+  const needle = nearby ? "" : place.replace(/ (?:tube |train |underground |railway )?station$/, "");
+  return { needle, nearby };
 }
 
 export function stationLabels(name: string): string[] {
-  const label = stationText(name);
+  const { needle: label } = stationQuery(name);
   return label === "kings cross st pancras" ? [label, "kings cross", "st pancras"] : [label];
 }

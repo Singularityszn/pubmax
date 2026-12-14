@@ -52,10 +52,10 @@ export function appendStationMatches(
 ) {
   const matches: { tier: number; suggestion: AreaSuggestion }[] = [];
   const seen = new Set<string>();
-  const needle = stationQuery(query);
+  const { needle } = stationQuery(query);
   if (!needle) return;
   for (const station of stations) {
-    const name = `${station.name} station`;
+    const name = / station$/i.test(station.name) ? station.name : `${station.name} station`;
     const tier = matchTier(stationLabels(station.name), needle);
     if (tier === null || !Number.isFinite(station.lng) || !Number.isFinite(station.lat)) continue;
     const slug = `station:${kebabSlug(station.name)}`;
@@ -68,7 +68,7 @@ export function appendStationMatches(
       tier,
       suggestion: {
         key, kind: "locality", slug, name, center, distanceKm,
-        ...(tier === 0 ? { stationGuide: { name: station.name, slug: stationSlug(station.name) } } : {}),
+        ...(tier === 0 ? { stationGuide: { name, slug: stationSlug(station.name) } } : {}),
         contextLabel: Number.isFinite(station.zone) ? `Station · Zone ${station.zone}` : "Station",
         areaNewsArea: "",
         flyZoom: LOCALITY_FLY_ZOOM,

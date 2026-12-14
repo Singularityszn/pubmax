@@ -11,7 +11,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { SearchField } from "@/components/ui/search-field";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 import { trackEvent } from "@/lib/analytics";
-import { isNearbyPubQuery } from "@/lib/stationSearch";
+import { stationQuery } from "@/lib/stationSearch";
 import { listEnabledCities, type CityId } from "@/lib/cities";
 import { mapSearchMissAreaNames } from "@/lib/mapSearchRecovery";
 import {
@@ -309,7 +309,8 @@ export default function MapSearchSuggest({
   const trimmed = query.trim();
   const deferredTrimmed = deferredQuery.trim();
   const querySettled = deferredTrimmed === trimmed;
-  const nearby = cityId === "london" && includeLocalResults && isNearbyPubQuery(trimmed);
+  const nearbyLink = useRef<HTMLAnchorElement>(null);
+  const nearby = cityId === "london" && includeLocalResults && stationQuery(trimmed).nearby;
   const stationGuide = querySettled ? suggestions.areas.find(area => area.stationGuide)?.stationGuide : undefined;
   // Panel stays present for a typed miss so the combobox never collapses into a
   // silent empty state. Toolbar search still closes when focus deliberately
@@ -332,7 +333,11 @@ export default function MapSearchSuggest({
 
   const activate = useCallback(
     (entry: FlatItem | undefined) => {
-      if (!entry || !querySettled) return;
+      if (!querySettled) return;
+      if (!entry) {
+        nearbyLink.current?.click();
+        return;
+      }
       trackEvent("map_search_jump");
       if (entry.type === "city") {
         onSelectCity?.(entry.item.id);
@@ -743,7 +748,7 @@ export default function MapSearchSuggest({
             <MapSearchPalHandoff query={trimmed} settled={!searchBusy} noResults={showEmptyLine} />
           </div>
           <LondonMapGuides cityId={cityId} query={trimmed} includeLocalResults={includeLocalResults}
-            station={stationGuide} nearby={nearby} />
+            station={stationGuide} nearbyLink={nearby ? nearbyLink : undefined} />
         </div>
       ) : null}
       <p

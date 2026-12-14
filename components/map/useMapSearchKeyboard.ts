@@ -37,7 +37,7 @@ export function useMapSearchKeyboard<T>({
     if (pendingEnter.current === query && (!querySettled || searchIndexLoading)) return;
     const submit = pendingEnter.current === query;
     pendingEnter.current = null;
-    if (submit && items.length > 0) activate(items[0]);
+    if (submit) activate(items[0]);
   }, [activate, items, query, querySettled, searchIndexLoading]);
 
   const handleKeyDown = useCallback(
@@ -67,13 +67,9 @@ export function useMapSearchKeyboard<T>({
           pendingEnter.current = query.trim() ? query : null;
           return;
         }
-        if (items.length > 0) {
-          activate(eventActive >= 0 ? items[eventActive] : items[0]);
-          return;
-        }
-        // Zero-result miss: keep the panel + empty state open and leave focus
-        // on the combobox. Do not fire onSubmitQuery (that path flies/clears
-        // and would hide the honest "nothing matching" message).
+        // The caller can offer a nearby link without a selectable map row.
+        // For a real miss, activating undefined leaves the search open.
+        activate(eventActive >= 0 ? items[eventActive] : items[0]);
         return;
       }
       if (event.key === "Escape") {
