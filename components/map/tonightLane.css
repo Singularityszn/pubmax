@@ -210,6 +210,8 @@
 
 .tonightLane--sheet .tonightLaneCardPlace span {
   max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .tonightLaneEmpty {
@@ -435,7 +437,8 @@
   gap: 10px;
   min-height: 0;
   margin: 0;
-  padding: 2px 0 4px;
+  padding: 2px 2px 4px;
+  scroll-padding-inline: 2px;
   list-style: none;
   overflow-x: auto;
   overflow-y: auto;

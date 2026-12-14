@@ -46,8 +46,7 @@ afterEach(() => {
 
 async function settle() {
   await act(async () => {
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.dynamicImportSettled();
   });
 }
 
@@ -90,6 +89,7 @@ describe("Map search index retry", () => {
     act(() => { container.querySelector("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
     expect(onSelectVenue).not.toHaveBeenCalled();
     await act(async () => pending.resolve(COMPLETE_INDEX));
+    await settle();
     expect(onSelectVenue.mock.calls).toEqual([["venue-eltcmh", "london"]]);
   });
 

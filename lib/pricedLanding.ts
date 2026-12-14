@@ -304,7 +304,7 @@ export type PricedLandingJsonLdNode = {
 export function pricedLandingJsonLd(input: {
   breadcrumb: ReadonlyArray<{ name: string; path: string }>;
   listName: string;
-  rows: readonly PricedLandingRow[];
+  rows: readonly Pick<PricedLandingRow, "rank" | "venueName" | "venueId">[];
 }): PricedLandingJsonLdNode[] {
   return [
     {

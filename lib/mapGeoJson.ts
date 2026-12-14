@@ -280,6 +280,8 @@ export function pubsToGeoJSON(
 ): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
+    ...(drinkCategory === "wine" && !spoonsValue && lensPrices?.size &&
+      venues.some((venue) => lensPrices.has(venue.id)) ? { pricedWine: true } : {}),
     features: venues.map((venue) => {
       const signals = venueSignals.get(venue.id);
       const whatsOn = whatsOnByVenue?.get(venue.id) ?? null;

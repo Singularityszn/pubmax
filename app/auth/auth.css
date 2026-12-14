@@ -434,12 +434,6 @@
   flex: 0 0 auto;
 }
 
-/* Reserve the same compact shell before the identity provider answers. */
-.authCompactPending {
-  visibility: hidden;
-  pointer-events: none;
-}
-
 .authCompactIcon {
   display: inline-flex;
   align-items: center;

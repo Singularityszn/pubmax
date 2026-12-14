@@ -6,6 +6,7 @@ import { ArrowUp, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { IconButton } from "@/components/ui/icon-button";
 import { samePathWithQuery } from "@/lib/appLink";
@@ -42,9 +43,11 @@ export default function PalSheet() {
 
 function PalSheetDialog() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, providerAuthState, retryIdentity } = useAuth();
   const viewer = useViewerSession();
-  const signedOut = useClientReady() && viewer.signedOut && !user;
+  const clientReady = useClientReady();
+  const signedOut = clientReady && viewer.signedOut && !user;
+  const unavailable = providerAuthState === "unavailable";
   const pal = useOwnPal();
   const sheetRef = useRef<HTMLElement>(null);
   const titleId = useId();
@@ -90,6 +93,13 @@ function PalSheetDialog() {
         {signedOut ? (
           <div className="palSheetBody">
             <PalSignInGate onDismiss={close} />
+          </div>
+        ) : !user ? (
+          <div className="palSheetBody" aria-busy={!unavailable}>
+            <p className="palSheetBubble" role="status">
+              {unavailable ? "We couldn't check your account." : "Checking your account…"}
+            </p>
+            {unavailable && <Button onClick={retryIdentity}>Try again</Button>}
           </div>
         ) : (
           <>

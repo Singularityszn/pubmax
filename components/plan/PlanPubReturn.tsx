@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Route } from "next";
 
+import EmptyState from "@/components/ui/empty-state";
 import { planPubReturn } from "@/lib/planAccountGate";
 import { discardBody } from "@/lib/responseBody";
 import { canonicalizePlanningIntentVenueId, readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
@@ -11,6 +12,14 @@ import { canonicalizePlanningIntentVenueId, readPlanningIntent, writePlanningInt
 function subscribeNever(): () => void { return () => {}; }
 function readPath(): string { return `${window.location.pathname}${window.location.search}`; }
 function serverPath(): string { return ""; }
+
+export function PlanOpening({ checkingAccount = false }: { checkingAccount?: boolean }) {
+  return (
+    <div className="planAccountGate" aria-busy="true">
+      <EmptyState pageHeading title={checkingAccount ? "Checking your account…" : "Opening your plan…"} />
+    </div>
+  );
+}
 
 export default function PlanPubReturn({ children }: { children: ReactNode }) {
   const path = useSyncExternalStore(subscribeNever, readPath, serverPath);
@@ -57,5 +66,5 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
   }, [path, router]);
   if (failed) return <div role="alert">Couldn’t load this pub. Refresh to try again.</div>;
   const hasReturn = new URL(path, "https://pubmax.invalid").searchParams.has("add");
-  return path && (!hasReturn || completedPath === path) ? children : <div className="planAccountGate" aria-busy="true" />;
+  return path && (!hasReturn || completedPath === path) ? children : <PlanOpening />;
 }

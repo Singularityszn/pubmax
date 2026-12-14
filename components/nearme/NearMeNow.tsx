@@ -1216,6 +1216,11 @@ function NearMeAreaAnswer({
           titledByHost={titledByHost}
         />
         {patchMessage ? <p className="nmnSub">{patchMessage}</p> : null}
+        {patch && scope === "walkable" ? (
+          <p className="nmnSub">Within 1 km of {patch.label} centre.</p>
+        ) : patch && scope === "widened" ? (
+          <p className="nmnWiden">The nearest prices are further out from {patch.label}.</p>
+        ) : null}
         {patchEvidenceNote ? <p className="nmnPatchTier">{patchEvidenceNote}</p> : null}
       </header>
       <AnswerCards

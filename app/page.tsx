@@ -14,7 +14,7 @@ import { homeJsonLd } from "@/lib/siteJsonLd";
 // page itself says, because a referral link (/r/<code>) lands on /#referral=…
 // and so previews this head. The description also appears on the share card
 // and keeps its heritage count derived from the cited records.
-const HOME_TITLE = "London pint prices and pub crawls with friends";
+const HOME_TITLE = "Cheap pints, pubs and bars in London";
 const HOME_DESCRIPTION = homeProductDescription(HISTORIC_PUB_COUNT);
 
 // The homepage owns its title, description, canonical URL and share card.

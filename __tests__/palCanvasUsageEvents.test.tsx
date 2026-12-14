@@ -95,9 +95,9 @@ vi.mock("maplibre-gl", () => ({
     getSource(id: string) {
       if (id !== "pubs" || !boundary.pubsWrites) return undefined;
       return {
-        setData: (data: GeoJSON.FeatureCollection) => {
+        getClusterOptions: () => ({ clusterMaxZoom: 13 }),
+        setData: async (data: GeoJSON.FeatureCollection) => {
           boundary.pubsWrites!.push(data);
-          return Promise.resolve();
         },
       };
     }
