@@ -2,6 +2,7 @@ import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 
 export function normaliseMapSearchText(value: string | undefined): string {
   if (!value) return "";
+  if (/^[a-zA-Z0-9]+(?: [a-zA-Z0-9]+)*$/.test(value)) return value.toLowerCase();
   return value
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -51,9 +52,12 @@ export function prepareMapSearchQuery(rawQuery: string): MapSearchQuery | null {
 }
 
 export function prepareMapSearchNames(labels: readonly string[]): string[] {
-  return labels.flatMap((label) => label.includes("&")
-    ? [normaliseMapSearchText(label), normaliseMapSearchText(label.replaceAll("&", " "))]
-    : [normaliseMapSearchText(label)]);
+  const names: string[] = [];
+  for (const label of labels) {
+    names.push(normaliseMapSearchText(label));
+    if (label.includes("&")) names.push(normaliseMapSearchText(label.replaceAll("&", " ")));
+  }
+  return names;
 }
 
 type NamedPlace = { id: string; name: string; sourceName?: string };
