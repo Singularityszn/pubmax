@@ -39,15 +39,21 @@ export default function BeenHerePostcodesToggle() {
   const on = useBeenHerePostcodesOn();
   const visited = useBeenHereVenueIds();
   const progress = useLondonBeenHereProgress(on, visited);
-  const caption = postcodesCaption(progress, on);
+  // With no Been here pubs on this device the switch can only pretend:
+  // signed out it toggled on and changed nothing. It waits for a first pub.
+  const hasVisited = visited.size > 0;
+  const caption = hasVisited
+    ? postcodesCaption(progress, on)
+    : "Mark a pub Been here first, then its postcode can show on the map.";
   return (
     <div className="mapLayersStories" role="group" aria-label="Your pubs">
       <p className="mapLayersSectionLabel">Your pubs</p>
       <div className="mapLayersBandRow">
         <button
           type="button"
-          className={on ? "mapLayersChip isOn" : "mapLayersChip"}
-          aria-pressed={on}
+          className={on && hasVisited ? "mapLayersChip isOn" : "mapLayersChip"}
+          aria-pressed={on && hasVisited}
+          disabled={!hasVisited}
           onClick={() => setBeenHerePostcodesOn(!on)}
         >
           Your postcodes

@@ -44,6 +44,12 @@ export function rankDestinationVenues(input: {
     distanceLabel: row.distanceLabel.replace("map centre", `${input.destination.name} centre`),
     reasons: moodScores.get(row.id)?.reasons ?? [],
   })).sort((a, b) => {
+    // "Top pints around <area>" at rest (balanced) is a price list: cheapest
+    // first, unpriced last. A named mood earns the blended score instead.
+    if (input.mood === "balanced") {
+      return (a.price ?? Infinity) - (b.price ?? Infinity) ||
+        a.distanceKm - b.distanceKm || a.id.localeCompare(b.id);
+    }
     const left = (moodScores.get(a.id)?.score ?? 0) + (a.price === null ? -10 : Math.max(0, 8 - a.price));
     const right = (moodScores.get(b.id)?.score ?? 0) + (b.price === null ? -10 : Math.max(0, 8 - b.price));
     return right - left || (a.price ?? Infinity) - (b.price ?? Infinity) || a.id.localeCompare(b.id);
