@@ -387,6 +387,17 @@
   white-space: normal;
 }
 
+.mapSplitListAmount {
+  color: var(--ink);
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.mapSplitListRowTrust:empty {
+  display: none;
+}
+
 .mapSplitListAnchor,
 .mapSplitListAnchor small {
   display: block;
