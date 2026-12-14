@@ -27,6 +27,7 @@ import { heldFigureEvidenced } from "@/lib/heldPriceEvidence";
 import { formatGbp } from "@/lib/formatGbp";
 import type { OptimisticSpillState } from "@/lib/feed";
 import { haversineKm } from "@/lib/haversine";
+import { WALK_KMH } from "@/lib/routeLegs";
 import { firstHttp } from "@/lib/httpUrl";
 import {
   findBrand,
@@ -1471,7 +1472,11 @@ export function buildCrawlRoute(
     .filter((venue) => filters.crawlStyle !== "cheapest" || comparableVenuePint(venue) !== null)
     .sort((a, b) => score(b) - score(a))
     .slice(0, 180);
-  const maxLegKm = filters.routeWindow <= 15 ? 1.4 : filters.routeWindow <= 20 ? 1.9 : 2.8;
+  // routeWindow is the "Max walk between stops" promise in minutes, so the
+  // leg cap is that many minutes at the shared walking pace: 20 minutes is
+  // 1.6km at 4.8km/h. The old buckets (1.4 / 1.9 / 2.8km) let a 20-minute
+  // setting build a 1.9km leg, which the planner itself prints as 24 minutes.
+  const maxLegKm = (filters.routeWindow / 60) * WALK_KMH;
 
   const candidates = sorted.slice(0, 60).map((seed) => {
     const route: Venue[] = [seed];
