@@ -16,6 +16,14 @@ export function filterMapVenues(
   hasPintDrops: (venueId: string) => boolean,
   openNowState: (venueId: string) => boolean | "unknown" = () => "unknown",
   pintSignals: PintCapSignals | null = null,
+  /**
+   * Venue ids the active drink lens holds a listed price for. The lens price
+   * map (lib/drinkCoverage.ts) counts these pubs, but the slim hints
+   * filterVenues reads never learned about the listed bundle, so a wine lens
+   * could claim hundreds of priced pubs and draw none of them. A listed
+   * price is category evidence; every other filter still applies.
+   */
+  lensVenueIds: ReadonlySet<string> | null = null,
 ): Venue[] {
   const slimPinFilters: Filters = {
     ...filters,
@@ -36,10 +44,25 @@ export function filterMapVenues(
     else hydrated.push(venue);
   }
 
-  const run = (query: string) => [
-    ...filterVenues(slim, { ...slimPinFilters, query }, hasPintDrops, openNowState, pintSignals, false),
-    ...filterVenues(hydrated, { ...filters, query }, hasPintDrops, openNowState, pintSignals, false),
-  ];
+  const run = (query: string) => {
+    const matched = [
+      ...filterVenues(slim, { ...slimPinFilters, query }, hasPintDrops, openNowState, pintSignals, false),
+      ...filterVenues(hydrated, { ...filters, query }, hasPintDrops, openNowState, pintSignals, false),
+    ];
+    if (!lensVenueIds?.size || !filters.drinkCategory?.trim()) return matched;
+    const kept = new Set(matched.map((venue) => venue.id));
+    const listed = (venues: Venue[]) => venues.filter((venue) => lensVenueIds.has(venue.id) && !kept.has(venue.id));
+    const lensMatched = [
+      ...filterVenues(listed(slim), { ...slimPinFilters, drinkCategory: "", query }, hasPintDrops, openNowState, pintSignals, false),
+      ...filterVenues(listed(hydrated), { ...filters, drinkCategory: "", query }, hasPintDrops, openNowState, pintSignals, false),
+    ];
+    if (lensMatched.length === 0) return matched;
+    const all = new Map([...matched, ...lensMatched].map((venue) => [venue.id, venue]));
+    return venues.flatMap((venue) => {
+      const hit = all.get(venue.id);
+      return hit ? [hit] : [];
+    });
+  };
   // A drink word or "under £N" is a view, not a name. Only the rest of the
   // query narrows: the whole text first, so "The Ale House" still finds itself,
   // then the words without the drink, so "wine soho" finds Soho.

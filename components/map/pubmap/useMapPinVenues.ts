@@ -7,6 +7,8 @@ import { filterMapVenues } from "@/lib/filterMapVenues";
 import { mapPinFilters } from "@/lib/pubMap";
 import type { OpenNowState } from "@/lib/openNow";
 import type { Filters, Venue } from "@/lib/venues";
+import { parseDrinkCategoryParam } from "@/lib/drinkBrands";
+import { useNonBeerListedPrices } from "@/components/map/useNonBeerListedPrices";
 
 /**
  * Search narrows the results and camera, not the surrounding price context.
@@ -35,6 +37,12 @@ export function useMapPinVenues({
   const pinFilterKey = JSON.stringify(mapPinFilters(filterInput));
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the key includes every non-query filter
   const pinFilters = useMemo(() => mapPinFilters(filterInput), [pinFilterKey]);
+  // The listed non-beer bundle is what the drink panel counts (242 wine pubs
+  // on 14 Dec); the pins must draw the same pubs. The index is London-only
+  // and its ids are London venue ids, so another city's venues never match.
+  const lensCategory = parseDrinkCategoryParam(pinFilters.drinkCategory);
+  const { prices: listedPrices } = useNonBeerListedPrices(lensCategory, "london");
+  const lensVenueIds = useMemo(() => new Set(listedPrices.keys()), [listedPrices]);
   return useMemo(() => {
     const candidates = filterMapVenues(
       venues,
@@ -42,9 +50,10 @@ export function useMapPinVenues({
       (id) => Boolean(venueSignals.get(id)?.hasPintDrops),
       (id) => openNowStateById?.get(id) ?? "unknown",
       venueSignals,
+      lensVenueIds,
     );
     const saved = savedOnly ? candidates.filter((venue) => savedIds.has(venue.id)) : candidates;
     return lastOrdersIds ? saved.filter((venue) => lastOrdersIds.has(venue.id)) : saved;
-  }, [lastOrdersIds, openNowStateById, pinFilters, savedIds, savedOnly, venues, venueSignals]);
+  }, [lastOrdersIds, lensVenueIds, openNowStateById, pinFilters, savedIds, savedOnly, venues, venueSignals]);
 }
 
