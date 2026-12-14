@@ -139,6 +139,10 @@ it.each(["balanced", "cheapest"] as const)("keeps %s suggestions local even with
   ];
   const filters = { ...initialFilters, crawlStyle, stopCount: 3 };
   expect(suggestedCrawl(pubs, filters, undefined, null)).toEqual(buildCrawlRoute(pubs, filters));
+  const centre: [number, number] = [-0.14, 51.54];
+  const partial = pubs.slice(0, 181);
+  expect(suggestedCrawl(partial, filters, undefined, centre, { areaPending: true })).toEqual([]);
+  expect(suggestedCrawl(pubs, filters, undefined, centre, { areaPending: true })).toHaveLength(2);
   expect(suggestedCrawl(pubs, filters, undefined, [-0.14, 51.44])).toHaveLength(2);
   for (const stopCount of [2, 3]) {
     const route = suggestedCrawl(pubs, { ...filters, stopCount }, undefined, [-0.14, 51.54]);

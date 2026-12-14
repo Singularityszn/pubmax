@@ -1626,7 +1626,7 @@ export default function PubMap({
       ? withCityCameraAttitude(openingViewport, city.mapView)
       : locationFirstMapView,
   );
-  const [areaFocus, setAreaFocus] = useCityMapFocus(cityId);
+  const [areaFocus, setAreaFocus, awaitingFirstFocus] = useCityMapFocus(cityId);
   // The settled view's own edges, published by the canvas on every moveend. The
   // centre alone cannot answer what the view is OVER, which is what a place
   // name claims (see areaClaimedByViewport). Null until the map first settles,
@@ -3069,8 +3069,10 @@ export default function PubMap({
     planningOpen,
     routeMapped,
   });
+  const areaPending = viewShardsLanding && !mapCanvasUnavailable && !venueIndexFailed;
   const suggestedRoute = useSuggestedRoute(
-    shouldBuildSuggestedRoute, filteredPubVenues, filters, noAlcoholLensPrices, areaFocus, plannedNightArea,
+    shouldBuildSuggestedRoute, filteredPubVenues, filters, noAlcoholLensPrices, areaFocus,
+    awaitingFirstFocus && namedAreaArrival?.cityId === cityId ? namedAreaArrival.slug : plannedNightArea, areaPending,
   );
   // C2 — a plan that's "on tonight" (lib/activePlan) draws on the map through
   // the SAME route paint the crawl planner uses. useActivePlanRoute carries the
@@ -5166,7 +5168,7 @@ export default function PubMap({
 
   const plannerPanel = planningOpen ? (
     <MapPlannerPanel
-      open={planningOpen}
+      open={planningOpen} areaPending={areaPending}
       mobileViewport={mobileViewport}
       isLondon={isLondon}
       activeCrawl={activeCrawl}

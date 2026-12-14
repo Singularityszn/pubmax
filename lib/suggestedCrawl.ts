@@ -10,6 +10,7 @@ export function suggestedCrawl(
   filters: Filters,
   prices: ReadonlyMap<string, MapLensPrice> | undefined,
   centre: [number, number] | null,
+  { areaPending = false }: { areaPending?: boolean } = {},
 ): Venue[] {
   if (!centre) return buildCrawlRoute(venues, filters, prices);
 
@@ -19,7 +20,7 @@ export function suggestedCrawl(
   let nearest = Infinity;
   const local = venues.filter((venue) => {
     const km = haversineKm(centre, [venue.longitude, venue.latitude]);
-    if (km < nearest && (filters.crawlStyle !== "cheapest" || comparableVenuePint(venue) !== null)) {
+    if (!areaPending && km < nearest && (filters.crawlStyle !== "cheapest" || comparableVenuePint(venue) !== null)) {
       closest = venue;
       nearest = km;
     }
