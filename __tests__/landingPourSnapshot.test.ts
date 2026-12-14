@@ -26,6 +26,7 @@ describe("landing pour snapshot", () => {
   it("uses the latest observation within a day for the drink budget", async () => {
     const wine = (await loadLandingPourLanes()).find((lane) => lane.id === "wine")!;
     expect(wine.rows[0]?.pricePence).toBe(800);
+    expect(wine.rows[0]?.observedAt).toBe("2026-12-01T15:00:00Z");
   });
 
   it("counts all mapped venues, including those outside the sample, and excludes unmatched venues", async () => {

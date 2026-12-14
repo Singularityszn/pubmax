@@ -123,13 +123,14 @@ function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[]): PourLane {
     ...lane,
     boroughMinPence,
     priceHistogram,
-    rows: [...sampled.values()].sort((a, b) => a.pricePence - b.pricePence || a.pub.localeCompare(b.pub)).map(({ venueId, pricePence, drink, pub, borough }, index) => ({
+    rows: [...sampled.values()].sort((a, b) => a.pricePence - b.pricePence || a.pub.localeCompare(b.pub)).map(({ venueId, pricePence, drink, pub, borough, observedAt }, index) => ({
       id: `${lane.id}-${index}`,
       venueId,
       pricePence,
       drink,
       pub,
       borough,
+      observedAt,
     })),
   };
 }
