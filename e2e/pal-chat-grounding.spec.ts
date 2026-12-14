@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 import { slimListedPrice } from "./helpers/slimListedPrice";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
+// Pal needs an account, and the e2e Supabase is fake.
+test.beforeEach(async ({ page }) => {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+});
 
 const SHAKESPEARES_HEAD = slimListedPrice("venue-e1srzr");
 

@@ -1,6 +1,13 @@
 import { expect, test } from "./helpers/ownClientIp";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 test.use({ serviceWorkers: "block" });
+
+// Pal needs an account, and the e2e Supabase is fake.
+test.beforeEach(async ({ page }) => {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+});
 
 test.beforeAll(async ({ request }, info) => {
   const response = await request.get("/api/version");

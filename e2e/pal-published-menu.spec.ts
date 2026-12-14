@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
+// Pal needs an account, and the e2e Supabase is fake.
+test.beforeEach(async ({ page }) => {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+});
 
 const cases = [
   { question: "Price and published calories for Mixed Olives at The New Inn", item: "Mixed Olives", price: "£5.00", venueId: "venue-17qpap6", note: "163 kcal", source: "https://www.newinnealing.com/food-and-drink" },
