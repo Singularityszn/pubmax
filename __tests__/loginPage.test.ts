@@ -178,6 +178,18 @@ describe("login page", () => {
     expect(html).not.toContain("email form");
   });
 
+  it.each([
+    ["/map?sel=venue-1k9qmvp&accept=1&log=1", "/map?sel=venue-1k9qmvp"],
+    ["/map/bath?sel=venue-bat-123&contribute=price", "/map/bath?sel=venue-bat-123"],
+    ["/map?sel=venue-uk-n123&at=51.51,-0.12", "/map?sel=venue-uk-n123&amp;at=51.5100%2C-0.1200"],
+    ["/map?sel=a&sel=b", "/map"],
+    ["//example.com/map?sel=venue-123", "/map"],
+    ["/login?from=/map?sel=venue-123", "/map"],
+  ])("offers a browse-only way back from %s", (from, expected) => {
+    const html = renderToStaticMarkup(createElement(LoginPageWithProps, { from }));
+    expect(html).toContain(`href="${expected}" class="loginPageQuietLink"`);
+  });
+
   it("renders the sign-in wall at /login", async () => {
     const { default: LoginRoute } = await import("@/app/login/page");
     const html = renderToStaticMarkup(

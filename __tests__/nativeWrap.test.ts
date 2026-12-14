@@ -186,35 +186,11 @@ describe("Capacitor wrapped-build contract", () => {
   });
 
   it("adopts the UIScene lifecycle that iOS 27 requires", () => {
-    // iOS 27 refuses an app with no scene manifest: a free personal-team build
-    // on an iPhone 17 Pro Max (iOS 27.2) died at launch with EXC_BREAKPOINT in
-    // UIKitCore ___UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption.
-    // The iOS 27.0 simulator crashes the same way, but CI launches no
-    // simulator, so this fence holds the manifest. The shape is Capacitor 8.5's own
-    // (`npx cap migrate`): one scene, built from Main.storyboard, whose delegate
-    // is the module's SceneDelegate.
+    // SwiftUI owns the window. A storyboard here would start a second bridge.
     const info = plistRoot("ios/App/App/Info.plist");
-    expect(info.UIApplicationSceneManifest).toEqual({
-      UIApplicationSupportsMultipleScenes: false,
-      UISceneConfigurations: {
-        UIWindowSceneSessionRoleApplication: [
-          {
-            UISceneConfigurationName: "Default Configuration",
-            UISceneDelegateClassName: "$(PRODUCT_MODULE_NAME).SceneDelegate",
-            UISceneStoryboardFile: "Main",
-          },
-        ],
-      },
-    });
+    expect(info.UIApplicationSceneManifest).toEqual({ UIApplicationSupportsMultipleScenes: false });
+    expect(info.UIMainStoryboardFile).toBeUndefined();
 
-    // The storyboard the manifest names opens on the Capacitor bridge.
-    const storyboard = xmlDocument("ios/App/App/Base.lproj/Main.storyboard");
-    const initialId = storyboard.documentElement.getAttribute("initialViewController");
-    const initial = storyboard.querySelector(`[id="${initialId}"]`);
-    expect(initial?.getAttribute("customClass")).toBe("ShellBridgeViewController");
-    expect(initial?.getAttribute("customModule")).toBe("App");
-
-    // The SceneDelegate the manifest names is compiled into the App target.
     const objects = pbxprojRoot("ios/App/App.xcodeproj/project.pbxproj").objects as PbxDict;
     const object = (id: PbxValue | undefined) => objects[id as string] as PbxDict;
     const app = Object.values(objects).find(
@@ -226,6 +202,8 @@ describe("Capacitor wrapped-build contract", () => {
     const compiled = (sources?.files as PbxValue[]).map(
       (buildFile) => object(object(buildFile).fileRef).path,
     );
+    expect(compiled).toContain("App.swift");
+    expect(compiled).toContain("CapacitorView.swift");
     expect(compiled).toContain("SceneDelegate.swift");
     expect(compiled).toContain("ShellBridgeViewController.swift");
     expect(compiled).toContain("OfflineNavigation.swift");

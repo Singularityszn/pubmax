@@ -1,0 +1,33 @@
+.londonMapGuides {
+  padding: var(--space-2) 14px 0;
+  border-top: 1px solid var(--color-border-soft);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.londonMapGuides p {
+  margin: 0;
+  font-size: var(--text-2xs);
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+
+.londonMapGuides div {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+
+.londonMapGuides a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

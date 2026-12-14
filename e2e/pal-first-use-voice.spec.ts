@@ -1,4 +1,4 @@
-import { expect, test } from "./helpers/ownClientIp";
+import { expect, test } from "./helpers/signedInPal";
 
 import { VIBE_CHIPS } from "../lib/vibeChips";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
@@ -258,10 +258,12 @@ test("the phone voice choice survives Back and reload without unused character c
 test("the chat greeting and suggestions do not start a provider turn", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).pathname === "/api/pub-pal/chat") requests.push(request.method());
+    if (new URL(request.url()).pathname === "/api/pub-pal/chat" && request.method() === "POST") requests.push(request.method());
   });
   await page.goto("/pal/chat");
-  await expect(page.getByText("Hi. What kind of night are you planning?", { exact: true })).toBeVisible();
+  const greeting = page.locator(".palChatBubble--empty");
+  await expect(greeting).toBeVisible();
+  await expect(greeting).toContainText("What kind of night are you planning?");
   await expect(page.getByRole("group", { name: "Pick a vibe", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Ask", exact: true })).toBeDisabled();
   expect(requests).toEqual([]);

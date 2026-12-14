@@ -1,31 +1,44 @@
 "use client";
 
-import type { Route } from "next";
-import { useId, useRef, useState } from "react";
-import Pagination from "@/components/listing/Pagination";
-import { RowList, RowListItem } from "@/components/ui/row-list";
+import Link from "next/link";
+import { useId, useState } from "react";
 
-export default function StationList({ stations }: { stations: { name: string; zone: number; slug: string }[] }) {
+type StationLink = { name: string; zone: number; slug: string };
+
+function StationLinks({ stations }: { stations: StationLink[] }) {
+  return <ul className="stationLinks">
+    {stations.map(({ name, slug, zone }) => <li key={slug}>
+      <Link prefetch={false} href={`/stations/${slug}`}>{name}<span>Zone {zone}</span></Link>
+    </li>)}
+  </ul>;
+}
+
+export default function StationList({ stations }: { stations: StationLink[] }) {
   const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const resultsRef = useRef<HTMLDivElement>(null);
   const searchId = useId();
   const needle = query.trim().toLocaleLowerCase("en-GB");
-  const matching = stations.filter((station) => station.name.toLocaleLowerCase("en-GB").includes(needle));
-  const totalPages = Math.ceil(matching.length / 24);
-  const current = Math.min(page, Math.max(totalPages, 1));
-  return <>
-    <div className="stationSearch listingRead">
+  const matching = stations.filter(({ name }) => name.toLocaleLowerCase("en-GB").includes(needle));
+  // Native disclosures keep every destination reachable without JavaScript.
+  const groups = new Map<string, StationLink[]>();
+  if (!needle) {
+    for (const station of stations) {
+      const initial = station.name.charAt(0).toUpperCase();
+      const group = groups.get(initial);
+      if (group) group.push(station);
+      else groups.set(initial, [station]);
+    }
+  }
+  return <div className="listingRead">
+    <div className="stationSearch">
       <label htmlFor={searchId}>Find a station</label>
       <input id={searchId} type="search" value={query} placeholder="Station name"
-        onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
+        onChange={(event) => setQuery(event.target.value)} />
     </div>
-    <div ref={resultsRef} tabIndex={-1}>
-      {matching.length ? <RowList label="London stations" className="boroughRows listingRead">
-        {matching.slice((current - 1) * 24, current * 24).map((station) =>
-          <RowListItem key={station.name} href={`/stations/${station.slug}` as Route} title={station.name} meta={`Zone ${station.zone}`} />)}
-      </RowList> : <p>No stations match this search.</p>}
-    </div>
-    <Pagination page={current} totalPages={totalPages} label="Station pages" onPageChange={setPage} resultsRef={resultsRef} />
-  </>;
+    {!matching.length ? <p>No stations match this search.</p> : needle ?
+      <StationLinks stations={matching} /> :
+      Array.from(groups, ([initial, group]) => <details key={initial} className="stationGroup">
+        <summary>{initial} <span>{group.length} {group.length === 1 ? "station" : "stations"}</span></summary>
+        <StationLinks stations={group} />
+      </details>)}
+  </div>;
 }
