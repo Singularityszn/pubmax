@@ -105,15 +105,29 @@ for (const mode of [
       await expect(page.locator(".profileHandle")).toHaveText(`@${ACCOUNTS.B.handle}`);
       await expect(page.locator(".profileAvatarFallback")).toHaveText("K");
       await expectSecondaryAvatar(ACCOUNTS.B.name);
-      const mountedUrl = page.url();
+      let mountedUrl = page.url();
       await page.locator("html").evaluate((root) => root.setAttribute("data-you-switch-document", "mounted"));
       const expectSameDocument = async () => {
         await expect(page).toHaveURL(mountedUrl);
         await expect(page.locator("html")).toHaveAttribute("data-you-switch-document", "mounted");
       };
 
+      // Outside the active account's own profile, phones show its You link instead of the menu.
+      const openOwnProfile = async (key: AccountKey) => {
+        await expectSameDocument();
+        const you = nav.getByRole("link", { name: "You", exact: true });
+        const path = `/u/${ACCOUNTS[key].handle}`;
+        await expect(you).toHaveAttribute("href", path);
+        if (key === "A") await expect(you.locator("img")).toHaveAttribute("src", new RegExp(PHOTO));
+        else await expect(you.locator("img")).toHaveCount(0);
+        await you.tap();
+        mountedUrl = new URL(path, mountedUrl).href;
+        await expectSameDocument();
+      };
+
       await activate(await targetAccount("A"));
       await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.A.handle);
+      if (mode.touch) await openOwnProfile("A");
       await expect(trigger).toHaveAttribute("aria-label", `Account options for ${ACCOUNTS.A.name}`);
       await expect(trigger.locator("img")).toHaveAttribute("src", new RegExp(PHOTO));
       await openMenu();
@@ -131,6 +145,7 @@ for (const mode of [
       try {
         await activate(secondary);
         await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
+        if (mode.touch) await openOwnProfile("B");
         await expectSecondaryAvatar(ACCOUNTS.B.name);
         await expect.poll(() => heldProfileState().requested).toBeGreaterThan(0);
         expect(heldProfileState().completed).toBe(0);
@@ -170,8 +185,10 @@ for (const mode of [
         await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBeNull();
         await expect(loginCard).toHaveCount(0);
 
-        const you = page.getByRole("navigation", { name: "Primary", exact: true })
-          .getByRole("link", { name: "You", exact: true });
+        // A new document would otherwise re-seed B from the fixture after the verified sign-out.
+        await stub.signedInAs(null);
+        await page.goto("/nearby");
+        const you = page.locator(".nearbyHeader").getByRole("link", { name: "You", exact: true });
         await expect(you).toHaveAttribute("href", "/u/you");
         await expect(async () => {
           await you.tap();
