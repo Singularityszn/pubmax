@@ -29,14 +29,15 @@ function ratedByMates(posts: readonly TicketReview[], viewerHandle: string) {
   // The feed is newest first. A later low score supersedes an earlier favourite.
   for (const post of posts) {
     const { venueId, venueName, author: { handle } } = post;
-    if (post.visibility !== "friends" || post.moderationState !== "approved" || post.ownedByViewer ||
+    if (post.visibility === "private" || post.moderationState !== "approved" || post.ownedByViewer ||
       post.nameHidden !== false || !handle || handle === viewerHandle || normalizeHandle(handle) !== handle ||
       post.venueProjected !== true || typeof venueId !== "string" || !venueId || !venueName || isNationalBaseVenueId(venueId)) continue;
     const rating = parseSocialReviewRating(post.review?.rating);
     const key = `${handle}:${venueId}`;
     if (!rating || seen.has(key)) continue;
     seen.add(key);
-    if (rating >= 4 && !picks.has(venueId)) picks.set(venueId, { handle, rating, venueName });
+    // Public posts can supersede a rating but do not establish a mutual friendship.
+    if (post.visibility === "friends" && rating >= 4 && !picks.has(venueId)) picks.set(venueId, { handle, rating, venueName });
   }
   return picks;
 }

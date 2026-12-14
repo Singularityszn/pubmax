@@ -247,6 +247,9 @@ it("plans from a loved pub and names a mate only for their own high score at tha
   expect(lead.textContent).toContain("@bea");
   expect(lead.querySelector("a")?.getAttribute("href")).toBe("/map/manchester?mode=build&plan=1&pubs=venue-mcr-abc");
 
+  await render([{ visibility: "public", review: { rating: 2 } }, review]);
+  expect(lead.textContent).not.toContain("@bea");
+
   await render([
     { venueId: "different" }, { nameHidden: true }, { venueProjected: false }, { visibility: "public" },
     { author: { handle: "kit" } }, { ownedByViewer: true }, { review: { rating: 2 } }, review,
