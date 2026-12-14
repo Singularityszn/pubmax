@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronRight, Plus } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import OpenCrawlTagFilter from "@/components/social/OpenCrawlTagFilter";
 import { matchesOpenCrawlTag, OPEN_CRAWL_TAG_LABELS, type OpenCrawlTag } from "@/lib/openCrawlTags";
@@ -37,6 +37,7 @@ import { useVibesSocial } from "./useVibesSocial";
 import { useTonightPlaces } from "./useTonightPlaces";
 import TonightDestinationPicker from "./TonightDestinationPicker";
 import { useVibesNights } from "./useVibesNights";
+import VibesPoster from "./VibesPoster";
 import VibesNightRow from "./VibesNightRow";
 import VibesNightsWait, { useNightsWait } from "./VibesNightsWait";
 import { VibesCrawlRow, VibesListingRow } from "./VibesPickRow";
@@ -100,8 +101,21 @@ function hasLocalCrawls(picks: LocatedTonightPick[], wholeCity: boolean): boolea
   return picks.some((pick) => pick.crawl && pick.distanceKm === null) ? null : false;
 }
 
-function PlanCard({ destination }: { destination: TonightDestination | null }) {
-  return <Link<string> className="vibesPlanCard" href={planHref(destination)} prefetch={false} data-primary-action=""><span className="vibesPlanDisc"><Plus size={24} aria-hidden="true" /></span><span><b>Plan a pub crawl</b><span>Pick an area, tap pubs, invite your mates</span></span></Link>;
+function FirstNight({ destination, signedOut }: { destination: TonightDestination | null; signedOut: boolean }) {
+  const area = destination && (typeof destination === "string" || destination.kind === "area") ? destinationName(destination) : null;
+  return (
+    <div className="vibesFirstNight">
+      <VibesPoster caption="PUB NIGHT" />
+      <div className="vibesFirstBody">
+        <h3>Get your lot together.</h3>
+        <p>{area ? `Start in ${area}.` : "Pick an area."} Choose your pubs and send one link to your mates.</p>
+        <Button asChild size="large" shape="pill" className="vibesPlanCard" data-primary-action="">
+          <Link<string> href={planHref(destination)} prefetch={false}>Plan a pub crawl <ArrowRight size={18} aria-hidden="true" /></Link>
+        </Button>
+        {signedOut ? <p className="vibesSignIn">Got an invite? <Link href="/login?mode=signin&from=%2Ftonight" prefetch={false}>Sign in</Link> to see your nights.</p> : null}
+      </div>
+    </div>
+  );
 }
 
 function viewerNights(read: ReturnType<typeof useVibesNights>, signedOut: boolean, userId: string | null): ReturnType<typeof useVibesNights> {
@@ -112,7 +126,8 @@ function MatesTonightRail({ picks, userId, signedOut }: { picks: Pick[]; userId:
   return <aside className="vibesRail" aria-label="Mates out tonight"><section className="vibesMatesTonight" aria-labelledby="vibes-mates-title"><h2 id="vibes-mates-title">Mates out tonight</h2><p className="vibesNote">Ask to join and the host gets a ping.</p>{picks.length ? <ul>{picks.map((pick) => <VibesCrawlRow key={pick.key} crawl={pick.crawl!} mate />)}</ul> : <p className="vibesEmpty">{signedOut ? "Sign in to see your mates’ nights." : userId ? "No open nights from your mates tonight." : "Checking your mates’ nights…"}</p>}</section></aside>;
 }
 
-function YourNights({ nights, full, past, now, mates }: {
+function YourNights({ nights, full, past, now, mates, destination }: {
+  destination: TonightDestination | null;
   nights: ReturnType<typeof useVibesNights>;
   full: boolean;
   past: boolean;
@@ -123,22 +138,47 @@ function YourNights({ nights, full, past, now, mates }: {
   const visibleNights = full ? nights.nights : nights.nights.slice(0, 3);
   const list = useRef<HTMLUListElement>(null);
   const wait = useNightsWait(`${full ? "all" : "top"}:${past ? "past" : "upcoming"}`, nights.status, visibleNights.length, list);
-  const emptyLine = past ? "No past nights here yet. The next one’s yours to plan." : "Nothing in the diary yet. Pick a pub and get your mates round.";
-  return (<section aria-labelledby="vibes-nights-title" className={`vibesNights${full ? " vibesNightsFull" : ""}`}>
-          <header className="vibesSectionHead"><h2 id="vibes-nights-title"><Link href="/tonight?nights=all" prefetch={false}>Your nights <ChevronRight size={20} aria-hidden="true" /></Link></h2>
-            <div className={`vibesPeriod${full ? " vibesPeriodFull" : ""}`} role="tablist" aria-label="Your nights">
-              <TabButton variant="switch" selected={!past} onClick={() => router.push("/tonight?nights=all")}>Upcoming</TabButton>
-              <TabButton variant="switch" selected={past} onClick={() => router.push("/tonight?nights=all&period=past")}>Past</TabButton>
-            </div>
-          </header>
-          {nights.status === "signed-out" ? <p className="vibesEmpty">Your next night starts here. <Link href="/login?mode=signin&from=%2Ftonight" prefetch={false}>Sign in</Link> to see your lot.</p>
-            : nights.status === "loading" ? <VibesNightsWait count={wait.count} height={wait.height} emptyLine={emptyLine} />
-              : nights.status === "error" ? <p className="vibesNote" role="status">Couldn&apos;t load your nights. <Button variant="ghost" onClick={nights.retry}>Try again</Button></p>
-                : !visibleNights.length ? <p className="vibesEmpty">{emptyLine}</p> : null}
-          {visibleNights.length ? <ul ref={list} className="vibesNightsList">{visibleNights.map((night) => <VibesNightRow key={night.id} night={night} now={now} mates={mates} onChange={nights.retry} />)}</ul> : null}
-          {nights.crewError ? <p className="vibesNote" role="status">Couldn&apos;t check your crews. <Button variant="ghost" onClick={nights.retry}>Try again</Button></p> : null}
-          {full ? <Link className="vibesBack" href="/tonight" prefetch={false}>Back to Vibes</Link> : null}
-        </section>);
+  const signedOut = nights.status === "signed-out";
+  const loading = nights.status === "loading";
+  const featured = !past && visibleNights.length > 0;
+  const failed = nights.status === "error" || nights.crewError;
+  const showStart = !past && !featured && !failed && (!loading || !wait.count);
+  const emptyLine = "No past nights here yet. The next one’s yours to plan.";
+  return (
+    <section aria-labelledby="vibes-nights-title" className="vibesNights">
+      <header className="vibesSectionHead">
+        <h2 id="vibes-nights-title"><Link href="/tonight?nights=all" prefetch={false}>Your nights <ChevronRight size={20} aria-hidden="true" /></Link></h2>
+        {!showStart ? (
+          <Button asChild variant={featured ? "ghost" : "primary"} className="vibesPlanCard" data-primary-action={featured ? undefined : ""}>
+            <Link<string> href={planHref(destination)} prefetch={false}><Plus size={16} aria-hidden="true" /> Plan a pub crawl</Link>
+          </Button>
+        ) : null}
+        {!signedOut || full ? (
+          <div className={`vibesPeriod${full ? " vibesPeriodFull" : ""}`} role="tablist" aria-label="Your nights">
+            <TabButton variant="switch" selected={!past} onClick={() => router.push("/tonight?nights=all")}>Upcoming</TabButton>
+            <TabButton variant="switch" selected={past} onClick={() => router.push("/tonight?nights=all&period=past")}>Past</TabButton>
+          </div>
+        ) : null}
+      </header>
+      {showStart ? <FirstNight destination={destination} signedOut={signedOut} />
+        : signedOut ? <p className="vibesEmpty"><Link href="/login?mode=signin&from=%2Ftonight" prefetch={false}>Sign in</Link> to see your nights.</p>
+        : loading ? <VibesNightsWait count={wait.count} height={wait.height} emptyLine={emptyLine} past={past} />
+        : past && !visibleNights.length && !failed ? <p className="vibesEmpty">{emptyLine}</p> : null}
+      {visibleNights.length ? (
+        <ul ref={list} className="vibesNightsList">
+          {visibleNights.map((night, index) => (
+            <VibesNightRow key={night.id} night={night} now={now} mates={mates} onChange={nights.retry} featured={featured && index === 0} past={past} />
+          ))}
+        </ul>
+      ) : null}
+      {failed ? (
+        <p className="vibesNote" role="status">
+          {nights.status === "error" ? "Couldn’t load your nights." : "Couldn’t check your crews."} <Button variant="ghost" onClick={nights.retry}>Try again</Button>
+        </p>
+      ) : null}
+      {full ? <Link className="vibesBack" href="/tonight" prefetch={false}>Back to Vibes</Link> : null}
+    </section>
+  );
 }
 
 function PickedForYou({ picks, showFilters, groups, active, categories, onSelect, zoneIndex, loading, listingError, socialFailed, retry, destination, destinationCity, joinable, onJoinable, localCrawls, now, tag, onTag }: {
@@ -180,9 +220,9 @@ function PickedForYou({ picks, showFilters, groups, active, categories, onSelect
           {visibleGroups.map(([key, rows]) => <section className="vibesDayGroup" key={key} aria-label={key}><h3 className="vibesDayTitle">{key}</h3><ul className="vibesPickGrid">{rows.map((pick) => pick.listing
             ? <VibesListingRow key={pick.key} row={pick.listing} zoneIndex={zoneIndex} distance={tonightDistanceLine(pick.distanceKm)} day={listingHasStarted(pick.listing, now) ? "On now" : vibesDay(pick.at, now).label} />
             : pick.crawl ? <VibesCrawlRow key={pick.key} crawl={pick.crawl} mate={pick.mate} distance={tonightDistanceLine(pick.distanceKm)} day={vibesDay(pick.at, now).label} /> : null)}</ul></section>)}
-          {!picks.length && (loading || listingError || socialFailed || !destination || localCrawls !== false || active || joinable || tag) ? <p className="vibesEmpty" role="status">{listingError || socialFailed ? "Couldn’t check the listings just now." : loading ? "Checking what’s on…" : "No nights match this view. Try another filter or host your own."}</p> : null}
+          {!picks.length && !listingError && !socialFailed && (loading || !destination || localCrawls !== false || active || joinable || tag) ? <p className="vibesEmpty" role="status">{loading ? "Checking what’s on…" : "No nights match this view. Try another filter or host your own."}</p> : null}
           {totalPicks > visibleCount ? <Button variant="ghost" onClick={() => setVisibleState((state) => ({ active, count: (state.active === active ? state.count : 12) + 12 }))}>Show more</Button> : null}
-          {listingError || socialFailed ? <p className="vibesNote" role="status">Some nights couldn&apos;t load. <Button variant="ghost" onClick={retry}>Try again</Button></p> : null}
+          {listingError || socialFailed ? <p className="vibesNote" role="status">{picks.length ? "Some nights couldn’t load." : "Couldn’t check the listings just now."} <Button variant="ghost" onClick={retry}>Try again</Button></p> : null}
         </section>);
 }
 
@@ -234,11 +274,8 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
     <SiteNav active="tonight" />
     <h1 className="sr-only">Vibes</h1>
     <div className="vibesLayout">
-      <div className="vibesPhonePlan"><PlanCard destination={destination} /></div>
-      <div className="vibesMain">
-        <YourNights nights={nights} full={full} past={past} now={now} mates={mates} />
-        <PickedForYou destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={() => setJoinable(!joinable)} localCrawls={localCrawls} picks={filtered} showFilters={ranked.length > 0} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={listingError} socialFailed={social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); retrySocial(); }} />
-      </div>
+      <YourNights nights={nights} full={full} past={past} now={now} mates={mates} destination={destination} />
+      <PickedForYou destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={() => setJoinable(!joinable)} localCrawls={localCrawls} picks={filtered} showFilters={ranked.length > 0} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={listingError} socialFailed={social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); retrySocial(); }} />
       <MatesTonightRail picks={matesTonight} userId={userId} signedOut={viewer.signedOut} />
     </div>
   </main>;
