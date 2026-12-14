@@ -1,11 +1,13 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import type { Route } from "next";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import ComparePubFlow from "@/components/social/ComparePubFlow";
+import FirstStopTicket, { type TicketReview } from "@/components/social/FirstStopTicket";
 import ReviewStars from "@/components/social/ReviewStars";
 import { useIsSample } from "@/components/ui/sample-skeleton-context";
 import { authedFetch } from "@/lib/authedFetch";
@@ -17,6 +19,7 @@ import {
   retryingRanking,
   startRankingCheckpoint,
   transitionRankingCheckpoint,
+  type RankingCheckpoint,
   type RankingCheckpointEvent,
   type RankingReadOutcome,
 } from "@/lib/rankingCheckpoint";
@@ -33,6 +36,13 @@ import {
 import "./pubRankingState.css";
 
 const SHOWN = 5;
+
+type PanelProps = {
+  refreshKey?: string;
+  ticketTarget?: HTMLDivElement | null;
+  viewerHandle?: string | null;
+  posts?: readonly TicketReview[];
+};
 
 type Scope = "mine" | "lot";
 type Row = { venueId: string; venueName: string | null; stars: number | null; score: number | null; note: string | null };
@@ -126,6 +136,19 @@ function readPanel(
   void readPart("/api/social/reviews?limit=50&scope=mine", signal, entriesOf<StarEntry>).then((part) => { reviews = part; settle(); });
 }
 
+function feedRanking(state: RankingCheckpoint<Loaded>, scope: Scope, sampled: boolean) {
+  const mine = !sampled && state.phase === "ready" && scope === "mine" && state.data.scope === "mine" ? state.data : null;
+  return { mine, settled: sampled || state.phase === "unavailable" || state.phase === "refused" };
+}
+
+function planningTicket({ ticketTarget, viewerHandle, posts = [] }: PanelProps, mine: Loaded | null) {
+  if (!ticketTarget || !viewerHandle || !mine) return null;
+  return createPortal(
+    <FirstStopTicket viewerHandle={viewerHandle} posts={posts} compared={mine.compared} rows={mine.rows} />,
+    ticketTarget,
+  );
+}
+
 function PanelRows({ rows, scope }: { rows: Row[]; scope: Scope }) {
   return (
     <ol>
@@ -157,12 +180,13 @@ function PanelRows({ rows, scope }: { rows: Row[]; scope: Scope }) {
  * star score. Both lists are for you alone; neither moves a feed, a map or a
  * price.
  */
-export default function PubRankingPanel(props: { refreshKey?: string }) {
+export default function PubRankingPanel(props: PanelProps) {
   const generation = useLiveAccountGeneration();
   return <RankingPanel key={generation} {...props} />;
 }
 
-function RankingPanel({ refreshKey = "" }: { refreshKey?: string }) {
+function RankingPanel(props: PanelProps) {
+  const { refreshKey = "", ticketTarget } = props;
   const sampled = useIsSample();
   const [scope, setScope] = useState<Scope>("mine");
   const [showAll, setShowAll] = useState(false);
@@ -189,6 +213,7 @@ function RankingPanel({ refreshKey = "" }: { refreshKey?: string }) {
   }, [refreshKey, scope, send]);
 
   // A read lives as long as its request, past early rows, so a late refusal still lands.
+  const ticketFocused = useEffectEvent(() => ticketTarget?.contains(document.activeElement));
   const request = state.request;
   useEffect(() => {
     if (sampled || current.current.phase !== "reading") return;
@@ -199,7 +224,7 @@ function RankingPanel({ refreshKey = "" }: { refreshKey?: string }) {
     };
     const refusal = (): RankingReadOutcome<Loaded> => ({
       kind: "refused",
-      readerInside: Boolean(sectionRef.current?.contains(document.activeElement)),
+      readerInside: Boolean(sectionRef.current?.contains(document.activeElement) || ticketFocused()),
     });
     void (async () => {
       // A save the dialog never confirmed settles before the list is read.
@@ -222,17 +247,19 @@ function RankingPanel({ refreshKey = "" }: { refreshKey?: string }) {
   }, [retired]);
 
   // The Feed's Rank a pub card opens the comparison here once your ranking is ready.
-  const canRank = state.phase === "ready" && !sampled && scope === "mine" && heldRanking(state)?.scope === "mine";
-  const settled = sampled || state.phase === "unavailable" || state.phase === "refused";
+  const { mine, settled } = feedRanking(state, scope, sampled);
+  const canRank = mine !== null;
   useEffect(() => {
     const answer = () => {
       if (!rankAPubAskWaiting()) return;
-      sectionRef.current?.scrollIntoView({ block: "start" });
       if (scope !== "mine") setScope("mine");
       else if (canRank) {
         rankAPubAskWaiting(true);
         send({ type: "session_opened" });
-      } else if (settled) rankAPubAskWaiting(true);
+      } else if (settled) {
+        rankAPubAskWaiting(true);
+        sectionRef.current?.scrollIntoView({ block: "start" });
+      }
     };
     answer();
     window.addEventListener(RANK_A_PUB_EVENT, answer);
@@ -254,6 +281,7 @@ function RankingPanel({ refreshKey = "" }: { refreshKey?: string }) {
   const visible = rows ? (showAll ? rows : rows.slice(0, SHOWN)) : [];
   return (
     <section ref={sectionRef} className="pubRanking" aria-labelledby="pub-ranking-title">
+      {planningTicket(props, mine)}
       <h2 id="pub-ranking-title" ref={headingRef} tabIndex={-1}>{scope === "mine" ? "Your pubs, ranked" : "Your lot's pubs"}</h2>
       <div className="pubRanking__switch" role="radiogroup" aria-label="Whose ranking">
         {(["mine", "lot"] as const).map((option) => (
