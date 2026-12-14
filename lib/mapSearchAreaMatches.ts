@@ -42,7 +42,8 @@ export function formatSuggestDistance(km: number, origin: SuggestOrigin): string
   });
 }
 
-export function stationMatches(
+export function appendStationMatches(
+  areaMatches: { tier: number; suggestion: AreaSuggestion }[],
   stations: readonly Station[],
   query: string,
   originPoint: [number, number],
@@ -72,5 +73,12 @@ export function stationMatches(
       },
     });
   }
-  return matches;
+  // An exact station beats an area alias (Clapham Junction is also an
+  // alias for Clapham). Keep exact area names and all other ranks intact.
+  if (matches.some((match) => match.tier === 0)) {
+    for (const match of areaMatches) {
+      if (match.tier === 0 && normalizeSearchText(match.suggestion.name) !== query) match.tier = 0.5;
+    }
+  }
+  areaMatches.push(...matches);
 }

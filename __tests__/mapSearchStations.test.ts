@@ -14,8 +14,8 @@ describe("station suggestions", () => {
       cityId: "london", query, venues: [], stations,
       userLocation: null, mapCenter: CENTRE,
     });
-    const station = result.areas.find((area) => area.name === "Clapham Junction station");
-    expect(station).toBeDefined();
+    const station = result.areas[0];
+    expect(station?.name).toBe("Clapham Junction station");
     expect(result.exactArea).toBe(true);
     expect(station?.kind).toBe("locality");
     expect(station?.slug).toBe("station:clapham-junction");

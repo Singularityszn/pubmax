@@ -6,7 +6,7 @@
 // components/map/MapSearchSuggest.tsx. No fs, serverEnv or route imports, so the
 // client can import these models and unit tests need no DOM.
 
-import { distanceKmFrom, formatSuggestDistance, matchTier, stationMatches } from "@/lib/mapSearchAreaMatches";
+import { distanceKmFrom, formatSuggestDistance, matchTier, appendStationMatches } from "@/lib/mapSearchAreaMatches";
 import type { Station } from "@/lib/stationPageStations";
 export { formatSuggestDistance } from "@/lib/mapSearchAreaMatches";
 import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
@@ -670,7 +670,7 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
     }
 
     if (cityId === "london" && !isEmptyQuery && input.stations) {
-      areaMatches.push(...stationMatches(input.stations, query, originPoint, origin));
+      appendStationMatches(areaMatches, input.stations, query, originPoint, origin);
     }
     appendLocalityAndBoroughMatches({
       areaMatches,
