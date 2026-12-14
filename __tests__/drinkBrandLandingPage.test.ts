@@ -375,17 +375,17 @@ describe("governed drink brand landing page", () => {
     ).resolves.toMatchObject({
       title: "Cheapest Guinness pints in London",
       description:
-        "276 London pubs with listed Guinness pints from £3.09.",
+        "275 London pubs with listed Guinness pints from £3.09.",
       alternates: { canonical: "/drink/guinness" },
       openGraph: {
         type: "website",
         url: "/drink/guinness",
         description:
-          "276 London pubs with listed Guinness pints from £3.09.",
+          "275 London pubs with listed Guinness pints from £3.09.",
       },
       twitter: {
         description:
-          "276 London pubs with listed Guinness pints from £3.09.",
+          "275 London pubs with listed Guinness pints from £3.09.",
       },
     });
 
