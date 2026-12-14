@@ -1,3 +1,4 @@
+import { pubClusterMaxZoom } from "./pinZoom";
 import type * as maplibregl from "maplibre-gl";
 
 // Every setData makes the MapLibre worker re-index the source and the map
@@ -91,6 +92,12 @@ export function writeSourceData(
   const source = map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined;
   if (!source) return;
   const previous = written.get(source);
+  if (sourceId === "pubs") {
+    const clusterMaxZoom = pubClusterMaxZoom(data);
+    if (source.getClusterOptions().clusterMaxZoom !== clusterMaxZoom) {
+      void source.setClusterOptions({ cluster: true, clusterMaxZoom }).catch(() => undefined);
+    }
+  }
   if (!force && previous && sameFeatureCollection(previous, data)) return;
   written.set(source, data);
   if (!settled) {
