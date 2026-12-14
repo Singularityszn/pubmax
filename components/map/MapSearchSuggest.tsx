@@ -160,9 +160,8 @@ export default function MapSearchSuggest({
   const deferredQuery = useDeferredValue(query);
   const [searchIndex, setSearchIndex] = useState<MapSearchIndex | null>(null);
   const [venueIndexLoading, setSearchIndexLoading] = useState(false);
-  const { stations, loading: stationsLoading } = useMapSearchStations(
-    cityId === "london" && includeLocalResults && (mode === "overlay" || toolbarFocused) ? query.trim() : "",
-  );
+  const panelEnabled = mode === "overlay" || toolbarFocused;
+  const { stations, loading: stationsLoading } = useMapSearchStations({ cityId, includeLocalResults, panelEnabled, query });
   const searchIndexLoading = venueIndexLoading || stationsLoading;
   const searchIndexPromiseRef = useRef<Promise<MapSearchIndex | null> | null>(null);
   // An index missing a city pack is shown, and asked for again on the next
@@ -311,14 +310,12 @@ export default function MapSearchSuggest({
   // Panel stays present for a typed miss so the combobox never collapses into a
   // silent empty state. Toolbar search still closes when focus deliberately
   // leaves the search surface; overlay search remains open until Escape/X.
-  const panelEnabled = mode === "overlay" || toolbarFocused;
   const showPanel = panelEnabled && (trimmed.length > 0 || items.length > 0);
   const hasResults =
     priceResults !== null ||
     suggestions.hasResults ||
-    indexedCities.length > 0 ||
-    indexedVenues.length > 0 ||
-    mergedUkBasePubs.length > 0;
+    [indexedCities, indexedVenues, mergedUkBasePubs].some((rows) => rows.length > 0);
+  const searchBusy = !querySettled || searchIndexLoading;
   const { showEmptyLine, liveAnnouncement } = useMapSearchMiss({
     showPanel,
     trimmed,
@@ -582,7 +579,7 @@ export default function MapSearchSuggest({
         onClick={() => setToolbarFocused(true)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        aria-busy={!querySettled || searchIndexLoading}
+        aria-busy={searchBusy}
         autoFocus={mode === "overlay"}
       />
 
@@ -601,12 +598,8 @@ export default function MapSearchSuggest({
               </IconButton>
             </div>
           ) : null}
-          {stationsLoading && !hasResults ? (
-            <p className="mapSearchSuggestEmpty" role="status">Searching stations…</p>
-          ) : null}
-          {querySettled && !searchIndexLoading ? (
-            <MapSearchPostcodeRecovery query={trimmed} areaNames={missAreaNames} hasResults={hasResults} onChooseArea={() => onQueryChange("")} />
-          ) : null}
+          <MapSearchPostcodeRecovery query={trimmed} areaNames={missAreaNames} hasResults={hasResults}
+            stationsLoading={stationsLoading} busy={searchBusy} onChooseArea={() => onQueryChange("")} />
           {priceResults}
           <div id={listboxId} role="listbox" aria-label="Search suggestions" className="mapSearchSuggestScroll">
             {indexedCities.length > 0 ? (
@@ -742,7 +735,7 @@ export default function MapSearchSuggest({
             ) : null}
 
             {/* The answer first, then the way on: the Pal door follows the results or the miss. */}
-            <MapSearchPalHandoff query={trimmed} settled={querySettled && !searchIndexLoading} noResults={showEmptyLine} />
+            <MapSearchPalHandoff query={trimmed} settled={!searchBusy} noResults={showEmptyLine} />
           </div>
         </div>
       ) : null}
