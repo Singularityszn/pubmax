@@ -52,3 +52,25 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
     </Screen>
   );
 }
+
+/**
+ * The neutral wait before Pal knows who is asking. No input and no sign-in
+ * claim: either would be a guess, and the guess used to flash and then be
+ * replaced by the gate above.
+ */
+export function PalCheckingGate({ unavailable, retry }: { unavailable: boolean; retry: () => void }) {
+  return (
+    <Screen
+      as="main"
+      id="main"
+      className="palChat"
+      title={unavailable ? "We couldn't check your account." : "Checking your account…"}
+      titleId="pal-chat-checking-title"
+      primary={unavailable
+        ? <button type="button" onClick={retry}>Try again</button>
+        : undefined}
+      primaryShape="pill"
+      secondary={<Link prefetch={false} href="/map">Back to the map</Link>}
+    />
+  );
+}
