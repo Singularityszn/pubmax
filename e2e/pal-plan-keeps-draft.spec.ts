@@ -1,6 +1,7 @@
-import { test, expect, type Request } from "@playwright/test";
+import type { Request } from "@playwright/test";
+import { test, expect } from "./helpers/ownClientIp";
 
-import { signInForPlanner } from "./helpers/authDoubles";
+import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
 import { pinLondonEvening } from "./helpers/planFirstPint";
 
 // Captain decision, 3 Nov 2026: Plan keeps the Pub Pal's drafted pubs. "Open
@@ -97,7 +98,7 @@ test("Open in Plan keeps the pubs the Pal drafted, and says so", async ({ page }
   expect(first.context?.stopCount).toBe(3);
 
   // The kept route locks in like any other: the grounding proof names the Pal.
-  await page.getByRole("textbox", { name: /your name/i }).fill("Alex");
+  await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Lock it in" }).first().click();
   await expect(page).toHaveURL(/\/plan\/[^/?#]+/, { timeout: 30_000 });
   await expect(page.getByText(`First up: ${DRAFT[0]!.name}`)).toBeVisible();
@@ -137,7 +138,7 @@ for (const failure of [503, 429, "network"] as const) {
     await stubPalDraft(page, DRAFT);
     let failed = false;
     await page.route("**/api/plans/generate", async (route) => {
-      if (failed) return route.continue();
+      if (failed) return route.fallback();
       failed = true;
       if (failure === "network") return route.abort("failed");
       await route.fulfill({ status: failure, ...temporaryFailure });
@@ -164,7 +165,7 @@ test("changing the question after a failure spends the earlier Pal draft", async
   await stubPalDraft(page, DRAFT);
   let failed = false;
   await page.route("**/api/plans/generate", async (route) => {
-    if (failed) return route.continue();
+    if (failed) return route.fallback();
     failed = true;
     await route.fulfill({ status: 503, ...temporaryFailure });
   });
@@ -192,7 +193,7 @@ test("a failure after another tab takes over the planning request does not give 
   const takenOver = new Promise<void>((resolve) => { takeOver = resolve; });
   let failed = false;
   await page.route("**/api/plans/generate", async (route) => {
-    if (failed) return route.continue();
+    if (failed) return route.fallback();
     failed = true;
     await takenOver;
     await route.fulfill({ status: 503, ...temporaryFailure });

@@ -1,7 +1,8 @@
-import { test, expect, type Page, type TestInfo } from "@playwright/test";
+import type { Page, TestInfo } from "@playwright/test";
+import { test, expect } from "./helpers/ownClientIp";
 import { writeFile } from "node:fs/promises";
 import { pinLondonEvening } from "./helpers/planFirstPint";
-import { signInForPlanner } from "./helpers/authDoubles";
+import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
 
 // An accepted pub remains separate from a new request until the reader chooses.
 // A route must retain the pub and report unconfirmed access honestly.
@@ -27,9 +28,8 @@ async function openHandoff(page: Page, options: Options) {
   await signInForPlanner(page);
   await page.goto("/pal/chat");
   const startsAt = new Date(evening.getTime() + 60 * 60 * 1000).toISOString();
-  await page.evaluate(({ options, pubs, startsAt }) => {
-    localStorage.clear();
-    sessionStorage.clear();
+  await page.evaluate(({ options, pubs, startsAt, owner }) => {
+    localStorage.setItem("pubmax_account_owner", owner);
     localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
     localStorage.setItem("pubmax-theme", "light");
     localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -52,7 +52,7 @@ async function openHandoff(page: Page, options: Options) {
       acceptedAt: new Date(now).toISOString(),
       expiresAt: new Date(now + 2 * 60 * 60 * 1000).toISOString(),
     }));
-  }, { options, pubs: PUBS, startsAt });
+  }, { options, pubs: PUBS, startsAt, owner: ACCOUNTS.A.id });
   const requests: GenerationRequest[] = [];
   const responses: Promise<unknown>[] = [];
   page.on("request", (request) => {
