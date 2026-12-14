@@ -204,7 +204,6 @@ const DrinkShapeChips = dynamic(() => import("@/components/map/DrinkShapeChips")
 // sheet sits at its resting height from its first frame. It is the venue
 // sheet's skeleton reservation (`.venueSheetSkeleton`), without the shimmer.
 // Outside the phone sheet (the desktop Layers popover) it is not drawn.
-// The area sheets use it too.
 function MoreSheetPanelReserve() {
   return <div className="mobileSheetPanelReserve" aria-hidden="true" />;
 }
@@ -433,17 +432,13 @@ import { coffeePilotCafesInView, coffeePilotLensStatus, type CoffeePilotCafe } f
 import { mapSeedNeedsCuratedCrawlLookup } from "@/lib/mapSeedCrawlPolicy";
 import { completeNeighbourhoodCountSlugs } from "@/lib/mapAreaPicker";
 const ZonePicker = dynamic(() => import("@/components/map/ZonePicker"), { ssr: false });
-const AreaSheet = dynamic(() => import("@/components/map/AreaSheet"), { ssr: false, loading: MoreSheetPanelReserve });
-const ChooseAreaSheet = dynamic(() => import("@/components/map/ChooseAreaSheet"), {
-  ssr: false, loading: MoreSheetPanelReserve,
+import { AreaSheetWait, ChooseAreaDesktopDialog } from "@/components/map/AreaSheetFrame";
+const AreaSheet = dynamic(() => import("@/components/map/AreaSheet"), {
+  ssr: false, loading: () => <AreaSheetWait>Loading nearby pubs…</AreaSheetWait>,
 });
-const ChooseAreaDesktopDialog = dynamic(
-  () =>
-    import("@/components/map/ChooseAreaSheet").then((m) => ({
-      default: m.ChooseAreaDesktopDialog,
-    })),
-  { ssr: false },
-);
+const ChooseAreaSheet = dynamic(() => import("@/components/map/ChooseAreaSheet"), {
+  ssr: false, loading: () => <AreaSheetWait>Loading areas…</AreaSheetWait>,
+});
 import { useChooseDestination } from "@/components/map/useChooseDestination";
 const MapArrivalCard = dynamic(() => import("@/components/map/MapArrivalCard"), {
   ssr: false,
