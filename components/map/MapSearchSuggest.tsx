@@ -155,12 +155,7 @@ export default function MapSearchSuggest({
     if (active instanceof HTMLElement) active.blur();
   }, [mode]);
 
-  const [debouncedQuery, setDebouncedQuery] = useState(query);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedQuery(query), 80);
-    return () => window.clearTimeout(timer);
-  }, [query]);
-  const deferredQuery = useDeferredValue(debouncedQuery);
+  const deferredQuery = useDeferredValue(query);
   const [searchIndex, setSearchIndex] = useState<MapSearchIndex | null>(null);
   const [searchIndexLoading, setSearchIndexLoading] = useState(false);
   const searchIndexPromiseRef = useRef<Promise<MapSearchIndex | null> | null>(null);
