@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { londonMapCard } from "@/lib/londonMapCard";
 
 import { getCity, parseCityId, DEFAULT_CITY_ID } from "@/lib/cities";
 import { curatedCrawlByIdForCity } from "@/lib/cityCuratedCrawls";
@@ -52,6 +53,12 @@ export async function GET(request: Request) {
     collapseWhitespace: true,
   });
   const band = !crawl && bandRaw ? bandByIdForCity(cityId, bandRaw) : undefined;
+
+  if (cityId === "london" && !crawl && !band) {
+    // Keep the city card available if the opening map cannot be read.
+    const preview = await londonMapCard();
+    if (preview) return preview;
+  }
 
   const cityName = clampOgText(city.displayName, 40, "London", {
     collapseWhitespace: true,
