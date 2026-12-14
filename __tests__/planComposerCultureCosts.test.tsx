@@ -157,8 +157,8 @@ it("loads the destination city's pubs for a fresh map arrival", async () => {
   await act(async () => {
     root = createRoot(host!);
     root.render(createElement(PlanComposer));
-    await vi.dynamicImportSettled();
   });
+  await act(async () => { await vi.dynamicImportSettled(); });
   await vi.waitFor(() => {
     expect(fetchIndex).toHaveBeenCalledWith(planComposerVenueIndexPath("manchester"));
     expect(host?.textContent).toContain("The Waterhouse");
@@ -211,15 +211,15 @@ async function generateCultureRoute() {
   expect(planIt!.disabled).toBe(false);
   await act(async () => { planIt!.click(); });
   await settle();
-  await vi.waitFor(() => {
+  const opener = await vi.waitFor(() => {
     expect(stopIdentities()).toEqual([
       { name: "Pub A", venueId: "venue-a" },
       { name: "Pub B", venueId: "venue-b" },
       { name: "Pub C", venueId: "venue-c" },
     ]);
+    return cultureOpener();
   }, { timeout: 4000 });
 
-  const opener = cultureOpener();
   const known = opener.querySelector("[aria-label='Known costs']");
   expect(known).not.toBeNull();
   expect([...known!.querySelectorAll("li")].map((line) => line.textContent)).toEqual([
