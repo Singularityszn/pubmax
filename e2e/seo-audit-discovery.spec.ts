@@ -82,7 +82,7 @@ test.describe("completed public discovery documents without JavaScript", () => {
 
   test("homepage exposes planning and price-discovery doors in completed HTML", async ({ page }) => {
     expect((await page.goto("/"))?.status()).toBe(200);
-    await expect(page).toHaveTitle("London pint prices and pub crawls with friends | PUBMAXX");
+    await expect(page).toHaveTitle("Cheap pints, pubs and bars in London | PUBMAXX");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Plan a crawl and share the route with your mates/);
     await expect(page.getByRole("link", { name: /^Open the map(?: →)?$/u })).toHaveAttribute("href", /^\/map(\?|$)/);
     await expect(page.getByRole("link", { name: "Pick your city", exact: true })).toHaveAttribute("href", "/places");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearbyStationPubs, stationFromSlug } from "@/lib/stationPages";
+import { nearbyStationPlaces, nearbyStationPubs, stationFromSlug } from "@/lib/stationPages";
 import type { Venue } from "@/lib/venues";
 
 const station = { name: "Example", lat: 51.5, lng: -0.1, zone: 1 };
@@ -44,6 +44,21 @@ describe("station pages", () => {
     const half = { ...pub("Half", 2, 51.501), measure: "half" as const };
     const third = { ...pub("Third", 1, 51.501), cheapestPint: "Third of lager" };
     expect(nearbyStationPubs(station, [unknownServing, pint, half, third]).map((row) => row.venue.id)).toEqual(["Crosse Keys", "Recorded pint"]);
+  });
+
+  it("keeps nearby map choices public, selectable, inside the radius and separate from ranked pints", () => {
+    const place = (id: string, lat: number) => ({ id, name: id, lat, lng: -0.1, borough: "London", kind: "bar" as const });
+    const places = [
+      place("far", 51.6), place("Members Only Bar", 51.501), place("missing", 51.501),
+      place("ranked", 51.501), place("second", 51.503), place("first", 51.502),
+      { ...place("food", 51.501), kind: "restaurant" as const },
+      { ...place("local", 51.5005), kind: "pub" as const },
+    ];
+    const ids = new Set(places.map(({ id }) => id).filter((id) => id !== "missing"));
+    const ranked = nearbyStationPubs(station, [pub("ranked", 5, 51.501)]);
+    expect(nearbyStationPlaces(station, places, ids, ranked).map((p) => p.venue.id)).toEqual(["first", "second"]);
+    expect(nearbyStationPlaces(station, places, null, [])).toEqual([]);
+    expect(nearbyStationPlaces(station, places, ids, [])[0]?.venue.id).toBe("local");
   });
 
   it("does not list restaurants as pubs", () => {
