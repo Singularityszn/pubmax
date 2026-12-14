@@ -1,5 +1,5 @@
 import { validateCuratedReviewedLookup } from "./lib/validateCuratedReviewedLookup.mjs";
-import { legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
+import { CORRECTED_VENUE_KINDS, legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
 import { verifiedVenuePoint } from "../lib/verifiedVenuePoint.mjs";
 import { applySlimListingPrices, expandFairPintPin } from "../lib/slimListingPrices.mjs";
@@ -62,8 +62,8 @@ import {
   HERITAGE_DATE_TYPES,
   heritageDateIsAgeEvidence,
 } from "../lib/heritageDate.mjs";
-const { isBeerPintPriceRow } = await (await import("tsx/esm/api")).tsImport("../lib/beerPintServing.ts", import.meta.url);
-const { newestPintRowPrices } = await (await import("tsx/esm/api")).tsImport("../lib/newestBeerPrice.ts", import.meta.url);
+const { isBeerPintBundleRow } = await (await import("tsx/esm/api")).tsImport("../lib/beerPintServing.ts", import.meta.url);
+const { newestVenuePints } = await (await import("tsx/esm/api")).tsImport("../lib/newestBeerPrice.ts", import.meta.url);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, "..");
@@ -1183,7 +1183,9 @@ function validatePintPrices() {
       if (!entry?.name?.trim() || !entry?.address?.trim() || !entry?.reason?.trim()) {
         errs.add(`${where}: needs non-empty name, address and reason`);
       }
-      if (entry?.kind !== "bar") errs.add(`${where}: kind must be "bar"`);
+      if (!CORRECTED_VENUE_KINDS.includes(entry?.kind)) {
+        errs.add(`${where}: kind must be one of ${CORRECTED_VENUE_KINDS.join(", ")}`);
+      }
       if (!/^https:\/\/\S+$/.test(String(entry?.sourceUrl))) errs.add(`${where}: needs an https sourceUrl`);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(entry?.checkedOn))) errs.add(`${where}: needs a checkedOn day`);
       if (!rowKeys.has(venueKindCorrectionKey(entry?.name, entry?.address))) {
@@ -1350,10 +1352,10 @@ function validateSlimVenues() {
   for (const [key, prices] of grouped) {
     const first = prices[0];
     if (isReplacedByFamousVenue(first, liveFamousRows)) continue;
-    const numericPrices = newestPintRowPrices(prices.filter(isBeerPintPriceRow), builtAt)
+    const kind = legacyOsmVenueKind(prices);
+    const numericPrices = newestVenuePints(prices, kind, builtAt)
       .map((p) => p.price_gbp)
       .filter((p) => typeof p === "number" && Number.isFinite(p));
-    const kind = legacyOsmVenueKind(prices);
     const id = stableVenueIdFromKey(key);
     const sourceName = String(first.pub_name);
     const name = cleanVenueName(sourceName);
@@ -1387,7 +1389,7 @@ function validateSlimVenues() {
   const bundlePath = join(UK_PRICE_BUNDLE_DIR, "rows.json");
   if (existsSync(bundlePath)) {
     try {
-      applySlimListingPrices([...expected.values()], JSON.parse(readFileSync(bundlePath, "utf8")));
+      applySlimListingPrices([...expected.values()], JSON.parse(readFileSync(bundlePath, "utf8")).filter(isBeerPintBundleRow));
     } catch (error) {
       errs.add(`could not read price bundle for slim parity: ${error.message}`);
     }

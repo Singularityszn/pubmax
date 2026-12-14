@@ -1,3 +1,5 @@
+export const CORRECTED_VENUE_KINDS: readonly ["bar", "restaurant"];
+
 export function venueKindCorrectionKey(name: unknown, address: unknown): string;
 
 export function legacyOsmVenueKind(rows: readonly {
@@ -5,4 +7,4 @@ export function legacyOsmVenueKind(rows: readonly {
   address?: unknown;
   data_quality_notes?: unknown;
   comment?: unknown;
-}[]): "bar" | undefined;
+}[]): (typeof CORRECTED_VENUE_KINDS)[number] | undefined;

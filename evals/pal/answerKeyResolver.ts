@@ -29,7 +29,7 @@ const PAL_EVAL_ROUTING: Record<string, Partial<PalEvalAnswerExpectations>> = {
   "paris-outscope": { expectedTools: ["search_venues"] },
   "cheapest-near-lamb": { expectedTools: ["cheapest_pint_near"] },
   "venue-drinks-lamb": { expectedTools: ["venue_drinks"] },
-  "quiet-bank": { expectedTools: ["search_venues"], venueIds: ["venue-92l5if", "venue-1jurm3j", "venue-ovr5wk", "venue-18tu8ho"] },
+  "quiet-bank": { expectedTools: ["search_venues"], venueIds: ["venue-92l5if", "venue-1jurm3j", "venue-18tu8ho", "venue-9xphnq"] },
   "plan-soho": { expectedTools: ["propose_plan"], answerIncludes: ["Plan"] },
   "tube-delays": { expectedTools: ["city_status"] },
   "find-desk-angel": { expectedTools: ["find_desk"] },

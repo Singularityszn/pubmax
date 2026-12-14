@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 
+import type { VenueKind } from "@/lib/venueKinds";
 import { overviewFold, type OverviewFoldKey } from "@/lib/venueOverviewFolds";
 
 /**
@@ -20,18 +21,20 @@ import { overviewFold, type OverviewFoldKey } from "@/lib/venueOverviewFolds";
  */
 export default function OverviewFold({
   foldKey,
+  venueKind,
   present = true,
   openOnMount = false,
   compact = false,
   children,
 }: {
   foldKey: OverviewFoldKey;
+  venueKind?: VenueKind;
   present?: boolean;
   openOnMount?: boolean;
   compact?: boolean;
   children: ReactNode;
 }) {
-  const fold = overviewFold(foldKey);
+  const fold = overviewFold(foldKey, venueKind);
   const [open, setOpen] = useState(openOnMount || (!compact && fold.defaultOpen));
   if (!present) return null;
   return (
