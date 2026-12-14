@@ -5,6 +5,8 @@
 
 .authCompactPending .authCompactTrigger {
   cursor: default;
+  background: transparent;
+  border-color: transparent;
 }
 
 .authCompactPending .authCompactIcon::before {
