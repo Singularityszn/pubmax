@@ -19,16 +19,17 @@ import {
 } from "@/lib/cityShare";
 
 const LONDON_MAP_DESCRIPTION =
-  "PUBMAXX is the London pub map, with listed pint prices and crawl planning.";
+  "Find pubs near London stations and compare listed pint prices in Soho, Shoreditch and across the city. Pick a pub on the map to start a crawl.";
 
 export function londonMapMetadata(
   options: CityMapShareOptions = {},
 ): Metadata {
-  const title = cityMapOgTitle("london", options);
+  const custom = cityMapShareSelectsDescription("london", options);
+  const title = custom ? cityMapOgTitle("london", options) : "London pub map with pint prices";
   // A crawl or band share link keeps the copy it earns; every other render of
   // this document - the prerendered shell and the per-request twin alike -
   // carries the brand description, so the two routes never disagree.
-  const description = cityMapShareSelectsDescription("london", options)
+  const description = custom
     ? cityMapOgDescription("london", options)
     : LONDON_MAP_DESCRIPTION;
   const url = cityMapShareUrl("london", options);
