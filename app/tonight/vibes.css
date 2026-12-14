@@ -9,39 +9,52 @@
   margin: var(--space-3) auto 0;
   padding: 0 var(--space-4);
 }
-.vibesMain { min-width: 0; }
-.vibesPlanCard {
-  display: flex;
+.vibesNights, .vibesPicks { min-width: 0; }
+.vibesNights { grid-column: 1 / -1; }
+.vibesFirstNight, .vibesNext .vibesNightCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: var(--accent-action);
-  color: var(--color-on-accent);
-  text-decoration: none;
+  background: var(--panel-raised);
 }
-.vibesPlanCard b {
+.vibesPoster {
   display: block;
-  margin-bottom: var(--space-1);
-  font: 700 var(--text-lg)/var(--leading-snug) var(--font-display);
+  width: 100%;
+  height: auto;
+  aspect-ratio: 360 / 176;
+  object-fit: cover;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.vibesFirstBody, .vibesNext .vibesRowBody {
+  padding: 0 var(--space-2) var(--space-2);
+  overflow-wrap: anywhere;
+}
+.vibesFirstBody h3, .vibesNext .vibesRowTitle {
+  margin: 0;
+  font: 700 var(--text-xl)/var(--leading-tight) var(--font-display);
   letter-spacing: var(--tracking-tight);
 }
-.vibesPlanCard > span:last-child > span {
-  display: block;
-  font-size: var(--text-sm);
+.vibesFirstBody p {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-soft);
   line-height: var(--leading-normal);
 }
-.vibesPlanDisc {
-  display: grid;
-  place-items: center;
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-pill);
-  background: var(--ink-deep);
-  color: var(--color-on-inverse);
-}
-.vibesNights { margin-top: var(--space-6); }
+.vibesFirstBody .vibesSignIn { font-size: var(--text-sm); text-align: center; }
+.vibesSignIn a { color: var(--ink); text-underline-offset: var(--space-1); }
+.vibesFirstBody .vibesPlanCard { display: flex; margin-top: var(--space-4); }
+.vibesNext .vibesWho { margin-bottom: var(--space-2); font-weight: 600; }
+.vibesNext .vibesMeta { margin-top: var(--space-2); }
+.vibesNext .vibesNightActions { margin-top: var(--space-4); }
+.vibesNext .vibesNightActions > :first-child { flex: 1 1 auto; }
+.vibesNights .vibesNext { display: block; padding: 0 0 var(--space-3); border: 0; }
+.vibesNext .vibesNightRail { padding: 0; border: 0; }
+.vibesNext .vibesNightRail::before { content: none; }
 .vibesSectionHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
 .vibesSectionHead h2, .vibesMatesTonight h2 {
   margin: 0;
@@ -70,7 +83,7 @@
 .vibesStatus[data-status="hosting"] { background: color-mix(in srgb, var(--brass) 16%, var(--panel-raised)); color: var(--brass-ink); }
 .vibesStatus[data-status="going"] { background: color-mix(in srgb, var(--pint) 16%, var(--panel-raised)); color: var(--price-band-cheap-ink); }
 .vibesStatus[data-status="invited"] { background: color-mix(in srgb, var(--grape) 16%, var(--panel-raised)); color: var(--grape); }
-.vibesRowBody { min-width: 0; }
+.vibesRowBody { min-width: 0; overflow-wrap: anywhere; }
 .vibesWho { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--leading-snug); margin: 0; }
 .vibesWho > span:not(.vibesHostAvatar, .vibesStartsIn, .vibesAsk) { overflow-wrap: anywhere; }
 .vibesWho > .priceBadge, .vibesStartsIn, .vibesAsk { margin-left: auto; flex-shrink: 0; }
@@ -84,8 +97,8 @@
 .vibesMeta svg { flex-shrink: 0; color: var(--muted); align-self: center; }
 .vibesMates { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); color: var(--ink-soft); font-size: var(--text-xs); line-height: var(--leading-normal); }
 .vibesFacepile { display: flex; flex-shrink: 0; padding-left: var(--space-1); }
-.vibesMateAvatar { display: grid; place-items: center; width: 20px; height: 20px; margin-left: calc(-1 * var(--space-1)); border: 2px solid var(--paper); border-radius: var(--radius-pill); background: var(--ink-soft); color: var(--paper); font-size: var(--text-2xs); font-weight: 700; object-fit: cover; }
-.vibesNightActions { position: relative; z-index: 1; display: none; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.vibesMateAvatar { display: grid; place-items: center; width: max(20px, 1.6em); height: max(20px, 1.6em); margin-left: calc(-1 * var(--space-1)); border: 2px solid var(--paper); border-radius: var(--radius-pill); background: var(--ink-soft); color: var(--paper); font-size: var(--text-2xs); font-weight: 700; object-fit: cover; }
+.vibesNightActions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .vibesEmpty, .vibesNote { margin: var(--space-2) 0; color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--leading-normal); }
 .vibesNote { color: var(--muted); }
 .vibesEmpty a, .vibesBack { color: var(--ink); text-decoration: underline; text-underline-offset: var(--space-1); }
@@ -106,17 +119,23 @@
 .vibesCredits a { color: var(--ink); text-decoration: underline; text-underline-offset: var(--space-1); }
 .vibesRail { display: none; }
 .vibesBack { display: inline-block; margin-top: var(--space-3); }
-.vibesNightsFull .vibesNightActions { display: flex; }
+
 @media (min-width: 768px) {
   .vibesLayout { padding: 0 var(--space-6); }
+  .vibesFirstNight, .vibesNext .vibesNightCard {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    padding: var(--space-4);
+    gap: var(--space-6);
+  }
+  .vibesFirstBody, .vibesNext .vibesRowBody { padding: var(--space-2); }
+  .vibesFirstBody h3, .vibesNext .vibesRowTitle { font-size: var(--text-2xl); }
   .vibesSectionHead h2 { font-size: var(--text-2xl); }
 }
 @media (min-width: 1024px) {
   .vibesPage { padding-bottom: var(--space-10); }
   .vibesLayout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--space-12); row-gap: var(--space-6); grid-template-rows: auto 1fr; margin-top: var(--space-8); padding: 0; width: min(calc(100% - var(--space-12)), 1080px); }
-  .vibesPhonePlan { grid-column: 2; grid-row: 1; }
-  .vibesMain { grid-column: 1; grid-row: 1 / span 2; }
-  .vibesNights { margin-top: 0; }
+  .vibesFirstNight, .vibesNext .vibesNightCard { gap: var(--space-10); padding-right: var(--space-8); }
+  .vibesNights > .vibesSectionHead h2 { margin-right: auto; }
   .vibesNights > .vibesSectionHead { margin-bottom: var(--space-6); }
   .vibesNights > .vibesSectionHead h2 { font-size: var(--text-3xl); }
   .vibesNights > .vibesSectionHead h2 svg { display: none; }
@@ -128,10 +147,10 @@
   .vibesNightRail::before { content: ""; position: absolute; left: -5px; top: var(--space-6); width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--muted); }
   .vibesNightCard { grid-template-columns: minmax(0, 1fr) 120px; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel-raised); }
   .vibesNightCard > .vibesCover { grid-column: 2; grid-row: 1; width: 120px; height: 120px; }
-  .vibesNightCard > .vibesRowBody { grid-column: 1; grid-row: 1; }
-  .vibesNightCard .vibesRowTitle { font-size: var(--text-lg); }
-  .vibesNightActions { display: flex; }
-  .vibesPicks { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--line); }
+  .vibesNight:not(.vibesNext) .vibesNightCard > .vibesRowBody { grid-column: 1; grid-row: 1; }
+  .vibesNight:not(.vibesNext) .vibesRowTitle { font-size: var(--text-lg); }
+
+  .vibesPicks, .vibesRail { margin-top: 0; padding-top: var(--space-6); border-top: 1px solid var(--line); }
   .vibesPicks > .vibesSectionHead { display: flex; }
   .vibesCity { margin: 0; }
   .vibesPickGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--space-6); }

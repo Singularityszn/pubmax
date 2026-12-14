@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import {
+  mapSearchAnswer,
   readMapSearchView,
+  searchAnswerMode,
   searchMovesCamera,
-  searchPriceResults,
-  searchViewMatchIds,
-  searchViewMatches,
   withoutSearchDrinkWords,
 } from "@/lib/mapSearchView";
 import type { Venue } from "@/lib/venues";
@@ -65,64 +64,68 @@ function priced(prices: Record<string, number>) {
   };
 }
 
-describe("searchPriceResults", () => {
+function answerMode(query: string) {
+  return searchAnswerMode(readMapSearchView(query));
+}
+
+describe("mapSearchAnswer priceRows", () => {
   const pubs = [pub("five"), pub("four"), pub("cheap"), pub("unpriced"), pub("dear")];
   const prices = priced({ five: 5, four: 4.9, cheap: 3.8, dear: 6.2 });
 
   it("lists pubs strictly under the cap, cheapest first, each with its evidence", () => {
-    const rows = searchPriceResults(pubs, readMapSearchView("under £5"), prices);
+    const rows = mapSearchAnswer(pubs, answerMode("under £5"), prices).priceRows;
     expect(rows?.map((row) => row.venue.id)).toEqual(["cheap", "four"]);
     expect(rows?.[0]?.evidence).toEqual({ priceGbp: 3.8, source: "drinker report" });
   });
 
   it("lists the cheapest priced pubs for a drink word with no cap", () => {
-    const rows = searchPriceResults(pubs, readMapSearchView("guinness"), prices, 3);
+    const rows = mapSearchAnswer(pubs, answerMode("guinness"), prices, 3).priceRows;
     expect(rows?.map((row) => row.venue.id)).toEqual(["cheap", "four", "five"]);
   });
 
   it("answers nothing for a name search or a drink nobody has priced", () => {
-    expect(searchPriceResults(pubs, readMapSearchView("the harp"), prices)).toBeNull();
-    expect(searchPriceResults(pubs, readMapSearchView("wine"), priced({}))).toBeNull();
+    expect(mapSearchAnswer(pubs, answerMode("the harp"), prices).priceRows).toBeNull();
+    expect(mapSearchAnswer(pubs, answerMode("wine"), priced({})).priceRows).toBeNull();
   });
 
   it("answers a cap beside a place among the pubs that place keeps", () => {
-    expect(searchPriceResults(pubs, readMapSearchView("camden under £5"), prices)?.map((row) => row.venue.id)).toEqual(["cheap", "four"]);
-    expect(searchPriceResults(pubs, readMapSearchView("wine soho"), prices)).toBeNull();
+    expect(mapSearchAnswer(pubs, answerMode("camden under £5"), prices).priceRows?.map((row) => row.venue.id)).toEqual(["cheap", "four"]);
+    expect(mapSearchAnswer(pubs, answerMode("wine soho"), prices).priceRows).toBeNull();
   });
 
   it("says so when nothing is under the cap", () => {
-    expect(searchPriceResults(pubs, readMapSearchView("under £2"), prices)).toEqual([]);
+    expect(mapSearchAnswer(pubs, answerMode("under £2"), prices).priceRows).toEqual([]);
   });
 });
 
-describe("searchViewMatchIds", () => {
+describe("mapSearchAnswer matchIds", () => {
   const pubs = [pub("five"), pub("four"), pub("unpriced")];
   const prices = priced({ five: 5, four: 4.9 });
 
   it("is null with no query, so no pin is dimmed", () => {
-    expect(searchViewMatchIds(pubs, readMapSearchView("  "), prices)).toBeNull();
+    expect(mapSearchAnswer(pubs, answerMode("  "), prices).matchIds).toBeNull();
   });
 
   it("keeps every matching pub when there is no cap", () => {
-    expect(searchViewMatchIds(pubs, readMapSearchView("wine"), prices)).toEqual(new Set(["five", "four", "unpriced"]));
+    expect(mapSearchAnswer(pubs, answerMode("wine"), prices).matchIds).toEqual(new Set(["five", "four", "unpriced"]));
   });
 
   it("keeps only pubs with a price strictly under the cap", () => {
-    expect(searchViewMatchIds(pubs, readMapSearchView("under £5"), prices)).toEqual(new Set(["four"]));
+    expect(mapSearchAnswer(pubs, answerMode("under £5"), prices).matchIds).toEqual(new Set(["four"]));
   });
 });
 
-describe("searchViewMatches", () => {
+describe("mapSearchAnswer matches", () => {
   const harp = pub("harp");
   const prices = priced({ harp: 4 });
 
   it("drops a pub the name finds but the cap rejects, so nothing opens it", () => {
-    expect(searchViewMatches([harp], readMapSearchView("the harp under £2"), prices)).toEqual([]);
-    expect(searchViewMatches([harp], readMapSearchView("the harp under £5"), prices)).toEqual([harp]);
+    expect(mapSearchAnswer([harp], answerMode("the harp under £2"), prices).matches).toEqual([]);
+    expect(mapSearchAnswer([harp], answerMode("the harp under £5"), prices).matches).toEqual([harp]);
   });
 
   it("keeps the matches as they are with no cap", () => {
     const matches = [harp, pub("unpriced")];
-    expect(searchViewMatches(matches, readMapSearchView("the harp"), prices)).toBe(matches);
+    expect(mapSearchAnswer(matches, answerMode("the harp"), prices).matches).toBe(matches);
   });
 });

@@ -15,6 +15,11 @@ type View = { center: readonly [number, number]; zoom: number; pitch?: number };
 /** The maps that still hold their opening frame's padding. */
 const heldOpeningFrames = new WeakSet<maplibregl.Map>();
 
+export function restorePhoneOpeningPadding(map: maplibregl.Map): void {
+  map.setPadding({ ...PHONE_OPENING_PADDING });
+  heldOpeningFrames.add(map);
+}
+
 /**
  * The opening frame of a map just built. On a phone, a map built on its city's
  * camera is padded to the free map (lib/phoneOpeningFrame.ts) before its first
@@ -37,8 +42,7 @@ const heldOpeningFrames = new WeakSet<maplibregl.Map>();
 export function holdOpeningFrame(map: maplibregl.Map, view: View, cityView: View): void {
   const phone = window.matchMedia(PHONE_MAP_QUERY);
   if (phone.matches && opensOnCityCamera(view, cityView)) {
-    map.setPadding({ ...PHONE_OPENING_PADDING });
-    heldOpeningFrames.add(map);
+    restorePhoneOpeningPadding(map);
   }
   const poseOf = (): OpeningCameraPose => {
     const centre = map.getCenter();
