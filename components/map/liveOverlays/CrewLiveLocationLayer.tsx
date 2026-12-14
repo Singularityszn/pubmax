@@ -1,19 +1,22 @@
 "use client";
 
-// The crew's live dots on the main map: one dot per member who chose to share
+// The crew's live dots on the main map: group overlapping dots for members who chose to share
 // tonight, read from the private Plan route. The reader's own dot is the
 // map's reader position, so it is never drawn twice. Nothing is cached.
 
 import { useEffect, useState } from "react";
+import { UsersRound } from "lucide-react";
 import { createPortal } from "react-dom";
 import type * as maplibregl from "maplibre-gl";
 
+import { Button } from "@/components/ui/button";
 import { authAvatarInitials } from "@/lib/authAvatarInitials";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { forgetLiveLocationNight, type LiveLocationNight } from "@/lib/liveLocationNight";
 import { LIVE_LOCATION_STALE_MS, parsePlanLiveLocationView, type PlanLiveLocationPerson } from "@/lib/planLiveLocation";
 import { liveLocationRequest, reconcileLiveLocationShare } from "@/lib/planLiveLocationShare";
 
+import CrewDialog from "./CrewDialog";
 import "./crewLiveLocation.css";
 
 const POLL_MS = 15_000;
@@ -26,8 +29,13 @@ function useCrewPositions(night: LiveLocationNight): PlanLiveLocationPerson[] {
     const ownerSignal = readProviderAccountSignal();
     let activeRead: AbortController | null = null;
     const read = async () => {
-      if (document.visibilityState === "hidden" || controller.signal.aborted || ownerSignal.aborted) return;
+      if (controller.signal.aborted || ownerSignal.aborted) return;
       activeRead?.abort();
+      if (document.visibilityState === "hidden") {
+        activeRead = null;
+        setPeople([]);
+        return;
+      }
       const request = new AbortController();
       activeRead = request;
       const abort = () => request.abort();
@@ -91,6 +99,45 @@ function ageLabel(person: PlanLiveLocationPerson, now: number): string | null {
   return age >= LIVE_LOCATION_STALE_MS ? `${Math.max(1, Math.round(age / 60_000))} min ago` : null;
 }
 
+type Marker = { x: number; y: number; members: PlanLiveLocationPerson[] };
+
+function projectCrew(map: maplibregl.Map, people: PlanLiveLocationPerson[]) {
+  const { width, height } = map.getContainer().getBoundingClientRect();
+  const markers: Marker[] = [];
+  for (const person of people) {
+    const { x, y } = map.project([person.longitude, person.latitude]);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > width || y > height) continue;
+    // Reserve the full 120px name label below the dot, including the age.
+    const near = markers.find((pin) => Math.abs(pin.x - x) < 120 && Math.abs(pin.y - y) < 60);
+    if (near) near.members.push(person);
+    else markers.push({ x, y, members: [person] });
+  }
+  return markers;
+}
+
+function CrewGroup({ marker, now }: { marker: Marker; now: number }) {
+  const [open, setOpen] = useState(false);
+  const { members, x, y } = marker;
+  const names = members.map((member) => member.name).join(", ");
+  const stale = members.every((member) => ageLabel(member, now));
+  return (
+    <>
+      <button className="crewLive__group" data-stale={stale || undefined} type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
+        aria-label={`Show ${members.length} crew members: ${names}`}
+        style={{ transform: `translate(${Math.round(x)}px, ${Math.round(y)}px)` }}>
+        <UsersRound size={17} aria-hidden="true" /> {members.length}
+      </button>
+      {open && <CrewDialog label="Crew locations" onDismiss={() => setOpen(false)}>
+        <ul>{members.map((member) => {
+          const age = ageLabel(member, now);
+          return <li key={member.memberId}><b>{member.name}</b><span>{age ? `Last seen ${age}` : "Sharing live"}</span></li>;
+        })}</ul>
+        <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Close</Button>
+      </CrewDialog>}
+    </>
+  );
+}
+
 export default function CrewLiveLocationLayer({ map, night }: { map: maplibregl.Map; night: LiveLocationNight }) {
   const people = useCrewPositions(night);
   const frame = useCameraFrame(map);
@@ -100,12 +147,11 @@ export default function CrewLiveLocationLayer({ map, night }: { map: maplibregl.
     return () => window.clearInterval(timer);
   }, []);
   if (!people.length) return null;
-  const { width, height } = map.getContainer().getBoundingClientRect();
   return createPortal(
     <div className="crewLive" data-frame={frame}>
-      {people.map((person) => {
-        const point = map.project([person.longitude, person.latitude]);
-        if (point.x < -40 || point.y < -40 || point.x > width + 40 || point.y > height + 40) return null;
+      {projectCrew(map, people).map((point) => {
+        const person = point.members[0]!;
+        if (point.members.length > 1) return <CrewGroup key={person.memberId} marker={point} now={now} />;
         const age = ageLabel(person, now);
         const label = age ? `${person.name}, last seen ${age}` : `${person.name}, sharing live`;
         return (
@@ -123,6 +169,7 @@ export default function CrewLiveLocationLayer({ map, night }: { map: maplibregl.
         );
       })}
     </div>,
-    map.getCanvasContainer(),
+    // MapLibre handles clicks inside its canvas container as taps on the map.
+    map.getContainer(),
   );
 }

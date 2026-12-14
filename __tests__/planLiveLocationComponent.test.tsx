@@ -85,6 +85,44 @@ async function click(label: string) {
 }
 
 describe("live location consent at the account boundary", () => {
+  it("keeps both names and the age of an older fix when crew markers overlap", async () => {
+    const night = { planId: SEAT.planId, via: "crew" as const, endsAt: view().endsAt };
+    const mate = { memberId: "a", name: "Bea", latitude: 51.52, longitude: -0.12, updatedAt: new Date().toISOString() };
+    const people = [
+      mate,
+      { ...mate, memberId: "b", name: "Kit", updatedAt: new Date(Date.now() - 240_000).toISOString() },
+      { ...mate, memberId: "c", name: "Sam", longitude: -0.1 },
+    ];
+    fetcher.mockImplementation(async () => Response.json({ ...view(), people }));
+    const canvas = document.createElement("div");
+    vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 844));
+    const map = {
+      on: vi.fn(), off: vi.fn(), getCanvasContainer: () => canvas, getContainer: () => container,
+      project: ([lng]: number[]) => ({ x: lng === mate.longitude ? 90 : 300, y: 340 }),
+    } as unknown as LiveMap;
+    rememberLiveLocationNight(night);
+    await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
+    const group = container.querySelector<HTMLButtonElement>(".crewLive__group")!;
+    expect(group?.textContent).toContain("2");
+    const panel = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Crew locations"]');
+    expect(panel()).toBeNull();
+    await act(async () => group.click());
+    const details = panel();
+    expect(details?.textContent).toContain("Bea");
+    expect(details?.textContent).toContain("Kit");
+    expect(details?.textContent).toContain("4 min ago");
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Sam, sharing live");
+    expect(watch).not.toHaveBeenCalled();
+    await act(async () => details!.querySelector("button")!.click());
+    expect(panel()).toBeNull();
+    await act(async () => group.click());
+    expect(panel()).not.toBeNull();
+    people.length = 0;
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(container.textContent).toBe("");
+    expect(panel()).toBeNull();
+  });
+
   it.each(["plan", "map"])("registers a recovered %s share for departure without resuming", async (surface) => {
     sharing = true;
     const seat = { ...SEAT, via: "crew" as const };
@@ -344,10 +382,10 @@ describe("live location consent at the account boundary", () => {
   it("removes the old account's map dots before the next read finishes", async () => {
     const canvas = document.createElement("div");
     container.append(canvas);
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 400));
     const map = {
       on: vi.fn(), off: vi.fn(), project: () => ({ x: 50, y: 50 }),
-      getContainer: () => ({ getBoundingClientRect: () => ({ width: 400, height: 400 }) }),
-      getCanvasContainer: () => canvas,
+      getContainer: () => canvas,
     } as unknown as LiveMap;
     const person = { memberId: "mate", name: "Private mate", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() };
     fetcher.mockResolvedValue(Response.json({ ...view(), people: [person] }));
@@ -364,10 +402,10 @@ describe("live location consent at the account boundary", () => {
 
   it.each(["plan", "map"])("ignores superseded %s reads and errors after a newer empty result", async (surface) => {
     const canvas = document.createElement("div");
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 400));
     const map = {
       on: vi.fn(), off: vi.fn(), project: () => ({ x: 50, y: 50 }),
-      getContainer: () => ({ getBoundingClientRect: () => ({ width: 400, height: 400 }) }),
-      getCanvasContainer: () => canvas,
+      getContainer: () => canvas,
     } as unknown as LiveMap;
     const target = surface === "map" ? canvas : container;
     const person = { memberId: "mate", name: "Private mate", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() };

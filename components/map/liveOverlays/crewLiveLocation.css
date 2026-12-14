@@ -41,4 +41,67 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.crewLive__group[data-stale],
 .crewLive__mate--stale { opacity: 0.6; }
+
+.crewLive__group {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 56px;
+  height: 44px;
+  translate: -50% -50%;
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.crewLive__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ink-deep) 46%, transparent);
+}
+.crewLive__people {
+  overflow-y: auto;
+  max-height: 70vh;
+  max-height: 70dvh;
+  width: min(320px, 90vw);
+  margin: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: var(--map-overlay-shadow);
+  font: var(--text-base)/1.4 var(--font-body);
+  pointer-events: auto;
+}
+.crewLive__people ul {
+  padding: 0;
+  margin-block: var(--space-3);
+}
+.crewLive__people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.crewLive__people span {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
