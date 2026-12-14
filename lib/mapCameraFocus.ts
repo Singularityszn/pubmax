@@ -1,3 +1,4 @@
+import type { MapViewportSnapshot } from "@/lib/mobileShell";
 import { nextCameraRequestToken, type CameraIntentKind } from "@/lib/cameraIntent";
 
 // Opening-location tokens do not use the user request sequence. Keep the
@@ -6,9 +7,12 @@ import { nextCameraRequestToken, type CameraIntentKind } from "@/lib/cameraInten
 /** Who asked for the camera. A closed set: every owner names itself. */
 type MapCameraFocusSource = "opening-location" | "area" | "landmark";
 
+export type ListCamera = MapViewportSnapshot & { padded: boolean };
+
 export type MapCameraFocus = {
   center: [number, number];
   zoom: number;
+  listView?: Pick<ListCamera, "pitch" | "bearing" | "padded">;
   source: MapCameraFocusSource;
   token: number;
 };
@@ -80,11 +84,12 @@ export function cameraIntentForFocusSource(
  * place the last pick named: the reader may have panned away since.
  */
 export function nextAreaCameraFocus(
-  camera: { center: [number, number]; zoom: number },
+  camera: Pick<MapViewportSnapshot, "center" | "zoom"> | ListCamera,
 ): MapCameraFocus {
   return {
     center: camera.center,
     zoom: camera.zoom,
+    ...("padded" in camera ? { listView: { pitch: camera.pitch, bearing: camera.bearing, padded: camera.padded } } : {}),
     source: "area",
     token: nextCameraRequestToken(),
   };

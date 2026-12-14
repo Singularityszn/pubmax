@@ -4340,7 +4340,7 @@ export default function PubMap({
    * it lists that area's pubs, so the two disagree about the same place.
    */
   const moveMapCameraTo = useCallback(
-    (camera: { center: [number, number]; zoom: number }, persist = true) => {
+    (camera: Parameters<typeof nextAreaCameraFocus>[0], persist = true) => {
       if (persist) cameraOwnership.beginPublicPlace(camera.center, camera.zoom);
       else cameraOwnership.invalidate();
       setNearbyMapResult(null);
@@ -4698,8 +4698,7 @@ export default function PubMap({
   // derived visible surface as a safety net, and gives every panel one Back and
   // Home contract.
   const mapSurfaceId: MapSurfaceId = mapSurfaceIdFor(
-    coordinatedMobileOverlay,
-    mapListOpen,
+    coordinatedMobileOverlay, mapListOpen,
   );
   const mapSurfaceTitle = mapSurfaceTitleFor({
     mapSurfaceId,
@@ -4797,6 +4796,7 @@ export default function PubMap({
     selectionHint,
     onRestore: restoreMapSurface,
     onReturnToMap: moveMapCameraTo,
+    listViewport: mapViewport, listMap: mobileViewport ? liveMap : null,
     mappedRouteActive: routeForMap.length >= 2,
     mappedRoutePending: routePending,
     selectedVenueRequestToken,
