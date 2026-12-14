@@ -23,6 +23,19 @@ describe("formatWeatherObservationFacts", () => {
     expect(line).toContain("daylight");
   });
 
+  it("never pairs a precipitating sky with a 0% chance of rain", () => {
+    const line = formatWeatherObservationFacts({
+      feelsLikeC: 11,
+      condition: "Drizzle",
+      precipitationProbabilityPct: 0,
+      windKph: null,
+      isDay: true,
+      sunsetAt: null,
+      now: NOW,
+    });
+    expect(line).toBe("Feels like 11°C, drizzle, daylight.");
+  });
+
   it("labels stale readings plainly instead of guessing", () => {
     const line = formatWeatherObservationFacts({
       feelsLikeC: 9,
