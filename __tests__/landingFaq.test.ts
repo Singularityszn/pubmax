@@ -31,8 +31,8 @@ const BANNED = [
 ];
 
 describe("the landing FAQ", () => {
-  it("asks two questions and answers each in two short sentences at most", () => {
-    expect(LANDING_FAQ).toHaveLength(2);
+  it("asks five questions and answers each in two short sentences at most", () => {
+    expect(LANDING_FAQ).toHaveLength(5);
     for (const entry of LANDING_FAQ) {
       expect(entry.question.endsWith("?")).toBe(true);
       expect(entry.answer.split("\n")).toHaveLength(1);
@@ -40,12 +40,15 @@ describe("the landing FAQ", () => {
       const sentences = entry.answer.split(/(?<=[.?])\s+/);
       expect(sentences.length, entry.id).toBeLessThanOrEqual(2);
     }
-    expect(new Set(LANDING_FAQ.map((entry) => entry.id)).size).toBe(2);
+    expect(new Set(LANDING_FAQ.map((entry) => entry.id)).size).toBe(5);
   });
 
   it("covers using the app and logging a price", () => {
     expect(LANDING_FAQ.map((entry) => entry.id)).toEqual([
       "how-it-works",
+      "cheap-pints",
+      "nearby",
+      "save-a-pub",
       "log-a-price",
     ]);
   });
