@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { storeThemeChoice } from "./helpers/themeClock";
 import { expectMapToolbarReady } from "./helpers/mapToolbar";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
@@ -947,16 +948,13 @@ test("/map states a TileJSON metadata failure instead of revealing a blank field
   await expect(page.locator(".mapFallback")).toHaveCount(0);
 });
 
-// Dead-frame-loop contract. A browser can grant WebGL while its render loop
-// never produces a frame at all. Stubbing rAF keeps every MapLibre "render"
-// event from firing, so the 10-second first-frame watchdog — not the pin
-// readiness ceiling, which never unmounts anything — owns the honest, readable
-// no-frame fallback.
-
+// WebGL can start without ever painting. The first-frame watchdog must
+// still mount and offer a way out.
 test("/map shows a readable fallback when the phone render loop never draws a frame", async ({
   page,
 }) => {
   test.setTimeout(90_000);
+  await storeThemeChoice(page, "light");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     // Frame loop never runs: rAF registers callbacks but never invokes them.
@@ -966,12 +964,9 @@ test("/map shows a readable fallback when the phone render loop never draws a fr
   const response = await page.goto("/map");
   expect(response?.status()).toBe(200);
 
-  // The map constructs (context granted) — the canvas exists…
   await expect(page.locator(".maplibreMap canvas").first()).toBeVisible({ timeout: 20_000 });
 
-  // No frame ever renders, so the first-frame watchdog must surface the honest
-  // fallback (10s watchdog + render slack) and keep it: the later pin readiness
-  // ceiling has no card of its own to overwrite this one with.
+  // A later readiness timeout must leave the recovery controls intact.
   const fallback = page.locator(".mapFallback");
   await expect(fallback).toBeVisible({ timeout: 25_000 });
   await expect(fallback).toContainText("Map couldn't draw");
@@ -1001,12 +996,14 @@ test("/map shows a readable fallback when the phone render loop never draws a fr
     expect.soft(box.height, await control.innerText()).toBeGreaterThanOrEqual(44);
   }
 
+  const paragraphs = await fallback.locator("p").all();
+  expect(paragraphs.length).toBeGreaterThan(0);
   const fallbackBackground = rgbChannels(
     await fallback.evaluate((node) => getComputedStyle(node).backgroundColor),
   );
   for (const [label, control] of [
     ["heading", fallback.locator("strong")],
-    ["explanation", fallback.locator("p")],
+    ...paragraphs.map((paragraph, index) => [`fallback paragraph ${index + 1}`, paragraph] as const),
     ["venue", fallback.locator(".mapFallbackVenueName").first()],
     ["Browse link", fallback.locator(".mapFallbackBrowse")],
     ["Technical details", fallback.locator(".mapFallbackDisclosureToggle")],
