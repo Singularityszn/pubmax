@@ -201,7 +201,7 @@ describe("the list beside the map, at desktop width", () => {
     expect(list?.getAttribute("aria-label")).toBe("London pubs in this view");
     expect(list?.hasAttribute(FOCUS_TRAP_EXEMPT_ATTRIBUTE)).toBe(true);
     expect(host.querySelector(".mapSplitListTitle")?.textContent).toBe("Pubs in this view");
-    expect(status()).toBe("2 places, nearest first");
+    expect(status()).toBe("2 places in view, nearest first");
     expect(rowNames()).toEqual(["The Crown", "The Anchor"]);
 
     const first = rows()[0]!;
@@ -211,7 +211,7 @@ describe("the list beside the map, at desktop width", () => {
     expect(button("Nearest").getAttribute("aria-pressed")).toBe("true");
     expect(button("Cheapest").getAttribute("aria-pressed")).toBe("false");
     act(() => button("Cheapest").click());
-    expect(status()).toBe("2 places, cheapest first");
+    expect(status()).toBe("2 places in view, cheapest first");
     expect(rowNames()).toEqual(["The Anchor", "The Crown"]);
     expect(rows()[0]?.querySelector(".price-plaque")?.textContent).toBe("£4.20");
     const follow = host.querySelector<HTMLInputElement>(".mapSplitListFollow input");
@@ -224,9 +224,9 @@ describe("the list beside the map, at desktop width", () => {
     expect(host.querySelector(".mapSplitListRowWalk")).toBeNull();
     render({ reader: { lng: -0.13, lat: 51.513 } });
     expect(host.querySelector(".mapSplitListRowWalk")?.textContent).toBe("1 min walk");
-    expect(status()).toBe("2 places, cheapest first");
+    expect(status()).toBe("2 places in view, cheapest first");
     act(() => button("Nearest").click());
-    expect(status()).toBe("2 places, nearest you first");
+    expect(status()).toBe("2 places in view, nearest you first");
     expect(rowNames()).toEqual(["The Crown", "The Anchor"]);
   });
 
