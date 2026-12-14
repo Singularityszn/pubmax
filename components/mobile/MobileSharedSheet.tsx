@@ -466,7 +466,7 @@ export default function MobileSharedSheet({
               the way out the instant a sheet opened. */}
           <SurfaceNav backLabel={backLabel} onBack={onBack} homeLabel={closeButtonLabel} onHome={requestHome} />
         </header>
-        <div className="mobileSharedSheetBody" inert={plannerMapExposed}>
+        <div key={presented.kind} className="mobileSharedSheetBody" inert={plannerMapExposed}>
           <MapSheetBrowseContext.Provider value={kind === "planner" ? browseMap : null}>
             <SheetFooterContext.Provider value={footerEl}>{presented.children}</SheetFooterContext.Provider>
           </MapSheetBrowseContext.Provider>
