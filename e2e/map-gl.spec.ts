@@ -948,12 +948,8 @@ test("/map states a TileJSON metadata failure instead of revealing a blank field
   await expect(page.locator(".mapFallback")).toHaveCount(0);
 });
 
-// Dead-frame-loop contract. A browser can grant WebGL while its render loop
-// never produces a frame at all. Stubbing rAF keeps every MapLibre "render"
-// event from firing, so the 10-second first-frame watchdog — not the pin
-// readiness ceiling, which never unmounts anything — owns the honest, readable
-// no-frame fallback.
-
+// WebGL can start without ever painting. The first-frame watchdog must
+// still mount and offer a way out.
 test("/map shows a readable fallback when the phone render loop never draws a frame", async ({
   page,
 }) => {
@@ -968,12 +964,9 @@ test("/map shows a readable fallback when the phone render loop never draws a fr
   const response = await page.goto("/map");
   expect(response?.status()).toBe(200);
 
-  // The map constructs (context granted) — the canvas exists…
   await expect(page.locator(".maplibreMap canvas").first()).toBeVisible({ timeout: 20_000 });
 
-  // No frame ever renders, so the first-frame watchdog must surface the honest
-  // fallback (10s watchdog + render slack) and keep it: the later pin readiness
-  // ceiling has no card of its own to overwrite this one with.
+  // A later readiness timeout must leave the recovery controls intact.
   const fallback = page.locator(".mapFallback");
   await expect(fallback).toBeVisible({ timeout: 25_000 });
   await expect(fallback).toContainText("Map couldn't draw");
