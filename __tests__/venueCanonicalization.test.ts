@@ -452,29 +452,6 @@ describe("canonicalizeDataset — safety guards", () => {
     });
   });
 
-  describe("the postcode-only Windmill", () => {
-    const pub = makeRow({
-      pub_name: "The Windmill",
-      address: "Windmill Drive, London, SW4 9DE",
-      latitude: 51.4575038, longitude: -0.1441572, price_gbp: 6.35,
-    });
-    const postcodeOnly = makeRow({
-      pub_name: "The Windmill",
-      address: "SW4 9DE",
-      latitude: 51.454, longitude: -0.122486, price_gbp: 7,
-    });
-
-    it("folds the misplaced SW4 9DE record into the Clapham Common pub", () => {
-      expect(stableVenueIdFromKey(venueGroupingKey(pub))).toBe("venue-13ouo08");
-      expect(stableVenueIdFromKey(venueGroupingKey(postcodeOnly))).toBe("venue-pmqf8u");
-      const result = canonicalizeDataset([postcodeOnly, pub]);
-      expect(result.aliases).toEqual({ "venue-pmqf8u": "venue-13ouo08" });
-      expect(result.rows.map((row) => row.price_gbp)).toEqual([7, 6.35]);
-      expect(groupVenuePrices(result.rows).map((venue) => venue.id)).toEqual(["venue-13ouo08"]);
-      expect(canonicalizeDataset(result.rows).aliases).toEqual({});
-    });
-  });
-
   // Same-borough duplicates from the #2808 and #3036 audit. Each record is
   // [pub_name, address, latitude, longitude] as the dataset carries it; the
   // second record is the one kept.

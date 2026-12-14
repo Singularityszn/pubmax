@@ -351,16 +351,6 @@ export const VERIFIED_MISPLACED_RECORDS = Object.freeze([
     ["venue-71tkga", "venue-vslr1u"],
     ["venue-2me371", "venue-vslr1u"],
   ].map(([from, to]) => Object.freeze({ from, to })),
-  Object.freeze({
-    // "The Windmill", address "SW4 9DE" alone. That record geocodes about
-    // 1.55 km east of the pub, so the map drew a second Windmill pin towards
-    // Brixton carrying its own price.
-    from: "venue-pmqf8u",
-    // The Windmill, Windmill Drive, London SW4 9DE, on Clapham Common. Both
-    // records name the same full postcode, this record's point is at the
-    // pub, and no other Windmill carries SW4 9DE.
-    to: "venue-13ouo08",
-  }),
 ]);
 
 // A pub's own website that the source also printed on a namesake across town.
