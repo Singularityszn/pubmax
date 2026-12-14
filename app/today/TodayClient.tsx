@@ -116,7 +116,8 @@ function WeatherCard({ weather }: { weather: WeatherBrief | null }) {
         </p>
       ) : null}
       <p className="todayCardLine">
-        {weather.factsLine ? `${weather.factsLine} via ` : "via "}
+        {weather.factsLine ? `${weather.factsLine} ` : null}
+        via{" "}
         <a
           className="todayProvenanceLink"
           href={weather.source.url}
