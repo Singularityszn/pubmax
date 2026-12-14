@@ -434,34 +434,6 @@
   flex: 0 0 auto;
 }
 
-/* Reserve the same compact shell before the identity provider answers, and
-   show it as a neutral skeleton. It must not say "Sign in" yet: only a
-   settled signed-out answer may paint that invitation, or a signed-in
-   drinker meets it on every load. Invisible was the other failure: the bar
-   looked empty, then Sign in or Account popped in. */
-.authCompactPending {
-  pointer-events: none;
-}
-
-.authCompactPending .authCompactTrigger {
-  cursor: default;
-}
-
-.authCompactPending .authCompactIcon::before {
-  content: "";
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--line);
-}
-
-.authCompactPending .authCompactLabel {
-  align-self: center;
-  height: 0.8em;
-  border-radius: var(--radius-sm);
-  background: var(--line);
-}
-
 .authCompactIcon {
   display: inline-flex;
   align-items: center;
