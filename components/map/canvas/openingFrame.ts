@@ -1,4 +1,5 @@
 import * as maplibregl from "maplibre-gl";
+import { prepareOpeningStreets } from "./openingStreets";
 
 import {
   MAP_OPENING_PREVIEW_DONE_MARK,
@@ -50,6 +51,7 @@ export function holdOpeningFrame(map: maplibregl.Map, view: View, cityView: View
     };
   };
   const constructedPose = poseOf();
+  prepareOpeningStreets(map, constructedPose);
   // Padding moves the picture without moving the centre.
   const paddingOf = () => JSON.stringify(map.getPadding());
   const constructedPadding = paddingOf();

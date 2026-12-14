@@ -276,6 +276,7 @@ import {
   publishMapOpeningFrame,
   streetsInViewDrawn,
 } from "@/lib/mapOpeningPreview";
+import { hasOpeningStreets, removeOpeningStreets } from "@/components/map/canvas/openingStreets";
 import { holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 
 startMapWorkersOnMapRoute();
@@ -2299,21 +2300,15 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       markBasemapRecovered();
     };
     map.on("sourcedata", onBasemapTileLoaded);
-    // The first frame the streets in view are all drawn (streetsInViewDrawn:
-    // a primary basemap tile painted, every tile in view settled, none still
-    // failed). The opening picture hands over to the canvas only after it
-    // (MapOpeningPreview), so the pins never stand on bare paper between the
-    // picture and the streets. The mark is THIS map's: a map built earlier in
-    // the same document (a return to /map) drew its own streets, not these.
+    // The current map's live tiles replace the phone's street picture.
+    // A map previously mounted in this document has its own marks.
     try {
       performance.clearMarks(BASEMAP_DRAWN_EVENT);
     } catch {
       // A timing mark is diagnostic as well; a locked-down browser keeps going.
     }
     const markBasemapDrawn = () => {
-      // Once the preview has stood down nobody is waiting, and a map whose
-      // tiles keep failing would otherwise ask on every frame.
-      if (performance.getEntriesByName(MAP_OPENING_PREVIEW_DONE_MARK).length > 0) {
+      if (performance.getEntriesByName(MAP_OPENING_PREVIEW_DONE_MARK).length > 0 && !hasOpeningStreets(map)) {
         map.off("render", markBasemapDrawn);
         return;
       }
@@ -2327,6 +2322,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         return;
       }
       map.off("render", markBasemapDrawn);
+      removeOpeningStreets(map);
       markPubmaxTiming(BASEMAP_DRAWN_EVENT);
     };
     map.on("render", markBasemapDrawn);
