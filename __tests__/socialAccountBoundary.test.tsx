@@ -402,6 +402,30 @@ describe("Social account boundary", () => {
     ]);
   });
 
+  it("keeps the latest audience and photos through repeated edits and stale owner reads", async () => {
+    const cached: SocialPostDTO = {
+      ...A_FEED_POST, visibility: "public",
+      extraPhotos: [{ mediaId: "two", slot: 2, url: "/api/social/photos/two", altText: "Terrace", moderationState: "approved" }],
+    };
+    const show = async (submittedPost: SocialPostDTO | null) => {
+      await act(async () => root.render(createElement(SocialOutbox, {
+        draftScope: "a".repeat(43), submittedPost, onPostChanged: () => undefined,
+      })));
+    };
+    transport.authedActionFetch.mockImplementation(async () => json({ posts: [cached] }));
+    await show(null);
+    await show({ ...A_FEED_POST, visibility: "friends", mutationVersion: 2 });
+    expect(host.querySelector("strong")?.textContent).toBe("Friends");
+    await show({ ...A_FEED_POST, visibility: "private", mutationVersion: 3 });
+    expect(host.querySelector("strong")?.textContent).toBe("Private");
+    expect(transport.authedActionFetch).toHaveBeenCalledTimes(3);
+    expect(host.querySelector("img")?.alt).toBe("Terrace");
+    await show(A_SUBMITTED_POST);
+    expect(host.textContent).toContain("Private");
+    expect(host.textContent).not.toContain("Public");
+    expect(host.querySelector("img")?.alt).toBe("Terrace");
+  });
+
   it("loads the outbox through bearer auth without a cookie fallback", async () => {
     transport.authedActionFetch.mockReset();
     transport.authedActionFetch.mockResolvedValue(

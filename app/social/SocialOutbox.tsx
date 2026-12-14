@@ -32,11 +32,24 @@ function isPost(item: OutboxItem): item is SocialPostDTO {
 function mergeItems(
   current: OutboxItem[],
   incoming: OutboxItem[],
+  source: "page" | "save" = "page",
 ): OutboxItem[] {
   const byId = new Map(current.map((item) => [item.id, item]));
   for (const item of incoming) {
     const existing = byId.get(item.id);
-    if (!existing || item.revision >= existing.revision) byId.set(item.id, item);
+    if (existing && isPost(existing) && isPost(item)) {
+      // Audience edits advance the mutation version without changing the content revision.
+      if (item.mutationVersion < existing.mutationVersion) continue;
+      if (source === "save") {
+        if (item.mutationVersion === existing.mutationVersion) continue;
+        // PATCH omits the extra photos. An owner read at the same version can replace them.
+        if (item.revision === existing.revision && !item.extraPhotos && existing.extraPhotos) {
+          byId.set(item.id, { ...item, extraPhotos: existing.extraPhotos });
+          continue;
+        }
+      }
+    } else if (existing && item.revision < existing.revision) continue;
+    byId.set(item.id, item);
   }
   return [...byId.values()].sort((left, right) =>
     right.createdAt.localeCompare(left.createdAt),
@@ -117,12 +130,16 @@ export default function SocialOutbox({
   useEffect(() => {
     if (viewerPhase !== "resolved") return;
     const controller = new AbortController();
-    void Promise.resolve().then(() => loadPage(null, controller.signal));
+    void Promise.resolve().then(() => {
+      if (controller.signal.aborted) return;
+      if (submittedPost) setItems(current => mergeItems(current, [submittedPost], "save"));
+      return loadPage(null, controller.signal);
+    });
     return () => controller.abort();
-  }, [loadPage, submittedPost?.id, submittedPost?.revision, viewerPhase]);
+  }, [loadPage, submittedPost, viewerPhase]);
 
   const visibleItems = submittedPost
-    ? mergeItems([submittedPost], items)
+    ? mergeItems(items, [submittedPost], "save")
     : items;
   if (viewerPhase !== "resolved") {
     return (
@@ -167,7 +184,7 @@ export default function SocialOutbox({
                       triggerLabel={item.visibility === "private" ? "Edit private post" : "Edit"}
                       onSaved={(updated) => {
                         if (updated) {
-                          setItems((current) => mergeItems(current, [updated]));
+                          setItems((current) => mergeItems(current, [updated], "save"));
                         }
                         onPostChanged(updated);
                       }}

@@ -61,6 +61,10 @@ function isAbortError(cause: unknown): boolean {
     cause.name === "AbortError";
 }
 
+function postTagHandles(post?: SocialPostDTO) {
+  return (post?.tags ?? post?.photo?.tags ?? []).map((tag) => tag.handle).join(" ");
+}
+
 function initialDraft(post?: SocialPostDTO): Draft {
   return {
     requestKey:
@@ -74,7 +78,7 @@ function initialDraft(post?: SocialPostDTO): Draft {
     visibility: post?.visibility ?? "friends",
     kind: post?.kind ?? "standard",
     hashtags: post?.hashtags.join(" ") ?? "",
-    tagHandles: (post?.tags ?? post?.photo?.tags ?? []).map((tag) => tag.handle).join(" "),
+    tagHandles: postTagHandles(post),
     rating: null,
     nameHidden: false,
   };
@@ -99,7 +103,7 @@ function draftHasChanges(
       draft.visibility !== (post?.visibility ?? "friends") ||
       draft.kind !== (post?.kind ?? "standard") ||
       draft.hashtags !== (post?.hashtags.join(" ") ?? "") ||
-      draft.tagHandles !== "" ||
+      draft.tagHandles !== postTagHandles(post) ||
       (draft.rating ?? null) !== null ||
       draft.nameHidden === true
   );
@@ -533,6 +537,15 @@ export default function SocialComposer({
   }
 
   function openComposer() {
+    // The same post can be edited from the feed or Your posts while this editor is closed.
+    if (post && post.mutationVersion > mutationVersion && !hasDraftChanges) {
+      initialPostRef.current = post;
+      setBasePost(post);
+      setMutationVersion(post.mutationVersion);
+      setDraft(initialDraft(post));
+      setConflict(false);
+      setFeedback(null);
+    }
     setConcurrent(false);
     setOpen(true);
   }
