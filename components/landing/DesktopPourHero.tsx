@@ -20,7 +20,6 @@ import {
   type PourLaneId,
 } from "@/lib/landingPourData";
 import { formatPence } from "@/lib/formatGbp";
-import { formatObservedDayShort } from "@/lib/dataFreshnessFormat";
 import { BUBBLE_COUNT, clamp, CX, ICE_SPECS, LUMP_INDICES, N_WAVE, usePourVesselEngine, VESSEL_SPECS } from "@/lib/pourVesselEngine";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { buildPourMapHref, buildPourPlanHref, pourPlanStopsForLaneChange } from "@/lib/landingPourLinks";
@@ -28,13 +27,6 @@ import PourRightFlipCard from "./PourRightFlipCard";
 import "./desktopPourHero.css";
 import "./desktopPourResponsive.css";
 const DEFAULT_LANE = POUR_LANES[0]!;
-
-/** " · checked 1 Dec" for a row whose price day the snapshot holds. */
-function pourRowCheckedLabel(row: PourDrinkRow): string {
-  if (!row.observedAt) return "";
-  const day = new Date(row.observedAt);
-  return Number.isNaN(day.getTime()) ? "" : ` · checked ${formatObservedDayShort(day)}`;
-}
 const DEFAULT_BUDGET_PENCE = 500;
 /* Fallback SSR pint silhouette so first paint is crisp before SVG sampling runs on mount */
 const SSR_PINT_OUT =
@@ -519,7 +511,7 @@ export default function DesktopPourHero({
                   <li key={item.id} className="dpPubRow">
                     <div className="dpRowCopy">
                       <strong><Link<string> href={lane.id === "beer" ? venueMapUrl(item.venueId) : buildPourMapHref(lane.id, budgetPence, item.venueId)} prefetch={false}>{item.pub}</Link></strong>
-                      <span>{item.drink} · {item.borough}{pourRowCheckedLabel(item)}</span>
+                      <span>{item.drink} · {item.borough}</span>
                     </div>
                     <span className="dpRowPrice">{formatPence(item.pricePence)}</span>
                     <button
@@ -548,7 +540,7 @@ export default function DesktopPourHero({
                 <span className="dpNextTag">NEXT</span>
                 <div className="dpRowCopy">
                   <strong>{nextRow.pub}</strong>
-                  <span>{nextRow.drink} · {nextRow.borough}{pourRowCheckedLabel(nextRow)}</span>
+                  <span>{nextRow.drink} · {nextRow.borough}</span>
                 </div>
                 <span className="dpRowPrice">{formatPence(nextRow.pricePence)}</span>
               </div>

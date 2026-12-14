@@ -9,9 +9,6 @@ export type PourDrinkRow = {
   drink: string;
   pub: string;
   borough: string;
-  /** Day this price was read (ISO), when the snapshot holds one. The row may
-   *  print the day; it never prints where the price came from. */
-  observedAt?: string;
 };
 
 export type PourLane = {
