@@ -151,6 +151,12 @@ function fitQuery() {
   });
 }
 
+const flush = () => {
+  const callback = pendingFrame;
+  pendingFrame = undefined;
+  act(() => callback?.(performance.now()));
+};
+
 describe("a phone's opening frame", () => {
   it("keeps the free-map padding through the opening, and releases it before any other move the app makes", () => {
     Object.defineProperty(window, "matchMedia", { configurable: true, value: () => ({ matches: true }) });
@@ -182,12 +188,7 @@ describe("a phone's opening frame", () => {
       return null;
     }
     act(() => root.render(createElement(Canvas)));
-    const run = (move: () => void) => act(() => {
-      move();
-      const callback = pendingFrame;
-      pendingFrame = undefined;
-      callback?.(performance.now());
-    });
+    const run = (move: () => void) => { act(move); flush(); };
     // No location shared: the answer re-aims at the city's own centre.
     run(() => camera.cinematic({ center: city.center, zoom: city.zoom }, "opening-location", "automatic"));
     run(() => camera.cinematic({ bearing: 4 }, "arrival", "automatic"));
@@ -432,11 +433,6 @@ describe("the shipped near-me camera", () => {
 
 describe("query camera with contextual price pins", () => {
   const picks = [{ lng: -0.22, lat: 51.56 }, { lng: -0.21, lat: 51.57 }];
-  const flush = () => {
-    const callback = pendingFrame;
-    pendingFrame = undefined;
-    act(() => callback?.(performance.now()));
-  };
   const restore = () => {
     camera.fitRoute();
     camera.fitQueryVenues();
