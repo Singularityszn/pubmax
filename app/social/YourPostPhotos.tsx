@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-import SocialMediaReview from "@/components/social/SocialMediaReview";
 import StoryDialog from "@/components/social/StoryDialog";
 import { Button } from "@/components/ui/button";
 import type { SocialPostDTO } from "@/lib/socialPosts";
@@ -34,14 +33,15 @@ export default function YourPostPhotos({ post }: { post: SocialPostDTO }) {
   const { photo, extraPhotos = [] } = post;
   if (!photo && !extraPhotos.length) return null;
   if (post.moderationState !== "approved") return null;
+  const cover = photo && (!photo.moderationState || photo.moderationState === "approved")
+    ? [{ ...photo, url: `/api/social/media/${photo.mediaId}` }]
+    : [];
+  const visible = [...cover, ...extraPhotos.filter(extra => extra.moderationState === "approved")];
+  const held = extraPhotos.length + Number(!!photo) - visible.length;
   return (
-    <div className="yourPostPhotos" data-count={extraPhotos.length + Number(!!photo)}>
-      {photo && (photo.moderationState && photo.moderationState !== "approved"
-        ? <SocialMediaReview tile />
-        : <Photo key={photo.mediaId} src={`/api/social/media/${photo.mediaId}`} alt={photo.altText} />)}
-      {extraPhotos.map(extra => extra.moderationState !== "approved"
-        ? <SocialMediaReview key={extra.mediaId} tile />
-        : <Photo key={extra.mediaId} src={extra.url} alt={extra.altText} />)}
+    <div className="yourPostPhotos" data-count={visible.length}>
+      {visible.map(item => <Photo key={item.mediaId} src={item.url} alt={item.altText} />)}
+      {held > 0 && <p role="status">{held === 1 ? "Photo unpublished." : `${held} unpublished photos.`}</p>}
     </div>
   );
 }
