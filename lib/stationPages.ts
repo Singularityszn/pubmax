@@ -6,6 +6,7 @@ import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { streetWalkMetres } from "@/lib/stationWalkAccess";
 import { isNonPublicVenueName, isPubVenueKind } from "@/lib/venueKindFilters";
+import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
 import type { IndexedVenue, VenueRef } from "@/lib/venueIndex";
 import type { Venue } from "@/lib/venues";
 
@@ -34,7 +35,7 @@ export function stationPintVenues(venues: readonly Venue[], index: ReadonlyMap<s
   });
 }
 
-const STATION_RADIUS_METRES = 1000;
+export const STATION_RADIUS_METRES = 1000;
 
 export function nearbyStationPubs(station: Station, venues: readonly Venue[]) {
   return venues.flatMap((venue) => {
@@ -58,7 +59,7 @@ export function nearbyStationPlaces(
   station: Station,
   venues: Iterable<VenueRef>,
   selectable: ReadonlySet<string> | null,
-  pubs: ReturnType<typeof nearbyStationPubs>,
+  pubs: readonly { venue: { id: string; name: string } }[],
 ) {
   if (!selectable) return [];
   const ranked = new Set(pubs.map(({ venue }) => venue.id));
@@ -67,7 +68,7 @@ export function nearbyStationPlaces(
     if (venue.kind !== "bar" && (ranked.size || !isPubVenueKind(venue.kind))) continue;
     if (venue.retired || ranked.has(venue.id) || !selectable.has(venue.id) || isNonPublicVenueName(venue.name)) continue;
     const distanceMetres = haversineMeters(station.lat, station.lng, venue.lat, venue.lng);
-    if (distanceMetres <= STATION_RADIUS_METRES) places.push({ venue, distanceMetres });
+    if (distanceMetres <= STATION_RADIUS_METRES && !isVerifiedClosedCuratedVenue(venue.id)) places.push({ venue, distanceMetres });
   }
   // These short suggestions show no street address. Keep the nearest match
   // for each display name without merging map records or changing the ranking.

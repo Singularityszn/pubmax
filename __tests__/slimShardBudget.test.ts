@@ -1,3 +1,4 @@
+import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -127,9 +128,10 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
     const bounds = { west: -0.55, south: 51.26, east: 0.3, north: 51.72 };
     const loaded = await loader.inBounds(bounds);
     expect(loader.coverageComplete(bounds)).toBe(true);
-    const visibleExpected = expected.filter((row) => row.id !== "venue-1fabngq");
+    const closed = expectedClosedIds();
+    const visibleExpected = expected.filter((row) => !closed.has(row.id));
     expect(loaded).toHaveLength(visibleExpected.length);
-    expect(loaded.some((row) => row.id === "venue-1fabngq")).toBe(false);
+    expect(loaded.some((row) => closed.has(row.id))).toBe(false);
     const now = Date.parse("2026-11-17T12:00:00Z");
     for (const ceiling of [400, 550, 700]) {
       const eligible = (rows: SlimVenue[]) => rows.filter((row) => isFairPint(row, ceiling, now)).map((row) => row.id).sort();

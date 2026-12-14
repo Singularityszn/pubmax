@@ -3,6 +3,9 @@ import Link from "next/link";
 import { cache } from "react";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import JsonLd from "@/components/seo/JsonLd";
+import { formatSelectionHint } from "@/lib/mapSelectionHistory";
+import { stationBasePints } from "@/lib/stationBasePints.server";
+import { priceConfidence } from "@/lib/priceConfidence";
 import { getCity } from "@/lib/cities";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
 import { pricedLandingJsonLd } from "@/lib/pricedLanding";
@@ -32,20 +35,34 @@ const stationGuide = cache(async (slug: string) => {
     loadMapSelectableVenueIds(),
   ]);
   const venues = stationPintVenues(details, index);
-  const pubs = nearbyStationPubs(station, venues);
+  const local = nearbyStationPubs(station, venues);
+  const pubs = local.length
+    ? local.map((row) => ({ ...row, evidence: venuePriceEvidence(row.venue, row.price, true) }))
+    : await stationBasePints(station);
   const places = nearbyStationPlaces(station, Array.from(index?.values() ?? [], ({ venue }) => venue), selectable, pubs);
   const first = pubs[0];
   const hasBars = places.some(({ venue }) => venue.kind === "bar");
   const hasPubs = first || places.some(({ venue }) => venue.kind !== "bar");
   const kind = hasBars ? (hasPubs ? "Pubs and bars" : "Bars") : "Pubs";
   const title = `${kind} near ${station.name} station`;
-  const drink = first && venuePriceEvidence(first.venue, first.price, true).drinkLabel;
+  const evidence = first?.evidence;
+  const drink = evidence?.drinkLabel;
+  const stale = evidence?.observedAt && priceConfidence({
+    priceObservedAt: Date.parse(evidence.observedAt),
+  }, Date.now()).state === "stale";
   const answer = first
-    ? `The cheapest listed pint within 1 km of ${station.name} station is ${formatPrice(first.price)}${drink ? ` for ${drink}` : ""} at ${first.venue.name}.`
+    ? `The cheapest listed pint within 1 km of ${station.name} station is ${formatPrice(first.price)}${drink ? ` for ${drink}` : ""} at ${first.venue.name}.${stale ? " Check this older price at the bar." : ""}`
     : `We have no listed pint prices within 1 km of ${station.name} station yet.`;
   const alternative = !first && !places.length ? nearbyPricedStation(station, venues) : null;
-  const target = first ? (selectable?.has(first.venue.id) ? first.venue : null) : places[0]?.venue;
-  return { station, pubs, places, title, answer, target, alternative };
+  const target = first?.venue ?? places[0]?.venue;
+  let mapHref: Route | null = null;
+  if (first && "lat" in first.venue) {
+    const { id, lat, lng } = first.venue;
+    mapHref = `${venueMapUrl(id)}&at=${encodeURIComponent(formatSelectionHint(lat, lng))}` as Route;
+  } else if (target && selectable?.has(target.id)) {
+    mapHref = venueMapUrl(target.id);
+  }
+  return { station, pubs, places, title, answer, mapHref, alternative };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -68,7 +85,7 @@ function stationDistance(metres: number) {
 
 export default async function StationPage({ params }: Props) {
   const { slug } = await params;
-  const { station, pubs, places, title, answer, target, alternative } = await stationGuide(slug);
+  const { station, pubs, places, title, answer, mapHref, alternative } = await stationGuide(slug);
   const placeHeading = pubs.length ? "Nearby bars" : "Nearby on the map";
   return <main id="main" className="boroughPage listingShell">
     {pubs.length > 0 && <JsonLd data={pricedLandingJsonLd({
@@ -86,21 +103,21 @@ export default async function StationPage({ params }: Props) {
       title={title}
       titleId="stationHeading"
       lede={answer}
-      mapHref={target ? venueMapUrl(target.id) : "/map"}
-      mapLabel={!target ? "Open the map" : pubs.length ? "Show this pint on the map" : "Show the closest place"}
+      mapHref={mapHref ?? "/map"}
+      mapLabel={!mapHref ? "Open the map" : pubs.length ? "Show this pint on the map" : "Show the closest place"}
     >
       {pubs.length > 0 && places.length > 0 && <a href="#nearby-bars" className="listingLink">Nearby bars</a>}
       {pubs.length > 0 && <>
         <p>We measure the 1 km radius in a straight line. The walk can be longer.</p>
         <RowList label={`Pubs near ${station.name}`} className="boroughRows listingRead">
-          {pubs.map(({ venue, price, distanceMetres, street }) => {
-            const evidence = price === null ? null : venuePriceEvidence(venue, price, true);
+          {pubs.map(({ venue, price, distanceMetres, street, evidence }) => {
+            const section = "lat" in venue ? "pub-drinks-title" : "ledger";
             const distance = stationDistance(distanceMetres);
             const minutes = walkMinutesFromKm(distanceMetres / 1000);
-            return <RowListItem key={venue.id} href={`/pubs/${encodeURIComponent(venue.id)}#ledger` as Route} title={venue.name}
+            return <RowListItem key={venue.id} href={`/pubs/${encodeURIComponent(venue.id)}#${section}` as Route} title={venue.name}
               meta={`${distance} ${street ? "estimated walk" : "straight line"} · about ${minutes} min${street ? " on foot" : " (straight-line estimate)"}`}
               detail={evidence ? <><p>{evidence.drinkLabel ?? "Drink not recorded"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p></> : undefined}
-              trailing={price === null ? "No comparable pint price" : formatPrice(price)} />;
+              trailing={formatPrice(price)} />;
           })}
         </RowList>
       </>}
