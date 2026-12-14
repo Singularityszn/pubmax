@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, createElement } from "react";
+import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -65,6 +66,30 @@ function londonVenue(): Venue {
 }
 
 describe("Map search current-city priority", () => {
+  it("opens the new pub when Enter arrives before its suggestions", async () => {
+    vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({ cities: [], venues: [] });
+    const onSelectVenue = vi.fn();
+    const venues = [londonVenue(), { ...londonVenue(), name: "The Riverside Arms", id: "riverside" }];
+    container = document.createElement("div");
+    document.body.append(container);
+    const renderQuery = (query: string) => root!.render(createElement(MapSearchSuggest, {
+      id: "map-search", mode: "overlay", cityId: "london", query, onQueryChange: () => {},
+      venues, localities: [], userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search",
+      onSelectVenue, onFlyToArea: () => {},
+    }));
+    await act(async () => {
+      root = createRoot(container);
+      renderQuery("Blackfriar");
+    });
+    const input = container.querySelector("input")!;
+    await act(async () => {
+      flushSync(() => renderQuery("Riverside"));
+      expect(input.value).toBe("Riverside");
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(onSelectVenue.mock.calls).toEqual([["riverside"]]);
+  });
+
   it("labels the pint price in a wine search result", async () => {
     const venue = { ...londonVenue(), id: "priced", name: "The Riverside Arms", cheapestPrice: 5.2 };
     vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({ cities: [], venues: [] });

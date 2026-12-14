@@ -5,6 +5,7 @@ import MapSearchMissRecovery, { MapSearchPalHandoff, MapSearchPostcodeRecovery }
 import { MapPin, X } from "lucide-react";
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { useMapSearchKeyboard } from "@/components/map/useMapSearchKeyboard";
 import { IconButton } from "@/components/ui/icon-button";
 import { SearchField } from "@/components/ui/search-field";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
@@ -155,12 +156,7 @@ export default function MapSearchSuggest({
     if (active instanceof HTMLElement) active.blur();
   }, [mode]);
 
-  const [debouncedQuery, setDebouncedQuery] = useState(query);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedQuery(query), 80);
-    return () => window.clearTimeout(timer);
-  }, [query]);
-  const deferredQuery = useDeferredValue(debouncedQuery);
+  const deferredQuery = useDeferredValue(query);
   const [searchIndex, setSearchIndex] = useState<MapSearchIndex | null>(null);
   const [searchIndexLoading, setSearchIndexLoading] = useState(false);
   const searchIndexPromiseRef = useRef<Promise<MapSearchIndex | null> | null>(null);
@@ -303,31 +299,6 @@ export default function MapSearchSuggest({
     return [...cities, ...areas, ...currentCityVenueItems, ...indexed, ...places, ...ukBase];
   }, [crossCityIndexedVenues, currentCityVenueItems, indexedCities, mergedUkBasePubs, suggestions, venuesLead]);
 
-  const [activeIndex, setActiveIndex] = useState(-1);
-  // Keyboard events can arrive before React commits the previous highlight.
-  // Keep the event-time value synchronous so ArrowDown then Enter activates
-  // the row a keyboard user just chose, not the first stale render-time row.
-  const activeIndexRef = useRef(-1);
-  const chooseActiveIndex = useCallback((next: number) => {
-    activeIndexRef.current = next;
-    setActiveIndex(next);
-  }, []);
-  // The list underneath can shrink between renders (fewer matches); clamp the
-  // highlight to what still exists so aria-activedescendant never dangles.
-  const safeActive = activeIndex >= 0 && activeIndex < items.length ? activeIndex : -1;
-
-  // Typing invalidates the highlight — reset it in the change handler (an event,
-  // never an effect) so the list and its active row can't drift out of sync.
-  const changeQuery = useCallback(
-    (next: string) => {
-      ensureSearchIndex();
-      chooseActiveIndex(-1);
-      if (mode === "toolbar") setToolbarFocused(next.length > 0);
-      onQueryChange(next);
-    },
-    [chooseActiveIndex, ensureSearchIndex, mode, onQueryChange],
-  );
-
   const trimmed = query.trim();
   const deferredTrimmed = deferredQuery.trim();
   const querySettled = deferredTrimmed === trimmed;
@@ -336,12 +307,6 @@ export default function MapSearchSuggest({
   // leaves the search surface; overlay search remains open until Escape/X.
   const panelEnabled = mode === "overlay" || toolbarFocused;
   const showPanel = panelEnabled && (trimmed.length > 0 || items.length > 0);
-  const dismissToolbarResults = useCallback(() => {
-    chooseActiveIndex(-1);
-    setToolbarFocused(false);
-    document.getElementById(id)?.focus();
-  }, [chooseActiveIndex, id]);
-  useDismissOnEscape(mode === "toolbar" && showPanel, dismissToolbarResults, rootRef);
   const hasResults =
     priceResults !== null ||
     suggestions.hasResults ||
@@ -359,7 +324,7 @@ export default function MapSearchSuggest({
 
   const activate = useCallback(
     (entry: FlatItem | undefined) => {
-      if (!entry) return;
+      if (!entry || !querySettled) return;
       trackEvent("map_search_jump");
       if (entry.type === "city") {
         onSelectCity?.(entry.item.id);
@@ -397,58 +362,31 @@ export default function MapSearchSuggest({
         closeToolbarPanel();
       }
     },
-    [closeToolbarPanel, onFlyToArea, onSelectCity, onSelectPlace, onSelectUkBasePub, onSelectVenue],
+    [closeToolbarPanel, onFlyToArea, onSelectCity, onSelectPlace, onSelectUkBasePub, onSelectVenue, querySettled],
   );
 
-  const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLInputElement>) => {
-      const eventActive =
-        activeIndexRef.current >= 0 && activeIndexRef.current < items.length
-          ? activeIndexRef.current
-          : -1;
-      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && mode === "toolbar") {
-        setToolbarFocused(true);
-      }
-      if (event.key === "ArrowDown" && items.length > 0) {
-        event.preventDefault();
-        chooseActiveIndex((eventActive + 1) % items.length);
-        return;
-      }
-      if (event.key === "ArrowUp" && items.length > 0) {
-        event.preventDefault();
-        chooseActiveIndex(eventActive <= 0 ? items.length - 1 : eventActive - 1);
-        return;
-      }
-      if (event.key === "Enter") {
-        event.preventDefault();
-        if (items.length > 0) {
-          activate(eventActive >= 0 ? items[eventActive] : items[0]);
-          return;
-        }
-        // Zero-result miss: keep the panel + empty state open and leave focus
-        // on the combobox. Do not fire onSubmitQuery (that path flies/clears
-        // and would hide the honest "nothing matching" message).
-        return;
-      }
-      if (event.key === "Escape") {
-        // Always preventDefault: type=search natively clears the value on Escape,
-        // which would re-fire changeQuery, re-open the toolbar panel, and flash
-        // the empty-query "nearby areas" prompt instead of a clean dismiss.
-        event.preventDefault();
-        event.stopPropagation();
-        chooseActiveIndex(-1);
-        if (mode === "toolbar") {
-          setToolbarFocused(false);
-          return;
-        }
-        onClose?.();
-        window.requestAnimationFrame(() => {
-          document.querySelector<HTMLElement>('.mapTopSearchTrigger')?.focus();
-        });
-      }
+  const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
+    query, querySettled, searchIndexLoading, items, activate, mode, setToolbarFocused, onClose,
+  });
+
+  // Typing invalidates the highlight — reset it in the change handler (an event,
+  // never an effect) so the list and its active row can't drift out of sync.
+  const changeQuery = useCallback(
+    (next: string) => {
+      ensureSearchIndex();
+      chooseActiveIndex(-1);
+      if (mode === "toolbar") setToolbarFocused(next.length > 0);
+      onQueryChange(next);
     },
-    [activate, chooseActiveIndex, items, mode, onClose],
+    [chooseActiveIndex, ensureSearchIndex, mode, onQueryChange],
   );
+
+  const dismissToolbarResults = useCallback(() => {
+    chooseActiveIndex(-1);
+    setToolbarFocused(false);
+    document.getElementById(id)?.focus();
+  }, [chooseActiveIndex, id]);
+  useDismissOnEscape(mode === "toolbar" && showPanel, dismissToolbarResults, rootRef);
 
   // Keep option indices aligned with FlatItem order (venues ahead of areas when
   // the typed query matches pubs).
@@ -634,6 +572,7 @@ export default function MapSearchSuggest({
         // focus back to this field, and the stale suggestions used to reopen
         // over the map with it. Typing, a click or an arrow key opens it.
         onFocus={ensureSearchIndex}
+        onBlur={cancelPendingEnter}
         onClick={() => setToolbarFocused(true)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
