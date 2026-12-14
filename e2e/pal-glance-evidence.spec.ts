@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/signedInPal";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { haversineKm } from "@/lib/haversine";
 import { MAX_ANSWERS, WALKABLE_RADIUS_KM, WIDENED_RADIUS_KM } from "@/lib/nearMeAnswer";
