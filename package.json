@@ -241,7 +241,7 @@
     "@capacitor/core": "^8.6.3",
     "@capacitor/ios": "^8.6.3",
     "@copilotkit/aimock": "^1.48.1",
-    "@elevenlabs/client": "1.38.0",
+    "@elevenlabs/client": "1.39.1",
     "@maplibre/geojson-vt": "^7.0.1",
     "@maplibre/maplibre-gl-style-spec": "^27.0.0",
     "@next/env": "^16.4.6",
