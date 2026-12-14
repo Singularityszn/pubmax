@@ -256,6 +256,22 @@ describe("MapOpeningPreview", () => {
     }
   });
 
+  it("hands off to priced pins over the drawn street image without declaring live tiles ready", async () => {
+    document.documentElement.dataset.mapPreview = "on";
+    const canvas = document.createElement("div");
+    document.body.append(canvas);
+    try {
+      await mount();
+      await act(() => { window.dispatchEvent(new Event(PINS_VISIBLE_EVENT)); });
+      expect(document.documentElement.dataset.mapPreview).toBe("on");
+      await act(async () => { canvas.dataset.openingStreets = "drawn"; });
+      expect(document.documentElement.dataset.mapPreview).toBe("done");
+      expect(performance.getEntriesByName(BASEMAP_DRAWN_EVENT)).toHaveLength(0);
+    } finally {
+      canvas.remove();
+    }
+  });
+
   it("after the reveal, holds until the streets in view are drawn", async () => {
     // The loading frame can lift while the street tiles are still arriving;
     // standing down then showed the engine's pins on bare paper.
