@@ -46,6 +46,15 @@
   gap: 4px;
 }
 
+.mapOpeningBrowse > p {
+  margin: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.mapOpeningSearchPanel:has(input:not(:placeholder-shown)) .mapOpeningBrowse {
+  display: none;
+}
+
 .mapOpeningSearchStatus {
   margin: 8px 4px;
   font-size: var(--text-xs);

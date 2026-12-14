@@ -24,11 +24,11 @@ const LONDON_MAP_DESCRIPTION =
 export function londonMapMetadata(
   options: CityMapShareOptions = {},
 ): Metadata {
-  const title = cityMapOgTitle("london", options);
   // A crawl or band share link keeps the copy it earns; every other render of
   // this document - the prerendered shell and the per-request twin alike -
   // carries the brand description, so the two routes never disagree.
   const specific = cityMapShareSelectsDescription("london", options);
+  const title = specific ? cityMapOgTitle("london", options) : "London pub map with pint prices";
   const description = specific
     ? cityMapOgDescription("london", options)
     : LONDON_MAP_DESCRIPTION;
