@@ -462,7 +462,7 @@ export default function MapToolbar({
   const laneAvailable = experienceLens === "all";
   const showPintBrand = laneAvailable && activeLane === "beer";
   const trimmedQuery = query.trim();
-  const showNoSearchMatches = searchFoundNothing({
+  const showNoSearchMatches = !detailOpen && searchFoundNothing({
     searchSettled,
     searchableVenueCount,
     trimmedQuery,
