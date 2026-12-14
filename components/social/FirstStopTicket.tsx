@@ -26,18 +26,18 @@ type Props = {
 function ratedByMates(posts: readonly TicketReview[], viewerHandle: string) {
   const seen = new Set<string>();
   const picks = new Map<string, { handle: string; rating: number; venueName: string }>();
-  // The feed is newest first. A later low score supersedes an earlier favourite.
+  // Handles are snapshots, not stable author IDs. Only the newest visible
+  // rating per pub can supply a name on this ticket, even across a rename.
   for (const post of posts) {
     const { venueId, venueName, author: { handle } } = post;
     if (post.visibility === "private" || post.moderationState !== "approved" || post.ownedByViewer ||
       post.nameHidden !== false || !handle || handle === viewerHandle || normalizeHandle(handle) !== handle ||
       post.venueProjected !== true || typeof venueId !== "string" || !venueId || !venueName || isNationalBaseVenueId(venueId)) continue;
     const rating = parseSocialReviewRating(post.review?.rating);
-    const key = `${handle}:${venueId}`;
-    if (!rating || seen.has(key)) continue;
-    seen.add(key);
+    if (!rating || seen.has(venueId)) continue;
+    seen.add(venueId);
     // Public posts can supersede a rating but do not establish a mutual friendship.
-    if (post.visibility === "friends" && rating >= 4 && !picks.has(venueId)) picks.set(venueId, { handle, rating, venueName });
+    if (post.visibility === "friends" && rating >= 4) picks.set(venueId, { handle, rating, venueName });
   }
   return picks;
 }
