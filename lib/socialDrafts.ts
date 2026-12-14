@@ -66,8 +66,11 @@ function studioKey(userId: string): string {
   return `pubmaxx.memory-studio.v1:${encodeURIComponent(userId)}`;
 }
 
-function commentKey(dropId: string): string {
-  return `pubmaxx.comment-draft.v1:${encodeURIComponent(dropId)}`;
+export const COMMENT_DRAFT_PREFIX = "pubmaxx.comment-draft.v1:";
+
+// Legacy keys have only a drop ID. Their author cannot be established.
+function commentKey(ownerId: string, dropId: string): string {
+  return `${COMMENT_DRAFT_PREFIX}${encodeURIComponent(ownerId)}:${encodeURIComponent(dropId)}`;
 }
 
 function subscribeKey(key: string, listener: () => void): () => void {
@@ -83,8 +86,8 @@ export function subscribeMemoryStudioDraft(userId: string, listener: () => void)
   return subscribeKey(studioKey(userId), listener);
 }
 
-export function subscribeCommentDraft(dropId: string, listener: () => void): () => void {
-  return subscribeKey(commentKey(dropId), listener);
+export function subscribeCommentDraft(ownerId: string | null, dropId: string, listener: () => void): () => void {
+  return ownerId ? subscribeKey(commentKey(ownerId, dropId), listener) : () => {};
 }
 
 export function validateMemoryStudioDraft(value: unknown): MemoryStudioDraft | null {
@@ -151,37 +154,31 @@ export function validateCommentDraft(value: unknown): CommentDraft | null {
   return { body, replyTo, replyBody };
 }
 
-export function readCommentDraft(dropId: string): CommentDraft {
+export function readCommentDraft(ownerId: string | null, dropId: string): CommentDraft {
+  if (!ownerId) return EMPTY_COMMENT_DRAFT;
   try {
-    const raw = JSON.parse(storage()?.getItem(commentKey(dropId)) ?? "null") as Partial<CommentDraftV1> | null;
-    if (raw?.version === 1) return validateCommentDraft(raw.draft) ?? EMPTY_COMMENT_DRAFT;
-    const legacyKey = commentKey(dropId);
-    const legacy = JSON.parse(legacyStorage()?.getItem(legacyKey) ?? "null") as Partial<CommentDraftV1> | CommentDraft | null;
-    const migrated = legacy && "version" in legacy && legacy.version === 1
-      ? validateCommentDraft(legacy.draft)
-      : validateCommentDraft(legacy);
-    if (!migrated) return EMPTY_COMMENT_DRAFT;
-    writeCommentDraft(dropId, migrated);
-    legacyStorage()?.removeItem(legacyKey);
-    return migrated;
+    const raw = JSON.parse(storage()?.getItem(commentKey(ownerId, dropId)) ?? "null") as Partial<CommentDraftV1> | null;
+    return raw?.version === 1 ? validateCommentDraft(raw.draft) ?? EMPTY_COMMENT_DRAFT : EMPTY_COMMENT_DRAFT;
   } catch {
     return EMPTY_COMMENT_DRAFT;
   }
 }
 
-export function writeCommentDraft(dropId: string, draft: CommentDraft): void {
+export function writeCommentDraft(ownerId: string | null, dropId: string, draft: CommentDraft): void {
+  if (!ownerId) return;
   const safe = validateCommentDraft(draft);
   if (!safe) return;
   try {
     const target = storage();
     if (!target) return;
+    const key = commentKey(ownerId, dropId);
     if (!safe.body && !safe.replyBody && !safe.replyTo) {
-      target.removeItem(commentKey(dropId));
+      target.removeItem(key);
       return;
     }
-    const existing = JSON.parse(target.getItem(commentKey(dropId)) ?? "null") as Partial<CommentDraftV1> | null;
+    const existing = JSON.parse(target.getItem(key) ?? "null") as Partial<CommentDraftV1> | null;
     if (existing?.version === 1 && JSON.stringify(validateCommentDraft(existing.draft)) === JSON.stringify(safe)) return;
-    target.setItem(commentKey(dropId), JSON.stringify({
+    target.setItem(key, JSON.stringify({
       version: 1,
       savedAt: new Date().toISOString(),
       draft: safe,

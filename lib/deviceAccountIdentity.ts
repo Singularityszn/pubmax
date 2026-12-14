@@ -30,6 +30,7 @@ import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
 import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
 import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
 import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX, PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
+import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
@@ -53,7 +54,7 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   // The handle every composer, actor and profile route signs with.
   "pubmax_handle",
   "pubmax:last-logged-drink:v1",
-  // Pre-Wave-I comment-only handle; still migrated into the key above on read.
+  // Legacy comment-only handle.
   "pubmax:comment:handle",
   // A self-asserted Round handle, which the diary attributes spend to.
   "pubmax_round_anonymous_identity_v1",
@@ -103,7 +104,7 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   "pubmax:ask-plan-draft:v1",
 ] as const;
 
-const DEVICE_IDENTITY_SESSION_PREFIXES = ["pubmax_pint_drop_draft:"] as const;
+const DEVICE_IDENTITY_SESSION_PREFIXES = ["pubmax_pint_drop_draft:", COMMENT_DRAFT_PREFIX] as const;
 
 let sessionRevision = 0;
 const sessionListeners = new Set<() => void>();
@@ -173,7 +174,7 @@ export function clearDeviceAccountArtifacts(
   session: SweepableStorage | null = null,
 ): void {
   for (const key of DEVICE_IDENTITY_LOCAL_KEYS) removeKey(local, key);
-  removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX]);
+  removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX, COMMENT_DRAFT_PREFIX]);
   forgetOutingSteps();
   clearDeviceAccountSessionArtifacts(session);
   // A Night Profile mirrored off an account is that account's answer wearing a
