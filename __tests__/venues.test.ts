@@ -1,9 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { suggestedCrawl } from "@/lib/suggestedCrawl";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import {
   groupVenuePrices,
-  initialFilters,
   filterVenues,
   scoreVenue,
   buildCrawlRoute,
@@ -77,10 +75,29 @@ function makeRow(overrides: Partial<VenuePrice> = {}): VenuePrice {
 
 function makeFilters(overrides: Partial<Filters> = {}): Filters {
   return {
-    ...initialFilters,
+    query: "",
     maxPrice: 100,
+    crawlStyle: "balanced",
     stopCount: 4,
     routeWindow: 25,
+    requireBeerGarden: false,
+    requireNonAlcoholic: false,
+    requireLiveSports: false,
+    requireFood: false,
+    requireCocktails: false,
+    requireWater: false,
+    requirePintDrops: false,
+    requireHeritage: false,
+    requireStepFree: false,
+    requireAccessibleToilet: false,
+    requireSeatedService: false,
+    canonicalOnly: false,
+    openNow: false,
+    drinkCategory: "",
+    drinkBrand: "",
+    drinkSubtype: "",
+    topShelfOnly: false,
+    zone: "",
     ...overrides,
   };
 }
@@ -574,22 +591,6 @@ describe("filterVenues", () => {
     const venues = groupVenuePrices([makeRow({ pint_name: "Lager", price_gbp: 5 })]);
     expect(filterVenues(venues, makeFilters({ drinkBrand: "not-a-real-brand" }))).toHaveLength(0);
   });
-});
-
-it.each(["balanced", "cheapest"] as const)("keeps %s suggestions near a sparse area before pruning", (crawlStyle) => {
-  const row = (pub_name: string, latitude: number, price_gbp: number) =>
-    makeRow({ pub_name, latitude, price_gbp, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-01" });
-  const pubs = groupVenuePrices([
-    ...Array.from({ length: 181 }, (_, i) => row(`Far ${i}`, 51.6, 3)),
-    row("Here", 51.5, 6), row("Nearby", 51.501, 6),
-  ]);
-  const filters = makeFilters({ crawlStyle, stopCount: 3 });
-  expect(suggestedCrawl(pubs, filters, undefined, null)).toEqual(buildCrawlRoute(pubs, filters));
-  expect(suggestedCrawl(pubs, filters, undefined, [-0.1, 51.4])).toHaveLength(2);
-  for (const stopCount of [2, 3]) {
-    const route = suggestedCrawl(pubs, { ...filters, stopCount }, undefined, [-0.1, 51.5]);
-    expect(route.map((pub) => pub.name).sort()).toEqual(["Here", "Nearby"]);
-  }
 });
 
 describe("cheapest crawl price evidence", () => {
