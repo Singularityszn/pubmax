@@ -261,8 +261,7 @@ export default function VenueStoryTab({
         <p className="placeStoriesLead">What should I know about this place?</p>
         {placeStories.length === 0 ? (
           <p className="description muted">
-            No Place stories pass through {venue.name}{" "}yet. Open Place stories
-            on the map, or ask Pub Pal.
+            {`No Place stories pass through ${venue.name} yet. Open Place stories on the map, or ask Pub Pal.`}
           </p>
         ) : (
           <div className="placeStoryList">
