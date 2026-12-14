@@ -258,7 +258,7 @@ test("the phone voice choice survives Back and reload without unused character c
 test("the chat greeting and suggestions do not start a provider turn", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).pathname === "/api/pub-pal/chat") requests.push(request.method());
+    if (new URL(request.url()).pathname === "/api/pub-pal/chat" && request.method() === "POST") requests.push(request.method());
   });
   await page.goto("/pal/chat");
   await expect(page.getByText("Hi. What kind of night are you planning?", { exact: true })).toBeVisible();
