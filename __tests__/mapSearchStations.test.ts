@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildMapSearchSuggestions, LOCALITY_FLY_ZOOM } from "@/lib/mapSearchSuggest";
+import { stations as londonStations } from "@/lib/stationPageStations";
+import { isNearbyPubQuery } from "@/lib/stationSearch";
 
 const CENTRE: [number, number] = [-0.1276, 51.5072];
 
@@ -24,6 +26,33 @@ describe("station suggestions", () => {
     expect(station?.flyZoom).toBe(LOCALITY_FLY_ZOOM);
     expect(station?.coverage).toBeNull();
     expect(result.hasResults).toBe(true);
+  });
+
+  it.each([
+    ["cheap pints near King's Cross", "kings-cross-st-pancras"],
+    ["St Pancras station", "kings-cross-st-pancras"],
+    ["pubs near Liverpool Street station", "liverpool-street"],
+    ["bars by Elephant & Castle", "elephant-and-castle"],
+    ["St Pauls", "st-pauls"],
+    ["St James’s Park tube station", "st-jamess-park"],
+  ])("offers the station guide for %s", (query, slug) => {
+    const result = buildMapSearchSuggestions({
+      cityId: "london", query, venues: [], stations: londonStations,
+      userLocation: null, mapCenter: CENTRE,
+    });
+    expect(result.areas.find(area => area.stationGuide)?.stationGuide?.slug).toBe(slug);
+  });
+
+  it("recognises a nearby search without redirecting named places or partial station matches", () => {
+    expect(isNearbyPubQuery("Cheap pints near me?")).toBe(true);
+    expect(isNearbyPubQuery("pubs near Metropolitan")).toBe(false);
+    for (const query of ["pubs near me", "!!!", "Hammersmith"]) {
+      const result = buildMapSearchSuggestions({
+        cityId: "london", query, venues: [], stations: londonStations,
+        userLocation: null, mapCenter: CENTRE,
+      });
+      expect(result.areas.some(area => area.stationGuide)).toBe(false);
+    }
   });
 
   it.each(["", "station"])("keeps stations out of generic prompts (%s) and other cities", (query) => {

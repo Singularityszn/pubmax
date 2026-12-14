@@ -11,6 +11,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { SearchField } from "@/components/ui/search-field";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 import { trackEvent } from "@/lib/analytics";
+import { isNearbyPubQuery } from "@/lib/stationSearch";
 import { listEnabledCities, type CityId } from "@/lib/cities";
 import { mapSearchMissAreaNames } from "@/lib/mapSearchRecovery";
 import {
@@ -308,11 +309,14 @@ export default function MapSearchSuggest({
   const trimmed = query.trim();
   const deferredTrimmed = deferredQuery.trim();
   const querySettled = deferredTrimmed === trimmed;
+  const nearby = cityId === "london" && includeLocalResults && isNearbyPubQuery(trimmed);
+  const stationGuide = querySettled ? suggestions.areas.find(area => area.stationGuide)?.stationGuide : undefined;
   // Panel stays present for a typed miss so the combobox never collapses into a
   // silent empty state. Toolbar search still closes when focus deliberately
   // leaves the search surface; overlay search remains open until Escape/X.
   const showPanel = panelEnabled && (trimmed.length > 0 || items.length > 0);
   const hasResults =
+    nearby ||
     priceResults !== null ||
     suggestions.hasResults ||
     [indexedCities, indexedVenues, mergedUkBasePubs].some((rows) => rows.length > 0);
@@ -738,7 +742,8 @@ export default function MapSearchSuggest({
             {/* The answer first, then the way on: the Pal door follows the results or the miss. */}
             <MapSearchPalHandoff query={trimmed} settled={!searchBusy} noResults={showEmptyLine} />
           </div>
-          <LondonMapGuides cityId={cityId} query={query} includeLocalResults={includeLocalResults} />
+          <LondonMapGuides cityId={cityId} query={trimmed} includeLocalResults={includeLocalResults}
+            station={stationGuide} nearby={nearby} />
         </div>
       ) : null}
       <p
