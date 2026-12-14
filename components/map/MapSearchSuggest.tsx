@@ -31,13 +31,13 @@ import {
   mergeMapSearchVenueSuggestions,
   type AreaSuggestion,
   type MapSearchAreaOption,
-  type MapSearchStation,
   type PlaceSuggestion,
   type PubSuggestion,
   type UkBasePubSuggestion,
   UK_BASE_SEARCH_GROUP_LABEL,
   UK_PLACE_SEARCH_GROUP_LABEL,
 } from "@/lib/mapSearchSuggest";
+import { useMapSearchStations } from "./useMapSearchStations";
 import type { Locality } from "@/lib/localities";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import type { UkPlace } from "@/lib/ukPlaceSearch";
@@ -159,7 +159,11 @@ export default function MapSearchSuggest({
 
   const deferredQuery = useDeferredValue(query);
   const [searchIndex, setSearchIndex] = useState<MapSearchIndex | null>(null);
-  const [searchIndexLoading, setSearchIndexLoading] = useState(false);
+  const [venueIndexLoading, setSearchIndexLoading] = useState(false);
+  const { stations, loading: stationsLoading } = useMapSearchStations(
+    cityId === "london" && includeLocalResults && (mode === "overlay" || toolbarFocused) ? query.trim() : "",
+  );
+  const searchIndexLoading = venueIndexLoading || stationsLoading;
   const searchIndexPromiseRef = useRef<Promise<MapSearchIndex | null> | null>(null);
   // An index missing a city pack is shown, and asked for again on the next
   // focus or keystroke rather than kept until the page reloads.
@@ -187,31 +191,6 @@ export default function MapSearchSuggest({
   useEffect(() => {
     if (mode === "overlay" && !searchIndex) ensureSearchIndex();
   }, [cityId, ensureSearchIndex, mode, searchIndex]);
-
-  // London stations join the suggestions, but their data must not ride the
-  // map's first paint: the two station JSON files load as their own chunk on
-  // the first typed query, filtered to the station-page set
-  // (lib/stationPages.ts) so search and the station pages name one set.
-  // lib/stationPages.ts itself is not imported here: it also pulls the
-  // walk-access data, which search does not need.
-  const [stations, setStations] = useState<readonly MapSearchStation[]>([]);
-  const stationsPromiseRef = useRef<Promise<void> | null>(null);
-  const ensureStations = useCallback(() => {
-    if (cityId !== "london" || stationsPromiseRef.current) return;
-    stationsPromiseRef.current = Promise.all([
-      import("@/data/tfl_station_zones.json"),
-      import("@/data/station_page_stations.json"),
-    ])
-      .then(([zones, pages]) => {
-        const pageNames = new Set(pages.default.stations);
-        setStations(zones.default.stations.filter((station) => pageNames.has(station.name)));
-      })
-      .catch(() => {
-        // No station rows is the old behaviour, never a broken panel. A
-        // later keystroke may retry.
-        stationsPromiseRef.current = null;
-      });
-  }, [cityId]);
 
   const missAreaNames = useMemo(
     () => mapSearchMissAreaNames(cityId, includeLocalResults),
@@ -401,12 +380,11 @@ export default function MapSearchSuggest({
   const changeQuery = useCallback(
     (next: string) => {
       ensureSearchIndex();
-      if (next.trim().length > 0) ensureStations();
       chooseActiveIndex(-1);
       if (mode === "toolbar") setToolbarFocused(next.length > 0);
       onQueryChange(next);
     },
-    [chooseActiveIndex, ensureSearchIndex, ensureStations, mode, onQueryChange],
+    [chooseActiveIndex, ensureSearchIndex, mode, onQueryChange],
   );
 
   const dismissToolbarResults = useCallback(() => {
@@ -623,7 +601,12 @@ export default function MapSearchSuggest({
               </IconButton>
             </div>
           ) : null}
-          <MapSearchPostcodeRecovery query={trimmed} areaNames={missAreaNames} hasResults={hasResults} onChooseArea={() => onQueryChange("")} />
+          {stationsLoading && !hasResults ? (
+            <p className="mapSearchSuggestEmpty" role="status">Searching stations…</p>
+          ) : null}
+          {querySettled && !searchIndexLoading ? (
+            <MapSearchPostcodeRecovery query={trimmed} areaNames={missAreaNames} hasResults={hasResults} onChooseArea={() => onQueryChange("")} />
+          ) : null}
           {priceResults}
           <div id={listboxId} role="listbox" aria-label="Search suggestions" className="mapSearchSuggestScroll">
             {indexedCities.length > 0 ? (
@@ -759,7 +742,7 @@ export default function MapSearchSuggest({
             ) : null}
 
             {/* The answer first, then the way on: the Pal door follows the results or the miss. */}
-            <MapSearchPalHandoff query={trimmed} settled={querySettled} noResults={showEmptyLine} />
+            <MapSearchPalHandoff query={trimmed} settled={querySettled && !searchIndexLoading} noResults={showEmptyLine} />
           </div>
         </div>
       ) : null}

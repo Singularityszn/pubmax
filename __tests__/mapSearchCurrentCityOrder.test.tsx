@@ -87,6 +87,7 @@ describe("Map search current-city priority", () => {
       expect(input.value).toBe("Riverside");
       input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
+    await act(async () => vi.dynamicImportSettled());
     expect(onSelectVenue.mock.calls).toEqual([["riverside"]]);
   });
 

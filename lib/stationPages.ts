@@ -1,5 +1,5 @@
-import stationData from "@/data/tfl_station_zones.json";
-import stationPageData from "@/data/station_page_stations.json";
+import { stations, type Station } from "@/lib/stationPageStations";
+export { stations, type Station } from "@/lib/stationPageStations";
 import walkData from "@/data/station_walk_access.json";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
@@ -7,14 +7,10 @@ import { streetWalkMetres } from "@/lib/stationWalkAccess";
 import { isNonPublicVenueName, isPubVenueKind } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 
-export type Station = { name: string; lat: number; lng: number; zone: number };
-
 export function stationSlug(name: string): string {
   return name.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-const stationPageNames = new Set(stationPageData.stations);
-export const stations: Station[] = stationData.stations.filter((station) => stationPageNames.has(station.name));
 const walkStationNames = new Set(walkData.stations.map((station) => station.name));
 
 export function stationFromSlug(slug: string): Station | null {

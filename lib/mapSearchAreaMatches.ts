@@ -1,0 +1,76 @@
+import { formatDistance } from "@/lib/formatDistance";
+import { haversineKm } from "@/lib/haversine";
+import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
+import type { AreaSuggestion, SuggestOrigin } from "@/lib/mapSearchSuggest";
+import type { Station } from "@/lib/stationPageStations";
+import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
+
+/**
+ * Match tier of a query against a set of labels (name + aliases):
+ * 0 = whole-label exact, 1 = starts a label or one of its words, 2 = appears
+ * inside a label (only for queries of two or more characters, so a single stray
+ * key never floods the panel). null = no match.
+ */
+export function matchTier(labels: readonly string[], query: string): number | null {
+  let best: number | null = null;
+  for (const label of labels) {
+    const hay = normalizeSearchText(label);
+    if (!hay) continue;
+    if (hay === query) return 0;
+    if (hay.startsWith(query) || hay.split(" ").some((word) => word.startsWith(query))) {
+      best = best === null ? 1 : Math.min(best, 1);
+    } else if (query.length >= 2 && hay.includes(query)) {
+      best = best === null ? 2 : Math.min(best, 2);
+    }
+  }
+  return best;
+}
+
+export function distanceKmFrom(origin: [number, number], point: [number, number]): number {
+  if (![origin[0], origin[1], point[0], point[1]].every(Number.isFinite)) return Number.NaN;
+  return haversineKm(origin, point);
+}
+
+/** Show a distance only when the viewer's position is known. */
+export function formatSuggestDistance(km: number, origin: SuggestOrigin): string {
+  if (origin !== "user" || !Number.isFinite(km) || km < 0) return "";
+  if (km < 0.1) return "right here";
+  return formatDistance(km * 1000, {
+    roundToMetres: 1,
+    metres: (metres) => `${metres} m away`,
+    kilometres: (kilometres) => `${kilometres.toFixed(1)} km away`,
+  });
+}
+
+export function stationMatches(
+  stations: readonly Station[],
+  query: string,
+  originPoint: [number, number],
+  origin: SuggestOrigin,
+) {
+  const matches: { tier: number; suggestion: AreaSuggestion }[] = [];
+  const seen = new Set<string>();
+  for (const station of stations) {
+    const name = `${station.name} station`;
+    const tier = matchTier([station.name, name], query);
+    if (tier === null || !Number.isFinite(station.lng) || !Number.isFinite(station.lat)) continue;
+    const slug = `station:${kebabSlug(station.name)}`;
+    const key = `${slug}:${station.lat},${station.lng}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const center: [number, number] = [station.lng, station.lat];
+    const distanceKm = distanceKmFrom(originPoint, center);
+    matches.push({
+      tier,
+      suggestion: {
+        key, kind: "locality", slug, name, center, distanceKm,
+        contextLabel: Number.isFinite(station.zone) ? `Station · Zone ${station.zone}` : "Station",
+        areaNewsArea: "",
+        flyZoom: LOCALITY_FLY_ZOOM,
+        distanceLabel: formatSuggestDistance(distanceKm, origin),
+        coverage: null,
+      },
+    });
+  }
+  return matches;
+}

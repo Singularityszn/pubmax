@@ -6,7 +6,9 @@
 // components/map/MapSearchSuggest.tsx. No fs, serverEnv or route imports, so the
 // client can import these models and unit tests need no DOM.
 
-import { formatDistance } from "@/lib/formatDistance";
+import { distanceKmFrom, formatSuggestDistance, matchTier, stationMatches } from "@/lib/mapSearchAreaMatches";
+import type { Station } from "@/lib/stationPageStations";
+export { formatSuggestDistance } from "@/lib/mapSearchAreaMatches";
 import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
 export { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
 import {
@@ -18,7 +20,6 @@ import { slugifyBorough } from "@/lib/boroughs";
 import { formatGbp } from "@/lib/formatGbp";
 import { listEnabledCities, type CityId } from "@/lib/cities";
 import { buildCityChooserSearchResults } from "@/lib/cityChooserSearch";
-import { haversineKm } from "@/lib/haversine";
 import type { Locality } from "@/lib/localities";
 import { getNightAreasForCity } from "@/lib/nightAreas";
 import {
@@ -112,16 +113,6 @@ export type AreaSuggestion = {
    *  prints it: it rides the pick to the area sheet, which is where a reader
    *  asks about planning. */
   coverage: AreaCoverageLabel;
-};
-
-/** A station the search can fly to. Same shape lib/stationPages.ts publishes;
- *  passed in (lazy-loaded by the shell) so the station data never rides the
- *  map's first paint. */
-export type MapSearchStation = {
-  name: string;
-  lat: number;
-  lng: number;
-  zone: number;
 };
 
 export type MapSearchAreaOption = AreaElsewhereOption & {
@@ -286,7 +277,7 @@ export type MapSearchSuggestInput = {
    * first typed query. Optional + defaults to []: before it lands, or off
    * London, the panel answers with areas and pubs as before.
    */
-  stations?: readonly MapSearchStation[];
+  stations?: readonly Station[];
   /**
    * National UK place index (lazy-loaded). Optional + defaults to []: until
    * places.json lands, the panel keeps answering with local areas and pubs.
@@ -384,27 +375,6 @@ export function buildMapPlaceSuggestions(input: {
 
 
 /**
- * Match tier of a query against a set of labels (name + aliases):
- * 0 = whole-label exact, 1 = starts a label or one of its words, 2 = appears
- * inside a label (only for queries of two or more characters, so a single stray
- * key never floods the panel). null = no match.
- */
-function matchTier(labels: readonly string[], query: string): number | null {
-  let best: number | null = null;
-  for (const label of labels) {
-    const hay = normalizeSearchText(label);
-    if (!hay) continue;
-    if (hay === query) return 0;
-    if (hay.startsWith(query) || hay.split(" ").some((word) => word.startsWith(query))) {
-      best = best === null ? 1 : Math.min(best, 1);
-    } else if (query.length >= 2 && hay.includes(query)) {
-      best = best === null ? 2 : Math.min(best, 2);
-    }
-  }
-  return best;
-}
-
-/**
  * The price the map's pins already show for a venue: a contributor's verified
  * drop overrides the baseline. Mirrors lib/areaButton so the popup and the area
  * sheet never disagree on a pub's price.
@@ -414,22 +384,6 @@ export function mapSearchVerifiedPrice(venue: Venue): number | null {
     ? venue.latestContributorPrice ?? venue.cheapestPrice
     : venue.cheapestPrice;
   return typeof price === "number" && Number.isFinite(price) && price > 0 ? price : null;
-}
-
-function distanceKmFrom(origin: [number, number], point: [number, number]): number {
-  if (![origin[0], origin[1], point[0], point[1]].every(Number.isFinite)) return Number.NaN;
-  return haversineKm(origin, point);
-}
-
-/** Show a distance only when the viewer's position is known. */
-export function formatSuggestDistance(km: number, origin: SuggestOrigin): string {
-  if (origin !== "user" || !Number.isFinite(km) || km < 0) return "";
-  if (km < 0.1) return "right here";
-  return formatDistance(km * 1000, {
-    roundToMetres: 1,
-    metres: (metres) => `${metres} m away`,
-    kilometres: (kilometres) => `${kilometres.toFixed(1)} km away`,
-  });
 }
 
 /**
@@ -563,7 +517,6 @@ function rankPubSuggestions(input: {
 function appendLocalityAndBoroughMatches(input: {
   areaMatches: { tier: number; suggestion: AreaSuggestion }[];
   localities: Locality[];
-  stations: readonly MapSearchStation[];
   venues: Venue[];
   modelledLabels: ReadonlySet<string>;
   query: string;
@@ -574,7 +527,6 @@ function appendLocalityAndBoroughMatches(input: {
   const {
     areaMatches,
     localities,
-    stations,
     venues,
     modelledLabels,
     query,
@@ -608,42 +560,6 @@ function appendLocalityAndBoroughMatches(input: {
           name: locality.name,
           contextLabel: locality.borough,
           areaNewsArea: slugifyBorough(locality.borough),
-          center,
-          flyZoom: LOCALITY_FLY_ZOOM,
-          distanceKm,
-          distanceLabel: formatSuggestDistance(distanceKm, origin),
-          coverage: null,
-        },
-      });
-    }
-  }
-
-  // Stations join only for a typed query, as locality-kind rows: picking one
-  // flies to the station and opens the same ad-hoc ring sheet a locality
-  // pick opens, so no new camera or sheet path is needed. The row is named
-  // "<name> station" so it never reads as the area of the same name (Camden
-  // the area and Camden station are different answers), and it carries no
-  // coverage: a station is a place to fly to, not a coverage promise.
-  if (!isEmptyQuery) {
-    const shownStationKeys = new Set<string>();
-    for (const station of stations) {
-      const tier = matchTier([station.name], query);
-      if (tier === null) continue;
-      if (!Number.isFinite(station.lng) || !Number.isFinite(station.lat)) continue;
-      const key = `station:${kebabSlug(station.name)}:${station.lat},${station.lng}`;
-      if (shownStationKeys.has(key)) continue;
-      shownStationKeys.add(key);
-      const center: [number, number] = [station.lng, station.lat];
-      const distanceKm = distanceKmFrom(originPoint, center);
-      areaMatches.push({
-        tier,
-        suggestion: {
-          key,
-          kind: "locality",
-          slug: `station:${kebabSlug(station.name)}`,
-          name: `${station.name} station`,
-          contextLabel: Number.isFinite(station.zone) ? `Station · Zone ${station.zone}` : "Station",
-          areaNewsArea: "",
           center,
           flyZoom: LOCALITY_FLY_ZOOM,
           distanceKm,
@@ -753,10 +669,12 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
       });
     }
 
+    if (cityId === "london" && !isEmptyQuery && input.stations) {
+      areaMatches.push(...stationMatches(input.stations, query, originPoint, origin));
+    }
     appendLocalityAndBoroughMatches({
       areaMatches,
       localities,
-      stations: cityId === "london" ? (input.stations ?? []) : [],
       venues,
       modelledLabels,
       query,
