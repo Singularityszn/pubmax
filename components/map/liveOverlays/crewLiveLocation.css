@@ -69,7 +69,17 @@
   touch-action: manipulation;
   cursor: pointer;
 }
+.crewLive__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ink-deep) 46%, transparent);
+}
 .crewLive__people {
+  overflow-y: auto;
+  max-height: 70vh;
   max-height: 70dvh;
   width: min(320px, 90vw);
   margin: auto;
@@ -100,15 +110,12 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
-.crewLive__picker[open] {
+.crewLive__picker {
   display: grid;
   gap: var(--space-2);
   width: min(380px, 92vw);
   max-height: 85dvh;
   overscroll-behavior: contain;
-}
-.crewLive__picker::backdrop {
-  background: color-mix(in srgb, var(--ink-deep) 46%, transparent);
 }
 .crewLive__picker li { align-items: center; }
 .crewLive__picker li div {

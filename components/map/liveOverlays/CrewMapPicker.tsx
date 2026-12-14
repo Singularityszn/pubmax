@@ -1,8 +1,9 @@
 "use client";
 
 import type { Map as LiveMap } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
+import CrewDialog from "./CrewDialog";
 import { Button } from "@/components/ui/button";
 import { readLiveLocationNight, type LiveLocationNight } from "@/lib/liveLocationNight";
 import { markMapLocationExposure } from "@/lib/mapLocationExposure";
@@ -47,14 +48,9 @@ export default function CrewMapPicker({ people, failed, now, map, night, onCrewF
   onCrewFocus: CrewFocus;
   onDismiss: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [problem, setProblem] = useState(false);
   useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
     history.replaceState(history.state, "", location.pathname + location.search);
-    element.showModal();
-    return () => element.close();
   }, []);
 
   function show(members: PlanLiveLocationPerson[]) {
@@ -70,8 +66,7 @@ export default function CrewMapPicker({ people, failed, now, map, night, onCrewF
   }
 
   return (
-    <dialog className="crewLive__people crewLive__picker" ref={dialog} onCancel={onDismiss} aria-label="Find your crew">
-      <strong>Find your crew</strong>
+    <CrewDialog label="Find your crew" picker onDismiss={onDismiss}>
       {failed ? <p role="status">Couldn’t check who’s sharing. We’ll try again.</p> : !people ? <p role="status">Checking who’s sharing…</p> : !people.length ? <p role="status">No locations to show.</p> : (
         <>
           <ul>{people.map((member) => {
@@ -88,6 +83,6 @@ export default function CrewMapPicker({ people, failed, now, map, night, onCrewF
       )}
       {problem && <p role="alert">We can’t show that on this map.</p>}
       <Button variant="ghost" onClick={onDismiss}>Close</Button>
-    </dialog>
+    </CrewDialog>
   );
 }

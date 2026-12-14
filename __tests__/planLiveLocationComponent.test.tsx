@@ -93,9 +93,6 @@ describe("live location consent at the account boundary", () => {
     await mountPlan();
     const link = container.querySelector("a")!;
     expect(link.getAttribute("href")).toBe("/map?src=plan#crew");
-    const dialog = HTMLDialogElement.prototype;
-    dialog.showModal = function () { this.open = true; };
-    dialog.close = function () { this.open = false; };
     const onCrewFocus = vi.fn();
     const cameraForBounds = vi.fn(() => ({ center: { lng: -0.1475, lat: 51.4715 }, zoom: 9 }));
     vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 844));
@@ -107,32 +104,31 @@ describe("live location consent at the account boundary", () => {
     try {
       const props = { map, sunChaserOn: false, venues: [], drink: "beer" as const, onCrewFocus };
       await act(async () => root.render(createElement(MapLiveOverlays, props)));
-      expect(container.textContent).toContain("Last seen 4 min ago");
+      expect(document.body.textContent).toContain("Last seen 4 min ago");
       expect(onCrewFocus).not.toHaveBeenCalled();
       const visibility = vi.spyOn(document, "visibilityState", "get");
       visibility.mockReturnValue("hidden");
       await act(async () => document.dispatchEvent(new Event("visibilitychange")));
-      expect(container.textContent).not.toContain("Bea");
+      expect(document.body.textContent).not.toContain("Bea");
       visibility.mockReturnValue("visible");
       fetcher.mockRejectedValueOnce(new Error("offline"));
       await act(async () => document.dispatchEvent(new Event("visibilitychange")));
-      expect(container.textContent).toContain("Couldn’t check");
-      expect(container.textContent).not.toContain("Show everyone");
+      expect(document.body.textContent).toContain("Couldn’t check");
+      expect(document.body.textContent).not.toContain("Show everyone");
       await act(async () => vi.advanceTimersByTimeAsync(15_000));
       visibility.mockRestore();
-      await click("Show everyone");
+      const showAll = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Show everyone");
+      await act(async () => showAll!.click());
       expect(cameraForBounds).toHaveBeenCalledWith([[-0.303, 51.461], [0.008, 51.482]], expect.objectContaining({ maxZoom: 16 }));
       expect(onCrewFocus).toHaveBeenCalledWith({ center: [-0.1475, 51.4715], zoom: 9 });
       expect(location.hash).toBe("");
       people[0]!.longitude = 0.23;
       await act(async () => vi.advanceTimersByTimeAsync(15_000));
       expect(onCrewFocus).toHaveBeenCalledTimes(1);
-      expect(container.textContent).toBe("");
+      expect(document.body.textContent).toBe("");
       expect(watch).not.toHaveBeenCalled();
       expect(fetcher.mock.calls.every(([, init]) => init.method === "GET")).toBe(true);
     } finally {
-      Reflect.deleteProperty(dialog, "showModal");
-      Reflect.deleteProperty(dialog, "close");
       history.replaceState(null, "", "/");
     }
   });
@@ -170,18 +166,25 @@ describe("live location consent at the account boundary", () => {
     } as unknown as LiveMap;
     rememberLiveLocationNight(night);
     await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
-    const group = container.querySelector("button[popovertarget]");
+    const group = container.querySelector<HTMLButtonElement>(".crewLive__group")!;
     expect(group?.textContent).toContain("2");
-    const details = document.getElementById(group!.getAttribute("popovertarget")!);
+    const panel = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Crew locations"]');
+    expect(panel()).toBeNull();
+    await act(async () => group.click());
+    const details = panel();
     expect(details?.textContent).toContain("Bea");
     expect(details?.textContent).toContain("Kit");
     expect(details?.textContent).toContain("4 min ago");
     expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Sam, sharing live");
     expect(watch).not.toHaveBeenCalled();
+    await act(async () => details!.querySelector("button")!.click());
+    expect(panel()).toBeNull();
+    await act(async () => group.click());
+    expect(panel()).not.toBeNull();
     people.length = 0;
     await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
     expect(container.textContent).toBe("");
-    expect(details?.isConnected).toBe(false);
+    expect(panel()).toBeNull();
   });
 
   it.each(["plan", "map"])("registers a recovered %s share for departure without resuming", async (surface) => {
