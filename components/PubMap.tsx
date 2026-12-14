@@ -52,7 +52,6 @@ const UkNationalBrowseBanner = dynamic(
 );
 
 import {
-  buildCrawlRoute,
   provisionalPintDropVenueIds,
   type Venue,
 } from "@/lib/venues";
@@ -401,6 +400,7 @@ import {
 } from "@/lib/slimShards";
 import { useInitialSlimShardStart } from "@/components/map/useInitialSlimShardStart";
 import { useCanvaslessShardBounds } from "@/components/map/pubmap/useCanvaslessShardBounds";
+import { useSuggestedRoute } from "@/components/map/pubmap/useSuggestedRoute";
 import { useCityMapFocus } from "@/components/map/pubmap/useCityMapFocus";
 import { MapRecoveryProvider } from "@/components/map/MapRecovery";
 import { mapRecoveryView, retryMapRecoveryPrices } from "@/lib/mapRecovery";
@@ -933,7 +933,6 @@ const BUILT_STORAGE_KEY = "pubmax_built_ids";
 // components/map/pubmap/useLandmarkJourney.ts and .../useLogIntent.ts.
 
 const TONIGHT_OVERLAY_DISMISSED_KEY = "pubmaxx.tonightOverlay.dismissed";
-const EMPTY_ROUTE: Venue[] = [];
 /** Camera-settle debounce before one viewport's base pubs are read for marks. */
 const PROVISIONAL_BASE_SETTLE_MS = 1_000;
 /**
@@ -1627,7 +1626,7 @@ export default function PubMap({
       ? withCityCameraAttitude(openingViewport, city.mapView)
       : locationFirstMapView,
   );
-  const [areaFocus, setAreaFocus] = useCityMapFocus(cityId);
+  const [areaFocus, setAreaFocus, awaitingFirstFocus] = useCityMapFocus(cityId);
   // The settled view's own edges, published by the canvas on every moveend. The
   // centre alone cannot answer what the view is OVER, which is what a place
   // name claims (see areaClaimedByViewport). Null until the map first settles,
@@ -3070,12 +3069,10 @@ export default function PubMap({
     planningOpen,
     routeMapped,
   });
-  const suggestedRoute = useMemo(
-    () =>
-      shouldBuildSuggestedRoute
-        ? buildCrawlRoute(filteredPubVenues, filters, noAlcoholLensPrices)
-        : EMPTY_ROUTE,
-    [shouldBuildSuggestedRoute, filteredPubVenues, filters, noAlcoholLensPrices],
+  const areaPending = viewShardsLanding && !mapCanvasUnavailable && !venueIndexFailed;
+  const suggestedRoute = useSuggestedRoute(
+    shouldBuildSuggestedRoute, filteredPubVenues, filters, noAlcoholLensPrices, areaFocus,
+    awaitingFirstFocus && namedAreaArrival?.cityId === cityId ? namedAreaArrival.slug : plannedNightArea, areaPending,
   );
   // C2 — a plan that's "on tonight" (lib/activePlan) draws on the map through
   // the SAME route paint the crawl planner uses. useActivePlanRoute carries the
@@ -5171,7 +5168,7 @@ export default function PubMap({
 
   const plannerPanel = planningOpen ? (
     <MapPlannerPanel
-      open={planningOpen}
+      open={planningOpen} areaPending={areaPending}
       mobileViewport={mobileViewport}
       isLondon={isLondon}
       activeCrawl={activeCrawl}

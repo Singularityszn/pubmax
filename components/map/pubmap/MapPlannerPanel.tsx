@@ -23,6 +23,7 @@ const RoutePanel = dynamic(() => import("@/components/map/RoutePanel"), { ssr: f
 
 type MapPlannerPanelProps = {
   open: boolean;
+  areaPending: boolean;
   mobileViewport: boolean;
   isLondon: boolean;
   activeCrawl: CuratedCrawl | null;
@@ -46,7 +47,7 @@ type MapPlannerPanelProps = {
 };
 
 export default function MapPlannerPanel({
-  open, mobileViewport, isLondon, activeCrawl, selectedVenue, selectedWalkStopId,
+  open, areaPending, mobileViewport, isLondon, activeCrawl, selectedVenue, selectedWalkStopId,
   experienceLens, filters, phonePlanArea, mapDisplayName, onExit, phone, controls, panel, children,
 }: MapPlannerPanelProps) {
   if (!open) return null;
@@ -105,7 +106,9 @@ export default function MapPlannerPanel({
           <ControlRail {...controls} />
         </>
       ) : null}
-      <RoutePanel
+      {areaPending && panel.mode === "suggest" && panel.route.length === 0 ? (
+        <p className="description muted" role="status">Finding pubs for your route…</p>
+      ) : <RoutePanel
         {...panel}
         onAltStyleChange={onAltStyleChange}
         activeVenueId={selectedVenue?.id}
@@ -115,7 +118,7 @@ export default function MapPlannerPanel({
         stopsFirst={builtCrawlLeads}
       >
         {children}
-      </RoutePanel>
+      </RoutePanel>}
       {plannerFoot}
     </>
   );
