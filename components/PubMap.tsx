@@ -3070,12 +3070,24 @@ export default function PubMap({
     planningOpen,
     routeMapped,
   });
+  // The place the reader chose: an area/landmark camera pick, else the
+  // planned night area. An opening-location fly is not a choice, so it does
+  // not constrain the suggestion. Without this the planner ignored the
+  // chosen area and suggested the best-scoring crawl anywhere loaded.
+  const suggestedRouteCentre = useMemo(
+    () => areaFocus && areaFocus.source !== "opening-location"
+      ? areaFocus.center
+      : plannedNightArea
+        ? ([getNightArea(plannedNightArea).centre.lng, getNightArea(plannedNightArea).centre.lat] as const)
+        : null,
+    [areaFocus, plannedNightArea],
+  );
   const suggestedRoute = useMemo(
     () =>
       shouldBuildSuggestedRoute
-        ? buildCrawlRoute(filteredPubVenues, filters, noAlcoholLensPrices)
+        ? buildCrawlRoute(filteredPubVenues, filters, noAlcoholLensPrices, suggestedRouteCentre)
         : EMPTY_ROUTE,
-    [shouldBuildSuggestedRoute, filteredPubVenues, filters, noAlcoholLensPrices],
+    [shouldBuildSuggestedRoute, filteredPubVenues, filters, noAlcoholLensPrices, suggestedRouteCentre],
   );
   // C2 — a plan that's "on tonight" (lib/activePlan) draws on the map through
   // the SAME route paint the crawl planner uses. useActivePlanRoute carries the
@@ -6227,7 +6239,7 @@ export default function PubMap({
         onBoundsChange={handleMapBoundsChange}
         onMapInstance={setLiveMap}
       />
-      <MapLiveOverlays map={liveMap} onCrewFocus={(camera) => moveMapCameraTo(camera, false)} sunChaserOn={sunChaserOn} venues={filteredPubVenues} drink={experienceLens === "all" ? activeMapDrinkLane : null} />
+      <MapLiveOverlays map={liveMap} sunChaserOn={sunChaserOn} venues={filteredPubVenues} drink={experienceLens === "all" ? activeMapDrinkLane : null} />
       </MapCanvasBoundary>
     );
   }

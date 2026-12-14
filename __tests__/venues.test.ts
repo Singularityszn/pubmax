@@ -602,6 +602,23 @@ describe("cheapest crawl price evidence", () => {
     expect(pubs).toHaveLength(2);
     expect(buildCrawlRoute(pubs, makeFilters({ crawlStyle: "cheapest", stopCount: 2 })).map((pub) => pub.name)).toEqual(["Pint"]);
   });
+
+  it("suggests the chosen place, not the cheapest crawl anywhere", () => {
+    // Cheap pubs 3.7km west (Wandsworth side) and dearer pubs at the chosen
+    // centre (Clapham). City-wide the cheap pair wins; with the centre the
+    // suggestion must stay at the chosen place.
+    const pubs = groupVenuePrices([
+      makeRow({ pub_name: "Cheap West One", address: "A", latitude: 51.457, longitude: -0.192, price_gbp: 3, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-01" }),
+      makeRow({ pub_name: "Cheap West Two", address: "B", latitude: 51.458, longitude: -0.191, price_gbp: 3, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-01" }),
+      makeRow({ pub_name: "Chosen One", address: "C", latitude: 51.462, longitude: -0.138, price_gbp: 6, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-01" }),
+      makeRow({ pub_name: "Chosen Two", address: "D", latitude: 51.463, longitude: -0.137, price_gbp: 6, pub_url: "https://pub.example/menu", scraped_at_values: "2026-01-01" }),
+    ]);
+    const filters = makeFilters({ crawlStyle: "cheapest", stopCount: 2 });
+    expect(buildCrawlRoute(pubs, filters).map((pub) => pub.name)).toEqual(["Cheap West One", "Cheap West Two"]);
+    expect(buildCrawlRoute(pubs, filters, undefined, [-0.138, 51.462]).map((pub) => pub.name)).toEqual(["Chosen One", "Chosen Two"]);
+    // A centre with too few pubs near it falls back instead of suggesting nothing.
+    expect(buildCrawlRoute(pubs, filters, undefined, [0.5, 51.9])).toHaveLength(2);
+  });
 });
 
 describe("scoreVenue", () => {
