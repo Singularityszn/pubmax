@@ -85,7 +85,7 @@ import {
   heritageVenueNameMatches,
 } from "@/lib/ask/heritageQuestion";
 import { resolveCanonicalVenueId } from "@/lib/venueAliases";
-import { isNonPublicVenueName } from "@/lib/venueKindFilters";
+import { isNonPublicVenue } from "@/lib/venueKindFilters";
 import { STATIC_STATIONS } from "@/lib/staticStations";
 import type {
   AskProvenance,
@@ -842,7 +842,7 @@ async function toolProposePlan(
     // A draft crawl may be sent to people who have never met, so it never
     // holds a members', students' or staff bar (lib/venueKindFilters.ts).
     const venues = loadedVenues
-      .filter((venue) => !isNonPublicVenueName(venue.name))
+      .filter((venue) => !isNonPublicVenue(venue))
       .filter((venue) => {
         const evidence = requirementProofs(venue, requirements, context);
         if (evidence) evidenceById.set(venue.id, evidence);

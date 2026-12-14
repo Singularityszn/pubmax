@@ -253,7 +253,7 @@ function basePubSubtypeRows(
     );
     if (!placed) continue;
     const venueName = placed.name ?? UNNAMED_PUB_LABEL;
-    if (!isPublicRankablePub({ name: venueName })) continue;
+    if (!isPublicRankablePub({ venueId, name: venueName })) continue;
     const observed = observedFromBundleRows(bundleRows, members).sort(compareObservedSubtypePrices)[0];
     if (!observed) continue;
     rows.push({

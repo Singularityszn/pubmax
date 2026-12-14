@@ -27,7 +27,7 @@ import {
   type VenueResolverIndex,
 } from "@/scripts/whatson/resolveVenueId.mjs";
 import { haversineKm } from "@/lib/haversine";
-import { isNonPublicVenueName } from "@/lib/nonPublicVenueName.mjs";
+import { isNonPublicVenue } from "@/lib/venueKindFilters";
 import type { VenueRef } from "@/lib/venueIndex";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import type { WhatsOnPintBefore, WhatsOnRow } from "@/lib/whatsOn";
@@ -186,7 +186,7 @@ function canSuggest(pub: OutPricedPub): boolean {
     Number.isFinite(pub.priceGbp) &&
     pub.priceGbp > 0 &&
     pub.priceSource.trim() !== "" &&
-    !isNonPublicVenueName(pub.name)
+    !isNonPublicVenue(pub)
   );
 }
 

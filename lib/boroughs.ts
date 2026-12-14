@@ -1,6 +1,6 @@
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
-import { isNonPublicVenueName } from "@/lib/venueKindFilters";
+import { isNonPublicVenue } from "@/lib/venueKindFilters";
 import { slugifyVenueName } from "@/lib/venuePermalinkSlug";
 import type { Venue } from "@/lib/venues";
 import { venuePriceEvidence, type VenuePriceEvidence } from "@/lib/venuePriceEvidence";
@@ -112,7 +112,7 @@ export function listBoroughs(venues: Venue[]): BoroughSummary[] {
     const entry = byKey.get(slug) ?? { name, pubCount: 0, cheapestGbp: null, cheapestPint: null };
     entry.pubCount += 1;
     const price = comparableVenuePint(venue, null, false);
-    if (price !== null && !isNonPublicVenueName(venue.name)) {
+    if (price !== null && !isNonPublicVenue(venue)) {
       if (entry.cheapestGbp === null || price < entry.cheapestGbp) {
         entry.cheapestGbp = price;
         entry.cheapestPint = { venueId: venue.id, venueName: venue.name, evidence: venuePriceEvidence(venue, price, false) };
@@ -128,9 +128,9 @@ export function listBoroughs(venues: Venue[]): BoroughSummary[] {
 
 // A members' or students' bar keeps its row on the borough page but is never
 // ranked by price, so it sits with the unpriced pubs at the foot
-// (lib/venueKindFilters.ts, `isNonPublicVenueName`).
+// (lib/venueKindFilters.ts, `isNonPublicVenue`).
 function rankablePrice(venue: Venue): number {
-  return !isNonPublicVenueName(venue.name)
+  return !isNonPublicVenue(venue)
     ? comparableVenuePint(venue, null, false) ?? Number.POSITIVE_INFINITY
     : Number.POSITIVE_INFINITY;
 }

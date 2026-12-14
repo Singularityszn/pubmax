@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { listBoroughs, pubsInBorough } from "@/lib/boroughs";
+import { nearbyStationPubs } from "@/lib/stationPages";
 import { rankCityCheapest, rankNearMe, type PricedPoint } from "@/lib/nearMeAnswer";
 import { tonightCheapPints } from "@/lib/tonightCheapPints";
 import { isNonPublicVenueName, isPublicRankablePub } from "@/lib/venueKindFilters";
@@ -65,6 +66,18 @@ describe("isNonPublicVenueName", () => {
 });
 
 describe("every cheapest-pint ranking reads the one rule", () => {
+  it("keeps the Tower of London private club out of walk-in results without excluding a namesake", () => {
+    const club = { id: "venue-14kvz8x", name: "The Keys", primaryBorough: "Tower Hamlets",
+      latitude: 51.5082, longitude: -0.0761879, cheapestPrice: 3.5, measure: "pint", kind: "pub",
+      cheapestPint: "Guinness", priceObservedAt: "2026-11-09", priceSource: "Menu" } as Venue;
+    const pub = { ...club, id: "public-namesake", cheapestPrice: 5 };
+    expect(isPublicRankablePub(club)).toBe(false);
+    expect(isPublicRankablePub(pub)).toBe(true);
+    const station = { name: "Tower Hill", zone: 1, lat: 51.51, lng: -0.076 };
+    expect(nearbyStationPubs(station, [club, pub]).map(row => row.venue.id)).toEqual([pub.id]);
+    expect(listBoroughs([club, pub])[0]?.cheapestPint?.venueId).toBe(pub.id);
+  });
+
   it("Tonight's cheapest listed pints skip a students' union bar", () => {
     const rows = tonightCheapPints([
       { id: "tuns", name: THREE_TUNS, primaryBorough: "Westminster", cheapestPrice: 2.95, observedAt: "2026-01-01" },

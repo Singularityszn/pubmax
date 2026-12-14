@@ -236,7 +236,7 @@ export function tonightCheapPintRows(
     if (isVerifiedClosedCuratedVenue(venue.id) || isVerifiedClosedPub(venue.id)) continue;
     // A students' union or members' bar holds a real price nobody off the
     // street can pay (lib/venueKindFilters.ts).
-    if (!isPublicRankablePub({ name: venue.name })) continue;
+    if (!isPublicRankablePub({ id: venue.id, name: venue.name })) continue;
     rows.push({
       venueId: venue.id,
       name: venue.name,
