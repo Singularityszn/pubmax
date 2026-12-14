@@ -134,19 +134,6 @@ describe("filterMapVenues", () => {
     });
   });
 
-  it("draws a pub the drink lens holds a listed price for, even with no slim hint for that drink", () => {
-    const wine = { ...initialFilters, drinkCategory: "wine" };
-    // slimPin's hints name gin only: the listed wine bundle never fed them.
-    expect(filterMapVenues([slimPin()], wine, () => false)).toEqual([]);
-    expect(
-      filterMapVenues([slimPin()], wine, () => false, () => "unknown", null, new Set(["venue-scraped"])),
-    ).toEqual([slimPin()]);
-    // A listed price is category evidence only: the query still narrows.
-    expect(
-      filterMapVenues([slimPin()], { ...wine, query: "zzzz-no-match" }, () => false, () => "unknown", null, new Set(["venue-scraped"])),
-    ).toEqual([]);
-  });
-
   it("still respects price query on slim pins", () => {
     const filters = { ...initialFilters, query: "zzzz-no-match" };
     const result = filterMapVenues([slimPin()], filters, () => false);

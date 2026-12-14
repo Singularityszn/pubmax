@@ -42,7 +42,7 @@ import {
   OSM_ATTRIBUTION,
 } from "./tokens";
 import { registerSceneIconImages } from "./iconSprite";
-import { PIN_MIN_ZOOM } from "./pinZoom";
+import { PIN_MIN_ZOOM, pubClusterMaxZoom } from "./pinZoom";
 import {
   AMBIENT_CATEGORIES,
   poiFilter,
@@ -66,7 +66,7 @@ import {
   PIN_PRICE_LABEL_MIN_ZOOM,
   SELECTED_PIN_PRICE_LABEL_EXPR,
 } from "./filters";
-import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
+import { CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
 import { raisePalPicksScrim } from "./palPicksScrim";
 import { buildLegRoute } from "./legRouteScene";
 import { buildUkBaseOverview } from "./ukBaseOverviewLayers";
@@ -1391,9 +1391,6 @@ export function buildPubs(ctx: SceneCtx) {
   const { map, tokens, dark, textFont, addLayerOnce, pubsData, bandMemberIds, bandColor, selectedId } = ctx;
   const pillLabel = viewportPricePillLabel(map);
   // --- Pubs: clustered GeoJSON source + designed data-driven layers.
-  // clusterRadius / clusterMaxZoom are create-time only (MapLibre does not
-  // update them via setData). Theme setStyle clears sources, so rebuilds
-  // pick up these values on the next addSource.
   if (!map.getSource("pubs")) {
     map.addSource("pubs", {
       type: "geojson",
@@ -1406,7 +1403,7 @@ export function buildPubs(ctx: SceneCtx) {
       // PIN_MIN_ZOOM / CLUSTER_MAX_ZOOM note at the top of this file. A dense
       // pocket keeps its disc through z13 while roomier pubs already resolve
       // to their own pins, which is what keeps a UK-wide source legible.
-      clusterMaxZoom: CLUSTER_MAX_ZOOM,
+      clusterMaxZoom: pubClusterMaxZoom(pubsData),
       // M5 — per-cluster price-band mix for the donut markers
       // (components/map/canvas/donutClusters.ts). b0..b3 mirror priceBucket()
       // in lib/mapGeoJson.ts: cheap / average / expensive / no price, in the same

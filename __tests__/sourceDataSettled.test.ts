@@ -11,7 +11,13 @@ function fakeMap() {
   const writes: GeoJSON.FeatureCollection[] = [];
   const listeners = new Map<string, Set<() => void>>();
   let tilesLoaded = true;
+  let zoom = 13;
+  const setClusterOptions = vi.fn(async ({ clusterMaxZoom }: { clusterMaxZoom: number }) => {
+    zoom = clusterMaxZoom;
+  });
   const source = {
+    setClusterOptions,
+    getClusterOptions: () => ({ clusterMaxZoom: zoom }),
     id: "pubs",
     setData: (data: GeoJSON.FeatureCollection) => {
       writes.push(data);
@@ -44,7 +50,7 @@ function fakeMap() {
     delete map.style;
     await fire("remove");
   };
-  return { map: map as unknown as maplibregl.Map, writes, finishTiles, remove };
+  return { map: map as unknown as maplibregl.Map, writes, finishTiles, remove, setClusterOptions };
 }
 
 function collection(...ids: string[]): GeoJSON.FeatureCollection {
@@ -61,6 +67,20 @@ function collection(...ids: string[]): GeoJSON.FeatureCollection {
 describe("writeSourceData settled", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+
+  it("releases Wine pins at the pin floor and restores normal clustering on return to pints", () => {
+    const { map, setClusterOptions } = fakeMap();
+    const pubs = collection("listed", "unknown");
+    writeSourceData(map, "pubs", pubs);
+    expect(setClusterOptions).not.toHaveBeenCalled();
+    const wine = { ...pubs, pricedWine: true };
+    writeSourceData(map, "pubs", wine);
+    expect(setClusterOptions).toHaveBeenCalledWith({ cluster: true, clusterMaxZoom: 11 });
+    writeSourceData(map, "pubs", { ...wine });
+    expect(setClusterOptions).toHaveBeenCalledTimes(1);
+    writeSourceData(map, "pubs", pubs);
+    expect(setClusterOptions).toHaveBeenLastCalledWith({ cluster: true, clusterMaxZoom: 13 });
+  });
 
   it("rewrites a single write on loaded tiles once it is quiet and its tiles have loaded", async () => {
     const { map, writes, finishTiles } = fakeMap();
