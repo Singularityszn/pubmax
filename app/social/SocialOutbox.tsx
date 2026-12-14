@@ -122,7 +122,7 @@ export default function SocialOutbox({
   }, [loadPage, submittedPost?.id, submittedPost?.revision, viewerPhase]);
 
   const visibleItems = submittedPost
-    ? mergeItems(items, [submittedPost])
+    ? mergeItems([submittedPost], items)
     : items;
   if (viewerPhase !== "resolved") {
     return (
