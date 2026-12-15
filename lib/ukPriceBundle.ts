@@ -560,7 +560,7 @@ export function authoritativeBundleRows(rows: readonly UkPriceBundleRow[]): UkPr
  * re-decides it.
  */
 export function strongestBundleRow(rows: readonly UkPriceBundleRow[]): PriceStandingDecision {
-  return priceStandingFor(bundlePriceInputs(rows));
+  return priceStandingFor(bundlePriceInputs(rows, Date.now()));
 }
 
 /**
@@ -572,16 +572,16 @@ export function strongestBundleRow(rows: readonly UkPriceBundleRow[]): PriceStan
  * never quotes a figure the builder itself superseded. The two standings are
  * gathered apart because choosing BETWEEN them is the one decider's job.
  */
-function bundlePriceInputs(rows: readonly UkPriceBundleRow[]): {
+function bundlePriceInputs(rows: readonly UkPriceBundleRow[], now: number): {
   listed: ListedPriceInput | null;
   estimate: EstimatedPriceInput | null;
 } {
   const kept = rows.filter((row) => !isCategoryQuarantined(row));
   const listed = cheapestDrinkOfNewestReading(
-    kept.filter((row) => row.standing === "listed" && row.sourceUrl), bundleRowDrinkKey, (row) => row,
+    kept.filter((row) => row.standing === "listed" && row.sourceUrl), bundleRowDrinkKey, (row) => row, now,
   );
   const estimate = cheapestDrinkOfNewestReading(
-    kept.filter((row) => row.standing === "estimate" && row.basis && row.sampleSize), bundleRowDrinkKey, (row) => row,
+    kept.filter((row) => row.standing === "estimate" && row.basis && row.sampleSize), bundleRowDrinkKey, (row) => row, now,
   );
   return {
     listed: listed
@@ -615,10 +615,11 @@ function bundlePriceInputs(rows: readonly UkPriceBundleRow[]): {
 export function bundlePricesForCategory(
   rows: readonly UkPriceBundleRow[],
   category: string,
+  now: number = Date.now(),
 ): { listed: ListedPriceInput | null; estimate: EstimatedPriceInput | null } {
   return bundlePriceInputs(rows.filter((row) =>
     row.category === category && (category !== BUNDLE_DEFAULT_CATEGORY || isBeerPintBundleRow(row)),
-  ));
+  ), now);
 }
 
 /**
