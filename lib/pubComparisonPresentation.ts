@@ -22,6 +22,27 @@ export function comparisonPubLabel(venue: Pick<PubComparisonResultVenue, "name" 
 }
 
 /** Public sharing excludes the person's order, meeting point and totals. */
+export type StationDeadline = { by: string; minutes: Record<string, string> };
+
+export function comparisonDepartureNote(
+  venues: readonly PubComparisonResultVenue[],
+  { by, minutes }: StationDeadline,
+): string | null {
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(by) || venues.length === 0) return null;
+  const deadline = Number(by.slice(0, 2)) * 60 + Number(by.slice(3));
+  const lines = [`Back at the station by ${by} (UK time). Our timings:`];
+  for (const [index, pub] of venues.entries()) {
+    const value = minutes[pub.id] ?? "";
+    if (!/^\d{1,4}$/.test(value) || Number(value) < 1 || Number(value) >= 1440) return null;
+    const leave = deadline - Number(value);
+    const clock = (leave + 1440) % 1440;
+    const hours = String(Math.floor(clock / 60)).padStart(2, "0");
+    const mins = String(clock % 60).padStart(2, "0");
+    lines.push(`Leave pub ${index + 1} by ${hours}:${mins}${leave < 0 ? " the night before" : ""}.`);
+  }
+  return lines.join("\n");
+}
+
 export function comparisonShareText(
   venues: readonly PubComparisonResultVenue[],
   prompt: "links" | "either" = "links",
