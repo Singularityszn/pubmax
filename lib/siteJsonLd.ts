@@ -13,6 +13,7 @@ const SITE_BRAND_ALTERNATE_NAMES = [
   "PUBMAXXING",
   "PubMaxx",
   "Pubmax",
+  "Pub Max",
   "Pub Maxxing",
   "Pubmaxing",
 ] as const;
@@ -27,7 +28,7 @@ export const siteJsonLd = [
     "@type": "WebSite",
     "@id": SITE_WEBSITE_ID,
     name: BRAND_NAME,
-    alternateName: [...SITE_BRAND_ALTERNATE_NAMES],
+    alternateName: [...SITE_BRAND_ALTERNATE_NAMES, new URL(PRODUCTION_SITE_ORIGIN).hostname],
     url: PRODUCTION_SITE_ORIGIN,
     description: SITE_PRODUCT_DESCRIPTION,
     publisher: { "@id": SITE_ORGANIZATION_ID },

@@ -82,7 +82,8 @@ test.describe("completed public discovery documents without JavaScript", () => {
 
   test("homepage exposes planning and price-discovery doors in completed HTML", async ({ page }) => {
     expect((await page.goto("/"))?.status()).toBe(200);
-    await expect(page).toHaveTitle("Cheap pints, pubs and bars in London | PUBMAXX");
+    await expect(page).toHaveTitle("PUBMAXX | Cheap pints, pubs and bars in London");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://pubmaxxing.com");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Plan a crawl and share the route with your mates/);
     await expect(page.getByRole("link", { name: /^Open the map(?: →)?$/u })).toHaveAttribute("href", /^\/map(\?|$)/);
     await expect(page.getByRole("link", { name: "Pick your city", exact: true })).toHaveAttribute("href", "/places");
@@ -93,6 +94,8 @@ test.describe("completed public discovery documents without JavaScript", () => {
     const website = nodes.find((node) => node["@type"] === "WebSite");
     const organization = nodes.find((node) => node["@type"] === "Organization");
     expect(website?.["@id"]).toBe("https://pubmaxxing.com/#website");
+    expect(website?.name).toBe("PUBMAXX");
+    expect(website?.alternateName).toEqual(expect.arrayContaining(["PubMaxxing", "Pub Max", "pubmaxxing.com"]));
     expect(website?.description).toContain("planning crawls with friends and sharing routes");
     expect(organization?.["@id"]).toBe("https://pubmaxxing.com/#organization");
     expect(organization).not.toHaveProperty("sameAs");
