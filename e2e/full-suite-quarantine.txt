@@ -231,9 +231,6 @@
 [chromium] › search-growth-live.spec.ts › usual crew clipboard fallback records a copy with consent granted
 [chromium] › search-growth-live.spec.ts › usual crew clipboard fallback records a copy with consent denied
 
-# https://github.com/Singularityszn/pubmax/issues/3864 social-shell.spec.ts
-[chromium] › social-shell.spec.ts › comment failures stay distinct from an empty conversation and can be retried
-
 # https://github.com/Singularityszn/pubmax/issues/3864 spoons-navigation.spec.ts
 [chromium] › spoons-navigation.spec.ts › 1440px desktop Spoons navigation opens searchable recorded costs
 
