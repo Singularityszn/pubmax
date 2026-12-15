@@ -328,8 +328,10 @@ vocabularies. The column here is the question the event exists to answer.
 | `event_chip_view` | A tonight chip was shown on a venue. |
 | `booking_click` | A booking link was taken. |
 | `table_request_sent` | Did a completed table request reach the pub, or need the reader to contact it directly, and did the request start in Pal or the venue sheet? Counts completed requests with analytics enabled, not bookings, seated groups or revenue. |
-| `price_submit_viewed` | A price entry panel was seen. The contribution funnel's denominator. |
+| `price_submit_viewed` | The pub sheet mounted, even if its price form stayed closed. This is the original contribution denominator. |
+| `price_submit_opened` | The first visible price entry step on a mounted pub panel. Separate the editor, automatic mission and sign-in gate. A view alone cannot prove intent. |
 | `price_submitted` | A pub or food-place price landed, separated by its closed `source` value. |
+| `pint_drop_price_opened` | The price step in the full Pint Drop composer became visible. Count separately from the quick form. |
 | `pint_drop_price_submitted` | A full Pint Drop saved a positive price. A note-only Moment does not emit it. |
 | `price_submit_outcome` | What a pub price turned out to be worth: trusted, still one voice, or kept on the page. |
 | `price_submit_failed` | Why a pub or food-place price did not land, separated by source. |

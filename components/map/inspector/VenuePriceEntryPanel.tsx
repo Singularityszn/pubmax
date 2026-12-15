@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useVisiblePriceEntry } from "@/components/map/useVisiblePriceEntry";
 import { useAuth } from "@/components/auth/AuthProvider";
 
 import VenueCommunitySignals from "@/components/map/VenueCommunitySignals";
@@ -16,7 +17,7 @@ import type { DrinkCategory } from "@/lib/drinks";
 
 import type { VenuePriceSubmitMission } from "@/components/map/VenuePriceSubmit";
 import type { PriceEvidenceMission } from "@/lib/priceEvidenceMissions";
-import { missionAnalyticsProps, missionHeading } from "@/lib/priceEvidenceMissions";
+import { missionAnalyticsProps, missionHeading, missionNamedCategory } from "@/lib/priceEvidenceMissions";
 
 import VenuePriceSignInGate from "./VenuePriceSignInGate";
 import { PriceEditorSlot, usePriceEditorHandoff } from "./PriceEditorHandoff";
@@ -61,6 +62,21 @@ type VenuePriceEntryPanelProps = {
   onLogged?: (venueId: string) => void;
 };
 
+function usePriceEntryImpression({
+  venueId, open, canSubmitPrice, showSignInGate, authLoading, mission, laneCategory,
+}: Required<Pick<
+  VenuePriceEntryPanelProps,
+  "venueId" | "open" | "canSubmitPrice" | "showSignInGate" | "authLoading" | "mission" | "laneCategory"
+>>) {
+  const step = canSubmitPrice ? (mission ? "mission" : "editor")
+    : showSignInGate && !authLoading ? "sign_in_required" : null;
+  const category = canSubmitPrice && mission ? missionNamedCategory(mission) ?? laneCategory : laneCategory;
+
+  return useVisiblePriceEntry(venueId, open && step !== null, () => {
+    if (step) trackEvent("price_submit_opened", { category, source: "pub", step });
+  });
+}
+
 /**
  * Auth-aware switch around the one existing price form.
  *
@@ -92,6 +108,9 @@ export default function VenuePriceEntryPanel({
   const { user } = useAuth();
   const viewedVenueId = useRef<string | null>(null);
   const openedMissionKey = useRef<string | null>(null);
+  const entry = usePriceEntryImpression({
+    venueId, open, canSubmitPrice, showSignInGate, authLoading, mission, laneCategory,
+  });
   useEffect(() => {
     if (viewedVenueId.current === venueId) return;
     viewedVenueId.current = venueId;
@@ -199,9 +218,11 @@ export default function VenuePriceEntryPanel({
   return (
     <div className="venuePriceEntryPanel">
       {missionSlot}
-      {priceEntry && canSubmitPrice && laneCategory !== "beer" && user && priceHandoff ? (
-        <PriceEditorSlot venueId={venueId} category={laneCategory}>{priceEntry}</PriceEditorSlot>
-      ) : priceEntry}
+      {priceEntry ? <div ref={entry}>
+        {canSubmitPrice && laneCategory !== "beer" && user && priceHandoff ? (
+          <PriceEditorSlot venueId={venueId} category={laneCategory}>{priceEntry}</PriceEditorSlot>
+        ) : priceEntry}
+      </div> : null}
       {signals}
     </div>
   );

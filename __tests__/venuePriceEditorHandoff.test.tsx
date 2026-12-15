@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { PriceEditorHandoff, PriceEditorScope } from "@/components/map/inspector/PriceEditorHandoff";
 import VenuePriceEntryPanel from "@/components/map/inspector/VenuePriceEntryPanel";
+import { trackEvent } from "@/lib/analytics";
 import { attachBill } from "./helpers/oneTapBill";
 
 const account = vi.hoisted(() => ({ user: { id: "account-a" } as { id: string } | null, accountRevision: 7, storeRevision: 0 }));
@@ -39,6 +40,36 @@ beforeEach(() => {
   submit.mockReset(); host = document.body.appendChild(document.createElement("div")); root = createRoot(host);
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
+it("separates opening a pub from seeing its price editor", async () => {
+  let notify: IntersectionObserverCallback | undefined;
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback: IntersectionObserverCallback) { notify = callback; }
+    observe() {}
+    disconnect() {}
+  });
+  vi.mocked(trackEvent).mockClear();
+  open = false;
+  await act(async () => root.render(renderLayout()));
+  expect(trackEvent).toHaveBeenCalledWith("price_submit_viewed", expect.anything());
+  expect(notify).toBeUndefined();
+  open = true;
+  await act(async () => root.render(renderLayout()));
+  const visible = (ratio: number) => notify?.([
+    { isIntersecting: ratio > 0, intersectionRatio: ratio } as IntersectionObserverEntry,
+  ], {} as IntersectionObserver);
+  const opens = () => vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "price_submit_opened");
+  visible(0);
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  document.dispatchEvent(new Event("visibilitychange"));
+  visible(1);
+  expect(opens()).toHaveLength(0);
+  hidden.mockRestore();
+  document.dispatchEvent(new Event("visibilitychange"));
+  visible(0.5);
+  visible(1);
+  expect(opens()).toEqual([["price_submit_opened", { category: "wine", source: "pub", step: "editor" }]]);
+});
+
 it("keeps the wine price and bill when the layout changes", async () => {
   await act(async () => root.render(renderLayout()));
   const chip = host.querySelector<HTMLButtonElement>(".vpsubQuickChip")!;

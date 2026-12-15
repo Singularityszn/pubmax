@@ -39,9 +39,11 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 | Event | Properties |
 | --- | --- |
 | `price_submit_viewed` | `category`, `source` (`pub`, `food_place`) |
+| `price_submit_opened` | `category`, `source` (`pub`), `step` (`editor`, `mission`, `sign_in_required`) |
 | `price_submitted` | `category`, `source` (`pub`, `food_place`) |
 | `price_submit_failed` | `category`, `reason`, `source` (`pub`, `food_place`) |
 | `price_submit_outcome` | `category`, `outcome`, `source` (`pub`, `food_place`) |
+| `pint_drop_price_opened` | _(none)_ |
 | `pint_drop_price_submitted` | _(none)_ |
 
 ## Pub and Pal
