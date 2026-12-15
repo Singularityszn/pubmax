@@ -19,7 +19,7 @@ import {
 import { formatPrice, type Venue } from "@/lib/venues";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 import { boroughFromSlug, listBoroughs, pubsInBorough, slugifyBorough } from "@/lib/boroughs";
-import { boroughPlacePhoto } from "@/components/listing/placePhotoRules";
+import { boroughPlacePhoto, londonPlacePhoto } from "@/components/listing/placePhotoRules";
 import { loadBoroughHeritage, NOTABLE_CAP } from "@/lib/boroughHeritage";
 import { boroughNamedRouteLinks, boroughNightAreaLinks } from "@/lib/boroughNeighbourhoodLinks";
 import { curatedCrawlMapHref, curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
@@ -256,7 +256,7 @@ export default async function BoroughPage({ params }: PageProps) {
         }
         mapHref={pubs.length > 0 ? boroughBrowseMapUrl(name) : "/map"}
         mapLabel={pubs.length > 0 ? "Open the map here" : "Open the map"}
-        photo={boroughPlacePhoto(name) ?? undefined}
+        photo={boroughPlacePhoto(name) ?? londonPlacePhoto() ?? undefined}
       >
         <BoroughPintPriceCard boroughName={name} ourCheapestPint={ourCheapestPint} />
         {badge ? <EmbedPintBadge id={boroughSlug} /> : null}

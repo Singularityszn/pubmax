@@ -13,8 +13,9 @@ import type { PlacePhoto as PlacePhotoData } from "@/components/listing/placePho
 // hierarchy is written once. The link stays bare `/near`: `?locate=1` is the
 // geolocation ask and belongs to the two deliberate one-tap CTAs alone.
 //
-// A chapter uses a photograph of its own borough when available.
-// The index passes none, being a directory of 33 boroughs rather than a
+// A borough CHAPTER carries a photograph of London under its head (captain
+// 6 Sep 2026): its own borough where lib/landingImagery.ts holds one, else the
+// city. The INDEX passes none, being a directory of 33 boroughs rather than a
 // place, and its LCP ceiling (perf/route-budgets.json) is the tightest of the
 // two.
 export default function BoroughScreen({
@@ -56,6 +57,7 @@ export default function BoroughScreen({
       {photo ? (
         <PlacePhoto
           photo={photo}
+          caption={photo.scope === "london" ? "London skyline" : undefined}
           sizes="(max-width: 1100px) 100vw, 1040px"
           priority
           className="boroughPhoto"

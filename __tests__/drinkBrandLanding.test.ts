@@ -285,6 +285,7 @@ describe("governed drink brand landings", () => {
 
     expect(model?.totalPricedVenues).toBe(PRICED_LANDING_ROW_LIMIT + 1);
     // Both the cheapest twenty and the repeated pub would pull the median down to £4.50.
+    expect(model?.sample?.tiedLowest).toBe(10);
     expect(model?.sample?.medianPence).toBe(500);
     expect(model?.sample?.oldest).toBeNull();
     expect(model?.rows).toHaveLength(PRICED_LANDING_ROW_LIMIT);

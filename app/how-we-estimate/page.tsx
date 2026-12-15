@@ -46,11 +46,11 @@ export default function HowWeEstimatePage() {
           </p>
           <p className="legalBody">
             On the London drink guides, we count each pub once at its lowest listed price for that drink.
-            The median is the middle price across the full list, even when the page shows only the first 20 pubs.
+            The median is the middle price across the full list, even when the page shows only a shorter list.
             For an even number of pubs, we average the two middle prices.
           </p>
           <p className="legalBody">
-            Found a different price? Open the pub on the <Link className="legalLink" href="/map">London map</Link> and choose “Log what you paid”.
+            Found a different price? Find the pub on the <Link className="legalLink" href="/map">London map</Link> and log what you paid.
           </p>
         </section>
         <section className="legalSection" aria-labelledby="prices">

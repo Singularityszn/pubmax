@@ -61,8 +61,10 @@ export default function DrinkBrandLandingContent({
         titleId="drink-brand-heading"
         lede={
           <span className="drinkBrandDirectory__from">
-            <strong>From {lowestPrice}</strong> at {firstRow.venueName}, {firstRow.borough}.
-            <PintDate value={firstRow.observedAt} />
+            <strong>From {lowestPrice}</strong>
+            {sample && sample.tiedLowest > 1 ? ` at ${sample.tiedLowest} pubs, including ` : " at "}
+            {firstRow.venueName}, {firstRow.borough}.
+            {(!start || start !== end) && <PintDate value={firstRow.observedAt} />}
           </span>
         }
         primary={<Link<string> prefetch={false} href={mapHref}>Open the map</Link>}
@@ -71,7 +73,9 @@ export default function DrinkBrandLandingContent({
         <p className="drinkBrandDirectory__summary">
           {landing.totalPricedVenues} pubs with listed {landing.brandLabel} pints.
           {sample && <> The median is <strong>{formatPence(sample.medianPence)}</strong> using the lowest listing per pub.</>}
-          {start && end && (start === end ? ` Prices recorded on ${start}.` : ` Prices recorded from ${start} to ${end}.`)}
+          {start && end && (start === end
+            ? <> Prices recorded on <time dateTime={sample?.oldest ?? undefined}>{start}</time>.</>
+            : ` Prices recorded from ${start} to ${end}.`)}
         </p>
 
         <section

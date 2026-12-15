@@ -5,6 +5,7 @@ import { DRINK_BRANDS, haystackMatchesBrand, type DrinkBrand } from "@/lib/drink
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource, oldestPintRead } from "@/lib/drinks";
 import {
   PRICED_LANDING_PUBLICATION_FLOORS,
+  pricedLandingAddress,
   publishablePricedRows,
   type PricedLandingCandidate,
   type PricedLandingRow,
@@ -38,7 +39,7 @@ export type DrinkBrandLanding = {
   /** The oldest read among the rows the page prints; null when any of them records none. */
   collectedAt: string | null;
   totalPricedVenues: number;
-  sample?: { medianPence: number; oldest: string | null; newest: string | null };
+  sample?: { tiedLowest: number; medianPence: number; oldest: string | null; newest: string | null };
   rows: [PricedLandingRow, ...PricedLandingRow[]];
 };
 
@@ -80,9 +81,7 @@ export function drinkBrandCandidateForVenue(
   if (!isPublicRankablePub(venue)) return null;
   const selected = selectDrinkBrandPriceForVenue(venue, brand);
   if (!selected || typeof selected.price_gbp !== "number") return null;
-  // A partial venue record can arrive without an address, so read it defensively.
-  const address = typeof venue.address === "string" ? venue.address.trim() : "";
-  const branchAddress = address || venue.locality?.trim();
+  const branchAddress = pricedLandingAddress(venue);
   return {
     venueId: venue.id,
     venueName: venue.name,
@@ -109,6 +108,7 @@ export function buildDrinkBrandLanding(
 
   const published = publishablePricedRows("drink-brand", candidates);
   if (!published) return null;
+  const tiedLowest = published.ranked.filter((row) => row.priceGbp === published.rows[0].priceGbp).length;
   const middle = median(published.ranked.map((row) => Math.round(row.priceGbp * 100)));
   const dates = published.ranked.map((row) => row.observedAt);
   const oldest = oldestPintRead(dates);
@@ -119,7 +119,7 @@ export function buildDrinkBrandLanding(
     brandLabel: brand.label,
     collectedAt: oldestPintRead(published.rows.map((row) => row.observedAt)),
     totalPricedVenues: published.totalPricedVenues,
-    ...(middle === null ? {} : { sample: { medianPence: Math.round(middle), oldest, newest } }),
+    ...(middle === null ? {} : { sample: { tiedLowest, medianPence: Math.round(middle), oldest, newest } }),
     rows: published.rows,
   };
 }
