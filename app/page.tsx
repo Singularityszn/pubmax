@@ -28,14 +28,14 @@ const HOME_DESCRIPTION = homeProductDescription(HISTORIC_PUB_COUNT);
 // merging it, so the homepage restates the fields it keeps.
 export const metadata: Metadata = {
   // A layout's title template does not apply to its own root page segment.
-  title: { absolute: `${HOME_TITLE} | ${BRAND_NAME}` },
+  title: { absolute: `${BRAND_NAME} | ${HOME_TITLE}` },
   description: HOME_DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: {
     title: appPageTitle(HOME_TITLE),
     description: HOME_DESCRIPTION,
     url: "https://pubmaxxing.com",
-    siteName: "PUBMAXX",
+    siteName: BRAND_NAME,
     type: "website",
     images: [
       {

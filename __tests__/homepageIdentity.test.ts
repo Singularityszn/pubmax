@@ -124,7 +124,7 @@ describe("homepage identity", () => {
     expect(website?.name).toBe("PUBMAXX");
     expect(website?.description).toBe(SITE_PRODUCT_DESCRIPTION);
     expect(website?.description).toContain("planning crawls with friends and sharing routes");
-    expect(website?.alternateName).toContain("PubMaxxing");
+    expect(website?.alternateName).toEqual(expect.arrayContaining(["PubMaxxing", "Pub Max", "pubmaxxing.com"]));
     expect(website?.alternateName).not.toContain("PUBMAXX");
     expect(website?.url).toBe("https://pubmaxxing.com");
     const organization = siteJsonLd.find(
