@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { straightLineWalkableKm } from "@/lib/planRouteOptimizer";
 
 import {
   chargedPaidLane, generatedVenue, generationIntake, isLimitedMock,
@@ -427,6 +428,7 @@ describe("POST /api/plans/generate", () => {
         method: "POST", body: JSON.stringify(input),
       }));
       const body = await response.json();
+      if (!("prepared" in prepared)) throw new Error(JSON.stringify(await prepared.response.json()));
       if (total === 500) {
         expect(response.status).toBe(422);
         expect(body).toMatchObject({ code: "GROUNDED_CONSTRAINTS_UNSATISFIED" });
@@ -438,7 +440,18 @@ describe("POST /api/plans/generate", () => {
         expect(body.stops.reduce((sum: number, stop: { estimatedPintPricePence: number }) => sum + stop.estimatedPintPricePence, 0)).toBeLessThanOrEqual(total);
         const evidence = await planPriceEvidenceForVenues(venues, now);
         const stops = body.stops.flatMap((stop: { venueId: string; alternatives: Array<{ venueId: string }> }) => [stop, ...stop.alternatives]);
-        expect(stops.length).toBeGreaterThan(3);
+        const candidates = prepared.prepared.candidates.map(({ venue }) => venue);
+        const chosen = (body.stops as Array<{ venueId: string }>).map((stop) =>
+          candidates.find((venue) => venue.id === stop.venueId)!);
+        for (const [index, stop] of body.stops.entries()) {
+          const canSwap = candidates.some((pub) => {
+            if (chosen.includes(pub)) return false;
+            const route = chosen.map((venue, position) => position === index ? pub : venue);
+            const cost = route.reduce((sum, venue) => sum + evidence.get(venue.id)!.pence!, 0);
+            return cost <= total && straightLineWalkableKm(route) !== null;
+          });
+          expect(stop.alternatives.length > 0).toBe(canSwap);
+        }
         for (const stop of stops) {
           const price = evidence.get(stop.venueId)!;
           expect(priceEvidenceUsableForCeiling(price)).toBe(true);
@@ -452,7 +465,6 @@ describe("POST /api/plans/generate", () => {
           }
         }
       }
-      if (!("prepared" in prepared)) throw new Error(JSON.stringify(await prepared.response.json()));
       expect(prepared.prepared.context.budgetLimitPence).toBe(total);
       const candidateEvidence = await planPriceEvidenceForVenues(venues, now);
       expect(prepared.prepared.candidates.length).toBeGreaterThan(3);

@@ -521,6 +521,20 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     announce(status);
   }
 
+  const canSkipFirst = canBeginEditing && isHost && !state.plan.anchorVenueId
+    && (!state.plan.status || state.plan.status === "draft" || state.plan.status === "ready")
+    && !state.ending && !state.actions?.length && canonicalStops.length > 1 && routeRevision !== null;
+
+  function skipFirstStop() {
+    if (!canSkipFirst || pending || editing || previewInFlight.current || routeRefreshBlocked.current) return;
+    const next = orderedRouteStops(canonicalStops.slice(1));
+    if (!next[0]) return;
+    setShowSuggestions(false);
+    setEditing(true);
+    updateManualStops(next, `Meet at ${next[0].venueName} instead. Save to update the same invite link.`);
+    editControl.current?.focus();
+  }
+
   function swapStop(index: number) {
     if (!memberToken || routeRefreshBlocked.current || (anchoredPlan && index === 0)) return;
     const current = draftStops[index];
@@ -697,6 +711,11 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
             </button>
           ) : null}
           {isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={adoptCanonical} /> : null}
+          {canSkipFirst && !editing && !pending ? (
+            <button type="button" className="planSummary__edit" onClick={skipFirstStop} disabled={loadingPreview || saving || refreshingRoute}>
+              First pub packed? Skip to stop 2
+            </button>
+          ) : null}
         </div>
       </div>
       {renderEditor()}

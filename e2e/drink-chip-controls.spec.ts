@@ -48,7 +48,6 @@ for (const viewport of [
   test(`${viewport.width}px Prices and places keeps the active map key for every lens`, async ({
     page,
   }) => {
-    test.setTimeout(90_000);
     await page.setViewportSize(viewport);
     const sheet = await openFilters(page);
     const mapViewGroup = sheet.getByRole("group", { name: "Map view" });
@@ -65,7 +64,7 @@ for (const viewport of [
       `£${priceBandLegendLabel("cheap", LONDON)}; low for its venue type`,
       `££${priceBandLegendLabel("average", LONDON)}; middle for its venue type`,
       `£££${priceBandLegendLabel("expensive", LONDON)}; high for its venue type`,
-      "?No pint price on the map",
+      "?No pint or venue price on the map",
     ]);
 
     const noAlcoholIndex = page.waitForResponse(
@@ -99,7 +98,6 @@ for (const viewport of [
 test("390px zone figures state their calculation and assignment basis", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
   const sheet = await openFilters(page);
 
   await expect(

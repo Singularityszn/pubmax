@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import NoiseNote from "./NoiseNote";
 import { LedgerCommunity, LedgerPriceRecord, LedgerReadAloud } from "@/components/ledger/LedgerLive";
 import ShareWithFamilyButton from "@/components/ledger/ShareWithFamilyButton";
 import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
@@ -30,6 +32,7 @@ export default function PriceRecordSection({ venue, bundle, publishedPrice }: {
         />
       ) : <><h2>Price record</h2><p role="status">The price record did not answer just now.</p></>}
       <Link<string> className="pubPage__more" href={venuePriceContributionUrl(id)}>{LOG_PRICE_DOOR_LABEL}</Link>
+      {isPublicRankablePub(venue) && <NoiseNote key={id} venueId={id} venueName={venue.name} />}
       <details className="ledgerSecondaryActions">
         <summary>More actions</summary>
         <div className="ledgerHeadActions">

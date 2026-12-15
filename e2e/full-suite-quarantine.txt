@@ -131,9 +131,6 @@
 [chromium] › mobile-you-email-reload.spec.ts › warm email return retains the canonical You anchor after reload in light
 [chromium] › mobile-you-email-reload.spec.ts › warm email return retains the canonical You anchor after reload in dark
 
-# https://github.com/Singularityszn/pubmax/issues/3864 near-desk-mode.spec.ts
-[chromium] › near-desk-mode.spec.ts › near desk mode › switches Pint to Desk and serves an honest Soho answer
-
 # https://github.com/Singularityszn/pubmax/issues/3864 near-value-actions.spec.ts
 [chromium] › near-value-actions.spec.ts › 320x844 light › each /near row says View pub and keeps it apart from Keep for tonight
 [chromium] › near-value-actions.spec.ts › 320x844 dark › each /near row says View pub and keeps it apart from Keep for tonight
@@ -230,9 +227,6 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 search-growth-live.spec.ts
 [chromium] › search-growth-live.spec.ts › usual crew clipboard fallback records a copy with consent granted
 [chromium] › search-growth-live.spec.ts › usual crew clipboard fallback records a copy with consent denied
-
-# https://github.com/Singularityszn/pubmax/issues/3864 social-shell.spec.ts
-[chromium] › social-shell.spec.ts › comment failures stay distinct from an empty conversation and can be retried
 
 # https://github.com/Singularityszn/pubmax/issues/3864 spoons-navigation.spec.ts
 [chromium] › spoons-navigation.spec.ts › 1440px desktop Spoons navigation opens searchable recorded costs

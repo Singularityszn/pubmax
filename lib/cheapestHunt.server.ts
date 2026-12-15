@@ -64,7 +64,10 @@ async function readHunt(): Promise<HuntRead> {
   const placeOf: typeof resolvePlace = (venueId, rows) =>
     isVerifiedClosedVenue(venueId) ? null : resolvePlace(venueId, rows);
   return {
-    pints: [...londonHuntPints(venues.filter((venue) => !isVerifiedClosedVenue(venue.id)), inLondon), ...bundleHuntPints(bundle.byVenue, placeOf)],
+    pints: [
+      ...londonHuntPints(venues.filter((venue) => !isVerifiedClosedVenue(venue.id)), inLondon, bundle.byVenue),
+      ...bundleHuntPints(bundle.byVenue, placeOf),
+    ],
     unnamedPriceCities: citiesWithUnnamedPints(bundle.byVenue, placeOf),
   };
 }

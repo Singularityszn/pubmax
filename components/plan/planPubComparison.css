@@ -30,6 +30,7 @@
 .pubToolsPage input[type="number"] { max-width: 8rem; }
 .pubToolsPage select { text-overflow: ellipsis; }
 .pubToolsPage textarea { resize: vertical; }
+.pubComparisonShare textarea { field-sizing: content; overflow-wrap: anywhere; }
 .pubToolsPage :is(summary, a, button, input, select, textarea):focus-visible { outline: 2px solid var(--brass-ink); outline-offset: 3px; }
 .pubToolsPage a { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; }
 .pubComparisonChoices, .pubComparisonSelected, .pubComparisonResultList, .pubComparisonEvidence { list-style: none; padding: 0; }

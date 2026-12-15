@@ -8,6 +8,7 @@
 // Keyless and read-only, because the curated index is what the map already
 // serves. The country-wide file never leaves the server.
 
+import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
 import { publicApiError } from "@/lib/apiError";
 import {
   CURATED_VENUE_SEARCH_MIN_QUERY,
@@ -46,7 +47,9 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    const venues = await searchCuratedVenues(query, MAX_HITS, params.get("scope") === "pub-comparison" ? "pub-comparison" : "all");
+    const venues = params.get("scope") === "pub-comparison"
+      ? await searchComparisonPubs(query, MAX_HITS)
+      : await searchCuratedVenues(query, MAX_HITS);
     return Response.json(
       { status: "ready", venues },
       { status: 200, headers: { "Cache-Control": CACHE_CONTROL } },

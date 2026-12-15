@@ -44,6 +44,7 @@ import {
 } from "@/components/nearme/NearMeNow";
 
 import DeskDataCredit from "./DeskDataCredit";
+import AfterWorkPubs from "./AfterWorkPubs";
 import WorkSessionCheck from "./WorkSessionCheck";
 import "./nearMeNow.css";
 import "./nearDeskNow.css";
@@ -147,6 +148,7 @@ function DeskFacts({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }
         </details>
       ) : null}
       <WorkSessionCheck evidence={card.verifiedWorkAccess} />
+      <AfterWorkPubs key={card.id} desk={card} />
     </>
   );
 }

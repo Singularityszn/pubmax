@@ -161,7 +161,7 @@ function ledgerRowAsBundleRow(
   };
 }
 
-/** Fold duplicate collect keys, keeping the row the bundle builder would keep. */
+/** The ledger applies the bundle's ordering rule to duplicate keys using the current time. */
 export function dedupeSiteHarvestLedgerRows(
   rows: readonly SiteHarvestLedgerRow[],
   curatedOwners: ReadonlyMap<string, string>,

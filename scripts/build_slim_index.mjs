@@ -42,7 +42,6 @@ import { loadStationZones, nearestStationZone } from "./lib/stationZones.mjs";
 import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
 import { nightOutPlaceRowValidationErrors } from "../lib/nightOutPlaceContract.mjs";
 import { buildSlimPriceEvidence } from "./lib/slimPriceEvidence.mjs";
-import { applySlimListingPrices } from "../lib/slimListingPrices.mjs";
 import { isCurrentVenueRow, isLivePintBundleRow, isLivePriceRow } from "../lib/priceRowEligibility.mjs";
 import { legacyOsmVenueKind } from "../lib/legacyOsmVenueKind.mjs";
 import { buildVenueFeatureHints } from "./lib/venueFeatureHints.mjs";
@@ -911,7 +910,7 @@ async function main() {
   }
 
   const { groupVenuePrices } = await tsImport("../lib/venues.ts", import.meta.url);
-  const { isBeerPintBundleRow } = await tsImport("../lib/beerPintServing.ts", import.meta.url);
+  const { applySlimListingPrices } = await tsImport("../lib/slimListedPints.ts", import.meta.url);
   const { canonicalPintPriceInput } = await tsImport("../lib/canonicalPintPriceInput.ts", import.meta.url);
   const { newestVenuePints } = await tsImport("../lib/newestBeerPrice.ts", import.meta.url);
   const canonical = new Map(groupVenuePrices(rows, priceNow).map((venue) =>
@@ -1070,7 +1069,7 @@ async function main() {
       1,
     );
   }
-  applySlimListingPrices(slim, (bundleRows ?? []).filter(isBeerPintBundleRow), priceNow);
+  applySlimListingPrices(slim, parseUkPriceBundleRows(bundleRows ?? []), priceNow, nearbyPintNames);
   applySlimLocalEstimates(slim, bundleRows);
   const ukOsmPubs = JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs;
   const featureHints = buildVenueFeatureHints(

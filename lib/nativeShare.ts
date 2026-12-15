@@ -60,6 +60,7 @@ type NativeSharePlugin = {
     text?: string;
     url?: string;
     dialogTitle?: string;
+    files?: string[];
   }) => Promise<unknown>;
 };
 
@@ -96,23 +97,39 @@ export async function shareViaNativeSheet(
   const isNative = deps.isNative ?? isNativeApp;
   if (!isNative()) return "unavailable";
 
-  let plugin: NativeSharePlugin;
+  return showSheet({
+    title: input.title,
+    text: input.text,
+    url: input.url,
+    dialogTitle: input.title,
+  }, deps.loadPlugin);
+}
+
+type PostcardPlugin = {
+  cache: (options: { png: string }) => Promise<{ uri: string }>;
+};
+
+export async function shareNativePostcard(png: string, title: string): Promise<NativeShareOutcome> {
+  if (!isNativeApp()) return "unavailable";
   try {
-    plugin = await (deps.loadPlugin ?? loadSharePlugin)();
+    const { Capacitor, registerPlugin } = await import("@capacitor/core");
+    if (!Capacitor.isPluginAvailable("SignPostcard") || !Capacitor.isPluginAvailable("Share")) return "unavailable";
+    const postcard = registerPlugin<PostcardPlugin>("SignPostcard");
+    const { uri } = await postcard.cache({ png });
+    if (new URL(uri).protocol !== "file:") return "unavailable";
+    return showSheet({ title, files: [uri], dialogTitle: title });
   } catch {
-    // An older shell built before the plugin landed. The caller's own path
-    // still works.
     return "unavailable";
   }
+}
 
+async function showSheet(
+  options: Parameters<NativeSharePlugin["share"]>[0],
+  loadPlugin = loadSharePlugin,
+): Promise<NativeShareOutcome> {
   try {
-    await plugin.share({
-      title: input.title,
-      text: input.text,
-      url: input.url,
-      // Android's chooser titles itself; the app's own title is the honest one.
-      dialogTitle: input.title,
-    });
+    const plugin = await loadPlugin();
+    await plugin.share(options);
     return "shared";
   } catch (error) {
     if (isNativeShareCancellation(error)) return "cancelled";

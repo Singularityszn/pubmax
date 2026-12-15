@@ -498,7 +498,7 @@ jobs:
     # that branch, so it reports nothing here.
     # GitHub gives a cancelled job's `needs` result as "failure", so the
     # report reads each job's own conclusion from the run.
-    needs: [e2e-build, full-suite, full-suite-gl]
+    needs: [e2e-build, full-suite, full-suite-gl, layout-pins-1, layout-pins-2, layout-pins-3]
     if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -518,7 +518,7 @@ jobs:
           set -euo pipefail
           title="Nightly full browser suite failed"
           jobs="$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" \
-            --jq '.jobs[] | select(.name | startswith("Build the browser servers") or startswith("Full browser suite")) | "\(.name)\t\(.conclusion // "unfinished")"' \
+            --jq '.jobs[] | select(.name | startswith("Build the browser servers") or startswith("Full browser suite") or startswith("Browser layout pins")) | "\(.name)\t\(.conclusion // "unfinished")\t\(.id)"' \
             | sort)"
           red="$(awk -F '\t' '$2 != "success" && $2 != "skipped" && $2 != "cancelled"' <<< "$jobs")"
           if [ -n "$red" ]; then
@@ -527,7 +527,7 @@ jobs:
             lead="The nightly full browser suite was cancelled before it finished."
           fi
           body="$(printf '%s\n\n- Run: %s\n- Commit: %s\n' "$lead" "$RUN_URL" "$HEAD_SHA"
-            printf '%s\n' "$jobs" | awk -F '\t' '{ printf "- %s: %s\n", $1, $2 }')"
+            printf '%s\n' "$jobs" | awk -F '\t' -v run="$RUN_URL" '{ printf "- [%s](%s/job/%s): %s\n", $1, run, $3, $2 }')"
           echo "$body"
           number="$(gh issue list --state open --search "in:title \"$title\"" --json number,title --limit 20 \
             | jq -r --arg t "$title" '[.[] | select(.title == $t)][0].number // empty')"

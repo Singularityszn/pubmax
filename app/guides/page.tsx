@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import GuideShare from "@/components/GuideShare";
 import SiteNav from "@/components/nav/SiteNav";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import Screen from "@/components/ui/screen";
@@ -9,6 +10,7 @@ import { CHALLENGE_COPY, CHALLENGE_IDS, challengeOfTheMonthAt } from "@/lib/chal
 import { listEnabledCities } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
+import { pubSwaps } from "@/lib/pubSwaps.server";
 import { curatedCrawls } from "@/lib/curatedCrawls";
 import {
   GUIDES_PATH,
@@ -23,6 +25,8 @@ import {
 import { loadHistoricPubs, type HistoricPub } from "@/lib/historic";
 import { citationLabel, listedBadge } from "@/lib/historicFilter";
 
+import { signTrails } from "@/lib/signTrails.server";
+import SignSafari from "./SignSafari";
 import "./guides.css";
 
 const DESCRIPTION =
@@ -56,7 +60,7 @@ function pubMeta(pub: Pick<HistoricPub, "dateLabel" | "borough" | "listed">): st
 }
 
 export default async function GuidesPage() {
-  const [pubs, drinks] = await Promise.all([loadHistoricPubs(), loadDrinkBrandLandings()]);
+  const [pubs, drinks, swaps] = await Promise.all([loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps()]);
   const now = new Date();
   const pick = pickPubOfTheWeek(pubs, now);
   const monthly = challengeOfTheMonthAt(now);
@@ -118,6 +122,28 @@ export default async function GuidesPage() {
             ) : undefined
           }
         >
+          {swaps.length > 0 && (
+            <section className="guidesSection" aria-labelledby="pub-swap">
+              <h2 id="pub-swap" className="guidesSectionTitle">The Pub Swap</h2>
+              <p className="guidesSectionDek">
+                Send a mate your Saturday walk. Ask for one in their town.
+              </p>
+              {swaps.map(({ city, cityName, name, pub, placeHref, pubHref, walkHref }) => (
+                <details key={city}>
+                  <summary>{cityName} · {name} to {pub}</summary>
+                  <div id={`swap-${city}`} className="guidesWalk">
+                    <Link<string> prefetch={false} href={placeHref}>Start at {name}</Link>
+                    <Link<string> prefetch={false} href={pubHref}>Meet at {pub}</Link>
+                    <a href={walkHref} target="_blank" rel="noopener noreferrer">Check the walk in Google Maps</a>
+                    <GuideShare label="Share this walk" title={`The Pub Swap · ${cityName}`}
+                      path={`/guides#swap-${city}`}
+                      text={`My Saturday in ${cityName}. Start at ${name}, then walk to ${pub}. Send yours back?`} />
+                  </div>
+                </details>
+              ))}
+            </section>
+          )}
+
           <section className="guidesSection" aria-labelledby="guides-challenges-title">
             <h2 id="guides-challenges-title" className="guidesSectionTitle">
               Challenges
@@ -142,6 +168,8 @@ export default async function GuidesPage() {
               </Link>
             </p>
           </section>
+
+          <SignSafari trails={await signTrails()} />
 
           {guides.length > 0 ? (
             <section className="guidesSection" aria-labelledby="guides-routes-title">

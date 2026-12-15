@@ -48,6 +48,24 @@ describe("comparison answer", () => {
     expect(html).not.toContain("Save £5");
   });
 
+  it("asks for just one missing serving and sends only the pub and drink category to the price form", () => {
+    const missing = { ...result.venues[1]!.items[0]!,
+      requested: { category: "soft-drink" as const, drinkLabel: "Lemonade", serving: "330 ml", quantity: 2 } };
+    const venue = { ...result.venues[1]!, id: "venue-lds-102of38", items: [missing], mapHref: "/map/leeds?sel=venue-lds-102of38" };
+    const action = (row: PubComparisonResponse["venues"][number]) => {
+      const view = document.createElement("div");
+      view.innerHTML = renderToStaticMarkup(createElement(PubComparisonResults, { result: { ...result, venues: [row] } }));
+      return view.querySelector("a[href*='contribute=price']");
+    };
+    expect(action(venue)?.getAttribute("href")).toBe("/map/leeds?sel=venue-lds-102of38&drink=soft-drink&contribute=price");
+    expect(action(venue)?.textContent).toContain("Lemonade");
+    expect(action(venue)?.textContent).toContain("330 ml");
+    expect(action({ ...venue, items: [missing, missing] })).toBeNull();
+    expect(action({ ...venue, readUnavailable: true })).toBeNull();
+    expect(action({ ...venue, id: "venue-uk-n11149359008" })).toBeNull();
+    expect(action(result.venues[0]!)).toBeNull();
+  });
+
   it("offers public sharing without requiring an account or loading a map", () => {
     const html = renderToStaticMarkup(createElement(PubComparisonResults, { result }));
     expect(html).toContain("Share pub links");

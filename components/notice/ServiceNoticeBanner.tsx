@@ -22,9 +22,20 @@ const subscribeNothing = () => () => {};
 // MobileMapShell on a phone). The notice waits for it, so it paints once, in
 // its final place, instead of jumping when the map arrives.
 function subscribeRootStyle(onChange: () => void): () => void {
-  const observer = new MutationObserver(onChange);
+  // A ResizeObserver publishes the dock. Updating React during delivery can resize the open sheet.
+  let frame: number | null = null;
+  const observer = new MutationObserver(() => {
+    if (frame !== null) return;
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      onChange();
+    });
+  });
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
-  return () => observer.disconnect();
+  return () => {
+    observer.disconnect();
+    if (frame !== null) cancelAnimationFrame(frame);
+  };
 }
 
 function readMapDockReady(): boolean {
@@ -75,7 +86,6 @@ export default function ServiceNoticeBanner() {
   const preferredCity = useSyncExternalStore(subscribePreferredCity, readPreferredCity, () => null);
   const city = mapPathCity(pathname) ?? preferredCity ?? DEFAULT_CITY_ID;
   const onMap = isMapPath(pathname);
-  const mapDockReady = useSyncExternalStore(onMap ? subscribeRootStyle : subscribeNothing, readMapDockReady, () => false);
   const [closedId, setClosedId] = useState<string | null>(null);
   const [, setExpiredAt] = useState(0);
 
@@ -90,10 +100,14 @@ export default function ServiceNoticeBanner() {
     return () => window.clearTimeout(timer);
   }, [until]);
 
-  if (!notice || (onMap && !mapDockReady)) return null;
-  if (notice.id === closedId || safeStorageGet(safeLocalStorage(), CLOSED_NOTICE_KEY) === notice.id) {
-    return null;
-  }
+  const visible = notice !== null && notice.id !== closedId
+    && safeStorageGet(safeLocalStorage(), CLOSED_NOTICE_KEY) !== notice.id;
+  const mapDockReady = useSyncExternalStore(
+    visible && onMap ? subscribeRootStyle : subscribeNothing,
+    readMapDockReady,
+    () => false,
+  );
+  if (!visible || (onMap && !mapDockReady)) return null;
 
   return (
     <div

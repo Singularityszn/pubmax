@@ -1,11 +1,11 @@
 import "server-only";
 
-import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
-import { getCity } from "@/lib/cities";
+import {
+  comparisonMapHref, comparisonPubs, londonComparisonPub, nearbyComparisonPubs, type ComparisonLookup,
+} from "@/lib/comparisonPubs.server";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasure";
 import { isDrinkCategory, legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/drinks";
 import { landmarks } from "@/lib/landmarks";
-import { haversineKm } from "@/lib/haversine";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { isLivePintPriceRow, isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
 import {
@@ -15,9 +15,7 @@ import {
 } from "@/lib/pubComparison";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
-import { lookupCanonicalVenue, readCityVenueIndex, type CanonicalVenueLookup } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
-import { venueMapUrl } from "@/lib/venueMapUrl";
 import { hasPintPriceSemantics } from "@/lib/venues";
 import { legCacheKey, polylineDistanceKm, type LngLat } from "@/lib/walkRoute";
 import { reserveOrsBudget } from "@/lib/walkRouteBudget";
@@ -42,22 +40,20 @@ function sourceDate(value: string | null | undefined): string | null {
   return value && Number.isFinite(Date.parse(value)) ? value : null;
 }
 
-async function readComparisonVenues(ids: readonly string[], suppliedLookups?: readonly CanonicalVenueLookup[]): Promise<LocatedVenue[]> {
+async function readComparisonVenues(ids: readonly string[], suppliedLookups?: readonly ComparisonLookup[]): Promise<LocatedVenue[]> {
   if (!ids.length) return [];
-  const [lookups, priced, bundle] = await Promise.all([
-    suppliedLookups ?? Promise.all(ids.map(lookupCanonicalVenue)),
-    loadPintPriceLandingVenuesOrThrow(),
+  const lookups = suppliedLookups ?? await comparisonPubs(ids);
+  const [priced, bundle] = await Promise.all([
+    lookups.some((row) => row.status === "found" && londonComparisonPub(row.canonicalId))
+      ? loadPintPriceLandingVenuesOrThrow() : [],
     ukPriceBundleRowsByVenue(),
   ]);
   const canonicalIds = new Set<string>();
   const pricedById = new Map(priced.map((venue) => [venue.id, venue]));
   return lookups.map((lookup) => {
     if (lookup.status === "unavailable") throw new PubComparisonReadError(503, "Pub records could not be read.");
-    if (lookup.status === "unknown" || lookup.venue.retired || !isPublicRankablePub(lookup.venue)) {
+    if (lookup.status !== "found" || lookup.venue.retired || !isPublicRankablePub(lookup.venue)) {
       throw new PubComparisonReadError(404, "A selected pub is not available for comparison.");
-    }
-    if (cityIdFromVenueId(lookup.canonicalId) !== null || isNationalBaseVenueId(lookup.canonicalId)) {
-      throw new PubComparisonReadError(400, "Select London pubs for this comparison.");
     }
     if (canonicalIds.has(lookup.canonicalId)) throw new PubComparisonReadError(400, "Select different pubs for comparison.");
     canonicalIds.add(lookup.canonicalId);
@@ -83,35 +79,25 @@ async function readComparisonVenues(ids: readonly string[], suppliedLookups?: re
         date: sourceDate(row.observedAt), dateMeaning: "source-read", eligible: false });
     }
     for (const row of evidence) row.eligible = comparisonEvidenceEligible(row);
-    return { id: lookup.canonicalId, name: lookup.venue.name, address: venue?.address || null,
+    return { id: lookup.canonicalId, name: lookup.venue.name, address: venue?.address || lookup.address || null,
       borough: lookup.venue.borough, evidence, readUnavailable: bundle.status === "unavailable",
-      point: [lookup.venue.lng, lookup.venue.lat], mapHref: venueMapUrl(lookup.canonicalId) };
+      point: [lookup.venue.lng, lookup.venue.lat], mapHref: comparisonMapHref(lookup.venue) };
   });
 }
 
 export async function loadNearbyPubComparisons(input: NearbyPubComparisonRequest): Promise<NearbyPubComparisonResult> {
   const selected = await readComparisonVenues(input.request.venueIds);
   const origin = selected[0]!;
-  const [index, excludedLookups] = await Promise.all([
-    readCityVenueIndex(getCity("london")), Promise.all(input.excludedVenueIds.map(lookupCanonicalVenue)),
-  ]);
-  if (!index || !Number.isFinite(origin.point[0]) || !Number.isFinite(origin.point[1])) {
-    throw new PubComparisonReadError(503, "Nearby pubs could not be read.");
-  }
+  const excludedLookups = await comparisonPubs(input.excludedVenueIds);
   if (selected.some((venue) => venue.readUnavailable) || excludedLookups.some((lookup) => lookup.status === "unavailable")) {
     throw new PubComparisonReadError(503, "Nearby pub prices could not be read.");
   }
   const excluded = new Set([...input.request.venueIds, ...selected.map((venue) => venue.id),
     ...input.excludedVenueIds, ...excludedLookups.map((lookup) => lookup.canonicalId)]);
-  const nearby = [...index.values()].flatMap(({ venue, slimVenue }) => {
-    if (excluded.has(venue.id) || venue.retired || !isPublicRankablePub(venue)
-      || !Number.isFinite(venue.lat) || !Number.isFinite(venue.lng)) return [];
-    const distance = haversineKm(origin.point, [venue.lng, venue.lat]);
-    return distance <= 2 ? [{ venue, slimVenue, distance }] : [];
-  });
-  const venues = await readComparisonVenues(nearby.map(({ venue }) => venue.id), nearby.map(({ venue, slimVenue }) => ({
-    status: "found", canonicalId: venue.id, venue, slimVenue,
-  })));
+  const nearby = await nearbyComparisonPubs(origin, excluded);
+  if (!nearby) throw new PubComparisonReadError(503, "Nearby pubs could not be read.");
+  const venues = await readComparisonVenues(nearby.map(({ lookup }) => lookup.canonicalId), nearby.map(({ lookup }) => lookup));
+  if (venues.some((venue) => venue.readUnavailable)) throw new PubComparisonReadError(503, "Nearby pub prices could not be read.");
   const original = comparePubOrders({ venueIds: [origin.id], order: input.request.order }, [origin]).venues[0]!;
   const candidates = venues.flatMap((venue, index) => {
     const result = comparePubOrders({ venueIds: [venue.id], order: input.request.order }, [venue]).venues[0]!;
@@ -128,7 +114,8 @@ export async function loadNearbyPubComparisons(input: NearbyPubComparisonRequest
 export async function loadPubComparisonCatalogue(ids: readonly string[]): Promise<PubComparisonCatalogue> {
   const venues = await readComparisonVenues(ids);
   return { status: "ready", venues: venues.map(({ id, name, address, borough }) => ({ id, name, address, borough })),
-    drinks: comparisonCatalogueDrinks(venues), meetingPoints: landmarks.map(({ id, name }) => ({ id, name })),
+    drinks: comparisonCatalogueDrinks(venues), meetingPoints: venues.every(({ id }) => londonComparisonPub(id))
+      ? landmarks.map(({ id, name }) => ({ id, name })) : [],
     coverage: venues.some((venue) => venue.readUnavailable) ? "partial" : "ready" };
 }
 
@@ -142,29 +129,14 @@ export async function loadPubComparisonSeed(seed: PubComparisonSeed): Promise<Pu
   const order = chosen ? [{ category: chosen.category, drinkLabel: chosen.drinkLabel, serving: chosen.serving, quantity: 1 }] : [];
   const selected = [origin];
   if (chosen && Number.isFinite(origin.point[0]) && Number.isFinite(origin.point[1])) {
-    const [priced, bundle] = await Promise.all([loadPintPriceLandingVenuesOrThrow(), ukPriceBundleRowsByVenue()]);
-    const sameName = (label: string | null | undefined) => label?.trim().toLocaleLowerCase("en-GB") === chosen.drinkLabel.trim().toLocaleLowerCase("en-GB");
-    const ids = new Set(seed.category === "beer" ? priced.filter((venue) => venue.prices.some((price) => sameName(price.pint_name))).map((venue) => venue.id) : []);
-    for (const [id, rows] of bundle.byVenue) if (rows.some((row) => row.category === chosen.category && sameName(row.drinkLabel))) ids.add(id);
-    ids.delete(origin.id);
-    const lookups = await Promise.all([...ids].map(lookupCanonicalVenue));
-    const nearby = lookups.flatMap((lookup) => {
-      if (lookup.status !== "found" || lookup.canonicalId === origin.id || lookup.venue.retired
-        || cityIdFromVenueId(lookup.canonicalId) !== null || isNationalBaseVenueId(lookup.canonicalId)
-        || !isPublicRankablePub(lookup.venue) || !Number.isFinite(lookup.venue.lat) || !Number.isFinite(lookup.venue.lng)) return [];
-      const distance = haversineKm(origin.point, [lookup.venue.lng, lookup.venue.lat]);
-      return distance <= 2 ? [{ id: lookup.canonicalId, distance }] : [];
-    }).sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
-    for (const candidate of nearby) {
+    const nearby = await nearbyComparisonPubs(origin, new Set([origin.id]));
+    if (!nearby) throw new PubComparisonReadError(503, "Nearby pubs could not be read.");
+    nearby.sort((a, b) => a.distance - b.distance || a.lookup.canonicalId.localeCompare(b.lookup.canonicalId));
+    const venues = await readComparisonVenues(nearby.map(({ lookup }) => lookup.canonicalId), nearby.map(({ lookup }) => lookup));
+    for (const venue of venues) {
       if (selected.length === 3) break;
-      if (selected.some((venue) => venue.id === candidate.id)) continue;
-      try {
-        const venue = (await readComparisonVenues([candidate.id]))[0]!;
-        const result = comparePubOrders({ venueIds: [venue.id], order }, [venue]);
-        if (result.venues[0]?.items[0]?.status === "matched") selected.push(venue);
-      } catch (error) {
-        if (!(error instanceof PubComparisonReadError) || error.status === 503) throw error;
-      }
+      const result = comparePubOrders({ venueIds: [venue.id], order }, [venue]);
+      if (result.venues[0]?.items[0]?.status === "matched") selected.push(venue);
     }
   }
   return { request: { venueIds: selected.map((venue) => venue.id), order },
@@ -199,6 +171,9 @@ export async function loadPubComparison(request: PubComparisonRequest, signal?: 
   const meetingPoint = request.meetingPointId ? landmarks.find((point) => point.id === request.meetingPointId) : null;
   if (request.meetingPointId && !meetingPoint) throw new PubComparisonReadError(400, "Select a listed public meeting point.");
   const venues = await readComparisonVenues(request.venueIds);
+  if (meetingPoint && !venues.every(({ id }) => londonComparisonPub(id))) {
+    throw new PubComparisonReadError(400, "This meeting point is only available for London pubs.");
+  }
   const result = comparePubOrders({ ...request, venueIds: venues.map((venue) => venue.id) }, venues);
   if (meetingPoint) {
     const walks = await Promise.all(venues.map((venue) => comparisonWalk(meetingPoint.coordinates, venue.point, signal)));

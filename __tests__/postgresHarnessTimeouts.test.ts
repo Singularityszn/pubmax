@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 import { postgresPoll } from "./helpers/postgresPoll";
 
 import {
@@ -161,25 +162,11 @@ describe.skipIf(skipReason !== null)("postgres harness fail-fast ceilings", () =
 });
 
 describe.skipIf(skipReason !== null)("an RLS session boots on its own cluster", () => {
-  type RlsSession = {
-    port: number;
-    dataDir: string;
-    restBaseUrl: string;
-    rest(path: string): Promise<{ status: number }>;
-    sql(statement: string): { ok: boolean; out: string; err: string };
-    stop(): Promise<void>;
-  };
   let session: RlsSession | undefined;
-  let startRlsSession: () => Promise<RlsSession>;
   let occupiedPort: number;
   const listener = createServer((_request, response) => response.writeHead(503).end());
 
   beforeAll(async () => {
-    // @ts-expect-error Session harness is an executable MJS helper without declarations.
-    const harness = await import("../scripts/rls/session-harness.mjs") as {
-      startRlsSession(): Promise<RlsSession>;
-    };
-    startRlsSession = harness.startRlsSession;
     listener.listen(0, "127.0.0.1");
     await once(listener, "listening");
     const address = listener.address();

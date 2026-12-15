@@ -14,7 +14,7 @@ export async function GET(request: Request): Promise<Response> {
       return jsonNoStore({ options: await comparisonShortlistCandidates(ids) });
     }
     const filters = shortlistFilters(params);
-    if (!filters) return publicApiError("Choose a London area and valid filters.", "INVALID_REQUEST", 400);
+    if (!filters) return publicApiError("Choose a listed area and valid filters.", "INVALID_REQUEST", 400);
     return jsonNoStore({ options: await shortlistCandidates(filters) });
   } catch {
     return publicApiError("Could not check the listings. Try again.", "UNAVAILABLE", 503);

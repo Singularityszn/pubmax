@@ -225,6 +225,7 @@ function jsonLines(file) {
 
 /** Every lane's rows, gathered once, with the drops counted into `report`. */
 export async function collectRows(report, computedAt) {
+  const now = Date.parse(computedAt);
   const notes = [];
   const held = new Map();
 
@@ -242,7 +243,7 @@ export async function collectRows(report, computedAt) {
       return;
     }
     const key = ukPriceBundleCollectKey(row);
-    if (!bundleRowSupersedes(row, held.get(key))) return;
+    if (!bundleRowSupersedes(row, held.get(key), now)) return;
     held.set(key, row);
   };
 
@@ -281,8 +282,7 @@ export async function collectRows(report, computedAt) {
     const pack = read(file);
     return { listing, rows: Array.isArray(pack.rows) ? pack.rows : [] };
   });
-  const now = Date.parse(computedAt);
-  const curated = curatedBaseline(now);
+  const curated = curatedBaseline();
   addListingSiteRows(listingPacks, {
     owners,
     servedRefs: new Set(pubs.map((pub) => pub.ref)),
@@ -439,11 +439,6 @@ export function addSiteHarvestRows(
   }
 }
 
-/**
- * The day each curated venue's own pint price on record was read, and the
- * venues whose curated pint could still price a map pin at `now`. A listing
- * price the London index took from an earlier bundle is not the venue's own.
- */
 function operatorLeftDays() {
   if (!existsSync(VENUE_DETAILS)) {
     throw new Error(`${path.relative(ROOT, VENUE_DETAILS)} is missing: run npm run build:venue-details first`);
@@ -460,7 +455,8 @@ function operatorLeftDays() {
   return days;
 }
 
-function curatedBaseline(now, slimRows) {
+/** A listing the London index took from an earlier bundle is not the venue's own price. */
+function curatedBaseline(slimRows) {
   const rows = slimRows ?? (existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : []);
   const listingPublishers = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
   const days = new Map();
@@ -469,13 +465,13 @@ function curatedBaseline(now, slimRows) {
     if (typeof row?.id === "string" && typeof row.priceObservedAt === "string" && !listingPublishers.has(row.priceSource)) {
       const key = ownReadingKey(row.id, "beer");
       days.set(key, row.priceObservedAt.slice(0, 10));
-      if (comparablePint(row, now) !== null) pinned.add(key);
+      if (comparablePint(row) !== null) pinned.add(key);
     }
   }
   return { days, pinned };
 }
 
-export const curatedBaselineDays = (rows) => curatedBaseline(Date.now(), rows).days;
+export const curatedBaselineDays = (rows) => curatedBaseline(rows).days;
 
 const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
 
