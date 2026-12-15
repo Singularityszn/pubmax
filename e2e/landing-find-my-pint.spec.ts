@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
-import { tapMapLogPrice } from "./helpers/mobileMapShell";
+import { openBlankPintDropFromMap } from "./helpers/mobileMapShell";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 import {
@@ -209,7 +209,6 @@ test.describe("landing hierarchy", () => {
   });
 
   test("the map opens a pub picker before a blank price form", async ({ page }) => {
-    test.slow();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await installDeterministicMapBasemap(page);
     await openLanding(page, { width: 390, height: 844 });
@@ -219,23 +218,7 @@ test.describe("landing hierarchy", () => {
       if (await mapLink.isVisible()) await mapLink.click();
       await expect(page).toHaveURL(/\/map$/, { timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
-    await tapMapLogPrice(page);
-    const picker = page.locator(".logIntentFallback:visible");
-    await expect(picker).toBeVisible({ timeout: 45_000 });
-    await expect(picker.getByRole("button", { name: "Search pubs", exact: true })).toBeVisible();
-    await expect(picker.getByRole("button", { name: "Near me", exact: true })).toBeVisible();
-    await expect(page.locator(".spillPriceStep .priceStepper input")).toHaveCount(0);
-    const pub = picker.locator(".logIntentNearbyBtn").first();
-    const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    const pricesTab = venueSheet.getByRole("tab", { name: "Prices", exact: true });
-    const priceInput = venueSheet.locator("#venuePanel-pints .spillPriceStep .priceStepper input");
-    await expect(async () => {
-      if (await pub.isVisible()) await pub.click();
-      await expect(priceInput).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
-    await expect(pricesTab).toHaveAttribute("aria-selected", "true");
-    await expect(priceInput).toHaveValue("");
-    await expect(priceInput).toBeEditable();
+    await openBlankPintDropFromMap(page);
   });
 
   // Both viewports, because a mobile-only check cannot see a hero that shrinks

@@ -5,6 +5,7 @@ import { isAbsolute, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
+import { PERF_AB_BREACH_FILE, PERF_AB_REPORT_FILE } from "../../lib/performanceAbFiles.mjs";
 import { outputTail } from "./command-output.mjs";
 import { performanceBrowserArgs } from "./performance-browser-command.mjs";
 import { reservePorts } from "./reserve-ports.mjs";
@@ -12,7 +13,7 @@ import { removeSupabaseProjectLeftovers } from "./supabase-project-cleanup.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const mode = process.argv[2] ?? "plan";
-const modes = new Set(["plan", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-ab", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open", "--reliability"]);
+const modes = new Set(["plan", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open", "--reliability"]);
 if (process.argv.length > 3 || !modes.has(mode)) {
   throw new Error("Unknown disposable browser run mode.");
 }
@@ -213,9 +214,25 @@ async function runDisposableProject(shortlistProject) {
         `--project=${shortlistProject}`, `--output=test-results/${shortlistProject}`, "--workers=1", "--trace=off",
       ], { env: { ...env, PW_DISPOSABLE_PLAN_SHORTLIST: "1" } });
     } else if (mode === "--perf-budget" || mode === "--perf-ux" || mode === "--perf-gate-z") {
-      await command(process.execPath, [join(ROOT, "node_modules/@playwright/test/cli.js"), ...performanceBrowserArgs(mode)], {
-        env: { ...env, PUBMAX_PERF_BUDGET: "1", PUBMAX_GATE_Z_PERF: mode === "--perf-gate-z" ? "1" : "" },
-      });
+      const compare = mode === "--perf-budget" && Number(env.PUBMAX_PERF_AB_JOB_WALL_MS) > 0;
+      if (compare) {
+        for (const file of [PERF_AB_BREACH_FILE, PERF_AB_REPORT_FILE]) rmSync(join(ROOT, file), { force: true });
+      }
+      try {
+        await command(process.execPath, [join(ROOT, "node_modules/@playwright/test/cli.js"), ...performanceBrowserArgs(mode)], {
+          env: { ...env, PUBMAX_PERF_BUDGET: "1", PUBMAX_GATE_Z_PERF: mode === "--perf-gate-z" ? "1" : "" },
+        });
+      } catch (error) {
+        // The branch build and its Auth server belong to this project and disappear in finally.
+        if (compare && !interrupted && existsSync(join(ROOT, PERF_AB_BREACH_FILE))) {
+          try {
+            await command(process.execPath, [join(ROOT, "scripts/perf-ab.mjs")], { env });
+          } catch (comparisonError) {
+            console.error("[perf-ab]", comparisonError.message);
+          }
+        }
+        throw error;
+      }
     } else if (mode === "--social-open") {
       await playwright(["e2e/social-open.spec.ts"], "social open dress rehearsal", {
         PW_SOCIAL_OPEN: "1", PUBMAX_SOCIAL_FRIENDS_LAUNCH: "1",
@@ -225,8 +242,6 @@ async function runDisposableProject(shortlistProject) {
       const health = await fetch(new URL("/auth/v1/health", url.origin), { headers: { apikey: status.ANON_KEY } });
       if (!health.ok) throw new Error(`Disposable Auth health check failed (${health.status}).`);
       console.log("Disposable performance Auth and migrations are ready.");
-    } else if (mode === "--perf-ab") {
-      await command(process.execPath, [join(ROOT, "scripts/perf-ab.mjs")], { env });
     } else if (mode === "--cwv-record" || mode === "--cwv-sweep") {
       await command(process.execPath, [join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/cwv-baseline.spec.ts", "--project=chromium-cwv", "--workers=1", "--trace=off"], {
         env: { ...env, ...(mode === "--cwv-record" ? { PUBMAX_CWV_RECORD: "1" } : { PUBMAX_CWV_SWEEP: "1" }) },

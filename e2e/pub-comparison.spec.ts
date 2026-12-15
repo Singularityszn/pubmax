@@ -46,11 +46,21 @@ for (const width of [390, 1440]) {
     await page.getByRole("button", { name: "Add to order", exact: true }).click();
     await page.getByLabel("Public meeting point, optional").selectOption("big-ben");
     await page.getByRole("button", { name: "Compare these pubs", exact: true }).click();
-    await expect(page.getByText("Listed order total £10.00", { exact: true })).toBeVisible();
-    await expect(page.getByText("Known subtotal £0.00. Order incomplete.", { exact: true })).toBeVisible();
-    await expect(page.getByText("Serving size is not recorded.", { exact: true })).toBeVisible();
-    await expect(page.locator(".pubComparisonResults")).not.toContainText("Compared with");
+    const results = page.getByRole("region", { name: "Your order, pub by pub" });
+    const branch = (address: string) => results.getByRole("listitem").filter({
+      has: page.getByRole("heading", { name: `The Crown, ${address}`, exact: true }),
+    });
+    const first = branch("1 Test Street");
+    const second = branch("2 Test Street");
+    await expect(first.getByText("Order total £10.00", { exact: true })).toBeVisible();
+    await expect(first.getByText("2 × Guinness, pint: £10.00", { exact: true })).toBeVisible();
+    await expect(second.getByText("No complete total for this order. Order incomplete.", { exact: true })).toBeVisible();
+    await expect(second.getByText("Serving size is not recorded.", { exact: true })).toBeVisible();
+    await expect(second).not.toContainText("£");
+    await expect(results.getByText(/No saving can be compared between pubs/)).toBeVisible();
+    await expect(results).not.toContainText("Compared with");
     const shared = page.getByRole("textbox", { name: "Pub links to share" });
+    await expect(shared).toHaveValue(/venue-test-a[\s\S]*venue-test-b/);
     await expect(shared).not.toHaveValue(/Big Ben|Guinness|£/);
     await expect(page.getByRole("link", { name: "Open this pub to plan: The Crown, 1 Test Street", exact: true })).toHaveAttribute("href", "/map?sel=venue-test-a");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

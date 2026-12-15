@@ -2,8 +2,8 @@ import "server-only";
 
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
-import { cityIdFromVenueId, isNationalBaseVenueId, venueCityPrefix } from "@/lib/cityVenueIds";
-import { comparisonPubs, londonComparisonPub } from "@/lib/comparisonPubs.server";
+import { cityIdFromVenueId, isNationalBaseVenueId, usesLondonPriceIndex, venueCityPrefix } from "@/lib/cityVenueIds";
+import { comparisonPubs } from "@/lib/comparisonPubs.server";
 import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
@@ -89,7 +89,7 @@ async function shortlistOptions(ranked: { venue: ShortlistPlace; reasons: string
         observedOn: priceRowReadDay({ scraped_at_values: listed.observedAt }),
       } };
     }
-    if (!londonComparisonPub(venue.id)) return { ...place, listedPint: null };
+    if (!usesLondonPriceIndex(venue.id)) return { ...place, listedPint: null };
     const detail = await lookupVenueDetail(venue.id);
     const price = detail.status === "found" ? venueListedPint(detail.venue) : null;
     const listedPint = price?.publisher

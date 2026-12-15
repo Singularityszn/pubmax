@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 import { defined } from "@/__tests__/helpers/defined";
 
 vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
@@ -32,17 +33,9 @@ const ROUTE = [
   { venueId: "venue-3h52h" },
 ];
 
-type Session = {
-  sqlFile(path: string): void;
-  sql(statement: string): { ok: boolean; out: string; err: string };
-  reloadPostgrestSchema(): Promise<void>;
-  stop(): Promise<void>;
-  restBaseUrl: string;
-  serviceRoleKey: string;
-};
 type Handler = (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
-let session: Session | null = null;
+let session: RlsSession | null = null;
 const previousEnv: Record<string, string | undefined> = {};
 let handlers: Record<string, Handler> = {};
 const nativeFetch = globalThis.fetch;
@@ -71,10 +64,6 @@ function request(path: string, options: {
 }
 
 beforeAll(async () => {
-  // @ts-expect-error Session harness is an executable MJS helper without declarations.
-  const { startRlsSession } = await import("../scripts/rls/session-harness.mjs") as {
-    startRlsSession(): Promise<Session>;
-  };
   session = await startRlsSession();
   for (const name of readdirSync(MIGRATIONS)
     .filter((candidate) => candidate.endsWith(".sql") && candidate > V1_RELEASE_NAME)

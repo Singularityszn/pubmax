@@ -17,27 +17,7 @@
  */
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-
-type Session = {
-  appliedForwardMigrations: string[];
-  preWaveCatalogSnapshot: string;
-  preV1CatalogSnapshot: string;
-  preV1HelperOids: Record<string, string>;
-  catalogSnapshot: () => string;
-  sql: (
-    statement: string,
-    opts?: { asRole?: string | null; sub?: string | null },
-  ) => { ok: boolean; out: string; err: string };
-  sqlFile: (path: string) => void;
-  rest: (
-    path: string,
-    opts: { method?: string; sub?: string | null; headers?: Record<string, string> },
-  ) => Promise<{ status: number; body: unknown; text: string }>;
-  reloadPostgrestSchema: () => Promise<void>;
-  stop: () => Promise<void>;
-  rollbackPath: string;
-  v1RollbackPath: string;
-};
+import { missingPostgresReason, startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 
 const EXPECTED_SECURITY_MIGRATIONS = [
   "20260803200000_0065_rls_wave2_helpers.sql",
@@ -205,14 +185,12 @@ const PROFILES_DOOR_ROLLBACK = join(
   "supabase/migrations/rollback/20261002210000_0170_profiles_table_door_rollback.sql",
 );
 
-let session: Session | null = null;
+let session: RlsSession | null = null;
 /** Set only when Postgres binaries are genuinely missing. Loud skip, not pass. */
 let skipReason: string | null = null;
 
 beforeAll(async () => {
-  // @ts-expect-error — plain .mjs harness, no declaration file (see scripts/rls/).
-  const mod = await import("../scripts/rls/session-harness.mjs");
-  const missing: string | null = mod.missingPostgresReason();
+  const missing: string | null = missingPostgresReason();
   if (missing) {
     skipReason = missing;
     // Loud, visible in CI/Vercel logs — a SKIP is not a green pass.
@@ -231,7 +209,7 @@ beforeAll(async () => {
   }
 
   try {
-    session = (await mod.startRlsSession()) as Session;
+    session = await startRlsSession();
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     // Binaries present but cluster failed — fail hard, do not skip.
@@ -341,7 +319,7 @@ beforeEach((ctx) => {
   }
 });
 
-function requireSession(): Session {
+function requireSession(): RlsSession {
   if (skipReason) {
     throw new Error(`unreachable: test should have been skipped: ${skipReason}`);
   }

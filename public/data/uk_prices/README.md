@@ -158,7 +158,9 @@ Different explicit servings, an absent serving and `"unknown"` stay distinct.
 A beer row with no serving field may set the pint figure, and a `"unknown"`
 row may not, so a `"unknown"` reading never replaces a row with no serving field.
 Unmeasured amounts with different `priceColumn` values also stay distinct.
-For each key, the newest observation wins. Equal timestamps keep the lowest price.
+For each key, the newest observation at or before the
+[build time](../../../docs/UK_PRICE_HARVEST.md) wins. Later observations
+rank last. If two observations have the same rank, the higher price wins.
 `ukPriceBundleCollectKey` and `bundleRowSupersedes` in `lib/ukPriceBundle.ts`
 own this ordering, shared with the site-harvest ledger.
 Before keying or publication, `normalizeSiteHarvestLedgerRow` in

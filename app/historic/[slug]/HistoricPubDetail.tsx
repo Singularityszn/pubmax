@@ -1,7 +1,7 @@
 import type { Route } from "next";
 
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Music } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
@@ -116,7 +116,7 @@ export default function HistoricPubDetail({
 }: {
   pub: HistoricPub;
   isMeetupPilot?: boolean;
-  meetupPub?: { name: string; href: string; source: string; observedOn: string } | null;
+  meetupPub?: { name: string; href: string; walkHref: string; source: string; observedOn: string } | null;
   /**
    * The pint the app lists for this pub. Null when it holds none, so the page
    * says so; absent when the caller read no prices, so the page claims nothing.
@@ -133,7 +133,9 @@ export default function HistoricPubDetail({
   const boroughSlug = pub.borough ? slugifyBorough(pub.borough) : null;
   const mapHref: Route | null = actionVenueId ? `/map?sel=${actionVenueId}` : null;
   const canonical = `/historic/${pub.slug}`;
-  const shareText = buildHistoricPubShareText({ name: pub.name, hook: pub.hook });
+  const shareText = meetupPub
+    ? `The Lost Pub Society. Start near the site of ${pub.name}, now demolished. Meet at ${meetupPub.name}. Check opening times first.`
+    : buildHistoricPubShareText({ name: pub.name, hook: pub.hook });
   // The intro is the pub's own cited hook, so the record leaves it out and only
   // names its source, and a fact another fact already says is printed once.
   const record = historicRecord(pub);
@@ -175,14 +177,26 @@ export default function HistoricPubDetail({
         ) : null}
 
         {meetupPub ? (
-          <section className="hdMeetup" aria-labelledby="hdMeetupHeading">
-            <h2 id="hdMeetupHeading" className="listingSectionTitle">Meet at a separate pub</h2>
-            <p>
-              {pub.name} is a former venue. The nearby pub below is a separate, currently listed place.
-            </p>
+          <section id="lost-pub-society" className="hdMeetup" aria-labelledby="hdMeetupHeading">
+            <h2 id="hdMeetupHeading" className="listingSectionTitle">The Lost Pub Society</h2>
+            <p>{pub.name} was demolished. Start near the old site and stay on public streets.</p>
+            <details>
+              <summary>Reveal our version of the sign</summary>
+              <figure className="hdLostSign">
+                <strong>
+                  <span aria-hidden="true"><Music size={24} /></span>
+                  {pub.name.startsWith("The ") ? <><small>The</small>{" "}{pub.name.slice(4)}</> : pub.name}
+                </strong>
+                <figcaption>A new illustration inspired by the name.</figcaption>
+              </figure>
+            </details>
+            <p>Meet at this separate pub. Check opening times before you go.</p>
             <p>
               <Link<string> href={meetupPub.href as Route}>{meetupPub.name}</Link>
             </p>
+            <a href={meetupPub.walkHref} target="_blank" rel="noopener noreferrer">
+              Check the walk in Google Maps
+            </a>
             <p className="hdMeetupSource">
               Pub record listed by {meetupPub.source}, collected {collectedDay(meetupPub.observedOn)}.
             </p>
@@ -313,7 +327,7 @@ export default function HistoricPubDetail({
             </div>
           ) : null}
 
-          <ShareBar url={canonical} title={pub.name} text={shareText} />
+          <ShareBar url={meetupPub ? `${canonical}#lost-pub-society` : canonical} title={pub.name} text={shareText} />
         </section>
 
         <footer className="hdProvenance">

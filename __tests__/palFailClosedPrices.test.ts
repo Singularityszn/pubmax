@@ -207,11 +207,11 @@ describe("Pal fail-closed price eval", () => {
   });
 
   it.each([
-    { drinkLabel: "~ 1/2 pint Tonic, Slim Tonic, Ginger Ale / Beer-", servingSize: undefined, expected: 5.3 },
-    { drinkLabel: "Lager", servingSize: "half pint", expected: 5.3 },
-    { drinkLabel: "Bottled lager", servingSize: "568ml", expected: 5.3 },
-    { drinkLabel: "Lager", servingSize: "330ml", expected: 5.3 },
-    { drinkLabel: "Lager half", servingSize: "568ml", expected: 5.3 },
+    { drinkLabel: "~ 1/2 pint Tonic, Slim Tonic, Ginger Ale / Beer-", servingSize: undefined, expected: 4.9 },
+    { drinkLabel: "Lager", servingSize: "half pint", expected: 4.9 },
+    { drinkLabel: "Bottled lager", servingSize: "568ml", expected: 4.9 },
+    { drinkLabel: "Lager", servingSize: "330ml", expected: 4.9 },
+    { drinkLabel: "Lager half", servingSize: "568ml", expected: 4.9 },
     { drinkLabel: "Lager", servingSize: "pint", expected: 2.6 },
     { drinkLabel: "Lager", servingSize: "568ml", expected: 2.6 },
     { drinkLabel: undefined, servingSize: undefined, expected: 2.6 },

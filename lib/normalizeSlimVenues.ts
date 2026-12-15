@@ -156,6 +156,8 @@ export function normalizeRows(data: unknown): SlimVenue[] {
     cheapestPrice: venue.cheapestPrice,
     ...(venue.estimate ? { estimate: venue.estimate } : {}),
     ...(Array.isArray(venue.fairPint) && venue.fairPint.length === 3 ? { fairPint: venue.fairPint } : {}),
+    ...(venue.bundlePint === true && venue.measure === "pint" && venue.priceSource && venue.cheapestPint
+      ? { bundlePint: true as const } : {}),
     ...(typeof venue.hasRecordedPrice === "boolean" ? { hasRecordedPrice: venue.hasRecordedPrice } : {}),
     ...(typeof venue.cheapestPint === "string" ? { cheapestPint: venue.cheapestPint } : {}),
     ...(typeof venue.measure === "string" ? { measure: venue.measure } : {}),

@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+import type { CheapestPintPack, CheapestPintRow } from "../lib/cheapestPintScope";
 import type { SlimVenue } from "../lib/venuesSlim";
 import { COMMUNITY_SHEET_FIXTURE_VENUE_ID, COMMUNITY_SHEET_FIXTURE_VENUE_NAME } from "./helpers/communitySheetFixture";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
@@ -14,8 +15,8 @@ test.use({
   screenshot: "only-on-failure",
   launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
 });
-test.setTimeout(180_000);
 
+const OBSERVED_ON = new Date().toISOString().slice(0, 10);
 const HERE = { latitude: 51.5136, longitude: -0.1365 };
 // These known venue IDs let the final selection open the real venue endpoint.
 // Coordinates, feature flags and prices below are synthetic network fixtures.
@@ -28,7 +29,7 @@ function fixturePub(id: string, name: string, north: number, price: number | nul
   return {
     id, name, lat: HERE.latitude + north, lng: HERE.longitude,
     kind: "pub", borough: "Westminster", cheapestPrice: price,
-    ...(price !== null ? { priceSource: "Fixture menu", priceObservedAt: "2026-10-29" } : {}),
+    ...(price !== null ? { priceSource: "Fixture menu", priceObservedAt: OBSERVED_ON } : {}),
     filterHints: {
       searchText: `${name.toLowerCase()} westminster`,
       amenities: { food: false, cocktails: false, beerGarden: garden, nonAlcoholic: false },
@@ -85,6 +86,14 @@ async function prepare(page: Page, width: number, options: {
   }));
   if (options.fixtureIndex === false) return errors;
   await page.route("**/data/price_updates/latest.json*", (route) => route.fulfill({ json: { updates: [] } }));
+
+  // The filtered map answers "nearest", but the separate city pack ranks pints.
+  const priced = rows.flatMap<CheapestPintRow>(pub => pub.cheapestPrice === null ? [] : [{
+    id: pub.id, name: pub.name, area: pub.borough, at: [pub.lat, pub.lng],
+    priceGbp: pub.cheapestPrice, on: OBSERVED_ON,
+  }]).sort((a, b) => a.priceGbp - b.priceGbp);
+  const pack: CheapestPintPack = { cityId: "london", cityName: "London", rows: priced, noPrices: !priced.length };
+  await page.route("**/api/cheapest-pints/london/all", route => route.fulfill({ json: pack }));
 
   // Exercise the production index readers, SlimVenue conversion, Map filters
   // and the actual NearMeNow caller. Do not inject ranker output or React props.
@@ -418,7 +427,6 @@ async function openCappedRefreshAnswer(page: Page) {
 }
 
 test("mounted Map answer keeps the updated location when a saved drink removes the price cap", async ({ page }, testInfo) => {
-  test.setTimeout(60_000);
   const { answer, errors } = await openCappedRefreshAnswer(page);
   await page.context().setGeolocation({ ...CAMDEN, accuracy: 10 });
   await answer.getByRole("button", { name: "Update location", exact: true }).click();
@@ -445,15 +453,17 @@ test("mounted Map answer keeps the updated location when a saved drink removes t
 
 for (const area of ["patch", "borough", "denied", "unavailable"] as const) {
   test(`mounted Map ${area} answer keeps its area when a saved drink changes the pub list`, async ({ page }, testInfo) => {
-    test.setTimeout(area === "unavailable" ? 90_000 : 60_000);
     const { answer, errors } = await openCappedRefreshAnswer(page);
     // Chromium supplies a real refusal or unavailable fix to the running app.
     const cdp = await page.context().newCDPSession(page);
     if (area === "unavailable") {
       await page.context().setGeolocation(null);
-      // The browser may reuse the Map's earlier fix for 60 seconds. Let that
-      // real sensor cache expire before asking the app to handle no position.
-      await page.waitForTimeout(60_000);
+      // Ask the browser for a new position so this request cannot reuse the Map's cached fix.
+      await page.evaluate(() => {
+        const locate = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+        navigator.geolocation.getCurrentPosition = (success, error, options) =>
+          locate(success, error, { ...options, maximumAge: 0 });
+      });
     }
     else {
       const { targetInfo } = await cdp.send("Target.getTargetInfo");

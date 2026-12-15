@@ -10,6 +10,7 @@ final class ShellBridgeViewController: CAPBridgeViewController, UIGestureRecogni
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(NativeAuthSessionPlugin())
         bridge?.registerPluginInstance(OutingStepsPlugin())
+        bridge?.registerPluginInstance(SignPostcardPlugin())
         guard let webView = webView, let bridge = bridge,
               let original = webView.navigationDelegate, let errorURL = bridge.config.errorPathURL else { return }
         // Capacitor owns the bridge, UI delegate and scroll delegate. Its loadView is final.

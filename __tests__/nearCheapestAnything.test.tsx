@@ -26,7 +26,7 @@ import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Venue, VenuePrice } from "@/lib/venues";
 
 // Cheapest anything (launch plan section 3): one chip per drink, each the
-// cheapest LISTED one within 15 minutes, a measure stated or "size not
+// cheapest LISTED one within about 15 minutes, a measure stated or "size not
 // stated" and never compared across, and an honest empty answer.
 
 const here = { lat: 51.5074, lng: -0.1278 };
@@ -101,7 +101,7 @@ describe("cheapestDrinksNearby", () => {
     expect(cheapestDrinksNearby(here.lat, here.lng, [near, nearer], rows).map((answer) => answer.drinkLabel)).toEqual(["House red", "House white"]);
     const html = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={[near, nearer]} lanes={{ wine: rows }} initialChip="wine" />);
     expect(html).toContain("Other listed prices");
-    expect(html).not.toContain("Cheapest red, white or rosé wine within 15 minutes");
+    expect(html).not.toContain("Cheapest red, white or rosé wine within about 15 minutes");
     expect(html).toContain("House red");
     expect(html).toContain("House white");
   });
@@ -115,7 +115,7 @@ describe("cheapestDrinksNearby", () => {
     ];
     expect(cheapestDrinksNearby(here.lat, here.lng, [near, nearer], rows)).toHaveLength(4);
     const html = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={[near, nearer]} lanes={{ wine: rows }} initialChip="wine" />);
-    expect(html).not.toContain("Cheapest red, white or rosé wine within 15 minutes");
+    expect(html).not.toContain("Cheapest red, white or rosé wine within about 15 minutes");
     expect(html).toContain("Bottle B");
     expect(html).toContain("Other B");
   });
@@ -135,9 +135,9 @@ describe("cheapestDrinksNearby", () => {
   });
 
   it("words the empty answer as a sentence for every chip", () => {
-    expect(nearDrinkEmptyLine("coffee")).toBe("No listed coffee within 15 minutes' walk.");
-    expect(nearDrinkEmptyLine("coke")).toBe("No listed Diet Coke or Coke Zero within 15 minutes' walk.");
-    for (const chip of NEAR_DRINK_CHIPS) expect(nearDrinkEmptyLine(chip.id)).toMatch(/^No listed .+ within 15 minutes' walk\.$/);
+    expect(nearDrinkEmptyLine("coffee")).toBe("No listed coffee within about 15 minutes' walk.");
+    expect(nearDrinkEmptyLine("coke")).toBe("No listed Diet Coke or Coke Zero within about 15 minutes' walk.");
+    for (const chip of NEAR_DRINK_CHIPS) expect(nearDrinkEmptyLine(chip.id)).toMatch(/^No listed .+ within about 15 minutes' walk\.$/);
   });
 });
 
@@ -337,10 +337,11 @@ describe("the chip row renders", () => {
     const html = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={venues} lanes={lanes} />);
     expect(html).toContain("Drink prices nearby");
     expect(html).toMatch(/aria-pressed="true"[^>]*>Pint</);
-    expect(html).toContain("Cheapest pint within 15 minutes");
+    expect(html).toContain("Cheapest pint within about 15 minutes");
     expect(html).toContain("£5.00");
     expect(html).not.toContain("On record · Pint Prices · read 2 Oct");
-    expect(html).toContain("min walk");
+    expect(html).toContain("110 m in a straight line");
+    expect(html).toContain("min walk (estimate)");
   });
 
   it("prints a wine's measure, keeps a size-not-stated row apart and says so", () => {
@@ -353,7 +354,7 @@ describe("the chip row renders", () => {
 
   it("says nothing is listed nearby, or that the prices could not be read", () => {
     const empty = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={venues} lanes={lanes} initialChip="coffee" />);
-    expect(empty).toContain("No listed coffee within 15 minutes&#x27; walk.");
+    expect(empty).toContain("No listed coffee within about 15 minutes&#x27; walk.");
     const unread = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={venues} lanes={lanes} initialChip="alcohol-free" />);
     expect(unread).toContain("We could not read listed alcohol-free drink prices just now.");
   });

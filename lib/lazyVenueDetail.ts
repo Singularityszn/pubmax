@@ -14,10 +14,7 @@ export function mergeLazyDetailPins(slimPins: Venue[], detailById: Map<string, V
     seen.add(pin.id);
     const detail = detailById.get(pin.id);
     if (!detail) return pin;
-    // Detail artifacts can lack the pin's fare zone and price read day.
-    // Preserve them for zone comparisons. An unpriced
-    // detail also needs the pin's complete listing evidence, because its
-    // legacy rows cannot supply the listing's drink, measure or publisher.
+    // A listed pin carries its own evidence. Hydration can only supply older, unrelated rows.
     // The slim builder carries sourced features before a detail request. Keep
     // those same facts when opening a pub, so its filter membership stays put.
     const featureHints = pin.filterHints?.outdoorSeating || pin.filterHints?.beerGardenSource || pin.filterHints?.liveSportsSource || pin.filterHints?.dogsWelcome || pin.filterHints?.amenities.liveSports || pin.filterHints?.amenities.darts || pin.filterHints?.amenities.pool
@@ -36,7 +33,7 @@ export function mergeLazyDetailPins(slimPins: Venue[], detailById: Map<string, V
     const pinBundle = (pin as Venue & { bundlePrices?: VenueBundlePrices }).bundlePrices;
     const detailBundle = (detail as Venue & { bundlePrices?: VenueBundlePrices }).bundlePrices;
     const bundle = pinBundle ? { bundlePrices: { ...pinBundle, ...detailBundle } } : {};
-    const carried: Partial<Pick<Venue, "zone" | "cheapestPrice" | "cheapestPint" | "measure" | "priceSource" | "priceObservedAt" | "filterHints" | "fairPint" | "hasRecordedPrice">> = {
+    const carried: Partial<Pick<Venue, "zone" | "cheapestPrice" | "cheapestPint" | "measure" | "priceSource" | "priceObservedAt" | "filterHints" | "fairPint" | "hasRecordedPrice" | "bundlePint">> = {
       ...(pin.fairPint ? { fairPint: pin.fairPint } : {}),
       ...recordedPintStamp(pin, detail),
       ...(featureHints ? { filterHints: featureHints } : {}),
@@ -44,7 +41,8 @@ export function mergeLazyDetailPins(slimPins: Venue[], detailById: Map<string, V
       ...(detail.priceObservedAt === undefined && pin.priceObservedAt !== undefined
         ? { priceObservedAt: pin.priceObservedAt }
         : {}),
-      ...(detail.cheapestPrice === null && pin.cheapestPrice !== null
+      ...(pin.bundlePint ? { bundlePint: true as const } : {}),
+      ...((pin.bundlePint || detail.cheapestPrice === null) && pin.cheapestPrice !== null
         ? { cheapestPrice: pin.cheapestPrice, cheapestPint: pin.cheapestPint,
             measure: pin.measure, priceSource: pin.priceSource, priceObservedAt: pin.priceObservedAt }
         : {}),

@@ -88,6 +88,7 @@ export type NearDrinkAnswer = {
   publisher: string | null;
   drinkLabel: string | null;
   measure: DrinkMeasure | null;
+  distanceKm: number;
   walkMinutes: number;
 };
 
@@ -187,7 +188,7 @@ export function cheapestDrinksNearby(
         observedOn: nearDrinkReadDay(observedOn),
         publisher: publisher?.trim() || null,
         drinkLabel: drinkLabel?.trim() || null,
-        measure: measure ?? null, walkMinutes,
+        measure: measure ?? null, distanceKm: km, walkMinutes,
       };
       if (!isComparableNearDrinkMeasure(measure)) {
         unmeasured.push(answer);
@@ -214,11 +215,11 @@ export function nearDrinkMeasureLabel(measure: DrinkMeasure | null): string {
 /** The honest empty line for a chip with nothing priced in the walk. */
 export function nearDrinkEmptyLine(chip: NearDrinkChipId): string {
   const entry = NEAR_DRINK_CHIPS.find((candidate) => candidate.id === chip) ?? NEAR_DRINK_CHIPS[0];
-  return `No listed ${entry.answerNoun} within ${NEAR_DRINK_WALK_MINUTES} minutes' walk.`;
+  return `No listed ${entry.answerNoun} within about ${NEAR_DRINK_WALK_MINUTES} minutes' walk.`;
 }
 
 /** The heading a chip's answer carries. */
 export function nearDrinkAnswerHeading(chip: NearDrinkChipId): string {
   const entry = NEAR_DRINK_CHIPS.find((candidate) => candidate.id === chip) ?? NEAR_DRINK_CHIPS[0];
-  return `Cheapest ${entry.answerNoun} within ${NEAR_DRINK_WALK_MINUTES} minutes`;
+  return `Cheapest ${entry.answerNoun} within about ${NEAR_DRINK_WALK_MINUTES} minutes`;
 }
