@@ -288,13 +288,14 @@ template and its referring origin. A tie for the first pageview drops the day.
 The query filters production schema 3 at every step and excludes flagged bots.
 
 1. Count a first pageview from a listed search or answer engine to a public discovery page.
-2. Count a pub detail page, including a direct landing, or a later `venue_sheet_opened`.
+2. Count a pub route view, including a direct landing, or a later `venue_sheet_opened`.
 3. Require a later `plan_created` on the same day.
-4. Require a later `plan_invite_sent` with a known non-copy channel. Divide these visitor-days by step 1.
+4. Require a later `plan_invite_sent` through `native`, `whatsapp` or `x`. Divide these visitor-days by step 1.
 
 Search referrals approximate organic traffic. The query accepts missing, organic
 and referral campaign media. Untagged paid clicks can still enter. Blocked SDKs,
-missing origins and unlisted engines leave gaps. The daily estimate cannot prove
+missing origins and unlisted engines leave gaps. Pub routes include closure notices
+and failed lookups. The daily estimate cannot prove
 that the same person or Plan reached both steps. A share action cannot prove delivery.
 
 Measure answer citations separately. Generate a blank sheet with

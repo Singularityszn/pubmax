@@ -181,8 +181,7 @@ it as tile 2 and names the action by the id the call above returns.
 
 ## 3. The weekly view
 
-`docs/analytics/weekly-dashboard.json` is the machine definition. Seven numbers,
-in nine insights: tiles 2 and 7 each ship a funnel or outcome companion.
+`docs/analytics/weekly-dashboard.json` defines the dashboard. Tiles 2 and 7 each have a companion view.
 
 | # | Tile | Reads |
 |---|---|---|
@@ -279,6 +278,7 @@ Read the dashboard once a week. Each number has one owner and one action.
 | Full Pint Drop prices per week | Rising | Note-only Moments rise while price saves stay flat | Price owner: readers share notes without adding prices. Read `pint_drop_price_submitted` alone. |
 | `price_submit_outcome` trusted share | Rising | Flat or falling while quick pub submissions rise | Price owner: prices land and never corroborate, so the map stays grey. Point price evidence missions at the pubs holding one voice. |
 | `price_submit_failed` where `reason = 'rejected'` and `source = 'pub'` | Near zero | Any sustained rise | Engineer on call: `/api/price-submit` is refusing real drinkers. Read the route logs the same day. |
+| Search and answer referrals to invite shares | Rising share of referred visitor-days | More arrivals reach fewer pubs or Plans | The captain checks the entry page, pub link and Plan handoff in that order. |
 | Weekly active visitors | Rising | Falls while tile 2 holds | Captain: the product converts and nobody arrives. This is an acquisition finding, never a product one. |
 | LCP p75 per route | Under the route's ceiling in `perf/route-budgets.json` | Any route over its ceiling | Engineer on call: open the route budget, not the dashboard. `docs/PERFORMANCE_BUDGETS.md` owns the remedy. |
 | `late_food_added` against `late_food_viewed` | Rising share | Falls while `late_food_viewed` rises | Captain: the night asks for food and the shortlist is not worth taking. Read `late_food_added` by `confidence` before widening the evidence lane. |
