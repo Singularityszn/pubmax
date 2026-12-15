@@ -59,8 +59,8 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
   const [london, uk] = await Promise.all([
     read("public/data/venues_slim.json"), read("data/osm/uk/uk_osm_pubs.json"),
   ]);
-  if (!Number.isFinite(Date.parse(computedAt))) throw new Error("UK price bundle has no generation date");
   const now = Date.parse(computedAt);
+  if (!Number.isFinite(now)) throw new Error("UK price bundle has no generation date");
   const twinRows = (uk.pubs ?? []).flatMap((pub) => {
     const id = baseId(pub.osmId);
     return id && pub.name ? [[id.slice("venue-uk-".length), pub.name, pub.address ?? "", pub.lat, pub.lng, ""]] : [];
@@ -83,8 +83,8 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
   const samples = [];
   const sampledIds = new Set();
   for (const [id, rows] of rowsByVenue) {
-    const listed = bundlePricesForCategory(rows, "beer").listed;
-    if (!listed || priceStandingFor({ listed }, now).standing !== "listed") continue;
+    const listed = bundlePricesForCategory(rows, "beer", now).listed;
+    if (!listed || priceStandingFor({ listed }).standing !== "listed") continue;
     sampledIds.add(id);
     const venue = venues.get(id);
     samples.push({

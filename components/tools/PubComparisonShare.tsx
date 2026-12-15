@@ -10,6 +10,7 @@ import { authedActionJson } from "@/lib/authedFetch";
 import { conversationAcceptsMessages, conversationRowName, type ConversationDTO } from "@/lib/messages";
 import type { PubComparisonResultVenue } from "@/lib/pubComparison";
 import { comparisonPoll, comparisonPubLabel, comparisonShareText } from "@/lib/pubComparisonPresentation";
+import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 
 function PrivatePoll({ venues, handle }: { venues: PubComparisonResultVenue[]; handle: string }) {
@@ -115,7 +116,9 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
   const guestPreviewTracked = useRef(false);
   const guestPreviewOpenPhase = useRef<"unresolved" | "signed-in" | "signed-out" | null>(null);
   const completeVenueCount = venues.filter((venue) => venue.totalPence !== null).length;
-  const text = comparisonShareText(venues);
+  const [askEither, setAskEither] = useState(false);
+  const either = venues.length === 2 && askEither;
+  const text = comparisonShareText(venues, either ? "either" : "links");
 
   useEffect(() => {
     if (!votePreview) {
@@ -154,8 +157,18 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
   return <section className="pubComparisonShare" aria-labelledby="comparison-share-title">
     <h2 id="comparison-share-title">Choose with friends</h2>
     <p>Review what you share. Your order, totals and meeting point stay out of this message.</p>
-    <textarea aria-label="Pub links to share" readOnly value={text} rows={8} />
+    {venues.length === 2 ? <div className="pubComparisonActions">
+      <Button type="button" variant={either ? "primary" : "secondary"} aria-pressed={either} disabled={busy}
+        onClick={() => { setAskEither(!either); setMessage(""); }}>
+        Ask if either pub works
+      </Button>
+      {either ? <span>Friends reply in your chat. No account needed.</span> : null}
+    </div> : null}
+    <textarea key={either ? "either" : "links"} aria-label="Pub links to share" readOnly value={text} rows={8} />
     <div className="pubComparisonActions">
+      {either ? <Button variant="secondary" asChild>
+        <a href={whatsappShareHref(text)} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+      </Button> : null}
       <Button variant="secondary" type="button" disabled={busy} onClick={() => void share(false)}>Share pub links</Button>
       <Button variant="secondary" type="button" disabled={busy} onClick={() => void share(true)}>Copy pub links</Button>
     </div>
