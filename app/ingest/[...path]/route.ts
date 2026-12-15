@@ -1,6 +1,7 @@
 import { isIP } from "node:net";
 import { resolveClientIp } from "@/lib/clientIpTrust";
 import { ingestRateLimited } from "@/lib/ingestRateLimit";
+import { posthogUserAgent, posthogVisitorHeaders } from "@/lib/posthogVisitor.server";
 import { hashIp } from "@/lib/rateLimitHash";
 
 const POSTHOG_EU_INGEST_ORIGIN = "https://eu.i.posthog.com";
@@ -153,7 +154,8 @@ async function forward(request: Request, context: Context): Promise<Response> {
   if (!headers) return refusal(415);
   if (url.origin === POSTHOG_EU_INGEST_ORIGIN) {
     if (!isIP(address)) return refusal(204);
-    headers.set("x-forwarded-for", address);
+    const visitor = posthogVisitorHeaders(address, posthogUserAgent(request.headers.get("user-agent")));
+    for (const [key, value] of Object.entries(visitor)) headers.set(key, value);
   }
 
   let body: ArrayBuffer | undefined;
@@ -169,7 +171,7 @@ async function forward(request: Request, context: Context): Promise<Response> {
       headers,
       ...(body ? { body } : {}),
       cache: "no-store",
-      redirect: "follow",
+      redirect: url.origin === POSTHOG_EU_INGEST_ORIGIN ? "error" : "follow",
       signal: AbortSignal.timeout(10_000),
     });
     return new Response(upstream.body, {

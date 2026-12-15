@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { posthogVisitorHeaders } from "@/lib/posthogVisitor.server";
 
 import { currentAnalyticsAttributionProps } from "@/lib/analyticsAttribution.mjs";
 import type { AnalyticsEvent } from "@/lib/analyticsEvents";
@@ -55,7 +56,8 @@ export async function capturePosthogEvent(input: {
   try {
     const response = await fetch(POSTHOG_EU_CAPTURE_URL, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...posthogVisitorHeaders(input.clientIp, input.userAgent) },
+      redirect: "error",
       body: JSON.stringify({
         api_key: apiKey,
         event: input.event.name,
