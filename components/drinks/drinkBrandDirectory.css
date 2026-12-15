@@ -382,3 +382,37 @@
 .drinkBrandDirectory__photo {
   margin: var(--space-5) 0 0;
 }
+
+.regionalDrink h2,
+.regionalDrink h3 {
+  color: var(--ink);
+  line-height: var(--leading-tight);
+  margin: 0 0 var(--space-2);
+}
+
+.regionalDrink h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+
+.regionalDrink h3 {
+  font-size: var(--text-md);
+}
+
+.regionalDrink p {
+  margin: 0;
+}
+
+.regionalDrink article {
+  border-top: 1px solid var(--line-soft);
+  padding-block: var(--space-4) var(--space-2);
+  margin-top: var(--space-3);
+  scroll-margin-top: calc(var(--space-12) * 2);
+}
+
+.regionalDrink a {
+  display: inline-block;
+  min-height: 44px;
+  padding-block: var(--space-3);
+  overflow-wrap: anywhere;
+}
