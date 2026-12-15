@@ -24,11 +24,14 @@ import {
   subscribeRememberedNearMode,
   writeRememberedNearMode,
 } from "@/lib/nearModePreference";
+import type { NearArea } from "@/lib/nearAreas.server";
 import type { NearDrinkLanes } from "@/lib/nearCheapestAnything";
 import type { NearGuinnessPrice } from "@/lib/nearMeAnswer";
 import type { PintRouletteFact } from "@/lib/pintRoulette";
 import { resolveNightPatch } from "@/lib/nightPatches";
 
+import NearAreaPicker from "./NearAreaPicker";
+import RegionalPints from "./RegionalPints";
 import NearDeskNow from "./NearDeskNow";
 import NearMeNow from "./NearMeNow";
 import NearModeSwitch from "./NearModeSwitch";
@@ -70,6 +73,7 @@ function resolveNearPageMode({
 }
 
 type NearPageClientProps = {
+  areas?: NearArea[];
   /** Listed Guinness rows for the "Cheapest Guinness" line (lib/nearGuinness.server.ts). */
   guinnessPrices?: readonly NearGuinnessPrice[];
   /** Listed wine, cola, coffee and alcohol-free rows for Cheapest anything. */
@@ -78,7 +82,7 @@ type NearPageClientProps = {
   rouletteFacts?: readonly PintRouletteFact[];
 };
 
-function NearPageBody({ guinnessPrices, drinkLanes, rouletteFacts = [] }: NearPageClientProps) {
+function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = [] }: NearPageClientProps) {
   const preferredCity = useSyncExternalStore(
     subscribePreferredCity,
     readPreferredCity,
@@ -92,12 +96,14 @@ function NearPageBody({ guinnessPrices, drinkLanes, rouletteFacts = [] }: NearPa
     () => true,
     () => false,
   );
-  const cityId = preferredCity ?? DEFAULT_CITY_ID;
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const patchParam = searchParams.get("patch");
   const initialPatchId = resolveNightPatch(patchParam)?.id ?? null;
+  const cityId = initialPatchId ? DEFAULT_CITY_ID : preferredCity ?? DEFAULT_CITY_ID;
+  const regional = hydrated && Boolean(patchParam && !initialPatchId);
+  const area = regional ? areas.find(({ slug }) => slug === patchParam) : undefined;
   const autoLocate = resolveNearAutoLocate(searchParams);
   const rememberedMode = useSyncExternalStore(
     subscribeRememberedNearMode,
@@ -148,10 +154,15 @@ function NearPageBody({ guinnessPrices, drinkLanes, rouletteFacts = [] }: NearPa
         {/* Physical QR arrival (PLG Wave 2): one honest orientation line when
             the drinker scanned a bar poster or beer mat into /near?src=poster. */}
         <PosterLandingNote query={hydrated ? searchParams : null} />
-        <NearModeSwitch value={mode} onChange={setMode} />
+        {!regional && <NearModeSwitch value={mode} onChange={setMode} />}
+        {areas.length > 0 && (regional || mode === "pint") && (
+          <NearAreaPicker areas={areas} value={area?.slug ?? initialPatchId ?? ""} />
+        )}
         {/* Idle-first on /near so patch chips are reachable without granting
             location. Shareable ?patch= deep links answer immediately. */}
-        {mode === "desk" ? (
+        {regional ? (
+          <RegionalPints area={area} key={area?.slug} />
+        ) : mode === "desk" ? (
           <NearDeskNow
             autoLocate={hydrated && autoLocate}
             initialPatchId={initialPatchId}
@@ -159,6 +170,7 @@ function NearPageBody({ guinnessPrices, drinkLanes, rouletteFacts = [] }: NearPa
           />
         ) : (
           <NearMeNow
+            key={cityId}
             cityId={cityId}
             autoLocate={hydrated && autoLocate}
             initialPatchId={initialPatchId}
@@ -171,23 +183,19 @@ function NearPageBody({ guinnessPrices, drinkLanes, rouletteFacts = [] }: NearPa
         )}
         {/* Pint roulette sits under the whole Pint answer, never in front of
             it: the answer is the page, and a random pick is the aside. */}
-        {mode === "desk" ? null : <NearPintRoulette facts={rouletteFacts} cityId={cityId} />}
+        {regional || mode === "desk" ? null : <NearPintRoulette key={`roulette-${cityId}`} facts={rouletteFacts} cityId={cityId} />}
         {/* The first-run setup is offered here, under the answer, and never
             stands in front of it (owner decision 16 Oct 2026). */}
-        <NearOnboardingChip />
+        {!regional && <NearOnboardingChip />}
       </main>
     </div>
   );
 }
 
-export default function NearPageClient({
-  guinnessPrices,
-  drinkLanes,
-  rouletteFacts,
-}: NearPageClientProps = {}) {
+export default function NearPageClient(props: NearPageClientProps = {}) {
   return (
     <Suspense fallback={<div className="nmnPage" aria-busy="true" />}>
-      <NearPageBody guinnessPrices={guinnessPrices} drinkLanes={drinkLanes} rouletteFacts={rouletteFacts} />
+      <NearPageBody {...props} />
     </Suspense>
   );
 }

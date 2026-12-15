@@ -21,6 +21,36 @@
   box-sizing: border-box;
 }
 
+.nmnRegionalCard {
+  box-sizing: border-box;
+  color: var(--ink);
+  text-decoration: none;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0;
+}
+
+.nmnAreaPicker {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.nmnAreaPicker select {
+  max-width: 100%;
+  min-height: 44px;
+  font-size: var(--text-base);
+}
+
+.nmnPageBody:has(.nmnAreaPicker):not(:has(.nearModeSwitch)) {
+  display: block;
+  max-width: min(560px, 100%);
+}
+
 /* Poster QR arrival: one orientation line above the near-me answer. A note,
    not an accent: it takes the panel and ink, and the page's coral stays on
    Find my pint. */

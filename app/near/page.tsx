@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import NearPageClient from "@/components/nearme/NearPageClient";
+import { regionalNearAreas } from "@/lib/nearAreas.server";
 import { loadNearDrinkLanes } from "@/lib/nearCheapestAnything.server";
 import { loadNearGuinnessPrices } from "@/lib/nearGuinness.server";
 import { loadPintRouletteFacts } from "@/lib/pintRouletteFacts.server";
@@ -10,9 +11,9 @@ import { loadPintRouletteFacts } from "@/lib/pintRouletteFacts.server";
 // answer. noindex — this is a per-user, location-dependent view, not a
 // crawlable page (the borough pages carry the indexable price content).
 export const metadata: Metadata = {
-  title: "Find my pint. Nearby London pint prices",
+  title: "Find my pint. Nearby UK pint prices",
   description:
-    "PUBMAXX compares listed pint prices near you, cheapest first. Use your location or pick a London patch.",
+    "PUBMAXX compares listed pint prices near you, cheapest first. Use your location or pick a town or area.",
   robots: { index: false, follow: true },
   alternates: { canonical: "/near" },
 };
@@ -42,6 +43,7 @@ export default async function NearPage() {
   ]);
   return (
     <NearPageClient
+      areas={regionalNearAreas()}
       guinnessPrices={guinnessPrices}
       drinkLanes={drinkLanes}
       rouletteFacts={rouletteFacts}
