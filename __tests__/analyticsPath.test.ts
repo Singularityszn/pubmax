@@ -29,6 +29,19 @@ describe("analytics referrer boundary", () => {
     expect(analyticsReferrerFromUrl(referrer, "https://pubmaxxing.com/map")).toBe(expected);
   });
 
+  it.each([
+    ["/pubs/venue-lds-102of38", "/pubs/[id]"],
+    ["/drink/guinness", "/drink/[slug]"],
+    ["/area/soho", "/area/[slug]"],
+    ["/area/soho/drink/guinness", "/area/[slug]/drink/[brand]"],
+    ["/guides", "/guides"],
+  ])("keeps only the public page template for %s", (path, template) => {
+    const origin = "https://pubmaxxing.com";
+    expect(analyticsPageviewSurfaceFromPath(path)).toBe(template);
+    expect(analyticsReferrerFromUrl(`${origin}${path}?q=private#sample`, origin)).toBe(origin + template);
+    expect(analyticsPageviewSurfaceFromPath(`${path}/extra`)).toBeNull();
+  });
+
   it("drops unrecognised same-origin paths", () => {
     expect(
       analyticsReferrerFromUrl(

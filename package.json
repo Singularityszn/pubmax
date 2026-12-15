@@ -167,6 +167,7 @@
     "report:calibration": "node scripts/calibration_report.mjs",
     "report:area-pilot": "node scripts/score-area-pilot.mjs",
     "report:host-pilot": "node scripts/score-host-pilot.mjs",
+    "report:answer-citations": "node scripts/score-answer-citations.mjs",
     "regenerate:pal-answer-key": "node --conditions=react-server --import tsx scripts/regenerate-pal-answer-key.mjs",
     "verify:famous-venues:web": "node --env-file-if-exists=.env.local --import tsx scripts/verify_famous_venues_web.mjs",
     "verify:famous-venues": "node --env-file-if-exists=.env.local --import tsx scripts/verify_famous_venues.mjs",
