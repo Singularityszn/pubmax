@@ -242,8 +242,9 @@ describe("post-callback handle claim routing", () => {
 
   it.each([
     "/invite/0123456789abcdef0123456789abcdef?rsvp=going",
+    "/invite/0123456789abcdef0123456789abcdef?vote=venue-oyjara",
     "https://pubmaxxing.com/invite/0123456789abcdef0123456789abcdef",
-  ])("keeps a crawl invite reply through callback and handle claiming: %s", async (landedUrl) => {
+  ])("keeps a crawl invite reply or shortlist choice through callback and handle claiming: %s", async (landedUrl) => {
     const door = landedUrl.replace("https://pubmaxxing.com", "");
     const destination = await handleClaimRouteAfterSignIn(
       SESSION, landedUrl, storageWith(new Map()), requestAnswering(null),
