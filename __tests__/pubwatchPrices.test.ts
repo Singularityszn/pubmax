@@ -315,6 +315,10 @@ describe("addListingSiteRows for PubWatch UK", () => {
     expect(slim[0]).toMatchObject({ cheapestPrice: 6.1, priceSource: "PubWatch UK" });
     expect(build()).toEqual(first);
     expect(first.map((row) => row.drinkLabel)).toEqual(["Guinness", "Lager"]);
+    // A projected menu price can also have an operator as its publisher.
+    // Its underlying serving evidence stays in the bundle, not the map pin.
+    slim[0] = { ...slim[0]!, priceSource: "thepub.example", bundlePint: true };
+    expect(build()).toEqual(first);
     expect(curatedBaselineDays(slim)).toEqual(new Map([[ownReadingKey("venue-curated-ten", "beer"), "2026-10-01"]]));
   });
 });

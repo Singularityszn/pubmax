@@ -455,13 +455,16 @@ function operatorLeftDays() {
   return days;
 }
 
-/** A listing the London index took from an earlier bundle is not the venue's own price. */
+/** Only independent London readings can set a baseline for the next build. */
 function curatedBaseline(slimRows) {
   const rows = slimRows ?? (existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : []);
   const listingPublishers = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
   const days = new Map();
   const pinned = new Set();
   for (const row of Array.isArray(rows) ? rows : []) {
+    // A projected map price has lost the original serving information.
+    // ownReadingDays and pinnedReadingKeys check the actual source rows.
+    if (row?.bundlePint === true) continue;
     if (typeof row?.id === "string" && typeof row.priceObservedAt === "string" && !listingPublishers.has(row.priceSource)) {
       const key = ownReadingKey(row.id, "beer");
       days.set(key, row.priceObservedAt.slice(0, 10));
