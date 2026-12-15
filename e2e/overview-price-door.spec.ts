@@ -2,8 +2,9 @@ import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { expect, test, type Page } from "./helpers/routeTeardown";
 
 import {
-  COMMUNITY_SHEET_FIXTURE_VENUE_ID,
-  COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
+  COMMUNITY_SHEET_FIXTURE_MAP_PATH as DROP_ONLY_PATH,
+  COMMUNITY_SHEET_FIXTURE_VENUE_ID as DROP_ONLY,
+  COMMUNITY_SHEET_FIXTURE_VENUE_NAME as DROP_ONLY_NAME,
 } from "./helpers/communitySheetFixture";
 import { installAuthDoubles } from "./helpers/authDoubles";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
@@ -13,26 +14,25 @@ import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { mobileMapShellControl } from "./helpers/mobileMapShell";
 import { expectHydrated } from "./helpers/streamedPage";
+import { storeThemeChoice } from "./helpers/themeClock";
 
 test.use({
   launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
   viewport: { width: 390, height: 844 },
+  serviceWorkers: "block",
 });
 
-const HATTON = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
 const UNPRICED = "venue-1k89h7u";
-// No published price, and on the first map cell, so its sheet opens as fast as the fixture pub's.
-const DROP_ONLY = "venue-ll7eql";
-const DROP_ONLY_NAME = "Freemasons Arms";
 const LISTED_ONLY = "venue-133bdp8";
 const DAY_MS = 24 * 60 * 60 * 1000;
+const priceProof = { tag: "@map-price-proof" };
 
 type DropRow = Record<string, unknown>;
 
 function row(overrides: DropRow = {}): DropRow {
   return {
     id: "e3f592df-0dc3-434e-a6a4-a154e5358bbc",
-    venueId: HATTON,
+    venueId: DROP_ONLY,
     handle: "tester",
     drink: "Lager",
     priceGbp: 4.5,
@@ -44,15 +44,10 @@ function row(overrides: DropRow = {}): DropRow {
     createdAt: new Date(Date.now() - 4 * DAY_MS).toISOString(),
     pintPhotoUrl: null,
     venuePhotoUrl: null,
-    venueName: COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
-    venueMapUrl: `/map?sel=${HATTON}`,
+    venueName: DROP_ONLY_NAME,
+    venueMapUrl: DROP_ONLY_PATH,
     ...overrides,
   };
-}
-
-/** A drop at a pub with no published price, so the drop alone decides its headline. */
-function dropOnlyRow(overrides: DropRow = {}): DropRow {
-  return row({ venueId: DROP_ONLY, venueName: DROP_ONLY_NAME, venueMapUrl: `/map?sel=${DROP_ONLY}`, ...overrides });
 }
 
 const confirmation = {
@@ -65,12 +60,12 @@ const confirmation = {
 const STATES: Record<string, { venueId: string; drops: DropRow[] }> = {
   none: { venueId: UNPRICED, drops: [] as DropRow[] },
   listed: { venueId: LISTED_ONLY, drops: [] as DropRow[] },
-  "logged-once": { venueId: HATTON, drops: [row()] },
+  "logged-once": { venueId: DROP_ONLY, drops: [row()] },
   // TWO DRINKERS, TWO PRICES (captain 7 Sept 2026). The pub Grok read on the
   // 08:37 deploy: it said "Logged once" over £4.50 and £4.70 and offered
   // "Still £4.70?". Its door now asks which of the two the reader paid.
   disputed: {
-    venueId: HATTON,
+    venueId: DROP_ONLY,
     drops: [
       row({ priceGbp: 4.7 }),
       row({
@@ -83,7 +78,7 @@ const STATES: Record<string, { venueId: string; drops: DropRow[] }> = {
     ],
   },
   confirmed: {
-    venueId: HATTON,
+    venueId: DROP_ONLY,
     drops: [
       row({ confirmation, createdAt: new Date(Date.now() - 2 * DAY_MS).toISOString() }),
       row({
@@ -133,9 +128,16 @@ async function openVenueSheet(page: Page) {
   return venueSheet;
 }
 
-test.setTimeout(120_000);
-
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, testInfo) => {
+  if (testInfo.tags.includes(priceProof.tag)) {
+    await storeThemeChoice(page, "light");
+    await installDeterministicMapBasemap(page);
+    if (process.env.PUBMAX_MAP_PRICE_PROOF_SHA) {
+      const response = await page.request.get("/api/version");
+      await expect(response).toBeOK();
+      expect((await response.json()).gitCommitSha).toBe(process.env.PUBMAX_MAP_PRICE_PROOF_SHA);
+    }
+  }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -169,29 +171,51 @@ async function selectThroughSearch(page: Page, name: string, venueId: string) {
 /** Opens the drop-only pub, then reopens it with its drop read held until the returned release runs. */
 async function reopenDropOnlyWithHeldRead(page: Page): Promise<() => void> {
   let hold = false;
+  let readStarted!: () => void;
+  const startedRead = new Promise<void>((resolve) => { readStarted = resolve; });
   let releaseRead: () => void = () => {};
   const heldRead = new Promise<void>((resolve) => { releaseRead = resolve; });
   await page.route("**/api/pint-drops**", async (route) => {
-    const selected = new URL(route.request().url()).searchParams.get("venueId") === DROP_ONLY;
-    const held = selected && hold;
-    if (held) await heldRead;
-    await route.fulfill({ json: { drops: held ? [dropOnlyRow({ priceGbp: 4.7 })] : [] } });
+    const held = hold && isDropRead(route.request().url(), DROP_ONLY);
+    if (held) {
+      readStarted();
+      await heldRead;
+    }
+    await route.fulfill({ json: { drops: held ? [row({ priceGbp: 4.7 })] : [] } });
   });
-  const firstRead = page.waitForResponse((response) => {
-    const url = new URL(response.url());
-    return url.pathname === "/api/pint-drops" && url.searchParams.get("venueId") === DROP_ONLY;
-  });
-  await page.goto(`/map?sel=${DROP_ONLY}`);
+  const firstRead = page.waitForResponse((response) => isDropRead(response.url(), DROP_ONLY));
+  await page.goto(DROP_ONLY_PATH);
   await firstRead;
   await expect(page.locator('.mobileSheetPortal[data-sheet-kind="venue"] [data-venue-hero-price]'))
     .toBeVisible({ timeout: 30_000 });
   await selectThroughSearch(page, "Sir Christopher Hatton", "venue-1vle947");
   hold = true;
-  await selectThroughSearch(page, DROP_ONLY_NAME, DROP_ONLY);
-  return releaseRead;
+  try {
+    await selectThroughSearch(page, DROP_ONLY_NAME, DROP_ONLY);
+    await startedRead;
+    return releaseRead;
+  } catch (error) {
+    releaseRead();
+    throw error;
+  }
 }
 
-test("keeps the price neutral until the selected pub's drops answer", async ({ page }) => {
+function isDropRead(href: string, venueId: string) {
+  const url = new URL(href);
+  return url.pathname === "/api/pint-drops" && url.searchParams.get("venueId") === venueId;
+}
+
+async function capturePrice(page: Page, venueId: string, venueName: string, file: string) {
+  await expect(page).toHaveURL((url) => url.pathname === "/map" && url.searchParams.get("sel") === venueId);
+  const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
+  await expect(sheet.getByRole("heading", { name: venueName, exact: true })).toBeVisible();
+  await expect(sheet.locator("[data-venue-hero-price]")).toBeVisible();
+  const drawer = sheet.locator(".mobileSharedSheet");
+  await expectLayoutSettled(drawer);
+  await drawer.screenshot({ path: test.info().outputPath(file), animations: "disabled" });
+}
+
+test("keeps the price neutral until the selected pub's drops answer", priceProof, async ({ page }) => {
   let releaseRead: () => void = () => {};
   try {
     releaseRead = await reopenDropOnlyWithHeldRead(page);
@@ -200,10 +224,12 @@ test("keeps the price neutral until the selected pub's drops answer", async ({ p
     await expect(peek).toContainText(PRICE_PENDING_LINE);
     await expect(peek).not.toContainText(/est\.|No price yet/);
     await expect(sheet.locator(".venueInspector")).not.toContainText(/est\. £/);
+    await capturePrice(page, DROP_ONLY, DROP_ONLY_NAME, "price-pending.png");
+    await expect(peek).toContainText(PRICE_PENDING_LINE);
     releaseRead();
     await expect(peek).toContainText("£4.70", { timeout: 20_000 });
     await expect(peek).not.toContainText(PRICE_PENDING_LINE);
-    await page.screenshot({ path: test.info().outputPath("price-settled.png") });
+    await capturePrice(page, DROP_ONLY, DROP_ONLY_NAME, "price-settled.png");
   } finally {
     releaseRead();
   }
@@ -231,18 +257,23 @@ test("a pending pub read never claims an empty drinker price record in Overview"
   }
 });
 
-test("a failed pub price read ends checking and names the unavailable read", async ({ page }) => {
+test("a failed pub price read ends checking and names the unavailable read", priceProof, async ({ page }) => {
   await page.route("**/api/price-submit**", (route) => route.fulfill({ json: { prices: [], signals: [] } }));
-  await page.route("**/api/pint-drops**", (route) => route.fulfill({ status: 503, json: { error: "Fixture unavailable" } }));
+  await page.route("**/api/pint-drops**", (route) =>
+    isDropRead(route.request().url(), UNPRICED)
+      ? route.fulfill({ status: 503, json: { error: "Fixture unavailable" } })
+      : route.fulfill({ json: { drops: [] } }));
+  const read = page.waitForResponse((response) => isDropRead(response.url(), UNPRICED));
   await page.goto(`/map?sel=${UNPRICED}`);
+  expect((await read).status()).toBe(503);
   const sheet = await openVenueSheet(page);
   await expect(sheet.locator(".venueInspector")).toContainText("could not read", { timeout: 20_000 });
   await expect(sheet.locator(".venueInspector")).not.toContainText(PRICE_PENDING_LINE);
   await expect(sheet.locator("[data-venue-hero-price]")).not.toContainText(PRICE_PENDING_LINE);
   await expect(sheet.locator("[data-venue-hero-price]")).toContainText("could not read");
   await expect(sheet.locator(".mobileVenuePeekDrop")).toHaveCount(0);
-  await page.screenshot({ path: test.info().outputPath("price-read-unavailable.png") });
   await expect(sheet.locator("[data-venue-hero-price]")).not.toContainText(/No price yet|Be the first/);
+  await capturePrice(page, UNPRICED, "The Paviours Arms", "price-read-unavailable.png");
 });
 
 const refreshViews = [
@@ -257,7 +288,7 @@ const refreshViews = [
 for (const view of refreshViews) {
   test(`${view.query || "default pint view, unavailable refresh"} (${view.category}): keeps the observed price while reopening a pub`, async ({ page }) => {
     const price = {
-      venueId: HATTON,
+      venueId: DROP_ONLY,
       drinkCategory: view.category,
       priceGbp: 2.5,
       submittedAt: Date.now(),
@@ -266,7 +297,7 @@ for (const view of refreshViews) {
     };
     await page.route("**/api/price-submit**", (route) => {
       const venueId = new URL(route.request().url()).searchParams.get("venueId");
-      return route.fulfill({ json: { prices: venueId && venueId !== HATTON ? [] : [price], signals: [] } });
+      return route.fulfill({ json: { prices: venueId && venueId !== DROP_ONLY ? [] : [price], signals: [] } });
     });
     let holdRefresh = false;
     let releaseRead!: () => void;
@@ -274,7 +305,7 @@ for (const view of refreshViews) {
     const heldRead = new Promise<void>((resolve) => { releaseRead = resolve; });
     const startedRead = new Promise<void>((resolve) => { readStarted = resolve; });
     await page.route("**/api/pint-drops**", async (route) => {
-      const selected = new URL(route.request().url()).searchParams.get("venueId") === HATTON;
+      const selected = isDropRead(route.request().url(), DROP_ONLY);
       if (holdRefresh && selected) {
         readStarted();
         await heldRead;
@@ -302,17 +333,15 @@ for (const view of refreshViews) {
       await expect(sheet).toBeVisible();
     };
     try {
-      await page.goto(`/map?${view.query}&sel=${HATTON}`);
+      await page.goto(`/map?${view.query}&sel=${DROP_ONLY}`);
       await expect(peek).toContainText("£2.50", { timeout: 30_000 });
       await selectPub("The French House", "venue-1kpe609");
       holdRefresh = true;
-      await selectPub(COMMUNITY_SHEET_FIXTURE_VENUE_NAME, HATTON);
+      await selectPub(DROP_ONLY_NAME, DROP_ONLY);
       await startedRead;
       await expect(peek).toContainText("£2.50");
       await expect(peek).not.toContainText(PRICE_PENDING_LINE);
-      const settledRead = page.waitForResponse((response) =>
-        new URL(response.url()).searchParams.get("venueId") === HATTON &&
-        new URL(response.url()).pathname === "/api/pint-drops");
+      const settledRead = page.waitForResponse((response) => isDropRead(response.url(), DROP_ONLY));
       releaseRead();
       await settledRead;
       await expect(peek).toContainText("£2.50");
@@ -353,10 +382,10 @@ test("city-wide confirmed pint stays visible while selected venue details load",
   const confirmedDrops = STATES.confirmed.drops.map((drop) => ({ ...drop, priceGbp: 4.7 }));
   await page.route("**/api/pint-drops**", async (route) => {
     const venueId = new URL(route.request().url()).searchParams.get("venueId");
-    if (venueId === HATTON) await heldRead;
-    await route.fulfill({ json: { drops: !venueId || venueId === HATTON ? confirmedDrops : [] } });
+    if (venueId === DROP_ONLY) await heldRead;
+    await route.fulfill({ json: { drops: !venueId || venueId === DROP_ONLY ? confirmedDrops : [] } });
   });
-  await page.route(`**/api/venue/${HATTON}*`, async (route) => {
+  await page.route(`**/api/venue/${DROP_ONLY}*`, async (route) => {
     detailRequested = true;
     await heldRead;
     const response = await route.fetch();
@@ -383,24 +412,29 @@ test("city-wide confirmed pint stays visible while selected venue details load",
       await searchButton.click();
       await expect(page.getByRole("combobox", { name: "Search pubs" })).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 20_000 });
-    await page.getByRole("combobox", { name: "Search pubs" }).fill(COMMUNITY_SHEET_FIXTURE_VENUE_NAME);
+    await page.getByRole("combobox", { name: "Search pubs" }).fill(DROP_ONLY_NAME);
     const option = page.getByRole("listbox", { name: "Search suggestions" })
-      .getByRole("option", { name: new RegExp(COMMUNITY_SHEET_FIXTURE_VENUE_NAME) }).first();
+      .getByRole("option", { name: new RegExp(DROP_ONLY_NAME) }).first();
     await expect(option).toBeVisible({ timeout: 30_000 });
     await option.click();
-    await expect.poll(() => new URL(page.url()).searchParams.get("sel")).toBe(HATTON);
+    await expect.poll(() => new URL(page.url()).searchParams.get("sel")).toBe(DROP_ONLY);
     await expect.poll(() => detailRequested).toBe(true);
     const peek = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] [data-venue-hero-price]');
     await expect(peek).toBeVisible({ timeout: 30_000 });
-    await expect(peek).toContainText("£4.70");
-    await expect(peek.locator(".venueCompactPrice")).toHaveText(/^£4\.70Pint\d{1,2} [A-Z][a-z]{2}$/);
-    await expect(peek.locator('[data-pint-trust="confirmed"]')).toBeVisible();
+    const confirmed = peek.locator(`[data-pint-trust="confirmed"][data-venue-id="${DROP_ONLY}"]`);
+    await expect(confirmed).toBeVisible();
+    await expect(confirmed).toHaveText("£4.70Pint");
     await expect(peek).not.toContainText(/Loading prices|No price yet|est\./);
+    const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
+    const skeleton = sheet.locator(".venueSheetSkeleton");
+    await expect(skeleton).toBeAttached();
     expect(detailSettled).toBe(false);
     releaseRead();
     await expect.poll(() => detailSettled).toBe(true);
-    await expect(peek).toContainText("£4.70");
-    await expect(peek.locator('[data-pint-trust="confirmed"]')).toBeVisible();
+    await expect(skeleton).toHaveCount(0);
+    await expect(sheet.locator(".detailLoadNotice")).toHaveCount(0);
+    await expect(confirmed).toBeVisible();
+    await expect(confirmed).toHaveText("£4.70Pint");
     await expect(peek).not.toContainText(PRICE_PENDING_LINE);
   } finally {
     releaseRead();
@@ -460,11 +494,11 @@ for (const fixture of RESELECTED_PRICE_CASES) {
       } });
     });
     await page.route("**/api/pint-drops**", async (route) => {
-      const selected = new URL(route.request().url()).searchParams.get("venueId") === DROP_ONLY;
+      const selected = isDropRead(route.request().url(), DROP_ONLY);
       if (selected) targetReads += 1;
       const renewed = selected && targetReads > 1;
       if (renewed) await heldRead;
-      await route.fulfill({ json: { drops: renewed ? [dropOnlyRow({ priceGbp: 4.7 })] : [] } });
+      await route.fulfill({ json: { drops: renewed ? [row({ priceGbp: 4.7 })] : [] } });
     });
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
     const peek = sheet.locator("[data-venue-hero-price]");
@@ -480,20 +514,14 @@ for (const fixture of RESELECTED_PRICE_CASES) {
       }
     };
     try {
-      const initialRead = page.waitForResponse((response) => {
-        const url = new URL(response.url());
-        return url.pathname === "/api/pint-drops" && url.searchParams.get("venueId") === DROP_ONLY;
-      });
-      await page.goto(`/map?sel=${DROP_ONLY}&${fixture.query}`);
+      const initialRead = page.waitForResponse((response) => isDropRead(response.url(), DROP_ONLY));
+      await page.goto(`${DROP_ONLY_PATH}&${fixture.query}`);
       await initialRead;
       await expect(peek).toBeVisible({ timeout: 30_000 });
       if (fixture.shown === "pint") {
         await expect(peek).toContainText("£6.50");
       } else await expectLensEvidence();
-      const otherRead = page.waitForResponse((response) => {
-        const url = new URL(response.url());
-        return url.pathname === "/api/pint-drops" && url.searchParams.get("venueId") === "venue-1vle947";
-      });
+      const otherRead = page.waitForResponse((response) => isDropRead(response.url(), "venue-1vle947"));
       await selectThroughSearch(page, "Sir Christopher Hatton", "venue-1vle947");
       await otherRead;
       await selectThroughSearch(page, DROP_ONLY_NAME, DROP_ONLY);
@@ -502,10 +530,7 @@ for (const fixture of RESELECTED_PRICE_CASES) {
         await expect(peek).toContainText(PRICE_PENDING_LINE);
         await expect(peek).not.toContainText(/£6\.00|£6\.50|£4\.70/);
       } else await expectLensEvidence();
-      const renewedRead = page.waitForResponse((response) => {
-        const url = new URL(response.url());
-        return url.pathname === "/api/pint-drops" && url.searchParams.get("venueId") === DROP_ONLY;
-      });
+      const renewedRead = page.waitForResponse((response) => isDropRead(response.url(), DROP_ONLY));
       releaseRead();
       await renewedRead;
       if (fixture.shown === "pint") {
@@ -588,11 +613,11 @@ test("the confirm door still lands on the Pint Drop composer with the figure see
   page,
 }) => {
   const stub = await installAuthDoubles(page);
-  await serveDrops(page, DROP_ONLY, [dropOnlyRow()]);
+  await serveDrops(page, DROP_ONLY, [row()]);
   await page.goto("/");
   await stub.signedInAs("B");
 
-  await page.goto(`/map?sel=${DROP_ONLY}`);
+  await page.goto(DROP_ONLY_PATH);
   const sheet = await openVenueSheet(page);
   await sheet.getByText("Price details", { exact: true }).click();
   const door = sheet.locator('[data-price-door="confirm"]');
