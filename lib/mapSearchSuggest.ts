@@ -91,6 +91,8 @@ export function mapSearchVenuesLeadAreas(input: {
 export type SuggestOrigin = "user" | "map-centre";
 
 export type AreaSuggestion = {
+  /** Only an exact station or known alias can lead directly to its guide. */
+  stationGuide?: { name: string; slug: string };
   /** Stable React key + fly identity ("area:shoreditch" / "locality:willesden"
    *  / "borough:hackney"). */
   key: string;

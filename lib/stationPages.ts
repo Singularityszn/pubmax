@@ -1,4 +1,5 @@
 import { stations, type Station } from "@/lib/stationPageStations";
+import { stationSlug } from "@/lib/stationSearch";
 export { stations, type Station } from "@/lib/stationPageStations";
 import walkData from "@/data/station_walk_access.json";
 import { pintObservationTime } from "@/lib/comparablePint.mjs";
@@ -10,9 +11,7 @@ import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
 import type { IndexedVenue, VenueRef } from "@/lib/venueIndex";
 import type { Venue } from "@/lib/venues";
 
-export function stationSlug(name: string): string {
-  return name.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
+export { stationSlug };
 
 const walkStationNames = new Set(walkData.stations.map((station) => station.name));
 

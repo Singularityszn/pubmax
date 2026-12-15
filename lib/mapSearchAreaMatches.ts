@@ -3,6 +3,7 @@ import { haversineKm } from "@/lib/haversine";
 import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
 import type { AreaSuggestion, SuggestOrigin } from "@/lib/mapSearchSuggest";
 import type { Station } from "@/lib/stationPageStations";
+import { stationLabels, stationQuery, stationSlug } from "@/lib/stationSearch";
 import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
 
 /**
@@ -51,9 +52,11 @@ export function appendStationMatches(
 ) {
   const matches: { tier: number; suggestion: AreaSuggestion }[] = [];
   const seen = new Set<string>();
+  const { needle } = stationQuery(query);
+  if (!needle) return;
   for (const station of stations) {
-    const name = `${station.name} station`;
-    const tier = matchTier(query.includes(" ") ? [station.name, name] : [station.name], query);
+    const name = / station$/i.test(station.name) ? station.name : `${station.name} station`;
+    const tier = matchTier(stationLabels(station.name), needle);
     if (tier === null || !Number.isFinite(station.lng) || !Number.isFinite(station.lat)) continue;
     const slug = `station:${kebabSlug(station.name)}`;
     const key = `${slug}:${station.lat},${station.lng}`;
@@ -65,6 +68,7 @@ export function appendStationMatches(
       tier,
       suggestion: {
         key, kind: "locality", slug, name, center, distanceKm,
+        ...(tier === 0 ? { stationGuide: { name, slug: stationSlug(station.name) } } : {}),
         contextLabel: Number.isFinite(station.zone) ? `Station · Zone ${station.zone}` : "Station",
         areaNewsArea: "",
         flyZoom: LOCALITY_FLY_ZOOM,
