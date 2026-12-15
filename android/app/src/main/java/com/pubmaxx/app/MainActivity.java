@@ -32,6 +32,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(PageSystemBars.class);
         registerPlugin(OutingStepsPlugin.class);
+        registerPlugin(SignPostcardPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         if (bridge == null) return;
