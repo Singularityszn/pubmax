@@ -38,14 +38,14 @@ type Props = ComponentProps<typeof VenueInspector>;
 
 function PendingActionCard({ venueName, summary }: { venueName: string; summary: ReactNode }) {
   const footerSlot = useSheetFooterSlot();
-  if (!footerSlot || !summary) return null;
-  return createPortal(
+  if (!summary) return null;
+  const card = (
     <div className="venueActionCard" role="group" aria-label={`${venueName}, price and actions`}>
       {summary}
-      <div className="venueActionCardPendingActions" aria-hidden="true" />
-    </div>,
-    footerSlot,
+      {footerSlot ? <div className="venueActionCardPendingActions" aria-hidden="true" /> : null}
+    </div>
   );
+  return footerSlot ? createPortal(card, footerSlot) : card;
 }
 
 export default function LazyVenueInspector(props: Props) {
@@ -58,8 +58,8 @@ export default function LazyVenueInspector(props: Props) {
     <Suspense
       fallback={
         <>
-          <VenueSheetSkeleton />
           <PendingActionCard venueName={props.venue.name} summary={props.actionSummary} />
+          <VenueSheetSkeleton />
         </>
       }
     >
