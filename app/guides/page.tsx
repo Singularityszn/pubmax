@@ -62,7 +62,7 @@ function pubMeta(pub: Pick<HistoricPub, "dateLabel" | "borough" | "listed">): st
 
 export default async function GuidesPage() {
   const [pubs, drinks, swaps, regions] = await Promise.all([
-    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints(),
+    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints({ days: 90 }),
   ]);
   const now = new Date();
   const pick = pickPubOfTheWeek(pubs, now);

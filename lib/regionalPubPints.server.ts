@@ -14,7 +14,7 @@ import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { VenueListedPint } from "@/lib/venueListedPint";
 import { confirmedPubClosure, isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
-export type RegionalPubPint = VenueListedPint & {
+type RegionalPubPint = VenueListedPint & {
   id: string;
   name: string;
   observedOn: string;
@@ -28,7 +28,10 @@ export type RegionalPints = {
 
 // Regional detail pages use the slim pin and the UK bundle. A map estimate
 // cannot supply a published pint. An unreadable pack is not an empty city.
-export async function loadRegionalPubPints(now = Date.now()): Promise<RegionalPints[] | null> {
+export async function loadRegionalPubPints({
+  now = Date.now(),
+  days,
+}: { now?: number; days?: number } = {}): Promise<RegionalPints[] | null> {
   const cities = listEnabledCities().filter(({ id }) => id !== "london");
   const [reader, aliases, indexes] = await Promise.all([
     ukPriceBundleReader(),
@@ -38,6 +41,9 @@ export async function loadRegionalPubPints(now = Date.now()): Promise<RegionalPi
   if (reader.status === "unavailable" || aliases.status !== "ready") return null;
 
   const today = londonDayKey(now);
+  // Subtract calendar days from the London day key, including today even across clock changes.
+  const firstDay = days === undefined ? null
+    : new Date(Date.parse(today) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
   const regions: RegionalPints[] = [];
   for (const [i, city] of cities.entries()) {
     const index = indexes[i];
@@ -52,6 +58,7 @@ export async function loadRegionalPubPints(now = Date.now()): Promise<RegionalPi
       const bundle = runtimeBundlePricesForCategory(rows, BUNDLE_DEFAULT_CATEGORY, now);
       const { publishedPint: pint } = ledgerPublishedPrice({ ...venue, sourcedPrice: null }, bundle);
       if (!pint?.observedOn || pint.observedOn > today || !pint.publisher?.url) continue;
+      if (firstDay && pint.observedOn < firstDay) continue;
       pubs.push({ ...pint, id, name: venue.name, observedOn: pint.observedOn });
     }
     if (pubs.length) {
