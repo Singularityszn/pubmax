@@ -148,7 +148,7 @@ function AccountPintDropComposer({
     markPubmaxTiming("pubmax:composer-mounted");
   }, []);
 
-  const draftReady = useVenueDraft({
+  const { draftReady, beerReport } = useVenueDraft({
     venueId,
     resetComposer,
     setDropForm,
@@ -303,6 +303,7 @@ function AccountPintDropComposer({
 
       {/* ── The price step: the first thing the composer shows ──────────── */}
       <ComposerPriceStep
+        beerReport={beerReport}
         dropForm={dropForm}
         setDropForm={setDropForm}
         priceQuickAdds={priceQuickAdds}

@@ -1,3 +1,4 @@
+import { findBrand } from "@/lib/drinkBrands";
 import {
   cleanDrinkMeasureLabel,
   statedDrinkMeasure,
@@ -32,4 +33,19 @@ export function pintDropServingFromSearch(params: URLSearchParams, venueId: stri
     measure,
     measureLabel: measure === "other" ? cleanDrinkMeasureLabel(params.get(LABEL)) : "",
   };
+}
+
+// A map filter alone is not a request to log a pint. Explicit servings,
+// including incomplete ones, must never turn into a pint by inference.
+export function pintDropBeerFromSearch(params: URLSearchParams, venueId: string): PintDropServing | null {
+  if (params.get("log") !== "1" || params.get("sel") !== venueId) return null;
+  if (params.has(DRINK) || params.has(LABEL) || params.has("price")) return null;
+  const measures = params.getAll(MEASURE);
+  const measure = measures.length === 0 ? "pint" : statedDrinkMeasure(measures[0] ?? null);
+  if (measures.length > 1 || (measure !== "pint" && measure !== "half")) return null;
+  if (params.getAll("drink").some((category) => category !== "beer")) return null;
+  const brands = params.getAll("brand");
+  if (brands.length !== 1 || params.getAll("sel").length !== 1 || params.getAll("log").length !== 1) return null;
+  const match = findBrand(brands[0] ?? "");
+  return match?.category === "beer" ? { drink: match.brand.label, measure, measureLabel: "" } : null;
 }

@@ -105,6 +105,13 @@ describe("browseSelectionUrl", () => {
     expect(browseSelectionUrl("/map", search, "pub-b")).toBe("/map?sel=pub-b&log=1");
   });
 
+  it("keeps the map brand filter but stops the report when the visitor changes pubs", () => {
+    const search = "?sel=pub-a&brand=guinness&log=1";
+    expect(browseSelectionUrl("/map", search, "pub-a")).toBe("/map" + search);
+    expect(browseSelectionUrl("/map", search, "pub-b")).toBe("/map?sel=pub-b&brand=guinness");
+    expect(cleanMapUrl("/map", search)).toBe("/map?brand=guinness");
+  });
+
   it("drops the previous pub's table ask on a direct selection change", () => {
     expect(browseSelectionUrl("/map", "?sel=pub-a&table=8&food=1", "pub-b"))
       .toBe("/map?sel=pub-b&food=1");

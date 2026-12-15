@@ -20,7 +20,7 @@ vi.mock("@/components/auth/authContext", () => ({
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: io.post }));
-vi.mock("@/components/map/composer/useVenueDraft", () => ({ useVenueDraft: () => true }));
+vi.mock("@/components/map/composer/useVenueDraft", () => ({ useVenueDraft: () => ({ draftReady: true, beerReport: false }) }));
 vi.mock("@/components/map/composer/useIsMobileComposer", () => ({ useIsMobileComposer: () => true }));
 vi.mock("@/components/map/composer/useSpeechDictation", () => ({
   useSpeechDictation: () => ({ speechSupported: false, listening: false, error: "", toggleListening: () => {} }),

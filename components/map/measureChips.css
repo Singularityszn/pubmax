@@ -22,6 +22,7 @@
   font-weight: 700;
 }
 
+.measureOptions,
 .measureChips {
   display: flex;
   flex-wrap: wrap;

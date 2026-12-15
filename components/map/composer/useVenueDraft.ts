@@ -17,7 +17,7 @@ import { deviceAccountOwner, readDeviceAccountSessionRevision } from "@/lib/devi
 import { trackEvent } from "@/lib/analytics";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
-import { pintDropServingFromSearch, type PintDropServing } from "@/lib/pintDropServing";
+import { pintDropBeerFromSearch, pintDropServingFromSearch, type PintDropServing } from "@/lib/pintDropServing";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 
 type UseVenueDraftArgs = {
@@ -44,7 +44,7 @@ type UseVenueDraftArgs = {
 /**
  * Owns the venue-scoped draft lifecycle: hydrate on venue switch, persist on
  * every edit, and gate the composer's first interactive paint. Returns
- * `draftReady` — false until the current venue's saved draft has hydrated.
+ * the beer report layout and `draftReady` — false until the current venue's saved draft has hydrated.
  */
 export function useVenueDraft({
   venueId,
@@ -58,8 +58,9 @@ export function useVenueDraft({
   transientVoiceNoteBaseline,
   priceSeed = null,
   accountId,
-}: UseVenueDraftArgs): boolean {
+}: UseVenueDraftArgs) {
   const revision = readDeviceAccountSessionRevision();
+  const [beerReport, setBeerReport] = useState(false);
   const seededDrink = useRef<string | null>(null);
   const seededServing = useRef<PintDropServing | null>(null);
   const [draftReadyVenueId, setDraftReadyVenueId] = useState<string | null>(null);
@@ -80,7 +81,9 @@ export function useVenueDraft({
       if (!active) return;
       resetComposer();
       const ownedAccount = accountId && deviceAccountOwner(safeLocalStorage()) === accountId ? accountId : null;
-      const serving = pintDropServingFromSearch(params, venueId);
+      const beer = draft ? null : pintDropBeerFromSearch(params, venueId);
+      setBeerReport(beer !== null);
+      const serving = beer ?? pintDropServingFromSearch(params, venueId);
       const lastDrink = draft || serving ? null : readLastLoggedDrink(safeLocalStorage(), ownedAccount);
       seededDrink.current = lastDrink;
       seededServing.current = draft ? null : serving;
@@ -141,5 +144,5 @@ export function useVenueDraft({
     if (draftReady) markPubmaxTiming("pubmax:composer-interactive");
   }, [draftReady]);
 
-  return draftReady;
+  return { draftReady, beerReport };
 }

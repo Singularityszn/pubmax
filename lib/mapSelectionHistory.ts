@@ -26,7 +26,8 @@ export type PubmaxSelectionHistory = {
 // meet is the time a summon link names for it.
 // These parameters belong to a specific selection or acceptance arrival.
 // A clean Map entry removes them.
-// Everything else (pubs, mode, plan, log, style, band, …) is owned passthrough
+// Except for a named pub’s beer report, log is an independent map action.
+// Everything else (pubs, mode, plan, style, band, …) is owned passthrough
 // and is preserved on every rewrite.
 const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet", "pairedPint", ...PINT_DROP_SERVING_PARAMS] as const;
 const ACCEPTANCE_PARAMS = ["accept", "src"] as const;
@@ -104,6 +105,14 @@ function normalizeSearch(search: string): URLSearchParams {
   return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
 }
 
+// The brand remains a map filter. A request to report that beer belongs
+// to the original pub and must not prefill a second pub after a pin switch.
+function clearBrandReport(params: URLSearchParams): void {
+  if (params.has("sel") && params.has("brand") && params.get("log") === "1") {
+    params.delete("log");
+  }
+}
+
 function toUrl(pathname: string, params: URLSearchParams, hash: string): string {
   const query = params.toString();
   return query ? `${pathname}?${query}${hash}` : `${pathname}${hash}`;
@@ -120,6 +129,7 @@ export function searchHasSelection(search: string): boolean {
  */
 export function cleanMapUrl(pathname: string, search: string, hash = ""): string {
   const params = normalizeSearch(search);
+  clearBrandReport(params);
   for (const key of SELECTION_PARAMS) params.delete(key);
   return toUrl(pathname, params, hash);
 }
@@ -146,6 +156,7 @@ export function browseSelectionUrl(
   params.delete("meet");
   if (params.get("pairedPint") !== venueId) params.delete("pairedPint");
   if (params.get("sel") !== venueId) {
+    clearBrandReport(params);
     for (const key of PINT_DROP_SERVING_PARAMS) params.delete(key);
   }
   params.set("sel", venueId);
