@@ -27,7 +27,7 @@ import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { formatPrice } from "@/lib/venues";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import { computeZonePintIndex, formatZoneGbp, type ZonePintIndex } from "@/lib/zones";
+import { computeZonePintIndex, zonePintSummary } from "@/lib/zones";
 import PintIndexScreen from "./PintIndexScreen";
 
 import "@/components/listing/listing.css";
@@ -84,16 +84,6 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       description: PAGE_DESCRIPTION,
     },
   };
-}
-
-// THE HEAD SAYS LONDON'S OWN FIGURE FIRST (taste plan, 18 Oct 2026). The page
-// opened on a heading and a button, then three figures counted by other
-// people, before a reader met a London price. The zone medians are London's,
-// measured here, so the lede states the dearest and cheapest zone in one line.
-// It says nothing when fewer than two zones clear the floor (lib/zones.ts).
-function zoneLede(index: ZonePintIndex | null): string | null {
-  if (!index?.dearest || !index.cheapest || index.dearest.zone === index.cheapest.zone) return null;
-  return `Zone ${index.dearest.zone}'s median cheapest pint is ${formatZoneGbp(index.dearest.medianGbp)}. Zone ${index.cheapest.zone}'s is ${formatZoneGbp(index.cheapest.medianGbp)}.`;
 }
 
 function datasetJsonLd(snapshot: PintIndexSnapshot, boroughCount: number, pubCount: number) {
@@ -160,7 +150,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
   const national = citableNationalBenchmarks(NATIONAL_PINT_BENCHMARKS);
   const dearestPint = summary.dearestPint;
 
-  const ledeZones = zoneLede(zoneIndex);
+  const ledeZones = zonePintSummary(zoneIndex);
   const lede = ledeZones || undefined;
 
   // London's own figures come first, then the reader's own patch, then the
