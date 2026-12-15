@@ -549,6 +549,68 @@ test("comment failures stay distinct from an empty conversation and can be retri
   expect(attempts).toBe(2);
 });
 
+test("a reader can report a post and separately confirm a block on its author", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockAccess(page, "verified");
+  await mockActivity(page);
+  const author = "garden_quiz";
+  const item = { ...post("quiz-post", "Who is coming to the quiz?", "2026-10-26T18:00:00.000Z"), author: { handle: author } };
+  await page.route("**/api/social/posts**", (route) => fulfil(route, [item]));
+  await page.route("**/api/social/outbox", (route) => route.fulfill({ json: { posts: [] } }));
+  await page.route((url) => url.pathname === `/api/profiles/${author}`, (route) => route.fulfill({ json: {
+    profile: { id: "50000000-0000-4000-8000-000000000099", handle: author, displayName: "Garden Quiz", visibility: "public" },
+    projection: "full", socialLinks: [], counts: { followers: 0, following: 0 },
+  } }));
+  await page.route(`**/api/social/interactions?view=relationship&handle=${author}`, (route) =>
+    route.fulfill({ json: { relationship: { muted: false, blocked: false } } }));
+  const writes: unknown[] = [];
+  await page.route("**/api/social/interactions", async (route) => {
+    const request = route.request();
+    writes.push({ method: request.method(), payload: request.postDataJSON() });
+    await route.fulfill(writes.length === 1 ? { status: 503, json: { error: "Unavailable" } } : { json: { ok: true } });
+  });
+  await page.goto("/social");
+  const report = page.getByRole("button", { name: "Report this post" });
+  const reportedPost = page.getByRole("article").filter({ has: report });
+  await report.click();
+  const reasons = page.getByRole("group", { name: "Why are you reporting this post?" });
+  await expect(reasons).toBeVisible();
+  await reasons.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await expect(reasons).toBeInViewport({ ratio: 1 });
+  await reportedPost.screenshot({ path: testInfo.outputPath("report-options.png") });
+  await report.click();
+  await expect(reasons).toBeHidden();
+  expect(writes).toHaveLength(0);
+  const send = async () => {
+    await report.click();
+    await reasons.getByRole("button", { name: "Harassment" }).click();
+  };
+  await send();
+  await expect(page.getByText("That report did not send. Try again.")).toBeVisible();
+  await reportedPost.screenshot({ path: testInfo.outputPath("report-retry.png") });
+  await send();
+  await expect(page.getByText("Reported. The team reads every report.")).toBeVisible();
+  const submission = { method: "POST", payload: { action: "report", kind: "post", id: item.id, reason: "harassment" } };
+  expect(writes).toEqual([submission, submission]);
+  await reportedPost.screenshot({ path: testInfo.outputPath("report-sent.png") });
+
+  await page.getByRole("link", { name: `@${author}`, exact: true }).click();
+  await expect(page).toHaveURL(`/u/${author}`);
+  await page.getByText("Mute or block", { exact: true }).click();
+  const block = page.getByRole("button", { name: `Block @${author}`, exact: true });
+  await block.click();
+  await page.getByRole("button", { name: "Keep them" }).click();
+  expect(writes).toEqual([submission, submission]);
+  await block.click();
+  const confirm = page.getByRole("button", { name: `Yes, block @${author}` });
+  await confirm.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("block-confirm.png") });
+  await confirm.click();
+  await expect(page.getByRole("button", { name: `Unblock @${author}` })).toBeVisible();
+  expect(writes).toEqual([submission, submission, { method: "PUT", payload: { action: "block", targetHandle: author } }]);
+  await page.screenshot({ path: testInfo.outputPath("block-done.png") });
+});
+
 test("post reactions wait for confirmation and recover a refused change", async ({ page }) => {
   await mockAccess(page, "verified");
   await page.route("**/api/social/posts**", (route) => fulfil(route, [post("reaction-post", "A good table in the garden.", "2026-10-26T18:00:00.000Z")]));

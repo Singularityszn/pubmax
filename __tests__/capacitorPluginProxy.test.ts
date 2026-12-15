@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { closeSystemBrowser, openOAuthInSystemBrowser } from "@/lib/nativeOAuth";
 import { recordKeptAction, resetStoreReviewPrompt } from "@/lib/nativeReviewPrompt";
-import { shareViaNativeSheet } from "@/lib/nativeShare";
+import { shareNativePostcard, shareViaNativeSheet } from "@/lib/nativeShare";
 import { loadOutingStepsBridge } from "@/lib/nativeOutingSteps";
 import { releaseNativeSplashOnFirstPaint } from "@/lib/nativeSplash";
 
@@ -52,9 +52,10 @@ vi.mock("@capacitor/splash-screen", () => ({
 }));
 const stepStatus = vi.fn(async () => ({ available: true, permission: "granted" }));
 const stepSample = vi.fn(async () => ({ platform: "ios", steps: 42 }));
+const cache = vi.fn(async () => ({ uri: "file:///cache/pub-sign-safari.png" }));
 vi.mock("@capacitor/core", () => ({
-  Capacitor: { isPluginAvailable: (name: string) => name === "OutingSteps" },
-  registerPlugin: (name: string) => capacitorProxy(name, { status: stepStatus, sample: stepSample }),
+  Capacitor: { isPluginAvailable: (name: string) => ["OutingSteps", "SignPostcard", "Share"].includes(name) },
+  registerPlugin: (name: string) => capacitorProxy(name, { status: stepStatus, sample: stepSample, cache }),
 }));
 
 const memoryStorage = new Map<string, string>();
@@ -90,6 +91,20 @@ describe("every default plugin loader survives the real plugin's shape", () => {
       shareViaNativeSheet({ title: "t", text: "x", url: "https://pubmaxxing.com/tonight" }, native),
     ).resolves.toBe("shared");
     expect(share).toHaveBeenCalledOnce();
+  });
+
+  it("shares only the cached postcard and respects a dismissed sheet", async () => {
+    vi.stubGlobal("Capacitor", { isNativePlatform: () => true });
+    try {
+      share.mockRejectedValueOnce(new Error("Share canceled"));
+      await expect(shareNativePostcard("encoded", "Pub signs")).resolves.toBe("cancelled");
+      expect(cache).toHaveBeenCalledExactlyOnceWith({ png: "encoded" });
+      expect(share).toHaveBeenCalledExactlyOnceWith({
+        title: "Pub signs", dialogTitle: "Pub signs", files: ["file:///cache/pub-sign-safari.png"],
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("opens and closes the system browser", async () => {

@@ -1,18 +1,9 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 
 import { postgresSkipReason } from "./helpers/postgres";
-
-type Session = {
-  sqlFile(path: string): void;
-  sql(statement: string): { ok: boolean; out: string; err: string };
-  rest(path: string, opts?: { sub?: string | null }): Promise<{ status: number; body: unknown; text: string }>;
-  reloadPostgrestSchema(): Promise<void>;
-  stop(): Promise<void>;
-  restBaseUrl: string;
-  serviceRoleKey: string;
-};
 
 const HOST = "a1970000-0000-4000-8000-000000000001";
 const GUEST = "b1970000-0000-4000-8000-000000000002";
@@ -24,7 +15,7 @@ const DISPLAY_NAME = "Carla Guest";
 const skipReason = postgresSkipReason();
 const root = process.cwd();
 const nativeFetch = globalThis.fetch;
-let session: Session | null = null;
+let session: RlsSession | null = null;
 let store: typeof import("@/lib/nightMemoryStore");
 let priorPolicy = "";
 const policyQuery = `select to_jsonb(p)::text from pg_policies p
@@ -41,11 +32,7 @@ function sql(statement: string): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  // @ts-expect-error The existing executable session harness has no declarations.
-  const harness = await import("../scripts/rls/session-harness.mjs") as {
-    startRlsSession(): Promise<Session>;
-  };
-  session = await harness.startRlsSession();
+  session = await startRlsSession();
   try {
     const migrations = join(root, "supabase/migrations");
     for (const name of readdirSync(migrations)

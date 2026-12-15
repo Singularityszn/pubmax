@@ -54,6 +54,13 @@ export function summonText(pubName: string, time: string, price?: SummonPriceEvi
   return price ? `${invite} ${summonPriceSentence(price)}` : invite;
 }
 
+export function summonTimeQuestion(pub: string, first: string, second: string): string | null {
+  const a = parseSummonTime(first);
+  const b = parseSummonTime(second);
+  if (!a || !b || a === b) return null;
+  return `Meet at ${pub} at ${formatSummonTime(a)} or ${formatSummonTime(b)}? Reply here with a time, either or neither.`;
+}
+
 export function summonShareText(
   pubName: string,
   time: string,

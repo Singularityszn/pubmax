@@ -49,10 +49,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 
-// Mirrors PERF_AB_BREACH_FILE in lib/performanceAbEvidence.ts, which a plain
-// Node script cannot import. __tests__/performanceAbEvidence.test.ts holds the
-// two together rather than trusting them to stay in step.
-const BREACH_FILE = "test-results/perf-budget-breaches.json";
+import { PERF_AB_BREACH_FILE as BREACH_FILE, PERF_AB_REPORT_FILE as REPORT_FILE } from "../lib/performanceAbFiles.mjs";
 
 const REPO_ROOT = process.cwd();
 
@@ -61,7 +58,6 @@ const BASE_REF = process.env.BUDGET_BASE_BRANCH
   : "origin/main";
 const BRANCH_PORT = 3500;
 const BASE_PORT = 3501;
-const REPORT_FILE = "test-results/perf-budget-ab.txt";
 
 // THE JOB'S CLOCK, AS THE JOB ITSELF KNOWS IT. The Performance budget job
 // records its start and passes its own `timeout-minutes` here, so the install,

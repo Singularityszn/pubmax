@@ -1,4 +1,4 @@
-import { tapMapLogPrice } from "./helpers/mobileMapShell";
+import { openBlankPintDropFromMap } from "./helpers/mobileMapShell";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expect, test } from "@playwright/test";
 import { LANDING_NEAR_NAME, LANDING_MAP_NAME } from "./helpers/landingHero";
@@ -94,7 +94,6 @@ test.describe("mobile landing entry", () => {
   });
 
   test("routes the primary, the quiet doors and the map link where they say", async ({ page }) => {
-    test.slow();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await installDeterministicMapBasemap(page);
     await page.goto("/?home=1");
@@ -116,30 +115,7 @@ test.describe("mobile landing entry", () => {
       if (await mapLink.isVisible()) await mapLink.click();
       await expect(page).toHaveURL(/\/map$/, { timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
-    await tapMapLogPrice(page);
-    const picker = page.locator(".logIntentFallback:visible");
-    await expect(picker).toBeVisible({ timeout: 45_000 });
-    await expect(picker.getByRole("button", { name: "Search pubs", exact: true })).toBeVisible();
-    await expect(picker.getByRole("button", { name: "Near me", exact: true })).toBeVisible();
-    await expect(page.locator(".spillPriceStep .priceStepper input")).toHaveCount(0);
-    const pub = picker.locator(".logIntentNearbyBtn").first();
-    const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    const pricesTab = venueSheet.getByRole("tab", { name: "Prices", exact: true });
-    const logPrice = venueSheet.locator("#venuePanel-pints").getByRole("button", { name: /^Log what you paid at / });
-    const priceInput = page.locator(".spillPriceStep .priceStepper input");
-    await expect(async () => {
-      if (await pub.isVisible()) await pub.click();
-      await expect(pricesTab).toBeVisible();
-    }).toPass({ timeout: 30_000 });
-    await expect(async () => {
-      await pricesTab.click();
-      await expect(logPrice).toBeVisible();
-    }).toPass({ timeout: 30_000 });
-    await expect(async () => {
-      if (await logPrice.isVisible()) await logPrice.click();
-      await expect(priceInput).toBeVisible();
-    }).toPass({ timeout: 30_000 });
-    await expect(priceInput).toHaveValue("");
+    await openBlankPintDropFromMap(page);
     await page.goto("/?home=1");
 
     await page.getByRole("navigation", { name: "Footer", exact: true }).getByRole("link", { name: "The map", exact: true }).click();

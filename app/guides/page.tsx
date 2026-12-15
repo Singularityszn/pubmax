@@ -23,6 +23,8 @@ import {
 import { loadHistoricPubs, type HistoricPub } from "@/lib/historic";
 import { citationLabel, listedBadge } from "@/lib/historicFilter";
 
+import { signTrails } from "@/lib/signTrails.server";
+import SignSafari from "./SignSafari";
 import "./guides.css";
 
 const DESCRIPTION =
@@ -142,6 +144,8 @@ export default async function GuidesPage() {
               </Link>
             </p>
           </section>
+
+          <SignSafari trails={await signTrails()} />
 
           {guides.length > 0 ? (
             <section className="guidesSection" aria-labelledby="guides-routes-title">

@@ -1,0 +1,46 @@
+#sign-safari {
+  scroll-margin-top: calc(var(--space-12) * 2);
+}
+
+.signSafari {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  max-width: 34rem;
+}
+
+.signSafari p, .signSafari ul { margin: 0; }
+.signSafari ul { padding: 0; width: 100%; }
+.signSafari li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+  border-block-start: 1px solid var(--line-soft);
+}
+
+.signSafari a, .signSafari label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  color: inherit;
+  text-underline-offset: 0.15em;
+}
+
+.signSafari label { flex-wrap: wrap; font-weight: 600; }
+.signSafari input { inline-size: 1.35em; block-size: 1.35em; accent-color: var(--tile); }
+.signSafari select {
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: var(--space-2);
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+}
+
+.signSafari canvas { max-width: 100%; height: auto; }
+.signSafariActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

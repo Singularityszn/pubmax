@@ -55,6 +55,8 @@ describe("nativeDeepLinkPath", () => {
     ["https://pubmaxxing.com/social/leagues/join/ABCDEFGH", "/social/leagues/join/ABCDEFGH"],
     ["pubmaxx://social/leagues/join/ABCDEFGH", "/social/leagues/join/ABCDEFGH"],
     ["https://pubmaxxing.com/plan/abc", "/plan/abc"],
+    ["https://pubmaxxing.com/plan#compare-pubs", "/plan#compare-pubs"],
+    ["https://pubmaxxing.com/near?patch=soho", "/near?patch=soho"],
     ["https://pubmaxxing.com/rounds/invite?from=push", "/rounds/invite?from=push"],
     ["https://pubmaxxing.com/p/pub-1#prices", "/p/pub-1#prices"],
     // The pin a person actually shares: the pub rides the query.
@@ -88,6 +90,9 @@ describe("nativeDeepLinkPath", () => {
     "http://pubmaxxing.com/plan/abc",
     "https://www.pubmaxxing.com/plan/abc",
     "https://pubmaxxing.com/admin",
+    "https://pubmaxxing.com/near/extra",
+    "https://pubmaxxing.com/nearby",
+    "https://pubmaxxing.com/plans",
     "https://pubmaxxing.com/auth/callback/anything",
     "not a url",
   ])("rejects links outside the exact origin and route allow-list", (url) => {
@@ -104,6 +109,8 @@ describe("the pubmaxx:// scheme", () => {
     [`${NATIVE_URL_SCHEME}://map?sel=venue-1`, "/map?sel=venue-1"],
     [`${NATIVE_URL_SCHEME}://plan/abc#crew`, "/plan/abc#crew"],
     [`${NATIVE_URL_SCHEME}://tonight`, "/tonight"],
+    [`${NATIVE_URL_SCHEME}://plan#compare-pubs`, "/plan#compare-pubs"],
+    [`${NATIVE_URL_SCHEME}://near?patch=soho`, "/near?patch=soho"],
     [`${NATIVE_URL_SCHEME}://r/CODE1`, "/r/CODE1"],
   ])("opens the same families as the verified links", (url, expected) => {
     expect(nativeDeepLinkPath(url)).toBe(expected);
@@ -144,6 +151,8 @@ describe("sign-in credentials in a deep link", () => {
     `${NATIVE_URL_SCHEME}://share?text=The%20Ship#${ERROR}`,
     `https://pubmaxxing.com/map?sel=venue-1#${TOKENS}`,
     `https://pubmaxxing.com/tonight#${TOKENS}`,
+    `https://pubmaxxing.com/plan#${TOKENS}`,
+    `https://pubmaxxing.com/near#${TOKENS}`,
     `https://pubmaxxing.com/plan/abc#${TOKENS}`,
     `https://pubmaxxing.com/r/CODE1#${ERROR}`,
   ])("refuses a token or error fragment on an allowed path in both forms: %s", (url) => {

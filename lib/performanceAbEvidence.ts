@@ -39,19 +39,7 @@ import {
  * the verdict one question.
  */
 
-/**
- * WHERE THE SWEEP LEAVES ITS BREACH LIST FOR THE A/B TO PICK UP.
- *
- * The sweep writes this file ONLY when it has a breach, so a green sweep leaves
- * nothing behind and the A/B step finds nothing to do and costs nothing. It
- * lives under `test-results/`, which is already ignored by git and already
- * where the browser suite puts what it produces.
- *
- * `scripts/perf-ab.mjs` reads the same path. It cannot import this module (it
- * is a plain Node script), so `__tests__/performanceAbEvidence.test.ts` holds
- * the two together rather than trusting them to stay in step.
- */
-export const PERF_AB_BREACH_FILE = "test-results/perf-budget-breaches.json";
+export { PERF_AB_BREACH_FILE } from "./performanceAbFiles.mjs";
 
 /** One breached route and metric, as the sweep measured it. */
 export type AbBreach = {

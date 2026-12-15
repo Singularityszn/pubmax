@@ -10,6 +10,9 @@ import {
   loadHistoricPubs,
   type HistoricPub,
 } from "@/lib/historic";
+import { haversineMeters } from "@/lib/greatCircle.mjs";
+import { venueDirectionsUrl } from "@/lib/venueJourney";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { getPricedVenues, getVenuePriceDataset } from "@/lib/venuePriceIndex";
@@ -156,12 +159,16 @@ async function historicListedPint(pub: HistoricPub): Promise<VenueListedPint | n
   return venue ? venueListedPint(venue) : null;
 }
 
-async function historicMeetupPub() {
+async function historicMeetupPub(site: HistoricPub) {
   const canonical = await lookupCanonicalVenueId("venue-1v7nb7p");
   if (canonical.status !== "resolved") return null;
   const dataset = await getVenuePriceDataset().catch(() => null);
   const venue = dataset?.venues.find((row) => row.id === canonical.venueId);
-  if (!dataset || !venue) return null;
+  if (!dataset || !venue || venue.retired || !isPublicRankablePub(venue)) return null;
+  if (site.lat == null || site.lng == null || site.venueId === venue.id) return null;
+  const end = { lat: venue.latitude, lng: venue.longitude };
+  const metres = haversineMeters(site.lat, site.lng, end.lat, end.lng);
+  if (!Number.isFinite(metres) || metres > 1_000) return null;
 
   let evidence: { source: string; observedAt: string } | null = null;
   for (const row of dataset.rows) {
@@ -177,6 +184,7 @@ async function historicMeetupPub() {
   return {
     name: venue.name,
     href: `/pubs/${encodeURIComponent(venue.id)}` as const,
+    walkHref: venueDirectionsUrl(end, { lat: site.lat, lng: site.lng }, { mode: "walking" }),
     source: evidence.source,
     observedOn: londonDayKey(new Date(evidence.observedAt)),
   };
@@ -190,8 +198,8 @@ export default async function HistoricDetailPage({ params }: PageProps) {
     pub.slug === "the-sir-george-robey" &&
     pub.venueStatus === "demolished";
   const [listedPint, meetupPub] = await Promise.all([
-    historicListedPint(pub),
-    isMeetupPilot ? historicMeetupPub() : null,
+    isMeetupPilot ? undefined : historicListedPint(pub),
+    isMeetupPilot ? historicMeetupPub(pub) : null,
   ]);
 
   return (
@@ -201,7 +209,7 @@ export default async function HistoricDetailPage({ params }: PageProps) {
 
       {/* The wild Sign Foundry: a pub we hold no photograph of gets a sign
           drawn from its name. Nothing renders while the wild switch is off. */}
-      {pubPlacePhoto(pub.venueId) ? null : (
+      {isMeetupPilot || pubPlacePhoto(pub.venueId) ? null : (
         <PubSignSlot
           name={pub.name}
           venueId={pub.venueId}
