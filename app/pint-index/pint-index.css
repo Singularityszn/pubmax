@@ -340,3 +340,31 @@
 
 .dutyPairPrices dd { margin: 0; }
 .dutyPairPrices strong { display: block; font: 650 var(--text-xl) / 1.3 var(--font-data); }
+
+#regional-pints {
+  scroll-margin-top: calc(var(--space-12) * 2);
+}
+
+.regionalIndex {
+  min-width: 0;
+}
+
+.regionalIndex th[scope="row"],
+.regionalIndex thead th:first-child {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-inline-start: 0;
+}
+
+.regionalIndex small {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}
+
+.regionalIndex :is(td, th).pintIndexNum {
+  padding-inline: var(--space-1);
+}
