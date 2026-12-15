@@ -545,6 +545,12 @@ describe("community-price funnel events", () => {
   it("keeps the drink category and the failure reason", () => {
     expect(sanitizeEvent("price_submit_viewed", { category: "beer", source: "pub" }))
       .toEqual({ name: "price_submit_viewed", props: { category: "beer", source: "pub" } });
+    for (const step of ["editor", "mission", "sign_in_required"]) {
+      const props = { category: "wine", source: "pub", step };
+      expect(sanitizeEvent("price_submit_opened", { ...props, venueId: "secret" }))
+        .toEqual({ name: "price_submit_opened", props });
+    }
+    expect(sanitizeEvent("price_submit_opened", { category: "wine", source: "pub", step: "copy" })).toBeNull();
     expect(sanitizeEvent("price_submitted", { category: "cocktail", source: "pub" })).toEqual({
       name: "price_submitted",
       props: { category: "cocktail", source: "pub" },

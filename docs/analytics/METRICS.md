@@ -166,7 +166,7 @@ count is never reported as a rate.
 | Weekly meaningful pubmaxxers | Daily distinct `distinct_id` with `meaningful_core_action`, added across the week | Daily distinct `distinct_id` with any event, added across the week | The roll-up in `WEEKLY_MEANINGFUL_CORE_ACTIONS`. Five actions, no impressions |
 | Invite opened | `plan_invite_opened` | `plan_invite_sent` | Use the share actions in [3.2](#32-invitation-response-measures). Share actions and opens can occur on different devices. The weekly ratio does not measure delivery. |
 | Near answers served | `near_answer_ready` with `resultBand` other than `0` | All `near_answer_ready` | An empty answer is reported, so the denominator is honest |
-| Pub price loop | `price_submitted` where `source = 'pub'` | `price_submit_viewed` where `source = 'pub'` | The pub price panel funnel. Read `price_submit_failed` with `source = 'pub'` separately |
+| Pub price loop | `price_submitted` where `source = 'pub'` | `price_submit_viewed` where `source = 'pub'` | The denominator includes closed forms. Use `price_submit_opened` to inspect visible entry steps and `price_submit_failed` for failures. |
 | Pint Drop prices | `pint_drop_price_submitted` | Not a rate | A successful full Pint Drop with a stored positive price. Note-only Moments are excluded. |
 | Guest comparison to published vote | Daily visitor estimates that reach `plan_shortlist_created` through the ordered steps | Daily visitor estimates with `pub_comparison_guest_result_viewed` | The ratio estimates same-day progress. It cannot establish account conversion. |
 | Loop moments | Each of the six in TRACKING_PLAN 5.10 | Its own pair | Read as pairs. Neither line alone says anything |

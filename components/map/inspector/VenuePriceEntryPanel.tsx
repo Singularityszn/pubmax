@@ -16,7 +16,7 @@ import type { DrinkCategory } from "@/lib/drinks";
 
 import type { VenuePriceSubmitMission } from "@/components/map/VenuePriceSubmit";
 import type { PriceEvidenceMission } from "@/lib/priceEvidenceMissions";
-import { missionAnalyticsProps, missionHeading } from "@/lib/priceEvidenceMissions";
+import { missionAnalyticsProps, missionHeading, missionNamedCategory } from "@/lib/priceEvidenceMissions";
 
 import VenuePriceSignInGate from "./VenuePriceSignInGate";
 import { PriceEditorSlot, usePriceEditorHandoff } from "./PriceEditorHandoff";
@@ -92,6 +92,29 @@ export default function VenuePriceEntryPanel({
   const { user } = useAuth();
   const viewedVenueId = useRef<string | null>(null);
   const openedMissionKey = useRef<string | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const openedVenueId = useRef<string | null>(null);
+  const step = canSubmitPrice ? (mission ? "mission" : "editor")
+    : showSignInGate && !authLoading ? "sign_in_required" : null;
+  const category = canSubmitPrice && mission ? missionNamedCategory(mission) ?? laneCategory : laneCategory;
+
+  // The sheet can mount folded, under another tab or outside the viewport.
+  // Keep its existing view count separate from the first visible entry step.
+  useEffect(() => {
+    if (!open || !step || !panel.current || openedVenueId.current === venueId
+      || typeof IntersectionObserver === "undefined") return;
+    let active = true;
+    const observer = new IntersectionObserver((entries) => {
+      if (!active || !entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.01)) return;
+      active = false;
+      observer.disconnect();
+      openedVenueId.current = venueId;
+      trackEvent("price_submit_opened", { category, source: "pub", step });
+    }, { threshold: 0.01 });
+    observer.observe(panel.current);
+    return () => { active = false; observer.disconnect(); };
+  }, [open, step, category, venueId]);
+
   useEffect(() => {
     if (viewedVenueId.current === venueId) return;
     viewedVenueId.current = venueId;
@@ -197,7 +220,7 @@ export default function VenuePriceEntryPanel({
   if (!missionSlot && !priceEntry && !signals) return null;
 
   return (
-    <div className="venuePriceEntryPanel">
+    <div ref={panel} className="venuePriceEntryPanel">
       {missionSlot}
       {priceEntry && canSubmitPrice && laneCategory !== "beer" && user && priceHandoff ? (
         <PriceEditorSlot venueId={venueId} category={laneCategory}>{priceEntry}</PriceEditorSlot>

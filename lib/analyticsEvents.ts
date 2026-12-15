@@ -204,6 +204,7 @@ export const ANALYTICS_EVENTS = {
   // ratio its denominator. Category, source and failure reason are closed
   // enums. No venue, price or free text is sent.
   price_submit_viewed: ["category", "source"],
+  price_submit_opened: ["category", "source", "step"],
   price_submitted: ["category", "source"],
   price_submit_failed: ["category", "reason", "source"],
   // What the drinker's own confirmed submission turned out to be worth, read
@@ -393,6 +394,7 @@ const PRICE_SUBMIT_CATEGORIES = completeDrinkTaxonomy([
   "beer", "wine", "whisky", "gin", "vodka", "rum", "cocktail", "shot",
   "alcohol-free", "soft-drink", "coffee", "other",
 ]);
+const PRICE_ENTRY_STEPS = ["editor", "mission", "sign_in_required"] as const;
 const PRICE_SUBMIT_SOURCES = ["pub", "food_place"] as const;
 
 /**
@@ -602,6 +604,7 @@ const SAFE_STRING_VALUES = new Set([
   // Community-price funnel vocabulary: the drink taxonomy and the three
   // failure buckets.
   ...PRICE_SUBMIT_CATEGORIES,
+  ...PRICE_ENTRY_STEPS,
   ...PRICE_SUBMIT_FAILURE_REASONS,
   ...MISSION_SURFACES,
   ...MISSION_REASONS,
@@ -648,6 +651,7 @@ const TRUSTED_HANDOFF_REQUIRED_KEYS = {
   // Each price step needs a drink category and source, so pub contributions
   // cannot be mixed with food-place prices.
   price_submit_viewed: ["category", "source"],
+  price_submit_opened: ["category", "source", "step"],
   price_submitted: ["category", "source"],
   price_submit_failed: ["category", "reason", "source"],
   price_submit_outcome: ["category", "outcome", "source"],
@@ -856,6 +860,8 @@ function isAllowedPriceFunnelProp(
   value: string | number | boolean,
 ): boolean {
   if (!name.startsWith("price_submit")) return true;
+  if (name === "price_submit_opened" && key === "step") return includesValue(PRICE_ENTRY_STEPS, value);
+  if (name === "price_submit_opened" && key === "source") return value === "pub";
   if (key === "category") return includesValue(PRICE_SUBMIT_CATEGORIES, value);
   if (key === "reason") return includesValue(PRICE_SUBMIT_FAILURE_REASONS, value);
   if (key === "source") return includesValue(PRICE_SUBMIT_SOURCES, value);
