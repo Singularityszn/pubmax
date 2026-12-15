@@ -41,11 +41,12 @@ function PendingActionCard({ venueName, summary }: { venueName: string; summary:
   if (!summary) return null;
   const card = (
     <div className="venueActionCard" role="group" aria-label={`${venueName}, price and actions`}>
+      {!footerSlot ? <strong>{venueName}</strong> : null}
       {summary}
       {footerSlot ? <div className="venueActionCardPendingActions" aria-hidden="true" /> : null}
     </div>
   );
-  return footerSlot ? createPortal(card, footerSlot) : card;
+  return footerSlot ? createPortal(card, footerSlot) : <div className="venuePendingSummary">{card}</div>;
 }
 
 export default function LazyVenueInspector(props: Props) {

@@ -66,9 +66,12 @@ describe("the venue sheet while its chunk is out", () => {
     expect(loadVenue).toHaveBeenCalledWith("venue-10getjx");
   });
 
-  it("keeps the skeleton alone where the sheet has no footer", () => {
+  it("shows the selected pub and its price inline while desktop details load", () => {
     mount(null);
-    expect(container.querySelector(".venueActionCard")).toBeNull();
+    const card = container.querySelector(".venueActionCard");
+    expect(card?.textContent).toContain("Newmarket Ale House");
+    expect(card?.textContent).toContain("£5.75");
+    expect(footer.childElementCount).toBe(0);
     expect(container.querySelector(".venueSheetSkeleton")).not.toBeNull();
   });
 });

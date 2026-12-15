@@ -1,3 +1,8 @@
+.venuePendingSummary {
+  padding-inline: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
 .venueActionCard {
   display: grid;
   gap: 8px;
