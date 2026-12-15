@@ -90,7 +90,7 @@ function manifestIsUsable(
   );
 }
 
-async function readShardPubs(shard: ShardEntry): Promise<UkBasePub[] | null> {
+async function readShardPubs(shard: ShardEntry, estimateComputedAt: string | undefined): Promise<UkBasePub[] | null> {
   const cachedPubs = shardPubCache.get(shard.url);
   if (cachedPubs) return cachedPubs;
   const body: unknown = JSON.parse(
@@ -99,7 +99,7 @@ async function readShardPubs(shard: ShardEntry): Promise<UkBasePub[] | null> {
       "utf8",
     ),
   );
-  const pubs = parseUkBaseShardForEntry(body, shard);
+  const pubs = parseUkBaseShardForEntry(body, shard, estimateComputedAt);
   if (!pubs) return null;
   shardPubCache.set(shard.url, pubs);
   shardIdCache.set(
@@ -109,10 +109,10 @@ async function readShardPubs(shard: ShardEntry): Promise<UkBasePub[] | null> {
   return pubs;
 }
 
-async function readShardIds(shard: ShardEntry): Promise<string[] | null> {
+async function readShardIds(shard: ShardEntry, estimateComputedAt: string | undefined): Promise<string[] | null> {
   const cachedIds = shardIdCache.get(shard.url);
   if (cachedIds) return cachedIds;
-  const pubs = await readShardPubs(shard);
+  const pubs = await readShardPubs(shard, estimateComputedAt);
   return pubs ? pubs.map((pub) => pub.id) : null;
 }
 
@@ -123,7 +123,7 @@ async function buildIdToShardUrl(): Promise<Map<string, string> | null> {
   const shardBatchSize = 8;
   // Bound the reads. A failed shard stays uncached so the next request can retry it.
   for (let offset = 0; offset < uncached.length; offset += shardBatchSize) {
-    await Promise.allSettled(uncached.slice(offset, offset + shardBatchSize).map(readShardIds));
+    await Promise.allSettled(uncached.slice(offset, offset + shardBatchSize).map((shard) => readShardIds(shard, manifest.estimateComputedAt)));
   }
   const index = new Map<string, string>();
   let expectedCount = 0;
@@ -186,7 +186,7 @@ export async function lookupUkBasePub(
   const shard = manifest.shards.find((entry) => entry.url === shardUrl);
   if (!shard) return { status: "unavailable" };
   try {
-    const pubs = await readShardPubs(shard);
+    const pubs = await readShardPubs(shard, manifest.estimateComputedAt);
     if (!pubs) return { status: "unavailable" };
     const pub = pubs.find((row) => row.id === id);
     return pub ? { status: "ready", pub } : { status: "missing" };
@@ -207,7 +207,7 @@ export async function lookupUkBasePubs(ids: readonly string[]): Promise<Map<stri
   const shards = new Map(manifest.shards.map((shard) => [shard.url, shard]));
   const needed = new Set(resolved.flatMap((id) => id && index.has(id) ? [index.get(id)!] : []));
   const bodies = new Map(await Promise.all([...needed].map(async (url) => {
-    try { return [url, await readShardPubs(shards.get(url)!)] as const; }
+    try { return [url, await readShardPubs(shards.get(url)!, manifest.estimateComputedAt)] as const; }
     catch { return [url, null] as const; }
   })));
   const closedRefs = verifiedClosedOsmRefs();
