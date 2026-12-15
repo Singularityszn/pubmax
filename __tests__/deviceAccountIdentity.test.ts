@@ -8,6 +8,7 @@ import {
   clearDepartedTabSession,
   deviceAccountOwner,
   DEVICE_ACCOUNT_OWNER_KEY,
+  NEAR_DRINK_FILTERS_KEY,
   DEVICE_IDENTITY_CHANGED_EVENT,
   DEVICE_IDENTITY_LOCAL_KEYS,
   DEVICE_IDENTITY_SESSION_KEYS,
@@ -63,6 +64,7 @@ function deviceAfterAccountA() {
     "pubmax:identityNudge:pendingAt:v1": "1",
     "pubmax:identityNudge:dismissedAt:v1": "1",
     "pubmax-badge-event-opt-ins": "some-event",
+    [NEAR_DRINK_FILTERS_KEY]: "coffee:five:10",
     [DEVICE_ACCOUNT_OWNER_KEY]: "user-a",
   });
   const session = fakeStorage({
@@ -348,6 +350,7 @@ describe("device account identity", () => {
     expect(bindDeviceAccountOwner("user-b", device.local, device.session)).toBe(
       true,
     );
+    expect(device.local.getItem(NEAR_DRINK_FILTERS_KEY)).toBeNull();
     for (const key of DEVICE_IDENTITY_LOCAL_KEYS) {
       expect(device.local.getItem(key)).toBeNull();
     }

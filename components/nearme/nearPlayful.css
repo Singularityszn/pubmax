@@ -24,6 +24,36 @@
   gap: var(--space-2);
 }
 
+.nmnLimits {
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.nmnLimits summary {
+  cursor: pointer;
+  padding-block: var(--space-3);
+  min-height: var(--control-height);
+  font-weight: 700;
+}
+
+.nmnLimits label,
+.nmnLimitsActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+}
+
+.nmnLimits label {
+  justify-content: space-between;
+}
+
+.nmnLimits summary:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
 .nmnAnythingAnswer {
   display: flex;
   flex-direction: column;

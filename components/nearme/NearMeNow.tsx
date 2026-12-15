@@ -215,6 +215,7 @@ function AnswerCards({
   guinness?: NearGuinnessAnswer | null;
   drinks?: NearDrinksView | null;
 }) {
+  const guinnessLine = cards.length > 0 ? <NearGuinnessLine answer={guinness} /> : null;
   return (
     <>
       {accept && receipt && cards.length > 0 ? (
@@ -229,10 +230,12 @@ function AnswerCards({
         onAccept={accept ? onAccept : undefined}
         priceTrust={priceTrust}
       />
-      {cards.length > 0 ? <NearGuinnessLine answer={guinness} /> : null}
       {cards.length > 0 && drinks ? (
-        <NearCheapestAnything centre={drinks.centre} venues={drinks.venues} lanes={drinks.lanes} />
-      ) : null}
+        <NearCheapestAnything
+          centre={drinks.centre} venues={drinks.venues} lanes={drinks.lanes}
+          guinnessLine={guinnessLine}
+        />
+      ) : guinnessLine}
     </>
   );
 }

@@ -38,6 +38,7 @@ import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGu
 
 /** Which account the device-cached identity artifacts below belong to. */
 export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
+export const NEAR_DRINK_FILTERS_KEY = "pubmax:near-drink:v1";
 const TAB_ACCOUNT_OWNER_KEY = "pubmax:tab-account-owner:v1";
 
 /** Same-tab notice that the device identity set changed under a reader. */
@@ -49,6 +50,7 @@ export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
  * person - not merely when it is a preference the account happens to hold.
  */
 export const DEVICE_IDENTITY_LOCAL_KEYS = [
+  NEAR_DRINK_FILTERS_KEY,
   DESTINATION_INTENT_KEY,
   DESTINATION_LEGACY_AREA_KEY,
   // The handle every composer, actor and profile route signs with.
