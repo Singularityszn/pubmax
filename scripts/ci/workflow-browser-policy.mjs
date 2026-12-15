@@ -4,6 +4,7 @@ import { browserJobCondition, browserJobName } from "./githubExpressions.ts";
 
 const LAYOUT = ["layout-pins-1", "layout-pins-2", "layout-pins-3"];
 const FULL = ["full-suite", "full-suite-gl"];
+const REPORTED = ["e2e-build", ...FULL, ...LAYOUT];
 const NAMES = {
   "change-scope": "Change scope",
   "e2e-build": "Build the browser servers", "layout-pins-1": "Browser layout pins (1/3)",
@@ -108,7 +109,7 @@ export function browserPolicy(workflows, check) {
   check("e2e.yml / nightly-failure-issue", "reporting uses only the run token, run read and issue permission", () => {
     const job = jobs["nightly-failure-issue"];
     assert.deepEqual(workflow.permissions, { contents: "read" });
-    assert.deepEqual(job.needs, ["e2e-build", ...FULL]);
+    assert.deepEqual(job.needs, REPORTED);
     assert.equal(job["runs-on"], "ubuntu-latest");
     assert.deepEqual(job.permissions, { actions: "read", issues: "write" });
     assert.equal(job.steps.length, 1);
@@ -121,22 +122,27 @@ export function browserPolicy(workflows, check) {
   });
   check("e2e.yml / nightly-failure-issue", "only a failed or cancelled nightly on main creates an issue", () => {
     const expression = jobs["nightly-failure-issue"].if.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replaceAll("needs.*.result", "needResults");
+    const results = ["success", "failure", "cancelled", "skipped"];
+    const scenarios = [];
+    for (const build of results) {
+      for (const shards of results) {
+        for (const gl of results) scenarios.push([build, shards, gl, ...LAYOUT.map(() => "success")]);
+      }
+    }
+    for (const id of LAYOUT) {
+      for (const outcome of results) scenarios.push(REPORTED.map((job) => job === id ? outcome : "success"));
+    }
     for (const event of ["workflow_dispatch", "schedule", "push", "pull_request", "merge_group"]) {
       for (const ref of ["refs/heads/main", "refs/heads/feature"]) {
-        for (const build of ["success", "failure", "cancelled", "skipped"]) {
-          for (const shards of ["success", "failure", "cancelled", "skipped"]) {
-            for (const gl of ["success", "failure", "cancelled", "skipped"]) {
-              const needResults = [build, shards, gl];
-              const success = () => needResults.every((result) => result === "success");
-              const actual = (/\b(always|success|failure|cancelled)\s*\(/.test(expression) || success()) && Boolean(runInNewContext(`(${expression})`, {
-                github: { event_name: event, ref, event: { action: "synchronize", label: { name: "" } } },
-                needs: { "e2e-build": { result: build }, "full-suite": { result: shards }, "full-suite-gl": { result: gl } },
-                needResults, always: () => true, success, failure: () => needResults.includes("failure"),
-                cancelled: () => needResults.includes("cancelled"), contains: (values, value) => values.includes(value),
-              }, { timeout: 1000 }));
-              assert.equal(actual, ["workflow_dispatch", "schedule"].includes(event) && ref === "refs/heads/main" && needResults.some((result) => ["failure", "cancelled"].includes(result)));
-            }
-          }
+        for (const needResults of scenarios) {
+          const success = () => needResults.every((result) => result === "success");
+          const actual = (/\b(always|success|failure|cancelled)\s*\(/.test(expression) || success()) && Boolean(runInNewContext(`(${expression})`, {
+            github: { event_name: event, ref, event: { action: "synchronize", label: { name: "" } } },
+            needs: Object.fromEntries(REPORTED.map((job, index) => [job, { result: needResults[index] }])),
+            needResults, always: () => true, success, failure: () => needResults.includes("failure"),
+            cancelled: () => needResults.includes("cancelled"), contains: (values, value) => values.includes(value),
+          }, { timeout: 1000 }));
+          assert.equal(actual, ["workflow_dispatch", "schedule"].includes(event) && ref === "refs/heads/main" && needResults.some((result) => ["failure", "cancelled"].includes(result)));
         }
       }
     }
