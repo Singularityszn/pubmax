@@ -331,6 +331,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `price_submit_viewed` | The pub sheet mounted, even if its price form stayed closed. This is the original contribution denominator. |
 | `price_submit_opened` | The first visible price entry step on a mounted pub panel. Separate the editor, automatic mission and sign-in gate. A view alone cannot prove intent. |
 | `price_submitted` | A pub or food-place price landed, separated by its closed `source` value. |
+| `pint_drop_price_opened` | The price step in the full Pint Drop composer became visible. Count separately from the quick form. |
 | `pint_drop_price_submitted` | A full Pint Drop saved a positive price. A note-only Moment does not emit it. |
 | `price_submit_outcome` | What a pub price turned out to be worth: trusted, still one voice, or kept on the page. |
 | `price_submit_failed` | Why a pub or food-place price did not land, separated by source. |

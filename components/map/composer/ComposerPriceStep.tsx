@@ -1,12 +1,15 @@
-import { useEffect, useId, useRef, type RefObject } from "react";
+import { useEffect, useId, type RefObject } from "react";
 import { Minus, Plus } from "lucide-react";
 
+import { useVisiblePriceEntry } from "@/components/map/useVisiblePriceEntry";
+import { trackEvent } from "@/lib/analytics";
 import MeasureChips from "@/components/map/composer/MeasureChips";
 import { takeLogIntentReveal } from "@/lib/logIntentReveal";
 import { formatPriceChipGbp, stepPrice } from "@/lib/spill";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 
 type ComposerPriceStepProps = {
+  venueId: string;
   dropForm: PintDropsState["dropForm"];
   setDropForm: PintDropsState["setDropForm"];
   beerReport: boolean;
@@ -29,6 +32,7 @@ type ComposerPriceStepProps = {
 // a pub whose pint is £5.50. Asking the closed question before the free one is
 // what stops that, and lib/drinkMeasure.ts owns both the set and the words.
 export function ComposerPriceStep({
+  venueId,
   dropForm,
   setDropForm,
   beerReport,
@@ -38,7 +42,7 @@ export function ComposerPriceStep({
 }: ComposerPriceStepProps) {
   const priceInputId = useId();
   const drinkInputId = useId();
-  const stepRef = useRef<HTMLDivElement>(null);
+  const stepRef = useVisiblePriceEntry(venueId, true, () => trackEvent("pint_drop_price_opened"));
 
   // `?log=1` asks for this step before the composer exists, and the step
   // answers when it enters layout, even if it mounted behind the skeleton.

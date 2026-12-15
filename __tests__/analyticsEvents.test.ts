@@ -536,7 +536,7 @@ describe("community-price funnel events", () => {
   it("registers submission and required-identity funnel steps", () => {
     for (const name of [
       "price_submit_viewed", "price_submit_opened", "price_submitted", "price_submit_failed",
-      "pint_drop_price_submitted", "price_impact_opened", "contribution_gate",
+      "pint_drop_price_opened", "pint_drop_price_submitted", "price_impact_opened", "contribution_gate",
     ]) expect(isKnownEvent(name)).toBe(true);
   });
 

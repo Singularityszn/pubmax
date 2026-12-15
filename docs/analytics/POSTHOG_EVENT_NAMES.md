@@ -43,6 +43,7 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 | `price_submitted` | `category`, `source` (`pub`, `food_place`) |
 | `price_submit_failed` | `category`, `reason`, `source` (`pub`, `food_place`) |
 | `price_submit_outcome` | `category`, `outcome`, `source` (`pub`, `food_place`) |
+| `pint_drop_price_opened` | _(none)_ |
 | `pint_drop_price_submitted` | _(none)_ |
 
 ## Pub and Pal

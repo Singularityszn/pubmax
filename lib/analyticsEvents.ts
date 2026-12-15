@@ -216,6 +216,7 @@ export const ANALYTICS_EVENTS = {
   // the corroboration rate is a ratio and mission_submitted gives it a
   // denominator of missions rather than of submissions.
   price_submit_outcome: ["category", "outcome", "source"],
+  pint_drop_price_opened: [],
   // A successful full Pint Drop that includes a stored price. Note-only
   // Moments use night_moment_saved and do not enter the price contribution count.
   pint_drop_price_submitted: [],

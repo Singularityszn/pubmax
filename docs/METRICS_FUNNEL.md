@@ -149,7 +149,7 @@ a2hs_installed_base (all platforms) = distinct ids with >= 1 pwa_standalone_laun
 
 The quick pub price form metric for the price flywheel: how often opening a
 pub's price panel turns into a logged price. Full Pint Drop prices are a
-separate count because their composer has no matching view event.
+separate counts. Use `pint_drop_price_opened` for the first visible price step in that composer.
 
 **Events (all new):**
 - `price_submit_viewed` — `{ category, source: "pub" }`. Fires once per venue-sheet open in

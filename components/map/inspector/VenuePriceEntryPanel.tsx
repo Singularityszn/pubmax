@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useVisiblePriceEntry } from "@/components/map/useVisiblePriceEntry";
 import { useAuth } from "@/components/auth/AuthProvider";
 
 import VenueCommunitySignals from "@/components/map/VenueCommunitySignals";
@@ -67,41 +68,13 @@ function usePriceEntryImpression({
   VenuePriceEntryPanelProps,
   "venueId" | "open" | "canSubmitPrice" | "showSignInGate" | "authLoading" | "mission" | "laneCategory"
 >>) {
-  const entry = useRef<HTMLDivElement>(null);
-  const openedVenueId = useRef<string | null>(null);
   const step = canSubmitPrice ? (mission ? "mission" : "editor")
     : showSignInGate && !authLoading ? "sign_in_required" : null;
   const category = canSubmitPrice && mission ? missionNamedCategory(mission) ?? laneCategory : laneCategory;
 
-  // The sheet can mount folded, under another tab or outside the viewport.
-  // Keep its existing view count separate from the first visible entry step.
-  useEffect(() => {
-    const target = entry.current;
-    if (!open || !step || !target || openedVenueId.current === venueId
-      || typeof IntersectionObserver === "undefined") return;
-    const threshold = 0.01;
-    let active = true;
-    const observer = new IntersectionObserver((entries) => {
-      const latest = entries.at(-1);
-      if (!active || document.hidden || !latest?.isIntersecting || latest.intersectionRatio < threshold) return;
-      stop();
-      openedVenueId.current = venueId;
-      trackEvent("price_submit_opened", { category, source: "pub", step });
-    }, { threshold });
-    function observeVisibleDocument() {
-      observer.disconnect();
-      if (!document.hidden && target) observer.observe(target);
-    }
-    function stop() {
-      active = false;
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", observeVisibleDocument);
-    }
-    document.addEventListener("visibilitychange", observeVisibleDocument);
-    observeVisibleDocument();
-    return stop;
-  }, [open, step, category, venueId]);
-  return entry;
+  return useVisiblePriceEntry(venueId, open && step !== null, () => {
+    if (step) trackEvent("price_submit_opened", { category, source: "pub", step });
+  });
 }
 
 /**
