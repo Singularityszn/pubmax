@@ -186,6 +186,14 @@ describe("what may win a cheapest line", () => {
     expect(londonHuntPints([half, bottle])).toEqual([]);
   });
 
+  it("does not rank a superseded London price against its own listed pint", () => {
+    const pub = londonVenue("venue-lon1", "The Test Arms", 2.9);
+    const menu = row({ venueId: pub.id, priceGbp: 4.19, drinkLabel: "Guinness", servingSize: "unknown" });
+    expect(londonHuntPints([pub])).toHaveLength(1);
+    expect(londonHuntPints([pub], undefined, new Map([[pub.id, [menu]]]))).toEqual([]);
+    expect(londonHuntPints([pub], undefined, new Map([[pub.id, [{ ...menu, servingSize: "half" }]]]))).toHaveLength(1);
+  });
+
   it("never names a bar the public cannot walk into", () => {
     expect(bundle([row({ name: "Students' Union Bar", priceGbp: 1.2 })])).toEqual([]);
     expect(londonHuntPints([londonVenue("venue-lon9", "Railway Club", 1.1)])).toEqual([]);

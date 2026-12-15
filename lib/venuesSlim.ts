@@ -73,6 +73,7 @@ export type SlimVenue = {
   cheapestPrice: number | null;
   fairPint?: FairPintEvidence;
   hasRecordedPrice?: boolean;
+  bundlePint?: true;
   estimate?: import("@/lib/priceTier").EstimatedPriceInput;
   cheapestPint?: string;
   measure?: string;

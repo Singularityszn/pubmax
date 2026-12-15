@@ -11,6 +11,6 @@ export function runtimePintBundleRows(rows: readonly UkPriceBundleRow[]): UkPric
   });
 }
 
-export function runtimeBundlePricesForCategory(rows: readonly UkPriceBundleRow[], category: string) {
-  return bundlePricesForCategory(category === "beer" ? runtimePintBundleRows(rows) : rows, category);
+export function runtimeBundlePricesForCategory(rows: readonly UkPriceBundleRow[], category: string, now?: number) {
+  return bundlePricesForCategory(category === "beer" ? runtimePintBundleRows(rows) : rows, category, now);
 }

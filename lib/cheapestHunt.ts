@@ -98,6 +98,7 @@ import { isComparablePintServing, isPintServingField, pintObservationTime } from
 import { answerEvidenceFor } from "@/lib/landingHero";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { legacyPriceSeenAtPub, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { listedPriceCohort } from "@/lib/pricedPubCount";
 import {
   authoritativeBundleRows,
@@ -339,12 +340,17 @@ function londonFigureRows(venue: Venue, priceGbp: number): Venue["prices"] {
  * not seen at the pub, is not a candidate: it does not compete with a dearer
  * row, so the hero never quotes a figure the pub's own sheet does not show.
  */
-export function londonHuntPints(venues: readonly Venue[], inLondon: HuntInLondon = () => true): HuntPint[] {
+export function londonHuntPints(
+  venues: readonly Venue[],
+  inLondon: HuntInLondon = () => true,
+  byVenue?: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
+): HuntPint[] {
   const pints: HuntPint[] = [];
   for (const venue of listedPriceCohort(venues)) {
     if (!isPublicRankablePub(venue) || !inLondon(venue.latitude, venue.longitude)) continue;
     const priceGbp = venue.cheapestPrice as number;
-    const bundle = venueBundlePrices(venue);
+    const rowsAtPub = byVenue?.get(venue.id);
+    const bundle = rowsAtPub ? runtimeBundlePricesForCategory(rowsAtPub, BUNDLE_DEFAULT_CATEGORY) : venueBundlePrices(venue);
     const displayed = huntPinGbp(venue, venueSourcedPrice(venue), bundle);
     if (displayed !== priceGbp) continue;
     const rows = londonFigureRows(venue, priceGbp);
