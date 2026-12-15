@@ -40,6 +40,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
           if (!response.ok && response.status !== 404) throw new Error("Venue lookup failed");
           if (response.ok) {
             const body: unknown = await response.json();
+            if (controller.signal.aborted) return;
             const venue = (body as { venue?: { id?: unknown } }).venue;
             if (typeof venue?.id === "string" && /^[A-Za-z0-9:_-]{1,128}$/.test(venue.id)) {
               const current = readPlanningIntent();

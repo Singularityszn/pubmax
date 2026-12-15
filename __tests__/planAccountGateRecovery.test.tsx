@@ -88,6 +88,15 @@ it("keeps the canonical pub for a crawl and out of a separate comparison vote", 
   const href = host.querySelector("a")?.getAttribute("href") ?? "";
   expect(new URL(href, location.origin).searchParams.get("from")).toContain("add=venue-canonical");
 
+  const pubPage = "/plan?build=1&add=venue-new&addCity=london";
+  history.replaceState(null, "", pubPage);
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json({ venue: { id: "venue-new", name: "The New Arms" } }));
+  await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
+  expect(host.textContent).toContain("Sign in to add The New Arms");
+  const pubHref = host.querySelector("a")?.getAttribute("href") ?? "";
+  expect(new URL(pubHref, location.origin).searchParams.get("from")).toBe(pubPage);
+  expect(readPlanningIntent()?.acceptedVenueId).toBe("venue-canonical");
+
   const vote = "/plan?shortlist=1&comparison=venue-a%2Cvenue-b";
   history.replaceState(null, "", vote);
   await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
