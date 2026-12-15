@@ -1106,10 +1106,9 @@ export default function VenueOverviewTab({
           never behind a closed summary; the address it used to sit under now
           lives in The pub fold. */}
       <SunChaserVenueLine venueId={venue.id} />
-      {phonePrice ? priceEntry : null}
-      {/* The phone reads the prices before any fold: the yardstick, the other
-          drinks, then the cheaper pub. */}
-      {tab === "overview" && restingPintView && !priceEntryOpen && cityId === "london"
+      {/* A price mission can arrive while someone is comparing. Only an
+          explicit request to log a price takes the comparison out of the way. */}
+      {tab === "overview" && restingPintView && !priceFocusRequest && !priceSignInRequested && cityId === "london"
         && !isNationalBaseVenueId(venue.id) && isPublicRankablePub(venue) && venue.prices?.length ? (
         <div onClickCapture={(event) => {
           if (event.target instanceof Element && event.target.closest("details:not([open]) > summary")) onComparePints?.();
@@ -1117,6 +1116,7 @@ export default function VenueOverviewTab({
           <NearbyPints key={venue.id} venueId={venue.id} rows={pubPintRows(venue.prices)} />
         </div>
       ) : null}
+      {phonePrice ? priceEntry : null}
       {phonePrice ? areaCompare : null}
       {phonePrice ? drinkPrices("others") : null}
       {cheaperNearby}
