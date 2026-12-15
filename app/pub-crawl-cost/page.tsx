@@ -23,7 +23,7 @@ import "./pub-crawl-cost.css";
 const SITE_URL = "https://pubmaxxing.com";
 const PAGE_TITLE = "Pub crawl cost calculator";
 const PAGE_DESCRIPTION =
-  "Plan a London pub crawl budget. Enter your drink price and stops to see the cost per person, the group total and who pays more in rounds.";
+  "Plan a London pub crawl budget. Enter the price of a drink and the number of stops to see your share, the group total and the cost of a round.";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
