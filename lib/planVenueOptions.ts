@@ -35,7 +35,7 @@ export type PlanVenueOption = {
  * The pint the map prints for this slim row: the map's own row check
  * (lib/normalizeSlimVenues.ts), then its comparable-pint rule
  * (lib/comparableVenuePint.ts). The publisher and read day come from the same
- * row. Only a Pint Prices tuple for the same figure adds a page link.
+ * row. Only a matching observation adds a page link.
  */
 export function listedPintFromRow(row: Record<string, unknown>): PlanVenueListedPint | undefined {
   const [venue] = normalizeRows([row]);

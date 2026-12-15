@@ -14,7 +14,7 @@ import { STALE_AFTER_DAYS } from "@/lib/priceConfidence";
 import { DAY_MS } from "@/lib/dayMs";
 import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
 import { groupVenuePrices } from "@/lib/venues";
-import { PINT_DATASET as dataset } from "./helpers/bundledData";
+import { PINT_DATASET as dataset, readBundledJson } from "./helpers/bundledData";
 import type { LngLat } from "@/lib/walkRoute";
 import { buildPlanGenerationIntakeBody, createPlanIntakeDraft, planIntakeNightContextPatch, skipRemainingPlanIntake } from "@/lib/planIntake";
 import { mergeSubmittedNightContext, nightAreaFromPlanQuery, reconcileGeneratedNightContext, syncPlanIntakeAreaFromQuery } from "@/lib/planComposerChipFill";
@@ -1582,7 +1582,8 @@ describe("POST /api/plans/generate", () => {
   });
 
   it("plans a £20 crawl inside its total, and names the cheapest route found when a crawl budget fits nothing", async () => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(PLAN_GENERATION_TEST_NOW);
+    const pack = readBundledJson<{ generatedAt: string }>("public/data/venues_slim.json");
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Math.max(PLAN_GENERATION_TEST_NOW, Date.parse(pack.generatedAt)));
     const generate = (query: string) => POST(new Request("http://localhost/api/plans/generate", {
       method: "POST", body: JSON.stringify({ query }),
     }));
@@ -1593,7 +1594,6 @@ describe("POST /api/plans/generate", () => {
       expect(route.inferredContext.budgetLimitPence).toBe(2000);
       expect(route.budgetSummary).toMatchObject({ limitPence: 2000, withinLimit: true });
       expect(route.budgetSummary.estimatedPerPersonPence).toBeLessThanOrEqual(2000);
-      // Every stop carries the listed price and the day it was read.
       for (const stop of route.stops) {
         expect(stop.priceEvidence?.source?.observedAt).toEqual(expect.any(String));
       }

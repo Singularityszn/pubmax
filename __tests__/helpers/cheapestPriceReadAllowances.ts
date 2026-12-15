@@ -187,9 +187,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/scrapedPubs.server.ts": [
     {"owner": "readScrapedPubs", "count": 1, "reason": "Transports ordinary scraped venue display data."},
   ],
-  "lib/slimListingPrices.mjs": [
-    {"owner": "applySlimListingPrices", "count": 1, "reason": "Selects unpriced pins. The freshest admitted reading wins, then the cheapest within one reading."},
-  ],
   "lib/slimPins.ts": [
     {"owner": "slimVenueToPin", "count": 1, "reason": "Preserves price and evidence during projection."},
     {"owner": "pinToSlimVenue", "count": 1, "reason": "Preserves price and evidence during reverse projection."},

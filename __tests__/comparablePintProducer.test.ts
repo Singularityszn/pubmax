@@ -5,7 +5,7 @@ import { comparablePint } from "@/lib/comparablePint.mjs";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasure";
 import { buildSlimPriceEvidence, bundleSlimHints } from "@/scripts/build_slim_index.mjs";
-import { applySlimListingPrices } from "@/lib/slimListingPrices.mjs";
+import { applySlimListingPrices } from "@/lib/slimListedPints";
 import { pinsToSlimVenues, slimVenueToPin } from "@/lib/slimPins";
 import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
 import type { SlimVenue } from "@/lib/venuesSlim";
@@ -67,7 +67,7 @@ describe("selected serving evidence in the published price packs", () => {
     { lane: "estimate", standing: "estimate" },
     { category: "wine" },
     { servingSize: "Half pint" },
-    { servingSize: undefined },
+    { servingSize: "330ml" },
     { drinkLabel: "Guinness 330ml" },
     { drinkLabel: "" },
     { priceGbp: 0 },
@@ -81,15 +81,41 @@ describe("selected serving evidence in the published price packs", () => {
     expect(row).toEqual(unpriced());
   });
 
-  it("keeps existing prices and selects one complete minimum listing for unpriced pubs", () => {
+  it("uses the sheet's listed pint and its own evidence even on an already priced pin", () => {
+    const row: SlimVenue = {
+      ...unpriced(), cheapestPrice: 6.2, cheapestPint: "Pale Ale", priceSource: "Pint Prices",
+      priceObservedAt: "2026-09-01", measure: "pint", fairPint: [620, "https://prices.example/pale", "2026-09-01"],
+    };
+    const menu = { ...listing, drinkLabel: "Sol", servingSize: "unknown", priceGbp: 5.5, publisher: "Pub menu",
+      lane: "site-harvest" as const, sourceUrl: "https://pub.example/menu" };
+    applySlimListingPrices([row], [menu, { ...menu, priceGbp: 2.75, servingSize: "Half pint" }], listingNow);
+    expect(row).toMatchObject({ cheapestPrice: 5.5, cheapestPint: "Sol", priceSource: "Pub menu", priceObservedAt: "2026-11-07", measure: "pint" });
+    expect(row.fairPint).toEqual([550, menu.sourceUrl, menu.observedAt]);
+    const pin = slimVenueToPin(row);
+    const older = { ...pin, bundlePint: undefined, cheapestPrice: 6.2, cheapestPint: "Pale Ale",
+      prices: [{ price_gbp: 6.2, pint_name: "Pale Ale", pub_url: "https://prices.example/pale" }] };
+    const loaded = defined(mergeLazyDetailPins([pin], new Map([[pin.id, older as typeof pin]]))[0]);
+    expect(loaded.cheapestPint).toBe("Sol");
+    expect(comparableVenuePint(loaded, null, false, listingNow)).toBe(5.5);
+    expect(pinsToSlimVenues([loaded])[0]).toMatchObject(row);
+  });
+
+  it("keeps an existing price when the bundle has no eligible pint", () => {
     const priced = { ...unpriced(), cheapestPrice: 7, priceSource: "Pub menu", priceObservedAt: "2026-11-08" };
-    applySlimListingPrices([priced], [listing], listingNow);
+    applySlimListingPrices([priced], [{ ...listing, servingSize: "Half pint" }], listingNow);
     expect(priced).toMatchObject({ cheapestPrice: 7, priceSource: "Pub menu", priceObservedAt: "2026-11-08" });
-    for (const rows of [[listing, { ...listing, priceGbp: 6.9 }], [{ ...listing, priceGbp: 6.9 }, listing]]) {
+  });
+
+  it("chooses the cheapest different drink in one reading but resolves a conflicting duplicate first", () => {
+    const second = { ...listing, drinkLabel: "Stout", priceGbp: 6.9 };
+    for (const rows of [[listing, second], [second, listing]]) {
       const row = unpriced();
       applySlimListingPrices([row], rows, listingNow);
       expect(row).toMatchObject({ cheapestPrice: 6.45, priceSource: "Guinndex", priceObservedAt: "2026-11-07" });
     }
+    const row = unpriced();
+    applySlimListingPrices([row], [listing, { ...listing, priceGbp: 6.9 }], listingNow);
+    expect(row.cheapestPrice).toBe(6.9);
   });
 
   it.each(["", "invalid", "2026-11-11T08:00:00Z"])("paints a listing whose date is missing, invalid or future: %j", (observedAt) => {
@@ -107,7 +133,7 @@ describe("selected serving evidence in the published price packs", () => {
       applySlimListingPrices([row], rows, listingNow);
       expect(row).toMatchObject({ cheapestPrice: 7.1, priceObservedAt: "2026-11-07" });
     }
-    for (const rows of [[undated, { ...undated, priceGbp: 4.2 }], [{ ...undated, priceGbp: 4.2 }, undated]]) {
+    for (const rows of [[undated, { ...undated, drinkLabel: "Stout", priceGbp: 4.2 }], [{ ...undated, drinkLabel: "Stout", priceGbp: 4.2 }, undated]]) {
       const row = unpriced();
       applySlimListingPrices([row], rows, listingNow);
       expect(row).toMatchObject({ cheapestPrice: 4.2 });

@@ -1,10 +1,16 @@
 import { buildPriceEvidence, priceEvidenceUsableForCeiling } from "@/lib/planRouteEvidence";
 import type { FairPintPin } from "@/lib/fairPint";
 
-export function fairPence(pin: FairPintPin, now: number): number | null {
+type PricedPin = FairPintPin & { priceSource?: string };
+
+export function fairPintEvidence(pin: PricedPin | undefined, now: number) {
+  const [pence, url, observedAt] = pin?.fairPint ?? [];
+  return buildPriceEvidence({ pence, url, observedAt, label: pin?.priceSource ?? "Pint Prices", now });
+}
+
+export function fairPence(pin: PricedPin, now: number): number | null {
   if (!pin.fairPint) return null;
-  const [pence, url, observedAt] = pin.fairPint;
-  const evidence = buildPriceEvidence({ pence, url, observedAt, label: "Pint Prices", now });
+  const evidence = fairPintEvidence(pin, now);
   return priceEvidenceUsableForCeiling(evidence) ? evidence.pence : null;
 }
 

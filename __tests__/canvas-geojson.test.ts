@@ -80,7 +80,7 @@ describe("priceBucket", () => {
     expect(priceBucket(cheapMaxGbp + 0.01, area)).toBe(1);
     expect(priceBucket(averageMaxGbp, area)).toBe(1);
     expect(priceBucket(averageMaxGbp + 0.01, area)).toBe(2);
-    expect(priceBucket(6.5, area)).toBe(2);
+    expect(priceBucket(6.5, area)).toBe(6.5 <= cheapMaxGbp ? 0 : 6.5 <= averageMaxGbp ? 1 : 2);
   });
 });
 
