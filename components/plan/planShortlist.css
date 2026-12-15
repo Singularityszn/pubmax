@@ -69,7 +69,7 @@
 }
 
 .planShortlist__actions button[aria-pressed="true"] {
-  border-color: var(--accent-action);
+  border-color: var(--state-selected-border);
 }
 
 .planShortlist__note {
@@ -150,4 +150,69 @@
 .shortlistComparison__prices small {
   display: block;
   font-weight: 400;
+}
+
+.shortlistComparison__price,
+.shortlistComparison__round {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.shortlistComparison__price strong {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.shortlistComparison__round {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.shortlistComparison__round p {
+  flex: 1 1 10rem;
+}
+
+.shortlistComparison__round p span {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.planShortlist__guest article:has(button[aria-pressed="true"]) {
+  border-color: var(--state-selected-border);
+}
+
+.invite__mat:has(.planShortlist__guest)::before {
+  display: none;
+}
+
+.invite__mat .planShortlist__guest {
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.planShortlist__guest .planShortlist__options h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shortlistLetter {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.7em;
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--text-sm);
+}
+
+.planShortlist__guest article .planShortlist__actions {
+  justify-content: space-between;
 }

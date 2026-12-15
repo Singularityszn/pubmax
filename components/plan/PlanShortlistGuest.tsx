@@ -349,31 +349,33 @@ export default function PlanShortlistGuest({
     <div className="planShortlist planShortlist__guest">
       <h1 className="invite__title">{heading}</h1>
       {view?.confirmed ? <ConfirmedShortlist view={view} priceReporting /> : null}
-      {view ? <ShortlistDrinkComparison options={view.options} /> : null}
+      {view?.confirmed ? <ShortlistDrinkComparison options={view.options} /> : null}
       {view && !view.confirmed ? (
         <>
           {view.fixture ? <p>Kick-off {londonMatchTime.format(new Date(view.fixture.kickoff))} London time</p> : null}
-          <p>{view.options.length ? "Pick one pub. You can change your vote until the organiser confirms." : "No shortlisted pubs still confirm this fixture."}</p>
-          <div className="planShortlist__options">
-            {view.options.map((option) => {
-              const count = view.counts[option.venueId];
-              const selected = activeConfirmation?.selectedVenueId === option.venueId;
-              return (
-                <article className="planShortlist__option" key={option.venueId}>
-                  <h2>{option.venueName}</h2>
-                  <ShortlistOptionDetails option={option} />
-                  <div className="planShortlist__actions">
-                    <Button type="button" variant="secondary" disabled={pending || account === "pending"}
-                      aria-pressed={activeConfirmation ? selected : view.myVote === option.venueId}
-                      onClick={() => void vote(option.venueId)}>
-                      {activeConfirmation ? selected ? `Selected ${option.venueName}` : `Choose ${option.venueName}` : `Vote for ${option.venueName}`}
-                    </Button>
-                    <span>{count} {count === 1 ? "vote" : "votes"}</span>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <p>{view.options.length ? "Pick a pub. You can switch until the host confirms." : "No shortlisted pubs still confirm this fixture."}</p>
+          <ShortlistDrinkComparison options={view.options}>{(priceFor, labelFor) => (
+            <div className="planShortlist__options">
+              {view.options.map((option, index) => {
+                const count = view.counts[option.venueId];
+                const selected = activeConfirmation?.selectedVenueId === option.venueId;
+                return (
+                  <article className="planShortlist__option" key={option.venueId}>
+                    <h2><span className="shortlistLetter" aria-hidden="true">{String.fromCharCode(65 + index)}</span>{labelFor(option)}</h2>
+                    <ShortlistOptionDetails option={option} price={priceFor(option.venueId)} />
+                    <div className="planShortlist__actions">
+                      <Button type="button" variant="secondary" disabled={pending || account === "pending"}
+                        aria-pressed={activeConfirmation ? selected : view.myVote === option.venueId}
+                        onClick={() => void vote(option.venueId)}>
+                        {activeConfirmation ? selected ? `Selected ${labelFor(option)}` : `Choose ${labelFor(option)}` : <>Vote<span className="sr-only">{` for ${labelFor(option)}`}</span>{view.myVote === option.venueId ? <span aria-hidden="true"> ✓</span> : null}</>}
+                      </Button>
+                      <span>{count} {count === 1 ? "vote" : "votes"}</span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}</ShortlistDrinkComparison>
           {activeConfirmation ? (
             <div className="planShortlist__actions" aria-label="Confirm your vote">
               <Button type="button" variant="secondary" disabled={pending || !selectedOption}
