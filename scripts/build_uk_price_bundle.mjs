@@ -14,7 +14,7 @@ import {
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
-import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID, pubWatchPageNamesPub, pubWatchVenueRef } from "@/lib/harvest/pubwatch";
+import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
 import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
 import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
 import {
@@ -46,6 +46,7 @@ import {
   namesLikelySamePub,
   normalizeVenueIdentityName,
 } from "./lib/venueCanonicalization.mjs";
+import { resolvePubWatchListing } from "./lib/pubWatchListing.mjs";
 const ROOT = process.cwd();
 const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
 const OSM_PUBS = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
@@ -92,7 +93,6 @@ const DRY_RUN = process.argv.includes("--dry-run");
 const isDirectRun =
   Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
-const PUBWATCH_REDRAWS = read(new URL("../data/uk_prices/pubwatch_redraws.json", import.meta.url)).pairs;
 const boroughCode = (name) =>
   name
     .toLowerCase()
@@ -496,34 +496,6 @@ export const curatedBaselineDays = (rows, readings = new Map()) => curatedBaseli
 
 const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
 
-// The listing URL must still identify the original OSM object. Only a reviewed
-// replacement can receive its price, and only while the replacement still
-// names the same business at the recorded postcode and point.
-function pubWatchSuccessor(ref, pubIdentities) {
-  const prior = PUBWATCH_REDRAWS[ref];
-  if (!prior || !Number.isFinite(prior.lat) || !Number.isFinite(prior.lng)) return null;
-  const current = pubIdentities.get(prior.successor);
-  if (!current || current.postcode !== prior.postcode ||
-      normalizeVenueIdentityName(current.name) !== normalizeVenueIdentityName(prior.name) ||
-      !Number.isFinite(current.lat) || !Number.isFinite(current.lng) ||
-      haversineMeters(prior.lat, prior.lng, current.lat, current.lng) > REDRAWN_PUB_METERS) return null;
-  return ukBaseVenueId(prior.successor)?.slice("venue-uk-".length) ?? null;
-}
-
-function pubWatchRowRefusal(pathname, baseRef, pubIdentities, successor) {
-  if (!baseRef || !Object.keys(PUBWATCH_PACKS).some((pack) => pubWatchVenueRef(pathname, pack) === baseRef)) return "droppedOtherBranch";
-  const osmId = baseRef.replace(/^([nwr])(\d+)$/, (_, type, id) => `${{ n: "node", w: "way", r: "relation" }[type]}/${id}`);
-  const name = pubIdentities.has(osmId)
-    ? pubIdentities.get(osmId).name
-    : successor && PUBWATCH_REDRAWS[baseRef].name;
-  if (typeof name !== "string" || !name.trim()) return "droppedUnnamed";
-  if (!pubWatchPageNamesPub(pathname, name)) return "droppedOtherBranch";
-  if (successor && !pubWatchPageNamesPub(pathname, pubIdentities.get(PUBWATCH_REDRAWS[baseRef].successor).name)) {
-    return "droppedOtherBranch";
-  }
-  return null;
-}
-
 /**
  * Lane three: third parties' price listings, such as the Guinndex UK, given as
  * `{ listing, rows }` per pack.
@@ -561,22 +533,22 @@ export function addListingSiteRows(
       }
       const baseRef =
         typeof row.venueId === "string" && row.venueId.startsWith("venue-uk-") ? row.venueId.slice("venue-uk-".length) : null;
-      let successor = null;
-      if (baseRef && servedRefs.size > 0 && !servedRefs.has(baseRef) && !owners.has(baseRef)) {
-        if (listing.sourceId === PUBWATCH_SOURCE_ID) successor = pubWatchSuccessor(baseRef, pubIdentities);
-        if (!successor || !servedRefs.has(successor)) {
-          report.droppedUnresolvedVenue += 1;
-          continue;
-        }
-      }
+      let ownedId = row.venueId;
       if (listing.sourceId === PUBWATCH_SOURCE_ID) {
-        const refusal = pubWatchRowRefusal(url.pathname, baseRef, pubIdentities, successor);
+        const { ref, refusal } = resolvePubWatchListing(url.pathname, baseRef, {
+          servedRefs, owners, pubIdentities, radius: REDRAWN_PUB_METERS,
+        });
         if (refusal) {
           report[refusal] = (report[refusal] ?? 0) + 1;
           continue;
         }
+        ownedId = owners.get(ref) ?? `venue-uk-${ref}`;
+      } else if (owners.has(baseRef)) {
+        ownedId = owners.get(baseRef);
+      } else if (baseRef && servedRefs.size > 0 && !servedRefs.has(baseRef)) {
+        report.droppedUnresolvedVenue += 1;
+        continue;
       }
-      const ownedId = owners.get(successor ?? baseRef) ?? (successor ? `venue-uk-${successor}` : row.venueId);
       const venueId = venueAliases[ownedId] ?? ownedId;
       if (typeof venueId !== "string" || venueId.length === 0) {
         report.droppedUnresolvedVenue += 1;
