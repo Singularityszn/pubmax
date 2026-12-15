@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 
 // Usage, measurement profiles and result interpretation: ../README.md#quick-start.
+// --first-frame records three Chromium map visits. --phone-probe prints the same marks for a phone inspector.
 
-import { appendFile, mkdir, readFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
 import path from "node:path";
 import process from "node:process";
 import { chromium, webkit } from "@playwright/test";
 import { normalizeCommitSha } from "../lib/buildInfo.mjs";
 import { observeFirstPricedPin } from "./speedFirstPin.mjs";
+import { readMapFrame, recordMapVisits } from "./speedMapFrame.mjs";
 
 const ROOT = process.cwd();
 const RESULTS = path.join(ROOT, "data/pubmax-speed/results.md");
@@ -108,13 +110,13 @@ async function targetHead() {
   }
 }
 
-async function measureJourney(browser, journey, engine) {
+async function phonePage(browser, engine, serviceWorkers = "block") {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
-    serviceWorkers: "block",
+    serviceWorkers,
   });
   const page = await context.newPage();
   page.setDefaultTimeout(180_000);
@@ -132,6 +134,32 @@ async function measureJourney(browser, journey, engine) {
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   }
 
+  return { context, page, cdp };
+}
+
+async function recordFirstFrame() {
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+  try {
+    const { page, cdp } = await phonePage(browser, "chromium", "allow");
+    const head = await targetHead();
+    await mkdir("artifacts", { recursive: true });
+    const dir = await mkdtemp("artifacts/map-first-frame-");
+    console.log(`Map evidence for ${head} in ${dir}`);
+    await recordMapVisits(page, cdp, new URL("/map", BASE_URL), async (visit) => {
+      const name = path.join(dir, visit.visit);
+      const data = { head, profile: "chromium-4g-4x", browser: browser.version(), ...visit };
+      await writeFile(name + ".json", JSON.stringify(data, null, 2) + "\n");
+      await page.screenshot({ path: name + ".png" });
+      const time = visit.constructedToFrameMs === null ? "no render mark" : `${visit.constructedToFrameMs} ms from construction`;
+      console.log(visit.visit, time, visit.fallback ?? "no fallback");
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
+async function measureJourney(browser, journey, engine) {
+  const { context, page } = await phonePage(browser, engine);
   try {
     if (journey.name === "first-priced-pin") await page.addInitScript(observeFirstPricedPin);
     const startedAt = performance.now();
@@ -181,6 +209,8 @@ async function runEngine(engineName) {
 }
 
 async function main() {
+  if (process.argv.includes("--phone-probe")) return console.log(`(${readMapFrame.toString()})()`);
+  if (process.argv.includes("--first-frame")) return recordFirstFrame();
   if (!Number.isInteger(RUNS) || ![1, 5].includes(RUNS)) throw new Error("PUBMAX_SPEED_RUNS must be 1 or 5");
   if (!["webkit", "chromium", "both"].includes(ENGINE)) throw new Error(`Unknown engine: ${ENGINE}`);
   if (PR_URL !== "UNKNOWN" && !/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+$/.test(PR_URL)) {

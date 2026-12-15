@@ -9,7 +9,8 @@ import { trackEvent } from "@/lib/analytics";
 import { authedActionJson } from "@/lib/authedFetch";
 import { conversationAcceptsMessages, conversationRowName, type ConversationDTO } from "@/lib/messages";
 import type { PubComparisonResultVenue } from "@/lib/pubComparison";
-import { comparisonPoll, comparisonPubLabel, comparisonShareText } from "@/lib/pubComparisonPresentation";
+import { comparisonDepartureNote, comparisonPoll, comparisonPubLabel, comparisonShareText, type StationDeadline } from "@/lib/pubComparisonPresentation";
+import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 
 function PrivatePoll({ venues, handle }: { venues: PubComparisonResultVenue[]; handle: string }) {
@@ -121,7 +122,18 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
   const guestPreviewTracked = useRef(false);
   const guestPreviewOpenPhase = useRef<"unresolved" | "signed-in" | "signed-out" | null>(null);
   const completeVenueCount = venues.filter((venue) => venue.totalPence !== null).length;
-  const text = comparisonShareText(venues);
+  const [askEither, setAskEither] = useState(false);
+  const either = venues.length === 2 && askEither;
+  const [deadline, setDeadline] = useState<StationDeadline | null>(null);
+  const departure = deadline && comparisonDepartureNote(venues, deadline);
+  const incomplete = deadline !== null && !departure;
+  const links = comparisonShareText(venues, either ? "either" : "links");
+  const text = departure ? `${departure}\n\n${links}` : links;
+
+  function updateDeadline(next: StationDeadline | null) {
+    setDeadline(next);
+    setMessage("");
+  }
 
   useEffect(() => {
     if (!votePreview) {
@@ -139,7 +151,7 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
   }, [completeVenueCount, session.phase, session.signedIn, session.signedOut, votePreview]);
 
   async function share(copy: boolean) {
-    if (busy) return;
+    if (busy || incomplete) return;
     setBusy(true);
     setMessage("");
     trackEvent("pub_comparison_share_requested");
@@ -160,10 +172,42 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
   return <section className="pubComparisonShare" aria-labelledby="comparison-share-title">
     <h2 id="comparison-share-title">Choose with friends</h2>
     <p>Review what you share. Your order, totals and meeting point stay out of this message.</p>
-    <textarea aria-label="Pub links to share" readOnly value={text} rows={8} />
+    {venues.length === 2 ? <div className="pubComparisonActions">
+      <Button type="button" variant={either ? "primary" : "secondary"} aria-pressed={either} disabled={busy}
+        onClick={() => { setAskEither(!either); setMessage(""); }}>
+        Ask if either pub works
+      </Button>
+      {either ? <span>Friends reply in your chat. No account needed.</span> : null}
+    </div> : null}
+    <Button type="button" variant="secondary" aria-expanded={!!deadline} disabled={busy}
+      onClick={() => updateDeadline(deadline ? null : { by: "", minutes: {} })}>
+      {deadline ? "Remove station deadline" : "Add a station deadline"}
+    </Button>
+    {deadline ? <div>
+      <p>Check the train and the walk from each pub. Use the earliest time anyone needs to be back. Only the times go in the message.</p>
+      <label>Back at the station by (UK time)
+        <input type="time" value={deadline.by} disabled={busy}
+          onChange={(event) => updateDeadline({ ...deadline, by: event.target.value })} />
+      </label>
+      <p>Allow time for the walk and a little extra. Check the clocks on nights they change.</p>
+      {venues.map((venue, index) => <label key={venue.id}>
+        {index + 1}. {comparisonPubLabel(venue)}<br />
+        Minutes to allow{" "}
+        <input type="number" min={1} max={1439} step={1} inputMode="numeric" disabled={busy}
+          value={deadline.minutes[venue.id] ?? ""}
+          onChange={(event) => updateDeadline({
+            ...deadline, minutes: { ...deadline.minutes, [venue.id]: event.target.value },
+          })} />
+      </label>)}
+      <p role="status">{departure ? "Check your times in the message below." : "Enter a time and whole minutes for each pub, or remove the deadline."}</p>
+    </div> : null}
+    {!incomplete ? <textarea key={either ? "either" : "links"} aria-label="Pub links to share" readOnly value={text} rows={8} /> : null}
     <div className="pubComparisonActions">
-      <Button variant="secondary" type="button" disabled={busy} onClick={() => void share(false)}>Share pub links</Button>
-      <Button variant="secondary" type="button" disabled={busy} onClick={() => void share(true)}>Copy pub links</Button>
+      {either && !incomplete ? <Button variant="secondary" asChild>
+        <a href={whatsappShareHref(text)} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+      </Button> : null}
+      <Button variant="secondary" type="button" disabled={busy || incomplete} onClick={() => void share(false)}>Share pub links</Button>
+      <Button variant="secondary" type="button" disabled={busy || incomplete} onClick={() => void share(true)}>Copy pub links</Button>
     </div>
     {message ? <p role="status">{message}</p> : null}
     {venues.length >= 2 ? <div className="pubComparisonPoll">

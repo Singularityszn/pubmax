@@ -1,6 +1,6 @@
 # PUBMAXX Store Readiness Pack
 
-**Status:** Everything on this page is pre-writable now, without an Apple or Google developer account. Sections 1 to 6 were audited on 4 September 2026 against the product on `main` and against the current App Store and Play rules; section 1 records what each store indexes, section 4 carries Apple's 2025 age-rating tiers rather than the retired 17+ one, and section 6 is the screenshot spec the iOS and Android workers render from. It is the copy, metadata, and answer sheet the owner pastes into App Store Connect and the Google Play Console once enrolment clears. Paid-account work includes enrolment, certificates, Sign in with Apple activation, and the first binary upload, listed as the owner checklist in the last section.
+Sections 1 to 6 contain draft store copy, metadata and review answers. Check them against the build you intend to submit. Section 8 covers the remaining owner decisions, credentials and device checks. Social still needs a decision under [Apple guideline 1.2](https://developer.apple.com/app-store/review/guidelines/#user-generated-content).
 
 **App:** PUBMAXXING. Pint-price finder, crawl planner and night log, with the Pub Pal companion, wrapped in a Capacitor shell over `https://pubmaxxing.com` (see `docs/IOS_APP_PRD.md`, `docs/CAPACITOR_WRAP.md`).
 
@@ -212,15 +212,9 @@ Answer as follows. Everything not listed is None / No.
 Unrestricted Web Access produces 16+ on its own, so it is not what drives the
 band here, but it is a true answer and must be given.
 
-Declaring user-generated content, social media and messaging is not optional
-and it carries a duty: the submitted build must ship working reporting,
-moderation, blocking, account deletion and a public support contact. All five
-exist (`lib/siteContact.mjs` owns the address); make sure a reviewer can reach
-each one without an account where the surface allows it. The support mailbox
-itself must answer before submission: see section 8, "Before either store".
+Declare user-generated content, social media and messaging. A reader can report a post, open the author's profile and confirm a block under **Mute or block**. The account page has a public contact link and a separate deletion flow. Staff can review reports and remove content.
 
-Social photos and videos publish without content screening. Users can report content
-and block accounts in the app. Staff can remove reported content.
+[Apple guideline 1.2](https://developer.apple.com/app-store/review/guidelines/#user-generated-content) requires a way to filter objectionable material before publication, timely responses to reports, blocking and published contact details. [The current Social policy](factory/vision.md#social-belongs-to-the-people-in-it) publishes posts immediately. Photos and videos have no screening step. Resolve that gap before submitting Social for review. The report and block controls alone do not demonstrate filtering.
 
 ### Google Play (IARC questionnaire)
 
@@ -596,7 +590,7 @@ Evidence from the run that landed these scripts is in
 
 ## 8. Owner-only remaining steps
 
-Everything above is done or ready to paste. The steps below need a real account, real money, or a physical signing step, and only the owner can do them. Nothing here is blocked by the codebase.
+Confirm the release scope for Social and how the submitted build meets guideline 1.2. Rehearse a report with a test account and verify the staff response. Check that the block applies to the intended person. The browser rehearsal uses simulated responses and cannot establish staff response time or enforcement on the server.
 
 ### Before either store: the support mailbox must answer
 
@@ -621,8 +615,7 @@ Do the steps in this order. Each one names the command to run and what "done"
 looks like. Steps 1 to 3 are account work. Steps 4 to 9 are one Xcode session.
 Steps 10 to 15 are App Store Connect.
 
-Nothing in the repository blocks any of this. The Team ID is the only value the
-code still waits for, and it goes in exactly one file (step 3).
+Step 3 sets the Team ID for Universal Links. Verify that the signed build opens a shared link on a device before submission.
 
 **1. Enrol in the Apple Developer Program.**
 Go to <https://developer.apple.com/programs/enroll/>. Pay 99 USD per year.

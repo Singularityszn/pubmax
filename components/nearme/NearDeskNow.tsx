@@ -44,6 +44,7 @@ import {
 } from "@/components/nearme/NearMeNow";
 
 import DeskDataCredit from "./DeskDataCredit";
+import AfterWorkPubs from "./AfterWorkPubs";
 import WorkSessionCheck from "./WorkSessionCheck";
 import "./nearMeNow.css";
 import "./nearDeskNow.css";
@@ -147,13 +148,14 @@ function DeskFacts({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }
         </details>
       ) : null}
       <WorkSessionCheck evidence={card.verifiedWorkAccess} />
+      <AfterWorkPubs key={card.id} desk={card} />
     </>
   );
 }
 
 function DeskHero({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }) {
   const walk = typeof card.walkMinutes === "number"
-    ? `${card.walkMinutes} min walk`
+    ? `About ${card.walkMinutes} min walk`
     : null;
   return (
     <article className="ndnHero">
@@ -175,7 +177,7 @@ function DeskCardList({ cards, hoursFresh }: { cards: DeskCard[]; hoursFresh: bo
         <p className="ndnKind">{card.kindLabel}</p>
         <p className="ndnCardName">{card.name}</p>
         {typeof card.walkMinutes === "number" ? (
-          <p className="ndnCardFact">{card.walkMinutes} min walk</p>
+          <p className="ndnCardFact">About {card.walkMinutes} min walk</p>
         ) : null}
         <DeskFacts card={card} hoursFresh={hoursFresh} />
         <DeskDirections card={card} />

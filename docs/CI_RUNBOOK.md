@@ -495,10 +495,10 @@ commit. A pull request has no such build, so its layout pins still build their
 own server. If the build job fails on the nightly, the shards are skipped and
 the layout pins build their own.
 
-When the build job or a full-suite job of the nightly on `main` fails or is
-cancelled, the `nightly-failure-issue` job reports the result. This includes timeout cancellations.
-GitHub gives a cancelled job's `needs` result as `failure`, so the report lists
-each job's own conclusion from the run. A run where no job failed but one was
+The `nightly-failure-issue` job reports a failure or cancellation in the build,
+a full-suite shard or a layout pin on `main`. This includes timeout cancellations.
+GitHub gives a cancelled job's `needs` result as `failure`, so the report links
+to each job and lists its own conclusion from the run. A run where no job failed but one was
 cancelled says that it was cancelled.
 A dispatch on any other branch is a check of that branch and reports nothing.
 The job comments on an open issue with the exact title "Nightly full browser suite failed".

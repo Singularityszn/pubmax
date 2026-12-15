@@ -197,6 +197,19 @@
   outline-offset: 2px;
 }
 
+.pubPage__noiseNote {
+  padding: var(--space-4);
+  margin-block: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+}
+.pubPage__noiseOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
 .pubPage__section {
   display: grid;
   gap: var(--space-3);

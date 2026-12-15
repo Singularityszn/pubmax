@@ -4,6 +4,7 @@
 // contributor-attributed accounts newest first and opens one compact composer.
 // A row is a claim about one dated visit, never a score or verified venue fact.
 
+import { NOISE_LABELS } from "@/lib/noiseNote";
 import { Fragment, useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -120,12 +121,6 @@ const BUSYNESS_LABELS: Record<Busyness, string> = {
   quiet: "Quiet",
   steady: "Steady",
   rammed: "Rammed",
-};
-
-const NOISE_LABELS: Record<Noise, string> = {
-  "easy-to-talk": "Easy to talk",
-  loud: "Loud",
-  "had-to-shout": "Had to shout",
 };
 
 const SEATING_LABELS: Record<Seating, string> = {

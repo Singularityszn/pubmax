@@ -3534,17 +3534,12 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     };
     window.addEventListener("pageshow", onPageShow);
 
-    // --- First-painted-frame watchdog (see FIRST_FRAME_TIMEOUT_MS). A single
-    // MapLibre "render" event proves the frame loop is alive and disarms it
-    // forever. If the timeout lapses with the tab visible and no frame ever
-    // rendered, the "ready" scene is a lie — degrade to the honest fallback
-    // (with Retry: a re-init can recover a crashed GPU process). While the tab
-    // is hidden the browser legitimately throttles rAF to zero, so a lapse
-    // there just re-arms rather than crying wolf at a background tab.
-    // (`firstFrameSeen` is declared above the tile-error handler.)
+    // The first render disarms the watchdog. A hidden tab can suspend animation
+    // frames indefinitely, so give it another window before showing Retry.
     let firstFrameTimer: ReturnType<typeof setTimeout> | undefined;
     const onFirstFrame = () => {
       firstFrameSeen = true;
+      markPubmaxTiming("pubmax:map-first-frame");
       if (firstFrameTimer) clearTimeout(firstFrameTimer);
       firstFrameTimer = undefined;
       map.off("render", onFirstFrame);
@@ -3558,6 +3553,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           armFirstFrameWatchdog();
           return;
         }
+        markPubmaxTiming("pubmax:map-no-frame");
         console.error("[pubmap] no basemap frame rendered", {
           timeoutMs: FIRST_FRAME_TIMEOUT_MS,
         });
@@ -3577,33 +3573,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     };
     armFirstFrameWatchdog();
 
-    // --- Black-canvas recovery net (two mechanisms). These are NOT a render
-    // driver — #544's event-based kicks (style.load scene build, pin-reveal,
-    // moveend triggerRepaint) remain the primary presenters. This net only
-    // catches the failure that dodges every one of those events: a "Plan
-    // tonight" sheet opening resizes the map container, and a missed resize / a
-    // throttled rAF present (iOS Low Power Mode) / a backgrounded-then-resumed
-    // tab can leave the renderer parked on its pre-tile black backbuffer with no
-    // further event to dirty the scene — DOM overlays alive, canvas solid black.
-
-    // (1) Resize integrity. MapLibre's own trackResize watches the WINDOW, not
-    // the container, so a layout change that resizes .maplibreMap without a
-    // window resize (a sheet opening/closing) never reaches map.resize() — the
-    // canonical black-canvas recovery. Observe the real container element and
-    // call resize() on any box change, debounced to a microtask so a burst of
-    // sub-frame resize entries collapses to a single resize() per tick.
-    let resizePending = false;
-    const paintObserver = new ResizeObserver(() => {
-      if (resizePending) return;
-      resizePending = true;
-      queueMicrotask(() => {
-        resizePending = false;
-        if (mapRef.current === map) map.resize();
-      });
-    });
-    paintObserver.observe(container);
-
-    // (2) Paint watchdog. Stamp the last real present from MapLibre's "render"
+    // MapLibre observes its container. The watchdog covers a resize that never paints.
+    // Stamp the last real present from MapLibre's "render"
     // event (fires only from an actual frame), then poll on a coarse interval:
     // if the map/style are loaded, the canvas is on-screen with a non-zero size,
     // and a frame a dirtying event owed has not presented for longer than the
@@ -3878,8 +3849,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       cancelAnimationFrame(rafId);
       if (firstFrameTimer) clearTimeout(firstFrameTimer);
       map.off("render", onFirstFrame);
-      // Black-canvas recovery net teardown.
-      paintObserver.disconnect();
       map.off("render", stampRender);
       map.off("resize", markPaintDirty);
       map.off("style.load", markPaintDirty);

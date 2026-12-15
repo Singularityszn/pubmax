@@ -2,7 +2,7 @@ import { validateCuratedReviewedLookup } from "./lib/validateCuratedReviewedLook
 import { CORRECTED_VENUE_KINDS, legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
 import { verifiedVenuePoint } from "../lib/verifiedVenuePoint.mjs";
-import { applySlimListingPrices, expandFairPintPin } from "../lib/slimListingPrices.mjs";
+import { expandFairPintPin } from "../lib/slimListingPrices.mjs";
 import { ukBaseListedPintsMatchShard } from "../lib/ukBaseListedPrice.mjs";
 // Build-time data validation for the bundled datasets shipped in public/data.
 // CI checks the same bundled files that the keyless app reads at runtime.
@@ -58,12 +58,11 @@ import {
   internalLanguageFindings,
 } from "../lib/heritageLanguageGate.mjs";
 import { heritagePlaceConflict } from "../lib/heritagePlaceConflict.mjs";
-import {
-  HERITAGE_DATE_TYPES,
-  heritageDateIsAgeEvidence,
-} from "../lib/heritageDate.mjs";
-const { isBeerPintBundleRow } = await (await import("tsx/esm/api")).tsImport("../lib/beerPintServing.ts", import.meta.url);
-const { newestVenuePints } = await (await import("tsx/esm/api")).tsImport("../lib/newestBeerPrice.ts", import.meta.url);
+import { HERITAGE_DATE_TYPES, heritageDateIsAgeEvidence } from "../lib/heritageDate.mjs";
+import { tsImport } from "tsx/esm/api";
+const { applySlimListingPrices } = await tsImport("../lib/slimListedPints.ts", import.meta.url);
+const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
+const { newestVenuePints } = await tsImport("../lib/newestBeerPrice.ts", import.meta.url);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, "..");
@@ -1380,6 +1379,7 @@ function validateSlimVenues() {
       lat: row.lat,
       lng: row.lng,
       cheapestPrice: row.anchor.price,
+      anchorLabel: row.anchor.label,
       borough: row.borough,
       kind: row.kind,
       priceBand: priceBands.get(row.id),
@@ -1389,7 +1389,7 @@ function validateSlimVenues() {
   const bundlePath = join(UK_PRICE_BUNDLE_DIR, "rows.json");
   if (existsSync(bundlePath)) {
     try {
-      applySlimListingPrices([...expected.values()], JSON.parse(readFileSync(bundlePath, "utf8")).filter(isBeerPintBundleRow));
+      applySlimListingPrices([...expected.values()], parseUkPriceBundleRows(JSON.parse(readFileSync(bundlePath, "utf8"))), builtAt);
     } catch (error) {
       errs.add(`could not read price bundle for slim parity: ${error.message}`);
     }

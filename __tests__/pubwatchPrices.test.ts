@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { pubWatchPageNamesPub, pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
-import { applySlimListingPrices } from "@/lib/slimListingPrices.mjs";
+import { applySlimListingPrices } from "@/lib/slimListedPints";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { buildPubWatchPack, recheckPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
