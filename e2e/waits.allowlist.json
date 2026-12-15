@@ -107,11 +107,6 @@
       "count": 1
     },
     {
-      "file": "e2e/drink-chip-controls.spec.ts",
-      "kind": "testTimeout",
-      "count": 2
-    },
-    {
       "file": "e2e/drink-context-history.spec.ts",
       "kind": "testTimeout",
       "count": 1
