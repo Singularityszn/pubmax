@@ -73,7 +73,7 @@ export default async function CityMapPage({ params }: CityMapPageProps) {
         <script async src={`/map-first-paint-init.js?v=${encodeURIComponent(mapWarmVersion)}`} />
       ) : null}
       {openingLayers ? <MapOpeningLayers layers={openingLayers} /> : null}
-      <PubMaxingShell cityId={cityId} fairPintPrelude={supportsFairPint(cityId) && fairPintArea ? <FairPintPrelude area={fairPintArea} nonce={nonce} /> : null} zonePintIndex={zonePintIndex} pricesReadLine={mapPricesReadLineFor(cityId)} />
+      <PubMaxingShell cityId={cityId} fairPintPrelude={supportsFairPint(cityId) && fairPintArea ? <FairPintPrelude area={fairPintArea} nonce={nonce} /> : null} zonePintIndex={zonePintIndex} pricesReadLine={mapPricesReadLineFor(cityId, zonePintIndex)} />
     </>
   );
 }
