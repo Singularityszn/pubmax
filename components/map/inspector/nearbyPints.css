@@ -1,0 +1,98 @@
+.nearbyPints {
+  margin-bottom: var(--space-3);
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.nearbyPints summary {
+  min-height: 44px;
+  padding-block: var(--space-3);
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.nearbyPints summary svg {
+  margin-inline-end: var(--space-2);
+  vertical-align: middle;
+}
+
+.nearbyPints section,
+.nearbyPints__result,
+.nearbyPints label {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.nearbyPints section {
+  padding-bottom: var(--space-3);
+}
+
+.nearbyPints select {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding-inline: var(--space-2);
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+}
+
+.nearbyPints__choices,
+.nearbyPints li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.nearbyPints__choices label:first-child:not(:only-child) {
+  flex: 1;
+}
+
+.nearbyPints__choices label:last-child {
+  min-width: 4.5rem;
+}
+
+.nearbyPints ul,
+.nearbyPints p {
+  padding: 0;
+  margin: 0;
+}
+
+.nearbyPints li {
+  padding-block: var(--space-2);
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+
+.nearbyPints li > div:last-child {
+  text-align: end;
+  flex: none;
+}
+
+.nearbyPints small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.nearbyPints :is(select, summary, a) {
+  scroll-margin-block: 72px;
+}
+
+.nearbyPints__result > p {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font-weight: 650;
+}
+
+.nearbyPints li {
+  flex-wrap: wrap;
+}
+
+.nearbyPints li > div:first-child {
+  flex: 1 1 9rem;
+}
