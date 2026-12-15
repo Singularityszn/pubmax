@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { desktopPlannerDrawer } from "./helpers/mapSurfaceDrawers";
+import { mobileVenuePriceButton } from "./helpers/mobileMapShell";
 
 test.use({ serviceWorkers: "block", actionTimeout: 10_000 });
-test.setTimeout(90_000);
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -164,9 +164,7 @@ test("390px price venue survives repeated ForwardBack without adding history ent
     await page.goBack();
     await expect(price).toBeHidden();
     await page.goForward();
-    // Back dismisses the contribution form; Forward restores the venue and its
-    // category-specific price door, which the reader can open again.
-    await page.getByRole("button", { name: "Log a regular wine price", exact: true }).click();
+    await mobileVenuePriceButton(page).click();
     await expect(price).toBeVisible();
     expect(new URL(page.url()).searchParams.get("sel")).toBe(venueId);
     expect(new URL(page.url()).searchParams.get("drink")).toBe("wine");
