@@ -173,6 +173,7 @@
   }
 
   .mapTopSearch {
+    container: map-search / inline-size;
     display: flex;
     flex: 1 1 auto;
     min-width: 0;
@@ -204,6 +205,18 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Keep the action legible when enlarged text has less space than the icon and label together. */
+  @container map-search (max-width: 8rem) {
+    .mapTopSearchTrigger {
+      justify-content: center;
+      padding-inline: var(--space-1);
+    }
+
+    .mapTopSearchTrigger:not(:has(+ .mapTopSearchClear)) > svg {
+      display: none;
+    }
   }
 
   .mapTopSearchClear {
@@ -371,38 +384,6 @@
   .exploreMapEdge .pintRouletteDice {
     width: 44px;
     height: 44px;
-  }
-
-  .exploreMapListControl {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    min-width: 64px;
-    height: 44px;
-    padding: 0 10px;
-    border: 1px solid var(--glass-edge);
-    border-radius: 999px;
-    background: var(--glass-fill);
-    color: var(--color-text);
-    box-shadow: var(--glass-shadow);
-    -webkit-backdrop-filter: var(--glass-filter);
-    backdrop-filter: var(--glass-filter);
-    font: inherit;
-    font-size: var(--text-sm);
-    font-weight: 700;
-    cursor: pointer;
-    pointer-events: auto;
-  }
-
-  .exploreMapListControl[aria-pressed="true"] {
-    border-color: var(--color-accent);
-    color: var(--color-accent);
-  }
-
-  .exploreMapListControl:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
   }
 
   .explorePinCard {

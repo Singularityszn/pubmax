@@ -104,11 +104,6 @@ export default function ExploreMapDock({
           ) : null}
           <div className="exploreMapEdgeActions">
             {rouletteControl}
-            <button type="button" className="exploreMapListControl" aria-label="List view of venues on the map"
-              aria-pressed={listOpen} onClick={onList}>
-              <List size={18} aria-hidden="true" />
-              <span>List</span>
-            </button>
             <button type="button" className="mobileMapLocateFab" aria-label={locate.label}
               aria-pressed={locate.pressed} disabled={locate.disabled} onClick={onLocate}>
               <LocateFixed size={20} aria-hidden="true" />

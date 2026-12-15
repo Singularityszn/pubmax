@@ -266,7 +266,7 @@ async function tapRenderedCentre(
 
 /**
  * What floats over the phone map at rest: the top bar with its chip rows, the
- * Find pubs door, List, Near me and the map credit (i).
+ * Find pubs door, Near me and the map credit (i).
  */
 for (const viewport of VIEWPORTS) {
   test(`${viewport.width}px Explore fits a top bar, pub list controls, a locate button and map credit`, async ({ page }) => {
@@ -281,7 +281,7 @@ for (const viewport of VIEWPORTS) {
     await expect(dock.getByRole("button")).toHaveCount(1);
     const findPubs = dock.getByRole("button", { name: "Find pubs", exact: true });
     await expect(findPubs).toBeVisible();
-    await expect(list).toBeVisible();
+    await expect(list).toHaveCount(0);
     await findPubs.click();
     await expect(page.getByRole("heading", { name: "Pubs in this view" })).toBeVisible();
     await page.getByRole("button", { name: "Close pub list", exact: true }).click();
@@ -341,11 +341,11 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-test("List stays usable when map credit opens on a short phone", async ({ page }) => {
+test("Find pubs stays usable when map credit opens on a short phone", async ({ page }) => {
   await seedPalWithAnalyticsPreference(page);
   await openPhoneMap(page, { width: 390, height: 568 });
   await page.locator(".maplibregl-ctrl-attrib-button").click();
-  const list = page.getByRole("button", { name: "List view of venues on the map" });
+  const list = page.getByRole("button", { name: "Find pubs", exact: true });
   await expect(list).toBeVisible();
   await list.click();
   await expect(page.getByRole("heading", { name: "Pubs in this view" })).toBeVisible();
