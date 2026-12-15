@@ -21,7 +21,9 @@ export function pintDisplayName(name: string): string {
 /** One price per pint name, the one the map pin reads (`newestPintRowPrices`), cheapest first. */
 export function pubPintRows(prices: readonly VenuePrice[]): PubPintRow[] {
   const cheapest = new Map<string, { name: string; price: number; rows: VenuePrice[] }>();
-  const pints = prices.filter((row) => typeof row.price_gbp === "number" && Number.isFinite(row.price_gbp) && row.pint_name.trim() && isLivePintPriceRow(row));
+  const pints = prices.filter((row) =>
+    typeof row.price_gbp === "number" && Number.isFinite(row.price_gbp)
+    && typeof row.pint_name === "string" && row.pint_name.trim() && isLivePintPriceRow(row));
   for (const row of newestPintRowPrices(pints)) {
     if (typeof row.price_gbp !== "number") continue;
     const key = row.pint_name.trim().toLowerCase();
