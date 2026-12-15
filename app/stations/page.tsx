@@ -3,7 +3,7 @@ import Link from "next/link";
 import SiteNav from "@/components/nav/SiteNav";
 import BoroughScreen from "@/app/borough/BoroughScreen";
 import StationList from "./StationList";
-import FiverLineShare from "./FiverLineShare";
+import GuideShare from "@/components/GuideShare";
 import { fiverLine } from "@/lib/stationFiverLine.server";
 import { formatGbp } from "@/lib/formatGbp";
 import { stations, stationSlug } from "@/lib/stationPages";
@@ -35,7 +35,7 @@ export default async function StationsPage() {
                   <strong>{name} · {metres} m</strong>
                   <span>{drink}, pint · {formatGbp(price)} · <time dateTime={day}>{new Date(day).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" })}</time></span>
                 </Link>)}
-              <FiverLineShare title={title} path={`/stations#${anchor}`}
+              <GuideShare label="Share both pubs" title={title} path={`/stations#${anchor}`}
                 text={`Meet near ${title}? ${choices.map(({ name }) => name).join(" or ")}? Check the prices and walk here.`} />
             </div>
           </details>;
