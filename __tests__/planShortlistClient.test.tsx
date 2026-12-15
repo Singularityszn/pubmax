@@ -142,7 +142,7 @@ describe("organiser account continuity", () => {
       return auth === (signedIn ? "Bearer account-token" : null)
         ? json({ planId: id, created: true }) : json({ error: "Wrong account" }, 403);
     });
-    await act(async () => { root.render(<PlanShortlistForm areas={[{ slug: "bank", name: "Bank" }]} initialArea="bank" anchor={null} matchDay={false} />); });
+    await act(async () => { root.render(<PlanShortlistForm areas={[{ city: "London", options: [{ slug: "bank", name: "Bank" }] }]} initialArea="bank" anchor={null} matchDay={false} />); });
     await act(async () => container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     await act(async () => container.querySelector<HTMLInputElement>("input[type=checkbox]")!.click());
     await click("Create shortlist");

@@ -10,7 +10,8 @@ import PlanStarterRoute from "@/components/plan/PlanStarterRoute";
 import SiteNav from "@/components/nav/SiteNav";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import { loadPlanAreaTimeFits } from "@/lib/planAreaHours.server";
-import { getNightAreasForCity } from "@/lib/nightAreas";
+import { nightAreasByCity } from "@/lib/nightAreas";
+import { getCity } from "@/lib/cities";
 import { PLAN_HEADING } from "@/lib/planCopy";
 
 import { prerenderedPlanStarter } from "./planStarter.server";
@@ -106,7 +107,9 @@ export default async function NewPlanPage() {
           is printed twice here. */}
       <SiteNav />
       <Suspense fallback={routePlanner}>
-        <PlanShortlistEntry areas={getNightAreasForCity("london").map(({ slug, name }) => ({ slug, name }))}>
+        <PlanShortlistEntry areas={nightAreasByCity().map(({ cityId, areas }) => ({
+          city: getCity(cityId).displayName, options: areas.map(({ slug, name }) => ({ slug, name })),
+        }))}>
           {routePlanner}
         </PlanShortlistEntry>
       </Suspense>

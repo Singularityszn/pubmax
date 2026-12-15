@@ -23,9 +23,11 @@ const MOOD_LABELS: Record<(typeof PLAN_SHORTLIST_MOODS)[number], string> = {
   heritage: "Historic",
 };
 
+export type ShortlistAreaGroup = { city: string; options: { slug: string; name: string }[] };
+
 export default function ShortlistForm({ areas, anchor, initialArea, matchDay }: {
   matchDay: boolean;
-  areas: { slug: string; name: string }[];
+  areas: ShortlistAreaGroup[];
   anchor: string | null;
   initialArea: string;
 }) {
@@ -101,7 +103,7 @@ export default function ShortlistForm({ areas, anchor, initialArea, matchDay }: 
   }
 
   return (
-    <Screen title={matchDay ? "Match day" : "Shortlist pubs"} lede={matchDay ? "Find a London pub that has confirmed it will show your match." : "Give the group up to three pubs to choose from."}>
+    <Screen title={matchDay ? "Match day" : "Shortlist pubs"} lede={matchDay ? "Find a pub that has confirmed it will show your match." : "Give the group up to three pubs to choose from."}>
       <div className="planShortlist">
         <form onSubmit={findPubs} className="planShortlist__fields" onChange={(event) => {
           if (!(event.target instanceof HTMLElement) || !event.target.getAttribute("name")) return;
@@ -118,8 +120,10 @@ export default function ShortlistForm({ areas, anchor, initialArea, matchDay }: 
           <p id="shortlist-title-hint" className="planShortlist__note">Guests with the invite link can see this name.</p>
           <label>Meet in
             <select name="area" disabled={busy} required defaultValue={initialArea}>
-              <option value="" disabled>Choose a London area</option>
-              {areas.map((area) => <option key={area.slug} value={area.slug}>{area.name}</option>)}
+              <option value="" disabled>Choose an area</option>
+              {areas.map(({ city, options }) => <optgroup key={city} label={city}>
+                {options.map((area) => <option key={area.slug} value={area.slug}>{area.name}</option>)}
+              </optgroup>)}
             </select>
           </label>
           {!matchDay ? (

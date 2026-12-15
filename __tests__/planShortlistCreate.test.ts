@@ -20,7 +20,10 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => ({
   isLimited: async () => false,
 }));
 vi.mock("@/lib/concierge/venues.server", () => ({
-  loadConciergeVenues: async () => source.available ? [{
+  loadConciergeVenues: async (city: string) => city === "leeds" ? ["venue-lds-abc", "venue-lds-def"].map((id) => ({
+    id, name: id, area: "Leeds", lat: 53.798, lng: -1.544, cheapestPrice: null,
+    amenities: {}, nearWater: false, hasStory: false, canonical: true,
+  })) : source.available ? [{
     id: "venue-a", name: "Pub A", area: "Soho", lat: 51.511, lng: -0.134,
     cheapestPrice: 5, cheapestPint: "Lager", priceSource: "Pub menu", ...(source.undated ? {} : { priceObservedAt: "2026-01-01" }),
     amenities: { beerGarden: false, cocktails: false, food: false, liveSports: false, liveMusic: false },
@@ -79,6 +82,22 @@ beforeEach(async () => {
   source.second = false;
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-29T12:00:00Z"));
+});
+
+it("previews and creates the requested regional pair without replacing missing records", async () => {
+  const ids = ["venue-lds-def", "venue-lds-abc"];
+  const area = await findShortlist(new Request("http://localhost/api/plans/shortlist?area=leeds-city-centre"));
+  expect(area.status).toBe(200);
+  expect((await area.json()).options.map((o: { venueId: string }) => o.venueId).sort()).toEqual([...ids].sort());
+  const preview = await findShortlist(new Request(`http://localhost/api/plans/shortlist?comparison=${ids.join(",")}`));
+  expect((await preview.json()).options).toMatchObject(ids.map((venueId) => ({ venueId, listedPint: null })));
+  const response = await POST(new Request("http://localhost/api/plans", {
+    method: "POST", headers: { "idempotency-key": "regional-pair", ...signedInAs("user-shortlistguest") },
+    body: JSON.stringify({ startTime: input.startTime, shortlist: { comparisonVenueIds: ids } }),
+  }));
+  expect(response.status).toBe(201);
+  const { planId } = await response.json();
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { options: ids.map((venueId) => ({ venueId })) } });
 });
 
 it("creates the selected comparison pubs in order for the authenticated host", async () => {
