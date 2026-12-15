@@ -1,5 +1,6 @@
 import "server-only";
 
+import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { enabledCityContainingPoint, getCity } from "@/lib/cities";
 import { searchCuratedVenues } from "@/lib/curatedVenueSearch.server";
@@ -27,9 +28,10 @@ export function comparisonMapHref({ id, lat, lng }: VenueRef) {
 }
 
 export async function comparisonPubs(ids: readonly string[]): Promise<ComparisonLookup[]> {
-  const national = ids.filter(isNationalBaseVenueId);
+  const canonical = ids.map(canonicalBundledVenueId);
+  const national = canonical.filter(isNationalBaseVenueId);
   const base = national.length ? await lookupUkBasePubs(national) : null;
-  return Promise.all(ids.map(async (id): Promise<ComparisonLookup> => {
+  return Promise.all(canonical.map(async (id): Promise<ComparisonLookup> => {
     if (!isNationalBaseVenueId(id)) return lookupCanonicalVenue(id);
     const found = base?.get(id);
     if (found?.status !== "ready") {
