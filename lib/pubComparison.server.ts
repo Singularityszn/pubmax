@@ -1,8 +1,9 @@
 import "server-only";
 
 import {
-  comparisonMapHref, comparisonPubs, londonComparisonPub, nearbyComparisonPubs, type ComparisonLookup,
+  comparisonMapHref, comparisonPubs, nearbyComparisonPubs, type ComparisonLookup,
 } from "@/lib/comparisonPubs.server";
+import { usesLondonPriceIndex } from "@/lib/cityVenueIds";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasure";
 import { isDrinkCategory, legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/drinks";
 import { landmarks } from "@/lib/landmarks";
@@ -44,7 +45,7 @@ async function readComparisonVenues(ids: readonly string[], suppliedLookups?: re
   if (!ids.length) return [];
   const lookups = suppliedLookups ?? await comparisonPubs(ids);
   const [priced, bundle] = await Promise.all([
-    lookups.some((row) => row.status === "found" && londonComparisonPub(row.canonicalId))
+    lookups.some((row) => row.status === "found" && usesLondonPriceIndex(row.canonicalId))
       ? loadPintPriceLandingVenuesOrThrow() : [],
     ukPriceBundleRowsByVenue(),
   ]);
@@ -114,7 +115,7 @@ export async function loadNearbyPubComparisons(input: NearbyPubComparisonRequest
 export async function loadPubComparisonCatalogue(ids: readonly string[]): Promise<PubComparisonCatalogue> {
   const venues = await readComparisonVenues(ids);
   return { status: "ready", venues: venues.map(({ id, name, address, borough }) => ({ id, name, address, borough })),
-    drinks: comparisonCatalogueDrinks(venues), meetingPoints: venues.every(({ id }) => londonComparisonPub(id))
+    drinks: comparisonCatalogueDrinks(venues), meetingPoints: venues.every(({ id }) => usesLondonPriceIndex(id))
       ? landmarks.map(({ id, name }) => ({ id, name })) : [],
     coverage: venues.some((venue) => venue.readUnavailable) ? "partial" : "ready" };
 }
@@ -171,7 +172,7 @@ export async function loadPubComparison(request: PubComparisonRequest, signal?: 
   const meetingPoint = request.meetingPointId ? landmarks.find((point) => point.id === request.meetingPointId) : null;
   if (request.meetingPointId && !meetingPoint) throw new PubComparisonReadError(400, "Select a listed public meeting point.");
   const venues = await readComparisonVenues(request.venueIds);
-  if (meetingPoint && !venues.every(({ id }) => londonComparisonPub(id))) {
+  if (meetingPoint && !venues.every(({ id }) => usesLondonPriceIndex(id))) {
     throw new PubComparisonReadError(400, "This meeting point is only available for London pubs.");
   }
   const result = comparePubOrders({ ...request, venueIds: venues.map((venue) => venue.id) }, venues);
