@@ -1,6 +1,7 @@
 import type { AreaLanding } from "@/lib/areaLanding";
 import type { DrinkBrandAreaLanding } from "@/lib/drinkBrandAreaLanding";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
+import { nearbyAreaSuffix, pricedLandingCountLabel } from "@/lib/pricedLanding";
 import { formatPrice } from "@/lib/venues";
 
 type Landing = AreaLanding | DrinkBrandAreaLanding;
@@ -8,17 +9,17 @@ type Landing = AreaLanding | DrinkBrandAreaLanding;
 // The map can open a different selection. Only the first ranked row owns this price.
 function firstPint(landing: Landing) {
   const row = landing.rows[0];
-  const nearby = row.nearbyArea ? `, near ${row.nearbyArea}` : "";
   return {
     from: `From ${formatPrice(row.priceGbp)}`,
-    detail: `for ${formatDrinkTagName(row.pintName)} at ${row.venueName}${nearby}`,
+    detail: `for ${formatDrinkTagName(row.pintName)} at ${row.venueName}${nearbyAreaSuffix(row)}`,
   };
 }
 
 export function areaPintDescription(landing: Landing) {
   const { from, detail } = firstPint(landing);
   const area = landing.rows[0].nearbyArea ? "" : ` around ${landing.areaName}`;
-  return `${from} ${detail}. Compare listed pint prices at ${landing.totalPricedVenues} pubs${area}.`;
+  const count = pricedLandingCountLabel(landing.totalPricedVenues, landing.rows.length);
+  return `${from} ${detail}. ${count} with listed prices${area}.`;
 }
 
 export default function AreaPintAnswer({ landing }: { landing: Landing }) {

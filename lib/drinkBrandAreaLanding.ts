@@ -11,6 +11,7 @@ import {
   PRICED_LANDING_PUBLICATION_FLOORS,
   assignVenueToNightArea,
   publishablePricedRows,
+  qualifyAreaCandidate,
   type PricedLandingCandidate,
   type PricedLandingRow,
 } from "@/lib/pricedLanding";
@@ -46,7 +47,7 @@ function areaBrandCandidates(
   return venues.flatMap((venue) => {
     if (assignVenueToNightArea(venue, areas)?.slug !== area.slug) return [];
     const candidate = drinkBrandCandidateForVenue(venue, brand);
-    return candidate ? [candidate] : [];
+    return candidate ? [qualifyAreaCandidate(candidate, venue, area)] : [];
   });
 }
 

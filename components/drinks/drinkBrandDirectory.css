@@ -60,6 +60,10 @@
   margin: 0 0 24px;
 }
 
+.drinkBrandAreaLanding .drinkBrandDirectory__from {
+  text-wrap: balance;
+}
+
 .drinkBrandDirectory__from {
   margin: 18px 0 0;
   color: var(--ink-soft);
