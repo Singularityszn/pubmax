@@ -26,6 +26,8 @@ import { ESTIMATE_DRINK_CATEGORIES, estimateForPub } from "@/lib/priceEstimate";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 import { estimateBaselines } from "@/lib/priceEstimateBaselines";
 import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
+import { newestVenuePints } from "@/lib/newestBeerPrice";
+import { buildSlimPriceEvidence } from "./lib/slimPriceEvidence.mjs";
 import { buildClock } from "./lib/buildClock.mjs";
 import { ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin } from "./lib/ownReadings.mjs";
 import { allowedListingUrl, listingPredatesOperator } from "./lib/listingEligibility.mjs";
@@ -282,14 +284,15 @@ export async function collectRows(report, computedAt) {
     const pack = read(file);
     return { listing, rows: Array.isArray(pack.rows) ? pack.rows : [] };
   });
-  const curated = curatedBaseline();
+  const { leftDays, readings } = venueDetails();
+  const curated = curatedBaseline(undefined, readings, now);
   addListingSiteRows(listingPacks, {
     owners,
     servedRefs: new Set(pubs.map((pub) => pub.ref)),
     venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
     baselineDays: ownReadingDays(held.values(), curated.days),
     pinnedKeys: pinnedReadingKeys(held.values(), curated.pinned),
-    leftDays: operatorLeftDays(),
+    leftDays,
     pubIdentities: osmPubIdentities(read(OSM_DRINK_VENUES).venues ?? []),
     push,
     report,
@@ -439,32 +442,43 @@ export function addSiteHarvestRows(
   }
 }
 
-function operatorLeftDays() {
+function venueDetails() {
   if (!existsSync(VENUE_DETAILS)) {
     throw new Error(`${path.relative(ROOT, VENUE_DETAILS)} is missing: run npm run build:venue-details first`);
   }
-  const days = new Map();
+  const leftDays = new Map();
+  const readings = new Map();
   for (const line of readFileSync(VENUE_DETAILS, "utf8").split("\n")) {
     if (!line.trim()) continue;
     const detail = JSON.parse(line);
-    for (const row of Array.isArray(detail?.rows) ? detail.rows : []) {
+    if (!Array.isArray(detail?.rows) || typeof detail.id !== "string") continue;
+    readings.set(detail.id, detail.rows);
+    for (const row of detail.rows) {
       const day = row?.price_superseded?.left_on;
-      if (typeof detail.id === "string" && typeof day === "string" && !(days.get(detail.id) >= day)) days.set(detail.id, day);
+      if (typeof day === "string" && !(leftDays.get(detail.id) >= day)) leftDays.set(detail.id, day);
     }
   }
-  return days;
+  return { leftDays, readings };
+}
+
+// Reconstruct the original reading that the map replaced with a bundle price.
+// The current menu and listing rows contribute separately, with their own measures.
+function independentPint(pin, readings, now) {
+  if (!pin?.bundlePint) return pin;
+  const prices = newestVenuePints(readings.get(pin.id) ?? [], pin.kind, now);
+  const cheapestPrice = Math.min(...prices.map((row) => row.price_gbp).filter(Number.isFinite));
+  if (!Number.isFinite(cheapestPrice)) return null;
+  return { id: pin.id, cheapestPrice, ...buildSlimPriceEvidence(prices, cheapestPrice) };
 }
 
 /** Only independent London readings can set a baseline for the next build. */
-function curatedBaseline(slimRows) {
+function curatedBaseline(slimRows, readings, now) {
   const rows = slimRows ?? (existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : []);
   const listingPublishers = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
   const days = new Map();
   const pinned = new Set();
-  for (const row of Array.isArray(rows) ? rows : []) {
-    // A projected map price has lost the original serving information.
-    // ownReadingDays and pinnedReadingKeys check the actual source rows.
-    if (row?.bundlePint === true) continue;
+  for (const pin of Array.isArray(rows) ? rows : []) {
+    const row = independentPint(pin, readings, now);
     if (typeof row?.id === "string" && typeof row.priceObservedAt === "string" && !listingPublishers.has(row.priceSource)) {
       const key = ownReadingKey(row.id, "beer");
       days.set(key, row.priceObservedAt.slice(0, 10));
@@ -474,7 +488,7 @@ function curatedBaseline(slimRows) {
   return { days, pinned };
 }
 
-export const curatedBaselineDays = (rows) => curatedBaseline(rows).days;
+export const curatedBaselineDays = (rows, readings = new Map()) => curatedBaseline(rows, readings, buildClock().getTime()).days;
 
 const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
 
