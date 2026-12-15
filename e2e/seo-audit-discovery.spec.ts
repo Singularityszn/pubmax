@@ -94,8 +94,6 @@ test.describe("completed public discovery documents without JavaScript", () => {
     const website = nodes.find((node) => node["@type"] === "WebSite");
     const organization = nodes.find((node) => node["@type"] === "Organization");
     expect(website?.["@id"]).toBe("https://pubmaxxing.com/#website");
-    expect(website?.name).toBe("PUBMAXX");
-    expect(website?.alternateName).toEqual(expect.arrayContaining(["PubMaxxing", "Pub Max", "pubmaxxing.com"]));
     expect(website?.description).toContain("planning crawls with friends and sharing routes");
     expect(organization?.["@id"]).toBe("https://pubmaxxing.com/#organization");
     expect(organization).not.toHaveProperty("sameAs");

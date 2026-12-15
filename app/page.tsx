@@ -6,7 +6,7 @@ import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
 import { homeProductDescription } from "@/lib/siteProductCopy";
-import { BRAND_NAME } from "@/lib/brandNaming";
+import { appPageTitle, BRAND_NAME } from "@/lib/brandNaming";
 import JsonLd from "@/components/seo/JsonLd";
 import { homeJsonLd } from "@/lib/siteJsonLd";
 
@@ -14,7 +14,7 @@ import { homeJsonLd } from "@/lib/siteJsonLd";
 // page itself says, because a referral link (/r/<code>) lands on /#referral=…
 // and so previews this head. The description also appears on the share card
 // and keeps its heritage count derived from the cited records.
-const HOME_TITLE = `${BRAND_NAME} | Cheap pints, pubs and bars in London`;
+const HOME_TITLE = "Cheap pints, pubs and bars in London";
 const HOME_DESCRIPTION = homeProductDescription(HISTORIC_PUB_COUNT);
 
 // The homepage owns its title, description, canonical URL and share card.
@@ -28,11 +28,11 @@ const HOME_DESCRIPTION = homeProductDescription(HISTORIC_PUB_COUNT);
 // merging it, so the homepage restates the fields it keeps.
 export const metadata: Metadata = {
   // A layout's title template does not apply to its own root page segment.
-  title: { absolute: HOME_TITLE },
+  title: { absolute: `${BRAND_NAME} | ${HOME_TITLE}` },
   description: HOME_DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: {
-    title: HOME_TITLE,
+    title: appPageTitle(HOME_TITLE),
     description: HOME_DESCRIPTION,
     url: "https://pubmaxxing.com",
     siteName: BRAND_NAME,
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: HOME_TITLE,
+    title: appPageTitle(HOME_TITLE),
     description: HOME_DESCRIPTION,
     images: ["/api/home-card?v=paper-20261030"],
   },
