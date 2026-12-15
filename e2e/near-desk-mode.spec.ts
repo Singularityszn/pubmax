@@ -1,7 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 
-test.setTimeout(90_000);
-
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -32,6 +30,7 @@ test.describe("near desk mode", () => {
     await expect(page.locator("section.nmn")).toBeVisible();
     await expect(page.locator(".nmnCard").first()).toBeVisible();
 
+    const pack = page.waitForResponse(response => new URL(response.url()).pathname === "/data/london_desks/desks.json");
     await deskOption.click();
     await expect(deskOption).toHaveAttribute("aria-checked", "true");
     await expect(page).toHaveURL(/mode=desk/);
@@ -45,7 +44,9 @@ test.describe("near desk mode", () => {
     ).toBeVisible();
     await expect(page.getByText("Laptops: not known")).toHaveCount(0);
     await expect(page.getByText("No seat data yet")).toHaveCount(0);
-    await expect(page.getByText(/^Checked /).first()).toBeVisible();
+    const { observedAt } = await (await pack).json();
+    const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(observedAt));
+    await expect(page.locator(".ndnSource")).toContainText(`Data dated ${date}.`);
     await expect(
       page.getByRole("link", { name: "OpenStreetMap contributors" }),
     ).toBeVisible();
@@ -75,7 +76,12 @@ test.describe("near desk mode", () => {
     const response = await page.goto("/near?mode=desk&patch=soho");
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("radio", { name: "Work spots" })).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByText("No work spots logged near here yet. Add one.")).toBeVisible();
+    await expect(page.getByRole("heading", {
+      name: "No work spots listed within 2.5 km of Soho. Try another area or work spot type.",
+      exact: true,
+    })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Work spot type" })).toBeVisible();
+    await expect(page.locator(".ndnHero")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
