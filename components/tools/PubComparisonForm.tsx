@@ -9,7 +9,7 @@ import { trackEvent } from "@/lib/analytics";
 import { categoryLabel } from "@/lib/drinks";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import {
-  comparisonDrinkKey, PUB_COMPARISON_MAX_LINES, PUB_COMPARISON_MAX_QUANTITY, PUB_COMPARISON_MAX_VENUES,
+  acceptsSecondChoice, comparisonDrinkKey, PUB_COMPARISON_MAX_LINES, PUB_COMPARISON_MAX_QUANTITY, PUB_COMPARISON_MAX_VENUES,
   type NearbyPubComparisonResult, type PubComparisonCatalogue, type PubComparisonOrderLine, type PubComparisonRequest, type PubComparisonResponse, type PubComparisonSeedResult,
 } from "@/lib/pubComparison";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
@@ -30,12 +30,35 @@ function draftWithBudget(request: PubComparisonRequest, budget: string) {
   const amount = budgetInPence(budget);
   return { ...request, ...(typeof amount === "number" ? { budgetPence: amount } : {}) };
 }
+function SecondChoice({ line, drinks, onChange }: {
+  line: PubComparisonOrderLine;
+  drinks: PubComparisonCatalogue["drinks"];
+  onChange: (value: string) => void;
+}) {
+  if (!acceptsSecondChoice(line.category)) return null;
+  const choices = drinks.filter((drink) => drink.key !== comparisonDrinkKey(line)
+    && drink.key === comparisonDrinkKey({ ...line, drinkLabel: drink.drinkLabel }));
+  if (!choices.length && !line.alternativeLabel) return null;
+  return <label>
+    If there’s no price for {line.drinkLabel}, {line.serving}
+    <select value={line.alternativeLabel ?? ""} onChange={(event) => onChange(event.target.value)}>
+      <option value="">Keep my first choice only</option>
+      {line.alternativeLabel && !choices.some((drink) => drink.drinkLabel === line.alternativeLabel)
+        ? <option value={line.alternativeLabel}>{line.alternativeLabel}, {line.serving}</option> : null}
+      {choices.map((drink) => <option key={drink.key} value={drink.drinkLabel}>{drink.drinkLabel}, {drink.serving}</option>)}
+    </select>
+  </label>;
+}
+
 function NearbyResults({ result, budget, busy, compare }: {
   result: NearbyPubComparisonResult | null; budget: string; busy: boolean; compare: (id: string) => void;
 }) {
   if (!result) return null;
   return <section aria-label="Nearby complete orders">
     <p>Within 2 km of {result.origin.name}, measured in a straight line. Ranked by complete order price.</p>
+    {result.origin.items.filter((item) => item.substituted).map(({ requested, evidence }) => (
+      <p key={comparisonDrinkKey(requested)}>At {result.origin.name}, the total uses {evidence?.drinkLabel}, {evidence?.serving} instead of {requested.drinkLabel}.</p>
+    ))}
     {result.venues.length ? <ul className="pubComparisonResultList">{result.venues.map((venue) => <li className="pubComparisonResult" key={venue.id}>
       <h3>{venue.name}</h3>
       {venue.address ? <p>{venue.address}</p> : null}
@@ -43,6 +66,9 @@ function NearbyResults({ result, budget, busy, compare }: {
         {result.origin.totalPence !== null ? result.origin.totalPence === venue.totalPence ? " (same total)"
           : ` (${comparisonMoney(Math.abs(result.origin.totalPence - venue.totalPence!))} ${result.origin.totalPence > venue.totalPence! ? "less" : "more"})` : ""}
         {` · ${(venue.distanceKm * 1000).toFixed(0)} m in a straight line`}</p>
+      {venue.items.filter((item) => item.substituted).map(({ requested, evidence }) => (
+        <p key={comparisonDrinkKey(requested)}>Second choice: {evidence?.drinkLabel}, {evidence?.serving} instead of {requested.drinkLabel}.</p>
+      ))}
       <Button variant="secondary" type="button" disabled={busy} onClick={() => compare(venue.id)}>Compare {venue.name}</Button>
     </li>)}</ul> : <p>No other complete orders found in this area{budget ? " within your budget" : ""}.</p>}
   </section>;
@@ -328,7 +354,11 @@ function ComparisonSession({ owner }: { owner: string | null }) {
           </>}
         <ul className="pubComparisonSelected" aria-label="Your order">
           {order.map((line) => <li key={comparisonDrinkKey(line)}>
-            <span>{line.quantity} × {line.drinkLabel}, {line.serving}</span>
+            <span>{line.quantity} × {line.drinkLabel}, {line.serving}
+              <SecondChoice line={line} drinks={currentCatalogue?.drinks ?? []}
+                onChange={(value) => changeInputs(() => setOrder((lines) => lines.map((row) =>
+                  row === line ? { ...row, alternativeLabel: value || undefined } : row)))} />
+            </span>
             <Button variant="ghost" type="button" aria-label={`Remove ${line.drinkLabel}, ${line.serving}`}
               onClick={() => changeInputs(() => setOrder((lines) => lines.filter((row) => comparisonDrinkKey(row) !== comparisonDrinkKey(line))))}>Remove</Button>
           </li>)}

@@ -10,6 +10,25 @@ function venue(id: string, prices: PubComparisonEvidence[]): PubComparisonVenueI
 }
 
 describe("pub order comparison", () => {
+  it("uses a chosen second drink only for missing prices of the same category and size", () => {
+    const line = { ...order[0]!, alternativeLabel: "Amstel" };
+    const request = { order: [line], venueIds: ["one", "two", "three"] };
+    expect(parsePubComparisonRequest(request)).toEqual(request);
+    for (const alternativeLabel of ["", "   guinness", "<lager>", 25, "x".repeat(161)]) {
+      expect(parsePubComparisonRequest({ ...request, order: [{ ...line, alternativeLabel }] })).toBeNull();
+    }
+    const second = evidence({ drinkLabel: "Amstel", pricePence: 400 });
+    const pubs = [
+      venue("one", [second, evidence()]),
+      venue("two", [second]),
+      venue("three", [{ ...second, serving: "half" }, { ...second, category: "alcohol-free" }]),
+    ];
+    const result = comparePubOrders(request, pubs);
+    expect(result.venues.map((pub) => pub.totalPence)).toEqual([1000, 800, null]);
+    expect(result.venues[1]?.items[0]).toMatchObject({ requested: line, evidence: second, substituted: true });
+    expect(comparePubOrders({ ...request, order }, pubs).venues[1]?.totalPence).toBeNull();
+    expect(comparePubOrders(request, pubs.map((pub) => ({ ...pub, readUnavailable: true }))).venues[1]?.totalPence).toBeNull();
+  });
   it("offers and matches beer with no serving while keeping other servings separate", () => {
     const pubs = [venue("a", [evidence({ serving: null })]), venue("b", [evidence({ serving: "half" })])];
     expect(comparisonCatalogueDrinks(pubs).map((drink) => drink.serving)).toEqual(["half", "pint"]);

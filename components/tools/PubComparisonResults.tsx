@@ -87,6 +87,8 @@ export default function PubComparisonResults({ result }: { result: PubComparison
     <section className="pubComparisonOutcome" aria-labelledby="comparison-outcome-title">
       <h3 id="comparison-outcome-title">{completeVenues.length > 1 ? "Lowest complete total"
         : completeVenues.length === 1 ? "Complete order total" : "Round total"}</h3>
+      {result.venues.some((venue) => venue.items.some((item) => item.substituted))
+        ? <p>Some totals use your second choice. Check the drinks at each pub.</p> : null}
       {bestTotal === null ? <p>No pub has prices for your full order. There is no complete total to compare.</p> : <>
         <p className="pubComparisonBestTotal">{comparisonMoney(bestTotal)}</p>
         {bestVenues.length > 1
@@ -113,9 +115,10 @@ export default function PubComparisonResults({ result }: { result: PubComparison
             ? <p className="pubComparisonPriceDifference">{completePriceCopy(venue, bestTotal!, bestLabels)}</p> : null}
           <ul className="pubComparisonEvidence">
             {venue.items.map((item, itemIndex) => <li key={itemIndex}>
-              <p>{item.requested.quantity} × {item.requested.drinkLabel}, {item.requested.serving}
+              <p>{item.requested.quantity} × {item.substituted ? item.evidence?.drinkLabel : item.requested.drinkLabel}, {item.requested.serving}
                 {item.lineTotalPence !== null ? `: ${comparisonMoney(item.lineTotalPence)}` : ""}</p>
 
+              {item.substituted ? <p>Second choice. No matching price for {item.requested.drinkLabel} here.</p> : null}
               {item.reason ? <p>{item.reason}</p> : null}
             </li>)}
           </ul>
