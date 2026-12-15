@@ -1,7 +1,12 @@
 import "server-only";
 
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
-import { DEFAULT_CITY_ID } from "@/lib/cities";
+import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import { cityIdFromVenueId, isNationalBaseVenueId, venueCityPrefix } from "@/lib/cityVenueIds";
+import { comparisonPubs, londonComparisonPub } from "@/lib/comparisonPubs.server";
+import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { comparablePint, isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { rankConciergeVenues } from "@/lib/concierge/rank";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
@@ -25,7 +30,7 @@ type ShortlistFilters = {
 
 export function shortlistFilters(values: URLSearchParams): ShortlistFilters | null {
   const area = tryGetNightArea(values.get("area"));
-  if (!area || area.cityId !== DEFAULT_CITY_ID) return null;
+  if (!area) return null;
   const mood = PLAN_SHORTLIST_MOODS.find((value) => value === values.get("mood")) ?? "balanced";
   const price = values.get("pintLimit");
   const pintLimit = price ? Number(price) : null;
@@ -41,23 +46,56 @@ export function comparisonShortlistIds(value: unknown): string[] | null {
   return ids && ids.length >= 2 ? ids : null;
 }
 
-export async function comparisonShortlistCandidates(ids: string[]): Promise<ShortlistOption[]> {
-  const venues = (await loadConciergeVenues(DEFAULT_CITY_ID)).filter((venue) => !venue.promoted && isPublicRankablePub(venue));
-  const selected = ids.flatMap((id) => {
-    const venue = venues.find((item) => item.id === id);
-    return venue ? [{ venue, reasons: [] }] : [];
-  });
-  return shortlistOptions(selected);
+async function eligiblePubs(city: CityId) {
+  return (await loadConciergeVenues(city)).filter((venue) => !venue.promoted && isPublicRankablePub(venue));
 }
 
-async function shortlistOptions(ranked: { venue: Awaited<ReturnType<typeof loadConciergeVenues>>[number]; reasons: string[] }[]): Promise<ShortlistOption[]> {
+type ShortlistPlace = Pick<Awaited<ReturnType<typeof eligiblePubs>>[number],
+  "id" | "name" | "lat" | "lng" | "cheapestPrice" | "cheapestPint" | "priceObservedAt" | "priceSource" | "measure">;
+
+export async function comparisonShortlistCandidates(ids: string[]): Promise<ShortlistOption[]> {
+  const cities = new Set<CityId>();
+  for (const id of ids) {
+    if (isNationalBaseVenueId(id)) continue;
+    const city = cityIdFromVenueId(id);
+    if (city) cities.add(city);
+    else if (!venueCityPrefix(id)) cities.add(DEFAULT_CITY_ID);
+  }
+  const [curated, national] = await Promise.all([
+    Promise.all([...cities].map(eligiblePubs)),
+    comparisonPubs(ids.filter(isNationalBaseVenueId)),
+  ]);
+  const places = new Map<string, ShortlistPlace>(curated.flat().map((venue) => [venue.id, venue]));
+  for (const entry of national) {
+    if (entry.status === "unavailable") throw new Error("The pub list is unavailable.");
+    if (entry.status !== "found" || !isNationalBaseVenueId(entry.canonicalId) || entry.venue.retired || !isPublicRankablePub(entry.venue)) continue;
+    places.set(entry.canonicalId, { ...entry.venue, cheapestPrice: null });
+  }
+  return shortlistOptions(ids.flatMap((id) => {
+    const venue = places.get(id);
+    return venue ? [{ venue, reasons: [] }] : [];
+  }));
+}
+
+async function shortlistOptions(ranked: { venue: ShortlistPlace; reasons: string[] }[]): Promise<ShortlistOption[]> {
+  const bundle = await ukPriceBundleReader();
   return Promise.all(ranked.map(async ({ venue, reasons }) => {
+    const place = { venueId: venue.id, venueName: venue.name, lat: venue.lat, lng: venue.lng, reasons };
+    const { listed } = runtimeBundlePricesForCategory(bundle.rowsFor(venue.id), "beer");
+    if (listed?.publisher && listed.drinkLabel) {
+      return { ...place, listedPint: {
+        priceGbp: listed.priceGbp, pintName: listed.drinkLabel,
+        publisher: { label: listed.publisher, url: listed.sourceUrl },
+        observedOn: priceRowReadDay({ scraped_at_values: listed.observedAt }),
+      } };
+    }
+    if (!londonComparisonPub(venue.id)) return { ...place, listedPint: null };
     const detail = await lookupVenueDetail(venue.id);
     const price = detail.status === "found" ? venueListedPint(detail.venue) : null;
     const listedPint = price?.publisher
       && price.priceGbp === comparablePint(venue)
       && isComparablePintServing({ cheapestPint: price.pintName ?? undefined }) ? price : null;
-    return { venueId: venue.id, venueName: venue.name, lat: venue.lat, lng: venue.lng, listedPint, reasons };
+    return { ...place, listedPint };
   }));
 }
 
@@ -65,7 +103,7 @@ export async function shortlistCandidates({ area, mood, pintLimit, anchor, fixtu
   const now = Date.now();
   const match = fixture ? await matchScreenings(fixture) : null;
   if (match && !match.confirmations.size) return [];
-  const venues = (await loadConciergeVenues(DEFAULT_CITY_ID)).filter((venue) => !venue.promoted && isPublicRankablePub(venue));
+  const venues = await eligiblePubs(area.cityId);
   const pinned = match ? undefined : venues.find((venue) => venue.id === anchor);
   const local = venues.filter((venue) => planAreaContains(area, venue) && venue.id !== pinned?.id && (!match || match.confirmations.has(venue.id)));
   const rank = (pool: typeof venues) => rankConciergeVenues(pool, {

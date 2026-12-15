@@ -1,5 +1,6 @@
 "use client";
 
+import type { ShortlistAreaGroup } from "./PlanShortlistForm";
 import dynamic from "next/dynamic";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
@@ -18,7 +19,7 @@ export default function PlanShortlistEntry({
   areas,
   children,
 }: {
-  areas: { slug: string; name: string }[];
+  areas: ShortlistAreaGroup[];
   children: ReactNode;
 }) {
   const query = useSearchParams();
