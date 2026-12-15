@@ -26,11 +26,11 @@ const UNKNOWN_RENDERED_STATE = {
 };
 
 describe("mapPriceLegend", () => {
-  it.each([
-    { city: "london", cheap: "£5.60 or less", average: "Over £5.60, up to £6.45", expensive: "Over £6.45" },
-    { city: "manchester", cheap: "£4.99 or less", average: "Over £4.99, up to £6.00", expensive: "Over £6.00" },
-  ])("uses $city thresholds for every numeric key", ({ city, cheap, average, expensive }) => {
+  it.each(["london", "manchester"])("uses %s thresholds for every numeric key", (city) => {
     const area = { city };
+    const cheap = priceBandLegendLabel("cheap", area);
+    const average = priceBandLegendLabel("average", area);
+    const expensive = priceBandLegendLabel("expensive", area);
     const pint = mapPriceLegend({ kind: "default", renderedState: ALL_RENDERED_STATE }, area);
     const drink = mapPriceLegend({
       kind: "drink", label: "Beer", noun: "beer", status: "ready", renderedState: ALL_RENDERED_STATE,

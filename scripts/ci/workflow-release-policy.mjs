@@ -120,13 +120,16 @@ export function releasePolicy(workflows, check) {
   const heapSteps = ["ci.yml", "performance.yml"].flatMap((file) => Object.entries(all[file]?.jobs ?? {}).flatMap(([job, value]) =>
     (value.steps ?? []).map((entry) => ({ file, job, ...entry }))));
   check("ci.yml / performance.yml", "build and typecheck heap", () => {
-    const needsHeap = heapSteps.filter((entry) => /npm run build(?!:)|next build|npm run typecheck|node_modules\/typescript\/bin\/tsc|playwright test|scripts\/perf-ab\.mjs|scripts\/e2e\/run-disposable-plan-auth\.mjs --perf-(?:budget|ux|ab)\b/.test(entry.run ?? ""));
+    const needsHeap = heapSteps.filter((entry) => /npm run build(?!:)|next build|npm run typecheck|node_modules\/typescript\/bin\/tsc|playwright test|scripts\/perf-ab\.mjs|scripts\/e2e\/run-disposable-plan-auth\.mjs --perf-(?:budget|ux)\b/.test(entry.run ?? ""));
     assert(needsHeap.length > 0);
     for (const entry of needsHeap) assert(Number(/--max-old-space-size=(\d+)/.exec(String(entry.env?.NODE_OPTIONS ?? ""))?.[1] ?? 0) >= 6144, `${entry.file} / ${entry.job} / ${entry.name}`);
-    for (const name of ["Tell a red route apart from a slow box", "Typecheck", "Typecheck (TypeScript 6)"]) assert(needsHeap.some((entry) => entry.name === name));
+    for (const name of ["Typecheck", "Typecheck (TypeScript 6)"]) assert(needsHeap.some((entry) => entry.name === name));
     const wall = all["performance.yml"].jobs["performance-budget"]["timeout-minutes"];
     assert.equal(wall * 60_000, PERF_AB_JOB_WALL_MS);
-    assert.equal(heapSteps.find((entry) => entry.name === "Tell a red route apart from a slow box")?.env?.PUBMAX_PERF_AB_JOB_WALL_MS, String(wall * 60_000));
+    const sweep = needsHeap.filter((entry) => entry.file === "performance.yml" && entry.job === "performance-budget"
+      && entry.run?.trim() === "node scripts/e2e/run-disposable-plan-auth.mjs --perf-budget");
+    assert.equal(sweep.length, 1);
+    assert.equal(sweep[0].env?.PUBMAX_PERF_AB_JOB_WALL_MS, String(wall * 60_000));
   });
   const jobAt = (where) => {
     const [file, id] = where.split(" / ");

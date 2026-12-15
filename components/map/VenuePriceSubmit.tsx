@@ -308,29 +308,17 @@ export default function VenuePriceSubmit({
   // the button is tapped - the restamp is not a second, local copy of the fact.
   const stamped = priceForCategory(byVenueId.get(venueId), category);
 
-  // The venue's price on record leads the chips - one tap on the likeliest
-  // answer beats typing, and a correction is usually a few pence away from it.
-  // Three fit one row at 390px; a fourth wraps and the block stops reading as
-  // a single row of shortcuts. The chips are TAP-FILLS for the drinker's own
-  // figure, never a claim about the price here: the row says so in words, and
-  // only the chip carrying the recorded figure is tagged "on record" (the
-  // same honesty the Pint Drop composer's "last" tag keeps, one door over).
-  const quickPrices = useMemo(
-    () => mergePriceChips(QUICK_ADD_PRICES_GBP, baselinePriceGbp).slice(0, 3),
-    [baselinePriceGbp],
-  );
-  // mergePriceChips normalises the leading figure through formatPriceGbp, so
-  // the record chip is found by the same rounding, never by raw equality.
-  const recordChipGbp = useMemo(() => {
-    const value = baselinePriceGbp;
-    if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
-      return null;
-    }
-    return Number(formatPriceGbp(value));
-  }, [baselinePriceGbp]);
-  // Left to the React Compiler rather than a manual useMemo: `category` is
-  // derived per render by `effectiveSubmitCategory`, which the compiler cannot
-  // accept as a hand-written dependency.
+  const priceContext = {
+    recordedPintGbp: baselinePriceGbp,
+    recordedIsEstimate: replaceEstimate,
+    category,
+    measure: submittedMeasure,
+  };
+  const pintOnRecord = lastPriceHere({ ...priceContext, latestGbp: undefined });
+  const quickPrices = mergePriceChips(QUICK_ADD_PRICES_GBP, pintOnRecord).slice(0, 3);
+  const recordChipGbp = pintOnRecord !== null && Number.isFinite(pintOnRecord) && pintOnRecord > 0
+    ? Number(formatPriceGbp(pintOnRecord)) : null;
+  const lastPriceGbp = lastPriceHere({ ...priceContext, latestGbp: stamped?.priceGbp });
   const priceValidation = validateCommunityPrice({
     venueId,
     drinkCategory: category,
@@ -339,7 +327,6 @@ export default function VenuePriceSubmit({
   const validationError =
     price.trim() !== "" && !priceValidation.ok ? priceValidation.error : null;
   const visibleError = error ?? validationError;
-  const lastPriceGbp = lastPriceHere({ latestGbp: stamped?.priceGbp, recordedPintGbp: baselinePriceGbp, recordedIsEstimate: replaceEstimate, category, measure: submittedMeasure });
   const farAskShown = farAsked && lastPriceGbp !== null && priceValidation.ok;
 
   function clearPintPhoto() {
@@ -770,7 +757,7 @@ export default function VenuePriceSubmit({
             placeholder="4.20"
             value={price}
             maxLength={6}
-            aria-label={`Price of a ${drinkLaneNoun(category)} at ${venueName}, in pounds`}
+            aria-label={`Price of ${category === "alcohol-free" ? "an" : "a"} ${drinkLaneNoun(category)} at ${venueName}, in pounds`}
             aria-invalid={visibleError !== null}
             aria-describedby={visibleError ? "vpsubError" : undefined}
             onChange={(event) => {

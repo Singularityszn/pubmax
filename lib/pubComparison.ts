@@ -62,6 +62,7 @@ type PubComparisonItem = {
 };
 export type PubComparisonResultVenue = PubComparisonVenue & {
   items: PubComparisonItem[];
+  readUnavailable?: boolean;
   knownSubtotalPence: number;
   totalPence: number | null;
   walk: PubComparisonWalk;
@@ -236,6 +237,7 @@ export function comparePubOrders(request: PubComparisonRequest, venues: readonly
     return {
       id: venue.id, name: venue.name, address: venue.address, borough: venue.borough,
       items, knownSubtotalPence,
+      ...(venue.readUnavailable ? { readUnavailable: true } : {}),
       totalPence: items.every((line) => line.status === "matched") ? knownSubtotalPence : null,
       walk: { status: "not-requested", minutes: null, method: null, timing: null } as PubComparisonWalk,
       mapHref: venue.mapHref,

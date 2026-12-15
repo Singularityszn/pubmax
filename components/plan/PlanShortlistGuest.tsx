@@ -33,8 +33,7 @@ function choiceIsEligible(current: ShortlistView, venueId: string): boolean {
   return current.options.some((option) => option.venueId === venueId);
 }
 
-function confirmMessage(current: ShortlistView, venueId: string): string {
-  const option = current.options.find((candidate) => candidate.venueId === venueId);
+function confirmMessage(option: ShortlistView["options"][number] | null): string {
   return option
     ? `Your choice, ${option.venueName}, is still on the shortlist. Review the current options and confirm your vote.`
     : "The pub you chose is no longer available. Choose a pub from the current shortlist, then confirm your vote.";
@@ -133,12 +132,9 @@ export default function PlanShortlistGuest({
               type: "fresh_options", accountId, requestId: current,
               eligibleVenueIds: fresh.options.map((option) => option.venueId), confirmed: false,
             });
-            clearVoteReturn();
-            setMessage(confirmMessage(fresh, returnChoice.venueId));
-          } else {
-            clearVoteReturn();
-            setMessage("");
           }
+          clearVoteReturn();
+          setMessage("");
         } else if (accountId) {
           const previousChoice = voteReturn.phase === "confirmation" ? voteReturn.selectedVenueId : null;
           dispatchVoteReturn({
@@ -146,7 +142,7 @@ export default function PlanShortlistGuest({
             eligibleVenueIds: fresh.options.map((option) => option.venueId), confirmed: !!fresh.confirmed,
           });
           if (voteReturn.phase === "confirmation" && voteReturn.accountId === accountId && previousChoice && !choiceIsEligible(fresh, previousChoice)) {
-            setMessage("The pub you chose is no longer available. Choose a pub from the current shortlist, then confirm your vote.");
+            setMessage("");
           }
         }
       } else {
@@ -259,7 +255,7 @@ export default function PlanShortlistGuest({
             });
             if (!choiceIsEligible(update.shortlist, venueId)) {
               clearVoteReturn();
-              recoveryMessage = "The pub you chose is no longer available. Choose a pub from the current shortlist, then confirm your vote.";
+              return;
             }
           }
         }
@@ -301,7 +297,7 @@ export default function PlanShortlistGuest({
         type: "choose", accountId: activeConfirmation.accountId, venueId,
         eligibleVenueIds: (view ?? initial).options.map((option) => option.venueId),
       });
-      setMessage(confirmMessage(view ?? initial, venueId));
+      setMessage("");
       return;
     }
     if (hasVoteReturn() && !activeConfirmation) {
@@ -353,7 +349,11 @@ export default function PlanShortlistGuest({
       {view && !view.confirmed ? (
         <>
           {view.fixture ? <p>Kick-off {londonMatchTime.format(new Date(view.fixture.kickoff))} London time</p> : null}
-          <p>{view.options.length ? "Pick a pub. You can switch until the host confirms." : "No shortlisted pubs still confirm this fixture."}</p>
+          {activeConfirmation && view.options.length > 0 && !message ? (
+            <p role="status">{confirmMessage(selectedOption)}</p>
+          ) : (
+            <p>{view.options.length ? "Pick a pub. You can switch until the host confirms." : "No shortlisted pubs still confirm this fixture."}</p>
+          )}
           <ShortlistDrinkComparison options={view.options}>{(priceFor, labelFor) => (
             <div className="planShortlist__options">
               {view.options.map((option, index) => {

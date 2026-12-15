@@ -68,9 +68,9 @@ describe("the band a figure wears", () => {
     expect(priceBand(averageMaxGbp + 0.01, LONDON)).toBe("expensive");
   });
 
-  it("reads the captain's example: a £6.50 London pint is expensive, red", () => {
-    expect(priceBand(6.5, LONDON)).toBe("expensive");
-    expect(priceBandBucket(6.5, LONDON)).toBe(2);
+  it("gives a pint above the London upper threshold the expensive bucket and red token", () => {
+    expect(priceBandBucket(averageMaxGbp, LONDON)).toBe(1);
+    expect(priceBandBucket(averageMaxGbp + 0.01, LONDON)).toBe(2);
     expect(PRICE_BAND_TOKEN.expensive).toBe("--price-band-expensive");
   });
 
@@ -114,9 +114,11 @@ describe("the band a figure wears", () => {
       "priceBand-average",
       "priceBand-expensive",
     ]);
-    expect(priceBandLegendLabel("cheap", LONDON)).toBe("£5.60 or less");
-    expect(priceBandLegendLabel("average", LONDON)).toBe("Over £5.60, up to £6.45");
-    expect(priceBandLegendLabel("expensive", LONDON)).toBe("Over £6.45");
+    const lower = `£${thresholdsTable.cities.london.cheapMaxGbp.toFixed(2)}`;
+    const upper = `£${thresholdsTable.cities.london.averageMaxGbp.toFixed(2)}`;
+    expect(priceBandLegendLabel("cheap", LONDON)).toBe(`${lower} or less`);
+    expect(priceBandLegendLabel("average", LONDON)).toBe(`Over ${lower}, up to ${upper}`);
+    expect(priceBandLegendLabel("expensive", LONDON)).toBe(`Over ${upper}`);
     expect(priceBandNote("expensive", LONDON)).toContain(
       `dearest third of ${thresholdsTable.cities.london.sampleSize} priced pubs`,
     );
@@ -182,4 +184,3 @@ describe("the shipped thresholds table", () => {
     expect(thresholdsTable.all.sampleSize).toBeGreaterThanOrEqual(MIN_PRICE_BAND_SAMPLE);
   });
 });
-

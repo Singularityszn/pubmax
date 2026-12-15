@@ -92,6 +92,11 @@
   color: var(--muted);
 }
 
+.nmnAnythingMeta svg,
+.nmnRouletteWalk svg {
+  flex-shrink: 0;
+}
+
 .nmnAnythingSource {
   font-size: var(--text-2xs);
   line-height: 1.35;
@@ -208,4 +213,3 @@
   outline: 2px solid var(--brass);
   outline-offset: 2px;
 }
-

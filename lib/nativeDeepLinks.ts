@@ -62,7 +62,7 @@ const ALLOWED_PATH_PREFIXES = [
  * open the night while the link somebody shared about the same night could
  * not.
  */
-const ALLOWED_EXACT_PATHS = ["/auth/callback", "/map", "/tonight"] as const;
+const ALLOWED_EXACT_PATHS = ["/auth/callback", "/map", "/tonight", "/near", "/plan"] as const;
 
 /** Both halves of the allow list, in the order the manifests declare them. */
 export const NATIVE_DEEP_LINK_PATH_PREFIXES: readonly string[] = ALLOWED_PATH_PREFIXES;

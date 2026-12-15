@@ -9,13 +9,13 @@ export type ComparablePintSignal = { latestContributorPrice: number | null; late
 export type PintCapSignals = ReadonlyMap<string, ComparablePintSignal>;
 
 export type ComparablePintVenue = Pick<Venue, "cheapestPrice"> & Partial<Pick<Venue,
-  "kind" | "legacyOsmBar" | "priceSource" | "priceObservedAt" |
+  "kind" | "legacyOsmBar" | "bundlePint" | "priceSource" | "priceObservedAt" |
   "anchorLabel" | "latestContributorPrice" | "latestContributorAt"
   | "cheapestPint" | "measure"
 >> & { prices?: readonly LegacyPriceEvidenceRow[]; sourcedPrice?: { sourceLabel: string; observedAt: string } | null };
 
 export function selectedVenuePintEvidence(venue: ComparablePintVenue, now?: number) {
-  return venue.prices?.some(({ price_gbp }) => price_gbp != null)
+  return !venue.bundlePint && venue.prices?.some(({ price_gbp }) => price_gbp != null)
     ? legacyCheapestPriceEvidence(venue.prices, venue.cheapestPrice, now)
     : {
         priceSource: venue.priceSource,

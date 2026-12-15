@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PubComparisonResultVenue } from "@/lib/pubComparison";
-import { comparisonDetour, comparisonShareText, comparisonPoll } from "@/lib/pubComparisonPresentation";
+import { comparisonDepartureNote, comparisonDetour, comparisonShareText, comparisonPoll } from "@/lib/pubComparisonPresentation";
 
 function venue(overrides: Partial<PubComparisonResultVenue> = {}): PubComparisonResultVenue {
   return {
@@ -37,6 +37,31 @@ describe("pub comparison decisions", () => {
     expect(text).toContain("https://pubmaxxing.com/plan#compare-pubs");
     expect(text).not.toContain("?sel=");
     expect(text).not.toContain("£10");
+
+    const pair = [venue(), venue({ id: "venue-b", totalPence: null, address: "2 Other Street" })];
+    const question = comparisonShareText(pair, "either");
+    expect(question).toContain("1 only, 2 only, either or neither");
+    expect(question).toContain("1. The Crown, 1 Test Street");
+    expect(question).toContain("2. The Crown, 2 Other Street");
+    expect(question).not.toMatch(/order|£|pence|meeting|walk/i);
+    expect(comparisonShareText([venue()], "either")).toEqual(comparisonShareText([venue()]));
+    expect(comparisonShareText([...pair, venue({ id: "venue-c" })], "either")).not.toContain("neither");
+  });
+
+  it("keeps an overnight station deadline with the right pub and fails closed on incomplete timings", () => {
+    const first = venue();
+    const second = venue({ id: "venue-b" });
+    const input = { by: "00:10", minutes: { "venue-a": "25", "venue-b": "5" } };
+    const note = comparisonDepartureNote([second, first], input);
+    expect(note).toContain("Back at the station by 00:10");
+    expect(note).toContain("Leave pub 1 by 00:05");
+    expect(note).toContain("Leave pub 2 by 23:45 the night before");
+    expect(note).not.toMatch(/£|Crown|Islington|venue-/);
+    expect(comparisonDepartureNote([first, venue({ id: "venue-c" })], input)).toBeNull();
+    expect(comparisonDepartureNote([first, second], { ...input, by: "24:10" })).toBeNull();
+    for (const minutes of ["", "0", "1.2", "-2", "1e2", "1440"]) {
+      expect(comparisonDepartureNote([first], { ...input, minutes: { "venue-a": minutes } })).toBeNull();
+    }
   });
 
   it("keeps same-name poll options distinct and refuses a one-pub ballot", () => {

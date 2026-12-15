@@ -304,3 +304,57 @@
   margin-top: var(--space-5);
   padding-inline: var(--page-gutter);
 }
+
+#lost-pub-society {
+  scroll-margin-top: calc(var(--space-12) * 2);
+}
+
+.hdMeetup summary {
+  padding-block: var(--space-3);
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hdLostSign {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 20rem;
+  margin: var(--space-2) auto;
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+.hdLostSign strong {
+  display: block;
+  padding: var(--space-6) var(--space-3) var(--space-4);
+  color: var(--color-on-inverse);
+  background: var(--bottle);
+  border: 4px double var(--amber);
+  border-radius: 48% 48% var(--radius-sm) var(--radius-sm);
+  font: 700 var(--text-xl)/1.1 Georgia, "Times New Roman", serif;
+  text-wrap: balance;
+}
+
+.hdLostSign strong span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--amber);
+  gap: var(--space-2);
+  margin-block-end: var(--space-1);
+}
+
+.hdLostSign strong span::before,
+.hdLostSign strong span::after {
+  content: "";
+  width: 16%;
+  border-top: 1px solid;
+}
+
+.hdLostSign small {
+  display: block;
+  font-size: var(--text-sm);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}

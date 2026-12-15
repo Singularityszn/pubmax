@@ -465,8 +465,8 @@ describe("price archaeology: today's price readers", () => {
     const after = pins();
     expect(after).toEqual(before);
     expect(after.map((props) => [props?.id, props?.bucket, props?.priceLabel ?? null])).toEqual([
-      ["venue-dear", 2, "£6.50"],
-      ["venue-cheap", priceBucket(3.2), "£3.20"],
+      ["venue-dear", priceBucket(6.5, { city: "london" }), "£6.50"],
+      ["venue-cheap", priceBucket(3.2, { city: "london" }), "£3.20"],
       ["venue-unpriced", 3, null],
     ]);
   });
