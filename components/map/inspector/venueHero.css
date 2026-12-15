@@ -312,6 +312,19 @@
   }
 }
 
+@media (max-width: 400px) {
+  .mobileSharedSheet.right .venueHeroActions {
+    right: var(--space-2);
+    gap: var(--space-1);
+  }
+
+  /* Leave three action buttons, two gaps and the right gutter beside the handle. */
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHeroActions) > .mobileSharedSheetHeader .mobileSharedSheetDetent {
+    width: var(--control-height);
+    left: min(50%, calc(100% - 3.5 * var(--control-height) - var(--space-4)));
+  }
+}
+
 /* A trusted fall under the price: the figures, then the drink under them. */
 .venueCheaperNow {
   display: grid;
