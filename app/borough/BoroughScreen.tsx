@@ -57,6 +57,7 @@ export default function BoroughScreen({
       {photo ? (
         <PlacePhoto
           photo={photo}
+          caption={photo.scope === "london" ? "London skyline" : undefined}
           sizes="(max-width: 1100px) 100vw, 1040px"
           priority
           className="boroughPhoto"

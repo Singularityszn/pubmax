@@ -1,3 +1,4 @@
+import PintDate from "@/components/drinks/PintDate";
 import type { AreaLanding } from "@/lib/areaLanding";
 import type { DrinkBrandAreaLanding } from "@/lib/drinkBrandAreaLanding";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
@@ -31,6 +32,7 @@ export default function AreaPintAnswer({ landing }: { landing: Landing }) {
         <strong>{from}</strong>{" "}{detail}
       </p>
       <p className="drinkBrandDirectory__summary">
+        <PintDate value={landing.rows[0].observedAt} />{" "}
         {landing.totalPricedVenues} pubs with listed {drinks}.
       </p>
     </>

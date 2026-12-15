@@ -1,3 +1,6 @@
+import PintDate from "@/components/drinks/PintDate";
+import { formatPence } from "@/lib/formatGbp";
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import Link from "next/link";
 
 import PricedLandingRows from "@/components/drinks/PricedLandingRows";
@@ -23,6 +26,9 @@ export default function DrinkBrandLandingContent({
   areaPages?: readonly PricedLandingBrandAreaLink[];
 }) {
   const firstRow = landing.rows[0];
+  const { sample } = landing;
+  const start = sample?.oldest && formatObservedDate(new Date(sample.oldest));
+  const end = sample?.newest && formatObservedDate(new Date(sample.newest));
   const lowestPrice = formatPrice(firstRow.priceGbp);
   // `log=1` arms the composer for the RESOLVED venue, so the pub it names must
   // be one the map can open: the cheapest row inside the eager slim shard,
@@ -56,7 +62,9 @@ export default function DrinkBrandLandingContent({
         lede={
           <span className="drinkBrandDirectory__from">
             <strong>From {lowestPrice}</strong>
-
+            {sample && sample.tiedLowest > 1 ? ` at ${sample.tiedLowest} pubs, including ` : " at "}
+            {firstRow.venueName}, {firstRow.borough}.
+            {(!start || start !== end) && <PintDate value={firstRow.observedAt} />}
           </span>
         }
         primary={<Link<string> prefetch={false} href={mapHref}>Open the map</Link>}
@@ -64,7 +72,10 @@ export default function DrinkBrandLandingContent({
       >
         <p className="drinkBrandDirectory__summary">
           {landing.totalPricedVenues} pubs with listed {landing.brandLabel} pints.
-
+          {sample && <> The median is <strong>{formatPence(sample.medianPence)}</strong> using the lowest listing per pub.</>}
+          {start && end && (start === end
+            ? <> Prices recorded on <time dateTime={sample?.oldest ?? undefined}>{start}</time>.</>
+            : ` Prices recorded from ${start} to ${end}.`)}
         </p>
 
         <section

@@ -46,7 +46,7 @@ describe("a price is dated by its own row's read", () => {
     expect(oldestPintRead([])).toBeNull();
   });
 
-  it("retains the oldest brand price read internally without displaying it", () => {
+  it("separates the winning pint date from the full comparison period", () => {
     const venues = Array.from({ length: 24 }, (_, index) =>
       venue(`pub-${String(index).padStart(2, "0")}`, 5 + index / 10, index === 3 ? JULY : OCTOBER),
     );
@@ -56,8 +56,16 @@ describe("a price is dated by its own row's read", () => {
       createElement(DrinkBrandLandingContent, { landing: landing!, mapSelectableVenueIds: null }),
     );
     expect(html).toContain("£5.00");
-    expect(html).not.toContain("3 July 2026");
-    expect(html).not.toContain("2 October 2026");
+    expect(html).toContain(`Listed on <time dateTime="${OCTOBER}">2 October 2026</time>`);
+    expect(html).not.toContain(`Listed on <time dateTime="${JULY}">`);
+    expect(html).toContain("Prices recorded from 3 July 2026 to 2 October 2026.");
+    // A missing date outside the visible top twenty still rules out a sample window.
+    const partial = buildDrinkBrandLanding("guinness", [...venues, venue("undated", 9, undefined)]);
+    const incomplete = renderToStaticMarkup(
+      createElement(DrinkBrandLandingContent, { landing: defined(partial ?? undefined), mapSelectableVenueIds: null }),
+    );
+    expect(incomplete).not.toContain("Prices recorded");
+    expect(incomplete).toContain(`dateTime="${OCTOBER}"`);
   });
 
   it("dates a borough's cheapest pint by that pint's own read and still names an undated one", () => {

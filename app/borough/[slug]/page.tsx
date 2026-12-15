@@ -1,3 +1,4 @@
+import PintDate from "@/components/drinks/PintDate";
 import type { Route } from "next";
 import type { Metadata } from "next";
 import { appPageTitle } from "@/lib/brandNaming";
@@ -244,8 +245,12 @@ export default async function BoroughPage({ params }: PageProps) {
         lede={
           pubs.length > 0 ? (
             <>
-              {pubs.length} {pubs.length === 1 ? "pub" : "pubs"} in {name}, ranked
-              cheapest pint first.
+              {pubs.length} {pubs.length === 1 ? "pub" : "pubs"} in {name}.
+              {factStats.minPubName && factStats.minGbp !== null && <>
+                {" "}The lowest listed pint is {formatPrice(factStats.minGbp)}
+                {factStats.minEvidence?.drinkLabel ? ` for ${factStats.minEvidence.drinkLabel}` : ""}
+                {" "}at {factStats.minPubName}.<PintDate value={factStats.minObservedAt} />
+              </>}
             </>
           ) : undefined
         }

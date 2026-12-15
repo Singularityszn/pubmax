@@ -112,11 +112,14 @@ describe("area root pages", () => {
     expect(metadata.description).toContain(answer);
     const rows = [...document.querySelectorAll(".drinkBrandDirectory__row")];
     const hercules = rows.find((row) => row.querySelector("a")?.textContent === "Hercules Pillars");
-    expect(hercules?.querySelector(".drinkBrandDirectory__borough")?.textContent?.trim()).toBe(
+    const location = hercules?.querySelector(".drinkBrandDirectory__borough");
+    expect(location?.querySelector("span")?.textContent).toMatch(/Great Queen St/i);
+    location?.querySelector("span")?.remove();
+    expect(location?.textContent?.trim()).toBe(
       "Camden, near Piccadilly & Soho",
     );
     expect(buildAreaLanding("piccadilly-soho", venues)?.rows.find((row) => row.venueName === "Hercules Pillars")?.borough).toBe("Camden");
-    expect(rows.some((row) => row.querySelector(".drinkBrandDirectory__borough")?.textContent?.trim() === "Westminster")).toBe(true);
+    expect(rows.some((row) => row.querySelector(".drinkBrandDirectory__borough")?.textContent?.trim().endsWith("Westminster"))).toBe(true);
   });
 
   // Design review, 6 Nov 2026: the head printed "Source read 2 October 2026"
