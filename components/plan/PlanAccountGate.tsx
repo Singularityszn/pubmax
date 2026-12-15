@@ -75,6 +75,33 @@ function VotePreview({ path }: { path: string }) {
     : <>You can share the link, see the votes and confirm the pub.</>;
 }
 
+function usePlanPubSelection(plannerPath: string, vote: boolean, signedOut: boolean) {
+  const linkedPub = vote ? null : planPubReturn(plannerPath);
+  const intentRaw = useSyncExternalStore(subscribeNever, vote || linkedPub ? noIntentSnapshot : readIntentSnapshot, noIntentSnapshot);
+  const intent = JSON.parse(intentRaw) as ReturnType<typeof readPlanningIntent>;
+  const venueId = linkedPub?.venueId ?? intent?.acceptedVenueId;
+  const [failedId, setFailedId] = useState<string | null>(null);
+  const [pub, setPub] = useState<{ requestedId: string; id: string; name: string } | null>(null);
+  const fromStorage = !linkedPub;
+  useEffect(() => {
+    if (!venueId || (!fromStorage && !signedOut)) return;
+    const controller = new AbortController();
+    void fetch(`/api/venue/${encodeURIComponent(venueId)}`, { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((body) => {
+        if (controller.signal.aborted) return;
+        if (typeof body?.venue?.id === "string" && /^[A-Za-z0-9:_-]{1,128}$/.test(body.venue.id) && typeof body.venue.name === "string") {
+          if (fromStorage && body.venue.id !== venueId) canonicalizePlanningIntentVenueId(venueId, body.venue.id);
+          setPub({ requestedId: venueId, id: body.venue.id, name: body.venue.name });
+        } else { setFailedId(venueId); }
+      }).catch(() => { if (!controller.signal.aborted) setFailedId(venueId); });
+    return () => controller.abort();
+  }, [venueId, fromStorage, signedOut]);
+  const pubName = matchedPubName(pub, venueId);
+  const returnPath = planPubReturnPath(plannerPath, intent && pubName && pub ? { ...intent, acceptedVenueId: pub.id } : intent);
+  return { pubName, returnPath, loadingPub: venueId && !pubName && failedId !== venueId };
+}
+
 function signInTitle(vote: boolean, pubName: string | undefined): string {
   if (vote) return "Sign in to host the vote";
   return pubName ? `Sign in to add ${pubName}` : "Sign in to plan a crawl";
@@ -93,30 +120,7 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
   const deviceIdentity = useSyncExternalStore(subscribeDeviceIdentity, readDeviceIdentity, noDeviceIdentity);
   const plannerPath = useSyncExternalStore(subscribeNever, readPlannerPath, serverPlannerPath);
   const vote = isComparisonVotePath(plannerPath);
-  const linkedPub = vote ? null : planPubReturn(plannerPath);
-  const intentRaw = useSyncExternalStore(subscribeNever, vote || linkedPub ? noIntentSnapshot : readIntentSnapshot, noIntentSnapshot);
-  const intent = JSON.parse(intentRaw) as ReturnType<typeof readPlanningIntent>;
-  const venueId = linkedPub?.venueId ?? intent?.acceptedVenueId;
-  const [failedId, setFailedId] = useState<string | null>(null);
-  const [pub, setPub] = useState<{ requestedId: string; id: string; name: string } | null>(null);
-  const fromStorage = !linkedPub;
-  useEffect(() => {
-    if (!venueId || (!fromStorage && !session.signedOut)) return;
-    const controller = new AbortController();
-    void fetch(`/api/venue/${encodeURIComponent(venueId)}`, { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : null)
-      .then((body) => {
-        if (controller.signal.aborted) return;
-        if (typeof body?.venue?.id === "string" && /^[A-Za-z0-9:_-]{1,128}$/.test(body.venue.id) && typeof body.venue.name === "string") {
-          if (fromStorage && body.venue.id !== venueId) canonicalizePlanningIntentVenueId(venueId, body.venue.id);
-          setPub({ requestedId: venueId, id: body.venue.id, name: body.venue.name });
-        } else { setFailedId(venueId); }
-      }).catch(() => { if (!controller.signal.aborted) setFailedId(venueId); });
-    return () => controller.abort();
-  }, [venueId, fromStorage, session.signedOut]);
-  const pubName = matchedPubName(pub, venueId);
-  const returnPath = planPubReturnPath(plannerPath, intent && pubName && pub ? { ...intent, acceptedVenueId: pub.id } : intent);
-
+  const { pubName, returnPath, loadingPub } = usePlanPubSelection(plannerPath, vote, session.signedOut);
   const [deviceOwner, deviceHandle] = deviceIdentity
     ? (JSON.parse(deviceIdentity) as [string | null, string])
     : [null, ""];
@@ -140,7 +144,7 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
   if (state === "planner" || (state === "pending" && opened) || (state === "unavailable" && opened && !!openedOwner && openedOwner === deviceOwner && (!user || user.id === openedOwner))) return <PlanPubReturn>{children}</PlanPubReturn>;
   if (quiet) return null;
   if (state === "pending") return <PlanOpening checkingAccount />;
-  if (state === "sign-in" && venueId && !pubName && failedId !== venueId) return <PlanOpening />;
+  if (state === "sign-in" && loadingPub) return <PlanOpening />;
   return (
     <>
     <div className="planAccountGate" role="status">
