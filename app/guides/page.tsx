@@ -10,6 +10,7 @@ import { CHALLENGE_COPY, CHALLENGE_IDS, challengeOfTheMonthAt } from "@/lib/chal
 import { listEnabledCities } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
+import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
 import { pubSwaps } from "@/lib/pubSwaps.server";
 import { curatedCrawls } from "@/lib/curatedCrawls";
 import {
@@ -60,7 +61,9 @@ function pubMeta(pub: Pick<HistoricPub, "dateLabel" | "borough" | "listed">): st
 }
 
 export default async function GuidesPage() {
-  const [pubs, drinks, swaps] = await Promise.all([loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps()]);
+  const [pubs, drinks, swaps, regions] = await Promise.all([
+    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints({ days: 90 }),
+  ]);
   const now = new Date();
   const pick = pickPubOfTheWeek(pubs, now);
   const monthly = challengeOfTheMonthAt(now);
@@ -241,6 +244,22 @@ export default async function GuidesPage() {
                     </Link>
                   ))}
                 </div>
+              </details>
+            ) : null}
+            {regions?.length ? (
+              <details id="regional-pubs">
+                <summary>Find pint prices outside London</summary>
+                <p>Start with a few pubs in and around each city. Each pub shows when we saw the price.</p>
+                {regions.map(({ city, displayName, pubs }) => (
+                  <div key={city} className="guidesMore">
+                    <strong>{displayName}</strong>
+                    <div className="guidesLinks">
+                      {pubs.slice(0, 3).map(({ id, name }) => (
+                        <Link key={id} prefetch={false} href={`/pubs/${encodeURIComponent(id)}`}>{name}</Link>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </details>
             ) : null}
             <details>

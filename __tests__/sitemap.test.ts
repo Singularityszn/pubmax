@@ -8,6 +8,7 @@ import path, { join } from "path";
 
 import registry from "@/data/freshness_registry.json";
 import sitemap from "@/app/sitemap";
+import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
 import { listEnabledCities } from "@/lib/cities";
 import { listBoroughs } from "@/lib/boroughs";
 import { stations } from "@/lib/stationPages";
@@ -119,12 +120,14 @@ async function expectedCounts(): Promise<ExpectedCounts> {
   // page the sitemap advertises is a page that exists.
   const drinkBrands = (await loadDrinkBrandLandings()).length;
   const drinkBrandAreas = (await loadDrinkBrandAreaLandings()).length;
+  const regions = await loadRegionalPubPints();
+  if (!regions?.length) throw new Error("Expected the regional pub dataset to contain dated pints");
   const counts = {
     cities,
     boroughs,
     landmarks: landmarks.length,
     historic,
-    venues: venues.length,
+    venues: venues.length + regions.flatMap(({ pubs }) => pubs).length,
     editions,
     drinkBrands,
     drinkBrandAreas,
@@ -598,6 +601,18 @@ describe("sitemap() is generated at build, not per request", () => {
 
     for (const key of ["dynamic", "revalidate", "fetchCache", "dynamicParams", "runtime"]) {
       expect(route[key]).toBeUndefined();
+    }
+  });
+
+  it("refuses to publish a partial sitemap when a regional pack cannot be read", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/regionalPubPints.server", () => ({ loadRegionalPubPints: async () => null }));
+    try {
+      const withoutRegions = (await import("@/app/sitemap")).default;
+      await expect(withoutRegions()).rejects.toThrow(/regional pub data unavailable/);
+    } finally {
+      vi.doUnmock("@/lib/regionalPubPints.server");
+      vi.resetModules();
     }
   });
 

@@ -1,6 +1,7 @@
 import { LEGAL_REVISION_DATES } from "@/lib/legalRevisionDates";
 import type { MetadataRoute } from "next";
 
+import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
 import { listEnabledCities } from "@/lib/cities";
 import { listBoroughs } from "@/lib/boroughs";
 import { stations, stationSlug } from "@/lib/stationPages";
@@ -97,6 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     drinkBrandLandings,
     drinkBrandAreaLandings,
     spoonsValueRead,
+    regions,
   ] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     loadHistoricPubs(),
@@ -107,6 +109,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     loadDrinkBrandLandings(),
     loadDrinkBrandAreaLandings(),
     readSpoonsValue(),
+    loadRegionalPubPints(),
   ]);
   const spoonsValueModified = spoonsValueRead.pack
     ? new Date(spoonsValueRead.pack.provenance.retrievedAt)
@@ -343,6 +346,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.5,
     });
+  }
+
+  if (!regions) throw new Error("sitemap: regional pub data unavailable, refusing to publish a partial sitemap");
+  for (const { pubs } of regions) {
+    for (const { id, observedOn } of pubs) {
+      entries.push({
+        url: `${SITE_URL}/pubs/${encodeURIComponent(id)}`,
+        lastModified: new Date(`${observedOn}T00:00:00Z`),
+        changeFrequency: "weekly",
+        priority: 0.5,
+      });
+    }
   }
 
   return entries;
