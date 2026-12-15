@@ -10,7 +10,7 @@ import { categoryLabel } from "@/lib/drinks";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import {
   comparisonDrinkKey, PUB_COMPARISON_MAX_LINES, PUB_COMPARISON_MAX_QUANTITY, PUB_COMPARISON_MAX_VENUES,
-  type NearbyPubComparisonResult, type PubComparisonOrderLine, type PubComparisonRequest, type PubComparisonResponse, type PubComparisonSeedResult,
+  type NearbyPubComparisonResult, type PubComparisonCatalogue, type PubComparisonOrderLine, type PubComparisonRequest, type PubComparisonResponse, type PubComparisonSeedResult,
 } from "@/lib/pubComparison";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 import PubComparisonResults from "./PubComparisonResults";
@@ -53,6 +53,24 @@ export default function PubComparisonForm() {
   return <ComparisonSession key={`${accountRevision}:${user?.id ?? "guest"}`} owner={identityResolved ? user?.id ?? "guest" : null} />;
 }
 
+function ComparisonDetails({ catalogue, selected, onChange }: {
+  catalogue?: PubComparisonCatalogue; selected: string; onChange: (id: string) => void;
+}) {
+  const points = catalogue?.meetingPoints ?? [];
+  return <fieldset>
+    <legend>{points.length ? "Compare the walk" : "Your comparison"}</legend>
+    {points.length ? <>
+      <label htmlFor="comparison-meeting-point">Public meeting point, optional</label>
+      <select id="comparison-meeting-point" value={selected} onChange={(event) => onChange(event.target.value)}>
+        <option value="">Compare prices only</option>
+        {points.map((point) => <option key={point.id} value={point.id}>{point.name}</option>)}
+      </select>
+    </> : null}
+    <p>Your last submitted order stays in this tab for up to two hours, so you can return from the map. PUBMAXX sends your choices to its comparison service but does not save an order on its servers or create a round.</p>
+    <p>If your browser blocks tab storage, keep this page open to retain your choices.</p>
+  </fieldset>;
+}
+
 function ComparisonSession({ owner }: { owner: string | null }) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<SearchState>({ query: "", hits: [], message: "" });
@@ -77,10 +95,11 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const inputsChangedRef = useRef(false);
   const venueKey = selected.map((venue) => venue.id).join(",");
   const { catalogue: currentCatalogue, error: currentCatalogueError, retry: retryCatalogue } = usePubComparisonCatalogue(venueKey);
+  const meetingAvailable = currentCatalogue?.meetingPoints.some((point) => point.id === meetingPointId);
   const request = useMemo<PubComparisonRequest>(() => ({
     venueIds: selected.map((venue) => venue.id), order,
-    ...(meetingPointId ? { meetingPointId } : {}),
-  }), [selected, order, meetingPointId]);
+    ...(meetingAvailable ? { meetingPointId } : {}),
+  }), [selected, order, meetingPointId, meetingAvailable]);
   const requestKey = JSON.stringify(request);
   const visibleResult = result?.key === requestKey ? result.value : null;
   const nearbyKey = JSON.stringify({ requestKey, budget });
@@ -261,13 +280,13 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     <form className="pubComparisonForm" onSubmit={(event) => void compare(event)}>
       <fieldset>
         <legend>Choose two or three pubs</legend>
-        <p>Search London pubs by name. Check the branch before you compare.</p>
+        <p>Search UK pubs by name. Add a town to find the right branch.</p>
         <label htmlFor="comparison-pub-search">Pub name</label>
         <input id="comparison-pub-search" type="search" maxLength={80} value={query} autoComplete="off"
           onChange={(event) => setQuery(event.target.value)} />
         {query.trim().length >= 2 ? <div aria-live="polite">
           {visibleSearch.query !== query.trim() ? <p>Searching pubs…</p> : visibleSearch.message ? <p role="alert">{visibleSearch.message}</p>
-            : visibleSearch.hits.length === 0 ? <p>No London pubs matched that name.</p> : <ul className="pubComparisonChoices" aria-label="Pub search results">
+            : visibleSearch.hits.length === 0 ? <p>No pubs matched that name. Try the pub name on its own.</p> : <ul className="pubComparisonChoices" aria-label="Pub search results">
               {visibleSearch.hits.map((hit) => <li key={hit.id}><Button variant="secondary" type="button"
                 disabled={selected.length >= PUB_COMPARISON_MAX_VENUES || selected.some((row) => row.id === hit.id)}
                 onClick={() => changeInputs(() => { setSelected((rows) => [...rows, hit]); setQuery(""); })}>
@@ -322,16 +341,8 @@ function ComparisonSession({ owner }: { owner: string | null }) {
         <NearbyResults result={visibleNearby} budget={budget} busy={busy} compare={(id) => void compareAlternative(id)} />
       </fieldset> : null}
 
-      <fieldset>
-        <legend>Compare the walk</legend>
-        <label htmlFor="comparison-meeting-point">Public meeting point, optional</label>
-        <select id="comparison-meeting-point" value={meetingPointId} onChange={(event) => changeInputs(() => setMeetingPointId(event.target.value))}>
-          <option value="">Compare prices only</option>
-          {currentCatalogue?.meetingPoints.map((point) => <option key={point.id} value={point.id}>{point.name}</option>)}
-        </select>
-        <p>Your last submitted order stays in this tab for up to two hours, so you can return from the map. PUBMAXX sends your choices to its comparison service but does not save an order on its servers or create a round.</p>
-        <p>If your browser blocks tab storage, keep this page open to retain your choices.</p>
-      </fieldset>
+      <ComparisonDetails catalogue={currentCatalogue} selected={meetingPointId}
+        onChange={(value) => changeInputs(() => setMeetingPointId(value))} />
       <Button type="submit" data-primary-action="" disabled={selected.length < 2 || order.length === 0 || busy}>{busy ? "Comparing…" : "Compare these pubs"}</Button>
       {error ? <p role="alert">{error}</p> : null}
     </form>
