@@ -77,12 +77,12 @@ describe("the committed London pack", () => {
     expect(pack.version).toBe(1);
     expect(pack.licence).toMatchObject({ name: "ODbL-1.0", copyrightUrl: "https://www.openstreetmap.org/copyright" });
     expect(pack.extractedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(pack.counts.pubs).toBe(3658);
+    expect(pack.counts.pubs).toBe(3657);
     expect(pack.counts.fields).toMatchObject({
-      openingHours: 1058,
-      wheelchair: 822,
+      openingHours: 1073,
+      wheelchair: 830,
       liveSport: 1165,
-      menuUrl: 155,
+      menuUrl: 157,
     });
   });
 

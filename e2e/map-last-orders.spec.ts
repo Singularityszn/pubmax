@@ -4,10 +4,10 @@ import { expect, test } from "@playwright/test";
 // door off Tonight is `/map?lastOrders=1`; it arrives with the filter on, the
 // Filters chip names it, and the pins narrow to pubs whose OpenStreetMap hours
 // run 30 more minutes. Only curated pins can pass (the unpriced base layer is
-// hidden), and the hours pack links 245 of them, so the count is bounded.
+// hidden), and the hours pack links 248 of them, so the count is bounded.
 
-const FRIDAY_2245 = new Date("2026-10-30T22:45:00Z");
-const CURATED_PINS_WITH_HOURS = 245;
+const FRIDAY_2245 = new Date("2026-12-18T22:45:00Z");
+const CURATED_PINS_WITH_HOURS = 248;
 
 test.use({
   launchOptions: {
