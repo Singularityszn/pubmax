@@ -992,10 +992,6 @@ describe("the handover between the sweep and the A/B", () => {
   });
 
   it("reads the list from the path the module names, and does nothing without one", () => {
-    // scripts/perf-ab.mjs is plain Node and cannot import PERF_AB_BREACH_FILE,
-    // so the script is RUN against that path rather than read. A handover
-    // written to one path and looked for at another is an A/B that silently
-    // never runs.
     const saved = existsSync(breachFile) ? readFileSync(breachFile, "utf8") : null;
     try {
       rmSync(breachFile, { force: true });

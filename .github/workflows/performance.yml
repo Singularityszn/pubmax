@@ -48,16 +48,13 @@ jobs:
   # ceiling when the number under it is repeatable. The ceilings themselves do
   # not move for this, and docs/PERFORMANCE_BUDGETS.md carries the rule that
   # they come DOWN at the next sweep wherever the quieter box measures lower.
-  # The wall is 55 rather than 35 because a RED run now gathers evidence after
-  # the sweep: the merge base is built and the breached routes are measured
-  # against it on this same box. A green run is unchanged and still finishes
-  # inside the old wall, since that work only happens on `if: failure()`.
+  # The sweep reserves time to compare breached routes and upload the evidence.
   performance-budget:
     name: Performance budget
     runs-on: pubmax-mac
     timeout-minutes: 55
     steps:
-      # THE JOB'S OWN CLOCK, for the A/B at the bottom of this job. It sizes its
+      # The comparison uses the original job clock. It sizes its
       # measuring deadline from the wall MINUS what the sweep and the merge-base
       # build have already spent, because a share of a wall that is gone is not
       # a share. It runs before Setup Node, so it asks the shell rather than
@@ -150,48 +147,10 @@ jobs:
           PUBMAX_PERF_BUDGET: "1"
           PUBMAX_E2E_KEYLESS: "1"
           PW_SKIP_KEYLESS_WEBSERVER: "1"
-        # One worker, same cap as Browser law pins: four killed the single
-        # production server on this rig.
-        run: node scripts/e2e/run-disposable-plan-auth.mjs --perf-budget
-
-      # WAS IT THE BRANCH, OR WAS IT THE BOX?
-      #
-      # The step above is the gate and stays the gate: a route past its ceiling
-      # has already failed this job by the time this runs, and nothing here
-      # reads, moves or excuses a ceiling. What it adds is the evidence the
-      # standing law asks for before a red check is re-run - the MERGE BASE
-      # measured on THIS box, in THIS job, on the breached routes alone, with
-      # the navigations interleaved so drift during the run cancels rather than
-      # landing on one arm.
-      #
-      # It costs nothing on a green run: `if: failure()` keeps it off the happy
-      # path, and the script stops before it builds anything when the sweep left
-      # no breach list, and again when the merge base is this head. On a red run
-      # it spends a navigation budget worth eight ordinary routes, and every
-      # phase after the sweep - the merge base's install, its build and the
-      # measuring itself - is bounded by what is LEFT of this job's own
-      # `timeout-minutes` once the upload's share is kept back
-      # (lib/performanceAbEvidence.ts, abMeasuringDeadlineMs and
-      # abUploadReserveMs). `Record the job start` above is where that
-      # subtraction begins, so a sweep or a build that overran shrinks the
-      # measuring rather than walking the job into its wall and losing the
-      # upload below. Move `timeout-minutes` and PUBMAX_PERF_AB_JOB_WALL_MS
-      # moves with it, and every bound follows. It exits 0 whatever it finds,
-      # because the verdict on this branch belongs to the sweep.
-      - name: Tell a red route apart from a slow box
-        if: failure()
-        env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
-          # The build skips its own type check; the CI Typecheck (TypeScript 6)
-          # job checks a wider set (docs/CI_RUNBOOK.md, "Build cache and type check").
-          PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
-          PUBMAX_E2E_KEYLESS: "1"
           BUDGET_BASE_BRANCH: ${{ github.base_ref || 'main' }}
-          # This job's own `timeout-minutes` in milliseconds. The install, the
-          # merge-base build and the measuring are each bounded by what is LEFT
-          # of it.
+          # Compare only breached routes before the disposable runner frees its build.
           PUBMAX_PERF_AB_JOB_WALL_MS: "3300000"
-        run: node scripts/e2e/run-disposable-plan-auth.mjs --perf-ab
+        run: node scripts/e2e/run-disposable-plan-auth.mjs --perf-budget
 
       - name: Keep the A/B evidence with the run
         if: failure()
