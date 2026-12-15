@@ -7,6 +7,8 @@ import DutyComparisons, { DutyCard, dutyCardCopy, dutyCardKey } from "@/componen
 import { loadDutyAreas } from "@/lib/dutyComparison.server";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
+import RegionalPintIndex from "@/components/pintindex/RegionalPintIndex";
+import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
 import NationalPintBenchmarks from "@/components/pintindex/NationalPintBenchmarks";
 import ListedDrinkCoverage from "@/components/pintindex/ListedDrinkCoverage";
 import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
@@ -130,13 +132,14 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
       </main>
     );
   }
-  const [snapshot, zoneIndex, editions, venues, hunt, dutyAreas] = await Promise.all([
+  const [snapshot, zoneIndex, editions, venues, hunt, dutyAreas, regions] = await Promise.all([
     loadPublicPintIndexSnapshotOrThrow(),
     loadZonePintIndex(),
     loadPintIndexArchive(),
     loadGroupedVenues(),
     loadLondonHuntPints(),
     loadDutyAreas(),
+    loadRegionalPubPints({ days: 30 }),
   ]);
   // The ONE priced-pub count (lib/pricedPubCount.ts), the same read /about makes.
   const pricedPubs = await loadPricedPubCount(venues);
@@ -240,6 +243,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
         ) : null}
 
         <BoroughCoverageStatus rows={seedBoroughCoverage} />
+        {regions && <RegionalPintIndex regions={regions} />}
 
         {national.length > 0 ? (
           <section className="pintIndexSection" aria-labelledby="nationalHeading">
