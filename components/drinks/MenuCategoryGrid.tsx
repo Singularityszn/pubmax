@@ -1,5 +1,5 @@
 import { ExternalLink, UtensilsCrossed } from "lucide-react";
-import { Fragment, type CSSProperties } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 
 import { DrinkGlyph } from "@/components/drinks/DrinkGlyph";
 import type { MenuHubTile } from "@/lib/menuHub";
@@ -13,6 +13,7 @@ export type MenuCategoryGridProps = {
   tiles: MenuHubTile[];
   onOpenDrinks: (category?: DrinkCategory) => void;
   onAddDrink?: () => void;
+  listedDrink?: ReactNode;
   venueKind?: VenueKind;
   foodCount?: number;
   onOpenFood?: () => void;
@@ -22,6 +23,7 @@ export default function MenuCategoryGrid({
   tiles,
   onOpenDrinks,
   onAddDrink,
+  listedDrink,
   venueKind,
   foodCount = 0,
   onOpenFood,
@@ -42,11 +44,13 @@ export default function MenuCategoryGrid({
       </button>
     </li>
   ) : null;
-  const unavailableDrinks = (
+  const drinkFallback = (
     <div className="menuHubEmpty">
-      <p className="menuHubEmptyTitle" role="status">
-        We don&rsquo;t have this {venueNoun}&rsquo;s drinks yet.
-      </p>
+      {listedDrink ?? (
+        <p className="menuHubEmptyTitle" role="status">
+          We don&rsquo;t have this {venueNoun}&rsquo;s drinks yet.
+        </p>
+      )}
       {onAddDrink ? (
         <button type="button" className="menuHubEmptyAction" onClick={onAddDrink}>
           Add what you’re drinking
@@ -56,12 +60,12 @@ export default function MenuCategoryGrid({
   );
 
   if (tiles.length === 0 && !hasFood) {
-    return unavailableDrinks;
+    return drinkFallback;
   }
 
   return (
     <>
-      {isPubVenueKind(venueKind) && !hasDrinkTiles ? unavailableDrinks : null}
+      {isPubVenueKind(venueKind) && !hasDrinkTiles ? drinkFallback : null}
       <section className="menuHub" aria-label="Menus">
         <header className="menuHub__head">
           <h3 className="menuHub__title">Menus</h3>
