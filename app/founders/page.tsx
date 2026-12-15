@@ -10,7 +10,6 @@
 // urging a stranger to hurry, and no hint of what a number is worth, because it
 // is worth nothing but the record. See `lib/foundingMembers.ts`.
 
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import SiteNav from "@/components/nav/SiteNav";
@@ -26,18 +25,18 @@ import {
 } from "@/lib/foundingMembers";
 import { displayHandle } from "@/lib/handleDisplay";
 import { readFoundingMembers, type FoundingMemberEntry } from "@/lib/foundingMembers.server";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
 
 import "./founders.css";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export const metadata: Metadata = {
-  title: "The first hundred",
-  description:
-    "The first hundred people to claim a PUBMAXX handle, by number. No perks, nothing gated.",
-  alternates: { canonical: "/founders" },
-};
+export const metadata = infoPageMetadata(
+  "/founders",
+  "The first hundred",
+  "The first hundred people to claim a PUBMAXX handle, by number. No perks, nothing gated.",
+);
 
 type Wall =
   | { status: "ready"; members: FoundingMemberEntry[] }
