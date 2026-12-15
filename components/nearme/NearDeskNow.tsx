@@ -153,7 +153,7 @@ function DeskFacts({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }
 
 function DeskHero({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }) {
   const walk = typeof card.walkMinutes === "number"
-    ? `${card.walkMinutes} min walk`
+    ? `About ${card.walkMinutes} min walk`
     : null;
   return (
     <article className="ndnHero">
@@ -175,7 +175,7 @@ function DeskCardList({ cards, hoursFresh }: { cards: DeskCard[]; hoursFresh: bo
         <p className="ndnKind">{card.kindLabel}</p>
         <p className="ndnCardName">{card.name}</p>
         {typeof card.walkMinutes === "number" ? (
-          <p className="ndnCardFact">{card.walkMinutes} min walk</p>
+          <p className="ndnCardFact">About {card.walkMinutes} min walk</p>
         ) : null}
         <DeskFacts card={card} hoursFresh={hoursFresh} />
         <DeskDirections card={card} />

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Footprints } from "lucide-react";
 
 import { Chip } from "@/components/ui/chip";
+import { formatDistance } from "@/lib/formatDistance";
 import { formatGbp } from "@/lib/formatGbp";
 import {
   cheapestDrinksNearby,
@@ -26,6 +27,11 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 import "./nearPlayful.css";
 
 function AnswerRow({ answer }: { answer: NearDrinkAnswer }) {
+  const distance = formatDistance(answer.distanceKm * 1000, {
+    roundToMetres: 10,
+    metres: (m) => m ? `${m} m` : "Under 10 m",
+    kilometres: (km) => `${km.toFixed(1)} km`,
+  });
   return (
     <li className="nmnAnythingRow">
       <Link<string> prefetch={false} className="nmnAnythingPub" href={venueMapUrl(answer.id)}>
@@ -39,7 +45,8 @@ function AnswerRow({ answer }: { answer: NearDrinkAnswer }) {
       </span>
       {answer.drinkLabel ? <span className="nmnAnythingDrink">{answer.drinkLabel}</span> : null}
       <span className="nmnAnythingMeta">
-        <Footprints size={14} aria-hidden="true" /> {answer.walkMinutes} min walk
+        <Footprints size={14} aria-hidden="true" />
+        <span>{distance} in a straight line · {answer.walkMinutes} min walk (estimate)</span>
       </span>
 
     </li>
@@ -117,8 +124,7 @@ export default function NearCheapestAnything({
         )}
         {chip === "guinness" ? (
           <p className="nmnAnythingMore">
-            {/* eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference */}
-            <Link prefetch={false} href={NEAR_GUINNESS_HREF}>Every listed Guinness</Link>
+            <Link<typeof NEAR_GUINNESS_HREF> prefetch={false} href={NEAR_GUINNESS_HREF}>Every listed Guinness</Link>
           </p>
         ) : null}
       </div>

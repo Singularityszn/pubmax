@@ -20,7 +20,7 @@ import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import { haversineKm } from "@/lib/haversine";
 import type { Venue, VenuePrice } from "@/lib/venues";
 
-// Launch review B3: "Cheapest Guinness within 15 minutes" on /near, built from
+// Launch review B3: "Cheapest Guinness within about 15 minutes" on /near, built from
 // the venues the near answer already ranks and the drink page's own Guinness
 // row, linked to /drink/guinness, and silent when nothing is in reach.
 
@@ -54,7 +54,7 @@ describe("cheapestGuinnessNearby", () => {
     expect(minutesTo(far)).toBeGreaterThan(NEAR_GUINNESS_WALK_MINUTES);
   });
 
-  it("picks the cheapest listed Guinness within 15 minutes", () => {
+  it("picks the cheapest listed Guinness within about 15 minutes", () => {
     const prices: NearGuinnessPrice[] = [
       ["near", 6.2, "2026-09-14", "Fixture publisher"],
       ["edge", 5.4, "2026-10-02", "Fixture publisher"],
@@ -88,7 +88,7 @@ describe("cheapestGuinnessNearby", () => {
     expect(cheapestGuinnessNearby(here.lat, here.lng, [near], [["near", 5, "2026-10-02", null]])).toBeNull();
   });
 
-  it("returns nothing when no Guinness is listed within 15 minutes", () => {
+  it("returns nothing when no Guinness is listed within about 15 minutes", () => {
     expect(cheapestGuinnessNearby(here.lat, here.lng, [far], [["far", 3.9, "2026-10-02", "Fixture publisher"]])).toBeNull();
     expect(cheapestGuinnessNearby(here.lat, here.lng, [near], [])).toBeNull();
   });
@@ -98,13 +98,13 @@ describe("nearGuinnessLine", () => {
   it("names the pub and price without the listing month", () => {
     expect(
       nearGuinnessLine({ id: "a", name: "The Harp", priceGbp: 5.2, observedOn: "2026-09-14", walkMinutes: 6 }),
-    ).toBe("Cheapest Guinness within 15 minutes: The Harp, £5.20");
+    ).toBe("Cheapest Guinness within about 15 minutes: The Harp, £5.20");
   });
 
   it("does not show a missing listing date", () => {
     expect(
       nearGuinnessLine({ id: "a", name: "The Harp", priceGbp: 5.2, observedOn: null, walkMinutes: 6 }),
-    ).toBe("Cheapest Guinness within 15 minutes: The Harp, £5.20");
+    ).toBe("Cheapest Guinness within about 15 minutes: The Harp, £5.20");
   });
 
   it("renders as a link to /drink/guinness, and renders nothing without an answer", () => {

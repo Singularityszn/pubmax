@@ -245,8 +245,7 @@ export function NearGuinnessLine({ answer }: { answer: NearGuinnessAnswer | null
   if (!answer) return null;
   return (
     <p className="nmnGuinness">
-      {/* eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference */}
-      <Link prefetch={false} href={NEAR_GUINNESS_HREF}>
+      <Link<typeof NEAR_GUINNESS_HREF> prefetch={false} href={NEAR_GUINNESS_HREF}>
         {nearGuinnessLine(answer)}
       </Link>
     </p>
