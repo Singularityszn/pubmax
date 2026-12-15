@@ -6,6 +6,8 @@ import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import Kicker from "@/components/ui/kicker";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
+import { calculateCrawlCost } from "@/lib/crawlCostCalculator";
+import { formatPence } from "@/lib/formatGbp";
 import { buildLeagueTable, indexSummary } from "@/lib/pintIndex";
 import { pintIndexMeetsAdmissionFloor } from "@/lib/pintIndexArchive";
 import { loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
@@ -21,7 +23,7 @@ import "./pub-crawl-cost.css";
 const SITE_URL = "https://pubmaxxing.com";
 const PAGE_TITLE = "Pub crawl cost calculator";
 const PAGE_DESCRIPTION =
-  "Work out what a pub crawl costs each person when your group takes turns buying rounds.";
+  "Plan a London pub crawl budget. Enter your drink price and stops to see the cost per person, the group total and who pays more in rounds.";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -33,6 +35,11 @@ export const metadata: Metadata = {
     url: `${SITE_URL}/pub-crawl-cost`,
     siteName: metadataSiteName(),
     type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: appPageTitle(PAGE_TITLE),
+    description: PAGE_DESCRIPTION,
   },
 };
 
@@ -60,6 +67,20 @@ const JSON_LD = {
   creator: { "@type": "Organization", name: "PUBMAXX", url: SITE_URL },
 };
 
+// Illustrate the existing price hint without seeding the form or claiming a pub price.
+function BudgetExample() {
+  const input = { people: 4, stops: 4, drinksPerStop: 1, pricePence: 620 };
+  const cost = calculateCrawlCost(input);
+  if (!cost.ok) return null;
+  return (
+    <p className="legalBody">
+      For example, if a drink costs {formatPence(input.pricePence)}, one drink in each of {input.stops} pubs
+      comes to <strong>{formatPence(cost.perPersonPence)} per person</strong>. For {input.people} friends,
+      that’s {formatPence(cost.totalPence)} before food or travel.
+    </p>
+  );
+}
+
 export default async function PubCrawlCostPage() {
   const [suggestion, requestHeaders] = await Promise.all([priceSuggestion(), headers()]);
   const nonce = requestHeaders.get("x-nonce") ?? undefined;
@@ -84,20 +105,20 @@ export default async function PubCrawlCostPage() {
       </section>
 
       <section className="legalSection" aria-labelledby="how">
-        <h2 id="how" className="legalH2">How it works</h2>
+        <h2 id="how" className="legalH2">How much should I budget for a London pub crawl?</h2>
+        <BudgetExample />
         <p className="legalBody">
-          A round is one drink for each person in the group. The number of
-          rounds is the number of pubs times the drinks each person has at each
-          pub. When the rounds do not divide evenly by the group, some people buy
-          one more round than the others. The calculator shows how many people
-          that is and the difference in their spending. It compares only the
-          drinks you entered. Split the bill to balance what each person pays.
+          A round buys one drink for everyone. Multiply the number of pubs by the drinks
+          each person has at each stop. If those rounds don’t divide evenly between
+          you, some people buy one more than others. Split the bill to pay the same amount each.
         </p>
         <p className="legalBody">
-          It works in whole pence, so the totals add up exactly. It does not know
-          what any real pub charges. For real prices, use{" "}
-          <Link href="/pint-index" className="legalLink">the Pint Index</Link>{" "}
-          or <Link href="/map" prefetch={false} className="legalLink">the map</Link>.
+          The calculator uses your drink price and works in whole pence. Check{" "}
+          <Link href="/map" prefetch={false} className="legalLink">listed prices on the map</Link>{" "}
+          or <Link href="/borough" className="legalLink">compare London boroughs</Link>.
+          {suggestion && (
+            <> See <Link href="/pint-index" className="legalLink">the Pint Index</Link> for the suggested price.</>
+          )}
         </p>
       </section>
 
