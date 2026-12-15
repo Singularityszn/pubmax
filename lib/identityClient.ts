@@ -22,6 +22,7 @@ import { normalizeHandle } from "@/lib/profiles";
 import { planActionDefersHandleClaim } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { clearClaimedRoundAnonymousHandle } from "@/lib/roundRequest";
+import { safePlanShortlistVoteReturnTo } from "@/lib/planShortlistVoteReturn";
 import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 import { safePriceAlertReturnTo } from "@/lib/priceAlertIntent";
 
@@ -184,6 +185,7 @@ export async function handleClaimRouteAfterSignIn(
       ?? safeSocialReturnTo(destination)
       ?? safePalChatReturnTo(destination)
       ?? safePlanComposerReturnTo(destination)
+      ?? safePlanShortlistVoteReturnTo(destination)
       ?? safePlanInviteRsvpReturnTo(destination);
   } catch {
     return null;
