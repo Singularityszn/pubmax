@@ -2,6 +2,7 @@
 //
 //   npm run gen:store-screenshots            (against a running production server)
 //   BASE=http://localhost:3000 npm run gen:store-screenshots
+//   npm run gen:store-screenshots -- --campaigns   (two iPhone sets under artifacts/)
 //
 // THREE rules, and the first is the point of the script.
 //
@@ -29,23 +30,28 @@
 // re-encode keeps PNG, which both stores prefer and neither compresses further,
 // and changes no pixel.
 
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { chromium } from "playwright";
 import sharp from "sharp";
+import { CAMPAIGN_SHOTS } from "./store-campaigns.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(ROOT, "public", "store-assets", "screenshots");
+const args = process.argv.slice(2);
+const campaigns = args.length === 1 && args[0] === "--campaigns";
+if (args.length && !campaigns) throw new Error("Expected --campaigns or no arguments");
+const staging = join(ROOT, "artifacts", "store-campaigns");
+if (campaigns) mkdirSync(staging, { recursive: true });
+const OUT = campaigns ? mkdtempSync(join(staging, "run-")) : join(ROOT, "public", "store-assets", "screenshots");
 const BASE = process.env.BASE ?? "http://localhost:3000";
 
 /**
  * What each store actually requires.
  *
- * Apple takes one 6.7" set to cover both iPhone sizes, but the 6.5" set is
- * cheap to render and removes a manual resize from the owner's upload, so both
- * ship. Google Play wants 9:16 phone shots between 320 and 3840 px.
+ * The main listing includes the two existing iPhone sizes and an Android
+ * phone. Campaigns render a second, larger iPhone size directly.
  */
 const SIZES = [
   { key: "ios-6.7", viewport: { width: 430, height: 932 }, scale: 3, note: "Apple 6.7 inch, 1290x2796" },
@@ -112,13 +118,18 @@ async function assertProductionServer(page) {
   }
 }
 
-const browser = await chromium.launch();
+const sizes = campaigns ? [
+  { key: "ios-6.9", viewport: { width: 440, height: 956 }, scale: 3, note: "Apple 6.9 inch, 1320x2868" },
+  SIZES[0],
+] : SIZES;
+const shots = campaigns ? CAMPAIGN_SHOTS : SHOTS;
+const browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: "chrome" });
 let shotCount = 0;
 
 try {
-  for (const size of SIZES) {
+  for (const size of sizes) {
     const dir = join(OUT, size.key);
-    rmSync(dir, { recursive: true, force: true });
+    if (!campaigns) rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
 
     const context = await browser.newContext({
@@ -132,6 +143,7 @@ try {
       // Reduced motion so an entrance animation cannot be caught half-played.
       reducedMotion: "reduce",
     });
+    context.setDefaultTimeout(30_000);
     await context.addInitScript((keys) => {
       try {
         window.localStorage.setItem(keys.consent, "denied");
@@ -144,18 +156,26 @@ try {
       mapArrival: MAP_FIRST_VISIT_ARRIVAL_KEY,
     });
 
-    const page = await context.newPage();
     const manifest = [];
 
-    for (const [index, shot] of SHOTS.entries()) {
-      await page.goto(`${BASE}${shot.route}`, {
+    for (const [index, shot] of shots.entries()) {
+      const page = await context.newPage();
+      const response = await page.goto(new URL(shot.route, BASE).href, {
         waitUntil: "networkidle",
         timeout: 60_000,
       });
-      if (index === 0) await assertProductionServer(page);
-      // The map paints through a canvas, so a settled network is not a settled
-      // frame. One extra beat is cheaper than a half-drawn tile in a listing.
-      await page.waitForTimeout(3_000);
+      if (!response?.ok()) throw new Error(`Could not load ${shot.route} (${response?.status()})`);
+      await assertProductionServer(page);
+      if (shot.slug === "map") {
+        await page.waitForFunction(() => ["pubmax:basemap-drawn", "pubmax:priced-pin-painted"].every(
+          (name) => performance.getEntriesByName(name, "mark").length > 0,
+        ));
+      }
+      if (campaigns) await shot.prepare(page);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
       // Loudly, not quietly: a consent card is exactly the kind of thing that
       // ships in a listing because a storage key was renamed and the hide
       // silently matched nothing.
@@ -177,10 +197,17 @@ try {
       const file = `${String(index + 1).padStart(2, "0")}-${shot.slug}.png`;
       // Lossless: sharp re-deflates the same pixels at a compression level
       // Playwright does not spend the time on.
-      await sharp(await page.screenshot())
+      const output = await sharp(await page.screenshot())
         .png({ compressionLevel: 9, effort: 10 })
         .toFile(join(dir, file));
-      manifest.push({ file, route: shot.route, caption: shot.caption });
+      if (output.width !== size.viewport.width * size.scale || output.height !== size.viewport.height * size.scale) {
+        throw new Error(`Unexpected dimensions for ${size.key}/${file}`);
+      }
+      manifest.push({
+        file, route: shot.route, caption: shot.caption,
+        ...(campaigns && { page: shot.page, deepLink: `https://pubmaxxing.com${shot.destination}` }),
+      });
+      await page.close();
       shotCount += 1;
       console.log(`${size.key}/${file}`);
     }
@@ -205,4 +232,4 @@ try {
   await browser.close();
 }
 
-console.log(`\n${shotCount} screenshots across ${SIZES.length} store sizes in ${OUT}`);
+console.log(`\n${shotCount} screenshots across ${sizes.length} store sizes in ${OUT}`);
