@@ -133,3 +133,24 @@ export function readGuinndexObservation(
     },
   };
 }
+
+type GuinndexPack<Row> = { readAt: string; rows: readonly Row[] };
+
+/** A partial read cannot replace a pub or URL from the full snapshot.
+ * The next full read retires the supplement, including any removed listings. */
+export function guinndexPackRows<Row extends { venueId: string; sourceUrl: string }>(
+  full: GuinndexPack<Row>,
+  partial: GuinndexPack<Row>,
+): readonly Row[] {
+  if (!(Date.parse(partial.readAt) > Date.parse(full.readAt))) return full.rows;
+  const venues = new Set(full.rows.map((row) => row.venueId));
+  const urls = new Set(full.rows.map((row) => row.sourceUrl));
+  const rows = [...full.rows];
+  for (const row of partial.rows) {
+    if (venues.has(row.venueId) || urls.has(row.sourceUrl)) continue;
+    venues.add(row.venueId);
+    urls.add(row.sourceUrl);
+    rows.push(row);
+  }
+  return rows;
+}

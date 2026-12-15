@@ -6,7 +6,7 @@ import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
 import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 
 // Beer names that the drink keywords also read as a cocktail, a whisky or a wine.
-const BEER_STYLE_WORDS = /\b(?:sour|rye|white|red)\b/gi;
+const BEER_STYLE_WORDS = /\b(?:sour|rye|white rose(?= best bitter\b)|white|red)\b/gi;
 
 function abbreviatedPint(value: string): boolean {
   return /^(?:1\s*)?pt$/i.test(value.trim());

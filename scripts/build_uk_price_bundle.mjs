@@ -13,7 +13,7 @@ import {
 } from "@/lib/bundleDrinkFields";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
-import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
+import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID, guinndexPackRows } from "@/lib/harvest/guinndex";
 import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
 import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
 import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
@@ -74,6 +74,7 @@ const PUBLISHED_HARVEST_ROWS = path.join(
  * name. They join lane one beside the crawl ledger and are never copied into it.
  */
 const REGION_HARVEST_FILES = ["london_scrape.jsonl", "towns_scrape.jsonl"].map((file) => path.join(ROOT, "data/uk_prices", file));
+const GUINNDEX_GAPS = path.join(ROOT, "data/uk_prices/guinndex_gaps.json");
 const GUINNDEX_ROWS = path.join(ROOT, "data/uk_prices/guinndex.json");
 /** Each third party's price pack and the registry row that permits it. */
 const LISTING_PACKS = [
@@ -283,6 +284,9 @@ export async function collectRows(report, computedAt) {
   // --- lane 3: third parties' price listings, each under its own exception --
   const listingPacks = LISTING_PACKS.filter(({ file }) => existsSync(file)).map(({ file, listing }) => {
     const pack = read(file);
+    if (file === GUINNDEX_ROWS && existsSync(GUINNDEX_GAPS)) {
+      return { listing, rows: guinndexPackRows(pack, read(GUINNDEX_GAPS)) };
+    }
     return { listing, rows: Array.isArray(pack.rows) ? pack.rows : [] };
   });
   const { leftDays, readings } = venueDetails();
