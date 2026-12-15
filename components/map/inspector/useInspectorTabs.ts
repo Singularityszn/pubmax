@@ -62,12 +62,18 @@ export function useInspectorTabs(
       body.scrollTop = target;
     };
     reveal();
-    const observer = new ResizeObserver(reveal);
+    // Setting the minimum height can itself resize the observed panel.
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(reveal);
+    });
     const onFocusIn = (event: FocusEvent) => {
       if (!strip.contains(event.target as Node)) stop();
     };
     const stop = () => {
       observer.disconnect();
+      cancelAnimationFrame(frame);
       body.removeEventListener("pointerdown", stop);
       body.removeEventListener("wheel", stop);
       body.removeEventListener("keydown", stop);
