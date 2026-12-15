@@ -1,11 +1,10 @@
 import { LEGAL_REVISION_DATES, legalRevisionLabel } from "@/lib/legalRevisionDates";
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import Kicker from "@/components/ui/kicker";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
-import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import SiteNav from "@/components/nav/SiteNav";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
 
 import "../legal.css";
 
@@ -21,19 +20,7 @@ const PAGE_DESCRIPTION =
   "Plain-language terms covering what PUBMAXX is, what you can post, what map prices mean, and where our responsibility ends.";
 const LAST_UPDATED = legalRevisionLabel(LEGAL_REVISION_DATES.terms);
 
-export const metadata: Metadata = {
-  title: PAGE_TITLE,
-  description: PAGE_DESCRIPTION,
-  alternates: { canonical: "/terms" },
-  openGraph: {
-    title: appPageTitle(PAGE_TITLE),
-    description: PAGE_DESCRIPTION,
-    url: "https://pubmaxxing.com/terms",
-    siteName: metadataSiteName(),
-    type: "website",
-    images: [{ url: "/og.png?v=20260715-coral", width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
-  },
-};
+export const metadata = infoPageMetadata("/terms", PAGE_TITLE, PAGE_DESCRIPTION);
 
 export default function TermsPage() {
   return (

@@ -1,14 +1,16 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import SiteNav from "@/components/nav/SiteNav";
 import Kicker from "@/components/ui/kicker";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
+
 import "../legal.css";
 
-export const metadata: Metadata = {
-  title: "Help",
-  description: "Get help with PUBMAXX, safety and your account.",
-};
+export const metadata = infoPageMetadata(
+  "/help",
+  "Help",
+  "Get in touch with PUBMAXX, report a post or person, or find out how to delete your account.",
+);
 
 export default function HelpPage() {
   return (

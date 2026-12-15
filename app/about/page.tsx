@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
@@ -7,7 +6,7 @@ import PriceBadge from "@/components/PriceBadge";
 import JsonLd from "@/components/seo/JsonLd";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
-import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
+import { BRAND_NAME } from "@/lib/brandNaming";
 import { loadAboutStats } from "@/lib/aboutStats";
 import { buildLeagueTable, indexSummary, PINT_INDEX_NOT_READY_LINE, pintIndexLeagueReady } from "@/lib/pintIndex";
 import { averageBasePhrase, pricedPubsSentence } from "@/lib/pricedPubCount";
@@ -19,6 +18,7 @@ import { SITE_ORGANIZATION_ID, SITE_WEBSITE_ID } from "@/lib/siteJsonLd";
 import { SITE_PRODUCT_DESCRIPTION } from "@/lib/siteProductCopy";
 import { loadUkDirectoryCoverage } from "@/lib/ukDirectoryCoverage.server";
 import { UK_NATIONAL_ENTRY_LABEL, UK_NATIONAL_MAP_HREF } from "@/lib/ukNationalBrowse";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
 
 import "./about.css";
 
@@ -45,36 +45,11 @@ import "./about.css";
 // kind of its own (food_preference, lib/palMemoryKinds.mjs), and a new fact
 // can offer to update an old one (lib/palMemoryRelation.ts).
 
-const PAGE_TITLE = "About PUBMAXX";
+const PAGE_TITLE = "About";
 const PAGE_DESCRIPTION =
   `${SITE_PRODUCT_DESCRIPTION} Free to browse. Nobody pays to rank.`;
 
-export const metadata: Metadata = {
-  title: PAGE_TITLE,
-  description: PAGE_DESCRIPTION,
-  alternates: { canonical: "/about" },
-  openGraph: {
-    title: appPageTitle(PAGE_TITLE),
-    description: PAGE_DESCRIPTION,
-    url: "https://pubmaxxing.com/about",
-    siteName: metadataSiteName(),
-    type: "website",
-    images: [
-      {
-        url: "/og.png",
-        width: 1200,
-        height: 630,
-        alt: "PUBMAXX: every pint has a story",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: appPageTitle(PAGE_TITLE),
-    description: PAGE_DESCRIPTION,
-    images: ["/og.png"],
-  },
-};
+export const metadata = infoPageMetadata("/about", PAGE_TITLE, PAGE_DESCRIPTION);
 
 // One address for the whole site (lib/siteContact.ts) — /about, /privacy and
 // /terms must never quote different inboxes, and only this one is monitored.
@@ -138,7 +113,7 @@ export default async function AboutPage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "AboutPage",
-    name: PAGE_TITLE,
+    name: `${PAGE_TITLE} ${BRAND_NAME}`,
     description: PAGE_DESCRIPTION,
     url: "https://pubmaxxing.com/about",
     isPartOf: { "@id": SITE_WEBSITE_ID },
