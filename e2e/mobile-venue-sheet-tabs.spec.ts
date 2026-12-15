@@ -4,6 +4,7 @@ import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { SURFACE_NAV_HOME_ICON_SIZE } from "@/components/ui/surface-nav";
 
 import { routeHygieneBadge } from "./helpers/hygieneBadge";
+import { coveredControls } from "./helpers/screenRules";
 import { openOverviewFold } from "./helpers/overviewFolds";
 import { OVERVIEW_FOLDS } from "@/lib/venueOverviewFolds";
 import { installVenuePhotoRead } from "./helpers/venuePhotoRead";
@@ -197,6 +198,10 @@ test("mobile venue sheet tabs remain tappable and keep primary controls reachabl
     await expect(portal.locator(`#${panelId}`)).toBeVisible();
     // A tab never moves the sheet: it stays at the snap the reader left it.
     await expect(sheet).toHaveClass(/sheet-half/);
+    if (label === "Prices") {
+      await expect(portal.locator("#venuePanel-pints")).toContainText("Recent prices");
+      await expect.poll(() => coveredControls(tablist.getByRole("tab"), { atRest: true })).toEqual([]);
+    }
     if (label !== "Overview") await expectPrimaryActions(page);
     await expectNoPageHorizontalOverflow(page);
   }
