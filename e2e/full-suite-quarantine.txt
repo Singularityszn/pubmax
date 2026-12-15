@@ -159,18 +159,6 @@
 [chromium] › pal-published-menu.spec.ts › 390px: Pal shows accepted Organic Pinot Grigio, Riff, Italy evidence for Price of Organic Pinot Grigio at Sherlock Holmes
 [chromium] › pal-published-menu.spec.ts › 1440px: Pal shows accepted Organic Pinot Grigio, Riff, Italy evidence for Price of Organic Pinot Grigio at Sherlock Holmes
 
-# https://github.com/Singularityszn/pubmax/issues/3864 pal-voice-lifecycle.spec.ts
-[chromium] › pal-voice-lifecycle.spec.ts › the start chime plays during permission wait and never repeats over the greeting
-[chromium] › pal-voice-lifecycle.spec.ts › 390px: background ends a connected call, preserves transcript and Carry on resumes it
-[chromium] › pal-voice-lifecycle.spec.ts › a real tab hide stops a delayed SDK media response
-
-# https://github.com/Singularityszn/pubmax/issues/3864 pal-voice-transcript.spec.ts
-[chromium] › pal-voice-transcript.spec.ts › 390px: real SDK tool events show four mapped pubs, confirm memory, and open /map from a spoken ask
-[chromium] › pal-voice-transcript.spec.ts › phone voice map tap targets › independent transport replies keep four pins tappable and pin 1 opens its pub
-[chromium] › pal-voice-transcript.spec.ts › phone voice map tap targets › independent transport replies keep four pins tappable and pin 2 opens its pub
-[chromium] › pal-voice-transcript.spec.ts › phone voice map tap targets › independent transport replies keep four pins tappable and pin 3 opens its pub
-[chromium] › pal-voice-transcript.spec.ts › phone voice map tap targets › independent transport replies keep four pins tappable and pin 4 opens its pub
-
 # https://github.com/Singularityszn/pubmax/issues/3864 pint-compass.spec.ts
 [chromium] › pint-compass.spec.ts › light: the needle points at the cheapest listed pint and says when you face it
 [chromium] › pint-compass.spec.ts › dark: the needle points at the cheapest listed pint and says when you face it

@@ -1,6 +1,10 @@
 import { expect, test, type Page, type WebSocketRoute } from "./helpers/routeTeardown";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
+import { projectOnMap } from "./helpers/mapCameraProbe";
+import { formatGbp } from "../lib/formatGbp";
+import { observePalScripts, openPalForVoiceTest, openPalVoice } from "./helpers/palVoice";
+import { PAL_VOICE_MAP_DELAY_MS } from "../lib/palVoiceTranscript";
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { expectMapLoadingFrameReleased } from "./helpers/mobileMapShell";
@@ -75,22 +79,6 @@ const clientEvents = new WeakMap<WebSocketRoute, { type?: string; text?: string 
 
 /** Sign in as A with a Pal and stub the provider socket. mapOnly never opens /pal. */
 async function preparePalAccount(page: Page, memoryProposals = false, firstMessage?: string, hidden = false, mapOnly = false, context?: string): Promise<{ opened: Promise<WebSocketRoute> }> {
-  const timestamp = "2026-10-04T12:00:00.000Z";
-  let pal = {
-    id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
-    name: "Ripley",
-    appearance: DEFAULT_PAL_DRAFT.appearance, personality: DEFAULT_PAL_DRAFT.personality,
-    voice: DEFAULT_PAL_DRAFT.voice, muted: false, hidden,
-    proposalPreferences: { memories: memoryProposals, routes: true }, masteryPoints: 0,
-    createdAt: timestamp, updatedAt: timestamp,
-  };
-  await page.route("**/api/pub-pal", (route) => {
-    if (route.request().method() === "DELETE") return route.fulfill({ json: { ok: true } });
-    if (route.request().method() === "PATCH") pal = { ...pal, ...route.request().postDataJSON() };
-    return route.fulfill({ json: { pal } });
-  });
-  await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
-  await page.route("**/api/pub-pal/tool-turn", (route) => route.fulfill({ status: 204 }));
   await page.route("**/api/pub-pal/voice-token", (route) => {
     if (route.request().method() === "GET") {
       return route.fulfill({ json: { available: true, retention: "provider_default" } });
@@ -125,38 +113,7 @@ async function preparePalAccount(page: Page, memoryProposals = false, firstMessa
     });
   });
 
-  await installAuthDoubles(page);
-  await page.addInitScript(() => {
-    localStorage.setItem("pubmax-tour-v1-done", "1");
-    localStorage.setItem("pubmax:first-run-welcome:v1", "1");
-    localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
-    localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
-    localStorage.setItem("pubmaxx.pub-pal-route-activation.v1", JSON.stringify({
-      version: 1, activatedAt: new Date().toISOString(),
-    }));
-  });
-  if (mapOnly) {
-    await page.goto("/map");
-    await page.evaluate((savedPal) => {
-      localStorage.setItem("__e2e_signed_in_account", "A");
-      localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify(savedPal));
-    }, pal);
-  } else {
-    await seedSignedIn(page, "A");
-  }
-  const identityReady = page.waitForResponse((response) =>
-    new URL(response.url()).pathname === "/api/identity/handle/current" && response.status() === 200,
-  );
-  await page.reload();
-  await identityReady;
-  if (mapOnly) {
-    await page.evaluate((savedPal) => localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify(savedPal)), pal);
-    return { opened };
-  }
-  await expect(page.getByRole("button", { name: "Account options for Karan", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: /^Pub Pal(?:,.*)?$/ }).first().press("Enter");
-  await expect(page).toHaveURL(/\/pal$/);
-  await expect(page.getByRole("button", { name: "Start voice chat", exact: true })).toBeVisible({ timeout: 30_000 });
+  await openPalForVoiceTest(page, { memoryProposals, hidden, mapOnly });
   // Wrapped, so awaiting the account does not also wait for the socket.
   return { opened };
 }
@@ -181,7 +138,6 @@ test.describe("phone voice map tap targets", () => {
 
   for (const pinNumber of [1, 2, 3, 4]) {
     test(`independent transport replies keep four pins tappable and pin ${pinNumber} opens its pub`, async ({ page }) => {
-      test.setTimeout(90_000);
       await page.setViewportSize({ width: 390, height: 844 });
       const socket = await openLiveVoice(page);
       hear(socket, "Find four pubs in Soho and check Tube delays.");
@@ -240,7 +196,6 @@ test.describe("phone voice map tap targets", () => {
 for (const width of [390, 1440]) {
   const mapAsk = width === 390 ? "spoken" : "typed";
   test(`${width}px: real SDK tool events show four mapped pubs, confirm memory, and open /map from a ${mapAsk} ask`, async ({ page }) => {
-    test.setTimeout(90_000);
     await page.setViewportSize({ width, height: 1000 });
     const socket = await openLiveVoice(page, true);
     const query = "Find me four pubs in Soho and show them on the map.";
@@ -338,7 +293,6 @@ for (const [width, theme] of [
   [1440, "light"], [1440, "dark"],
 ] as const) {
   test(`${width}px ${theme}: "show me the map" opens /map and the same voice call carries on there`, async ({ page }) => {
-    test.setTimeout(90_000);
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await storeThemeChoice(page, theme);
     await page.emulateMedia({ colorScheme: theme });
@@ -426,12 +380,11 @@ type CameraReading = { center: [number, number]; zoom: number; moving: boolean; 
 
 for (const width of [390, 1440]) {
   test(`${width}px: a grounded voice answer draws numbered picks on the main map and frames them, unless a finger holds the map`, async ({ page }) => {
-    test.setTimeout(90_000);
     await page.setViewportSize({ width, height: 844 });
     const socket = await openLiveVoice(page);
     const response = await page.request.post("/api/pub-pal/chat", { data: { query: "Find me four pubs in Soho and show them on the map." } });
     expect(response.ok()).toBe(true);
-    const answer = await response.json() as { answer: string; cards: { venueId: string; title: string; provenance: { label: string } }[] };
+    const answer = await response.json() as { answer: string; cards: { venueId: string; title: string; price: number; provenance: { label: string } }[] };
     expect(answer.cards).toHaveLength(4);
     const index = JSON.parse(await readFile("public/data/venues_slim.json", "utf8")) as { rows: { id: string; lat: number; lng: number }[] };
     const deliver = (cards: unknown[]) => {
@@ -551,7 +504,9 @@ for (const width of [390, 1440]) {
     await expect.poll(async () => (await picks())?.speaking, { timeout: 5_000 }).toBe(2);
     expect((await picks())!.sequence).toBe(sequence);
     await expect(card).toContainText(named.title);
-    await expect(card).toContainText(named.provenance.label);
+    await expect(card).toContainText(formatGbp(named.price));
+    await expect(card).not.toContainText(named.provenance.label);
+    await expect(card.getByRole("link")).toHaveCount(0);
     await page.screenshot({ path: `${SHOTS}/${width}-pal-pick-named.png` });
     const namedMarker = page.getByRole("button", { name: `2. ${named.title}`, exact: true });
     await namedMarker.evaluate((button) => button.getAnimations().forEach((animation) => animation.finish()));
@@ -627,9 +582,9 @@ test("a cold /map defers the voice transport chunk until the chip tap", async ({
 });
 
 test("Stay here keeps the person on the Pal, and the Pal's own words never open the map", async ({ page }) => {
-  test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   const socket = await openLiveVoice(page);
+  await page.clock.install();
   say(socket, "Shall I show you the map?");
   // The panel's own head lifts on the Pal's voice while the big one is off screen.
   const face = page.locator(".palVoiceFace");
@@ -640,12 +595,12 @@ test("Stay here keeps the person on the Pal, and the Pal's own words never open 
   await page.locator(".palVoice").screenshot({ path: `${SHOTS}/390-5-panel-face-speaking.png` });
   const log = page.getByRole("log", { name: "Voice chat transcript" });
   await expect(log).toContainText("Shall I show you the map?");
-  await page.waitForTimeout(2_000);
+  await page.clock.fastForward(PAL_VOICE_MAP_DELAY_MS + 1);
   await expect(page.locator(".palVoiceMapCard")).toHaveCount(0);
 
   hear(socket, "Open the map");
   await page.getByRole("button", { name: "Stay here", exact: true }).click();
-  await page.waitForTimeout(2_000);
+  await page.clock.fastForward(PAL_VOICE_MAP_DELAY_MS + 1);
   await expect(page).toHaveURL(/\/pal$/);
   await expect(page.locator(".palVoiceMapCard")).toHaveCount(0);
 });
@@ -654,7 +609,6 @@ test.describe("repeated voice search", () => {
   test.use({ hasTouch: true });
 for (const detailFirst of [true, false]) {
   test(`repeated voice searches replace old recommendations and preserve independent detail (${detailFirst})`, async ({ page }, testInfo) => {
-    test.setTimeout(90_000);
     await page.setViewportSize({ width: 390, height: 1000 });
     const socket = await openLiveVoice(page);
     hear(socket, "Find four pubs in Soho, then four near Bank.");
@@ -1061,10 +1015,6 @@ for (const surface of ["planner", "story"] as const) {
 }
 
 test("an unavailable voice deployment offers writing without downloading the SDK", async ({ page }) => {
-  const scripts: Promise<{ url: string; sdk: boolean }>[] = [];
-  page.on("response", response => {
-    if (response.request().resourceType() === "script") scripts.push(response.text().then(body => ({ url: response.url(), sdk: body.includes("conversation_initiation_client_data") })));
-  });
   let answerProbe!: () => void;
   const held = new Promise<void>(resolve => { answerProbe = resolve; });
   const timestamp = new Date().toISOString();
@@ -1080,6 +1030,7 @@ test("an unavailable voice deployment offers writing without downloading the SDK
   });
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");
+  const scripts = await observePalScripts(page);
   await page.goto("/pal");
   await expect(page.getByRole("status").filter({ hasText: "Checking whether voice is on" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start voice chat", exact: true })).toHaveCount(0);
@@ -1088,6 +1039,7 @@ test("an unavailable voice deployment offers writing without downloading the SDK
   await expect(page.getByRole("button", { name: "Start voice chat", exact: true })).toHaveCount(0);
   await page.screenshot({ path: `${SHOTS}/voice-unavailable.png` });
   const loaded = await Promise.all(scripts);
+  expect(loaded.length).toBeGreaterThan(0);
   expect(loaded.filter(script => script.sdk)).toEqual([]);
   await test.info().attach("unavailable-voice-network", { body: JSON.stringify(loaded, null, 2), contentType: "application/json" });
   await page.locator(".palVoice--offline").getByRole("link", { name: "Ask in writing", exact: true }).click();
@@ -1186,8 +1138,8 @@ for (const [width, theme, reducedMotion] of [
     await expect(marker(2)).not.toHaveAttribute("data-speaking", "");
     await expect(card).toContainText("The Crown & Two Chairmen");
     await expect(card).toContainText("£5.20");
-    await expect(card).toContainText("Disposable menu fixture. Recorded 10 Nov 2026.");
-    await expect(card.getByRole("link")).toHaveAttribute("href", "https://example.test/menu");
+    await expect(card).not.toContainText(cards[0]!.provenance.label);
+    await expect(card.getByRole("link")).toHaveCount(0);
     const style = await marker(1).evaluate(button => ({ animation: getComputedStyle(button).animationName, ring: getComputedStyle(button).boxShadow }));
     expect(style.animation).toBe(reducedMotion === "reduce" ? "none" : "palPickPulse");
     expect(style.ring).not.toBe("none");
@@ -1286,11 +1238,17 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
     await expectMapLoadingFrameReleased(page);
     await expect.poll(async () => (await picks())?.picks.length, { timeout: 10_000 }).toBe(2);
     await settled();
-    // The fit pads for the top bar and the voice bar, so the centre sits near
-    // Camden's (51.539, -0.143), not on it, and well away from the Soho picks.
+    // The pitched camera can put the centre coordinate north of the visible target.
     const camden = await camera();
-    expect(Math.abs(camden.center[1] - 51.539)).toBeLessThan(0.01);
-    expect(Math.abs(camden.center[0] + 0.143)).toBeLessThan(0.01);
+    const canvas = (await page.locator(".maplibregl-canvas").boundingBox())!;
+    const target = await projectOnMap(page, [-0.143, 51.539]);
+    const middle = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
+    expect(Math.abs(target.x - middle.x)).toBeLessThan(canvas.width / 4);
+    expect(Math.abs(target.y - middle.y)).toBeLessThan(canvas.height / 4);
+    for (const pub of venues) {
+      const pick = await projectOnMap(page, [pub.lng, pub.lat]);
+      expect(Math.hypot(target.x - middle.x, target.y - middle.y)).toBeLessThan(Math.hypot(pick.x - middle.x, pick.y - middle.y));
+    }
     await page.screenshot({ path: `${SHOTS}/step7-${width}-${theme}-fly-to-camden.png` });
 
     // "The second one": pick 2 pulses, its card shows, and the map moves to it.
@@ -1388,11 +1346,35 @@ test("a newer map tool call retires a map trip still on its way", async ({ page 
   await expect(page.getByRole("button", { name: `2. ${cards[1]!.title}`, exact: true })).toHaveAttribute("data-speaking", "");
 });
 
-// Step 9: on the map the Pal chip starts voice in place. Signed out it offers
-// sign-in, and on another city's map it says voice talks about London.
+// Phones open the Pal sheet in the top bar. Wider maps also have an in-place voice chip.
 // The chip rides the deferred shell, which waits 30 s on the web; tests release it at once.
 const releaseDeferredShell = (page: Page) => page.addInitScript(() => localStorage.setItem("pubmax:e2e-defer-shell:v1", "now"));
-for (const [width, theme] of [[390, "light"], [768, "dark"], [1440, "light"], [390, "dark"], [768, "light"], [1440, "dark"]] as const) {
+for (const theme of ["light", "dark"] as const) {
+  test(`390px ${theme}: the phone map opens Pal and the voice call can return to the map`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await storeThemeChoice(page, theme);
+    const { opened } = await preparePalAccount(page, false, undefined, false, true);
+    await expectMapLoadingFrameReleased(page);
+    const start = await openPalVoice(page);
+    await start.click();
+    await expect(page.getByRole("status").filter({ hasText: "Pal is listening" })).toBeVisible();
+    hear(await opened, "Show me the map");
+    await expect(page).toHaveURL(/\/map(?:\?|$)/);
+    await expectMapLoadingFrameReleased(page);
+    const bar = page.getByRole("region", { name: "Voice chat with Ripley" });
+    await expect(bar).toBeVisible();
+    await page.evaluate(() => { document.documentElement.style.fontSize = "130%"; });
+    await expect(page.getByText("Find pubs", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Social", exact: true })).toBeVisible();
+    await expectLayoutSettled(bar);
+    await page.screenshot({ path: test.info().outputPath(`phone-voice-${theme}.png`) });
+    await bar.getByRole("button", { name: "End", exact: true }).click();
+    await expect(bar).toBeHidden();
+    await expect(page.getByRole("navigation", { name: "Search and account" }).getByRole("link", { name: /^Pub Pal/ })).toBeVisible();
+  });
+}
+
+for (const [width, theme] of [[768, "dark"], [1440, "light"], [768, "light"], [1440, "dark"]] as const) {
   test(`${width}px ${theme}: a tap on the map's Pal chip starts voice in place and the chip becomes the voice bar`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await storeThemeChoice(page, theme);
@@ -1473,8 +1455,21 @@ for (const [width, theme] of [[390, "light"], [768, "dark"], [1440, "light"], [3
   });
 }
 
-test("signed out, the map's Pal chip offers sign-in and closes for this page view", async ({ page }) => {
+test("the signed-out phone map opens the Pal sign-in sheet and returns to the map", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/map");
+  await expectMapLoadingFrameReleased(page);
+  const nav = page.getByRole("navigation", { name: "Search and account" });
+  await nav.getByRole("link", { name: "Pub Pal", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Pub Pal" });
+  await expect(sheet.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/login?mode=signin&from=%2Fpal%2Fchat");
+  await sheet.getByRole("button", { name: "Not now" }).click();
+  await expect(page).toHaveURL(/\/map(?:\?|$)/);
+  await expect(sheet).toHaveCount(0);
+});
+
+test("signed out, the map's Pal chip offers sign-in and closes for this page view", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 844 });
   await releaseDeferredShell(page);
   await page.addInitScript(() => {
     localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -1488,7 +1483,7 @@ test("signed out, the map's Pal chip offers sign-in and closes for this page vie
   const signIn = page.getByRole("link", { name: "Sign in to talk to your Pal", exact: true });
   await expect(signIn).toBeVisible({ timeout: 20_000 });
   await expect(signIn).toHaveAttribute("href", "/login?mode=signin&from=%2Fmap");
-  await page.screenshot({ path: `${SHOTS}/step9-390-signed-out.png` });
+  await page.screenshot({ path: `${SHOTS}/step9-768-signed-out.png` });
   await page.locator(".palSummonSignIn").getByRole("button", { name: "Close", exact: true }).click();
   await expect(signIn).toBeHidden();
   await page.reload();
@@ -1499,14 +1494,14 @@ test("signed out, the map's Pal chip offers sign-in and closes for this page vie
 });
 
 test("on another city's map the Pal chip says voice talks about London for now", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 768, height: 844 });
   await releaseDeferredShell(page);
   await preparePalAccount(page);
   await page.goto("/map/manchester");
   await expectMapLoadingFrameReleased(page);
   const chip = page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true });
   await expect(chip).toContainText("Talks about London for now", { timeout: 20_000 });
-  await page.screenshot({ path: `${SHOTS}/step9-390-outside-london.png` });
+  await page.screenshot({ path: `${SHOTS}/step9-768-outside-london.png` });
 });
 
 test.describe("a cold map voice tap held on the network", () => {
@@ -1547,8 +1542,8 @@ test.describe("a cold map voice tap held on the network", () => {
           document.dispatchEvent(new Event("visibilitychange"));
         });
       } else {
-        await page.getByRole("link", { name: "You", exact: true }).first().click();
-        await expect(page).toHaveURL(/\/u\/karan/);
+        await page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Social", exact: true }).click();
+        await expect(page).toHaveURL(/\/social(?:[?#]|$)/);
       }
       block = false;
       await Promise.all(held.map((route) => route.continue()));
@@ -1561,7 +1556,7 @@ test.describe("a cold map voice tap held on the network", () => {
           document.dispatchEvent(new Event("visibilitychange"));
         });
       } else {
-        await expect(page).toHaveURL(/\/u\/karan/);
+        await expect(page).toHaveURL(/\/social(?:[?#]|$)/);
         await page.getByRole("link", { name: "Explore", exact: true }).first().click();
         await expectMapLoadingFrameReleased(page);
       }
@@ -1644,7 +1639,7 @@ test.describe("cold map tap chime ownership", () => {
   test.beforeAll(async () => { await mkdir(SHOTS, { recursive: true }); });
   for (const outcome of ["connect", "second tap", "background", "leave map", "download failure"] as const) {
     test(`${outcome}: the cold map tap owns exactly one chime until handoff or cancellation`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 950 });
+      await page.setViewportSize({ width: 768, height: 950 });
       await page.addInitScript(() => {
         const audios: HTMLMediaElement[] = [];
         const events: { kind: string; at: number; gesture?: boolean; paused?: boolean[] }[] = [];
@@ -1727,8 +1722,8 @@ test.describe("cold map tap chime ownership", () => {
           document.dispatchEvent(new Event("visibilitychange"));
         });
       } else if (outcome === "leave map") {
-        await page.getByRole("link", { name: "You", exact: true }).first().click();
-        await expect(page).toHaveURL(/\/u\/karan/);
+        await page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Social", exact: true }).click();
+        await expect(page).toHaveURL(/\/social(?:[?#]|$)/);
       }
       hold = false;
       if (outcome === "download failure") {

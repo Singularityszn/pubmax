@@ -1,6 +1,7 @@
 import { chromium, expect, test, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
+import { openPalVoice } from "./helpers/palVoice";
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
@@ -163,13 +164,10 @@ async function setup(page: Page, native = false, deferMicrophone = false, clock 
     });
   });
   await page.reload();
-  await expect(page.getByRole("button", { name: "Account options for Karan", exact: true })).toBeVisible();
-  await page.locator('a[href="/pal"]:visible').first().click();
-  await expect(page).toHaveURL(/\/pal$/);
-  await expect(page.getByRole("button", { name: "Start voice chat", exact: true })).toBeVisible();
+  const start = await openPalVoice(page);
   if (clock) await page.clock.install();
   return {
-    start: async () => { await page.getByRole("button", { name: "Start voice chat", exact: true }).click(); },
+    start: () => start.click(),
     connected: async () => { await expect(page.getByRole("status").filter({ hasText: /Pal is (listening|talking)/ })).toBeVisible(); },
     say: (text: string) => socket.send(JSON.stringify({ type: "agent_response", agent_response_event: { agent_response: text, event_id: 1 } })),
     hear: (text: string) => socket.send(JSON.stringify({ type: "user_transcript", user_transcription_event: { user_transcript: text, event_id: 2 } })),
