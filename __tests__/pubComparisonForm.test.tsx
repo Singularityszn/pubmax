@@ -7,11 +7,12 @@ import type { PubComparisonCatalogue, PubComparisonResponse } from "@/lib/pubCom
 import { readComparisonDraft, saveComparisonDraft } from "@/lib/pubComparisonDraft";
 import { saveComparisonSeed } from "@/lib/pubComparisonSeed";
 
-const session = vi.hoisted(() => ({ accountRevision: 0, signedIn: false, messages: vi.fn() }));
+const session = vi.hoisted(() => ({ accountRevision: 0, signedIn: false, resolving: false, messages: vi.fn() }));
 vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({
     user: session.signedIn ? { id: "account-a" } : null, handle: session.signedIn ? "alice" : null,
     identityResolved: true, accountRevision: session.accountRevision,
+    providerAuthState: session.signedIn ? "authenticated" : session.resolving ? "unresolved" : "signed-out",
   }),
 }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionJson: session.messages }));
@@ -71,6 +72,7 @@ async function render() {
 
 beforeEach(async () => {
   session.accountRevision = 0;
+  session.resolving = false;
   session.signedIn = false;
   session.messages.mockReset();
   sessionStorage.clear();
@@ -93,11 +95,16 @@ afterEach(async () => {
 
 describe("comparison request lifecycle", () => {
   it("can vote on the chosen pubs without prices and drops the link as soon as a pub leaves", async () => {
+    session.resolving = true;
     await reply(latest(), { ...catalogue("Guinness"), drinks: [] });
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove Guinness, pint"]')!.click());
     const vote = () => container.querySelector('a[href*="shortlist=1"]');
     expect(vote()?.getAttribute("href")).toBe("/plan?shortlist=1&comparison=venue-a%2Cvenue-b");
     expect(container.querySelector("#comparison-budget")).toBeNull();
+    expect(container.textContent).not.toContain("Sign in to let your mates");
+    session.resolving = false;
+    await render();
+    expect(container.textContent).toContain("Sign in to let your mates");
     expect(pending.some(({ init }) => init.method === "POST")).toBe(false);
     await click("Remove");
     expect(vote()).toBeNull();

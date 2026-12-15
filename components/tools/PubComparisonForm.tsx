@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/authContext";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readComparisonDraft, saveComparisonDraft } from "@/lib/pubComparisonDraft";
 import { clearComparisonSeed, readComparisonSeed } from "@/lib/pubComparisonSeed";
 import { trackEvent } from "@/lib/analytics";
@@ -94,6 +95,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const viewedRef = useRef(false);
   const restoredOwnerRef = useRef<string | null>(null);
   const inputsChangedRef = useRef(false);
+  const { signedOut } = useViewerSession();
   const venueKey = selected.map((venue) => venue.id).join(",");
   const { catalogue: currentCatalogue, error: currentCatalogueError, retry: retryCatalogue } = usePubComparisonCatalogue(venueKey);
   const noListedDrinks = currentCatalogue?.drinks.length === 0 && order.length === 0;
@@ -309,7 +311,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
           ? "We couldn’t check all the drink prices here."
           : "We have no listed drinks to compare here."}</p> : null}
         {currentCatalogue && selected.length >= 2 && !order.length ? <>
-          <p>{owner === "guest" ? "Sign in to let your mates pick the pub." : "Let your mates pick the pub."} No order needed.</p>
+          <p>{signedOut ? "Sign in to let your mates pick the pub." : "Let your mates pick the pub."} No order needed.</p>
           <ComparisonVoteLink ids={request.venueIds}>Start a pub vote</ComparisonVoteLink>
         </> : null}
       </fieldset>
