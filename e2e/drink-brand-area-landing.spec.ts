@@ -7,18 +7,16 @@ const AREA_NAME = "Victoria";
 const BRAND_SLUG = "guinness";
 const BRAND_LABEL = "Guinness";
 const LANDING_PATH = `/area/${AREA_SLUG}/drink/${BRAND_SLUG}`;
-// Checked browser fixture for Victoria and Guinness (first checked against the
-// 3 July 2026 collection). Unit tests own policy and dataset derivation; this
-// proof owns rendered URLs.
+// The Alma's borough-map-only price is ineligible. The independent fixture
+// keeps the remaining order and checks each rendered URL.
 const CHECKED_VICTORIA_GUINNESS_FIXTURE = {
-  totalPricedVenues: 17,
+  totalPricedVenues: 16,
   firstRow: {
-    venueId: "venue-1duinu2",
-    venueName: "Alma",
-    priceLabel: "£5.50",
+    venueId: "venue-s4j91a",
+    venueName: "Adam & Eve (St James)",
+    priceLabel: "£6.35",
   },
   orderedVenueIds: [
-    "venue-1duinu2",
     "venue-s4j91a",
     "venue-ra82d1",
     "venue-pelryu",

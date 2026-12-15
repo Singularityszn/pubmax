@@ -332,10 +332,18 @@ describe("governed drink brand by Night Area landing page", () => {
     });
   });
 
+  it("qualifies a nearby pub in both the visible answer and the search description", async () => {
+    const params = Promise.resolve({ slug: "clapham", brand: "amstel" });
+    const answer = "for Amstel at The Nott, Vauxhall, near Clapham";
+    expect((await generateMetadata({ params })).description).toContain(answer);
+    const html = renderToStaticMarkup(await DrinkBrandAreaLandingPage({ params }));
+    expect(html).toContain(answer);
+  });
+
   it("binds canonical and Open Graph metadata to the exact area-brand route", async () => {
     const landing = (await loadDrinkBrandAreaLanding("clapham", "guinness"))!;
     const firstRow = landing.rows[0]!;
-    const description = `${landing.totalPricedVenues} ${landing.areaName} pubs with listed ${landing.brandLabel} pints from £${firstRow.priceGbp.toFixed(2)}.`;
+    const description = `From £${firstRow.priceGbp.toFixed(2)} for Guinness at ${firstRow.venueName}. Showing 20 of ${landing.totalPricedVenues} pubs with listed prices around ${landing.areaName}.`;
 
     await expect(
       generateMetadata({

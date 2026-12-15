@@ -34,6 +34,23 @@ export type PricedLandingRow = {
 /** A candidate row before ranking. Rank is assigned by this module alone. */
 export type PricedLandingCandidate = Omit<PricedLandingRow, "rank">;
 
+/** Preserve the recorded borough when a ranked pub is only near the area. */
+export function qualifyAreaCandidate(
+  candidate: PricedLandingCandidate,
+  venue: Venue,
+  area: NightArea,
+): PricedLandingCandidate {
+  const borough = candidate.borough.trim().toLowerCase();
+  if ([area.name, ...area.aliases].some((name) => name.toLowerCase() === borough)) return candidate;
+  return venueAreaClaim(venue, [area]).relation === "nearby"
+    ? { ...candidate, nearbyArea: area.name }
+    : candidate;
+}
+
+export function nearbyAreaSuffix(row: PricedLandingRow): string {
+  return row.nearbyArea ? `, near ${row.nearbyArea}` : "";
+}
+
 /** Every published family and the floor it must clear. One table, no drift. */
 export const PRICED_LANDING_PUBLICATION_FLOORS = {
   "drink-brand": 20,

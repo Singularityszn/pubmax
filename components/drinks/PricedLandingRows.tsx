@@ -8,6 +8,7 @@ import ComparisonEntry from "@/components/tools/ComparisonEntry";
 
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import {
+  nearbyAreaSuffix,
   type PricedLandingRow,
 } from "@/lib/pricedLanding";
 import { formatPrice } from "@/lib/venues";
@@ -54,7 +55,7 @@ export default function PricedLandingRows({
               </Link>
               <span
                 className="drinkBrandDirectory__borough"
-                title={`${row.branchAddress ? `${row.branchAddress}, ` : ""}${row.borough}${row.nearbyArea ? `, near ${row.nearbyArea}` : ""}`}
+                title={`${row.branchAddress ? `${row.branchAddress}, ` : ""}${row.borough}${nearbyAreaSuffix(row)}`}
               >
                 {row.branchAddress ? (
                   <>
@@ -62,7 +63,7 @@ export default function PricedLandingRows({
                     <br />
                   </>
                 ) : null}
-                {row.borough}{row.nearbyArea ? `, near ${row.nearbyArea}` : ""}
+                {row.borough}{nearbyAreaSuffix(row)}
               </span>
               <span className="drinkBrandDirectory__pint">
                 {formatDrinkTagName(row.pintName)}

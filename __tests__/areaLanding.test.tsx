@@ -93,6 +93,10 @@ describe("area root pages", () => {
   it("keeps Hercules Pillars in Camden and explains its nearby Soho listing", async () => {
     const html = renderToStaticMarkup(await AreaPage({ params: Promise.resolve({ slug: "piccadilly-soho" }) }));
     const document = new JSDOM(html).window.document;
+    const answer = "From £4.20 for Cask Ale at Hercules Pillars, near Piccadilly & Soho";
+    expect(document.querySelector(".drinkBrandDirectory__from")?.textContent).toBe(answer);
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: "piccadilly-soho" }) });
+    expect(metadata.description).toContain(answer);
     const rows = [...document.querySelectorAll(".drinkBrandDirectory__row")];
     const hercules = rows.find((row) => row.querySelector("a")?.textContent === "Hercules Pillars");
     expect(hercules?.querySelector(".drinkBrandDirectory__borough")?.textContent?.trim()).toBe(
