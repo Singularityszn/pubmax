@@ -385,20 +385,24 @@ export default function VenueInspector({
     else setComposerOpen(true);
   }
 
-  const openPriceForm = useCallback((): void => {
+  const openPricePanel = useCallback(() => {
+    if (phonePrice) onComposerOpen?.();
     selectTab("overview");
+  }, [onComposerOpen, phonePrice, selectTab]);
+
+  const openPriceForm = useCallback((): void => {
+    openPricePanel();
     setPriceSignInVenueId(null);
     setPriceFocusRequest((current) => ({
       venueId: venue.id,
       count: current.venueId === venue.id ? current.count + 1 : 1,
     }));
-  }, [selectTab, setPriceFocusRequest, venue.id]);
+  }, [openPricePanel, setPriceFocusRequest, venue.id]);
 
   function requestPriceEntry(): void {
     if (hasNonBeerPriceLens(window.location.href)) {
-      if (phonePrice) onComposerOpen?.();
       if (authConfigured && user && !handle) {
-        selectTab("overview");
+        openPricePanel();
         setPriceSignInVenueId(null);
         setPriceOnboardingOpen(true);
         return;
@@ -409,7 +413,7 @@ export default function VenueInspector({
         actions: {
           replaceUrl: (url) => window.history.replaceState(window.history.state, "", url),
           showSignIn: () => {
-            selectTab("overview");
+            openPricePanel();
             setPriceSignInVenueId(venue.id);
             focusPriceDestination("venuePriceSignInTitle", pendingPriceFocus);
           },
