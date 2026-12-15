@@ -62,6 +62,9 @@ test("the map arrives with Last orders on and narrows to pubs still open (390x84
   const refinements = sheet.locator(".mobileFilterDisclosure");
   if (await refinements.getAttribute("open") === null) await refinements.locator(":scope > summary").click();
   await expect(choice).toHaveAttribute("aria-pressed", "false");
+  await sheet.getByRole("button", { name: "Close Prices and places", exact: true }).click();
+  await expect(sheet).not.toBeVisible();
+  await expect(filtersButton).toBeVisible();
   await expect(filtersButton).not.toHaveAttribute("aria-label", /last orders/);
   await expect(page.locator("html")).toHaveAttribute("data-night-theme", "1");
   expect(errors).toEqual([]);
