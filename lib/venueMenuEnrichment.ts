@@ -149,10 +149,20 @@ export function applyVenueMenuEnrichment(
   };
 }
 
+// Link-only editorial checks. The harvested menu index also marks pubs as scraped
+// in the slim map and seeds future crawls. A link alone establishes neither.
+const officialMenus = new Map([
+  ["venue-13xdb1p", { postcode: "SW11 1SY", url: "https://www.theploughstjohnshill.co.uk/food-drink" }],
+  ["venue-flflsf", { postcode: "N6 4AA", url: "https://thewrestlershighgate.com/kitchen/" }],
+]);
+
 /** Detail-path helper: load index + apply for this venue id. */
 export async function enrichVenueForDetail(venue: Venue): Promise<Venue> {
   const index = await loadVenueMenuEnrichmentIndex();
-  return applyVenueMenuEnrichment(venue, index.get(venue.id));
+  const detail = applyVenueMenuEnrichment(venue, index.get(venue.id));
+  const menu = officialMenus.get(detail.id);
+  if (!menu || detail.menuUrl || !detail.address?.toUpperCase().includes(menu.postcode)) return detail;
+  return { ...detail, menuUrl: menu.url };
 }
 
 export function resetVenueMenuEnrichmentCacheForTests(): void {
