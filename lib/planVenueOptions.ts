@@ -67,7 +67,7 @@ export function planVenueOptions(value: unknown): PlanVenueOption[] {
       row.kind === undefined ? undefined : isVenueKind(row.kind) ? row.kind : null;
     // A plan may be shared with people who have never met, so its pub picker
     // offers only pubs the public can walk into (lib/venueKindFilters.ts).
-    if (!id || !name || kind === null || !isPublicRankablePub({ kind, name })) return [];
+    if (!id || !name || kind === null || !isPublicRankablePub({ id, kind, name })) return [];
     const address =
       typeof row.address === "string" ? row.address.trim() : "";
     const borough =

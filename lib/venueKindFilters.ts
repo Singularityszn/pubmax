@@ -49,13 +49,21 @@ export function isPubVenue(venue: Venue): boolean {
 // lib/nonPublicVenueName.mjs, so the name cleaner never cuts them away.
 export { isNonPublicVenueName };
 
+type AccessVenue = { id?: string; venueId?: string; name: string };
+
+export function isNonPublicVenue(venue: AccessVenue): boolean {
+  // The Keys inside the Tower of London is the Yeoman Warders’ private club.
+  // https://www.hrp.org.uk/tower-of-london/whats-on/keys-club-experience/
+  return (venue.venueId ?? venue.id) === "venue-14kvz8x" || isNonPublicVenueName(venue.name);
+}
+
 /**
  * THE ONE ELIGIBILITY RULE for every public cheapest-pint ranking (Tonight's
  * cheapest listed pints, the hunt, Near me, the borough and discover
  * boards): a pub kind, and a bar the public can walk into.
  */
-export function isPublicRankablePub(venue: { kind?: VenueKind; name: string }): boolean {
-  return isPubVenueKind(venue.kind) && !isNonPublicVenueName(venue.name);
+export function isPublicRankablePub(venue: AccessVenue & { kind?: VenueKind }): boolean {
+  return isPubVenueKind(venue.kind) && !isNonPublicVenue(venue);
 }
 
 export function hasSavedPubVenue(

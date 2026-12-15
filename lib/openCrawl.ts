@@ -19,7 +19,7 @@ import { CREW_MAX_MEMBERS } from "@/lib/crew";
 import { formatGbp } from "@/lib/formatGbp";
 import { PLAN_STOP_MAX } from "@/lib/plan";
 import { londonDateTimeInputToIso } from "@/lib/planIntake";
-import { isNonPublicVenueName } from "@/lib/venueKindFilters";
+import { isNonPublicVenue } from "@/lib/venueKindFilters";
 import { isRecord } from "@/lib/isRecord";
 
 /** The smallest open crawl worth listing for strangers. */
@@ -310,7 +310,7 @@ export function planStopsFromStory(
     if (!venueId || !venueName || seen.has(venueId)) continue;
     // A hosted night is for people who may never have met: a bar the public
     // cannot walk into is left out (lib/venueKindFilters.ts).
-    if (isNonPublicVenueName(venueName)) continue;
+    if (isNonPublicVenue({ venueId, name: venueName })) continue;
     seen.add(venueId);
     out.push({ venueId, venueName });
     if (out.length === PLAN_STOP_MAX) break;

@@ -466,7 +466,7 @@ function bundlePubPints(
     const place = placeOf(venueId, pintRows);
     if (!place) continue;
     const pubName = pintRows.find((row) => row.name?.trim())?.name?.trim() ?? place.pubName;
-    if (!pubName || !isPublicRankablePub({ name: pubName })) continue;
+    if (!pubName || !isPublicRankablePub({ venueId, name: pubName })) continue;
     // The sheet's own reading, taken over the rows that were seen at THIS pub
     // and, for a winner, rows that name their drink or state a pint.
     const pub = { name: pubName, placeName: place.placeName, address: place.address };

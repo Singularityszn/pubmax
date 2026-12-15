@@ -6,7 +6,7 @@ import { pintObservationTime } from "@/lib/comparablePint.mjs";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { streetWalkMetres } from "@/lib/stationWalkAccess";
-import { isNonPublicVenueName, isPubVenueKind } from "@/lib/venueKindFilters";
+import { isNonPublicVenue, isPubVenueKind } from "@/lib/venueKindFilters";
 import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
 import type { IndexedVenue, VenueRef } from "@/lib/venueIndex";
 import type { Venue } from "@/lib/venues";
@@ -38,7 +38,7 @@ export const STATION_RADIUS_METRES = 1000;
 
 export function nearbyStationPubs(station: Station, venues: readonly Venue[]) {
   return venues.flatMap((venue) => {
-    if (isNonPublicVenueName(venue.name)) return [];
+    if (isNonPublicVenue(venue)) return [];
     if (!isPubVenueKind(venue.kind) && !(venue.kind === "bar" && venue.legacyOsmBar)) return [];
     if (!Number.isFinite(venue.latitude) || !Number.isFinite(venue.longitude)) return [];
     const straight = haversineMeters(station.lat, station.lng, venue.latitude, venue.longitude);
@@ -65,7 +65,7 @@ export function nearbyStationPlaces(
   const places: { venue: VenueRef; distanceMetres: number }[] = [];
   for (const venue of venues) {
     if (venue.kind !== "bar" && (ranked.size || !isPubVenueKind(venue.kind))) continue;
-    if (venue.retired || ranked.has(venue.id) || !selectable.has(venue.id) || isNonPublicVenueName(venue.name)) continue;
+    if (venue.retired || ranked.has(venue.id) || !selectable.has(venue.id) || isNonPublicVenue(venue)) continue;
     const distanceMetres = haversineMeters(station.lat, station.lng, venue.lat, venue.lng);
     if (distanceMetres <= STATION_RADIUS_METRES && !isVerifiedClosedCuratedVenue(venue.id)) places.push({ venue, distanceMetres });
   }

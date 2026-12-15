@@ -1,6 +1,6 @@
 import { comparableVenuePint, selectedComparableVenuePint, selectedVenuePintEvidence, type ComparablePintVenue } from "@/lib/comparableVenuePint";
 import { isComparablePintServing, pintObservationTime } from "@/lib/comparablePint.mjs";
-import { isNonPublicVenueName } from "@/lib/venueKindFilters";
+import { isNonPublicVenue } from "@/lib/venueKindFilters";
 import { venuePriceEvidence, type VenuePriceEvidence } from "@/lib/venuePriceEvidence";
 // The pure, React-free core supplies borough fact blocks, FAQs and share images.
 //
@@ -87,7 +87,7 @@ export function pintFactStats(
         }),
         observedAt: read === null ? null : new Date(read).toISOString(),
         publisher: Boolean(selected.priceSource?.trim()),
-        comparable: !isNonPublicVenueName(pub.name) && comparableVenuePint(pub, null, false) !== null,
+        comparable: !isNonPublicVenue(pub) && comparableVenuePint(pub, null, false) !== null,
       };
     })
     .filter((pub) => pub.serving);
