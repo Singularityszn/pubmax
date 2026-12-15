@@ -9,6 +9,7 @@ import { buildUkEstimateModel } from "../scripts/lib/ukEstimateModel.mjs";
 import { loadUkEstimateModel } from "../scripts/lib/loadUkEstimateModel.mjs";
 import { indexUkBeerEstimates } from "../scripts/lib/ukEstimateProjection.mjs";
 import { isSampledPintEstimate } from "../lib/sampledPintEstimate";
+import { defined } from "./helpers/defined";
 
 describe("UK estimate model", () => {
   it("offers sampled estimates to every eligible curated-city pub, including pubs absent from the UK snapshot", async () => {
@@ -121,7 +122,7 @@ describe("UK estimate model", () => {
     const estimate = { ...input, computedAt: input.observedAt };
     expect(isSampledPintEstimate(estimate)).toBe(true);
   });
-  it("never lets a Cheapest Pint listing set another pub's estimate", async () => {
+  it("uses the menu at build time and excludes Cheapest Pint from other pubs' estimates", async () => {
     const root = mkdtempSync(path.join(tmpdir(), "uk-estimate-"));
     const write = (name: string, value: unknown) => {
       mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
@@ -150,6 +151,7 @@ describe("UK estimate model", () => {
         observedAt: "2026-11-01", basis: null, sampleSize: null, servingSize: "Pint", drinkLabel: "Carlsberg",
       };
     });
+    bundleRows.push({ ...defined(bundleRows[1]), observedAt: "2026-12-02", priceGbp: 8 });
     const computedAt = "2026-12-01T00:00:00.000Z";
     const withListings = await loadUkEstimateModel(root, { bundleRows, computedAt });
     const withoutListings = await loadUkEstimateModel(root, { bundleRows: bundleRows.filter((row) => row.publisher === null), computedAt });
@@ -157,6 +159,8 @@ describe("UK estimate model", () => {
     // The oracle is the median of the three pubs' own menu prices, £5, £6 and £7.
     expect(withListings.estimateFor(manchester)).toEqual({ priceGbp: 6, basis: "locality", sampleSize: 3, detail: "Manchester", computedAt });
     expect(withListings.estimateFor(manchester)).toEqual(withoutListings.estimateFor(manchester));
+    const later = await loadUkEstimateModel(root, { bundleRows, computedAt: "2026-12-03T00:00:00.000Z" });
+    expect(later.estimateFor(manchester)).toMatchObject({ priceGbp: 7, sampleSize: 3 });
     const camden = { id: "target-camden", lat: 51.6, lng: -0.2, locality: "Camden" };
     expect(withListings.estimateFor(camden)).toEqual({ priceGbp: 6, basis: "locality", sampleSize: 3, detail: "Camden", computedAt });
   });
