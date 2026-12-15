@@ -46,6 +46,7 @@ import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDeta
 import { redirectLegacyVenuePage, redirectMergedVenueId } from "@/lib/venuePermalinkRedirect";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { mapSearchPostcode } from "@/lib/mapSearchIndex";
+import { headlineDrink } from "@/lib/headlineDrink";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
 import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
@@ -106,23 +107,23 @@ function shortlistAreaForVenue(venue: Venue) {
 }
 
 // Metadata and the visible drink list must use the same read within a request.
-const readPubDrinks = cache(ukPriceBundleRowsFor);
-
-async function resolvePublishedPrice(venue: Venue) {
+const resolvePublishedPrice = cache(async (venue: Venue) => {
   const priceVenue = mergePriceUpdates(
     [venue],
     cityIdFromVenueId(venue.id) || isNationalBaseVenueId(venue.id) ? [] : parsePriceUpdates(rawPriceUpdates),
     venueUpdateKey,
   )[0]!;
-  const bundleRead = await readPubDrinks(venue.id);
+  const bundleRead = await ukPriceBundleRowsFor(venue.id);
   let bundle = bundleRead.status === "unavailable" ? null : runtimeBundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
   if (bundle && isPubVenueKind(venue.kind)) {
     const [zone, zoneIndex] = await Promise.all([loadVenueZone(venue.id), loadZonePintIndex()]);
     bundle = withZoneEstimate(bundle, zone, zoneIndex);
   }
   const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
-  return { priceVenue, bundle, publishedPrice, prices: bundleRead };
-}
+  const pints = pubPintRows(venue.prices);
+  const shownPints = pints.slice(0, SHOWN_PINTS);
+  return { priceVenue, bundle, publishedPrice, prices: bundleRead, shownPints, more: pints.length - shownPints.length };
+});
 
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
   const londonId = isLondonVenueId(id);
@@ -176,17 +177,15 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
   );
 }
 
-function PubPriceSections({ venueId, prices, sourcePints }: {
+function PubPriceSections({ venueId, record }: {
   venueId: string;
-  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
-  sourcePints: Venue["prices"];
+  record: Awaited<ReturnType<typeof resolvePublishedPrice>>;
 }) {
-  const pints = pubPintRows(sourcePints);
-  const shownPints = pints.slice(0, SHOWN_PINTS);
+  const { prices, shownPints, more } = record;
   return (
     <>
       <DrinkPricesSection prices={prices} hasPriceRecord />
-      {pints.length > 0 ? (
+      {shownPints.length > 0 ? (
         <section className="pubPage__section" aria-labelledby="pub-pints-title">
           <h2 id="pub-pints-title">Pints and prices</h2>
           <ul className="pubPage__pints">
@@ -197,9 +196,9 @@ function PubPriceSections({ venueId, prices, sourcePints }: {
               </li>
             ))}
           </ul>
-          {pints.length > SHOWN_PINTS ? (
+          {more > 0 ? (
             <Link<string> className="pubPage__more" href={venueMapUrl(venueId)} prefetch={false}>
-              {pints.length - SHOWN_PINTS} more on the map
+              {more} more on the map
             </Link>
           ) : null}
         </section>
@@ -245,15 +244,18 @@ function BasePubPage({ pub, prices }: {
 
 async function pubDescription(venue: Venue, area: string): Promise<string> {
   const details: string[] = [];
-  const names = pubPintRows(venue.prices).slice(0, SHOWN_PINTS)
-    .map((row) => row.name)
-    .filter((name) => name.length <= 30 && namedComparisonDrinkKey(name))
-    .slice(0, 2);
-  if (names.length) {
-    details.push(`pint prices for ${names.join(" and ")}`);
-  } else {
-    const drinks = await readPubDrinks(venue.id);
-    if (drinks.status !== "unavailable" && authoritativeBundleRows(drinks.rows).length) details.push("drink prices");
+  const { shownPints, publishedPrice, prices } = await resolvePublishedPrice(venue);
+  const pint = publishedPrice.publishedPint;
+  const labels = shownPints.map((row) => row.name);
+  if (!labels.length && pint?.pintName) labels.push(pintDisplayName(pint.pintName));
+  const names = labels.filter((name) =>
+    name.length <= 30 && !/[!\u2014]/.test(name) && headlineDrink(name)
+    && namedComparisonDrinkKey(name.replace(/^(?:a )?pint of /i, "")),
+  ).slice(0, 2);
+  if (shownPints.length || pint) {
+    details.push(names.length ? `pint prices for ${names.join(" and ")}` : "pint prices");
+  } else if (prices.status !== "unavailable" && authoritativeBundleRows(prices.rows).length) {
+    details.push("drink prices");
   }
   if (venue.menuUrl) details.push("the menu link");
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) details.push("opening hours");
@@ -350,7 +352,8 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
   const amenities = AMENITIES.filter(({ key }) => status[key] === "known-true");
-  const { priceVenue, bundle, publishedPrice, prices } = await resolvePublishedPrice(venue);
+  const record = await resolvePublishedPrice(venue);
+  const { priceVenue, bundle, publishedPrice } = record;
   const listedPint = publishedPrice.publishedPint;
   const recordedPriceDay = formatRecordedPriceDay(listedPint?.observedOn ?? null);
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
@@ -443,7 +446,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
 
         {priceRecord}
 
-        <PubPriceSections venueId={venue.id} prices={prices} sourcePints={venue.prices} />
+        <PubPriceSections venueId={venue.id} record={record} />
 
         {hours ? (
           <section className="pubPage__section" aria-labelledby="pub-hours-title">
