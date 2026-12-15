@@ -45,7 +45,7 @@ import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
 import { redirectLegacyVenuePage, redirectMergedVenueId } from "@/lib/venuePermalinkRedirect";
 import { venueAreaLabel } from "@/lib/venueDisplay";
-import { mapSearchPostcode, mapSearchStreet } from "@/lib/mapSearchIndex";
+import { mapSearchPostcode } from "@/lib/mapSearchIndex";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
 import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
@@ -244,23 +244,21 @@ function BasePubPage({ pub, prices }: {
 }
 
 async function pubDescription(venue: Venue, area: string): Promise<string> {
-  const street = mapSearchStreet(venue.address, area);
-  const place = street ? `at ${street}, ${area}` : `in ${area}`;
   const details: string[] = [];
   const names = pubPintRows(venue.prices).slice(0, SHOWN_PINTS)
     .map((row) => row.name)
     .filter((name) => name.length <= 30 && namedComparisonDrinkKey(name))
     .slice(0, 2);
   if (names.length) {
-    details.push(`listed pint prices for ${names.join(" and ")}`);
+    details.push(`pint prices for ${names.join(" and ")}`);
   } else {
     const drinks = await readPubDrinks(venue.id);
-    if (drinks.status !== "unavailable" && authoritativeBundleRows(drinks.rows).length) details.push("listed drink prices");
+    if (drinks.status !== "unavailable" && authoritativeBundleRows(drinks.rows).length) details.push("drink prices");
   }
   if (venue.menuUrl) details.push("the menu link");
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) details.push("opening hours");
   const answer = details.length ? ` See ${new Intl.ListFormat("en-GB").format(details)}.` : "";
-  return `${venue.name} ${place}.${answer} Find it on the map.`;
+  return `Find ${venue.name} in ${area} on the map.${answer}`;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -285,7 +283,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const area = venueAreaLabel(venue);
   const postcode = mapSearchPostcode(venue.address);
   const location = [area, postcode].filter(part => part && !venue.name.toLowerCase().includes(part.toLowerCase())).join(" ");
-  const description = await pubDescription(venue, area);
+  const description = await pubDescription(venue, postcode ? `${area} ${postcode}` : area);
   const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
   const cardTitle = `${venue.name} · ${BRAND_NAME}`;
   const images = venue.imageUrl ? [{ url: venue.imageUrl, alt: venue.name }] : [];
