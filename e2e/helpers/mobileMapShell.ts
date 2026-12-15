@@ -1,6 +1,15 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import { MAP_CANVAS_READINESS_CEILING_MS } from "@/lib/mapCanvasAvailability";
+
+export function mobileVenueSheet(page: Page): Locator {
+  return page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
+}
+
+export function mobileVenuePriceButton(page: Page): Locator {
+  return mobileVenueSheet(page).getByRole("button", { name: LOG_PRICE_DOOR_LABEL, exact: true });
+}
 
 export async function openMobileFilterRefinements(sheet: Locator): Promise<void> {
   const disclosure = sheet.locator(".mobileFilterDisclosure");

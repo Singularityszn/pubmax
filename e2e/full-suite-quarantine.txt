@@ -72,9 +72,6 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 drink-brand-landing.spec.ts
 [chromium] › drink-brand-landing.spec.ts › Guinness landing cross-surface journey › keeps brand Map state, restores Back, and arms the explicit log picker
 
-# https://github.com/Singularityszn/pubmax/issues/3864 drink-context-history.spec.ts
-[chromium] › drink-context-history.spec.ts › 390px price venue survives repeated ForwardBack without adding history entries
-
 # https://github.com/Singularityszn/pubmax/issues/3864 exception-capture.spec.ts
 [chromium] › exception-capture.spec.ts › an uncaught crash reaches PostHog, named by surface and carrying no user text
 
@@ -199,10 +196,6 @@
 [chromium] › price-colour-law.spec.ts › landing: £5.75 wears average on the answer
 [chromium] › price-colour-law.spec.ts › landing: £6.20 wears average on the answer
 [chromium] › price-colour-law.spec.ts › landing: £6.50 wears expensive on the answer
-
-# https://github.com/Singularityszn/pubmax/issues/3864 price-intent-lifecycle.spec.ts
-[chromium] › price-intent-lifecycle.spec.ts › an anonymous price intent stays with the first pub and never gates another
-[chromium] › price-intent-lifecycle.spec.ts › an anonymous price intent retires when a client navigation opens another pub over the gate
 
 # https://github.com/Singularityszn/pubmax/issues/3864 price-submission.spec.ts
 [chromium] › price-submission.spec.ts › an over-limit drink price is blocked before any network attempt

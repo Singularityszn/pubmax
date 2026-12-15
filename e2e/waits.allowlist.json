@@ -107,11 +107,6 @@
       "count": 1
     },
     {
-      "file": "e2e/drink-context-history.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/eagle-drink-servings.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -653,11 +648,6 @@
     },
     {
       "file": "e2e/price-evidence-missions.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/price-intent-lifecycle.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },

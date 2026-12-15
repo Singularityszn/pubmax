@@ -2,11 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { mobileMapShellControl, tapMapLogPrice } from "./helpers/mobileMapShell";
+import { mobileMapShellControl, mobileVenuePriceButton, mobileVenueSheet, tapMapLogPrice } from "./helpers/mobileMapShell";
 import { readPriceSubmission } from "./helpers/priceBill";
 
 test.use({ serviceWorkers: "block" });
-test.setTimeout(90_000);
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -23,7 +22,6 @@ test.beforeEach(async ({ page }) => {
   await installDeterministicMapBasemap(page);
 });
 
-const venueSheet = (page: Page) => page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
 const contributeParam = (page: Page) => new URL(page.url()).searchParams.get("contribute");
 
 // "Log a price" in More map controls (the floating create button carried it
@@ -72,7 +70,7 @@ test("a consumed price intent retires on Home and Log a price starts another con
   }).toPass({ timeout: 20_000 });
   await expect.poll(() => contributeParam(page)).toBeNull();
 
-  await venueSheet(page).locator(".surfaceNavHome").click();
+  await mobileVenueSheet(page).locator(".surfaceNavHome").click();
   await expect(price).toBeHidden();
   await expect.poll(() => contributeParam(page)).toBeNull();
   await expect(page.getByText(/Pick a pub to log a/)).toHaveCount(0);
@@ -96,18 +94,19 @@ test("an anonymous price intent stays with the first pub and never gates another
   expect(otherVenue).toBeTruthy();
   await nearby.first().click();
 
-  const gate = venueSheet(page).getByRole("heading", { name: "Sign in to add a price" });
+  const gate = mobileVenueSheet(page).getByRole("heading", { name: "Sign in to add a price" });
   await expect(gate).toBeVisible();
   expect(contributeParam(page)).toBe("price");
 
-  await venueSheet(page).locator(".surfaceNavHome").click();
+  await mobileVenueSheet(page).locator(".surfaceNavHome").click();
   await expect(gate).toBeHidden();
   await (await mobileMapShellControl(page, "search")).click();
   await page.locator("#mobileMapSearchInput").fill(otherVenue!);
   await page.getByRole("option", { name: new RegExp(otherVenue!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();
 
-  await expect(venueSheet(page)).toContainText(otherVenue!);
-  await expect(page.getByRole("button", { name: "Log a regular wine price", exact: true })).toBeVisible();
+  await expect(mobileVenueSheet(page)).toContainText(otherVenue!);
+  await expect(mobileVenueSheet(page).locator("[data-venue-hero-price]")).toContainText(/\bwine\b/i);
+  await expect(mobileVenuePriceButton(page)).toBeVisible();
   await expect(gate).toHaveCount(0);
   await expect.poll(() => contributeParam(page)).toBeNull();
 });
@@ -128,7 +127,7 @@ test("an anonymous price intent retires when a client navigation opens another p
   await page.route(otherDetailUrl, (route) => route.abort());
   await nearby.first().click();
 
-  const gate = venueSheet(page).getByRole("heading", { name: "Sign in to add a price" });
+  const gate = mobileVenueSheet(page).getByRole("heading", { name: "Sign in to add a price" });
   await expect(gate).toBeVisible();
   const gatedVenueId = new URL(page.url()).searchParams.get("sel");
   expect(gatedVenueId).toBeTruthy();
@@ -145,7 +144,8 @@ test("an anonymous price intent retires when a client navigation opens another p
   }, otherVenueId);
 
   await expect.poll(() => new URL(page.url()).searchParams.get("sel")).toBe(otherVenueId);
-  await expect(page.getByRole("button", { name: "Log a regular wine price", exact: true })).toBeVisible();
+  await expect(mobileVenueSheet(page).locator("[data-venue-hero-price]")).toContainText(/\bwine\b/i);
+  await expect(mobileVenuePriceButton(page)).toBeVisible();
   await expect(gate).toHaveCount(0);
   await expect.poll(() => contributeParam(page)).toBeNull();
 });
@@ -158,14 +158,14 @@ test("Back from a gated pub returns to the price picker, which still opens anoth
   const firstVenue = (await nearby.first().locator("span").first().textContent())?.trim();
   expect(firstVenue).toBeTruthy();
   const picker = page.getByText("Pick a pub to log a price", { exact: true });
-  const gate = venueSheet(page).getByRole("heading", { name: "Sign in to add a price" });
+  const gate = mobileVenueSheet(page).getByRole("heading", { name: "Sign in to add a price" });
 
   await nearby.first().click();
   await expect(gate).toBeVisible();
-  await expect(venueSheet(page)).toContainText(firstVenue!);
+  await expect(mobileVenueSheet(page)).toContainText(firstVenue!);
 
-  await venueSheet(page).getByRole("button", { name: "Back to Choose a pub" }).click();
-  await expect(venueSheet(page)).toHaveCount(0);
+  await mobileVenueSheet(page).getByRole("button", { name: "Back to Choose a pub" }).click();
+  await expect(mobileVenueSheet(page)).toHaveCount(0);
   await expect(picker).toBeVisible();
   expect(contributeParam(page)).toBe("price");
 
@@ -175,11 +175,11 @@ test("Back from a gated pub returns to the price picker, which still opens anoth
   expect(secondVenue).toBeTruthy();
   await another.click();
   await expect(gate).toBeVisible();
-  await expect(venueSheet(page)).toContainText(secondVenue!);
+  await expect(mobileVenueSheet(page)).toContainText(secondVenue!);
   expect(contributeParam(page)).toBe("price");
 
   await page.goBack();
-  await expect(venueSheet(page)).toHaveCount(0);
+  await expect(mobileVenueSheet(page)).toHaveCount(0);
   await expect(picker).toBeVisible();
   expect(contributeParam(page)).toBe("price");
 
@@ -188,10 +188,10 @@ test("Back from a gated pub returns to the price picker, which still opens anoth
   expect(thirdVenue).toBeTruthy();
   await third.click();
   await expect(gate).toBeVisible();
-  await expect(venueSheet(page)).toContainText(thirdVenue!);
+  await expect(mobileVenueSheet(page)).toContainText(thirdVenue!);
 
-  await venueSheet(page).locator(".surfaceNavHome").click();
-  await expect(venueSheet(page)).toHaveCount(0);
+  await mobileVenueSheet(page).locator(".surfaceNavHome").click();
+  await expect(mobileVenueSheet(page)).toHaveCount(0);
   await expect(page.getByText(/Pick a pub to log a/)).toHaveCount(0);
   await expect.poll(() => contributeParam(page)).toBeNull();
 });
