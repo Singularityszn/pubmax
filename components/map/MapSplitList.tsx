@@ -16,6 +16,7 @@ import type * as maplibregl from "maplibre-gl";
 import type { CoffeePilotListRow } from "@/lib/coffeePilot";
 
 import PriceBadge from "@/components/PriceBadge";
+import BetaNotice from "@/components/brand/BetaNotice";
 import CheaperNowList, { CheaperNowMark } from "@/components/map/CheaperNowList";
 import CompactVenuePrice, { isStandaloneAmount } from "@/components/map/CompactVenuePrice";
 import type { VenueSignal } from "@/lib/venueSignal";
@@ -763,6 +764,7 @@ export default function MapSplitList({
           </Fragment>
         )}
       </div>
+      <BetaNotice />
     </section>
   );
 }

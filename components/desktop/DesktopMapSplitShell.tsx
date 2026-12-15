@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import type { ComponentProps, ReactNode } from "react";
 import type * as maplibregl from "maplibre-gl";
 
+import BetaNotice from "@/components/brand/BetaNotice";
 import DesktopMapSidebarFeatures from "@/components/desktop/DesktopMapSidebarFeatures";
 import type MapPriceFilterChipsComponent from "@/components/map/MapPriceFilterChips";
 import type MapSplitListComponent from "@/components/map/MapSplitList";
@@ -32,7 +33,7 @@ export function DesktopMapSplitShell({
   tonight,
   ...splitList
 }: DesktopSplitShellProps) {
-  if (!visible) return null;
+  if (!visible) return <BetaNotice />;
   return (
     <MapSplitList
       {...splitList}
