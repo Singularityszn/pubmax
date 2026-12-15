@@ -197,19 +197,25 @@
     background: transparent;
   }
 
+  .mobileSharedSheet {
+    --venue-actions-edge: var(--space-3);
+    --venue-actions-gap: var(--space-2);
+  }
+
   /* Like, Want to try and Share sit in the head's row, across from the way
      out. They stack above the floating head, or it takes their taps. */
   .mobileSharedSheet .venueHeroActions {
     top: 10px;
-    right: 12px;
+    right: var(--venue-actions-edge);
+    gap: var(--venue-actions-gap);
     bottom: auto;
     z-index: 3;
   }
 
-  /* Reserve the three 44px actions, their gaps and half the 52px
-     drag button. Keep the handle centred when the header has room. */
+  /* Three actions and half the handle scale with the shell's button size. */
   .mobileSharedSheet.right:not(.sheet-peek):has(.venueHeroActions) > .mobileSharedSheetHeader .mobileSharedSheetDetent {
-    left: min(50%, calc(100% - 186px));
+    width: var(--control-height);
+    left: min(50%, calc(100% - 3.5 * var(--control-height) - 2 * var(--venue-actions-gap) - var(--venue-actions-edge)));
   }
 
   /* A sign hangs below that row, with its tag under it. */
@@ -315,6 +321,13 @@
     background: var(--control-secondary-surface);
     color: var(--color-text);
     box-shadow: var(--shadow-sm);
+  }
+}
+
+@media (max-width: 360px) {
+  .mobileSharedSheet.right:not(.sheet-peek) {
+    --venue-actions-edge: var(--space-2);
+    --venue-actions-gap: var(--space-1);
   }
 }
 
