@@ -188,16 +188,16 @@ describe("AccountOnboarding cold-open identity race", () => {
     expect(returned.searchParams.get("draft")).toBe(question);
   });
 
-  it("returns to a pending shortlist vote before optional account steps", async () => {
+  it.each(["vote", "pub"])("returns to a pending %s before optional account steps", async (kind) => {
     vi.useFakeTimers();
     const token = "0123456789abcdef0123456789abcdef";
-    const invite = `/invite/${token}?vote=pub-a`;
+    const invite = kind === "vote" ? `/invite/${token}?vote=pub-a` : "/plan?build=1&add=venue-a&addCity=london";
     const claimUrl = `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(invite)}`;
     const location = { href: claimUrl, assign: vi.fn() };
     vi.stubGlobal("window", new Proxy(window, {
       get: (target, key) => key === "location" ? location : Reflect.get(target, key, target),
     }));
-    markPlanShortlistVoteDoorTaken(localStorage, token, "plan-1", "pub-a", null, Date.now());
+    if (kind === "vote") markPlanShortlistVoteDoorTaken(localStorage, token, "plan-1", "pub-a", null, Date.now());
     vi.spyOn(authedFetch, "authedActionFetch").mockResolvedValue(Response.json({ available: true }));
     requestState.responses = [
       Response.json({ complete: false }),
