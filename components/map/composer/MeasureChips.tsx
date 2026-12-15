@@ -54,7 +54,7 @@ export default function MeasureChips({
 }: MeasureChipsProps) {
   const groupId = useId();
   const [showAll, setShowAll] = useState(false);
-  const compact = beerFirst && !showAll && BEER_MEASURES.includes(measure);
+  const canCollapse = beerFirst && BEER_MEASURES.includes(measure);
   const labelInputId = `${groupId}-label`;
 
   const chip = (option: DrinkMeasure) => {
@@ -90,11 +90,18 @@ export default function MeasureChips({
         aria-labelledby={`${groupId}-measure`}
       >
         {BEER_MEASURES.map(chip)}
-        {compact ? (
-          <button type="button" className="measureChip" disabled={disabled} onClick={() => setShowAll(true)}>
-            More measures
+        {canCollapse && (
+          <button
+            type="button"
+            className="measureChip"
+            aria-expanded={showAll}
+            disabled={disabled}
+            onClick={() => setShowAll((open) => !open)}
+          >
+            {showAll ? "Fewer measures" : "More measures"}
           </button>
-        ) : (
+        )}
+        {(!canCollapse || showAll) && (
           <>
             <div
               className="measureChipGroup"

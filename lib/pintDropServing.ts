@@ -43,6 +43,6 @@ export function pintDropBeerFromSearch(params: URLSearchParams, venueId: string)
   if (params.getAll("drink").some((category) => category !== "beer")) return null;
   const brands = params.getAll("brand");
   if (brands.length !== 1 || params.getAll("sel").length !== 1 || params.getAll("log").length !== 1) return null;
-  const match = findBrand(brands[0]);
+  const match = findBrand(brands[0] ?? "");
   return match?.category === "beer" ? { drink: match.brand.label, measure: "pint", measureLabel: "" } : null;
 }
