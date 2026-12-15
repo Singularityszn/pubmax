@@ -1,3 +1,5 @@
+import { isComparablePintServing } from "@/lib/comparablePint.mjs";
+import { median } from "@/lib/zones";
 import { BEERS } from "@/lib/beers";
 import { DRINK_BRANDS, haystackMatchesBrand, type DrinkBrand } from "@/lib/drinkBrands";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource, oldestPintRead } from "@/lib/drinks";
@@ -36,6 +38,7 @@ export type DrinkBrandLanding = {
   /** The oldest read among the rows the page prints; null when any of them records none. */
   collectedAt: string | null;
   totalPricedVenues: number;
+  sample?: { medianPence: number; oldest: string | null; newest: string | null };
   rows: [PricedLandingRow, ...PricedLandingRow[]];
 };
 
@@ -56,7 +59,8 @@ function validMatchingPriceRows(venue: Venue, brand: DrinkBrand): VenuePrice[] {
       typeof row.price_gbp === "number" &&
       Number.isFinite(row.price_gbp) &&
       row.price_gbp > 0 &&
-      haystackMatchesBrand(row.pint_name, brand),
+      haystackMatchesBrand(row.pint_name, brand) &&
+      isComparablePintServing({ measure: row.measure ?? undefined, cheapestPint: row.pint_name }),
   );
 }
 
@@ -105,12 +109,17 @@ export function buildDrinkBrandLanding(
 
   const published = publishablePricedRows("drink-brand", candidates);
   if (!published) return null;
+  const middle = median(published.ranked.map((row) => Math.round(row.priceGbp * 100)));
+  const dates = published.ranked.map((row) => row.observedAt);
+  const oldest = oldestPintRead(dates);
+  const newest = oldest ? dates.sort().at(-1) ?? null : null;
 
   return {
     slug: brand.id,
     brandLabel: brand.label,
     collectedAt: oldestPintRead(published.rows.map((row) => row.observedAt)),
     totalPricedVenues: published.totalPricedVenues,
+    ...(middle === null ? {} : { sample: { medianPence: Math.round(middle), oldest, newest } }),
     rows: published.rows,
   };
 }

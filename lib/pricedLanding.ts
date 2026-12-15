@@ -77,6 +77,8 @@ function comparePricedLandingRows(
 }
 
 export type PublishablePricedRows = {
+  /** The full deduplicated sample, before the display cap. */
+  ranked: readonly PricedLandingCandidate[];
   /** Every candidate that cleared the floor, not only the printed ones. */
   totalPricedVenues: number;
   rows: [PricedLandingRow, ...PricedLandingRow[]];
@@ -111,6 +113,7 @@ export function publishablePricedRows(
   if (!firstRow) return null;
 
   return {
+    ranked,
     totalPricedVenues: ranked.length,
     rows: [firstRow, ...restRows],
   };

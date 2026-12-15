@@ -1,3 +1,4 @@
+import PintDate from "@/components/drinks/PintDate";
 import type { Route } from "next";
 import type { Metadata } from "next";
 import { appPageTitle } from "@/lib/brandNaming";
@@ -18,7 +19,7 @@ import {
 import { formatPrice, type Venue } from "@/lib/venues";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 import { boroughFromSlug, listBoroughs, pubsInBorough, slugifyBorough } from "@/lib/boroughs";
-import { boroughPlacePhoto, londonPlacePhoto } from "@/components/listing/placePhotoRules";
+import { boroughPlacePhoto } from "@/components/listing/placePhotoRules";
 import { loadBoroughHeritage, NOTABLE_CAP } from "@/lib/boroughHeritage";
 import { boroughNamedRouteLinks, boroughNightAreaLinks } from "@/lib/boroughNeighbourhoodLinks";
 import { curatedCrawlMapHref, curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
@@ -244,14 +245,18 @@ export default async function BoroughPage({ params }: PageProps) {
         lede={
           pubs.length > 0 ? (
             <>
-              {pubs.length} {pubs.length === 1 ? "pub" : "pubs"} in {name}, ranked
-              cheapest pint first.
+              {pubs.length} {pubs.length === 1 ? "pub" : "pubs"} in {name}.
+              {factStats.minPubName && factStats.minGbp !== null && <>
+                {" "}The lowest listed pint is {formatPrice(factStats.minGbp)}
+                {factStats.minEvidence?.drinkLabel ? ` for ${factStats.minEvidence.drinkLabel}` : ""}
+                {" "}at {factStats.minPubName}.<PintDate value={factStats.minObservedAt} />
+              </>}
             </>
           ) : undefined
         }
         mapHref={pubs.length > 0 ? boroughBrowseMapUrl(name) : "/map"}
         mapLabel={pubs.length > 0 ? "Open the map here" : "Open the map"}
-        photo={boroughPlacePhoto(name) ?? londonPlacePhoto() ?? undefined}
+        photo={boroughPlacePhoto(name) ?? undefined}
       >
         <BoroughPintPriceCard boroughName={name} ourCheapestPint={ourCheapestPint} />
         {badge ? <EmbedPintBadge id={boroughSlug} /> : null}

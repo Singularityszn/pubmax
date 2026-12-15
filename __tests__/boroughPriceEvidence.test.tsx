@@ -108,6 +108,7 @@ describe("borough price evidence", () => {
 
   it("keeps each chapter price and its existing map and history doors", async () => {
     const document = new JSDOM(renderToStaticMarkup(await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) }))).window.document;
+    expect(document.querySelector(".boroughScreen time")?.textContent).toBe("12 January 2026");
     const row = document.querySelector(".boroughPubRows > li")!;
     expect(row.textContent).toContain("£3.50");
     expect(row.textContent).toContain("Selected lager · Pint");
