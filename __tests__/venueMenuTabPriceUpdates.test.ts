@@ -151,6 +151,25 @@ function packReads(): string[] {
 }
 
 describe("VenueMenuTab draws its venue's own price updates", () => {
+  it.each([
+    ["Pint", true], ["Half pint", false], ["Bottle", false], [null, false],
+  ] as const)("offers an exact comparison for a named listed pint only (%s)", async (servingSize, showPint) => {
+    const pub = {
+      ...venue(null),
+      bundlePrices: {
+        estimate: { priceGbp: 5.88, basis: "nearby:0.8", sampleSize: 8, computedAt: "2026-12-06T18:11:07Z" },
+        listed: servingSize ? { drinkLabel: "Guinness", priceGbp: 6.9, servingSize,
+          sourceUrl: "https://example.org/menu", observedAt: "2026-12-05T22:13:59Z" } : null,
+      },
+    };
+    const element = await render({ venue: pub, tab: "menu" });
+    expect(element.textContent).not.toContain("£5.88");
+    expect(element.textContent?.includes("£6.90")).toBe(showPint);
+    expect(Boolean(element.querySelector("a[href='/plan#compare-pubs']"))).toBe(showPint);
+    if (showPint) expect(element.textContent).toContain("Guinness");
+    expect(packReads()).toEqual([]);
+  });
+
   it("keeps Sherlock Holmes published wine available through the venue API and rendered Menu", async () => {
     const id = stableVenueIdFromKey("sherlock holmes|10 northumberland street, wc2n 5db|51.50730|-0.12534");
     const response = await getVenue(new Request(`http://localhost/api/venue/${id}`), { params: Promise.resolve({ id }) });

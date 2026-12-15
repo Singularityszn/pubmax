@@ -21,7 +21,7 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { enabledCityContainingPoint } from "@/lib/cities";
+import { enabledCityContainingPoint, pointInCityBounds, type CityConfig } from "@/lib/cities";
 import { UK_PLACE_INDEX_FILE } from "@/lib/ukPlaceIndexFile.mjs";
 import {
   normaliseUkPlaceQuery,
@@ -67,6 +67,15 @@ function placeIndex(): Map<string, UkPlace[]> | null {
     }
     return null;
   }
+}
+
+/** The map viewport can sit between towns. A walk starts at the named place. */
+export function indexedCityCentre(city: CityConfig) {
+  const matches = placeIndex()?.get(normaliseUkPlaceQuery(city.displayName))
+    ?.filter((place) => pointInCityBounds(place.lat, place.lng, city));
+  if (matches?.length !== 1 || !matches[0]) return null;
+  const { lat, lng } = matches[0];
+  return { lat, lng };
 }
 
 /**

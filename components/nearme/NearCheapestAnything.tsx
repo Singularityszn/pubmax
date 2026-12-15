@@ -6,6 +6,7 @@ import { Footprints } from "lucide-react";
 
 import { useSavedChoiceOwner } from "@/components/auth/useSavedChoiceOwner";
 import { budgetCeiling } from "@/lib/budgetChoice";
+import { PintPriceBadge } from "@/components/PriceBadge";
 import { Chip } from "@/components/ui/chip";
 import { formatDistance } from "@/lib/formatDistance";
 import { formatGbp } from "@/lib/formatGbp";
@@ -29,12 +30,29 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 import NearDrinkLimits, { useNearDrinkLimits } from "./NearDrinkLimits";
 import "./nearPlayful.css";
 
-function AnswerRow({ answer }: { answer: NearDrinkAnswer }) {
+function AnswerRow({ answer, pintCard }: { answer: NearDrinkAnswer; pintCard?: boolean }) {
   const distance = formatDistance(answer.distanceKm * 1000, {
     roundToMetres: 10,
     metres: (m) => m ? `${m} m` : "Under 10 m",
     kilometres: (km) => `${km.toFixed(1)} km`,
   });
+  if (pintCard) return (
+    <li className="nmnAnythingRow">
+      <Link<string> prefetch={false} className="nmnCard nmnRegionalCard" href={venueMapUrl(answer.id)}>
+        <span className="nmnCardMain">
+          <span className="nmnCardName">{answer.name}</span>
+          <span className="nmnAnythingMeta">{distance} in a straight line</span>
+          <span className="nmnAnythingMeta">
+            <Footprints size={14} aria-hidden="true" />{answer.walkMinutes} min walk (estimate)
+          </span>
+        </span>
+        <span className="nmnCardPrice">
+          <PintPriceBadge priceGbp={answer.priceGbp} venueId={answer.id} />
+          <span className="nmnCardView">View pub</span>
+        </span>
+      </Link>
+    </li>
+  );
   return (
     <li className="nmnAnythingRow">
       <Link<string> prefetch={false} className="nmnAnythingPub" href={venueMapUrl(answer.id)}>
@@ -60,6 +78,7 @@ type Props = {
   venues: readonly NearDrinkPoint[];
   lanes: NearDrinkLanes;
   initialChip?: NearDrinkChipId;
+  pintsOnly?: boolean;
   guinnessLine?: ReactNode;
 };
 
@@ -70,28 +89,40 @@ export default function NearCheapestAnything(props: Props) {
 }
 
 function NearbyDrinkPrices({
-  centre, venues, lanes, initialChip = "pint", account, guinnessLine,
+  centre, venues, lanes, pintsOnly = false, initialChip = "pint", account, guinnessLine,
 }: Props & { account: ReturnType<typeof useSavedChoiceOwner> }) {
   const limits = useNearDrinkLimits(account, { chip: initialChip, budget: "any", minutes: 15 });
   const { chip, budget, minutes } = limits.filters;
   const ceiling = budgetCeiling(budget);
   const pintRows = useMemo(() => nearPintRows(venues), [venues]);
   const rows = chip === "pint" ? pintRows : lanes[chip];
-  const nearby = useMemo(
-    () => (rows ? cheapestDrinksNearby(centre.lat, centre.lng, venues, rows, minutes) : []),
-    [centre.lat, centre.lng, rows, venues, minutes],
-  );
+  const nearby = useMemo(() => {
+    if (!rows) return [];
+    const best = cheapestDrinksNearby(centre.lat, centre.lng, venues, rows, minutes);
+    const first = best[0];
+    if (!pintsOnly || chip !== "pint" || !first) return best;
+    const others = venues.filter((venue) => venue.id !== first.id);
+    return [...best, ...cheapestDrinksNearby(centre.lat, centre.lng, others, rows, minutes)];
+  }, [centre.lat, centre.lng, rows, venues, minutes, pintsOnly, chip]);
   const answers = ceiling === null ? nearby : nearby.filter((answer) => answer.priceGbp <= ceiling);
   const measured = answers.filter((answer) => isComparableNearDrinkMeasure(answer.measure));
   const unmeasured = answers.filter((answer) => !isComparableNearDrinkMeasure(answer.measure));
   const entry = NEAR_DRINK_CHIPS.find((candidate) => candidate.id === chip) ?? NEAR_DRINK_CHIPS[0];
 
+  if (pintsOnly && chip !== "pint") return (
+    <div className="nmnIntro">
+      <p className="nmnSub">Your saved drink is {entry.label}. We only have a pint search here.</p>
+      <Chip onClick={() => limits.edit({ ...limits.filters, chip: "pint" })}>Show pint prices</Chip>
+    </div>
+  );
+
   const showGuinness = chip === "pint" && ceiling === null && minutes === 15;
   return <>
     {showGuinness ? guinnessLine : null}
     <section className="nmnAnything" aria-labelledby="near-anything-title" data-testid="near-cheapest-anything">
-      <h3 id="near-anything-title" className="nmnPlayfulTitle">Drink prices nearby</h3>
-      <div className="nmnAnythingChips" role="group" aria-label="Pick a drink">
+      {pintsOnly ? <h2 id="near-anything-title" className="nmnPlayfulTitle">Pint prices nearby</h2>
+        : <h3 id="near-anything-title" className="nmnPlayfulTitle">Drink prices nearby</h3>}
+      {!pintsOnly && <div className="nmnAnythingChips" role="group" aria-label="Pick a drink">
         {NEAR_DRINK_CHIPS.map((candidate) => (
           <Chip
             key={candidate.id}
@@ -101,10 +132,10 @@ function NearbyDrinkPrices({
             {candidate.label}
           </Chip>
         ))}
-      </div>
+      </div>}
       <NearDrinkLimits {...limits} />
       <div className="nmnAnythingAnswer" aria-live="polite">
-        {(measured.length > 0 || (ceiling === null && (!rows || answers.length === 0))) ? <p className="nmnAnythingHeading">{nearDrinkAnswerHeading(chip, minutes)}</p> : null}
+        {(measured.length > 0 || (!pintsOnly && ceiling === null && (!rows || answers.length === 0))) ? <p className="nmnAnythingHeading">{pintsOnly ? `Within about ${minutes} minutes’ walk` : nearDrinkAnswerHeading(chip, minutes)}</p> : null}
         {!rows ? (
           <p className="nmnAnythingEmpty">We could not read listed {entry.answerNoun} prices just now.</p>
         ) : nearby.length === 0 ? (
@@ -113,12 +144,12 @@ function NearbyDrinkPrices({
           <p className="nmnAnythingEmpty">No listed {entry.answerNoun} at {formatGbp(ceiling)} or less within about {minutes} minutes’ walk.</p>
         ) : (
           <>
-            {measured.length > 1 ? (
+            {!pintsOnly && measured.length > 1 ? (
               <p className="nmnAnythingNote">Each size is its own answer. A size is never compared with another.</p>
             ) : null}
             {measured.length > 0 ? (
               <ul className="nmnAnythingList">
-                {measured.map((answer) => <AnswerRow key={`${answer.measure}-${answer.id}`} answer={answer} />)}
+                {measured.map((answer) => <AnswerRow key={`${answer.measure}-${answer.id}`} answer={answer} pintCard={pintsOnly} />)}
               </ul>
             ) : null}
             {unmeasured.length > 0 ? (

@@ -25,7 +25,9 @@ import {
   accessibilityChipLabels,
   quietHoursLabel,
 } from "@/lib/venueAccessibility";
-import { isPubVenue } from "@/lib/venueKindFilters";
+import { isPubVenue, isPublicRankablePub } from "@/lib/venueKindFilters";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { pubPintRows } from "@/lib/pubPintRows";
 import {
   PRICE_PENDING_LINE,
   venueBundlePrices,
@@ -108,6 +110,11 @@ import { mapPaintedPint } from "@/lib/overviewDisplayablePint";
 import { confirmPintActionName } from "@/lib/pintDropSecondDrinker";
 import type { ZonePintIndex } from "@/lib/zones";
 import SunChaserVenueLine from "@/components/map/sunChaser/SunChaserVenueLine";
+
+const NearbyPints = lazyPanel(
+  () => import("./NearbyPints"),
+  "The pint comparison did not open. Check your signal.",
+);
 
 const VisitReportPanel = lazyPanel(
   () => import("@/components/visits/VisitReportPanel"),
@@ -820,6 +827,7 @@ export default function VenueOverviewTab({
   priceFocusRequest,
   zoneIndex,
   cheaperNearby = null,
+  onComparePints,
   onLogged,
   priceRevealMotionClass = "",
   revealRecord = false,
@@ -887,6 +895,7 @@ export default function VenueOverviewTab({
   zoneIndex?: ZonePintIndex | null;
   /** The closest pub with a lower figure for the map's drink. Above the folds, so the first view has it. */
   cheaperNearby?: ReactNode;
+  onComparePints?: () => void;
   /** Refresh this venue's Pint Drops after a successful Log it. */
   onLogged?: (venueId: string) => void;
   priceRevealMotionClass?: string;
@@ -1097,9 +1106,17 @@ export default function VenueOverviewTab({
           never behind a closed summary; the address it used to sit under now
           lives in The pub fold. */}
       <SunChaserVenueLine venueId={venue.id} />
+      {/* A price mission can arrive while someone is comparing. Only an
+          explicit request to log a price takes the comparison out of the way. */}
+      {tab === "overview" && restingPintView && !priceFocusRequest && !priceSignInRequested && cityId === "london"
+        && !isNationalBaseVenueId(venue.id) && isPublicRankablePub(venue) && venue.prices?.length ? (
+        <div onClickCapture={(event) => {
+          if (event.target instanceof Element && event.target.closest("details:not([open]) > summary")) onComparePints?.();
+        }}>
+          <NearbyPints key={venue.id} venueId={venue.id} rows={pubPintRows(venue.prices)} />
+        </div>
+      ) : null}
       {phonePrice ? priceEntry : null}
-      {/* The phone reads the prices before any fold: the yardstick, the other
-          drinks, then the cheaper pub. */}
       {phonePrice ? areaCompare : null}
       {phonePrice ? drinkPrices("others") : null}
       {cheaperNearby}

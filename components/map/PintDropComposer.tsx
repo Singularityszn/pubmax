@@ -303,6 +303,7 @@ function AccountPintDropComposer({
 
       {/* ── The price step: the first thing the composer shows ──────────── */}
       <ComposerPriceStep
+        venueId={venueId}
         beerReport={beerReport}
         dropForm={dropForm}
         setDropForm={setDropForm}

@@ -15,6 +15,7 @@ import {
   type NearbyPubComparisonResult,
 } from "@/lib/pubComparison";
 import type { PubPintRow } from "@/lib/pubPintRows";
+import { usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 import { useIsSample } from "@/components/ui/sample-skeleton-context";
 import SampleSkeleton from "@/components/ui/sample-skeleton";
 import "./nearbyPints.css";
@@ -113,27 +114,32 @@ function PintResults({ venueId, name, quantity }: { venueId: string; name: strin
   </SampleSkeleton>;
 }
 
-export default function NearbyPints({ venueId, rows }: { venueId: string; rows: PubPintRow[] }) {
-  const [visited, setVisited] = useState(false);
+function ListedPints({ venueId }: { venueId: string }) {
+  const { catalogue, error, retry } = usePubComparisonCatalogue(venueId);
+  if (error) return <div role="alert"><p>{error}</p>
+    <Button type="button" variant="secondary" onClick={retry}>Try again</Button>
+  </div>;
+  if (!catalogue) return <p role="status">Checking the drinks list…</p>;
+  const names = catalogue.drinks.filter(({ category, serving, drinkLabel, key }) =>
+    key === comparisonDrinkKey({ category: "beer", serving: "pint", drinkLabel })
+    && listedBeerPintRow({ category, servingSize: serving, drinkLabel })).map((row) => row.drinkLabel);
+  const pub = catalogue.venues[0];
+  if (!pub || !names.length) return <p role="status">{catalogue.coverage === "partial"
+    ? "Some prices could not be checked." : "No named pints listed here yet."}</p>;
+  return <BeerChoices venueId={pub.id} names={names} />;
+}
+
+function BeerChoices({ venueId, names }: { venueId: string; names: string[] }) {
   const [quantity, setQuantity] = useState(1);
   const [name, setName] = useState("");
-  const choices = rows.filter((row) => row.receipt.publisher && namedComparisonDrinkKey(row.name)
-    && listedBeerPintRow({ category: "beer", servingSize: "pint", drinkLabel: row.name }));
-  if (!choices.length) return null;
-  const selected = choices.some((row) => row.name === name) ? name : "";
-  return <details className="nearbyPints" onToggle={(event) => {
-    if (event.currentTarget.open && !visited) {
-      setVisited(true);
-      trackEvent("pub_comparison_viewed");
-    }
-  }}>
-    <summary><ArrowLeftRight size={18} aria-hidden="true" />Compare nearby pints</summary>
-    {visited ? <section aria-label="Nearby pint comparison">
+  const selected = names.includes(name) ? name : "";
+  return (
+    <>
       <div className="nearbyPints__choices">
         <label>Beer
           <select value={selected} onChange={(event) => setName(event.target.value)}>
             <option value="">Choose a beer</option>
-            {choices.map((row) => <option key={row.name} value={row.name}>{row.name}</option>)}
+            {names.map((label) => <option key={label} value={label}>{label}</option>)}
           </select>
         </label>
         <label>Pints
@@ -143,6 +149,24 @@ export default function NearbyPints({ venueId, rows }: { venueId: string; rows: 
         </label>
       </div>
       {selected ? <PintResults key={selected} venueId={venueId} name={selected} quantity={quantity} /> : null}
+    </>
+  );
+}
+
+export default function NearbyPints({ venueId, rows }: { venueId: string; rows: PubPintRow[] | null }) {
+  const [visited, setVisited] = useState(false);
+  const choices = rows?.filter((row) => row.receipt.publisher && namedComparisonDrinkKey(row.name)
+    && listedBeerPintRow({ category: "beer", servingSize: "pint", drinkLabel: row.name }));
+  if (choices?.length === 0) return null;
+  return <details className="nearbyPints" onToggle={(event) => {
+    if (event.currentTarget.open && !visited) {
+      setVisited(true);
+      trackEvent("pub_comparison_viewed");
+    }
+  }}>
+    <summary><ArrowLeftRight size={18} aria-hidden="true" />Compare nearby pints</summary>
+    {visited ? <section aria-label="Nearby pint comparison">
+      {choices ? <BeerChoices venueId={venueId} names={choices.map((row) => row.name)} /> : <ListedPints venueId={venueId} />}
     </section> : null}
   </details>;
 }

@@ -206,6 +206,12 @@
     z-index: 3;
   }
 
+  /* Reserve the three 44px actions, their gaps and half the 52px
+     drag button. Keep the handle centred when the header has room. */
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHeroActions) > .mobileSharedSheetHeader .mobileSharedSheetDetent {
+    left: min(50%, calc(100% - 186px));
+  }
+
   /* A sign hangs below that row, with its tag under it. */
   .mobileSharedSheet .venueHero > .venueImage--header.venueImage--sign {
     padding: calc(var(--control-height) + var(--space-3)) 0 var(--space-8);

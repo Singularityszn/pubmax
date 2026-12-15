@@ -2,14 +2,14 @@
 
 import { createContext, createElement, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/authContext";
-import type { PlanState } from "@/lib/plan";
+import type { PlanMemberRole, PlanState } from "@/lib/plan";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { fetchPlanSeat, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 import { discardBody } from "@/lib/responseBody";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
 type Read = { key: string; status: "ready"; plan: PlanState } | { key: string; status: "transient" | "refused" };
-const MemberPlanContext = createContext<{ key: string; plan: PlanState | null } | null>(null);
+const MemberPlanContext = createContext<{ key: string; plan: PlanState | null; role: PlanMemberRole | null } | null>(null);
 
 export function MemberPlanProvider({ planId, children }: { planId: string; children?: ReactNode }) {
   const { user, accountRevision } = useAuth();
@@ -18,7 +18,7 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
     onChange => { window.addEventListener(event, onChange); return () => window.removeEventListener(event, onChange); },
     () => readPlanCapabilitySnapshot(planId), () => "|0|",
   );
-  const { token } = parsePlanCapabilitySnapshot(snapshot);
+  const { token, role } = parsePlanCapabilitySnapshot(snapshot);
   const owner = `${user?.id ?? "guest"}:${accountRevision ?? 0}`;
   const key = JSON.stringify([planId, token, owner]);
   const [read, setRead] = useState<Read | null>(null);
@@ -50,7 +50,14 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
     return subscribeToReconnectRecovery(() => { setRead(null); setAttempt(value => value + 1); });
   }, [key, read]);
   const plan = read?.key === key && read.status === "ready" ? read.plan : null;
-  return createElement(MemberPlanContext.Provider, { value: { key, plan } }, children);
+  return createElement(MemberPlanContext.Provider, { value: { key, plan, role: user ? role : null } }, children);
+}
+
+export function useCompletedMemberPlan() {
+  const context = useContext(MemberPlanContext);
+  const state = context?.plan;
+  if (!state || !context.role || (state.plan.status !== "completed" && !state.ending)) return null;
+  return { state, role: context.role };
 }
 
 export function useMemberPlanForShare(planId: string, token: string, owner: string): PlanState | null {

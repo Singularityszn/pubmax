@@ -147,11 +147,15 @@ a2hs_installed_base (all platforms) = distinct ids with >= 1 pwa_standalone_laun
 
 ## 5. Community-price contribution rate
 
-The quick pub price form metric for the price flywheel: how often opening a
-pub's price panel turns into a logged price. Full Pint Drop prices are a
-separate count because their composer has no matching view event.
+The original rate measures how often a pub sheet view leads to a quick price report.
+Use `price_submit_opened` to see which entry step appeared first. The steps are
+the editor, a price mission and the sign-in gate. A visible step alone does not
+prove that the visitor intended to submit a price.
 
-**Events (all new):**
+Count full Pint Drop prices separately. Use `pint_drop_price_opened` for the
+first visible price step in that form.
+
+**Events**
 - `price_submit_viewed` — `{ category, source: "pub" }`. Fires once per venue-sheet open in
   `components/map/inspector/VenuePriceEntryPanel.tsx`, before the account branch.
   The panel is keyed by venue id, so it mounts once per pub; a ref guard makes

@@ -576,6 +576,7 @@ export default function VenueInspector({
         }
         zoneIndex={zoneIndex}
         cheaperNearby={cheaperNearby}
+        onComparePints={onComposerOpen}
         onLogged={onLogged}
         priceRevealMotionClass={priceRevealMotionClass}
         revealRecord={revealRecord}

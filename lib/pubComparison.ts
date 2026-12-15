@@ -16,6 +16,7 @@ export type PubComparisonOrderLine = {
   drinkLabel: string;
   serving: string;
   quantity: number;
+  alternativeLabel?: string;
 };
 export type PubComparisonRequest = {
   venueIds: string[];
@@ -55,6 +56,7 @@ export type PubComparisonVenueInput = PubComparisonVenue & {
 };
 type PubComparisonItem = {
   requested: PubComparisonOrderLine;
+  substituted?: true;
   status: "matched" | "missing";
   evidence: PubComparisonEvidence | null;
   reason: string | null;
@@ -140,6 +142,10 @@ export function parseComparisonVenueIds(value: unknown, allowEmpty = false): str
   return ids;
 }
 
+export function acceptsSecondChoice(category: DrinkCategory): boolean {
+  return category === "beer" || category === "soft-drink";
+}
+
 export function parsePubComparisonRequest(value: unknown): PubComparisonRequest | null {
   if (!record(value) || !onlyKeys(value, ["venueIds", "order", "meetingPointId"])) return null;
   const venueIds = parseComparisonVenueIds(value.venueIds);
@@ -147,14 +153,18 @@ export function parsePubComparisonRequest(value: unknown): PubComparisonRequest 
   const order: PubComparisonOrderLine[] = [];
   const identities = new Set<string>();
   for (const raw of value.order) {
-    if (!record(raw) || !onlyKeys(raw, ["category", "drinkLabel", "serving", "quantity"]) || !isDrinkCategory(raw.category)) return null;
+    if (!record(raw) || !onlyKeys(raw, ["category", "drinkLabel", "serving", "quantity", "alternativeLabel"]) || !isDrinkCategory(raw.category)) return null;
     const drinkLabel = text(raw.drinkLabel, DRINK_LABEL_MAX);
     const serving = text(raw.serving, SERVING_MAX);
     if (!drinkLabel || !serving || !Number.isInteger(raw.quantity) || (raw.quantity as number) < 1 || (raw.quantity as number) > PUB_COMPARISON_MAX_QUANTITY) return null;
     const key = comparisonDrinkKey({ category: raw.category, drinkLabel, serving });
     if (identities.has(key)) return null;
     identities.add(key);
-    order.push({ category: raw.category, drinkLabel, serving, quantity: raw.quantity as number });
+    const alternativeLabel = raw.alternativeLabel === undefined ? undefined : text(raw.alternativeLabel, DRINK_LABEL_MAX);
+    if (alternativeLabel === null || (alternativeLabel && (!acceptsSecondChoice(raw.category)
+      || comparisonTextKey(alternativeLabel) === comparisonTextKey(drinkLabel)))) return null;
+    order.push({ category: raw.category, drinkLabel, serving, quantity: raw.quantity as number,
+      ...(alternativeLabel ? { alternativeLabel } : {}) });
   }
   if (value.meetingPointId !== undefined && (typeof value.meetingPointId !== "string" || !/^[a-z0-9-]{1,80}$/.test(value.meetingPointId))) return null;
   return { venueIds, order, ...(typeof value.meetingPointId === "string" ? { meetingPointId: value.meetingPointId } : {}) };
@@ -232,7 +242,13 @@ export function comparePubOrders(request: PubComparisonRequest, venues: readonly
   const results = request.venueIds.map((id) => {
     const venue = venues.find((candidate) => candidate.id === id);
     if (!venue) throw new Error("Unknown comparison venue");
-    const items = request.order.map((line) => compareItem(line, venue));
+    const items = request.order.map((line): PubComparisonItem => {
+      const first = compareItem(line, venue);
+      if (first.status === "matched" || !line.alternativeLabel || venue.readUnavailable || !acceptsSecondChoice(line.category)) return first;
+      const second = compareItem({ ...line, drinkLabel: line.alternativeLabel }, venue);
+      if (second.status === "missing") return { ...first, reason: "Neither choice has a comparable price here." };
+      return { ...second, requested: line, substituted: true };
+    });
     const knownSubtotalPence = items.reduce((sum, line) => sum + (line.lineTotalPence ?? 0), 0);
     return {
       id: venue.id, name: venue.name, address: venue.address, borough: venue.borough,
