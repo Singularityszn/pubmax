@@ -1,3 +1,5 @@
+import "server-only";
+
 // Both capture routes must present the same browser context to PostHog.
 // The caller resolves the address from trusted infrastructure headers.
 export function posthogUserAgent(value: string | null): string | undefined {
