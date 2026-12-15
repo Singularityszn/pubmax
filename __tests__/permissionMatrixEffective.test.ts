@@ -29,6 +29,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { missingPostgresReason, startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 
 import { billFixtureFile } from "./helpers/billFixture";
 import { assertCrewChatEdits, CREW_CHAT_LINK } from "./helpers/crewChatPermissionCases";
@@ -177,27 +178,12 @@ const MODERATOR_VENUE = "venue-3h52h";
 /** The table-door rows live alone, so no price lane counts the seeded anonymous drop as a second reporter. */
 const DOOR_VENUE = "venue-door-0171";
 
-type Session = {
-  sqlFile(path: string): void;
-  sql(
-    statement: string,
-    opts?: { asRole?: string | null; sub?: string | null },
-  ): { ok: boolean; out: string; err: string };
-  rest(
-    path: string,
-    opts?: { method?: string; sub?: string | null; headers?: Record<string, string> },
-  ): Promise<{ status: number; body: unknown; text: string }>;
-  reloadPostgrestSchema(): Promise<void>;
-  stop(): Promise<void>;
-  restBaseUrl: string;
-  serviceRoleKey: string;
-};
 type Handler = (
   request: Request,
   context: { params: Promise<Record<string, string>> },
 ) => Promise<Response>;
 
-let session: Session | null = null;
+let session: RlsSession | null = null;
 let skipReason: string | null = null;
 const previousEnv: Record<string, string | undefined> = {};
 let handlers: Record<string, Handler> = {};
@@ -236,7 +222,7 @@ function request(
   });
 }
 
-function requireSession(): Session {
+function requireSession(): RlsSession {
   if (!session) throw new Error("permission matrix session not started");
   return session;
 }
@@ -274,12 +260,7 @@ async function readJson<T>(response: Response): Promise<T> {
 }
 
 beforeAll(async () => {
-  // @ts-expect-error Session harness is an executable MJS helper without declarations.
-  const mod = await import("../scripts/rls/session-harness.mjs") as {
-    missingPostgresReason(): string | null;
-    startRlsSession(): Promise<Session>;
-  };
-  const missing = mod.missingPostgresReason();
+  const missing = missingPostgresReason();
   if (missing) {
     skipReason = missing;
     console.error(
@@ -295,7 +276,7 @@ beforeAll(async () => {
     );
     return;
   }
-  session = await mod.startRlsSession();
+  session = await startRlsSession();
   for (const name of readdirSync(MIGRATIONS)
     .filter((candidate) => candidate.endsWith(".sql") && candidate > V1_RELEASE_NAME)
     .sort()) {

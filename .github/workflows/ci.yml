@@ -718,6 +718,7 @@ jobs:
         run: >-
           npx playwright test
           --reporter=list,json
+          --trace=retain-on-failure
           e2e/smoke.spec.ts
           e2e/admin-document-guard.spec.ts
           e2e/account-switch-identity.spec.ts
