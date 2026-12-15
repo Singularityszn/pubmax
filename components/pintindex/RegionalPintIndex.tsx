@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/brandNaming";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { formatPence } from "@/lib/formatGbp";
 import { PRICED_LANDING_PUBLICATION_FLOORS } from "@/lib/pricedLanding";
@@ -67,7 +68,7 @@ export default function RegionalPintIndex({ regions }: { regions: RegionalPints[
         Download regional figures (CSV)
       </a>
       <p className="listingSectionDek">
-        To cite this sample, link to the <a className="listingLink" href="#regional-pints">PubMaxxing Regional Pint Index</a>
+        To cite this sample, link to the <a className="listingLink" href="#regional-pints">{BRAND_NAME} Regional Pint Index</a>
         {" "}and include the area, dates and pub count. Save the CSV for your records.
       </p>
     </section>
