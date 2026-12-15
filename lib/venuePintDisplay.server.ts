@@ -1,7 +1,7 @@
 import "server-only";
 
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
-import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { usesLondonPriceIndex } from "@/lib/cityVenueIds";
 import { canReplaceEstimate, mapPintOf } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
 import { comparablePint } from "@/lib/comparablePint.mjs";
@@ -19,10 +19,6 @@ import priceUpdates from "@/public/data/price_updates/latest.json";
 
 export type VenuePintDisplay = { priceGbp: number; estimated: boolean };
 
-function isLondonVenue(id: string): boolean {
-  return !cityIdFromVenueId(id) && !isNationalBaseVenueId(id);
-}
-
 export async function readVenuePintDisplays(venues: readonly SlimVenue[]): Promise<Map<string, VenuePintDisplay>> {
   const displays = new Map<string, VenuePintDisplay>();
   if (venues.length === 0) return displays;
@@ -30,7 +26,7 @@ export async function readVenuePintDisplays(venues: readonly SlimVenue[]): Promi
   const ids = venues.map((venue) => venue.id);
   const [bundle, zoneIndex, drops, community] = await Promise.all([
     ukPriceBundleReader(),
-    ids.some(isLondonVenue) ? loadZonePintIndex() : null,
+    ids.some(usesLondonPriceIndex) ? loadZonePintIndex() : null,
     publicPricedDropsByVenue(ids).catch(() => null),
     readCommunityPriceCategoryIndex([BUNDLE_DEFAULT_CATEGORY], now).catch(() => null),
   ]);
@@ -45,10 +41,10 @@ export async function readVenuePintDisplays(venues: readonly SlimVenue[]): Promi
     };
   });
   const priced = mergePriceUpdates(pins, parsePriceUpdates(priceUpdates, now), (pin) =>
-    isLondonVenue(pin.id) ? pin.id : "",
+    usesLondonPriceIndex(pin.id) ? pin.id : "",
   );
   for (const venue of priced) {
-    const index = isLondonVenue(venue.id) ? zoneIndex : null;
+    const index = usesLondonPriceIndex(venue.id) ? zoneIndex : null;
     const venueDrops = drops?.get(venue.id) ?? [];
     const trust = pintTrustSignalFields(pintTrustFor(venueDrops, now));
     const beer = beerByVenue.get(venue.id);

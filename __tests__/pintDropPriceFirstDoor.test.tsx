@@ -13,6 +13,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
+import { comparisonDrinkKey } from "@/lib/pubComparison";
+import { slimVenueToPin } from "@/lib/slimPins";
 
 const assertion = vi.hoisted(() => vi.fn());
 const reveal = vi.fn();
@@ -166,6 +168,32 @@ function extrasToggle(): HTMLButtonElement {
 }
 
 describe("price-first Pint Drop door", () => {
+  it("reads the selected Leeds pub's catalogue on demand even on the default map", async () => {
+    const venue = slimVenueToPin({
+      id: "venue-lds-102of38", name: "The Midnight Bell", lat: 53.7917, lng: -1.5518,
+      borough: "Leeds", cheapestPrice: 6.9, cheapestPint: "Guinness",
+    });
+    const pint = { category: "beer", drinkLabel: "Guinness", serving: "pint" } as const;
+    const read = vi.fn(async () => Response.json({
+      status: "ready", coverage: "ready", venues: [{ id: venue.id }],
+      drinks: [{ ...pint, key: comparisonDrinkKey(pint) }],
+    }));
+    vi.stubGlobal("fetch", read);
+    root = createRoot(container);
+    await act(async () => root!.render(createElement(VenuePintsTab, {
+      venue, isLondon: true, tab: "pints", pintDrops: makeState(), drops: [], lastTrainDecision: null,
+    })));
+    expect(read).not.toHaveBeenCalled();
+    const comparison = container.querySelector<HTMLDetailsElement>("details.nearbyPints");
+    expect(comparison).not.toBeNull();
+    await act(async () => {
+      comparison!.open = true;
+      comparison!.dispatchEvent(new Event("toggle"));
+    });
+    expect(read).toHaveBeenCalledWith(`/api/pub-comparison?venues=${venue.id}`, expect.anything());
+    expect(comparison!.querySelector('option[value="Guinness"]')).not.toBeNull();
+  });
+
   it("waits for the pub's own reports before showing the empty state", async () => {
     const state = makeState();
     root = createRoot(container);

@@ -51,6 +51,10 @@ export function cityIdFromVenueId(venueId: string): CityId | null {
   return prefix ? CITY_BY_PREFIX.get(prefix) ?? null : null;
 }
 
+export function usesLondonPriceIndex(venueId: string): boolean {
+  return !isNationalBaseVenueId(venueId) && !cityIdFromVenueId(venueId);
+}
+
 export function venueIdMatchesCity(venueId: string, cityId: CityId): boolean {
   const prefix = venueCityPrefix(venueId);
   if (cityId === "london") return prefix === null;

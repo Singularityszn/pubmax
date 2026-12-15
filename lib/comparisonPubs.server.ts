@@ -18,10 +18,6 @@ export type ComparisonLookup =
   | { status: "found"; canonicalId: string; venue: VenueRef; address?: string }
   | { status: "unknown" | "unavailable"; canonicalId: string };
 
-export function londonComparisonPub(id: string) {
-  return !isNationalBaseVenueId(id) && !cityIdFromVenueId(id);
-}
-
 export function comparisonMapHref({ id, lat, lng }: VenueRef) {
   const href = venueMapUrl(id);
   return isNationalBaseVenueId(id) ? `${href}&at=${formatSelectionHint(lat, lng)}` : href;
