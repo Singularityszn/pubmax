@@ -220,6 +220,35 @@ describe("the route preview ask", () => {
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
   });
 
+  it("lets the host skip a packed first pub only after reviewing the new meeting place", async () => {
+    const initial = memberState(["The George", "The Swan"], 4);
+    const saved = memberState(["The Swan"], 5);
+    const write = vi.fn();
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (_input, init) => {
+      if (init?.method !== "PATCH") return jsonResponse(initial);
+      write(JSON.parse(String(init.body)));
+      return jsonResponse(saved);
+    }));
+    await mountWithMemberRead(initial);
+    const press = async (label: string) => {
+      const button = [...container.querySelectorAll("button")].find((node) => node.textContent === label);
+      expect(button, label).toBeDefined();
+      await act(async () => button!.click());
+    };
+    await press("First pub packed? Skip to stop 2");
+    expect(container.textContent).toContain("Meet at The Swan instead.");
+    await press("Discard changes");
+    expect(renderedStops()).toEqual(["The George", "The Swan"]);
+    expect(write).not.toHaveBeenCalled();
+    await press("First pub packed? Skip to stop 2");
+    await press("Save route changes");
+    expect(write).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      expectedRouteRevision: 4,
+      stops: [expect.objectContaining({ venueId: "v-the-swan" })],
+    }));
+    expect(renderedStops()).toEqual(["The Swan"]);
+  });
+
   it("adopts another tab's saved route and revision before the next edit", async () => {
     const initial = memberState(["The George", "The Swan", "The Crown"], 1);
     const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
