@@ -213,13 +213,13 @@ export function nearDrinkMeasureLabel(measure: DrinkMeasure | null): string {
 }
 
 /** The honest empty line for a chip with nothing priced in the walk. */
-export function nearDrinkEmptyLine(chip: NearDrinkChipId): string {
+export function nearDrinkEmptyLine(chip: NearDrinkChipId, minutes = NEAR_DRINK_WALK_MINUTES): string {
   const entry = NEAR_DRINK_CHIPS.find((candidate) => candidate.id === chip) ?? NEAR_DRINK_CHIPS[0];
-  return `No listed ${entry.answerNoun} within about ${NEAR_DRINK_WALK_MINUTES} minutes' walk.`;
+  return `No listed ${entry.answerNoun} within about ${minutes} minutes' walk.`;
 }
 
 /** The heading a chip's answer carries. */
-export function nearDrinkAnswerHeading(chip: NearDrinkChipId): string {
+export function nearDrinkAnswerHeading(chip: NearDrinkChipId, minutes = NEAR_DRINK_WALK_MINUTES): string {
   const entry = NEAR_DRINK_CHIPS.find((candidate) => candidate.id === chip) ?? NEAR_DRINK_CHIPS[0];
-  return `Cheapest ${entry.answerNoun} within about ${NEAR_DRINK_WALK_MINUTES} minutes`;
+  return `Cheapest ${entry.answerNoun} within about ${minutes} minutes`;
 }

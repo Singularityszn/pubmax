@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { Footprints } from "lucide-react";
 
+import { useSavedChoiceOwner } from "@/components/auth/useSavedChoiceOwner";
+import { budgetCeiling } from "@/lib/budgetChoice";
 import { Chip } from "@/components/ui/chip";
 import { formatDistance } from "@/lib/formatDistance";
 import { formatGbp } from "@/lib/formatGbp";
@@ -24,6 +26,7 @@ import { NEAR_GUINNESS_HREF } from "@/lib/nearMeAnswer";
 
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
+import NearDrinkLimits, { useNearDrinkLimits } from "./NearDrinkLimits";
 import "./nearPlayful.css";
 
 function AnswerRow({ answer }: { answer: NearDrinkAnswer }) {
@@ -48,40 +51,44 @@ function AnswerRow({ answer }: { answer: NearDrinkAnswer }) {
         <Footprints size={14} aria-hidden="true" />
         <span>{distance} in a straight line · {answer.walkMinutes} min walk (estimate)</span>
       </span>
-
     </li>
   );
 }
 
-/**
- * Cheapest anything: one chip per drink, each answering the cheapest listed
- * one within 15 minutes of the answer's centre (lib/nearCheapestAnything.ts).
- * `venues` is null while the index has not answered, and a lane missing from
- * `lanes` is one the build could not read, which is said as such.
- */
-export default function NearCheapestAnything({
-  centre,
-  venues,
-  lanes,
-  initialChip = "pint",
-}: {
+type Props = {
   centre: { lat: number; lng: number };
   venues: readonly NearDrinkPoint[];
   lanes: NearDrinkLanes;
   initialChip?: NearDrinkChipId;
-}) {
-  const [chip, setChip] = useState<NearDrinkChipId>(initialChip);
+  guinnessLine?: ReactNode;
+};
+
+export default function NearCheapestAnything(props: Props) {
+  const account = useSavedChoiceOwner();
+  const key = `${account.accountRevision}:${account.revision}:${account.owner}:${account.deviceOwner}`;
+  return <NearbyDrinkPrices key={key} {...props} account={account} />;
+}
+
+function NearbyDrinkPrices({
+  centre, venues, lanes, initialChip = "pint", account, guinnessLine,
+}: Props & { account: ReturnType<typeof useSavedChoiceOwner> }) {
+  const limits = useNearDrinkLimits(account, { chip: initialChip, budget: "any", minutes: 15 });
+  const { chip, budget, minutes } = limits.filters;
+  const ceiling = budgetCeiling(budget);
   const pintRows = useMemo(() => nearPintRows(venues), [venues]);
   const rows = chip === "pint" ? pintRows : lanes[chip];
-  const answers = useMemo(
-    () => (rows ? cheapestDrinksNearby(centre.lat, centre.lng, venues, rows) : []),
-    [centre.lat, centre.lng, rows, venues],
+  const nearby = useMemo(
+    () => (rows ? cheapestDrinksNearby(centre.lat, centre.lng, venues, rows, minutes) : []),
+    [centre.lat, centre.lng, rows, venues, minutes],
   );
+  const answers = ceiling === null ? nearby : nearby.filter((answer) => answer.priceGbp <= ceiling);
   const measured = answers.filter((answer) => isComparableNearDrinkMeasure(answer.measure));
   const unmeasured = answers.filter((answer) => !isComparableNearDrinkMeasure(answer.measure));
   const entry = NEAR_DRINK_CHIPS.find((candidate) => candidate.id === chip) ?? NEAR_DRINK_CHIPS[0];
 
-  return (
+  const showGuinness = chip === "pint" && ceiling === null && minutes === 15;
+  return <>
+    {showGuinness ? guinnessLine : null}
     <section className="nmnAnything" aria-labelledby="near-anything-title" data-testid="near-cheapest-anything">
       <h3 id="near-anything-title" className="nmnPlayfulTitle">Drink prices nearby</h3>
       <div className="nmnAnythingChips" role="group" aria-label="Pick a drink">
@@ -89,18 +96,21 @@ export default function NearCheapestAnything({
           <Chip
             key={candidate.id}
             aria-pressed={candidate.id === chip}
-            onClick={() => setChip(candidate.id)}
+            onClick={() => limits.edit({ ...limits.filters, chip: candidate.id })}
           >
             {candidate.label}
           </Chip>
         ))}
       </div>
+      <NearDrinkLimits {...limits} />
       <div className="nmnAnythingAnswer" aria-live="polite">
-        {(measured.length > 0 || !rows || answers.length === 0) ? <p className="nmnAnythingHeading">{nearDrinkAnswerHeading(chip)}</p> : null}
+        {(measured.length > 0 || (ceiling === null && (!rows || answers.length === 0))) ? <p className="nmnAnythingHeading">{nearDrinkAnswerHeading(chip, minutes)}</p> : null}
         {!rows ? (
           <p className="nmnAnythingEmpty">We could not read listed {entry.answerNoun} prices just now.</p>
-        ) : answers.length === 0 ? (
-          <p className="nmnAnythingEmpty">{nearDrinkEmptyLine(chip)}</p>
+        ) : nearby.length === 0 ? (
+          <p className="nmnAnythingEmpty">{nearDrinkEmptyLine(chip, minutes)}</p>
+        ) : answers.length === 0 && ceiling !== null ? (
+          <p className="nmnAnythingEmpty">No listed {entry.answerNoun} at {formatGbp(ceiling)} or less within about {minutes} minutes’ walk.</p>
         ) : (
           <>
             {measured.length > 1 ? (
@@ -129,5 +139,5 @@ export default function NearCheapestAnything({
         ) : null}
       </div>
     </section>
-  );
+  </>;
 }
