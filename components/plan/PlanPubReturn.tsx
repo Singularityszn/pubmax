@@ -65,7 +65,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
   }, [path, router]);
   if (path && failedPath === path) return (
     <div className="planAccountGate" role="alert">
-      <EmptyState pageHeading title="Couldn’t load this pub." action={<Link href="/plan">Open my plan</Link>}>
+      <EmptyState pageHeading title="Couldn’t load this pub." action={<Link href="/plan" prefetch={false}>Open my plan</Link>}>
         Refresh to try again.
       </EmptyState>
     </div>
