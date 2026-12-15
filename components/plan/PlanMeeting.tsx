@@ -38,13 +38,13 @@ export default function PlanMeeting() {
         <>
           <p>Sign in to check your meeting place on this device.</p>
           <Button asChild>
-            <Link<string> href={planSignInHref("/plan?meeting=1")}>Sign in</Link>
+            <Link<string> prefetch={false} href={planSignInHref("/plan?meeting=1")}>Sign in</Link>
           </Button>
         </>
       ) : !user || !active?.ownerId || user.id !== active.ownerId ? (
         <>
           <p>No active night on this device. Open the invite from your host first.</p>
-          <Button asChild variant="secondary"><Link href="/tonight">Your nights</Link></Button>
+          <Button asChild variant="secondary"><Link prefetch={false} href="/tonight">Your nights</Link></Button>
         </>
       ) : (
         <MemberMeeting
