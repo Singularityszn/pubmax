@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { Venue } from "@/lib/venues";
+import { formatPrice, type Venue } from "@/lib/venues";
+import { venueBundlePrices } from "@/lib/venuePriceLane";
+import { listedBeerPintRow } from "@/lib/beerPintServing";
+import { isPintServingField } from "@/lib/comparablePint.mjs";
+import { headlineDrink } from "@/lib/headlineDrink";
+import PriceBadge from "@/components/PriceBadge";
+import ComparisonEntry from "@/components/tools/ComparisonEntry";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import DrinkMenu from "@/components/drinks/DrinkMenu";
 import FoodMenu from "@/components/food/FoodMenu";
@@ -25,6 +31,22 @@ const MenuBasket = lazyPanel(
 /** The Menu tab prints menu and website links, never a booking CTA. */
 const BOOKING_ONLY_ON_OVERVIEW = ["book"] as const;
 const NO_PINT_DROPS: readonly PintDrop[] = [];
+
+function listedMenuPint(venue: Venue) {
+  const listed = venueBundlePrices(venue).listed;
+  const drinkLabel = headlineDrink(listed?.drinkLabel);
+  if (!listed || !drinkLabel || !isPintServingField(listed.servingSize)
+    || !listedBeerPintRow({ category: "beer", drinkLabel, servingSize: listed.servingSize })) return null;
+  return (
+    <>
+      <p className="menuHubEmptyTitle">
+        {drinkLabel} · Pint{" "}
+        <PriceBadge variant="neutral">{formatPrice(listed.priceGbp)}</PriceBadge>
+      </p>
+      <div><ComparisonEntry className="drinkComparisonEntry" seed={{ venueId: venue.id, category: "beer", drinkLabel, serving: "pint" }} /></div>
+    </>
+  );
+}
 
 export default function VenueMenuTab({
   venue,
@@ -106,6 +128,7 @@ export default function VenueMenuTab({
           <VenueActionStrip venue={venue} omitKinds={BOOKING_ONLY_ON_OVERVIEW} />
           <MenuCategoryGrid
             tiles={hubTiles}
+            listedDrink={menuDrinks.length ? null : listedMenuPint(venue)}
             venueKind={venue.kind}
             onAddDrink={onAddDrink}
             foodCount={menuFood.length}
