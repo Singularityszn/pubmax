@@ -9,6 +9,7 @@ import type { PintDropsState } from "@/components/map/usePintDrops";
 type ComposerPriceStepProps = {
   dropForm: PintDropsState["dropForm"];
   setDropForm: PintDropsState["setDropForm"];
+  beerReport: boolean;
   priceQuickAdds: number[];
   lastKnownPrice: number | null;
   priceInputRef?: RefObject<HTMLInputElement | null>;
@@ -30,6 +31,7 @@ type ComposerPriceStepProps = {
 export function ComposerPriceStep({
   dropForm,
   setDropForm,
+  beerReport,
   priceQuickAdds,
   lastKnownPrice,
   priceInputRef,
@@ -91,38 +93,41 @@ export function ComposerPriceStep({
             <Plus size={16} />
           </button>
         </div>
-        <div className="priceQuickAdds" role="group" aria-label="Quick-add price">
-          {priceQuickAdds.map((price) => {
-            const label = formatPriceChipGbp(price);
-            const selected = dropForm.price === label;
-            const isLastKnown =
-              typeof lastKnownPrice === "number" && formatPriceChipGbp(lastKnownPrice) === label;
-            return (
-              <button
-                key={price}
-                type="button"
-                className={[
-                  "priceChip stampChip",
-                  selected ? "selected" : "",
-                  // A tagged chip carries a word beside its figure, so the
-                  // ladder gives it two columns (spillComposer.css).
-                  isLastKnown ? "priceChip--tagged" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                onClick={() => setDropForm({ ...dropForm, price: label })}
-                title={isLastKnown ? "This pub's price" : undefined}
-                aria-pressed={selected}
-              >
-                £{label}
-                {isLastKnown ? <span className="priceChipTag">last</span> : null}
-              </button>
-            );
-          })}
-        </div>
+        {!beerReport && (
+          <div className="priceQuickAdds" role="group" aria-label="Quick-add price">
+            {priceQuickAdds.map((price) => {
+              const label = formatPriceChipGbp(price);
+              const selected = dropForm.price === label;
+              const isLastKnown =
+                typeof lastKnownPrice === "number" && formatPriceChipGbp(lastKnownPrice) === label;
+              return (
+                <button
+                  key={price}
+                  type="button"
+                  className={[
+                    "priceChip stampChip",
+                    selected ? "selected" : "",
+                    // A tagged chip carries a word beside its figure, so the
+                    // ladder gives it two columns (spillComposer.css).
+                    isLastKnown ? "priceChip--tagged" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onClick={() => setDropForm({ ...dropForm, price: label })}
+                  title={isLastKnown ? "This pub's price" : undefined}
+                  aria-pressed={selected}
+                >
+                  £{label}
+                  {isLastKnown ? <span className="priceChipTag">last</span> : null}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <MeasureChips
+        beerFirst={beerReport}
         measure={dropForm.measure}
         measureLabel={dropForm.measureLabel}
         onChange={(next) => setDropForm({ ...dropForm, ...next })}

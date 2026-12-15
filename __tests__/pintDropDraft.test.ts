@@ -14,6 +14,7 @@ import {
   writePintDropDraft,
   type PintDropDraft,
 } from "@/lib/pintDropDraft";
+import { pintDropBeerFromSearch, pintDropServingFromSearch } from "@/lib/pintDropServing";
 
 function makeStorage() {
   const values = new Map<string, string>();
@@ -53,6 +54,25 @@ describe("pint drop drafts", () => {
       price: "",
     });
     expect(seededPintDropDraftForm(DRAFT.form, null, null, serving)).toEqual(DRAFT.form);
+  });
+
+  it("offers the named beer only at the requested pub and preserves a saved serving", () => {
+    const query = "sel=pub-a&brand=guinness&log=1";
+    const beer = (search: string) => pintDropBeerFromSearch(new URLSearchParams(search), "pub-a");
+    const seed = beer(query);
+    expect(seed).toEqual({ drink: "Guinness", measure: "pint", measureLabel: "" });
+    expect(seededPintDropDraftForm(null, null, "Last beer", seed)).toMatchObject({ drink: "Guinness", price: "" });
+    expect(seededPintDropDraftForm(DRAFT.form, null, null, seed)).toEqual(DRAFT.form);
+    for (const search of ["sel=pub-a&brand=guinness", "log=1&brand=guinness", "sel=pub-b&brand=guinness&log=1",
+      "sel=pub-a&brand=sipsmith&log=1", "sel=pub-a&brand=unknown&log=1",
+      query + "&drink=wine", query + "&brand=pravha", query + "&logMeasure=half"]) {
+      expect(beer(search)).toBeNull();
+    }
+    const explicit = query + "&logDrink=Porter&logMeasure=half";
+    expect(beer(explicit)).toBeNull();
+    expect(pintDropServingFromSearch(new URLSearchParams(explicit), "pub-a")).toMatchObject({
+      drink: "Porter", measure: "half",
+    });
   });
 
   it("uses a venue-scoped storage key", () => {

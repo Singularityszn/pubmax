@@ -37,7 +37,7 @@ vi.mock("next/navigation", () => ({
 // The draft hydration, viewport, dictation and Round hooks are lifecycle
 // plumbing, not door policy — stub them so the composer renders synchronously.
 vi.mock("@/components/map/composer/useVenueDraft", () => ({
-  useVenueDraft: () => true,
+  useVenueDraft: () => ({ draftReady: true, beerReport: false }),
 }));
 vi.mock("@/components/map/composer/useIsMobileComposer", () => ({
   useIsMobileComposer: () => true,
