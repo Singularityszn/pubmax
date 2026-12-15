@@ -207,7 +207,7 @@ export default async function GuidesPage() {
                 <summary>Compare London pint prices by drink</summary>
                 <div className="guidesMore guidesLinks">
                   {drinks.map(({ slug, brandLabel }) => (
-                    <Link<string> key={slug} prefetch={false} href={`/drink/${encodeURIComponent(slug)}`}>
+                    <Link key={slug} prefetch={false} href={`/drink/${encodeURIComponent(slug)}`}>
                       {brandLabel}
                     </Link>
                   ))}
@@ -218,7 +218,7 @@ export default async function GuidesPage() {
               <summary>Find a pub map by city</summary>
               <div className="guidesMore guidesLinks">
                 {listEnabledCities().map(({ id, displayName }) => (
-                  <Link<string> key={id} prefetch={false} href={id === "london" ? "/map" : `/map/${id}`}>
+                  <Link key={id} prefetch={false} href={id === "london" ? "/map" : `/map/${id}`}>
                     {displayName}
                   </Link>
                 ))}
