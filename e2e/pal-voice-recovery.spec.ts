@@ -1,6 +1,7 @@
-import { expect, test, type WebSocketRoute } from "@playwright/test";
+import { expect, test, type Page, type WebSocketRoute } from "@playwright/test";
 
 import { openHeaderThemeControl } from "./helpers/headerThemeControl";
+import { openPalVoice } from "./helpers/palVoice";
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, AUTH_STORAGE_KEY, accessJwt, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
@@ -20,8 +21,7 @@ test.use({
   },
 });
 
-test("a voice session can end, restart, recover from transport loss, and start again", async ({ page }) => {
-  test.setTimeout(90_000);
+async function recoverySession(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await installAuthDoubles(page);
   await installDeterministicMapBasemap(page);
@@ -94,17 +94,19 @@ test("a voice session can end, restart, recover from transport loss, and start a
     }));
   }, { account: ACCOUNTS.A, authKey: AUTH_STORAGE_KEY, token: accessJwt(ACCOUNTS.A) });
   await page.goto("/today");
-  await expect(page.getByRole("button", { name: "Account options for Karan" })).toBeVisible();
-  await page.getByRole("link", { name: "Pub Pal", exact: true }).click();
-  const start = page.getByRole("button", { name: "Start voice chat", exact: true });
+  const start = await openPalVoice(page);
   const end = page.getByRole("button", { name: "End", exact: true });
-  await expect(start).toBeVisible();
   const begin = async () => {
     await start.click();
     await expect(end).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "Pal is listening" })).toBeVisible();
   };
 
+  return { start, end, begin, sockets, released, clientEvents, sessions: () => sessions };
+}
+
+test("a voice session can end, restart, recover from transport loss, and start again", async ({ page }) => {
+  const { start, end, begin, sockets, released, clientEvents, sessions } = await recoverySession(page);
   await begin();
   sockets[0]!.send(JSON.stringify({
     type: "agent_response",
@@ -129,7 +131,7 @@ test("a voice session can end, restart, recover from transport loss, and start a
     agent_response_event: { agent_response: "We are connected again.", event_id: 2 },
   }));
   await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("We are connected again.");
-  expect(sessions).toBe(3);
+  expect(sessions()).toBe(3);
 
   // A missing pick must return the refusal through the SDK tool result once.
   const beforeRefusal = clientEvents.length;
@@ -162,7 +164,7 @@ test("a voice session can end, restart, recover from transport loss, and start a
     await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeEnabled();
     await expect.poll(() => released.length).toBe(number);
     await page.screenshot({ path: test.info().outputPath(`friendly-${reason}.png`) });
-    expect(sessions).toBe(number);
+    expect(sessions()).toBe(number);
     if (index === 0) {
       await page.getByRole("button", { name: "Carry on", exact: true }).click();
       await expect(end).toBeVisible();
@@ -172,7 +174,22 @@ test("a voice session can end, restart, recover from transport loss, and start a
 
   await page.getByRole("button", { name: "Carry on", exact: true }).click();
   await expect(end).toBeVisible();
-  sockets[5]!.send(JSON.stringify({
+  await expect(page.getByRole("status").filter({ hasText: "Pal is listening" })).toBeVisible();
+  await checkMapClose(page, sockets[5]!, 390);
+  await expect.poll(() => released).toEqual(Array.from({ length: 6 }, (_, index) => `conv_recovery${index + 1}`));
+});
+
+for (const width of [768, 1440]) {
+  test(`${width}px: provider close leaves the map voice controls usable in each theme`, async ({ page }) => {
+    const { begin, sockets, released } = await recoverySession(page);
+    await begin();
+    await checkMapClose(page, sockets[0]!, width);
+    await expect.poll(() => released).toEqual(["conv_recovery1"]);
+  });
+}
+
+async function checkMapClose(page: Page, socket: WebSocketRoute, width: number) {
+  socket.send(JSON.stringify({
     type: "client_tool_call",
     client_tool_call: { tool_name: "map_open", tool_call_id: "open_map", parameters: {} },
   }));
@@ -180,38 +197,35 @@ test("a voice session can end, restart, recover from transport loss, and start a
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   const bar = page.getByRole("region", { name: "Voice chat with Recovery Pal" });
   await expect(bar.getByRole("button", { name: "End", exact: true })).toBeVisible();
-  sockets[5]!.send(JSON.stringify({
+  socket.send(JSON.stringify({
     type: "agent_response",
     agent_response_event: { agent_response: "The map is open.", event_id: 6 },
   }));
   await expect(bar).toContainText("The map is open.");
   await page.screenshot({ path: test.info().outputPath("map-before-friendly-close.png") });
-  sockets[5]!.close({ code: 1000, reason: "end_call" });
+  socket.close({ code: 1000, reason: "end_call" });
   await expect(bar.getByRole("status")).toHaveText("Recovery Pal ended the call");
   await expect(bar.getByRole("button", { name: "Carry on", exact: true })).toBeEnabled();
-  await expect.poll(() => released.length).toBe(6);
-  for (const width of [390, 768, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const theme of ["light", "dark"]) {
-      await expectMapLoadingFrameReleased(page);
-      if (await page.locator("html").getAttribute("data-theme") !== theme) {
-        const inSheet = width === 390;
-        if (inSheet) {
-          await (await mobileMapShellControl(page, "more")).click();
-          await page.getByRole("tab", { name: "Layers", exact: true }).click();
-        }
-        if (inSheet) await page.getByRole("button", { name: `Switch to ${theme} theme`, exact: true }).click();
-        else await (await openHeaderThemeControl(page)).click();
-        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-        if (inSheet) await page.keyboard.press("Escape");
+  await page.setViewportSize({ width, height: 900 });
+  for (const theme of ["light", "dark"]) {
+    await expectMapLoadingFrameReleased(page);
+    if (await page.locator("html").getAttribute("data-theme") !== theme) {
+      const inSheet = width === 390;
+      if (inSheet) {
+        await (await mobileMapShellControl(page, "more")).click();
+        await page.getByRole("tab", { name: "Layers", exact: true }).click();
       }
-      await expect.poll(() => page.evaluate(() => (window as Window & {
-        __pubmaxPaintedMapTapPoints?: () => unknown[];
-      }).__pubmaxPaintedMapTapPoints?.().length ?? 0)).toBeGreaterThan(0);
-      await expect(bar.getByRole("status")).toBeVisible();
-      await page.screenshot({ path: test.info().outputPath(`friendly-map-${width}-${theme}.png`) });
+      if (inSheet) await page.getByRole("button", { name: `Switch to ${theme} theme`, exact: true }).click();
+      else await (await openHeaderThemeControl(page)).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      if (inSheet) await page.keyboard.press("Escape");
     }
+    await expect.poll(() => page.evaluate(() => (window as Window & {
+      __pubmaxPaintedMapTapPoints?: () => unknown[];
+    }).__pubmaxPaintedMapTapPoints?.().length ?? 0)).toBeGreaterThan(0);
+    await expect(bar.getByRole("status")).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath(`friendly-map-${width}-${theme}.png`) });
   }
   await bar.getByRole("button", { name: "Close voice chat", exact: true }).click();
   await expect(bar).toHaveCount(0);
-});
+}
