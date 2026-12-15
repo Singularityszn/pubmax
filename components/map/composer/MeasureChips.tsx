@@ -84,37 +84,41 @@ export default function MeasureChips({
       <span className="measureFieldLabel" id={`${groupId}-measure`}>
         {fieldLabel}
       </span>
-      <div
-        className="measureChips"
-        role="radiogroup"
-        aria-labelledby={`${groupId}-measure`}
-      >
-        {BEER_MEASURES.map(chip)}
+      <div className="measureOptions">
+        <div
+          className="measureChips"
+          id={`${groupId}-choices`}
+          role="radiogroup"
+          aria-labelledby={`${groupId}-measure`}
+        >
+          {BEER_MEASURES.map(chip)}
+          {(!canCollapse || showAll) && (
+            <>
+              <div
+                className="measureChipGroup"
+                role="group"
+                aria-labelledby={`${groupId}-wine`}
+              >
+                <span className="measureGroupLabel" id={`${groupId}-wine`}>
+                  {WINE_AND_SPIRIT_MEASURES_HEADING}
+                </span>
+                {WINE_AND_SPIRIT_MEASURES.map(chip)}
+              </div>
+              {chip("other")}
+            </>
+          )}
+        </div>
         {canCollapse && (
           <button
             type="button"
             className="measureChip"
+            aria-controls={`${groupId}-choices`}
             aria-expanded={showAll}
             disabled={disabled}
             onClick={() => setShowAll((open) => !open)}
           >
             {showAll ? "Fewer measures" : "More measures"}
           </button>
-        )}
-        {(!canCollapse || showAll) && (
-          <>
-            <div
-              className="measureChipGroup"
-              role="group"
-              aria-labelledby={`${groupId}-wine`}
-            >
-              <span className="measureGroupLabel" id={`${groupId}-wine`}>
-                {WINE_AND_SPIRIT_MEASURES_HEADING}
-              </span>
-              {WINE_AND_SPIRIT_MEASURES.map(chip)}
-            </div>
-            {chip("other")}
-          </>
         )}
       </div>
       {measure === "other" ? (

@@ -65,9 +65,10 @@ describe("pint drop drafts", () => {
     expect(seededPintDropDraftForm(DRAFT.form, null, null, seed)).toEqual(DRAFT.form);
     for (const search of ["sel=pub-a&brand=guinness", "log=1&brand=guinness", "sel=pub-b&brand=guinness&log=1",
       "sel=pub-a&brand=sipsmith&log=1", "sel=pub-a&brand=unknown&log=1",
-      query + "&drink=wine", query + "&brand=pravha", query + "&logMeasure=half"]) {
+      query + "&drink=wine", query + "&brand=pravha", query + "&logMeasure=bogus", query + "&price=6.50"]) {
       expect(beer(search)).toBeNull();
     }
+    expect(beer(query + "&logMeasure=half")).toEqual({ drink: "Guinness", measure: "half", measureLabel: "" });
     const explicit = query + "&logDrink=Porter&logMeasure=half";
     expect(beer(explicit)).toBeNull();
     expect(pintDropServingFromSearch(new URLSearchParams(explicit), "pub-a")).toMatchObject({
