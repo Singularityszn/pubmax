@@ -188,5 +188,7 @@ it.each(["overlay", "toolbar"] as const)("offers Pal after matching venues in %s
   expect(link).toBeDefined();
   expect(new URL(link!.href).searchParams.get("draft")).toBe(query);
   expect(venue!.compareDocumentPosition(link!) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-  expect(container.querySelector('[role="listbox"]')!.lastElementChild).toBe(link);
+  const suggestions = container.querySelector('[role="listbox"]')!;
+  expect(suggestions.contains(link!)).toBe(false);
+  expect(suggestions.parentElement!.lastElementChild).toBe(link);
 });

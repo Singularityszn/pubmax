@@ -611,144 +611,144 @@ export default function MapSearchSuggest({
           <MapSearchPostcodeRecovery query={trimmed} areaNames={missAreaNames} hasResults={hasResults}
             stationsLoading={stationsLoading} busy={searchBusy} onChooseArea={() => onQueryChange("")} />
           {priceResults}
-          <div id={listboxId} role="listbox" aria-label="Search suggestions" className="mapSearchSuggestScroll">
-            {indexedCities.length > 0 ? (
-              <div role="group" aria-label="Cities" className="mapSearchSuggestGroup">
-                <p className="mapSearchSuggestGroupHead">
-                  <span>Cities</span>
-                </p>
-                {indexedCities.map((city, offset) => {
-                  const index = offset;
-                  return (
-                    <div
-                      key={city.id}
-                      id={optionId(index)}
-                      role="option"
-                      aria-selected={safeActive === index}
-                      className={`mapSearchSuggestRow${safeActive === index ? " isActive" : ""}`}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => activate({ type: "city", item: city })}
-                      onPointerEnter={() => chooseActiveIndex(index)}
-                    >
-                      <span className="mapSearchSuggestRowMain">
-                        <MapPin size={16} aria-hidden="true" className="mapSearchSuggestRowIcon" />
-                        <span className="mapSearchSuggestRowName">{city.name}</span>
-                        <span className="mapSearchSuggestBorough">City map</span>
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : null}
+          <div className="mapSearchSuggestScroll">
+            <div id={listboxId} role="listbox" aria-label="Search suggestions">
+              {indexedCities.length > 0 ? (
+                <div role="group" aria-label="Cities" className="mapSearchSuggestGroup">
+                  <p className="mapSearchSuggestGroupHead">
+                    <span>Cities</span>
+                  </p>
+                  {indexedCities.map((city, offset) => {
+                    const index = offset;
+                    return (
+                      <div
+                        key={city.id}
+                        id={optionId(index)}
+                        role="option"
+                        aria-selected={safeActive === index}
+                        className={`mapSearchSuggestRow${safeActive === index ? " isActive" : ""}`}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => activate({ type: "city", item: city })}
+                        onPointerEnter={() => chooseActiveIndex(index)}
+                      >
+                        <span className="mapSearchSuggestRowMain">
+                          <MapPin size={16} aria-hidden="true" className="mapSearchSuggestRowIcon" />
+                          <span className="mapSearchSuggestRowName">{city.name}</span>
+                          <span className="mapSearchSuggestBorough">City map</span>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
 
-            {venuesLead ? (
-              <>{pubGroup}{indexedVenueGroup}{areaGroup}</>
-            ) : (
-              <>{areaGroup}{pubGroup}{indexedVenueGroup}</>
-            )}
+              {venuesLead ? (
+                <>{pubGroup}{indexedVenueGroup}{areaGroup}</>
+              ) : (
+                <>{areaGroup}{pubGroup}{indexedVenueGroup}</>
+              )}
 
-            {suggestions.places.length > 0 ? (
-              <div
-                role="group"
-                aria-label={UK_PLACE_SEARCH_GROUP_LABEL}
-                className="mapSearchSuggestGroup"
-              >
-                <p className="mapSearchSuggestGroupHead">
-                  <span>{UK_PLACE_SEARCH_GROUP_LABEL}</span>
-                </p>
-                {suggestions.places.map((place, offset) => {
-                  const index = placeStartIndex + offset;
-                  return (
-                    <div
-                      key={place.key}
-                      id={optionId(index)}
-                      role="option"
-                      aria-selected={safeActive === index}
-                      className={`mapSearchSuggestRow${safeActive === index ? " isActive" : ""}`}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => activate({ type: "place", item: place })}
-                      onPointerEnter={() => chooseActiveIndex(index)}
-                    >
-                      <span className="mapSearchSuggestRowMain">
-                        <MapPin size={16} aria-hidden="true" className="mapSearchSuggestRowIcon" />
-                        <span className="mapSearchSuggestRowName">{place.name}</span>
-                        {place.contextLabel ? (
-                          <span className="mapSearchSuggestBorough">{place.contextLabel}</span>
-                        ) : null}
-                        {place.description ? (
-                          <span className="mapSearchSuggestDescription">{place.description}</span>
-                        ) : null}
-                      </span>
-                      <span className="mapSearchSuggestMeta">
-                        {place.distanceLabel ? (
-                          <span className="mapSearchSuggestDistance">{place.distanceLabel}</span>
-                        ) : null}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : null}
+              {suggestions.places.length > 0 ? (
+                <div
+                  role="group"
+                  aria-label={UK_PLACE_SEARCH_GROUP_LABEL}
+                  className="mapSearchSuggestGroup"
+                >
+                  <p className="mapSearchSuggestGroupHead">
+                    <span>{UK_PLACE_SEARCH_GROUP_LABEL}</span>
+                  </p>
+                  {suggestions.places.map((place, offset) => {
+                    const index = placeStartIndex + offset;
+                    return (
+                      <div
+                        key={place.key}
+                        id={optionId(index)}
+                        role="option"
+                        aria-selected={safeActive === index}
+                        className={`mapSearchSuggestRow${safeActive === index ? " isActive" : ""}`}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => activate({ type: "place", item: place })}
+                        onPointerEnter={() => chooseActiveIndex(index)}
+                      >
+                        <span className="mapSearchSuggestRowMain">
+                          <MapPin size={16} aria-hidden="true" className="mapSearchSuggestRowIcon" />
+                          <span className="mapSearchSuggestRowName">{place.name}</span>
+                          {place.contextLabel ? (
+                            <span className="mapSearchSuggestBorough">{place.contextLabel}</span>
+                          ) : null}
+                          {place.description ? (
+                            <span className="mapSearchSuggestDescription">{place.description}</span>
+                          ) : null}
+                        </span>
+                        <span className="mapSearchSuggestMeta">
+                          {place.distanceLabel ? (
+                            <span className="mapSearchSuggestDistance">{place.distanceLabel}</span>
+                          ) : null}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
 
-            {mergedUkBasePubs.length > 0 ? (
-              <div
-                role="group"
-                aria-label={UK_BASE_SEARCH_GROUP_LABEL}
-                className="mapSearchSuggestGroup"
-              >
-                <p className="mapSearchSuggestGroupHead">
-                  <span>{UK_BASE_SEARCH_GROUP_LABEL}</span>
-                </p>
-                {mergedUkBasePubs.map((pub, offset) => {
-                  const index = ukBaseStartIndex + offset;
-                  return (
-                    <div
-                      key={pub.id}
-                      id={optionId(index)}
-                      role="option"
-                      data-venue-id={pub.id}
-                      aria-selected={safeActive === index}
-                      className={`mapSearchSuggestRow${safeActive === index ? " isActive" : ""}`}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => activate({ type: "ukBase", item: pub })}
-                      onPointerEnter={() => chooseActiveIndex(index)}
-                    >
-                      <span className="mapSearchSuggestRowMain">
-                        <span className="mapSearchSuggestRowName">{pub.name}</span>
-                        {pub.address ? (
-                          <span className="mapSearchSuggestBorough">{pub.address}</span>
-                        ) : null}
-                      </span>
-                      <span className="mapSearchSuggestMeta">
-                        {pub.distanceLabel ? (
-                          <span className="mapSearchSuggestDistance">{pub.distanceLabel}</span>
-                        ) : null}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : null}
+              {mergedUkBasePubs.length > 0 ? (
+                <div
+                  role="group"
+                  aria-label={UK_BASE_SEARCH_GROUP_LABEL}
+                  className="mapSearchSuggestGroup"
+                >
+                  <p className="mapSearchSuggestGroupHead">
+                    <span>{UK_BASE_SEARCH_GROUP_LABEL}</span>
+                  </p>
+                  {mergedUkBasePubs.map((pub, offset) => {
+                    const index = ukBaseStartIndex + offset;
+                    return (
+                      <div
+                        key={pub.id}
+                        id={optionId(index)}
+                        role="option"
+                        data-venue-id={pub.id}
+                        aria-selected={safeActive === index}
+                        className={`mapSearchSuggestRow${safeActive === index ? " isActive" : ""}`}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => activate({ type: "ukBase", item: pub })}
+                        onPointerEnter={() => chooseActiveIndex(index)}
+                      >
+                        <span className="mapSearchSuggestRowMain">
+                          <span className="mapSearchSuggestRowName">{pub.name}</span>
+                          {pub.address ? (
+                            <span className="mapSearchSuggestBorough">{pub.address}</span>
+                          ) : null}
+                        </span>
+                        <span className="mapSearchSuggestMeta">
+                          {pub.distanceLabel ? (
+                            <span className="mapSearchSuggestDistance">{pub.distanceLabel}</span>
+                          ) : null}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
 
-            {/* Empty state lives inside the listbox so the combobox panel keeps a
-                non-zero accessible surface on a miss (Enter must not collapse it). */}
-            {showEmptyLine ? (
-              <div
-                id={emptyStateId}
-                className="mapSearchSuggestEmpty"
-                data-testid="map-search-no-results"
-                role="presentation"
-              >
-                <p className="mapSearchSuggestEmptyTitle">{NO_RESULTS_MESSAGE}</p>
-                <MapSearchMissRecovery query={trimmed} areaNames={missAreaNames} onChooseArea={() => onQueryChange("")} />
-              </div>
-            ) : null}
-
-            {/* The answer first, then the way on: the Pal door follows the results or the miss. */}
+              {/* Empty state lives inside the listbox so the combobox panel keeps a
+                  non-zero accessible surface on a miss (Enter must not collapse it). */}
+              {showEmptyLine ? (
+                <div
+                  id={emptyStateId}
+                  className="mapSearchSuggestEmpty"
+                  data-testid="map-search-no-results"
+                  role="presentation"
+                >
+                  <p className="mapSearchSuggestEmptyTitle">{NO_RESULTS_MESSAGE}</p>
+                  <MapSearchMissRecovery query={trimmed} areaNames={missAreaNames} onChooseArea={() => onQueryChange("")} />
+                </div>
+              ) : null}
+            </div>
+            <LondonMapGuides cityId={cityId} query={trimmed} includeLocalResults={includeLocalResults}
+              station={stationGuide} nearbyLink={nearby ? nearbyLink : undefined} />
             <MapSearchPalHandoff query={trimmed} settled={!searchBusy} noResults={showEmptyLine} />
           </div>
-          <LondonMapGuides cityId={cityId} query={trimmed} includeLocalResults={includeLocalResults}
-            station={stationGuide} nearbyLink={nearby ? nearbyLink : undefined} />
         </div>
       ) : null}
       <p

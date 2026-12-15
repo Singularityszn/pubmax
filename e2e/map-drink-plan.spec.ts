@@ -156,7 +156,7 @@ for (const drink of ["beer", "coffee", "wine", "cocktail"] as const) {
     await page.goto(`/map?mode=build&drink=${drink}&pubs=venue-149rmv7,venue-1vle947`);
     await expect(page.getByRole("button", { name: "Show whole walk", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Find pubs", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "List view of venues on the map" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "List view of venues on the map" })).toHaveCount(0);
     const route = page.locator(".mapDrawer.left .routePanel");
     await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
     await expect(route.locator(".routeList > li")).toHaveCount(2);
