@@ -6,6 +6,9 @@ import { RowList, RowListItem } from "@/components/ui/row-list";
 import Screen from "@/components/ui/screen";
 import { metadataSiteName } from "@/lib/brandNaming";
 import { CHALLENGE_COPY, CHALLENGE_IDS, challengeOfTheMonthAt } from "@/lib/challenges";
+import { listEnabledCities } from "@/lib/cities";
+import { cityMapShareUrl } from "@/lib/cityMapHref";
+import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { curatedCrawls } from "@/lib/curatedCrawls";
 import {
   GUIDES_PATH,
@@ -53,7 +56,7 @@ function pubMeta(pub: Pick<HistoricPub, "dateLabel" | "borough" | "listed">): st
 }
 
 export default async function GuidesPage() {
-  const pubs = await loadHistoricPubs();
+  const [pubs, drinks] = await Promise.all([loadHistoricPubs(), loadDrinkBrandLandings()]);
   const now = new Date();
   const pick = pickPubOfTheWeek(pubs, now);
   const monthly = challengeOfTheMonthAt(now);
@@ -193,6 +196,36 @@ export default async function GuidesPage() {
               </p>
             </section>
           ) : null}
+
+          <section id="plan" className="guidesSection" aria-labelledby="guides-plan-title">
+            <h2 id="guides-plan-title" className="guidesSectionTitle">Plan your round</h2>
+            <div className="guidesMore guidesLinks">
+              <Link prefetch={false} href="/pub-crawl-cost">Estimate your crawl cost</Link>
+              <Link prefetch={false} href="/price-pulse">London pint price trends</Link>
+            </div>
+            {drinks.length > 0 ? (
+              <details>
+                <summary>Compare London pint prices by drink</summary>
+                <div className="guidesMore guidesLinks">
+                  {drinks.map(({ slug, brandLabel }) => (
+                    <Link key={slug} prefetch={false} href={`/drink/${encodeURIComponent(slug)}`}>
+                      {brandLabel}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            ) : null}
+            <details>
+              <summary>Find a pub map by city</summary>
+              <div className="guidesMore guidesLinks">
+                {listEnabledCities().map(({ id, displayName }) => (
+                  <Link<string> key={id} prefetch={false} href={cityMapShareUrl(id)}>
+                    {displayName}
+                  </Link>
+                ))}
+              </div>
+            </details>
+          </section>
         </Screen>
       </main>
     </div>

@@ -298,6 +298,11 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
 
             <CityCrawlLinks groups={cityCrawlGroups} />
 
+            <nav className="crawlPlanLinks" aria-label="Plan your budget">
+              <Link prefetch={false} href="/pub-crawl-cost">Estimate your crawl cost</Link>
+              <Link prefetch={false} href="/guides#plan">Pint prices and city maps</Link>
+            </nav>
+
             <RoundStarter />
 
             <p className="crawlEmptyBody crawlOwnLead">

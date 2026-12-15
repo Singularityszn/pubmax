@@ -714,3 +714,19 @@
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
+
+.crawlPlanLinks {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.crawlPlanLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
