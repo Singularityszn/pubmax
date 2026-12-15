@@ -170,6 +170,7 @@ function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = 
           />
         ) : (
           <NearMeNow
+            key={cityId}
             cityId={cityId}
             autoLocate={hydrated && autoLocate}
             initialPatchId={initialPatchId}
@@ -182,7 +183,7 @@ function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = 
         )}
         {/* Pint roulette sits under the whole Pint answer, never in front of
             it: the answer is the page, and a random pick is the aside. */}
-        {regional || mode === "desk" ? null : <NearPintRoulette facts={rouletteFacts} cityId={cityId} />}
+        {regional || mode === "desk" ? null : <NearPintRoulette key={`roulette-${cityId}`} facts={rouletteFacts} cityId={cityId} />}
         {/* The first-run setup is offered here, under the answer, and never
             stands in front of it (owner decision 16 Oct 2026). */}
         {!regional && <NearOnboardingChip />}

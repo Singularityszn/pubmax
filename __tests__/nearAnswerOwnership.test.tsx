@@ -3,6 +3,8 @@ import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import NearPageClient from "@/components/nearme/NearPageClient";
+import { PREFERRED_CITY_KEY } from "@/lib/cityPreference";
 import NearMeNow from "@/components/nearme/NearMeNow";
 import NearDeskNow from "@/components/nearme/NearDeskNow";
 import { londonDayKey } from "@/lib/londonHour";
@@ -18,8 +20,10 @@ const boundary = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => boundary.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
   useRouter: () => ({ replace: boundary.replace, push: boundary.push }),
 }));
+vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/lib/venuesSlim", () => ({ loadSlimVenuesForCity: boundary.slim }));
 vi.mock("@/lib/nearDeskVenues", () => ({ loadDeskVenues: boundary.desks }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: boundary.track }));
@@ -93,6 +97,24 @@ async function completeRead() {
     deskRead.resolve(desks);
   });
 }
+
+it("drops a loaded regional pack when a London patch replaces the location search", async () => {
+  localStorage.setItem(PREFERRED_CITY_KEY, "leeds");
+  const open = async (query: string) => {
+    window.history.replaceState(null, "", `/near?${query}`);
+    await act(async () => root?.render(createElement(NearPageClient, {})));
+  };
+  boundary.slim.mockResolvedValueOnce(pints.map((pub) => ({ ...pub, name: "Leeds pub" })));
+  await open("locate=1");
+  await act(async () => completeLocation("success"));
+  expect(host.textContent).toContain("Leeds pub");
+
+  await open("patch=soho");
+  await act(async () => slimRead.resolve(pints));
+  expect(boundary.slim.mock.calls.map(([city]) => city)).toEqual(["leeds", "london"]);
+  expect(host.textContent).toContain("Test Pub");
+  expect(host.textContent).not.toContain("Leeds pub");
+});
 
 describe("pint answer telemetry", () => {
   it("shows a valid pint when the map supplies its resident venue projection", async () => {
