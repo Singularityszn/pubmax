@@ -118,10 +118,11 @@ export function planChecks({ changed, importers, testFiles, readText }) {
     (path) => TYPESCRIPT.test(path) && !NOT_TYPECHECKED.test(path),
   );
 
+  // These checks walk both UI trees without importing their components.
+  const uiFiles = paths.filter((path) => /^(?:app|components)\/.+\.tsx$/.test(path));
   const named = testFiles.filter((test) => {
-    // The prefetch fence walks both UI trees without importing their components.
-    if (test === "__tests__/linkPrefetchFence.test.ts" &&
-        paths.some((path) => /^(?:app|components)\/.+\.tsx$/.test(path) && !path.endsWith(".test.tsx"))) {
+    if (test === "__tests__/viewerSessionSeam.test.ts" && uiFiles.length) return true;
+    if (test === "__tests__/linkPrefetchFence.test.ts" && uiFiles.some((path) => !path.endsWith(".test.tsx"))) {
       return true;
     }
     let text;
