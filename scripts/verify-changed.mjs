@@ -9,6 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { CITY_VENUE_PACKS } from "../lib/cityVenuePacks.mjs";
 import { POSTGRES_BACKED_SUITES } from "./rls/postgresSuites.mjs";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -139,6 +140,11 @@ export function planChecks({ changed, importers, testFiles, readText }) {
   const related = present.flatMap((path) =>
     /(?:^|\/)(?:package\.json|(?:vitest|vite)\.config\.[^/]+)$/.test(path) ? importersOf(path) : [path],
   );
+
+  // The price-band builder reads these packs with fs, outside Vitest's import graph.
+  if (Object.values(CITY_VENUE_PACKS).some((pack) => pack.enabled && paths.includes(`public${pack.slimVenuesPath}`))) {
+    related.push("scripts/build_price_bands.mjs");
+  }
 
   return {
     lint: sorted(present.filter((path) => LINTED.test(path))),

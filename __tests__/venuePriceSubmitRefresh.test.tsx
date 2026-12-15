@@ -64,6 +64,25 @@ afterEach(async () => {
 });
 
 describe("Pint Drop sheet refresh", () => {
+  it("only offers the recorded pint for beer, never for another drink or an estimate", async () => {
+    const render = (replaceEstimate = false) => act(async () => {
+      root.render(createElement(VenuePriceSubmit, {
+        venueId: "venue-1", venueName: "The Test Arms", communityPrices,
+        laneCategory: "alcohol-free", baselinePriceGbp: 6.90, replaceEstimate,
+      }));
+    });
+    await render();
+    const chips = () => container.querySelector(".vpsubQuick")?.textContent;
+    expect(chips()).not.toContain("6.90");
+    expect(chips()).not.toContain("on record");
+    const beer = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="radio"]'))
+      .find((button) => button.textContent === "Beer");
+    await act(async () => beer!.click());
+    expect(chips()).toContain("£6.90on record");
+    await render(true);
+    expect(chips()).not.toContain("on record");
+  });
+
   it("notifies the open venue after the price write succeeds", async () => {
     submit.mockResolvedValue({
       ok: true,

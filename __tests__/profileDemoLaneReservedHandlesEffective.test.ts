@@ -21,17 +21,9 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 
 import { postgresSkipReason } from "./helpers/postgres";
-
-type Session = {
-  sqlFile(path: string): void;
-  sql(statement: string): { ok: boolean; out: string; err: string };
-  reloadPostgrestSchema(): Promise<void>;
-  stop(): Promise<void>;
-  restBaseUrl: string;
-  serviceRoleKey: string;
-};
 
 const ROOT = process.cwd();
 const MIGRATIONS = join(ROOT, "supabase/migrations");
@@ -52,7 +44,7 @@ const PUB = "venue-eltcmh";
 
 const skipReason = postgresSkipReason();
 const nativeFetch = globalThis.fetch;
-let session: Session | null = null;
+let session: RlsSession | null = null;
 let routes: {
   PATCH: typeof import("@/app/api/profiles/[handle]/route").PATCH;
   DELETE: typeof import("@/app/api/profiles/[handle]/route").DELETE;
@@ -61,7 +53,7 @@ let routes: {
 };
 let profiles: typeof import("@/lib/profileStore").supabaseProfileStore;
 
-function db(): Session {
+function db(): RlsSession {
   if (!session) throw new Error("Demo lane proof has no database session");
   return session;
 }
@@ -98,11 +90,7 @@ function departedRow(): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  // @ts-expect-error The existing executable session harness has no declarations.
-  const harness = await import("../scripts/rls/session-harness.mjs") as {
-    startRlsSession(): Promise<Session>;
-  };
-  session = await harness.startRlsSession();
+  session = await startRlsSession();
   try {
     for (const name of readdirSync(MIGRATIONS)
       .filter((name) => name.endsWith(".sql")

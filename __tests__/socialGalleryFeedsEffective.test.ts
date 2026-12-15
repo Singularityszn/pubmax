@@ -1,16 +1,8 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 import { postgresSkipReason } from "./helpers/postgres";
-
-type Session = {
-  sqlFile(path: string): void;
-  sql(statement: string): { ok: boolean; out: string; err: string };
-  reloadPostgrestSchema(): Promise<void>;
-  stop(): Promise<void>;
-  restBaseUrl: string;
-  serviceRoleKey: string;
-};
 
 const skipReason = postgresSkipReason();
 const owner = "a2920000-0000-4000-8000-000000000001";
@@ -21,15 +13,13 @@ const ordinary = "a2920000-0000-4000-8000-000000000005";
 const heldPost = "a2920000-0000-4000-8000-000000000006";
 const heldPrimary = "a2920000-0000-4000-8000-000000000007";
 const nativeFetch = globalThis.fetch;
-let session: Session | undefined;
+let session: RlsSession | undefined;
 let store: typeof import("@/lib/socialPostStore").supabaseSocialPostStore;
 const requests: string[] = [];
 
 beforeAll(async () => {
   if (skipReason) return;
-  // @ts-expect-error The session harness is JavaScript without declarations.
-  const harness = await import("../scripts/rls/session-harness.mjs") as { startRlsSession(): Promise<Session> };
-  session = await harness.startRlsSession();
+  session = await startRlsSession();
   try {
     const migrations = join(process.cwd(), "supabase/migrations");
     const migration = "20261205130000_0303_social_direct_publication.sql";

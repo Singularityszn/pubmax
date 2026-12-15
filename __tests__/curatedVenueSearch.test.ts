@@ -74,6 +74,13 @@ describe("branch search before the eight-result limit", () => {
       .toEqual(["venue-1g9ombc"]);
   });
 
+  it("finds a named regional pub and its city in comparison search", async () => {
+    const id = "venue-lds-123";
+    fixtures.index.set(id, { id, name: "The Bell", borough: "Leeds", lat: 53.79, lng: -1.55 });
+    const response = await GET(new Request("https://pubmaxxing.com/api/venue-search?q=Bell%20Leeds&scope=pub-comparison"));
+    expect((await response.json()).venues).toEqual([{ id, name: "The Bell", area: "Leeds" }]);
+  });
+
   it("applies comparison eligibility before limiting eight suggestions", async () => {
     const excluded = [
       ...["bar", "club", "food", "restaurant", "cafe", "hotel_lounge", "library", "coworking", "other"].map((kind, index) => ({
@@ -81,7 +88,6 @@ describe("branch search before the eight-result limit", () => {
       })),
       { id: "venue-private", name: "The Crown Members Only Club" },
       { id: "venue-retired", name: "The Crown", retired: true as const },
-      { id: "venue-mcr-abc", name: "The Crown" },
       { id: "venue-uk-n123", name: "The Crown" },
     ];
     const eligible = [...fixtures.index.entries()];

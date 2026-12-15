@@ -216,12 +216,12 @@ describe("the card", () => {
     const html = renderToStaticMarkup(
       <PintRouletteCard pick={pick} origin={{ lat: 0, lng: 0, fromReader: true }} cap={5} onSpinAgain={() => {}} />,
     );
-    expect(html).toContain("Picked at random from one of 12 pubs with a listed pint at £5.00 or less within 15 minutes&#x27; walk.");
+    expect(html).toContain("Picked at random from one of 12 pubs with a listed pint at £5.00 or less within about 15 minutes&#x27; walk.");
     expect(html).toContain("The Harp");
     expect(html).toContain("£4.80");
     expect(html).not.toContain("On record · Pint Prices · read 2 Oct");
     expect(pintRoulettePoolLine({ ...pick, poolSize: 2, drawPoolSize: 1 }, 5)).toContain("the only other pub");
-    expect(html).toContain("7 min walk");
+    expect(html).toContain("About 7 min walk");
     expect(html).toContain("Grade II listed.");
     expect(html).toContain("Spin again");
     // The link and the share both open the pub on the map.
@@ -233,19 +233,19 @@ describe("the card", () => {
     const html = renderToStaticMarkup(
       <PintRouletteCard pick={{ ...pick, poolSize: 1, drawPoolSize: 1, factLine: null }} origin={{ lat: 0, lng: 0, fromReader: false }} cap={null} onSpinAgain={() => {}} />,
     );
-    expect(html).toContain("7 min walk from central London");
-    expect(html).toContain("Picked at random from the only pub with a listed pint within 15 minutes&#x27; walk.");
+    expect(html).toContain("About 7 min walk from central London");
+    expect(html).toContain("Picked at random from the only pub with a listed pint within about 15 minutes&#x27; walk.");
     expect(html).not.toContain("Spin again");
     expect(html).not.toContain("Grade");
   });
 
   it("words the empty wheel and the pool honestly", () => {
     expect(pintRouletteEmptyLine(null, true)).toBe(
-      "The wheel came up empty. No pub with a listed pint within 15 minutes' walk of you.",
+      "The wheel came up empty. No pub with a listed pint within about 15 minutes' walk of you.",
     );
-    expect(pintRouletteEmptyLine(6, false)).toContain("at £6.00 or less within 15 minutes' walk of central London");
+    expect(pintRouletteEmptyLine(6, false)).toContain("at £6.00 or less within about 15 minutes' walk of central London");
     expect(pintRoulettePoolLine({ ...pick, poolSize: 3, drawPoolSize: 3 }, null)).toBe(
-      "Picked at random from one of 3 pubs with a listed pint within 15 minutes' walk.",
+      "Picked at random from one of 3 pubs with a listed pint within about 15 minutes' walk.",
     );
   });
 });
