@@ -6,7 +6,7 @@ import "./mapOpeningSearch.css";
 const SEARCH_PANEL = "map-opening-search-panel";
 const buttonClass = buttonVariants({ variant: "secondary", size: "icon", className: "shrink-0 uiButton--pill" });
 
-export default function MapOpeningSearch({ version }: { version: string }) {
+export default function MapOpeningSearch({ version, summary }: { version: string; summary: string | null }) {
   return (
     <>
       <div className="mapOpeningSearch" suppressHydrationWarning>
@@ -39,7 +39,7 @@ export default function MapOpeningSearch({ version }: { version: string }) {
           </form>
           <div className="mapOpeningBrowse">
             <p>Search for a pub or area to see listed pint prices on the London map.</p>
-            <LondonMapGuides cityId="london" />
+            <LondonMapGuides cityId="london" summary={summary} />
           </div>
           <p className="mapOpeningSearchStatus" role="status" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
           <ul className="mapOpeningSearchResults" aria-label="London pub results" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />

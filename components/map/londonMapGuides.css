@@ -14,6 +14,14 @@
   color: var(--color-text-muted);
 }
 
+.londonMapGuidesSummary {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--color-text);
+}
+
 .londonMapGuides div {
   display: flex;
   flex-wrap: wrap;

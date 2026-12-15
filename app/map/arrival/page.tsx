@@ -163,7 +163,7 @@ async function MapArrivalShell({ placeArrival, ukNationalBrowse }: {
   const pricesReadLine =
     placeArrival || ukNationalBrowse
       ? null
-      : mapPricesReadLineFor("london");
+      : mapPricesReadLineFor("london", zonePintIndex);
   return (
     <>
       <PubMaxingShell
