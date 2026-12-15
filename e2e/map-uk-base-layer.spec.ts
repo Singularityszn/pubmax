@@ -386,10 +386,11 @@ test("a fresh national overview loads counts without pub shards and gives the ph
   await expectMapLoadingFrameReleased(page);
   const layers = await openMobileMapLayers(page);
   await layers.getByRole("button", { name: "List view of venues on the map" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Zoom in to list pubs" })).toBeVisible();
-  await expect(page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]')).toContainText("Zoom in on the map to load pubs in this view.");
-  await page.getByRole("button", { name: "Close pub list" }).click();
-  await expect(page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]')).toHaveCount(0);
+  const list = page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]');
+  await expect(list.getByRole("status").filter({ hasText: "Zoom in to list pubs" })).toBeVisible();
+  await expect(list).toContainText("Zoom in on the map to load pubs in this view.");
+  await list.getByRole("button", { name: "Close and return to the UK map", exact: true }).click();
+  await expect(list).toHaveCount(0);
 
   // Count bubbles and the search gazetteer are available below the zoom gate.
   // The pub manifest and cell shards must stay unfetched.
