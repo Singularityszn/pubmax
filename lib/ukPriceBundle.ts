@@ -634,9 +634,7 @@ export const BUNDLE_DEFAULT_CATEGORY = "beer";
  * folds a lane's rows with it, and `bundlePriceInputs` keeps each drink's price
  * with it before it picks the cheapest drink.
  *
- * The freshest reading wins. A page read twice is one page answering twice,
- * and the later answer is the one that is true now. On a tie of dates the
- * dearer row stands: a price never wins because it is cheaper.
+ * `priceObservationSupersedes` ranks dates relative to the caller's `now`.
  *
  * Returns true when `candidate` should replace `held`.
  */
