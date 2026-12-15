@@ -92,6 +92,17 @@ afterEach(async () => {
 });
 
 describe("comparison request lifecycle", () => {
+  it("can vote on the chosen pubs without prices and drops the link as soon as a pub leaves", async () => {
+    await reply(latest(), { ...catalogue("Guinness"), drinks: [] });
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove Guinness, pint"]')!.click());
+    const vote = () => container.querySelector('a[href*="shortlist=1"]');
+    expect(vote()?.getAttribute("href")).toBe("/plan?shortlist=1&comparison=venue-a%2Cvenue-b");
+    expect(container.querySelector("#comparison-budget")).toBeNull();
+    expect(pending.some(({ init }) => init.method === "POST")).toBe(false);
+    await click("Remove");
+    expect(vote()).toBeNull();
+  });
+
   it("finds and compares an alternative without replacing three selected pubs", async () => {
     saveComparisonDraft({ venueIds: ["venue-a", "venue-b", "venue-c"], order }, "guest");
     session.accountRevision = 1;

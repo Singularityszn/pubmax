@@ -14,6 +14,7 @@ import {
 } from "@/lib/pubComparison";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 import PubComparisonResults from "./PubComparisonResults";
+import { ComparisonVoteLink } from "./PubComparisonShare";
 import { comparisonMoney } from "@/lib/pubComparisonPresentation";
 
 type SearchHit = { id: string; name: string; area: string };
@@ -95,6 +96,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const inputsChangedRef = useRef(false);
   const venueKey = selected.map((venue) => venue.id).join(",");
   const { catalogue: currentCatalogue, error: currentCatalogueError, retry: retryCatalogue } = usePubComparisonCatalogue(venueKey);
+  const noListedDrinks = currentCatalogue?.drinks.length === 0 && order.length === 0;
   const meetingAvailable = currentCatalogue?.meetingPoints.some((point) => point.id === meetingPointId);
   const request = useMemo<PubComparisonRequest>(() => ({
     venueIds: selected.map((venue) => venue.id), order,
@@ -303,10 +305,17 @@ function ComparisonSession({ owner }: { owner: string | null }) {
             </li>;
           })}
         </ul>
+        {noListedDrinks ? <p role="status">{currentCatalogue.coverage === "partial"
+          ? "We couldn’t check all the drink prices here."
+          : "We have no listed drinks to compare here."}</p> : null}
+        {currentCatalogue && selected.length >= 2 && !order.length ? <>
+          <p>{owner === "guest" ? "Sign in to let your mates pick the pub." : "Let your mates pick the pub."} No order needed.</p>
+          <ComparisonVoteLink ids={request.venueIds}>Start a pub vote</ComparisonVoteLink>
+        </> : null}
       </fieldset>
 
       {currentCatalogueError ? <div role="alert"><p>{currentCatalogueError}</p><p>Remove an unavailable pub or retry the read.</p><Button variant="secondary" type="button" onClick={retryCatalogue}>Retry listed drinks</Button></div> : null}
-      {selected.length > 0 ? <fieldset>
+      {selected.length > 0 && !noListedDrinks ? <fieldset>
         <legend>Compare your order</legend>
         <p>Choose exact drinks and servings. Alcohol-free drinks, soft drinks and coffee appear when a menu records them.</p>
         {!currentCatalogue ? currentCatalogueError ? null : <p role="status">Loading listed drinks…</p> : currentCatalogue.drinks.length === 0 ? <p>No comparable named drinks and servings are recorded for these pubs. Choose another pub or open its menu.</p>
@@ -341,9 +350,11 @@ function ComparisonSession({ owner }: { owner: string | null }) {
         <NearbyResults result={visibleNearby} budget={budget} busy={busy} compare={(id) => void compareAlternative(id)} />
       </fieldset> : null}
 
-      <ComparisonDetails catalogue={currentCatalogue} selected={meetingPointId}
-        onChange={(value) => changeInputs(() => setMeetingPointId(value))} />
-      <Button type="submit" data-primary-action="" disabled={selected.length < 2 || order.length === 0 || busy}>{busy ? "Comparing…" : "Compare these pubs"}</Button>
+      {!noListedDrinks ? <>
+        <ComparisonDetails catalogue={currentCatalogue} selected={meetingPointId}
+          onChange={(value) => changeInputs(() => setMeetingPointId(value))} />
+        <Button type="submit" data-primary-action="" disabled={selected.length < 2 || order.length === 0 || busy}>{busy ? "Comparing…" : "Compare these pubs"}</Button>
+      </> : null}
       {error ? <p role="alert">{error}</p> : null}
     </form>
     {alternative?.key === nearbyKey ? (

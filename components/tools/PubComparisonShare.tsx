@@ -106,6 +106,12 @@ function PrivatePoll({ venues, handle }: { venues: PubComparisonResultVenue[]; h
   </div>;
 }
 
+export function ComparisonVoteLink({ ids, children }: { ids: string[]; children: string }) {
+  return <Button asChild variant="secondary">
+    <Link<string> href={`/plan?shortlist=1&comparison=${encodeURIComponent(ids.join(","))}`} prefetch={false}>{children}</Link>
+  </Button>;
+}
+
 export default function PubComparisonShare({ venues }: { venues: PubComparisonResultVenue[] }) {
   const { user, handle, accountRevision } = useAuth();
   const session = useViewerSession();
@@ -179,7 +185,7 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
         <p>Your mates can vote for one of these pubs.</p>
         <ul>{venues.map((venue) => <li key={venue.id}>{comparisonPubLabel(venue)}</li>)}</ul>
         <p>{session.signedIn && handle ? "Create a vote to share with your mates." : "Sign in or create an account to publish and manage the vote."}</p>
-        <Button asChild variant="secondary"><Link<string> href={`/plan?shortlist=1&comparison=${encodeURIComponent(venues.map((venue) => venue.id).join(","))}`} prefetch={false}>Continue to vote</Link></Button>
+        <ComparisonVoteLink ids={venues.map((venue) => venue.id)}>Continue to vote</ComparisonVoteLink>
       </div> : null}
     </div> : null}
     {session.signedIn && user && handle ? <PrivatePoll key={`${accountRevision}:${user.id}:${handle}`} venues={venues} handle={handle} /> : null}
