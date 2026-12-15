@@ -9,6 +9,8 @@ import type { LastPintDecision } from "@/lib/tfl";
 import type { DropWithPhotos, PintDropsState } from "@/components/map/usePintDrops";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import PintDropMessage from "@/components/map/PintDropMessage";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import NearbyPints from "./NearbyPints";
 import VenuePriceStory from "@/components/map/VenuePriceStory";
 import { DROP_READ_UNAVAILABLE_LINE } from "@/lib/firstDropNudge";
 import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
@@ -55,6 +57,8 @@ export default function VenuePintsTab({
   const hasDemoDrops = drops.some((drop) => drop.provenance === "demo");
   return (
     <>
+      {isLondon && !composerOpen && isPublicRankablePub(venue)
+        ? <NearbyPints key={venue.id} venueId={venue.id} rows={pintRows} /> : null}
       {/* Desktop docked panel (N3): price history sits beside the
           Pint Drops list in a two-column layout instead of stacking. This
           wrapper is a no-op on mobile (venueSheet.css only grids it ≥1024px);

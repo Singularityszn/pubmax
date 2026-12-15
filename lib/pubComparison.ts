@@ -80,6 +80,7 @@ export type NearbyPubComparisonRequest = {
   request: PubComparisonRequest;
   excludedVenueIds: string[];
   budgetPence?: number;
+  sort?: "distance";
 };
 export type NearbyPubComparisonResult = {
   origin: PubComparisonResultVenue;
@@ -101,13 +102,15 @@ function onlyKeys(value: Record<string, unknown>, allowed: readonly string[]): b
 }
 
 export function parseNearbyPubComparisonRequest(value: unknown): NearbyPubComparisonRequest | null {
-  if (!record(value) || !onlyKeys(value, ["request", "excludedVenueIds", "budgetPence"])) return null;
+  if (!record(value) || !onlyKeys(value, ["request", "excludedVenueIds", "budgetPence", "sort"])) return null;
+  if (value.sort !== undefined && value.sort !== "distance") return null;
   const request = parsePubComparisonRequest(value.request);
   const excludedVenueIds = parseComparisonVenueIds(value.excludedVenueIds, true);
   if (!request || !excludedVenueIds || request.meetingPointId) return null;
   if (value.budgetPence !== undefined && (!Number.isSafeInteger(value.budgetPence)
     || (value.budgetPence as number) < 1 || (value.budgetPence as number) > 1_000_000)) return null;
-  return { request, excludedVenueIds, ...(typeof value.budgetPence === "number" ? { budgetPence: value.budgetPence } : {}) };
+  return { request, excludedVenueIds, ...(value.sort === "distance" ? { sort: value.sort } : {}),
+    ...(typeof value.budgetPence === "number" ? { budgetPence: value.budgetPence } : {}) };
 }
 function text(value: unknown, max: number): string | null {
   if (typeof value !== "string" || !value.trim() || value.length > max || /[\u0000-\u001f<>]/.test(value)) return null;

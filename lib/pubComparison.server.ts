@@ -117,7 +117,11 @@ export async function loadNearbyPubComparisons(input: NearbyPubComparisonRequest
     const result = comparePubOrders({ venueIds: [venue.id], order: input.request.order }, [venue]).venues[0]!;
     if (result.totalPence === null || (input.budgetPence !== undefined && result.totalPence > input.budgetPence)) return [];
     return [{ ...result, distanceKm: nearby[index]!.distance }];
-  }).sort((a, b) => a.totalPence! - b.totalPence! || a.distanceKm - b.distanceKm || a.id.localeCompare(b.id));
+  }).sort((a, b) => {
+    const distance = a.distanceKm - b.distanceKm;
+    const price = a.totalPence! - b.totalPence!;
+    return (input.sort === "distance" ? distance || price : price || distance) || a.id.localeCompare(b.id);
+  });
   return { origin: original, venues: candidates.slice(0, 10) };
 }
 

@@ -40,7 +40,11 @@ describe("pub comparison HTTP contract", () => {
     expect(reads.nearby).toHaveBeenCalledWith(nearby);
     expect((await POST(request({ nearby: { ...nearby, latitude: 51.5 } }))).status).toBe(400);
     expect((await POST(request({ nearby: { ...nearby, budgetPence: -1 } }))).status).toBe(400);
+    expect((await POST(request({ nearby: { ...nearby, sort: "unknown" } }))).status).toBe(400);
     expect(reads.nearby).toHaveBeenCalledTimes(1);
+    const byDistance = { ...nearby, sort: "distance" };
+    expect((await POST(request({ nearby: byDistance }))).status).toBe(200);
+    expect(reads.nearby).toHaveBeenLastCalledWith(byDistance);
   });
   it("accepts a private drink handoff but rejects coordinates and quantities", async () => {
     const seed = { venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" };

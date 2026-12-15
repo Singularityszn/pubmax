@@ -55,6 +55,12 @@ describe("comparison service", () => {
     const ties = await loadNearbyPubComparisons({ ...input, excludedVenueIds: [] });
     expect(ties.venues.map(({ id }) => id)).toEqual(["venue-c", "venue-d"]);
     expect(data.lookup).toHaveBeenCalledTimes(5);
+    const closer = rows.find((row) => row.id === "venue-e")!;
+    closer.lat = 51.5105;
+    const widerBudget = { ...input, budgetPence: 2700 };
+    expect((await loadNearbyPubComparisons(widerBudget)).venues.map(({ id }) => id)).toEqual(["venue-c", "venue-e"]);
+    const nearest = await loadNearbyPubComparisons({ ...widerBudget, sort: "distance" });
+    expect(nearest.venues.map(({ id }) => id)).toEqual(["venue-e", "venue-c"]);
   });
   it("starts with the chosen pub and the same serving at nearby eligible pubs", async () => {
     const rows = [
