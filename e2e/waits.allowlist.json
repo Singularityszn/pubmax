@@ -107,11 +107,6 @@
       "count": 1
     },
     {
-      "file": "e2e/drink-chip-controls.spec.ts",
-      "kind": "testTimeout",
-      "count": 2
-    },
-    {
       "file": "e2e/drink-context-history.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -175,11 +170,6 @@
       "file": "e2e/map-arrival-card-pins.spec.ts",
       "kind": "suiteTimeout",
       "count": 1
-    },
-    {
-      "file": "e2e/map-blocked-fallback.spec.ts",
-      "kind": "testTimeout",
-      "count": 8
     },
     {
       "file": "e2e/map-console-health.spec.ts",
@@ -477,27 +467,12 @@
       "count": 2
     },
     {
-      "file": "e2e/nearest-pub-journey.spec.ts",
-      "kind": "testTimeout",
-      "count": 3
-    },
-    {
-      "file": "e2e/nearest-pub-journey.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/night-memory-removal.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },
     {
       "file": "e2e/one-tap-measure.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/overview-price-door.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },

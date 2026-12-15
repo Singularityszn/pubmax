@@ -18,7 +18,13 @@ npm run validate-data                # refuse a row nobody could check
 ```
 
 The price bundle and slim index use the current time unless `SOURCE_DATE_EPOCH`
-sets a Unix timestamp in seconds. For `validate-data` rebuilds, an unset
+sets a Unix timestamp in seconds. The bundle builder uses that build time to
+rank observations both when it combines duplicate rows and when it selects
+prices for sampled estimates. With the same inputs and `SOURCE_DATE_EPOCH`,
+the UK price rows stay the same even if the machine clock changes.
+Live readers use the current time.
+
+For `validate-data` rebuilds, an unset
 `SOURCE_DATE_EPOCH` uses the committed price manifest's `sourceDateEpoch` when
 available. Validation also uses the committed slim manifest's revision when no
 data revision is set in the environment.

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { CONTACT_MAILTO } from "../lib/siteContact";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 // The three store-required doors on the You tab, at the phone width a reviewer
@@ -37,7 +38,11 @@ test.describe("the You tab's store doors", () => {
     await expect(legal.locator('a[href="/privacy"]')).toBeAttached();
     await expect(legal.locator('a[href="/terms"]')).toBeAttached();
     await expect(legal.locator('a[href="/account/delete"]')).toBeAttached();
-    await expect(legal.locator('a[href^="mailto:"]')).toBeAttached();
+    const contact = legal.locator('a[href^="mailto:"]');
+    await expect(contact).toHaveAttribute("href", CONTACT_MAILTO);
+    await expect(contact).toBeVisible();
+    await contact.click({ trial: true });
+    await page.screenshot({ path: `${PROOF}/support-390.png` });
 
     // A signed-out reader is never offered the delete door.
     await expect(page.locator("#delete-account")).toHaveCount(0);

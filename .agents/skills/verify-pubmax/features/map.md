@@ -7,10 +7,14 @@ The map shows pubs as priced pins on a 3-D London. Time to the first priced pin 
 - `map-load` paints the map and releases the loading frame.
 - `map-pin` paints a priced pin that opens the venue sheet.
 - `map-shell` shows the phone controls: search, area, filters, more, near me and drink.
+- `map-price` checks a selected pub while its Pint Drops load, after they arrive and after a failed read.
 
 ## How to get to it (user POV)
 
 - Open `/map`, or choose "Open the map" on the home page.
+- For `map-price`, run `npm run proof:map-price` in a checkout without local env files. It starts its own keyless build.
+  It reopens the shared pub from `e2e/helpers/communitySheetFixture.ts` through search and simulates a 503 at `/map?sel=venue-1k89h7u`.
+  The command prints the three phone screenshots and two trace paths under `artifacts/map-price/`.
 
 ## Driving it with Playwright
 

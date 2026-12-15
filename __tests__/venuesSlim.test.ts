@@ -246,17 +246,15 @@ describe("slim legacy and curated price boundaries", () => {
       priceObservedAt: row.priceObservedAt,
       cheapestPrice: row.cheapestPrice,
     });
-    for (const venue of [pin, defined(fullVenuesById.get(id))]) {
+    for (const venue of [pin, defined(mergeLazyDetailPins([pin], fullVenuesById)[0])]) {
       const rows = pinsToSlimVenues([venue]);
       expect(rows[0]).toMatchObject({
         id: row.id,
-        kind: "bar",
-        legacyOsmBar: true,
+        kind: "bar", legacyOsmBar: true,
         priceSource: row.priceSource,
         priceObservedAt: row.priceObservedAt,
         cheapestPrice: row.cheapestPrice,
-        lat: row.lat,
-        lng: row.lng,
+        lat: row.lat, lng: row.lng,
       });
       const payload = { revision: "resume-roundtrip", rows };
       serveSlimPayload(payload);
@@ -433,7 +431,9 @@ describe("legacy bar pint map semantics", () => {
   });
 
   it("never lets Tattoo Bar's cider stand as its pint", () => {
-    expect(defined(slim.find((row) => row.id === "venue-8rf7pi")).cheapestPrice).toBeNull();
+    expect(defined(slim.find((row) => row.id === "venue-8rf7pi"))).toMatchObject({
+      cheapestPint: "Guinness Microdraught Pint", cheapestPrice: 6.8, priceSource: "tattoo-bar.co.uk",
+    });
     expect(defined(fullVenuesById.get("venue-8rf7pi")).cheapestPrice).toBeNull();
   });
 
@@ -538,7 +538,7 @@ describe("venues_slim.json", () => {
                 "sourceName",
                 "priceSource",
                 "fairPint",
-                "hasRecordedPrice", "estimate",
+                "hasRecordedPrice", "bundlePint", "estimate",
                 "cheapestPint",
                 "measure",
                 // The day the cheapest figure was last read (lib/priceReadDay.mjs).

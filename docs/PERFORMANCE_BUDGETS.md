@@ -11,7 +11,7 @@ CI refuses a change that goes past it.
 - The method every perf spec shares: [`e2e/helpers/perfMeasurement.ts`](../e2e/helpers/perfMeasurement.ts)
 - The UX lane report: [`e2e/ux-lane-perf-verification.spec.ts`](../e2e/ux-lane-perf-verification.spec.ts) owns the arrival route list. It reports LCP, CLS, and decoded JavaScript in a Markdown table for the PR body. A route above its ceiling produces a warning. The job fails if it cannot measure a route.
 - The gate: the `performance-budget` job in `.github/workflows/performance.yml`, which runs nightly on main and on demand since 15 September 2026 (it ran on every pull request in `ci.yml` before that); the UX lane report is its own `ux-lane-performance` job in the same workflow, because one 15-minute wall cannot hold two full sweeps
-- The evidence behind a RED run: [`scripts/perf-ab.mjs`](../scripts/perf-ab.mjs), an `if: failure()` step in that same job. It rebuilds the merge base, re-measures the breached routes against it on the same box with the navigations interleaved, and prints whether the branch or the box is slower. It gates nothing and moves no ceiling; the rule is [`perf/AGENTS.md`](../perf/AGENTS.md)
+- A failed sweep compares breached routes with the merge base on the same runner. [The disposable runner](../scripts/e2e/run-disposable-plan-auth.mjs) runs [the comparison](../scripts/perf-ab.mjs) before it removes the branch build. The sweep stays red. The comparison skips identical commits and preserves time for the evidence upload. See [the performance rules](../perf/AGENTS.md).
 - The API gate: the `api-latency-budget` job in `.github/workflows/api-performance.yml` probes a successful main deployment
 
 ## What each metric means

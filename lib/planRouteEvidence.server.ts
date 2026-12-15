@@ -1,16 +1,17 @@
 import "server-only";
 
+import { fairPintEvidence } from "@/lib/fairPintPricing";
 import {
-  buildPriceEvidence,
   type AccessEvidenceSource,
   type PlanAccessEvidence,
   type PlanOpeningSchedule,
   type PlanPriceEvidence,
 } from "@/lib/planRouteEvidence";
-import { canonicalPintPriceInput } from "@/lib/canonicalPintPriceInput";
+import { getCity } from "@/lib/cities";
+import { readCityVenueIndex } from "@/lib/venueIndex";
+import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
 import { getVenueAccessibility } from "@/lib/venueAccessibilitySeeds";
 import { displayVenueName } from "@/lib/venueDisplay";
-import { getPricedVenues } from "@/lib/venuePriceIndex";
 import {
   loadWetherspoonsDirectoryPubs,
   matchWetherspoonsDirectoryPub,
@@ -18,31 +19,14 @@ import {
 
 type EvidenceVenue = { id: string; name: string; area: string; lat: number; lng: number };
 
-let priceIndex: Promise<Map<string, { pence: unknown; label: unknown; url: unknown; observedAt: unknown; datasets: unknown }>> | null = null;
-
-async function readPriceIndex() {
-  return new Map((await getPricedVenues()).map((venue) =>
-    [venue.id, canonicalPintPriceInput(venue, Date.now())]));
-}
-
-function loadPriceIndex(): Promise<Map<string, { pence: unknown; label: unknown; url: unknown; observedAt: unknown; datasets: unknown }>> {
-  priceIndex ??= readPriceIndex().catch(() => {
-    priceIndex = null;
-    return new Map();
-  });
-  return priceIndex;
-}
-
 export async function planPriceEvidenceForVenues(
   venues: readonly EvidenceVenue[],
   now: number,
 ): Promise<Map<string, PlanPriceEvidence>> {
-  const index = await loadPriceIndex();
-  return new Map(venues.map((venue) => {
-    const evidence = index.get(venue.id);
-    return [venue.id, evidence
-      ? buildPriceEvidence({ ...evidence, now })
-      : { pence: null, source: null, confidenceState: "unknown" as const }];
+  const index = await readCityVenueIndex(getCity("london"));
+  return new Map(venues.map(({ id }) => {
+    const pin = isVerifiedClosedCuratedVenue(id) ? undefined : index?.get(id)?.slimVenue;
+    return [id, fairPintEvidence(pin, now)];
   }));
 }
 

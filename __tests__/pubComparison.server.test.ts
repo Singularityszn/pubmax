@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const data = vi.hoisted(() => ({ base: vi.fn(), nearby: vi.fn(), lookup: vi.fn(), index: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/bundledVenueAliases", () => ({
+  canonicalBundledVenueId: (id: string) => id === "venue-uk-n42" ? "venue-a" : id,
+}));
 vi.mock("@/lib/ukBaseIndex", () => ({ lookupUkBasePubs: data.base }));
 vi.mock("@/lib/ukNationalPubSearch.server", () => ({ ukNationalPubsNear: data.nearby }));
 vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: data.lookup, readCityVenueIndex: data.index }));
@@ -158,6 +161,10 @@ describe("comparison service", () => {
   });
 
   it("refuses two aliases for the same pub", async () => {
+    const saved = await loadPubComparison({ ...request, venueIds: ["venue-uk-n42"] });
+    expect(saved.venues[0]).toMatchObject({ id: "venue-a", totalPence: 500 });
+    expect(data.base).not.toHaveBeenCalled();
+    await expect(loadPubComparisonCatalogue(["venue-uk-n42", "venue-a"])).rejects.toMatchObject({ status: 400 });
     data.lookup.mockImplementation(async () => ({ status: "found", canonicalId: "venue-a",
       venue: { id: "venue-a", name: "The Crown", borough: "Islington", lat: 51.51, lng: -0.12 }, slimVenue: {} }));
     await expect(loadPubComparison({ ...request, venueIds: ["venue-old", "venue-a"] }, undefined)).rejects.toMatchObject({ status: 400 });

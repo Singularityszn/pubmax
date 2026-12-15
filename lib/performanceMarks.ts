@@ -16,6 +16,8 @@ export type PubmaxPerformanceMark =
   | "pubmax:first-pins"
   | "pubmax:map-constructed"
   | "pubmax:map-style-load"
+  | "pubmax:map-first-frame"
+  | "pubmax:map-no-frame"
   | "pubmax:map-icons-ready"
   | "pubmax:map-scene-built"
   | "pubmax:pubs-source-loaded"
