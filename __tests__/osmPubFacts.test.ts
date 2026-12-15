@@ -117,6 +117,15 @@ describe("the committed London pack", () => {
 });
 
 describe("osmFactsForOsmIds", () => {
+  it("keeps a redrawn pub's source identity even when both OSM ids arrive", async () => {
+    const former = "way/775813753";
+    const current = "node/14321457957";
+    const facts = await osmFactsForOsmIds([former]);
+    expect(facts).toMatchObject({ osmId: current, liveSport: "yes", readOn: "2026-12-15" });
+    expect(await osmFactsForOsmIds([former, current])).toEqual(facts);
+    expect(await osmFactsForOsmIds([former, "way/479277796"])).toBeNull();
+  });
+
   it("joins one pub's facts by OSM id in any spelling, and states nothing for an unknown id", async () => {
     const facts = await osmFactsForOsmIds(["way/479277796"]);
     expect(facts).toMatchObject({ osmId: "way/479277796", wheelchair: "limited", liveSport: "yes" });
