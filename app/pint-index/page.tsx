@@ -27,7 +27,8 @@ import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { formatPrice } from "@/lib/venues";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import { computeZonePintIndex, zonePintSummary } from "@/lib/zones";
+import { zonePintSummary } from "@/lib/mapPricesReadLine.server";
+import { computeZonePintIndex } from "@/lib/zones";
 import PintIndexScreen from "./PintIndexScreen";
 
 import "@/components/listing/listing.css";

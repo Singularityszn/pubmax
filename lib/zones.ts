@@ -221,9 +221,3 @@ export function zoneOrderSurpriseLine(index: ZonePintIndex): string | null {
 export function formatZoneGbp(value: number | null): string {
   return typeof value === "number" ? formatGbp(value) : "–";
 }
-
-/** Compare the published extremes only when two zones cleared the sample floor. */
-export function zonePintSummary(index: ZonePintIndex | null): string | null {
-  if (!index?.dearest || !index.cheapest || index.dearest.zone === index.cheapest.zone) return null;
-  return `Zone ${index.dearest.zone}'s median cheapest pint is ${formatZoneGbp(index.dearest.medianGbp)}. Zone ${index.cheapest.zone}'s is ${formatZoneGbp(index.cheapest.medianGbp)}.`;
-}
