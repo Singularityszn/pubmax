@@ -69,6 +69,7 @@ describe("/ingest owned PostHog proxy", () => {
     const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
     expect(url.toString()).toBe("https://eu.i.posthog.com/e/?ip=1&ver=1.407.2");
     expect(init.method).toBe("POST");
+    expect(init.redirect).toBe("error");
     expect(Object.fromEntries(new Headers(init.headers))).toEqual({
       accept: "*/*",
       "content-type": "application/json",
@@ -88,6 +89,7 @@ describe("/ingest owned PostHog proxy", () => {
       await POST(new Request("https://pubmaxxing.com/ingest/e/", {
         method: "POST",
         headers: {
+          "user-agent": "Mozilla/5.0 PubmaxxBrowser/18.0",
           "x-vercel-forwarded-for": address,
           "x-forwarded-for": "203.0.113.99",
           "content-type": "application/json",
@@ -95,6 +97,8 @@ describe("/ingest owned PostHog proxy", () => {
         body: "{}",
       }), { params: Promise.resolve({ path: ["e"] }) });
     }
+    expect(outgoing.mock.calls.map(([, init]) => new Headers(init.headers).get("user-agent")))
+      .toEqual(["Mozilla/5.0 PubmaxxBrowser/18.0", "Mozilla/5.0 PubmaxxBrowser/18.0"]);
     expect(outgoing.mock.calls.map(([, init]) => new Headers(init.headers).get("x-forwarded-for")))
       .toEqual(["198.51.100.41", "198.51.100.42"]);
   });
@@ -113,6 +117,7 @@ describe("/ingest owned PostHog proxy", () => {
       new Request("https://pubmaxxing.com/ingest/static/array.js?v=1.407.2", {
         headers: {
           cookie: "pubmax_admin_session=forbidden",
+          "user-agent": "Mozilla/5.0 PubmaxxBrowser/18.0",
           referer: "https://pubmaxxing.com/private",
         },
       }),

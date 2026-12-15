@@ -11,6 +11,7 @@ import { isAnonymousAnalyticsId } from "@/lib/analyticsIdentity";
 import { boundedText } from "@/lib/boundedRequest.server";
 import { isEventsRateLimited } from "@/lib/eventsRateLimit";
 import { capturePosthogEvent, isPosthogConfigured } from "@/lib/posthogServer";
+import { posthogUserAgent } from "@/lib/posthogVisitor.server";
 import { clientIp } from "@/lib/supabase";
 import { analyticsReceiptStore } from "@/lib/analyticsReceiptStore";
 import { analyticsDeliveryTokenDigest, verifyAnalyticsDeliveryToken } from "@/lib/verifiedAnalytics.server";
@@ -21,7 +22,6 @@ export const runtime = "nodejs";
 // Beacon payloads are tiny; anything larger is not one of ours.
 const MAX_BODY_BYTES = 6_000;
 const MAX_BROWSER_DIMENSION = 32_768;
-const MAX_USER_AGENT_LENGTH = 1_000;
 
 function noContent(delivery?: "delivered" | "retry" | "discard"): Response {
   return new Response(null, {
@@ -49,11 +49,6 @@ function safeDimension(value: unknown): number | undefined {
     && value <= MAX_BROWSER_DIMENSION
     ? value
     : undefined;
-}
-
-function safeUserAgent(value: string | null): string | undefined {
-  if (!value || value.length > MAX_USER_AGENT_LENGTH || /[\r\n]/.test(value)) return undefined;
-  return value;
 }
 
 function safeReferrer(value: unknown, currentUrl: string): string | undefined {
@@ -172,7 +167,7 @@ export async function POST(req: Request): Promise<Response> {
       analyticsConsent,
       origin: new URL(req.url).origin,
       clientIp: safeClientIp(req),
-      userAgent: safeUserAgent(req.headers.get("user-agent")),
+      userAgent: posthogUserAgent(req.headers.get("user-agent")),
       referrer: safeReferrer(browserContext.referrer, req.url),
       screenWidth: safeDimension(browserContext.screenWidth),
       screenHeight: safeDimension(browserContext.screenHeight),

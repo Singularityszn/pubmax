@@ -220,6 +220,9 @@ describe("POST /api/events", () => {
       }), { "x-vercel-forwarded-for": address, "x-forwarded-for": "203.0.113.99" }));
     }
     const payloads = outgoing.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+    const headers = outgoing.mock.calls.map(([, init]) => new Headers(init.headers));
+    expect(headers.map((entry) => entry.get("x-forwarded-for"))).toEqual(["198.51.100.71", "198.51.100.72"]);
+    expect(headers.map((entry) => entry.get("user-agent"))).toEqual(payloads.map(({ properties }) => properties.$raw_user_agent));
     expect(payloads.map((payload) => payload.properties.$ip)).toEqual(["198.51.100.71", "198.51.100.72"]);
     for (const payload of payloads) {
       expect(payload.properties).toMatchObject({
