@@ -10,6 +10,7 @@ import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionJson } from "@/lib/authedFetch";
 import { parseComparisonVenueIds } from "@/lib/pubComparison";
 import type { ShortlistOption } from "@/lib/planShortlist";
+import { comparisonVoteOptions } from "./comparisonVoteOptions";
 import ShortlistDrinkComparison from "./ShortlistDrinkComparison";
 import { ShortlistOptionDetails } from "./PlanShortlistCard";
 
@@ -30,11 +31,9 @@ export default function ComparisonShortlist({ comparison }: { comparison: string
   useEffect(() => {
     if (!valid) return;
     const controller = new AbortController();
-    void fetch(`/api/plans/shortlist?comparison=${encodeURIComponent(comparison)}`, { signal: controller.signal })
-      .then(async (response) => {
-        const body = await response.json() as { options?: ShortlistOption[] };
-        if (!response.ok || !Array.isArray(body.options)) throw new Error();
-        if (!controller.signal.aborted) setOptions(body.options);
+    void comparisonVoteOptions(comparison, controller.signal)
+      .then((pubs) => {
+        if (!controller.signal.aborted) setOptions(pubs);
       }).catch(() => {
         if (!controller.signal.aborted) setMessage(offlineOrMessage("Could not check these pubs. Try again."));
       });

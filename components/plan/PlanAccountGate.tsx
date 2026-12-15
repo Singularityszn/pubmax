@@ -14,6 +14,8 @@ import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccount
 import { readDeviceHandle } from "@/lib/identityClaimClient";
 import { isComparisonVotePath, planAccountGate, planHandleClaimHref, planSignInHref, planPubReturnPath } from "@/lib/planAccountGate";
 import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
+import { parseComparisonVenueIds } from "@/lib/pubComparison";
+import { comparisonVoteOptions } from "./comparisonVoteOptions";
 import { trackEvent } from "@/lib/analytics";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
@@ -51,6 +53,26 @@ function matchedPubName(pub: { requestedId: string; id: string; name: string } |
 
 function serverPlannerPath(): string {
   return "/plan";
+}
+
+function VotePreview({ path }: { path: string }) {
+  const comparison = new URL(path, "https://pubmax.invalid").searchParams.get("comparison") ?? "";
+  const [names, setNames] = useState<string[]>([]);
+  useEffect(() => {
+    const ids = parseComparisonVenueIds(comparison.split(","));
+    if (!ids || ids.length < 2) return;
+    const controller = new AbortController();
+    void comparisonVoteOptions(comparison, controller.signal).then((options) => {
+      if (controller.signal.aborted || options.length !== ids.length
+        || options.some((option, index) => option.venueId !== ids[index])) return;
+      const labels = options.map((option) => option.venueName.trim());
+      if (labels.every(Boolean) && new Set(labels).size === ids.length) setNames(labels);
+    }).catch(() => { /* The vote can still be checked after sign-in. */ });
+    return () => controller.abort();
+  }, [comparison]);
+
+  return names.length ? <>Choose <strong>{new Intl.ListFormat("en-GB", { type: "disjunction" }).format(names)}</strong>. Your drink order stays private.</>
+    : <>You can share the link, see the votes and confirm the pub.</>;
 }
 
 function signInTitle(vote: boolean, pubName: string | undefined): string {
@@ -121,7 +143,7 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
       {state === "sign-in" ? (
         <>
           <EmptyState pageHeading title={signInTitle(vote, pubName)}>
-            {vote ? "You can share the link, see the votes and confirm the pub." : "You’ll get a link for your mates. They can open it without an account."}
+            {vote ? <VotePreview key={plannerPath} path={plannerPath} /> : "You’ll get a link for your mates. They can open it without an account."}
           </EmptyState>
           <Button asChild variant="primary" shape="pill">
             <Link<string>

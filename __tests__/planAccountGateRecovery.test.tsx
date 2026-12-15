@@ -125,12 +125,21 @@ it("records a vote sign-in request only when a guest selects the vote gate", asy
   auth.identityUnavailable = false;
   auth.providerAuthState = "signed-out";
   history.replaceState(null, "", "/plan?shortlist=1&comparison=venue-a%2Cvenue-b");
+  const read = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ options: [
+    { venueId: "venue-a", venueName: "First Arms" }, { venueId: "venue-b", venueName: "Second Arms" },
+  ] }) });
+  vi.stubGlobal("fetch", read);
   vi.mocked(trackEvent).mockClear();
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
 
   await act(async () => { root.render(createElement(PlanAccountGate, null, "Vote")); });
+  expect(host.textContent).toContain("First Arms");
+  expect(host.textContent).toContain("Second Arms");
+  expect(read).toHaveBeenCalledWith("/api/plans/shortlist?comparison=venue-a%2Cvenue-b", expect.anything());
+  expect(trackEvent).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
   await act(async () => { host.querySelector<HTMLAnchorElement>("a")?.click(); });
 
   expect(trackEvent).toHaveBeenCalledExactlyOnceWith("plan_shortlist_auth_requested");
