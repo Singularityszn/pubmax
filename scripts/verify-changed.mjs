@@ -120,6 +120,11 @@ export function planChecks({ changed, importers, testFiles, readText }) {
   );
 
   const named = testFiles.filter((test) => {
+    // The prefetch fence walks both UI trees without importing their components.
+    if (test === "__tests__/linkPrefetchFence.test.ts" &&
+        paths.some((path) => /^(?:app|components)\/.+\.tsx$/.test(path) && !path.endsWith(".test.tsx"))) {
+      return true;
+    }
     let text;
     try {
       text = readText(test);
