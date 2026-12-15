@@ -23,11 +23,40 @@ import {
   setActivePlanStopIndex,
   writeActivePlan,
 } from "@/lib/activePlan";
+import { confirmedMeeting } from "@/lib/confirmedMeeting";
 import { ACTIVE_PLAN_POST_MS, ACTIVE_PLAN_PRE_MS } from "@/lib/nightWindows";
 
 const PLAN_ID = "6ab5ca40-836b-4970-9477-d1779fdd31ab";
 const OTHER_ID = "11111111-2222-4333-8444-555555555555";
 const START = "2026-07-16T18:00:00.000Z";
+
+describe("the private meeting shortcut", () => {
+  const now = Date.parse(START);
+  const ref = { version: 1, id: PLAN_ID, ownerId: "member", stopIndex: 1, startTime: START } as const;
+  const first = { position: 0, venueId: "venue-one", venueName: "First" };
+  const second = { position: 1, venueId: "venue-two", venueName: "Second" };
+  const plan = { id: PLAN_ID, title: "Private", startTime: START, createdAt: START, status: "ready", routeRevision: 2 };
+  const body = { plan, stops: [second, first], crew: [] };
+
+  it("uses the host’s first stop, then a recorded arrival on the current route", () => {
+    expect(confirmedMeeting(ref, body, now)?.pub).toEqual(first);
+    const active = { ...body, plan: { ...plan, status: "active" } };
+    const action = { id: "arrival", type: "arrived", stopPosition: 1, createdAt: START, venueId: second.venueId };
+    expect(confirmedMeeting(ref, { ...active, actions: [{ ...action, routeRevision: 1 }] }, now)).toBeNull();
+    expect(confirmedMeeting(ref, { ...active, actions: [{ ...action, routeRevision: 2 }] }, now)?.pub).toEqual(second);
+  });
+
+  it("withholds private names on preview, draft, mismatch, completion and the exact end boundary", () => {
+    for (const response of [
+      null, { ...body, visibility: "preview" }, { ...body, stops: [null] },
+      { ...body, plan: { ...plan, id: OTHER_ID } }, { ...body, plan: { ...plan, outcome: "anchor-only" } },
+      ...["draft", "completed", "abandoned", "ending"].map((status) => ({ ...body, plan: { ...plan, status } })),
+    ]) expect(confirmedMeeting(ref, response, now)).toBeNull();
+    expect(confirmedMeeting(ref, body, now + ACTIVE_PLAN_POST_MS)).toBeNull();
+    expect(confirmedMeeting(ref, body, now - ACTIVE_PLAN_PRE_MS - 1)).toBeNull();
+    expect(confirmedMeeting({ ...ref, ownerId: null }, body, now)).toBeNull();
+  });
+});
 
 type WindowLike = { localStorage: Storage; sessionStorage: Storage };
 

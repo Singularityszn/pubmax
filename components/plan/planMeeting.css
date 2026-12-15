@@ -1,0 +1,30 @@
+.planMeeting {
+  display: grid;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: min(100%, 32.5rem);
+  margin: var(--space-8) auto;
+  padding: var(--space-6);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.planMeeting h1,
+.planMeeting h2,
+.planMeeting p {
+  margin: 0;
+}
+
+.planMeeting h1,
+.planMeeting p {
+  font-size: var(--text-base);
+}
+
+.planMeeting h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+}

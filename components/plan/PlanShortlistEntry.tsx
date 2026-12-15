@@ -11,6 +11,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 
 import PlanAccountGate from "./PlanAccountGate";
 
+const PlanMeeting = dynamic(() => import("./PlanMeeting"), { loading: () => <p role="status">Checking your Plan…</p> });
 const ShortlistForm = dynamic(() => import("./PlanShortlistForm"), { loading: () => null });
 const ComparisonShortlist = dynamic(() => import("./ComparisonShortlist"), { loading: () => null });
 
@@ -41,6 +42,7 @@ export default function PlanShortlistEntry({
     // Next must publish the cleared query before another account can start a vote.
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   }, [generation]);
+  if (ready && query?.get("meeting") === "1") return <PlanMeeting />;
   if (hasComparison && generation !== clearedGeneration) return children;
   if (!ready || !query?.has("shortlist")) return children;
   return (
