@@ -111,6 +111,24 @@ describe("pint receipts on venue pages", () => {
     }
   });
 
+  it("distinguishes identically named pubs in one borough by their recorded postcodes", async () => {
+    const read = await lookupVenueDetail("venue-19mn6ss");
+    if (read.status !== "found") throw new Error("The Small Beer record is unavailable");
+    const lookup = vi.spyOn(venueDetails, "lookupVenueDetail");
+    try {
+      for (const postcode of ["E3 5SN", "E14 7LW"]) {
+        lookup.mockResolvedValueOnce({
+          status: "found",
+          venue: { ...read.venue, name: "The Crown", locality: "London", primaryBorough: "Tower Hamlets", address: postcode },
+        });
+        const metadata = await pubMetadata({ params: Promise.resolve({ id: read.venue.id }) });
+        expect(metadata.title).toBe(`The Crown, Tower Hamlets ${postcode}`);
+      }
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
   it.each(["", "https://example.com/small-beer.jpg"])("identifies the canonical venue in share metadata with image '%s'", async (imageUrl) => {
     const read = await lookupVenueDetail("venue-19mn6ss");
     if (read.status !== "found") throw new Error("The Small Beer record is unavailable");

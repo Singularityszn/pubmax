@@ -145,10 +145,6 @@ async function renderCard(id: string): Promise<string> {
   return visibleText(response.element);
 }
 
-function titleVenueName(title: unknown): string {
-  return String(title);
-}
-
 beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-01T12:00:00Z"));
   bundleRead.fail = false;
@@ -534,9 +530,10 @@ describe("the Hatton reader identity", () => {
 
 describe("the Bar Tab share card", () => {
   it("names the same pub the page title names", async () => {
-    for (const id of [venue.id, defined(mergedId), FAMOUS_BAR_ID]) {
+    for (const [id, named] of [[venue.id, venue.name], [defined(mergedId), mergedCanonical.name], [FAMOUS_BAR_ID, FAMOUS_BAR_NAME]] as const) {
       const meta = await barTabMetadata({ params: Promise.resolve({ id }) });
-      const named = titleVenueName(meta.title);
+      expect(String(meta.title).split(", ")[0]).toBe(named);
+      expect(meta.openGraph?.title).toBe(`${named} · PUBMAXX`);
       const card = await renderCard(id);
       const painted = clampOgText(named, 36, "A London pub", {
         collapseWhitespace: true,
@@ -544,7 +541,6 @@ describe("the Bar Tab share card", () => {
       });
       expect(painted, id).not.toBe("A London pub");
       expect(card, id).toContain(painted);
-      if (id === FAMOUS_BAR_ID) expect(named).toBe(FAMOUS_BAR_NAME);
     }
   });
 
