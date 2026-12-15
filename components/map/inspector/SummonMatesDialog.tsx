@@ -28,6 +28,8 @@ import { readContributionGateStatus, type ContributionGateStatus } from "@/lib/c
 import { shareNightObject } from "@/lib/shareSheet";
 import {
   defaultSummonTime,
+  formatSummonTime,
+  summonTimeQuestion,
   parseSummonTime,
   SUMMON_MAX_MATES,
   SUMMON_NO_MATES_LINE,
@@ -88,6 +90,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
   const errorId = useId();
   const dialogRef = useRef<HTMLElement | null>(null);
   const [time, setTime] = useState(() => defaultSummonTime());
+  const [otherTime, setOtherTime] = useState<string | null>(null);
   const [mates, setMates] = useState<Mates>({ kind: "loading" });
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
   const [stage, setStage] = useState<Stage>({ kind: "form" });
@@ -176,6 +179,15 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
 
   const listed: Mates = signedOut ? { kind: "signed-out" } : mates;
   const validTime = parseSummonTime(time);
+  const choosing = otherTime !== null;
+  const question = choosing ? summonTimeQuestion(venue.name, time, otherTime) : null;
+
+  function editTimes(first: string, second: string | null) {
+    setTime(first);
+    setOtherTime(second);
+    setShareNote(null);
+    setError(null);
+  }
 
   function toggle(handle: string): void {
     setPicked((current) => {
@@ -191,7 +203,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
     const invoker = focused instanceof HTMLElement && dialogRef.current?.contains(focused) ? focused : null;
     const accountSignal = readProviderAccountSignal();
     const live = () => !accountSignal.aborted && readProviderAccountRevision() === accountRevision && dialogRef.current !== null;
-    if (signedOut || !live()) return;
+    if (choosing || signedOut || !live()) return;
     if (!validTime) {
       setError("Pick a time.");
       return;
@@ -236,8 +248,13 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
     }
     setError(null);
     setShareNote(null);
-    const url = new URL(venueSummonUrl(venue.id, validTime), window.location.origin).toString();
-    const text = summonShareText(venue.name, validTime, price, url);
+    if (choosing && !question) {
+      setError("Pick two different times.");
+      return;
+    }
+    const path = question ? venueMapUrl(venue.id) : venueSummonUrl(venue.id, validTime);
+    const url = new URL(path, window.location.origin).toString();
+    const text = question ?? summonShareText(venue.name, validTime, price, url);
     const outcome = await shareNightObject({ title: venue.name, text, url });
     if (outcome === "shared" || outcome === "cancelled") return;
     if (outcome === "whatsapp") {
@@ -245,7 +262,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
       return;
     }
     try {
-      await navigator.clipboard.writeText(price ? text : `${text}\n${url}`);
+      await navigator.clipboard.writeText(price && !question ? text : `${text}\n${url}`);
       setShareNote("Sharing didn't open, so we copied the invite and link.");
     } catch {
       setError("Couldn't copy the link. Try Share again.");
@@ -258,7 +275,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
     void send();
   }
 
-  const canSend = listed.kind === "ready" && listed.handles.length > 0;
+  const canSend = !choosing && listed.kind === "ready" && listed.handles.length > 0;
 
   const dialog = (
     <div className="tableRequestBackdrop" role="presentation">
@@ -286,17 +303,37 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
         ) : (
           <form className="tableRequestForm" onSubmit={onSubmit} noValidate>
             <label className="tableRequestField summonTimeField">
-              <span>What time</span>
+              <span>{choosing ? "First time" : "What time"}</span>
               <input
                 type="time"
                 step={900}
                 required
                 value={time}
-                onChange={(event) => setTime(event.target.value)}
+                onChange={(event) => editTimes(event.target.value, otherTime)}
                 {...(error === "Pick a time." ? { "aria-invalid": true, "aria-describedby": errorId } : {})}
               />
             </label>
-            {price && validTime ? (
+            {choosing ? <>
+              <label className="tableRequestField summonTimeField">
+                <span>Second time</span>
+                <input type="time" step={900} required value={otherTime}
+                  onChange={(event) => editTimes(time, event.target.value)}
+                  {...(error === "Pick two different times." ? { "aria-invalid": true, "aria-describedby": errorId } : {})} />
+              </label>
+              {question ? <div className="tableRequestScript summonPreview" role="group" aria-labelledby={previewLabelId}>
+                <p id={previewLabelId} className="tableRequestHint">Your question</p>
+                <p>{question}</p>
+                <a href={venueMapUrl(venue.id)}>Open the pub on the map</a>
+              </div> : null}
+              <p className="tableRequestHint">Ask in your group chat. When you agree, pick one time for the invite.</p>
+              {question ? [time, otherTime].map((choice) =>
+                <Button key={choice} type="button" variant="secondary" onClick={() => editTimes(choice, null)}>
+                  Use {formatSummonTime(choice)}
+                </Button>) :
+                <Button type="button" variant="secondary" onClick={() => editTimes(time, null)}>Use one time</Button>}
+            </> : <Button type="button" variant="secondary" disabled={stage.kind === "sending"}
+              onClick={() => editTimes(time, "")}>Offer two times</Button>}
+            {!choosing && price && validTime ? (
               <div className="tableRequestScript summonPreview" role="group" aria-labelledby={previewLabelId} data-summon-preview="">
                 <p id={previewLabelId} className="tableRequestHint">Your invite</p>
                 <p>
@@ -311,7 +348,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
             {price && validTime && canSend ? (
               <p className="tableRequestHint">A message sent from here reads the price again first, so it can change or go without one.</p>
             ) : null}
-            {listed.kind === "loading" ? (
+            {choosing ? null : listed.kind === "loading" ? (
               <p className="tableRequestHint" role="status">
                 Finding your mates…
               </p>
@@ -371,9 +408,9 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
               className="tableRequestPrimary"
               onClick={() => void shareLink()}
             >
-              {canSend ? "Share a link instead" : "Share a link"}
+              {choosing ? "Share both times" : canSend ? "Share a link instead" : "Share a link"}
             </Button>
-            {listed.kind === "signed-out" ? (
+            {!choosing && listed.kind === "signed-out" ? (
               <Button
                 type="button"
                 variant="secondary"

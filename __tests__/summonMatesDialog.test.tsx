@@ -386,6 +386,37 @@ describe("SummonMatesDialog", () => {
     expect(state.shared[0]!.text).toMatch(/^Come to The Lamb at .+\? It's on the PUBMAXX map\.$/);
   });
 
+  it("keeps a question about two times out of direct messages and the arrival link", async () => {
+    state.mates = ["ann"];
+    state.warm = lambDetail();
+    state.shareOutcome = "failed";
+    await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
+    act(() => document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    act(() => button(/^Offer two times$/).click());
+    const change = (index: number, value: string) => act(() => {
+      const input = document.querySelectorAll<HTMLInputElement>('input[type="time"]')[index]!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    change(0, "18:00");
+    change(1, "18:00");
+    await act(async () => button(/^Share both times$/).click());
+    expect(state.shared).toEqual([]);
+    change(1, "19:30");
+    act(() => document.querySelector("form")!.requestSubmit());
+    expect(state.posted).toEqual([]);
+    await act(async () => button(/^Share both times$/).click());
+    const question = state.shared[0]!;
+    expect(question.url).toMatch(/\/map\?sel=pub-lamb$/);
+    expect(question.text).toContain("6pm or 7:30pm");
+    expect(state.copied).toEqual([`${question.text}\n${question.url}`]);
+    expect(question.text).not.toMatch(/ann|£/);
+    act(() => button(/^Use 7:30pm$/).click());
+    await act(async () => button(/^Share a link instead$/).click());
+    expect(new URL(state.shared.at(-1)!.url).searchParams.get("meet")).toBe("19:30");
+    expect(state.posted).toEqual([]);
+  });
+
   it("posts only the pub, the time and the mates, whatever the preview showed", async () => {
     state.mates = ["ann"];
     state.warm = lambDetail();
