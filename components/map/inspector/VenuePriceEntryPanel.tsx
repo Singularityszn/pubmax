@@ -61,10 +61,12 @@ type VenuePriceEntryPanelProps = {
   onLogged?: (venueId: string) => void;
 };
 
-function usePriceEntryImpression({ venueId, open, canSubmitPrice, showSignInGate, authLoading, mission, laneCategory }: Pick<
+function usePriceEntryImpression({
+  venueId, open, canSubmitPrice, showSignInGate, authLoading, mission, laneCategory,
+}: Required<Pick<
   VenuePriceEntryPanelProps,
   "venueId" | "open" | "canSubmitPrice" | "showSignInGate" | "authLoading" | "mission" | "laneCategory"
->) {
+>>) {
   const entry = useRef<HTMLDivElement>(null);
   const openedVenueId = useRef<string | null>(null);
   const step = canSubmitPrice ? (mission ? "mission" : "editor")
