@@ -37,6 +37,15 @@ describe("pub comparison decisions", () => {
     expect(text).toContain("https://pubmaxxing.com/plan#compare-pubs");
     expect(text).not.toContain("?sel=");
     expect(text).not.toContain("£10");
+
+    const pair = [venue(), venue({ id: "venue-b", totalPence: null, address: "2 Other Street" })];
+    const question = comparisonShareText(pair, "either");
+    expect(question).toContain("1 only, 2 only, either or neither");
+    expect(question).toContain("1. The Crown, 1 Test Street");
+    expect(question).toContain("2. The Crown, 2 Other Street");
+    expect(question).not.toMatch(/order|£|pence|meeting|walk/i);
+    expect(comparisonShareText([venue()], "either")).toEqual(comparisonShareText([venue()]));
+    expect(comparisonShareText([...pair, venue({ id: "venue-c" })], "either")).not.toContain("neither");
   });
 
   it("keeps same-name poll options distinct and refuses a one-pub ballot", () => {
