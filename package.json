@@ -106,6 +106,7 @@
     "generate:pub-copy": "node --conditions=react-server --import tsx scripts/generate_pub_record_copy.mjs",
     "gen:store-screenshots": "node scripts/gen-store-screenshots.mjs",
     "proof:design": "node scripts/design-proof.mjs",
+    "proof:map-price": "node scripts/e2e/map-price-proof.mjs",
     "ios:build": "node scripts/ios-simulator.mjs",
     "ios:run": "node scripts/ios-simulator.mjs --run",
     "android:build": "node scripts/android/build.mjs",
