@@ -184,6 +184,31 @@ describe("addListingSiteRows for PubWatch UK", () => {
     return { pushed, report };
   }
 
+  it("keeps a PubWatch page on its original ref and follows only the reviewed pub at the same address", () => {
+    const sourceUrl = "https://pubwatchuk.co.uk/london/venue/london--the-furzedown--n194249790";
+    const row = {
+      venueId: "venue-uk-n194249790", sourceUrl, priceGbp: 6.5, observedAt: "2026-08-05",
+      category: "beer", drinkLabel: "Guinness", servingSize: "Pint",
+    };
+    const pub = { osmId: "way/1549204034", name: "The Furzedown", postcode: "SW16 6NR", lat: 51.4243853, lng: -0.1419739 };
+    const read = (current = pub, url = sourceUrl, served = "w1549204034") => {
+      const pushed: UkPriceBundleRow[] = [];
+      addListingSiteRows([{ listing: { sourceId: "pubwatch-uk", publisher: "PubWatch UK" }, rows: [{ ...row, sourceUrl: url }] }], {
+        owners: new Map(), servedRefs: new Set([served]), pubIdentities: osmPubIdentities([current]),
+        push: (item) => pushed.push(item),
+        report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
+      });
+      return pushed;
+    };
+    expect(read()).toMatchObject([{ ...row, venueId: "venue-uk-w1549204034" }]);
+    expect(read({ ...pub, name: "The Crown" })).toEqual([]);
+    expect(read({ ...pub, postcode: "SW16 7XX" })).toEqual([]);
+    expect(read({ ...pub, lat: 51.432 })).toEqual([]);
+    expect(read(pub, sourceUrl.replace("n194249790", "w1549204034"))).toEqual([]);
+    expect(read(pub, sourceUrl.replace("furzedown", "crown"))).toEqual([]);
+    expect(read(pub, sourceUrl, "n42")).toEqual([]);
+  });
+
   it("keeps the row's own category and credits PubWatch UK, and refuses a page on another listing's host", () => {
     const { pushed, report } = run([
       {

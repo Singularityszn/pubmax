@@ -92,6 +92,7 @@ const DRY_RUN = process.argv.includes("--dry-run");
 const isDirectRun =
   Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
+const PUBWATCH_REDRAWS = read(new URL("../data/uk_prices/pubwatch_redraws.json", import.meta.url)).pairs;
 const boroughCode = (name) =>
   name
     .toLowerCase()
@@ -348,7 +349,7 @@ function osmSnapshotPubs() {
 
 /**
  * What each snapshot pub states about itself that a branch URL could name it
- * by, keyed by OSM id: its name, locality, address and own stated website.
+ * by, keyed by OSM id. Location also guards reviewed PubWatch redraws.
  */
 export function osmPubIdentities(snapshotPubs) {
   const identities = new Map();
@@ -356,6 +357,9 @@ export function osmPubIdentities(snapshotPubs) {
     if (typeof pub?.osmId !== "string") continue;
     identities.set(pub.osmId, {
       name: pub.name ?? null,
+      lat: pub.lat,
+      lng: pub.lng,
+      postcode: pub.postcode,
       locality: pub.locality ?? null,
       address: pub.address ?? null,
       website: pub.website ?? null,
@@ -492,6 +496,34 @@ export const curatedBaselineDays = (rows, readings = new Map()) => curatedBaseli
 
 const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
 
+// The listing URL must still identify the original OSM object. Only a reviewed
+// replacement can receive its price, and only while the replacement still
+// names the same business at the recorded postcode and point.
+function pubWatchSuccessor(ref, pubIdentities) {
+  const prior = PUBWATCH_REDRAWS[ref];
+  if (!prior || !Number.isFinite(prior.lat) || !Number.isFinite(prior.lng)) return null;
+  const current = pubIdentities.get(prior.successor);
+  if (!current || current.postcode !== prior.postcode ||
+      normalizeVenueIdentityName(current.name) !== normalizeVenueIdentityName(prior.name) ||
+      !Number.isFinite(current.lat) || !Number.isFinite(current.lng) ||
+      haversineMeters(prior.lat, prior.lng, current.lat, current.lng) > REDRAWN_PUB_METERS) return null;
+  return ukBaseVenueId(prior.successor)?.slice("venue-uk-".length) ?? null;
+}
+
+function pubWatchRowRefusal(pathname, baseRef, pubIdentities, successor) {
+  if (!baseRef || !Object.keys(PUBWATCH_PACKS).some((pack) => pubWatchVenueRef(pathname, pack) === baseRef)) return "droppedOtherBranch";
+  const osmId = baseRef.replace(/^([nwr])(\d+)$/, (_, type, id) => `${{ n: "node", w: "way", r: "relation" }[type]}/${id}`);
+  const name = pubIdentities.has(osmId)
+    ? pubIdentities.get(osmId).name
+    : successor && PUBWATCH_REDRAWS[baseRef].name;
+  if (typeof name !== "string" || !name.trim()) return "droppedUnnamed";
+  if (!pubWatchPageNamesPub(pathname, name)) return "droppedOtherBranch";
+  if (successor && !pubWatchPageNamesPub(pathname, pubIdentities.get(PUBWATCH_REDRAWS[baseRef].successor).name)) {
+    return "droppedOtherBranch";
+  }
+  return null;
+}
+
 /**
  * Lane three: third parties' price listings, such as the Guinndex UK, given as
  * `{ listing, rows }` per pack.
@@ -511,14 +543,6 @@ const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
  * `priceSource` is crowdsourced or names none has no dated evidence on the
  * page at all, so it is dropped (`droppedReadDatedUnsourced`).
  */
-function pubWatchRowRefusal(pathname, baseRef, pubIdentities) {
-  if (!baseRef || !Object.keys(PUBWATCH_PACKS).some((pack) => pubWatchVenueRef(pathname, pack) === baseRef)) return "droppedOtherBranch";
-  const osmId = baseRef.replace(/^([nwr])(\d+)$/, (_, type, id) => `${{ n: "node", w: "way", r: "relation" }[type]}/${id}`);
-  const name = pubIdentities.get(osmId)?.name;
-  if (typeof name !== "string" || !name.trim()) return "droppedUnnamed";
-  return pubWatchPageNamesPub(pathname, name) ? null : "droppedOtherBranch";
-}
-
 export function addListingSiteRows(
   packs,
   { listing, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pinnedKeys = new Set(), pubIdentities = new Map(), leftDays = new Map(), push, report },
@@ -537,18 +561,22 @@ export function addListingSiteRows(
       }
       const baseRef =
         typeof row.venueId === "string" && row.venueId.startsWith("venue-uk-") ? row.venueId.slice("venue-uk-".length) : null;
+      let successor = null;
       if (baseRef && servedRefs.size > 0 && !servedRefs.has(baseRef) && !owners.has(baseRef)) {
-        report.droppedUnresolvedVenue += 1;
-        continue;
+        if (listing.sourceId === PUBWATCH_SOURCE_ID) successor = pubWatchSuccessor(baseRef, pubIdentities);
+        if (!successor || !servedRefs.has(successor)) {
+          report.droppedUnresolvedVenue += 1;
+          continue;
+        }
       }
       if (listing.sourceId === PUBWATCH_SOURCE_ID) {
-        const refusal = pubWatchRowRefusal(url.pathname, baseRef, pubIdentities);
+        const refusal = pubWatchRowRefusal(url.pathname, baseRef, pubIdentities, successor);
         if (refusal) {
           report[refusal] = (report[refusal] ?? 0) + 1;
           continue;
         }
       }
-      const ownedId = (baseRef && owners.get(baseRef)) || row.venueId;
+      const ownedId = owners.get(successor ?? baseRef) ?? (successor ? `venue-uk-${successor}` : row.venueId);
       const venueId = venueAliases[ownedId] ?? ownedId;
       if (typeof venueId !== "string" || venueId.length === 0) {
         report.droppedUnresolvedVenue += 1;
