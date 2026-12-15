@@ -50,7 +50,7 @@ export default function HowWeEstimatePage() {
             For an even number of pubs, we average the two middle prices.
           </p>
           <p className="legalBody">
-            Found a different price? Find the pub on the <Link className="legalLink" href="/map">London map</Link> and log what you paid.
+            Found a different price? Find the pub on the <Link className="legalLink" href="/map" prefetch={false}>London map</Link> and log what you paid.
           </p>
         </section>
         <section className="legalSection" aria-labelledby="prices">
