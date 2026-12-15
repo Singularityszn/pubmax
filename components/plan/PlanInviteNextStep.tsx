@@ -25,8 +25,6 @@ import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 
 import PlanChatSend from "@/components/plan/PlanChatSend";
 import PlanHostInviteLink, {
-  INVITE_TOKEN_MISSING_LINE,
-  INVITE_TOKEN_UNAVAILABLE_LINE,
   NOT_IN_CREW_LINE,
 } from "@/components/plan/PlanHostInviteLink";
 import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
@@ -215,17 +213,11 @@ export default function PlanInviteNextStep({
         >
           Send on WhatsApp
         </a>
-      ) : (
+      ) : !memberToken || inviteState === "unknown" ? (
         <p className="planInviteNext__whatsapp planInviteNext__whatsapp--pending" role="status">
-          {!memberToken
-            ? "Restoring your invite tools…"
-            : inviteState === "unavailable"
-              ? INVITE_TOKEN_UNAVAILABLE_LINE
-              : inviteState === "missing"
-                ? INVITE_TOKEN_MISSING_LINE
-                : "Preparing your WhatsApp invite…"}
+          {!memberToken ? "Restoring your invite tools…" : "Preparing your WhatsApp invite…"}
         </p>
-      )}
+      ) : null}
       {signedIn && role === "host" ? (
         <PlanChatSend planId={planId} inviteUrl={inviteToken ? toAbsoluteUrl(relativeUrl) : null} />
       ) : null}
