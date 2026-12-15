@@ -53,10 +53,12 @@ export function useInspectorTabs(
     const body = strip?.closest<HTMLElement>(".mobileSharedSheetBody");
     const content = strip?.closest(".venueInspector");
     if (!strip || !body || !content) return;
-    const target = body.scrollTop + strip.getBoundingClientRect().top - body.getBoundingClientRect().top;
-    if (target <= body.scrollTop) return;
+    const header = body.parentElement?.querySelector(":scope > .mobileSharedSheetHeader");
+    const bodyTop = body.getBoundingClientRect().top;
+    const visibleTop = Math.max(bodyTop, header?.getBoundingClientRect().bottom ?? bodyTop);
+    const margin = parseFloat(getComputedStyle(strip).scrollMarginTop) || 0;
+    const target = body.scrollTop + strip.getBoundingClientRect().top - margin - visibleTop;
     const reach = () => {
-      if (body.scrollTop >= target - 1) return true;
       body.scrollTop = target;
       return body.scrollTop >= target - 1;
     };

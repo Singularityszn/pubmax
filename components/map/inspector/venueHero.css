@@ -192,6 +192,10 @@
     margin-bottom: var(--space-2);
   }
 
+  .mobileSharedSheet .venueTabs {
+    scroll-margin-top: var(--space-2);
+  }
+
   /* At night the sign hangs on the sheet's own surface, not on a second grey. */
   html[data-theme="dark"] .mobileSharedSheet .venueHero {
     background: transparent;
