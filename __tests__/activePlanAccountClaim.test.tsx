@@ -61,6 +61,7 @@ vi.mock("@/lib/planSessionCapability", async (importOriginal) => ({
 
 import ActivePlanMarker from "@/components/plan/ActivePlanMarker";
 import PlanCrew from "@/components/plan/PlanCrew";
+import CompletedPlanUsualLot from "@/components/plan/CompletedPlanUsualLot";
 import PlanMemberNight from "@/components/plan/PlanMemberNight";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
@@ -658,6 +659,32 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
   });
 });
 
+
+it("offers a fresh vote only to a signed-in guest with a completed member read", async () => {
+  const planId = "previous-private-id";
+  planSession.role = "guest";
+  planSession.token = "private-token";
+  const plan = { id: planId, title: "Private party", status: "completed", note: "Private note" };
+  const stops = ["venue-lds-abc", "venue-lds-def", "venue-lds-abc"].map((venueId, position) =>
+    ({ venueId, position, venueName: `Public pub ${position}` }));
+  planSession.memberRead.mockResolvedValueOnce(Response.json({ plan, stops }));
+  const show = async () => { await act(async () => {
+    root.render(createElement(MemberPlanProvider, { planId }, createElement(CompletedPlanUsualLot)));
+  }); };
+  await show();
+  expect(container.textContent).toContain("Your turn?");
+  expect(container.textContent).toContain("Public pub 0 and Public pub 1");
+  expect(container.textContent).not.toMatch(/Private party|Private note/);
+  expect(container.querySelector("a")?.getAttribute("href")).toBe("/plan?shortlist=1&comparison=venue-lds-abc%2Cvenue-lds-def");
+  planSession.role = "host";
+  await show();
+  expect(container.textContent).not.toContain("Your turn?");
+  planSession.role = "guest";
+  state.user = null;
+  planSession.memberRead.mockResolvedValueOnce(Response.json({ visibility: "preview" }));
+  await show();
+  expect(container.querySelector("a")).toBeNull();
+});
 
 it("keeps one account claim request when the member read arrives", async () => {
   const PLAN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
