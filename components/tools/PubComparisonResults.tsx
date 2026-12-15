@@ -4,6 +4,10 @@ import { useEffect, useRef } from "react";
 
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { trackEvent } from "@/lib/analytics";
+import { isMapLensDrinkCategory } from "@/lib/drinks";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { priceContributionMapHref } from "@/lib/priceContributionIntent";
+import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import type { PubComparisonResponse, PubComparisonResultVenue } from "@/lib/pubComparison";
 import { comparisonMoney, comparisonPubLabel } from "@/lib/pubComparisonPresentation";
@@ -42,6 +46,21 @@ function startingPubCopy(start: PubComparisonResultVenue, bestVenues: PubCompari
     ? "Your starting pub ties for the lowest total."
     : "Your starting pub has the lowest total.";
   return `Your round costs ${comparisonMoney(saving)} less at ${joinPubLabels(bestVenues.map(comparisonPubLabel))} than at your starting pub, ${comparisonPubLabel(start)}.`;
+}
+
+function MissingDrink({ venue }: { venue: PubComparisonResultVenue }) {
+  if (venue.totalPence !== null || venue.readUnavailable || isNationalBaseVenueId(venue.id)) return null;
+  const missing = venue.items.filter((item) => item.status === "missing");
+  const drink = missing.length === 1 ? missing[0]?.requested : null;
+  if (!drink || !isMapLensDrinkCategory(drink.category)) return null;
+  const map = venueMapUrl(venue.id);
+  const href = priceContributionMapHref(drink.category === "beer" ? map : `${map}&drink=${drink.category}`, map);
+  return (
+    <div className="pubComparisonSource">
+      <p>Had this here? A photo of the bill can help confirm the drink and size. Crop out personal details.</p>
+      <a href={href}>Log what you paid for {drink.drinkLabel}, {drink.serving}</a>
+    </div>
+  );
 }
 
 export default function PubComparisonResults({ result }: { result: PubComparisonResponse }) {
@@ -100,6 +119,7 @@ export default function PubComparisonResults({ result }: { result: PubComparison
               {item.reason ? <p>{item.reason}</p> : null}
             </li>)}
           </ul>
+          <MissingDrink venue={venue} />
           {venue.walk.status === "routed" ? <p>{venue.walk.minutes} {venue.walk.minutes === 1 ? "minute" : "minutes"} on a walking route.</p>
             : venue.walk.status === "unavailable" ? <p>The walking comparison is unavailable for this pub.</p> : null}
           {walkDifference !== null && first ? <p className="pubComparisonWalkDifference">{walkingDifferenceCopy(first, walkDifference)}</p> : null}
