@@ -5,7 +5,6 @@ import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
-import BetaNotice from "@/components/brand/BetaNotice";
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import SiteNav from "@/components/nav/SiteNav";
 import type { PourLane } from "@/lib/landingPourData";
@@ -102,7 +101,6 @@ export default function LandingPage({
         </div>
 
         <div className="lpFooterBase">
-          <BetaNotice />
           {/* Small print rail: the two pages a reader is entitled to find from
               any page of the site, plus the brand's general inbox
               (lib/siteContact.mjs). Sits with the over-18 line because that is
@@ -115,6 +113,9 @@ export default function LandingPage({
             <a href={HELLO_MAILTO}>Contact</a>
           </nav>
           <p className="lpFooterCredit">© 2026 PUBMAXX / Karan Manoharan</p>
+          <p className="lpFooterLegal">
+            <span aria-hidden="true">🍻</span> In beta. Open to everyone by year-end.
+          </p>
           <p className="lpFooterLegal">
             PUBMAXX is for over-18s. Know your limits, and know the facts at{" "}
             <a href="https://www.drinkaware.co.uk" rel="noreferrer">

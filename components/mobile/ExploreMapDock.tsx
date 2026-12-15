@@ -3,7 +3,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChevronRight, LocateFixed, List, X } from "lucide-react";
 
-import BetaNotice from "@/components/brand/BetaNotice";
 import { Button } from "@/components/ui/button";
 
 export type ExplorePin = {
@@ -118,7 +117,6 @@ export default function ExploreMapDock({
           <List size={18} aria-hidden="true" />
           {listOpen ? "Back to map" : "Find pubs"}
         </Button>
-        {!notice && !pin && !listOpen ? <BetaNotice /> : null}
       </section>
     </>
   );
