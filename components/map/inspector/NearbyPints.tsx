@@ -49,12 +49,16 @@ function Pair({ matches, quantity }: { matches: Match[]; quantity: number }) {
   if (!first || !other) return <p role="status">We couldn’t match this pint nearby. Try another pint.</p>;
   const difference = other.pence === null || first.pence === null ? null : (other.pence - first.pence) * quantity;
   const pubs = [first, other];
+  const saving = Math.abs(difference ?? 0);
+  const cheaper = (difference ?? 0) > 0 ? first : other;
   const ids = pubs.map((pub) => pub.id).join(",");
   return <div className="nearbyPints__result">
     {matches.length > 2 ? <label>Compare with
       <select value={otherId} onChange={(event) => setOtherId(event.target.value)}>
         {matches.slice(1).map((venue) => (
-          <option key={venue.id} value={venue.id}>{venue.name} · {venue.address}</option>
+          <option key={venue.id} value={venue.id}>{venue.name}
+            {matches.some((pub) => pub.id !== venue.id && pub.name === venue.name) ? ` · ${venue.address}` : ""}
+          </option>
         ))}
       </select>
     </label> : null}
@@ -67,7 +71,7 @@ function Pair({ matches, quantity }: { matches: Match[]; quantity: number }) {
       </li>
     ))}</ul>
     <p role="status">{difference === null ? "Checking nearby listings" : difference === 0 ? "Same price at both pubs." :
-      `${formatPence(Math.abs(difference))} less ${difference > 0 ? "here" : "at the other pub"} for ${quantity} ${quantity === 1 ? "pint" : "pints"}.`}</p>
+      `${saving < 100 ? saving + "p" : formatPence(saving)} less at ${first.name === other.name ? cheaper.address : cheaper.name} for ${quantity} ${quantity === 1 ? "pint" : "pints"}.`}</p>
     {sample ? <Button type="button" variant="secondary" disabled>Start a vote</Button> : <Button asChild variant="secondary">
       <Link<string> prefetch={false} href={`/plan?shortlist=1&comparison=${encodeURIComponent(ids)}`}>Start a vote</Link>
     </Button>}
