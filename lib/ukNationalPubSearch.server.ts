@@ -6,6 +6,7 @@ import "server-only";
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { haversineKm } from "@/lib/haversine";
 
 import { UK_PUB_SEARCH_INDEX_FILE } from "@/lib/ukPubSearchIndexFile.mjs";
 import { ukBaseIdFor } from "@/lib/ukBasePubs";
@@ -123,10 +124,22 @@ export function __setUkNationalPubSearchIndexForTests(
   reported = false;
 }
 
+/** Check the compact points first. Only the local base shards need to be opened. */
+export function ukNationalPubsNear(origin: [number, number], radiusKm: number): string[] | null {
+  const index = getRows();
+  if (!index) return null;
+  const closed = verifiedClosedOsmRefs();
+  return index.flatMap((row) => {
+    if (Math.abs(row.lat - origin[1]) * 110 > radiusKm || closed.has(row.osmRef)) return [];
+    return haversineKm(origin, [row.lng, row.lat]) <= radiusKm ? [ukBaseIdFor(row.osmRef)] : [];
+  });
+}
+
 export function searchUkNationalPubs(
   rawQuery: string,
   limit = 8,
   closedOsmRefs: ReadonlySet<string> = verifiedClosedOsmRefs(),
+  includeAddress = false,
 ): { status: "ready" | "degraded"; hits: UkNationalPubHit[] } {
   const query = normaliseUkPlaceQuery(rawQuery);
   if (query.length < 2 || limit <= 0) {
@@ -136,10 +149,15 @@ export function searchUkNationalPubs(
   if (!index) return { status: "degraded", hits: [] };
 
   const wordPrefix = query.includes(" ") ? null : ` ${query}`;
+  const words = includeAddress ? query.split(" ").filter(Boolean) : [];
   const scored: { tier: number; row: IndexRow }[] = [];
   for (const row of index) {
     if (closedOsmRefs.has(row.osmRef)) continue;
-    const tier = matchTier(row.search, query, wordPrefix);
+    let tier = matchTier(row.search, query, wordPrefix);
+    if (tier === null && words.length > 1 && words.some((word) => row.search.includes(word))) {
+      const branch = normaliseUkPlaceQuery(row.address);
+      if (words.every((word) => row.search.includes(word) || branch.includes(word))) tier = 3;
+    }
     if (tier === null) continue;
     scored.push({ tier, row });
   }

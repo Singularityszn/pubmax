@@ -16,20 +16,61 @@ import "./planAreaStep.css";
 
 const LIST_LIMIT = 6;
 const MAP_FRAME = { width: 340, height: 200, pad: 34 };
-function separatePins(points: Map<string, { x: number; y: number }>) {
-  const placed: Array<{ x: number; y: number }> = [];
-  return new Map(Array.from(points, ([id, point]) => {
-    const candidates = [point];
-    for (let y = 16; y <= 78; y += 31) {
-      for (let x = 10; x <= 90; x += 16) candidates.push({ x, y });
-    }
-    const clear = candidates.filter((candidate) => placed.every((other) =>
-      Math.abs(candidate.x - other.x) >= 16 || Math.abs(candidate.y - other.y) >= 31));
-    const best = clear.sort((a, b) =>
-      Math.hypot(a.x - point.x, a.y - point.y) - Math.hypot(b.x - point.x, b.y - point.y))[0] ?? point;
-    placed.push(best);
-    return [id, best];
+const DEFAULT_BOX = { width: 340, height: 200, cellWidth: 62, cellHeight: 68, top: 26 };
+
+function usePinBox(pubs: readonly PlanVenueOption[]) {
+  const map = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState(DEFAULT_BOX);
+  useLayoutEffect(() => {
+    const frame = map.current;
+    if (!frame) return;
+    const labels = Array.from(frame.querySelectorAll<HTMLElement>("button > em"));
+    const measure = () => {
+      const width = frame.clientWidth;
+      if (!width || !labels.length) return;
+      const cellWidth = Math.max(52, ...labels.map((label) => Math.ceil(label.getBoundingClientRect().width) + 8));
+      const cellHeight = Math.max(52, ...labels.map((label) => {
+        return label.offsetTop + label.offsetHeight + 8;
+      }));
+      const height = frame.clientHeight;
+      setBox((old) => old.width === width && old.height === height && old.cellWidth === cellWidth && old.cellHeight === cellHeight
+        ? old : { width, height, cellWidth, cellHeight, top: DEFAULT_BOX.top });
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    labels.forEach((label) => observer.observe(label));
+    return () => observer.disconnect();
+  }, [pubs]);
+  return { map, box };
+}
+
+function separatePins(pubs: readonly PlanVenueOption[], box: typeof DEFAULT_BOX) {
+  const { width, cellWidth, cellHeight, top } = box;
+  const columns = Math.max(1, Math.floor(width / cellWidth));
+  const minHeight = Math.ceil(pubs.length / columns) * cellHeight;
+  const height = Math.max(box.height, minHeight);
+  const rows = Math.max(1, Math.floor(height / cellHeight));
+  const points = planAreaMapPoints(pubs, { width, height, pad: Math.min(width / 2, height / 2, 34) });
+  // Reserve one non-overlapping position per pin before bringing each closer to its coordinates.
+  const slots = Array.from({ length: rows * columns }, (_, i) => ({
+    x: (i % columns + 0.5) * width / columns,
+    y: (Math.floor(i / columns) + 0.5) * height / rows - cellHeight / 2 + top,
   }));
+  const positions = Array.from(points, ([id, point]) => {
+    const x = Math.max(cellWidth / 2, Math.min(width - cellWidth / 2, point.x * width / 100));
+    const y = Math.max(top, Math.min(height - cellHeight + top, point.y * height / 100));
+    const distance = (slot: { x: number; y: number }) => Math.hypot(slot.x - x, slot.y - y);
+    const reserved = slots.sort((a, b) => distance(a) - distance(b)).shift()!;
+    return { id, x, y, placed: reserved };
+  });
+  for (const pin of positions) {
+    if (positions.every((other) => other === pin || Math.abs(other.placed.x - pin.x) >= cellWidth
+      || Math.abs(other.placed.y - pin.y) >= cellHeight)) pin.placed = { x: pin.x, y: pin.y };
+    points.set(pin.id, { x: pin.placed.x * 100 / width, y: pin.placed.y * 100 / height });
+  }
+  return { points, minHeight };
 }
 const AREA_EMOJI: Record<string, string> = {
   clapham: "🌳", victoria: "🚉", "piccadilly-soho": "🎭", "canary-wharf": "🏙️", barnes: "🦆", chiswick: "🌿",
@@ -109,8 +150,9 @@ export default function PlanAreaStep({
   }, [initialArea]);
   const byArea = useMemo(() => planAreaPubs(pubs, areas), [pubs, areas]);
   const area = areas.find((candidate) => candidate.slug === selected);
-  const list = area ? (byArea.get(area.slug)?.pubs ?? []).slice(0, LIST_LIMIT) : [];
-  const points = separatePins(planAreaMapPoints(list, MAP_FRAME));
+  const list = useMemo(() => area ? (byArea.get(area.slug)?.pubs ?? []).slice(0, LIST_LIMIT) : [], [area, byArea]);
+  const { map, box } = usePinBox(list);
+  const { points, minHeight } = separatePins(list, box);
   const suggested = area ? planAreaSuggestedRoute(byArea.get(area.slug)?.pubs ?? []) : [];
   const price = (pub: PlanVenueOption) => allowPintPrices && pub.listedPint ? formatPence(pub.listedPint.pence) : null;
   const routeLine = chosen.flatMap((id) => {
@@ -151,7 +193,7 @@ export default function PlanAreaStep({
       ) : (
         <>
           <h2 className="planArea__label">Pubs in {area.name} · tap a pin or Add</h2>
-          <div className="planArea__map">
+          <div ref={map} className="planArea__map" style={{ minHeight: minHeight + 2 }}>
             <svg viewBox={`0 0 ${MAP_FRAME.width} ${MAP_FRAME.height}`} preserveAspectRatio="none" aria-hidden="true">
               {routeLine.length > 1 ? <polyline points={routeLine.join(" ")} /> : null}
             </svg>

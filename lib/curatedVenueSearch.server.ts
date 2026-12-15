@@ -14,8 +14,9 @@ import "server-only";
 
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { getVenueIndex } from "@/lib/venueIndex";
-import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
+import { loadPintPriceLandingVenues, loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
+import { getCity } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 
@@ -51,13 +52,18 @@ export async function searchCuratedVenues(
 ): Promise<CuratedVenueHit[]> {
   const query = normaliseUkPlaceQuery(rawQuery);
   if (query.length < CURATED_VENUE_SEARCH_MIN_QUERY || limit <= 0) return [];
-  const [index, venues] = await Promise.all([getVenueIndex(), loadPintPriceLandingVenuesOrThrow()]);
+  const [index, venues] = await Promise.all([
+    getVenueIndex(), scope === "pub-comparison" ? loadPintPriceLandingVenues() : loadPintPriceLandingVenuesOrThrow(),
+  ]);
   const details = new Map(venues.map((venue) => [venue.id, venue]));
   const words = query.split(" ").filter(Boolean);
   const scored: { tier: number; hit: CuratedVenueHit }[] = [];
   for (const [id, venue] of index) {
     if (scope === "pub-comparison" && (venue.retired || !isPublicRankablePub(venue)
-      || cityIdFromVenueId(id) !== null || isNationalBaseVenueId(id))) continue;
+      || isNationalBaseVenueId(id))) continue;
+    const cityId = scope === "pub-comparison" ? cityIdFromVenueId(id) : null;
+    const city = cityId ? getCity(cityId).displayName : "";
+    const area = city && (!venue.borough || venue.borough === "London") ? city : venue.borough;
     const name = typeof venue.name === "string" ? venue.name : "";
     const names = venueSearchNames({ id, name, sourceName: venue.sourceName });
     const tiers = names
@@ -66,13 +72,13 @@ export async function searchCuratedVenues(
     const detail = details.get(id);
     const branch = normaliseUkPlaceQuery([
       ...names,
-      venue.borough, detail?.locality, detail?.address,
+      area, city, detail?.locality, detail?.address,
     ].filter(Boolean).join(" "));
     if (tiers.length === 0 && !words.every((word) => branch.includes(word))) continue;
     const tier = tiers.length ? Math.min(...tiers) : 3;
     scored.push({
       tier,
-      hit: { id, name, area: typeof venue.borough === "string" ? venue.borough : "" },
+      hit: { id, name, area: area || "" },
     });
   }
   scored.sort((left, right) => {
