@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
+import AreaPintAnswer, { areaPintDescription } from "@/components/drinks/AreaPintAnswer";
 import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
@@ -15,7 +16,6 @@ import {
   pricedLandingCountLabel,
 } from "@/lib/pricedLanding";
 import { slugifyVenueName } from "@/lib/venuePermalinkSlug";
-import { formatPrice } from "@/lib/venues";
 
 import "@/components/drinks/drinkBrandDirectory.css";
 import "@/components/listing/listing.css";
@@ -62,9 +62,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const landing = await loadAreaLanding(slug);
   if (!landing) return { title: "Area", robots: { index: false, follow: false } };
 
-  const firstRow = landing.rows[0];
   const title = `Cheapest pints in ${landing.areaName}`;
-  const description = `${landing.totalPricedVenues} ${landing.areaName} pubs with listed pint prices, from ${formatPrice(firstRow.priceGbp)}.`;
+  const description = areaPintDescription(landing);
   const canonical = areaLandingRoute(landing.areaSlug);
   return {
     title,
@@ -90,7 +89,6 @@ export default async function AreaPage({ params }: PageProps) {
   }
 
   const area = matchingArea(landing.areaSlug)!;
-  const firstRow = landing.rows[0];
   const brandPages = (await loadDrinkBrandAreaLandings()).filter(
     (pair) => pair.areaSlug === landing.areaSlug,
   );
@@ -102,15 +100,7 @@ export default async function AreaPage({ params }: PageProps) {
       <Screen
         kicker={<><Link prefetch={false} href="/map">London map</Link> · {landing.areaName}</>}
         title={`Cheapest pints in ${landing.areaName}`}
-        answer={<>
-          <p className="drinkBrandDirectory__from">
-            <strong>From {formatPrice(firstRow.priceGbp)}</strong>
-
-          </p>
-          <p className="drinkBrandDirectory__summary">
-            {landing.totalPricedVenues} pubs with listed pint prices.
-          </p>
-        </>}
+        answer={<AreaPintAnswer landing={landing} />}
         primary={<Link<string> prefetch={false} href={mapAreaHref(area)}>Open {landing.areaName} on the map</Link>}
       >
         <section className="drinkBrandDirectory__prices" aria-labelledby="area-price-heading">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import Screen from "@/components/ui/screen";
 
 import LandingPhoto from "@/components/landing/LandingPhoto";
+import AreaPintAnswer from "@/components/drinks/AreaPintAnswer";
 import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import type { DrinkBrandAreaLanding } from "@/lib/drinkBrandAreaLanding";
 import { landingPhotoFor } from "@/lib/landingImagery";
@@ -18,7 +19,6 @@ import {
   priceStandingFigure,
   priceStandingFor,
 } from "@/lib/priceTier";
-import { formatPrice } from "@/lib/venues";
 
 // The map opens on a PUB, never on `?q=<area name>`: `q` is a free-text venue
 // filter (lib/venues.ts matchesVenueQuery), so an area name matches whatever
@@ -56,16 +56,7 @@ export default function DrinkBrandAreaLandingContent({
     <Screen
       kicker={<><Link prefetch={false} href="/map">London map</Link> · <Link href={`/drink/${encodeURIComponent(landing.brandSlug)}`}>{landing.brandLabel}</Link> · {landing.areaName}</>}
       title={`Cheapest ${landing.brandLabel} pints in ${landing.areaName}`}
-      answer={<>
-        <p className="drinkBrandDirectory__from">
-          <strong>From {formatPrice(firstRow.priceGbp)}</strong>
-
-        </p>
-        <p className="drinkBrandDirectory__summary">
-          {landing.totalPricedVenues} pubs with listed {landing.brandLabel} pints.
-
-        </p>
-      </>}
+      answer={<AreaPintAnswer landing={landing} />}
       primary={<Link<string> href={arrival.href}>{arrival.label}</Link>}
     >
         {landing.areaEstimate ? (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { areaPintDescription } from "@/components/drinks/AreaPintAnswer";
 import DrinkBrandAreaLandingContent from "@/components/drinks/DrinkBrandAreaLandingContent";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
@@ -12,7 +13,6 @@ import {
 } from "@/lib/drinkBrandAreaLanding.server";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
 
-import { formatPrice } from "@/lib/venues";
 
 import "@/components/drinks/drinkBrandDirectory.css";
 import "@/components/listing/listing.css";
@@ -48,9 +48,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const firstRow = landing.rows[0];
   const title = `Cheapest ${landing.brandLabel} pints in ${landing.areaName}`;
-  const description = `${landing.totalPricedVenues} ${landing.areaName} pubs with listed ${landing.brandLabel} pints from ${formatPrice(firstRow.priceGbp)}.`;
+  const description = areaPintDescription(landing);
   const canonical = drinkBrandAreaLandingRoute(landing);
 
   return {
