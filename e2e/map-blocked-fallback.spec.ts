@@ -50,7 +50,7 @@ base.use({ serviceWorkers: "block" });
 const test = base.extend<object, { mapLibraryChunk: string }>({
   mapLibraryChunk: [
     async ({ browser }, use) => {
-      const context = await browser.newContext();
+      const context = await browser.newContext({ serviceWorkers: "block" });
       const page = await context.newPage();
       const chunks = new Set<string>();
       page.on("response", (response) => {
@@ -65,13 +65,13 @@ const test = base.extend<object, { mapLibraryChunk: string }>({
             .get(url)
             .then((response) => response.text())
             .catch(() => "");
-          return [url, body.includes("maplibregl")] as const;
+          return [url, body.includes("maplibregl-map") && body.includes("maplibregl-marker")] as const;
         }),
       );
-      const found = probed.find(([, carriesMapLibre]) => carriesMapLibre);
-      expect(found, "no served chunk carries MapLibre").toBeTruthy();
+      const matches = probed.filter(([, carriesMapLibre]) => carriesMapLibre);
       await context.close();
-      await use(found![0]);
+      expect(matches, "exactly one served chunk must carry the MapLibre engine").toHaveLength(1);
+      await use(matches[0][0]);
     },
     { scope: "worker" },
   ],
@@ -138,7 +138,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
       page,
       mapLibraryChunk,
     }, testInfo) => {
-      test.setTimeout(120_000);
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await quietFirstRun(page);
@@ -154,12 +153,11 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
       // The whole-app error page is the defect this replaces.
       await expect(spilled(page)).toHaveCount(0);
       await expect(fallback(page)).toContainText("Map couldn't load");
-      await expect(fallback(page)).toContainText("still work as ever");
-      // The pubs, and a way to all of them.
-      await expect
-        .poll(() => page.locator(".mapFallbackVenue").count(), { timeout: 60_000 })
-        .toBeGreaterThan(0);
-      await expect(page.locator(".mapFallbackBrowse")).toBeVisible();
+      const pubs = fallback(page).getByRole("region", { name: "Nearby prices" }).getByRole("list");
+      await expect(pubs.getByRole("button").first()).toBeVisible();
+      const directory = fallback(page).getByRole("link", { name: "Browse all pubs", exact: true });
+      await expect(directory).toBeVisible();
+      await expect(directory).toHaveAttribute("href", "/pubs");
       // The heading and its one sentence are READ from below the phone chrome.
       // They used to sit behind the top bar: .mapFallback's phone padding-top
       // named a token nothing defines, so the whole calc() was dropped.
@@ -172,7 +170,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
         expect(chromeBottom).toBeGreaterThan(0);
         for (const part of [
           fallback(page).locator("strong"),
-          fallback(page).locator("p"),
+          fallback(page).locator(":scope > p"),
         ]) {
           const box = await part.boundingBox();
           expect(box).not.toBeNull();
@@ -219,7 +217,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     page,
     mapLibraryChunk,
   }) => {
-    test.setTimeout(90_000);
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
@@ -227,11 +224,12 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
 
     await page.goto("/map");
     await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
-    await page.locator(".mapFallbackVenue").first().click();
-
-    await expect(
-      page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'),
-    ).toBeVisible({ timeout: 30_000 });
+    const pub = fallback(page).locator(".mapFallbackVenue").first();
+    const name = await pub.locator(".mapFallbackVenueName").innerText();
+    expect(name.trim()).not.toBe("");
+    await pub.click();
+    const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
+    await expect(sheet.getByRole("heading", { name, exact: true })).toBeVisible();
     await shot(page, "after-library-blocked-venue-sheet-390");
   });
 
@@ -239,7 +237,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     page,
     mapLibraryChunk,
   }) => {
-    test.setTimeout(90_000);
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
@@ -258,7 +255,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     page,
     mapLibraryChunk,
   }) => {
-    test.setTimeout(120_000);
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
@@ -276,7 +272,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
   });
 
   test("a silent chunk times out within thirty seconds and Retry recovers the map", async ({ page, mapLibraryChunk }) => {
-    test.setTimeout(120_000);
     await page.setViewportSize(DESKTOP);
     await quietFirstRun(page);
     let release!: () => void;
@@ -307,7 +302,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     page,
     mapLibraryChunk,
   }) => {
-    test.setTimeout(150_000);
     await page.setViewportSize(DESKTOP);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
@@ -348,7 +342,6 @@ test.describe("a bad venue id lands somewhere a reader can act", () => {
   test("an unknown ?sel= reads as a legible note over a live map at 390", async ({
     page,
   }) => {
-    test.setTimeout(90_000);
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
@@ -377,7 +370,6 @@ test.describe("a bad venue id lands somewhere a reader can act", () => {
     page,
     mapLibraryChunk,
   }) => {
-    test.setTimeout(120_000);
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
@@ -389,9 +381,7 @@ test.describe("a bad venue id lands somewhere a reader can act", () => {
     await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
     // Never a permanent spinner: the frame let go and the pubs are listed.
     await expect(page.locator(".mapLoading")).toHaveCount(0);
-    await expect
-      .poll(() => page.locator(".mapFallbackVenue").count(), { timeout: 60_000 })
-      .toBeGreaterThan(0);
+    await expect(fallback(page).locator(".mapFallbackVenue").first()).toBeVisible();
     await shot(page, "after-bad-id-library-blocked-390");
   });
 });
