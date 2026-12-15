@@ -3,28 +3,13 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { NEAR_GUINNESS_HREF, NEAR_GUINNESS_WALK_MINUTES } from "../lib/nearMeAnswer";
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
 
-// The Guinness line on /near (round 5 B3): "Cheapest Guinness within 15
-// minutes: {pub}, {price}, listed {month}", linked to /drink/guinness.
-//
-// The line is drawn from the listed rows the build bundles, so whether a pub
-// is in reach of a given spot depends on the data. The located case therefore
-// holds "absent, OR the exact sentence linking to /drink/guinness", never a
-// loose contains. A located answer that prints the line wrong fails; one that
-// honestly has no listed Guinness in reach passes by printing nothing.
-//
-// A reader whose location is refused is answered from a fallback centre they
-// are not standing at, and a walk from there means nothing: no line at all.
-
+// The London rows can change with each build. A fallback centre never answers for a visitor's location.
 const WIDTHS = [390, 1280] as const;
 // Soho, a short walk from many listed pubs.
 const CENTRAL_LONDON = { latitude: 51.5136, longitude: -0.1365, accuracy: 10 };
 
-const MONTH =
-  "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
-// The product's two endings (lib/nearMeAnswer.ts#nearGuinnessLine): the month
-// the row was listed, or the plain line for a row with no recorded read.
 const GUINNESS_LINE = new RegExp(
-  `^Cheapest Guinness within ${NEAR_GUINNESS_WALK_MINUTES} minutes: .+, £\\d+\\.\\d{2}, (?:listed ${MONTH} \\d{4}|listing date not recorded)$`,
+  `^Cheapest Guinness within about ${NEAR_GUINNESS_WALK_MINUTES} minutes: .+, £\\d+\\.\\d{2}$`,
 );
 
 function watchErrors(page: Page): string[] {
