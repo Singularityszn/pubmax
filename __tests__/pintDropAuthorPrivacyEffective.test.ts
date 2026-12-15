@@ -1,17 +1,9 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 
 import { postgresSkipReason } from "./helpers/postgres";
-
-type Session = {
-  sqlFile(path: string): void;
-  sql(statement: string): { ok: boolean; out: string; err: string };
-  reloadPostgrestSchema(): Promise<void>;
-  stop(): Promise<void>;
-  restBaseUrl: string;
-  serviceRoleKey: string;
-};
 
 type PublicDrop = { id: string; handle: string; venueId: string };
 type PublicFeed = { drops: PublicDrop[]; passportAreas?: string[] };
@@ -22,7 +14,7 @@ const ANONYMOUS_VENUE = "venue-wrpmzq"; // Hackney
 const RETIRED_VENUE = "venue-1pfnt71"; // Camden
 const skipReason = postgresSkipReason();
 const nativeFetch = globalThis.fetch;
-let session: Session | null = null;
+let session: RlsSession | null = null;
 let GET: typeof import("@/app/api/pint-drops/route").GET;
 
 function dropId(authorIndex: number, row: number): string {
@@ -46,11 +38,7 @@ async function readFeed(author?: string): Promise<PublicFeed> {
 
 beforeAll(async () => {
   if (skipReason) return;
-  // @ts-expect-error The existing executable session harness has no declarations.
-  const harness = await import("../scripts/rls/session-harness.mjs") as {
-    startRlsSession(): Promise<Session>;
-  };
-  session = await harness.startRlsSession();
+  session = await startRlsSession();
   try {
     const migrations = join(process.cwd(), "supabase/migrations");
     for (const name of readdirSync(migrations)

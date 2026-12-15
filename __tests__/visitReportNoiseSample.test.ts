@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import VisitReportPanel from "@/components/visits/VisitReportPanel";
+import { readNoiseNote, noiseNotePath } from "@/lib/noiseNote";
 import type { VisitReportDTO } from "@/lib/visitReports";
 
 // "Could you hear each other?" read back from the venue's own Visit Reports.
@@ -108,6 +109,19 @@ afterEach(() => {
 });
 
 describe("Could you hear each other, from the visits shown", () => {
+  it("only displays a shared note at its own pub for half an hour from the report", () => {
+    const now = Date.parse("2026-12-28T18:00:00Z");
+    const path = noiseNotePath("venue-one", "easy-to-talk", now);
+    const { hash, pathname, search } = new URL(path, "https://pubmaxxing.com");
+    expect(pathname + search).toBe("/pubs/venue-one");
+    expect(readNoiseNote(hash, "venue-one", now + 1_799_999)).toMatchObject({ noise: "easy-to-talk", reported: now });
+    expect(readNoiseNote(hash, "venue-one", now + 1_800_000)).toBeNull();
+    expect(readNoiseNote(hash, "venue-two", now)).toBeNull();
+    expect(readNoiseNote(hash, "venue-one", now - 1)).toBeNull();
+    expect(readNoiseNote(hash.replace("easy-to-talk", "full-name"), "venue-one", now)).toBeNull();
+    expect(readNoiseNote(hash + ".more", "venue-one", now)).toBeNull();
+  });
+
   it("keeps only the contribution action when the visit read is empty", async () => {
     serve(ready([]));
     await mountPanel();

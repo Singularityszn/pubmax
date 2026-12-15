@@ -536,5 +536,5 @@ export function cheapestGuinnessNearby(
 }
 
 export function nearGuinnessLine(answer: NearGuinnessAnswer): string {
-  return `Cheapest Guinness within ${NEAR_GUINNESS_WALK_MINUTES} minutes: ${answer.name}, ${formatGbp(answer.priceGbp)}`;
+  return `Cheapest Guinness within about ${NEAR_GUINNESS_WALK_MINUTES} minutes: ${answer.name}, ${formatGbp(answer.priceGbp)}`;
 }

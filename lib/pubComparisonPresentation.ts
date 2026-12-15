@@ -22,10 +22,21 @@ export function comparisonPubLabel(venue: Pick<PubComparisonResultVenue, "name" 
 }
 
 /** Public sharing excludes the person's order, meeting point and totals. */
-export function comparisonShareText(venues: readonly PubComparisonResultVenue[]): string {
-  return ["Which pub works for us?", ...venues.map((venue, index) =>
-    `${index + 1}. ${comparisonPubLabel(venue)}${venue.totalPence === null ? " (Order incomplete)" : ""}\n${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(venue.id)}#ledger`),
-  "Compare your own order.", `${PRODUCTION_SITE_ORIGIN}/plan#compare-pubs`].join("\n\n");
+export function comparisonShareText(
+  venues: readonly PubComparisonResultVenue[],
+  prompt: "links" | "either" = "links",
+): string {
+  const either = prompt === "either" && venues.length === 2;
+  const choices = venues.map((venue, index) => {
+    const note = !either && venue.totalPence === null ? " (Order incomplete)" : "";
+    return `${index + 1}. ${comparisonPubLabel(venue)}${note}\n${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(venue.id)}#ledger`;
+  });
+  if (either) return [
+    "Which pub works for you? Reply 1 only, 2 only, either or neither. No need to say why.",
+    ...choices,
+  ].join("\n\n");
+  return ["Which pub works for us?", ...choices,
+    "Compare your own order.", `${PRODUCTION_SITE_ORIGIN}/plan#compare-pubs`].join("\n\n");
 }
 
 export function comparisonPoll(venues: readonly PubComparisonResultVenue[]): MessagePollWrite | null {

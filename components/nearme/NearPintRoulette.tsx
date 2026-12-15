@@ -50,12 +50,12 @@ function capPhrase(cap: number | null): string {
 /** The card's honest framing: random, from how many, within what. */
 export function pintRoulettePoolLine(pick: PintRoulettePick, cap: number | null): string {
   const pubs = pick.poolSize === 1 ? "the only pub" : pick.drawPoolSize === 1 ? "the only other pub" : `one of ${pick.drawPoolSize} pubs`;
-  return `Picked at random from ${pubs} with a listed pint${capPhrase(cap)} within ${PINT_ROULETTE_WALK_MINUTES} minutes' walk.`;
+  return `Picked at random from ${pubs} with a listed pint${capPhrase(cap)} within about ${PINT_ROULETTE_WALK_MINUTES} minutes' walk.`;
 }
 
 export function pintRouletteEmptyLine(cap: number | null, fromReader: boolean): string {
   const where = fromReader ? "of you" : `of ${CENTRAL_PATCH.label}`;
-  return `The wheel came up empty. No pub with a listed pint${capPhrase(cap)} within ${PINT_ROULETTE_WALK_MINUTES} minutes' walk ${where}.`;
+  return `The wheel came up empty. No pub with a listed pint${capPhrase(cap)} within about ${PINT_ROULETTE_WALK_MINUTES} minutes' walk ${where}.`;
 }
 
 /** The pick as a card. Exported for the render test. */
@@ -93,8 +93,8 @@ export function PintRouletteCard({
       <p className="nmnRouletteWalk">
         <Footprints size={14} aria-hidden="true" />
         {origin.fromReader
-          ? `${pick.walkMinutes} min walk`
-          : `${pick.walkMinutes} min walk from ${CENTRAL_PATCH.label}`}
+          ? `About ${pick.walkMinutes} min walk`
+          : `About ${pick.walkMinutes} min walk from ${CENTRAL_PATCH.label}`}
         {pick.borough ? ` · ${pick.borough}` : null}
       </p>
       {pick.factLine ? <p className="nmnRouletteFact">{pick.factLine}</p> : null}
@@ -202,7 +202,7 @@ export default function NearPintRoulette({
     <section className="nmnRoulette" aria-labelledby="near-roulette-title">
       <h2 id="near-roulette-title" className="nmnPlayfulTitle">Pint roulette</h2>
       <p className="nmnRouletteLede">
-        Can&apos;t decide? One pub at random with a listed pint, within {PINT_ROULETTE_WALK_MINUTES} minutes&apos; walk.
+        Can&apos;t decide? One pub at random with a listed pint, within about {PINT_ROULETTE_WALK_MINUTES} minutes&apos; walk.
       </p>
       {state.status === "idle" || state.status === "unavailable" || state.status === "empty" ? (
         <Button type="button" variant="secondary" onClick={surpriseMe}>
