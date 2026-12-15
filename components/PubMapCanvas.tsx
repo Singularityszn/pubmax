@@ -3534,17 +3534,12 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     };
     window.addEventListener("pageshow", onPageShow);
 
-    // --- First-painted-frame watchdog (see FIRST_FRAME_TIMEOUT_MS). A single
-    // MapLibre "render" event proves the frame loop is alive and disarms it
-    // forever. If the timeout lapses with the tab visible and no frame ever
-    // rendered, the "ready" scene is a lie — degrade to the honest fallback
-    // (with Retry: a re-init can recover a crashed GPU process). While the tab
-    // is hidden the browser legitimately throttles rAF to zero, so a lapse
-    // there just re-arms rather than crying wolf at a background tab.
-    // (`firstFrameSeen` is declared above the tile-error handler.)
+    // The first render disarms the watchdog. A hidden tab can suspend animation
+    // frames indefinitely, so give it another window before showing Retry.
     let firstFrameTimer: ReturnType<typeof setTimeout> | undefined;
     const onFirstFrame = () => {
       firstFrameSeen = true;
+      markPubmaxTiming("pubmax:map-first-frame");
       if (firstFrameTimer) clearTimeout(firstFrameTimer);
       firstFrameTimer = undefined;
       map.off("render", onFirstFrame);
@@ -3558,6 +3553,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           armFirstFrameWatchdog();
           return;
         }
+        markPubmaxTiming("pubmax:map-no-frame");
         console.error("[pubmap] no basemap frame rendered", {
           timeoutMs: FIRST_FRAME_TIMEOUT_MS,
         });
