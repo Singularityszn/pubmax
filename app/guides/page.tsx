@@ -7,6 +7,7 @@ import Screen from "@/components/ui/screen";
 import { metadataSiteName } from "@/lib/brandNaming";
 import { CHALLENGE_COPY, CHALLENGE_IDS, challengeOfTheMonthAt } from "@/lib/challenges";
 import { listEnabledCities } from "@/lib/cities";
+import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { curatedCrawls } from "@/lib/curatedCrawls";
 import {
@@ -218,7 +219,7 @@ export default async function GuidesPage() {
               <summary>Find a pub map by city</summary>
               <div className="guidesMore guidesLinks">
                 {listEnabledCities().map(({ id, displayName }) => (
-                  <Link key={id} prefetch={false} href={id === "london" ? "/map" : `/map/${id}`}>
+                  <Link<string> key={id} prefetch={false} href={cityMapShareUrl(id)}>
                     {displayName}
                   </Link>
                 ))}
