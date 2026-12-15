@@ -1,3 +1,5 @@
+import { canOfferGameSeat } from "@/lib/boardGameSeat";
+import BoardGameSeat from "./BoardGameSeat";
 import type { SocialCrewPageDTO } from "@/lib/socialCrew";
 import { openCrawlPlacesLeft, openCrawlPlacesLine } from "@/lib/openCrawl";
 
@@ -42,6 +44,9 @@ export default function CrewPlanSection({ crew }: { crew: SocialCrewPageDTO }) {
             </li>
           ))}
         </ol>
+      ) : null}
+      {canOfferGameSeat(crew) ? (
+        <BoardGameSeat key={`${crew.crewId}:${crew.authorityRevision}:${crew.viewer.memberId}`} crew={crew} />
       ) : null}
     </section>
   );
