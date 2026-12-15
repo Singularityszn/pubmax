@@ -65,6 +65,19 @@ describe("area root pages", () => {
     expect(candidate.priceGbp).toBe(Math.min(...venue.prices.map((row) => row.price_gbp as number)));
   });
 
+  it("rank only the current beer pint when a pub also lists cheaper drinks", () => {
+    const venue = venues.find((candidate) => candidate.id === "venue-1ufn31x")!;
+    const pint = { ...venue.prices[0]!, pint_name: "Amstel", price_gbp: 6, scraped_at_values: "2026-09-10" };
+    const alternatives = ["BOTTLED BEER", "Inch’s Cider", "Lucky Saint"].map((pint_name) => ({
+      ...pint, pint_name, price_gbp: 4,
+    }));
+    expect(areaCandidateForVenue({ ...venue, prices: alternatives })).toBeNull();
+    const earlier = { ...pint, price_gbp: 5, scraped_at_values: "2026-09-01" };
+    expect(areaCandidateForVenue({ ...venue, prices: [...alternatives, earlier, pint] })).toMatchObject({
+      pintName: "Amstel", priceGbp: 6, observedAt: "2026-09-10T00:00:00.000Z",
+    });
+  });
+
   it("leave out a venue that is not a public pub", () => {
     const bar: Venue = { ...venues[0]!, kind: "restaurant" };
     expect(areaCandidateForVenue(bar)).toBeNull();
