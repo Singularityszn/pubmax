@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const data = vi.hoisted(() => ({ lookup: vi.fn(), index: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
+const data = vi.hoisted(() => ({ base: vi.fn(), nearby: vi.fn(), lookup: vi.fn(), index: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/ukBaseIndex", () => ({ lookupUkBasePubs: data.base }));
+vi.mock("@/lib/ukNationalPubSearch.server", () => ({ ukNationalPubsNear: data.nearby }));
 vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: data.lookup, readCityVenueIndex: data.index }));
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({ loadPintPriceLandingVenuesOrThrow: data.prices }));
 vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleRowsByVenue: data.bundle }));
@@ -19,6 +21,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   data.lookup.mockImplementation(async (id: string) => ({ status: "found", canonicalId: id,
     venue: { id, name: "The Crown", kind: "pub", borough: "Islington", lat: 51.51, lng: -0.12 }, slimVenue: {} }));
+  data.base.mockResolvedValue(new Map());
+  data.nearby.mockReturnValue([]);
   data.prices.mockResolvedValue(priced);
   data.bundle.mockResolvedValue({ status: "ready", byVenue: new Map() });
   data.cached.mockResolvedValue(null);
@@ -76,6 +80,7 @@ describe("comparison service", () => {
       return { status: "found", canonicalId: id, venue: { id, name: id, kind: "pub", borough: "London",
         lat: row.latitude, lng: row.longitude }, slimVenue: {} };
     });
+    data.index.mockResolvedValue(new Map(await Promise.all(rows.map(async ({ id }) => [id, await data.lookup(id)] as const))));
     const seed = await loadPubComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" });
     expect(seed.request).toEqual({ venueIds: ["venue-a", "venue-c"], order: request.order });
   });
@@ -124,10 +129,32 @@ describe("comparison service", () => {
     expect(catalogue.drinks).toEqual([{ key: '["beer","guinness","pint"]', category: "beer", drinkLabel: "Guinness", serving: "pint" }]);
   });
 
-  it("refuses multi-city and national-base pubs before routing", async () => {
-    await expect(loadPubComparison({ ...request, venueIds: ["venue-mcr-abc"] }, undefined)).rejects.toMatchObject({ status: 400 });
-    await expect(loadPubComparison({ ...request, venueIds: ["venue-uk-n123"] }, undefined)).rejects.toMatchObject({ status: 400 });
+  it("reads a Leeds pair and nearby results without the London price index or London walks", async () => {
+    const ids = ["venue-lds-a", "venue-lds-b"];
+    const pubs = ids.map((id) => ({ id, name: "The Bell", kind: "pub", borough: "Leeds", lat: 53.79, lng: -1.55 }));
+    data.lookup.mockImplementation(async (id: string) => ({ status: "found", canonicalId: id, venue: pubs.find((v) => v.id === id) }));
+    data.index.mockResolvedValue(new Map(pubs.map((venue) => [venue.id, { venue }])));
+    data.prices.mockRejectedValue(new Error("London offline"));
+    expect((await loadPubComparisonCatalogue(ids)).meetingPoints).toEqual([]);
+    await loadNearbyPubComparisons({ request: { ...request, venueIds: ids }, excludedVenueIds: [] });
+    expect(data.index).toHaveBeenCalledWith(expect.objectContaining({ id: "leeds" }));
+    await expect(loadPubComparison({ ...request, venueIds: ids, meetingPointId: "big-ben" })).rejects.toMatchObject({ status: 400 });
     expect(data.route).not.toHaveBeenCalled();
+    expect(data.prices).not.toHaveBeenCalled();
+  });
+
+  it("uses the national pub's point and rejects missing, closed or duplicate places", async () => {
+    const id = "venue-uk-n123";
+    const pub = { id, name: "The Three Cups", kind: "pub", lat: 53.95, lng: -1.08, address: "York", curatedVenueId: "" };
+    data.base.mockResolvedValue(new Map([[id, { status: "ready", pub }]]));
+    const result = await loadPubComparison({ ...request, venueIds: [id] });
+    expect(result.venues[0]).toMatchObject({ id, address: "York", totalPence: null, mapHref: expect.stringContaining("&at=") });
+    data.base.mockResolvedValue(new Map([[id, { status: "missing" }]]));
+    await expect(loadPubComparisonCatalogue([id])).rejects.toMatchObject({ status: 404 });
+    data.base.mockResolvedValue(new Map([[id, { status: "ready", pub: { ...pub, curatedVenueId: "venue-a" } }]]));
+    await expect(loadPubComparisonCatalogue([id, "venue-a"])).rejects.toMatchObject({ status: 400 });
+    data.base.mockResolvedValue(new Map([[id, { status: "unavailable" }]]));
+    await expect(loadPubComparisonCatalogue([id])).rejects.toMatchObject({ status: 503 });
   });
 
   it("refuses two aliases for the same pub", async () => {
