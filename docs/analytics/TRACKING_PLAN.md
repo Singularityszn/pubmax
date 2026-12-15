@@ -194,9 +194,10 @@ in nine insights: tiles 2 and 7 each ship a funnel or outcome companion.
 | 6 | The four loop moments (5.10) | `late_food_viewed` / `late_food_added`, `briefing_viewed` / `briefing_opened`, `voice_started`, `recap_viewed` |
 | 7 | Guest comparison to published vote | Same-day progression from a complete comparison through sign-in, a recent verification and a handle claim to publication |
 | 7b | Poll use outcomes | Separate counts for poll publication, share actions, invite opens, changed votes and confirmations |
+| 8 | Search and answer referrals | First recorded pageview, a pub page or map sheet, Plan creation and a later invite share. See [the sample and separate citation check](METRICS.md#35-search-and-answer-referrals). |
 
 The dashboard does not join tile 7b events across devices or report them as
-unique people. Every series in tiles 4, 7 and 7b requires
+unique people. Every series in tiles 4, 7, 7b and 8 requires
 `properties.environment = 'production'` and `properties.schema_version = 3`.
 
 Three limits apply to this table.

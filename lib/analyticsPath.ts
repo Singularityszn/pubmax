@@ -5,6 +5,7 @@ const PAGEVIEW_STATIC_SURFACES = new Set([
   "/borough",
   "/contributors",
   "/crawls",
+  "/guides",
   "/historic",
   "/map",
   "/messages",
@@ -31,9 +32,12 @@ const PAGEVIEW_STATIC_SURFACES = new Set([
 
 const PAGEVIEW_DYNAMIC_SURFACES: readonly [RegExp, string][] = [
   [/^\/add\/[^/]+$/, "/add/[handle]"],
+  [/^\/area\/[^/]+$/, "/area/[slug]"],
+  [/^\/area\/[^/]+\/drink\/[^/]+$/, "/area/[slug]/drink/[brand]"],
   [/^\/bar-tab\/[^/]+$/, "/bar-tab/[id]"],
   [/^\/borough\/[^/]+$/, "/borough/[slug]"],
   [/^\/crawls\/[^/]+$/, "/crawls/[slug]"],
+  [/^\/drink\/[^/]+$/, "/drink/[slug]"],
   [/^\/historic\/[^/]+$/, "/historic/[slug]"],
   [/^\/landmark\/[^/]+$/, "/landmark/[id]"],
   [/^\/ledger\/[^/]+$/, "/ledger/[id]"],
@@ -43,6 +47,7 @@ const PAGEVIEW_DYNAMIC_SURFACES: readonly [RegExp, string][] = [
   [/^\/pint-index\/[^/]+$/, "/pint-index/[month]"],
   [/^\/plan\/[^/]+$/, "/plan/[id]"],
   [/^\/plan\/[^/]+\/recap$/, "/plan/[id]/recap"],
+  [/^\/pubs\/[^/]+$/, "/pubs/[id]"],
   [/^\/recap\/[^/]+$/, "/recap/[storyId]"],
   [/^\/rounds\/[^/]+$/, "/rounds/[code]"],
   [/^\/u\/[^/]+$/, "/u/[handle]"],

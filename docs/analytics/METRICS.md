@@ -280,6 +280,30 @@ note-only Moments and cannot serve as a price contribution measure. This count
 is successful submission events, not unique underlying prices across separate
 product surfaces.
 
+### 3.5 Search and answer referrals
+
+Tile 8 in [the weekly dashboard](weekly-dashboard.json) counts visitor-days over
+the previous seven complete UTC days. Split them by the first recorded page
+template and its referring origin. A tie for the first pageview drops the day.
+The query filters production schema 3 at every step and excludes flagged bots.
+
+1. Count a first pageview from a listed search or answer engine to a public discovery page.
+2. Count a pub detail page, including a direct landing, or a later `venue_sheet_opened`.
+3. Require a later `plan_created` on the same day.
+4. Require a later `plan_invite_sent` with a known non-copy channel. Divide these visitor-days by step 1.
+
+Search referrals approximate organic traffic. The query accepts missing, organic
+and referral campaign media. Untagged paid clicks can still enter. Blocked SDKs,
+missing origins and unlisted engines leave gaps. The daily estimate cannot prove
+that the same person or Plan reached both steps. A share action cannot prove delivery.
+
+Measure answer citations separately. Generate a blank sheet with
+`npm run --silent report:answer-citations -- --template`. Use `--help` for the
+scoring key. For each engine, divide checked questions with a verified relevant
+link by all checked questions, including searches that showed no answer.
+Report the numerator, denominator and date. Compare complete sheets with the
+same questions and search settings. A referral alone never earns a citation.
+
 ## 4. What this file will not define
 
 - **A revenue or a saving.** No counterfactual exists for what a drinker would have
