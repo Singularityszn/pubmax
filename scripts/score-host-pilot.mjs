@@ -9,6 +9,7 @@ const WINDOW_DAYS = 28;
 const cohorts = ["independent", "founder", "reunion", "rehearsal"];
 const channels = ["organiser", "club", "newsletter", "creator", "other"];
 const day = z.int().min(0).max(366);
+const eventDay = day.or(z.literal(false)).nullable();
 const diary = z.strictObject({
   code: z.string().regex(/^[a-f0-9]{16}$/),
   consent: z.literal(true),
@@ -17,8 +18,8 @@ const diary = z.strictObject({
   channel: z.enum(channels),
   twiceMonthly: z.boolean(),
   daysSinceStart: day,
-  sentUnaided: z.boolean().nullable(),
-  secondAccountJoined: z.boolean().nullable(),
+  sentUnaidedDay: eventDay,
+  secondAccountJoinedDay: eventDay,
   metDay: day.nullable(),
   repeat: z.strictObject({
     day,
@@ -26,8 +27,9 @@ const diary = z.strictObject({
     guestHosted: z.boolean(),
   }).nullable(),
   followUpComplete: z.boolean(),
-  someoneDroppedOut: z.boolean().nullable(),
-}).refine(row => row.metDay === null || row.metDay <= row.daysSinceStart)
+  firstDropoutDay: eventDay,
+}).refine(row => [row.metDay, row.sentUnaidedDay, row.secondAccountJoinedDay, row.firstDropoutDay]
+  .every(value => typeof value !== "number" || value <= row.daysSinceStart))
   .refine(row => row.repeat === null || (row.metDay !== null && row.repeat.day > row.metDay
     && row.repeat.day <= row.daysSinceStart))
   .refine(row => !row.followUpComplete || row.daysSinceStart >= WINDOW_DAYS);
@@ -40,6 +42,8 @@ Cohorts: ${cohorts.join(", ")}. Channels: ${channels.join(", ")}.
 Day zero is the first proposal. Count one organiser per group.
 Record an actual link sent without help. A copy tap cannot establish this.
 Count a second account only on a confirmed join. An RSVP alone is insufficient.
+For sentUnaidedDay, secondAccountJoinedDay and firstDropoutDay, record the day
+of the first event. Use false for no event and null for unknown. Days 0 to 28 count.
 Count the first reported meeting at the agreed pub in metDay. Leave unknowns null.
 For a later outing using the product, use a repeat object such as
 {"day": 18, "prompted": false, "guestHosted": true}. Count guest hosts separately.
@@ -50,12 +54,13 @@ The output contains counts. No data is stored or sent.`;
 function template() {
   return Array.from({ length: GROUPS }, () => ({
     code: randomBytes(8).toString("hex"), consent: false, cohort: "independent", area: null, channel: null,
-    twiceMonthly: null, daysSinceStart: 0, sentUnaided: null, secondAccountJoined: null, metDay: null,
-    repeat: null, followUpComplete: false, someoneDroppedOut: null,
+    twiceMonthly: null, daysSinceStart: 0, sentUnaidedDay: null, secondAccountJoinedDay: null, metDay: null,
+    repeat: null, followUpComplete: false, firstDropoutDay: null,
   }));
 }
 
-const inWindow = row => row.repeat !== null && row.repeat.day <= WINDOW_DAYS;
+const counted = value => typeof value === "number" && value <= WINDOW_DAYS;
+const inWindow = row => counted(row.repeat?.day);
 const repeated = row => inWindow(row) && !row.repeat.prompted;
 
 function summary(rows) {
@@ -64,15 +69,15 @@ function summary(rows) {
     groups: rows.length,
     day28Pending: count(row => row.daysSinceStart < WINDOW_DAYS),
     followUpsMissing: count(row => row.daysSinceStart >= WINDOW_DAYS && !row.followUpComplete),
-    sentUnaided: count(row => row.sentUnaided === true),
-    secondAccountJoined: count(row => row.secondAccountJoined === true),
-    sendsUnknown: count(row => row.sentUnaided === null),
-    joinsUnknown: count(row => row.secondAccountJoined === null),
-    met: count(row => row.metDay !== null && row.metDay <= WINDOW_DAYS),
+    sentUnaided: count(row => counted(row.sentUnaidedDay)),
+    secondAccountJoined: count(row => counted(row.secondAccountJoinedDay)),
+    sendsUnknown: count(row => row.sentUnaidedDay === null),
+    joinsUnknown: count(row => row.secondAccountJoinedDay === null),
+    met: count(row => counted(row.metDay)),
     unpromptedRepeat: count(repeated),
     repeatAreas: new Set(rows.filter(repeated).map(row => row.area)).size,
     guestHosted: count(row => inWindow(row) && row.repeat.guestHosted),
-    groupsWithDropouts: count(row => row.someoneDroppedOut === true),
+    groupsWithDropouts: count(row => counted(row.firstDropoutDay)),
   };
 }
 
