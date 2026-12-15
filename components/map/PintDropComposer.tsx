@@ -38,6 +38,7 @@ import { useIsMobileComposer } from "@/components/map/composer/useIsMobileCompos
 import { useSpeechDictation } from "@/components/map/composer/useSpeechDictation";
 import { useVenueDraft } from "@/components/map/composer/useVenueDraft";
 import { pintDropAuthorValue } from "@/lib/pintDropComposerIdentity";
+import { isPintDropRating } from "@/lib/pintDropRating";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM, pintDropDraftForPersistence, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { pintDropDoorHref } from "@/lib/landingHero";
@@ -148,12 +149,15 @@ function AccountPintDropComposer({
     markPubmaxTiming("pubmax:composer-mounted");
   }, []);
 
+  const draftRating = isPintDropRating(rating) ? rating : undefined;
   const { draftReady, beerReport } = useVenueDraft({
     venueId,
     resetComposer,
     setDropForm,
     setVisibility,
     setVibeTags,
+    setRating,
+    rating: draftRating,
     dropForm,
     visibility,
     vibeTags,
@@ -353,6 +357,7 @@ function AccountPintDropComposer({
             href={`/login?mode=signin&from=${encodeURIComponent(`${signedOutReturnDoor}&${PINT_DROP_SIGN_IN_RETURN_PARAM}=${handoffToken}`)}`}
             className="spillSubmitLink"
             onClick={() => writePintDropSignInHandoff(safeLocalStorage(), venueId, pintDropDraftForPersistence({
+              rating: draftRating,
               form: dropForm, visibility, vibeTags, updatedAt: new Date().toISOString(),
             }, transientVoiceNoteBaseline), handoffToken)}
           >
