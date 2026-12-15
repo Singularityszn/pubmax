@@ -26,6 +26,7 @@ import {
   quietHoursLabel,
 } from "@/lib/venueAccessibility";
 import { isPubVenue, isPublicRankablePub } from "@/lib/venueKindFilters";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { pubPintRows } from "@/lib/pubPintRows";
 import {
   PRICE_PENDING_LINE,
@@ -1109,9 +1110,9 @@ export default function VenueOverviewTab({
       {/* The phone reads the prices before any fold: the yardstick, the other
           drinks, then the cheaper pub. */}
       {tab === "overview" && restingPintView && !priceEntryOpen && cityId === "london"
-        && isPublicRankablePub(venue) && venue.prices?.length ? (
-        <div onToggleCapture={(event) => {
-          if (event.target instanceof HTMLDetailsElement && event.target.open) onComparePints?.();
+        && !isNationalBaseVenueId(venue.id) && isPublicRankablePub(venue) && venue.prices?.length ? (
+        <div onClickCapture={(event) => {
+          if (event.target instanceof Element && event.target.closest("details:not([open]) > summary")) onComparePints?.();
         }}>
           <NearbyPints key={venue.id} venueId={venue.id} rows={pubPintRows(venue.prices)} />
         </div>

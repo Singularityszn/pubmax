@@ -63,14 +63,15 @@ function VotePreview({ path }: { path: string }) {
     if (!ids || ids.length < 2) return;
     const controller = new AbortController();
     void comparisonVoteOptions(comparison, controller.signal).then((options) => {
-      if (controller.signal.aborted || options.length !== ids.length) return;
+      if (controller.signal.aborted || options.length !== ids.length
+        || options.some((option, index) => option.venueId !== ids[index])) return;
       const labels = options.map((option) => option.venueName.trim());
       if (labels.every(Boolean) && new Set(labels).size === ids.length) setNames(labels);
     }).catch(() => { /* The vote can still be checked after sign-in. */ });
     return () => controller.abort();
   }, [comparison]);
 
-  return names.length ? <>Vote on <strong>{new Intl.ListFormat("en-GB", { type: "disjunction" }).format(names)}</strong>. Your drink order stays private.</>
+  return names.length ? <>Choose <strong>{new Intl.ListFormat("en-GB", { type: "disjunction" }).format(names)}</strong>. Your drink order stays private.</>
     : <>You can share the link, see the votes and confirm the pub.</>;
 }
 
