@@ -42,30 +42,27 @@ export function useInspectorTabs(
     story: null,
   });
 
-  // The phone sheet keeps its snap on a tab switch, and at the half snap its
-  // body holds the pub's head above the tab strip. A content tab scrolls that
-  // head away, or its panel opens under the footer and the tab looks empty.
-  // The panel's content lands after this commit, so the scroll waits for the
-  // room it needs, and the reader's own touch ends the wait.
+  // A short panel can clamp the scroll with the pub name under the close button.
+  // Keep room for the row below the title at the reader's chosen sheet height.
   useLayoutEffect(() => {
     if (tab === "overview") return;
     const strip = tabRefs.current[tab]?.closest('[role="tablist"]');
     const body = strip?.closest<HTMLElement>(".mobileSharedSheetBody");
-    const content = strip?.closest(".venueInspector");
+    const content = strip?.closest<HTMLElement>(".venueInspector");
     if (!strip || !body || !content) return;
-    const header = body.parentElement?.querySelector(":scope > .mobileSharedSheetHeader");
-    const bodyTop = body.getBoundingClientRect().top;
-    const visibleTop = Math.max(bodyTop, header?.getBoundingClientRect().bottom ?? bodyTop);
-    const margin = parseFloat(getComputedStyle(strip).scrollMarginTop) || 0;
-    const target = body.scrollTop + strip.getBoundingClientRect().top - margin - visibleTop;
-    const reach = () => {
+    const reveal = () => {
+      const height = body.clientHeight;
+      if (!height || body.scrollHeight <= height) return;
+      const style = getComputedStyle(body);
+      const inset = parseFloat(style.scrollPaddingTop) || 0;
+      const rowTop = strip.getBoundingClientRect().top - inset;
+      const target = body.scrollTop + rowTop - body.getBoundingClientRect().top;
+      const room = height + rowTop - content.getBoundingClientRect().top - parseFloat(style.paddingBottom);
+      content.style.minHeight = `${Math.ceil(room)}px`;
       body.scrollTop = target;
-      return body.scrollTop >= target - 1;
     };
-    if (reach()) return;
-    const observer = new ResizeObserver(() => {
-      if (reach()) stop();
-    });
+    reveal();
+    const observer = new ResizeObserver(reveal);
     const onFocusIn = (event: FocusEvent) => {
       if (!strip.contains(event.target as Node)) stop();
     };
@@ -77,11 +74,15 @@ export function useInspectorTabs(
       body.removeEventListener("focusin", onFocusIn);
     };
     observer.observe(content);
+    observer.observe(body);
     body.addEventListener("pointerdown", stop, { passive: true });
     body.addEventListener("wheel", stop, { passive: true });
     body.addEventListener("keydown", stop);
     body.addEventListener("focusin", onFocusIn);
-    return stop;
+    return () => {
+      stop();
+      content.style.removeProperty("min-height");
+    };
   }, [tab, venueId]);
 
   useLayoutEffect(() => {
