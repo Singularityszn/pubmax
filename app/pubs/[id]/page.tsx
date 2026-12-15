@@ -106,9 +106,9 @@ function PubPlanLink({ venue }: { venue: Venue }) {
   if (!isPublicRankablePub(venue) || isNationalBaseVenueId(venue.id)) return null;
   const href = planPubReturnPath(PLAN_MANUAL_ENTRY_HREF, {
     acceptedVenueId: venue.id, cityId: cityIdFromVenueId(venue.id) ?? "london",
-  });
+  }) as Route;
   return (
-    <Link className="pubPage__action pubPage__action--visit" href={href as Route} prefetch={false}>
+    <Link<string> className="pubPage__action pubPage__action--visit" href={href} prefetch={false}>
       Add to plan
     </Link>
   );

@@ -99,7 +99,7 @@ function usePlanPubSelection(plannerPath: string, vote: boolean, signedOut: bool
   }, [venueId, fromStorage, signedOut]);
   const pubName = matchedPubName(pub, venueId);
   const returnPath = planPubReturnPath(plannerPath, intent && pubName && pub ? { ...intent, acceptedVenueId: pub.id } : intent);
-  return { pubName, returnPath, loadingPub: venueId && !pubName && failedId !== venueId };
+  return { pubName, returnPath, loadingPub: fromStorage && venueId && !pubName && failedId !== venueId };
 }
 
 function signInTitle(vote: boolean, pubName: string | undefined): string {
