@@ -20,8 +20,9 @@ function sample(region: RegionalPints) {
   const { city, displayName, pubs } = region;
   const under = pubs.filter(({ priceGbp }) => priceGbp < 5);
   const examples = under.filter(({ priceGbp, pintName }) => priceGbp <= MAP_CAP && pintName?.trim()).slice(0, 3);
-  if (examples.length < 2) throw new Error(`Hold ${displayName}. Fewer than two recent examples fit the map.`);
-  const query = new URLSearchParams({ max: MAP_CAP.toFixed(2), sel: examples[0].id });
+  const [lead, second] = examples;
+  if (!lead || !second) throw new Error(`Hold ${displayName}. Fewer than two recent examples fit the map.`);
+  const query = new URLSearchParams({ max: MAP_CAP.toFixed(2), sel: lead.id });
   return {
     displayName, city, examples, total: pubs.length, matches: under.length,
     link: PRODUCTION_SITE_ORIGIN + cityAwareMapPath(city, query),
@@ -107,7 +108,9 @@ async function main() {
     if (!region) throw new Error(`No recent prices for ${city}. Hold the campaign.`);
     return sample(region);
   });
-  const images = await Promise.all(samples.map((row) => poster(row, today)));
+  const images = await Promise.all(samples.map(async (row) => ({
+    city: row.city, image: await poster(row, today),
+  })));
   const report = [
     `# £5 Pint Challenge · private draft · ${today}`,
     "Refresh each week with `npm run growth:fiver`. Keep the date and sample size with each graphic.",
@@ -115,8 +118,8 @@ async function main() {
   ].join("\n\n");
   await mkdir("artifacts", { recursive: true });
   const directory = await mkdtemp(join("artifacts", `fiver-${asOf}-`));
-  for (const [i, row] of samples.entries()) {
-    await writeFile(join(directory, `${row.city}.png`), images[i]);
+  for (const { city, image } of images) {
+    await writeFile(join(directory, `${city}.png`), image);
   }
   await writeFile(join(directory, "brief.md"), report);
   console.log(directory);
