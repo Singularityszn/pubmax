@@ -48,15 +48,16 @@ export default function ShortlistDrinkComparison({ options, children }: Props) {
   const different = new Set(names.filter(Boolean)).size > 1;
   const rows = result?.answer?.venues.map((venue) => {
     const item = venue.items[0];
-    const evidence = item?.status === "matched" && item.evidence && item.evidence.eligible
+    const evidence = item?.status === "matched" && item.evidence?.serving
       && comparisonEvidenceEligible(item.evidence) && selection
-      && comparisonDrinkKey(item.requested) === selection.drink.key ? item.evidence : null;
+      && comparisonDrinkKey({ ...item.evidence, serving: item.evidence.serving }) === comparisonDrinkKey(selection.drink) ? item.evidence : null;
     return { venue, evidence };
   });
   const prices = options.map(({ venueId }) => rows?.find(({ venue }) => venue.id === venueId)?.evidence?.pricePence);
   const known = prices.filter((price): price is number => price !== undefined);
   const complete = known.length === options.length && known.length > 1;
-  const lowest = complete ? Math.min(...known) : null;
+  // The host table can mark the lowest known entry. A vote card must not declare a winner from a partial set.
+  const lowest = complete || (!children && known.length >= 2) ? Math.min(...known) : null;
   const tied = known.filter((price) => price === lowest).length > 1;
 
   function labelFor(option: ShortlistOption) {
@@ -108,7 +109,7 @@ export default function ShortlistDrinkComparison({ options, children }: Props) {
               {duplicateName ? <small>{venue.address || venue.borough}</small> : null}
             </th>
             <td>{evidence ? <><strong>{formatPence(evidence.pricePence)}</strong>
-              {evidence.pricePence === lowest ? <small>{tied ? "Joint lowest" : "Lowest"}</small> : null}
+              {evidence.pricePence === lowest ? <small>{tied ? "Joint lowest" : "Lowest"}{!complete ? " listed" : null}</small> : null}
             </> : "Unknown"}</td>
           </tr>;
         })}</tbody>
