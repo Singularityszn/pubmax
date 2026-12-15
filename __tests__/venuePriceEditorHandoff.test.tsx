@@ -59,7 +59,12 @@ it("separates opening a pub from seeing its price editor", async () => {
   ], {} as IntersectionObserver);
   const opens = () => vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "price_submit_opened");
   visible(0);
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  document.dispatchEvent(new Event("visibilitychange"));
+  visible(1);
   expect(opens()).toHaveLength(0);
+  hidden.mockRestore();
+  document.dispatchEvent(new Event("visibilitychange"));
   visible(0.5);
   visible(1);
   expect(opens()).toEqual([["price_submit_opened", { category: "wine", source: "pub", step: "editor" }]]);

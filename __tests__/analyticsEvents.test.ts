@@ -534,12 +534,10 @@ describe("sanitizeEvent", () => {
 
 describe("community-price funnel events", () => {
   it("registers submission and required-identity funnel steps", () => {
-    expect(isKnownEvent("price_submit_viewed")).toBe(true);
-    expect(isKnownEvent("price_submitted")).toBe(true);
-    expect(isKnownEvent("price_submit_failed")).toBe(true);
-    expect(isKnownEvent("pint_drop_price_submitted")).toBe(true);
-    expect(isKnownEvent("price_impact_opened")).toBe(true);
-    expect(isKnownEvent("contribution_gate")).toBe(true);
+    for (const name of [
+      "price_submit_viewed", "price_submit_opened", "price_submitted", "price_submit_failed",
+      "pint_drop_price_submitted", "price_impact_opened", "contribution_gate",
+    ]) expect(isKnownEvent(name)).toBe(true);
   });
 
   it("keeps the drink category and the failure reason", () => {

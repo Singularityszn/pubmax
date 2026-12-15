@@ -61,6 +61,47 @@ type VenuePriceEntryPanelProps = {
   onLogged?: (venueId: string) => void;
 };
 
+function usePriceEntryImpression({ venueId, open, canSubmitPrice, showSignInGate, authLoading, mission, laneCategory }: Pick<
+  VenuePriceEntryPanelProps,
+  "venueId" | "open" | "canSubmitPrice" | "showSignInGate" | "authLoading" | "mission" | "laneCategory"
+>) {
+  const entry = useRef<HTMLDivElement>(null);
+  const openedVenueId = useRef<string | null>(null);
+  const step = canSubmitPrice ? (mission ? "mission" : "editor")
+    : showSignInGate && !authLoading ? "sign_in_required" : null;
+  const category = canSubmitPrice && mission ? missionNamedCategory(mission) ?? laneCategory : laneCategory;
+
+  // The sheet can mount folded, under another tab or outside the viewport.
+  // Keep its existing view count separate from the first visible entry step.
+  useEffect(() => {
+    const target = entry.current;
+    if (!open || !step || !target || openedVenueId.current === venueId
+      || typeof IntersectionObserver === "undefined") return;
+    const threshold = 0.01;
+    let active = true;
+    const observer = new IntersectionObserver((entries) => {
+      const latest = entries.at(-1);
+      if (!active || document.hidden || !latest?.isIntersecting || latest.intersectionRatio < threshold) return;
+      stop();
+      openedVenueId.current = venueId;
+      trackEvent("price_submit_opened", { category, source: "pub", step });
+    }, { threshold });
+    function observeVisibleDocument() {
+      observer.disconnect();
+      if (!document.hidden && target) observer.observe(target);
+    }
+    function stop() {
+      active = false;
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", observeVisibleDocument);
+    }
+    document.addEventListener("visibilitychange", observeVisibleDocument);
+    observeVisibleDocument();
+    return stop;
+  }, [open, step, category, venueId]);
+  return entry;
+}
+
 /**
  * Auth-aware switch around the one existing price form.
  *
@@ -92,29 +133,9 @@ export default function VenuePriceEntryPanel({
   const { user } = useAuth();
   const viewedVenueId = useRef<string | null>(null);
   const openedMissionKey = useRef<string | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const openedVenueId = useRef<string | null>(null);
-  const step = canSubmitPrice ? (mission ? "mission" : "editor")
-    : showSignInGate && !authLoading ? "sign_in_required" : null;
-  const category = canSubmitPrice && mission ? missionNamedCategory(mission) ?? laneCategory : laneCategory;
-
-  // The sheet can mount folded, under another tab or outside the viewport.
-  // Keep its existing view count separate from the first visible entry step.
-  useEffect(() => {
-    if (!open || !step || !panel.current || openedVenueId.current === venueId
-      || typeof IntersectionObserver === "undefined") return;
-    let active = true;
-    const observer = new IntersectionObserver((entries) => {
-      if (!active || !entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.01)) return;
-      active = false;
-      observer.disconnect();
-      openedVenueId.current = venueId;
-      trackEvent("price_submit_opened", { category, source: "pub", step });
-    }, { threshold: 0.01 });
-    observer.observe(panel.current);
-    return () => { active = false; observer.disconnect(); };
-  }, [open, step, category, venueId]);
-
+  const entry = usePriceEntryImpression({
+    venueId, open, canSubmitPrice, showSignInGate, authLoading, mission, laneCategory,
+  });
   useEffect(() => {
     if (viewedVenueId.current === venueId) return;
     viewedVenueId.current = venueId;
@@ -220,11 +241,13 @@ export default function VenuePriceEntryPanel({
   if (!missionSlot && !priceEntry && !signals) return null;
 
   return (
-    <div ref={panel} className="venuePriceEntryPanel">
+    <div className="venuePriceEntryPanel">
       {missionSlot}
-      {priceEntry && canSubmitPrice && laneCategory !== "beer" && user && priceHandoff ? (
-        <PriceEditorSlot venueId={venueId} category={laneCategory}>{priceEntry}</PriceEditorSlot>
-      ) : priceEntry}
+      {priceEntry ? <div ref={entry}>
+        {canSubmitPrice && laneCategory !== "beer" && user && priceHandoff ? (
+          <PriceEditorSlot venueId={venueId} category={laneCategory}>{priceEntry}</PriceEditorSlot>
+        ) : priceEntry}
+      </div> : null}
       {signals}
     </div>
   );
