@@ -10,6 +10,7 @@ import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionJson } from "@/lib/authedFetch";
 import { parseComparisonVenueIds } from "@/lib/pubComparison";
 import type { ShortlistOption } from "@/lib/planShortlist";
+import ShortlistDrinkComparison from "./ShortlistDrinkComparison";
 import { ShortlistOptionDetails } from "./PlanShortlistCard";
 
 export default function ComparisonShortlist({ comparison }: { comparison: string }) {
@@ -68,14 +69,16 @@ export default function ComparisonShortlist({ comparison }: { comparison: string
     }
   }
 
-  return <Screen title="Your pub vote" lede="Each price is for the pint shown. Your order stays private. You choose when to share the vote.">
+  return <Screen title="Your pub vote" lede="Only the pubs go in your vote. Your order and price comparison stay private.">
     <div className="planShortlist">
       {!valid ? <p>This vote needs two or three different pubs.</p> : null}
-      {options ? <div className="planShortlist__options" aria-label="Pubs in your vote">
-        {options.map((option) => <article className="planShortlist__option" key={option.venueId}>
-          <h2>{option.venueName}</h2><ShortlistOptionDetails option={option} />
-        </article>)}
-      </div> : null}
+      {options ? <ShortlistDrinkComparison options={options}>{(priceFor, labelFor) => (
+        <div className="planShortlist__options" aria-label="Pubs in your vote">
+          {options.map((option) => <article className="planShortlist__option" key={option.venueId}>
+            <h2>{labelFor(option)}</h2><ShortlistOptionDetails option={option} price={priceFor(option.venueId)} />
+          </article>)}
+        </div>
+      )}</ShortlistDrinkComparison> : null}
       {options && ids && options.length !== ids.length ? <p>Some of these pubs cannot be used in a vote. Return to the comparison and choose other pubs.</p> : null}
       {valid && !options && !message ? <p role="status">Checking pubs…</p> : null}
       {message ? <p role="status">{message}</p> : null}

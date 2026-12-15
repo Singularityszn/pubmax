@@ -98,6 +98,52 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+it("keeps a guest's chosen serving on the voting cards without substituting another beer", async () => {
+  installFetch();
+  const publisher = { label: "Menu", url: "https://example.org/menu" };
+  const drink = { category: "beer", drinkLabel: "Guinness", serving: "pint", key: '["beer","guinness","pint"]' };
+  const options = ["Guinness", "Amstel", "Lager"].map((pintName, i) => ({
+    ...option, venueId: "pub-" + i, venueName: "Pub",
+    listedPint: { pintName, priceGbp: 6.35, publisher, observedOn: null },
+  }));
+  const venues = options.map(({ venueId: id }, i) => ({
+    id, address: (i + 1) + " Glasshouse St", items: [{ requested: drink, status: i === 2 ? "missing" : "matched", evidence: {
+      ...drink, pricePence: i === 0 ? 635 : 645, sourceUrl: publisher.url,
+      date: new Date().toISOString(), eligible: true,
+    } }],
+  }));
+  vi.stubGlobal("fetch", vi.fn(async (_url, init) => json(init?.method === "POST" ? { venues } : { drinks: [drink] })));
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () => root!.render(createElement(PlanShortlistGuest, {
+    initial: { ...view, options, counts: { "pub-0": 0, "pub-1": 0, "pub-2": 0 } }, title: "Group night", token, planId: "plan-1",
+  })));
+  const details = container.querySelector("details")!;
+  await act(async () => {
+    details.open = true;
+    details.dispatchEvent(new Event("toggle"));
+  });
+  const picker = container.querySelector("select")!;
+  await act(async () => {
+    picker.value = drink.key;
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await act(async () => {
+    details.open = false;
+    details.dispatchEvent(new Event("toggle"));
+  });
+  const cards = container.querySelectorAll("article");
+  expect(cards[1]!.textContent).toContain("2 Glasshouse St");
+  expect(cards[1]!.textContent).toContain("£6.45");
+  expect(cards[1]!.textContent).not.toContain("Amstel");
+  expect(cards[2]!.textContent).toContain("Unknown");
+  expect(cards[2]!.textContent).not.toContain("£6.35");
+  expect(container.textContent).not.toContain("Lowest");
+  expect(container.textContent).not.toContain("less");
+  expect(fetches.authedActionFetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+});
+
 function guest() {
   return createElement(PlanShortlistGuest, { initial: view, title: "Group night", token, planId: "plan-1" });
 }

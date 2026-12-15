@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { PintPriceBadge } from "@/components/PriceBadge";
 
 import { shortlistOptionView, type ShortlistOption, type ShortlistView } from "@/lib/planShortlist";
@@ -18,14 +19,15 @@ export function FixtureKickoff({ fixture, confirmed }: { fixture: MatchFixture; 
   </div>;
 }
 
-export function ShortlistOptionDetails({ option }: { option: ShortlistOption }) {
+export function ShortlistOptionDetails({ option, price }: { option: ShortlistOption; price?: ReactNode }) {
   const current = shortlistOptionView(option);
+  const reasons = price ? current.reasons.filter((reason) => !reason.includes("pint limit") && !reason.includes("pint to check")) : current.reasons;
   return <>
     {current.screening ? <p>{current.venueName} confirmed on <time dateTime={current.screening.confirmedAt}>
       {new Date(current.screening.confirmedAt).toLocaleDateString("en-GB", { timeZone: "Europe/London", dateStyle: "medium" })}
     </time></p> : null}
-    <ShortlistPrice option={current} />
-    {current.reasons.length ? <p>{current.reasons.join(" · ")}</p> : null}
+    {price ?? <ShortlistPrice option={current} />}
+    {reasons.length ? <p>{reasons.join(" · ")}</p> : null}
   </>;
 }
 
@@ -34,7 +36,7 @@ function ShortlistPrice({ option }: { option: ShortlistOption }) {
   if (!price) return <p>No current listed pint price</p>;
   return (
     <div>
-      <PintPriceBadge priceGbp={price.priceGbp} venueId={option.venueId} /> {price.pintName}
+      <PintPriceBadge priceGbp={price.priceGbp} venueId={option.venueId} /> {price.pintName || "Listed pint"}{price.pintName ? " · pint" : null}
 
     </div>
   );
