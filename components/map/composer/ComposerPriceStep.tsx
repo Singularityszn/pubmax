@@ -63,7 +63,7 @@ export function ComposerPriceStep({
     });
     observer.observe(step);
     return () => observer.disconnect();
-  }, []);
+  }, [stepRef]);
 
   return (
     <div ref={stepRef} className="spillPriceStep" data-testid="spill-price-step">
