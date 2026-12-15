@@ -150,7 +150,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/map", priority: 0.9, changeFrequency: "weekly", lastModified: pricesModified },
     { path: "/borough", priority: 0.8, changeFrequency: "weekly", lastModified: pricesModified },
     { path: "/stations", priority: 0.8, changeFrequency: "weekly", lastModified: pricesModified },
-    { path: "/guinness-index", priority: 0.7, changeFrequency: "weekly", lastModified: pricesModified },
     ...(pintIndexPromoted
       ? [{
           path: "/pint-index",
