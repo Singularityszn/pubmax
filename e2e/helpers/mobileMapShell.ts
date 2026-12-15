@@ -136,7 +136,7 @@ export async function openBlankPintDropFromMap(page: Page): Promise<void> {
   expect(name.trim()).not.toBe("");
   await pub.click();
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(sheet.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(sheet.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
   await expect(sheet.getByRole("tab", { name: "Prices" })).toHaveAttribute("aria-selected", "true");
   const panel = sheet.getByRole("tabpanel", { name: "Prices" });
   const composer = panel.getByRole("form", { name: "Pint Drop composer" });
