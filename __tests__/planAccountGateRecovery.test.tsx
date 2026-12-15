@@ -88,7 +88,7 @@ it("keeps the canonical pub for a crawl and out of a separate comparison vote", 
   const href = host.querySelector("a")?.getAttribute("href") ?? "";
   expect(new URL(href, location.origin).searchParams.get("from")).toContain("add=venue-canonical");
 
-  const pubPage = "/plan?build=1&add=venue-new&addCity=london";
+  const pubPage = "/plan?build=1&via=pub&add=venue-new&addCity=london";
   history.replaceState(null, "", pubPage);
   vi.mocked(fetch).mockResolvedValueOnce(Response.json({ venue: { id: "venue-new", name: "The New Arms" } }));
   await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
@@ -168,6 +168,11 @@ it("restores an alias return using the canonical pub id", async () => {
   const root = createRoot(host);
   await act(async () => { root.render(createElement(PlanPubReturn, null, "Plan")); });
   expect(readPlanningIntent()).toMatchObject({ acceptedVenueId: "venue-canonical", source: "near" });
+  expect(host.textContent).toBe("Plan");
+
+  history.replaceState(null, "", "/plan?build=1&via=pub&add=venue-canonical&addCity=london");
+  await act(async () => { root.render(createElement(PlanPubReturn, null, "Plan")); });
+  expect(readPlanningIntent()).toMatchObject({ acceptedVenueId: "venue-canonical", source: "map-search" });
   expect(host.textContent).toBe("Plan");
   await act(async () => { root.unmount(); });
   host.remove();

@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import type { Route } from "next";
 
 import EmptyState from "@/components/ui/empty-state";
+import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { planPubReturn } from "@/lib/planAccountGate";
 import { discardBody } from "@/lib/responseBody";
 import { canonicalizePlanningIntentVenueId, readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
@@ -45,7 +46,9 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
         if (controller.signal.aborted) return;
         const venue = (body as { venue?: { id?: unknown } } | null)?.venue;
         if (typeof venue?.id !== "string" || !/^[A-Za-z0-9:_-]{1,128}$/.test(venue.id)) throw new Error("Invalid pub");
-        const current = readPlanningIntent();
+        // An explicit addition starts a manual stop. A normal login return keeps its Near or Pal context.
+        const fromPubPage = requestsManualPlanEntry(url.search) && url.searchParams.get("via") === "pub";
+        const current = fromPubPage ? null : readPlanningIntent();
         if (current?.acceptedVenueId === pub.venueId && current.cityId === pub.cityId) {
           if (venue.id !== pub.venueId && !canonicalizePlanningIntentVenueId(pub.venueId, venue.id)) throw new Error("Cannot save pub");
         } else if (current?.acceptedVenueId !== venue.id || current.cityId !== pub.cityId) {
@@ -54,6 +57,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
         const completed = `${url.pathname}${url.search}`;
         url.searchParams.delete("add");
         url.searchParams.delete("addCity");
+        if (fromPubPage) url.searchParams.delete("via");
         router.replace<string>(`${url.pathname}${url.search}${url.hash}` as Route, { scroll: false });
         setCompletedPath(completed);
       } catch {

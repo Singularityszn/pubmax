@@ -104,7 +104,7 @@ function hoursLine(windows: Array<{ opens: string; closes: string }> | undefined
 
 function PubPlanLink({ venue }: { venue: Venue }) {
   if (!isPublicRankablePub(venue) || isNationalBaseVenueId(venue.id)) return null;
-  const href = planPubReturnPath(PLAN_MANUAL_ENTRY_HREF, {
+  const href = planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, {
     acceptedVenueId: venue.id, cityId: cityIdFromVenueId(venue.id) ?? "london",
   }) as Route;
   return (
