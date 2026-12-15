@@ -381,6 +381,8 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   { sourceUrl: "https://moyletts.co.uk/blog/moyletts-spotlight-2-matt-leppier-our-in-house-kitchen", category: "beer", priceGbp: 5.8, drinkLabel: "Moylett's Blog MOYLETT'S \u2618 LOWER CLAPTON \u2618" },
   // An online shop's can price, under a label that runs two products together.
   { sourceUrl: "https://radbeer.com/collections/beer", category: "beer", priceGbp: 2.95, drinkLabel: "opian Golden Thread Salopian Golden Thread Loading image: Utopian Premium Lager" },
+  // The Running Horse's current drinks menu lists this spritz at £8.
+  { sourceUrl: "https://www.runninghorseinn.co.uk/our-menus", observedAt: "2026-09-04T13:33:54.861Z", category: "cocktail", priceGbp: 7, drinkLabel: "Martini Rosso Spritz" },
   // The 2026-11-22 read lists Young's Original by name alone at the same price.
   { sourceUrl: "https://www.windmillclapham.co.uk/food-drink/", observedAt: "2026-09-21T18:26:42.094Z", category: "beer", priceGbp: 6.35, drinkLabel: "Draught Cask Ales, Beers & Cider Young's Original" },
 ];

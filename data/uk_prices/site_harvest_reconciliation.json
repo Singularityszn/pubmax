@@ -24940,6 +24940,33 @@
         "rowCount": 57159,
         "siteHarvestRows": 14976
       }
+    },
+    {
+      "decidedOn": "2026-12-15",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "superseded-menu-quote",
+      "note": "The Running Horse drinks menu read on 15 December lists the Martini Rosso Spritz at £8. The £7 website observation from 4 September remains in the ledger.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "05a3e05e14d4ac6035f5d53c273c414145e935ac2969a7b08d275472cbd1944d",
+          "host": "runninghorseinn.co.uk",
+          "venueId": "venue-uk-n746304644",
+          "category": "cocktail",
+          "drinkLabel": "Martini Rosso Spritz",
+          "priceGbp": 7,
+          "sourceUrl": "https://www.runninghorseinn.co.uk/our-menus",
+          "observedAt": "2026-09-04T13:33:54.861Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6388,
+        "siteHarvestRows": 2273
+      },
+      "currentBundle": {
+        "rowCount": 57158,
+        "siteHarvestRows": 14975
+      }
     }
   ],
   "bundleReconciliations": [
@@ -25536,21 +25563,21 @@
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 21,
+      "afterBundleWithdrawals": 22,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 100390,
-        "siteHarvestRows": 15968
+        "rowCount": 57158,
+        "siteHarvestRows": 14975
       },
       "currentBundle": {
         "rowCount": 102440,
         "siteHarvestRows": 15967
       },
-      "bundleSha256": "5a6185c6b553de7aaa44a0dd9918f0699d9ac0cae7803f5ba4eb384373aefeac"
+      "bundleSha256": "a3a3d0f518e7c39f2d7d00bc9e487fbaa35fe97e491abff9aa143d383f064762"
     }
   ]
 }
