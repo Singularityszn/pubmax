@@ -3,12 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BRAND_NAME } from "@/lib/brandNaming";
+import { isNativeApp } from "@/lib/nativePlatform";
+import { shareNativePostcard } from "@/lib/nativeShare";
 
 const ink = "#0b352f";
 const paper = "#fff1cf";
 const honey = "#ffbd48";
 const red = "#ac3825";
 const fileName = "pub-sign-safari.png";
+const title = "The Great British Pub Sign Safari";
 
 function draw(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
@@ -89,6 +92,8 @@ function draw(canvas: HTMLCanvasElement) {
 export default function SignPostcard() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const native = isNativeApp();
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function" &&
     typeof navigator.canShare === "function";
 
@@ -107,28 +112,41 @@ export default function SignPostcard() {
   }
 
   async function share() {
-    if (!canvas.current) return;
+    if (!canvas.current || busy) return;
+    setBusy(true);
+    setStatus("");
     try {
       // Keep the file and the share sheet in the same tap, including after the card reopens.
       const png = canvas.current.toDataURL("image/png");
-      const bytes = Uint8Array.from(atob(png.slice(png.indexOf(",") + 1)), (value) => value.charCodeAt(0));
+      const encoded = png.slice(png.indexOf(",") + 1);
+      if (native) {
+        const outcome = await shareNativePostcard(encoded, title);
+        if (outcome === "unavailable") setStatus("Couldn’t open sharing. You can still take a screenshot.");
+        return;
+      }
+      const bytes = Uint8Array.from(atob(encoded), (value) => value.charCodeAt(0));
       const image = new File([bytes], fileName, { type: "image/png" });
       if (!navigator.canShare({ files: [image] })) {
         setStatus("This browser can’t share images. Save the postcard instead.");
         return;
       }
-      await navigator.share({ files: [image], title: "The Great British Pub Sign Safari" });
-      setStatus("");
+      await navigator.share({ files: [image], title });
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) setStatus("Couldn’t share. Save the postcard instead.");
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        setStatus(native ? "Couldn’t open sharing. You can still take a screenshot." : "Couldn’t share. Save the postcard instead.");
+      }
+    } finally {
+      setBusy(false);
     }
   }
 
   return <>
     <canvas width={1440} height={960} ref={canvas} role="img" aria-label="Illustrated postcard of a lion, a crown and a sailing ship" />
     <div className="signSafariActions">
-      <Button type="button" onClick={save}>Save postcard</Button>
-      {canShare && <Button type="button" variant="secondary" onClick={() => void share()}>Share postcard</Button>}
+      {!native && <Button type="button" onClick={save}>Save postcard</Button>}
+      {(native || canShare) && <Button type="button" disabled={busy} variant={native ? "primary" : "secondary"} onClick={() => void share()}>
+        Share postcard
+      </Button>}
     </div>
     {status && <p role="status">{status}</p>}
   </>;
