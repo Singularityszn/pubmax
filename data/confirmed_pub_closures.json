@@ -38,5 +38,14 @@
     "observedAt": "2026-12-16",
     "sourceUrl": "https://camra.org.uk/pubs/railway-hotel-edgware-157911",
     "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w494927024",
+    "osmRef": "w494927024",
+    "name": "Nautical William",
+    "longTerm": true,
+    "observedAt": "2026-12-16",
+    "sourceUrl": "https://www.oadby-wigston.gov.uk/news/2026/09/11/affordable_housing_development_at_former_nautical_william_site_approved",
+    "sourceName": "Oadby & Wigston Borough Council"
   }
 ]

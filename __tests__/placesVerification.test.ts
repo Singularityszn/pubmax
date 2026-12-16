@@ -37,6 +37,25 @@ import {
 } from "@/lib/placesVerification";
 import { defined } from "@/__tests__/helpers/defined";
 
+it("excludes the vacant Nautical William in Wigston while keeping The William Wygston", () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-12-16T12:00:00Z"));
+    const vacant = { id: "venue-uk-w494927024" };
+    const open = { id: "venue-uk-w490672667" };
+    expect(omitVerifiedClosedPubs([vacant, open])).toEqual([open]);
+    expect(confirmedPubClosure(vacant.id)).toMatchObject({
+      name: "Nautical William",
+      label: "Closed long term",
+      sourceName: "Oadby & Wigston Borough Council",
+    });
+    vi.setSystemTime(new Date("2027-12-17T12:00:00Z"));
+    expect(isVerifiedClosedPub(vacant.id)).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("excludes closed station pubs by ID and keeps their closure labels distinct", () => {
   vi.useFakeTimers();
   try {
