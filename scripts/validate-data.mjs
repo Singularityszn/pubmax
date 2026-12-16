@@ -1262,6 +1262,11 @@ function validatePintPrices() {
   return { ok, count };
 }
 
+function isRevisionedSlimPayload(payload) {
+  return payload && !Array.isArray(payload) && typeof payload.revision === "string" &&
+    payload.revision.trim().length > 0 && Array.isArray(payload.rows);
+}
+
 // venues_slim.json - the complete compatibility artifact behind the map cells
 // and whole-index readers. Legacy pub ids must stay aligned with the full pint
 // dataset grouping seam, while curated venue ids and anchors must stay aligned
@@ -1297,13 +1302,7 @@ function validateSlimVenues() {
     return { ok: false, count: 0 };
   }
 
-  if (
-    !slim ||
-    Array.isArray(slim) ||
-    typeof slim.revision !== "string" ||
-    slim.revision.trim().length === 0 ||
-    !Array.isArray(slim.rows)
-  ) {
+  if (!isRevisionedSlimPayload(slim)) {
     console.log(`FAIL ${name}: expected a revisioned rows payload`);
     return { ok: false, count: 0 };
   }
@@ -1869,13 +1868,7 @@ function validateSlimShards() {
     );
     return { ok: false, count: 0 };
   }
-  if (
-    !full ||
-    Array.isArray(full) ||
-    typeof full.revision !== "string" ||
-    full.revision.trim().length === 0 ||
-    !Array.isArray(full.rows)
-  ) {
+  if (!isRevisionedSlimPayload(full)) {
     console.log(`FAIL ${name}: venues_slim.json is not a revisioned rows payload`);
     return { ok: false, count: 0 };
   }

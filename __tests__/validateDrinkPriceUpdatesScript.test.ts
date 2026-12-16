@@ -61,29 +61,13 @@ function buildBaseScratch(): string {
   // Copy the real script (unmodified) and the real bundled datasets it also
   // validates, so the run reflects production data validation end-to-end.
   cpSync(SCRIPT, join(scratchScripts, "validate-data.mjs"));
-  cpSync(join(ROOT, "scripts", "lib", "buildClock.mjs"), join(scratchScripts, "lib", "buildClock.mjs"));
-  cpSync(join(ROOT, "scripts", "lib", "validateCuratedReviewedLookup.mjs"), join(scratchScripts, "lib", "validateCuratedReviewedLookup.mjs"));
-  cpSync(join(ROOT, "scripts", "lib", "priceDatasetValidation.mjs"), join(scratchScripts, "lib", "priceDatasetValidation.mjs"));
-  cpSync(
-    join(ROOT, "scripts", "lib", "validateLateFoodEvidence.mjs"),
-    join(scratchScripts, "lib", "validateLateFoodEvidence.mjs"),
-  );
-  cpSync(
-    join(ROOT, "scripts", "lib", "coffeePilotRows.mjs"),
-    join(scratchScripts, "lib", "coffeePilotRows.mjs"),
-  );
-  cpSync(
-    join(ROOT, "scripts", "lib", "coffeePilotArea.mjs"),
-    join(scratchScripts, "lib", "coffeePilotArea.mjs"),
-  );
-  cpSync(
-    join(ROOT, "scripts", "lib", "slimShards.mjs"),
-    join(scratchScripts, "lib", "slimShards.mjs"),
-  );
-  cpSync(
-    join(ROOT, "scripts", "lib", "ukBaseOverview.mjs"),
-    join(scratchScripts, "lib", "ukBaseOverview.mjs"),
-  );
+  for (const file of [
+    "buildClock.mjs", "validateCuratedReviewedLookup.mjs", "priceDatasetValidation.mjs",
+    "validateLateFoodEvidence.mjs", "coffeePilotRows.mjs", "coffeePilotArea.mjs",
+    "slimShards.mjs", "ukBaseOverview.mjs",
+  ]) {
+    cpSync(join(ROOT, "scripts", "lib", file), join(scratchScripts, "lib", file));
+  }
   // The shard plan stamps its payloads with the revision rule the whole build
   // shares, so the scratch copy needs that leaf or it dies at module resolution.
   cpSync(
