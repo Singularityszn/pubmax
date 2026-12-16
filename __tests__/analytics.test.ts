@@ -28,7 +28,8 @@ function setWindow(navigatorOverrides: FakeNavigator = {}, pathname = "/tonight"
     sendBeacon: vi.fn().mockReturnValue(true),
     ...navigatorOverrides,
   };
-  (globalThis as { navigator?: unknown }).navigator = nav;
+  // Node defines a getter-only navigator, so replace it rather than assign.
+  Object.defineProperty(globalThis, "navigator", { value: nav, configurable: true, writable: true });
   (globalThis as { window?: unknown }).window = {
     location: { origin: "https://pubmaxxing.com", pathname },
     document: { referrer: "https://example.com/london-pubs?ask=free-text#results" },

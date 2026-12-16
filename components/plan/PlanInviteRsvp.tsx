@@ -395,7 +395,7 @@ export default function PlanInviteRsvp({
 
   useEffect(() => {
     if (memberToken) return;
-    void restorePlanCapability(planId).catch(() => undefined);
+    void restorePlanCapability(planId, "invite-open").catch(() => undefined);
   }, [memberToken, planId]);
 
   useEffect(() => {
@@ -476,7 +476,7 @@ export default function PlanInviteRsvp({
           status: chosen,
           currentToken: memberToken,
           currentRole: role,
-        }, restorePlanCapability, accountRequest, readAccount);
+        }, (id) => restorePlanCapability(id, "invite-reply"), accountRequest, readAccount);
         if (!submitted || !action.same()) {
           if (submitted) discardBody(submitted.response);
           return;
