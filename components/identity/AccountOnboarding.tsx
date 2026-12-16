@@ -38,7 +38,7 @@ import {
 import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
-import { accountClaimReturnToFromUrl, isCrewPagePath } from "@/lib/accountClaimReturnTo";
+import { accountClaimReturnToFromUrl, isCrewPagePath, safePintDropDoorReturnTo } from "@/lib/accountClaimReturnTo";
 import { parseSocialShellSearch } from "@/lib/socialShell";
 import { planActionDefersHandleClaim, subscribePlanAction } from "@/lib/planSignIn";
 import { planPubReturn } from "@/lib/planAccountGate";
@@ -500,7 +500,8 @@ function AccountOnboardingForUser({
         }
         const currentUrl = typeof window.location?.href === "string" ? window.location.href : "";
         const destination = accountClaimReturnToFromUrl(currentUrl) ?? currentUrl;
-        if (planPubReturn(destination) || hasPendingPlanShortlistVoteClaimReturn(currentUrl, safeLocalStorage(), auth.userId)) {
+        if (planPubReturn(destination) || safePintDropDoorReturnTo(destination) ||
+            hasPendingPlanShortlistVoteClaimReturn(currentUrl, safeLocalStorage(), auth.userId)) {
           finish();
           return;
         }
