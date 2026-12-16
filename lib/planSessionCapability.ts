@@ -282,12 +282,10 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
       if (current || !currentResponse.ok) return current;
       // A new cookie always wins. Only the immediate reply can reuse the
       // account's explicit no-membership answer from opening this invitation.
-      if (inviteMiss?.planId === planId) {
+      if (reason === "invite-reply" && inactiveCookie && !legacyToken && inviteMiss?.planId === planId) {
         const { account, at } = inviteMiss;
-        inviteMiss = null;
         const age = Date.now() - at;
-        if (reason === "invite-reply" && inactiveCookie && !account.aborted
-          && age >= 0 && age < INVITE_MISS_WINDOW_MS && !legacyToken) return null;
+        if (!account.aborted && age >= 0 && age < INVITE_MISS_WINDOW_MS) return null;
       }
       // A signed-in browser that lost its cookie capability recovers it here,
       // once, under one idempotency key. A signed-out caller gets null from
@@ -312,7 +310,10 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
       throw new PlanSessionUnavailableError();
     }
   })().finally(() => {
-    if (restoration.get(planId) === request) restoration.delete(planId);
+    if (restoration.get(planId) === request) {
+      restoration.delete(planId);
+      if (reason === "invite-reply" && inviteMiss?.planId === planId) inviteMiss = null;
+    }
     if (restorationAbort.get(planId) === controller) restorationAbort.delete(planId);
   });
   restoration.set(planId, request);
