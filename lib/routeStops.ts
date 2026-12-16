@@ -43,10 +43,19 @@ function titleCasePlace(value: string): string {
     .join(" ");
 }
 
-/** The first line of an address: "762-764 High Rd" from a full postal string. */
+// Some map records separate the house number and street with a comma.
+// Only join a recognisable street. The next field can also be a town or postcode.
+const STREET_END = /\s(?:street|st|road|rd|lane|ln|place|pl|square|sq|hill|avenue|ave|parade|terrace|way|green|row|gate|drive|walk|crescent|court|close|mews|gardens|quay|grove|yard|alley|boulevard|broadway)\.?(?:\s(?:north|south|east|west))?$/i;
+
 export function venueAddressLine(address: string): string | null {
-  const line = address.split(",")[0]?.trim() ?? "";
-  return line.length > 0 ? titleCasePlace(line) : null;
+  const [first, second] = address.split(",", 2);
+  const line = first?.trim() ?? "";
+  if (!line) return null;
+  if (/^\d+[a-z]?(?:\s*[-–/]\s*\d+[a-z]?)?$/i.test(line)) {
+    const street = second?.trim();
+    return street && STREET_END.test(street) ? titleCasePlace(`${line} ${street}`) : null;
+  }
+  return titleCasePlace(line);
 }
 
 /**
