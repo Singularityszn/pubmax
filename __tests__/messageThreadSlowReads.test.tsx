@@ -164,6 +164,42 @@ it("restores a previously loaded thread while a returning read is pending", asyn
   expect(retryPanel()).toBeNull();
 });
 
+it.each(["leave", "switch account", "timeout"])("respects the voter's account after leaving a pending poll (%s)", async action => {
+  const data = await thread("").json();
+  const poll = {
+    question: "Where?", totalVotes: 0, viewerOptionIndex: null,
+    options: ["Ship", "Crown"].map((label, index) => ({ label, index, votes: 0 })),
+  };
+  data.messages[0].attachment = { kind: "poll", poll };
+  await render();
+  await answer(Response.json(data));
+  const actual = await vi.importActual<typeof import("@/lib/authedFetch")>("@/lib/authedFetch");
+  const { setProviderIdentity } = await import("@/lib/authProviderRevision");
+  setProviderIdentity("supabase", "account-a");
+  actual.publishAuthActionState({ status: "signed-in", identityResolved: true });
+  transport.realActions = true;
+  const reply = Promise.withResolvers<Response>();
+  const deadline = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+  const network = vi.spyOn(globalThis, "fetch").mockReturnValue(reply.promise);
+  onTestFinished(() => {
+    timeout.mockRestore();
+    network.mockRestore();
+    actual.publishAuthActionState({ status: "signed-out", identityResolved: true });
+    setProviderIdentity("supabase", null);
+  });
+  await click(".messagePollOptions li:last-child button");
+  const init = network.mock.calls[0]![1]!;
+  expect(JSON.parse(String(init.body))).toMatchObject({ action: "vote", optionIndex: 1 });
+  await act(async () => root.render(null));
+  if (action === "switch account") setProviderIdentity("supabase", "account-b");
+  if (action === "timeout") deadline.abort();
+  const cancelled = init.signal?.aborted;
+  await act(async () => reply.resolve(Response.json({ poll: { ...poll, viewerOptionIndex: 1 } })));
+  expect(cancelled).toBe(action !== "leave");
+  expect(network).toHaveBeenCalledTimes(1);
+});
+
 it.each(["late GET", "same ballot", "late success", "late failure", "changed tally"])("keeps the newest ballot after %s and a failed refresh", async race => {
   const message = (await thread("").json()).messages[0];
   const ballot = (first: number, mine: number) => ({

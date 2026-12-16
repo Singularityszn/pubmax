@@ -46,7 +46,7 @@ import { useThreadViewportFit } from "@/components/messages/useThreadViewportFit
 import { useThreadReadingPosition } from "@/components/messages/useThreadReadingPosition";
 import { useThreadReadRetry } from "@/components/messages/useThreadReadRetry";
 import MessageVenuePicker from "@/components/messages/MessageVenuePicker";
-import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
+import { authedActionFetch } from "@/lib/authedFetch";
 import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
@@ -77,7 +77,7 @@ import {
   MESSAGE_UNSENT_LINE,
 } from "@/lib/messageRemovals";
 import { announceMessagesRead } from "@/lib/messagesUnreadSignal";
-import type { MessagePollView } from "@/lib/messagePoll";
+import { submitMessageVote } from "@/lib/messageVoteClient";
 import {
   MAX_MESSAGE_BODY,
   conversationAcceptsMessages,
@@ -570,24 +570,8 @@ export default function MessageThread({
       const h = readHandle(authHandle);
       if (!user || !h) return false;
       const epoch = removalEpochRef.current;
-      const signal = compositeActionSignal([owner, AbortSignal.timeout(10_000)]);
-      const res = await authedActionFetch(
-        `/api/messages/${encodeURIComponent(conversationId)}`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          signal,
-          body: JSON.stringify({ action: "vote", handle: h, messageId: message.id, optionIndex }),
-        },
-        { requiresIdentity: true },
-      );
-      if (!res.ok) {
-        discardBody(res);
-        return false;
-      }
-      const body = (await res.json().catch(() => null)) as { poll?: MessagePollView } | null;
-      const poll = body?.poll;
-      if (!poll || signal.aborted || removalEpochRef.current !== epoch ||
+      const poll = await submitMessageVote(conversationId, h, message.id, optionIndex);
+      if (!poll || owner.aborted || removalEpochRef.current !== epoch ||
           !sameThreadReadKey(loadedForRef.current, conversationId, accountRevision) ||
           sameThreadReadKey(removedForRef.current, conversationId, accountRevision)) return false;
 
