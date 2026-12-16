@@ -10,6 +10,29 @@ function venue(id: string, prices: PubComparisonEvidence[]): PubComparisonVenueI
 }
 
 describe("pub order comparison", () => {
+  it("compares both Abbot Ale labels without changing the evidence or merging other beers", () => {
+    const short = evidence({ drinkLabel: "Abbot Ale", pricePence: 540 });
+    const full = evidence({ drinkLabel: "Greene King Abbot Ale", pricePence: 299 });
+    const pubs = [venue("two", [short]), venue("william", [full]), venue("other", [
+      { ...full, serving: "half" },
+      { ...full, category: "alcohol-free" },
+      { ...full, drinkLabel: "Greene King Abbot Reserve" },
+    ])];
+    const line = { ...order[0]!, quantity: 1, drinkLabel: short.drinkLabel };
+    const second = { ...line, drinkLabel: full.drinkLabel };
+    const venueIds = pubs.map((pub) => pub.id);
+    for (const choice of [line, second]) {
+      const result = comparePubOrders({ venueIds, order: [choice] }, pubs);
+      expect(result.venues.map((pub) => pub.totalPence)).toEqual([540, 299, null]);
+      expect(result.venues[1]?.items[0]?.evidence).toEqual(full);
+    }
+    expect(comparisonCatalogueDrinks(pubs.slice(0, 2))).toHaveLength(1);
+    expect(parsePubComparisonRequest({ venueIds, order: [line, second] })).toBeNull();
+    expect(parsePubComparisonRequest({ venueIds, order: [{ ...line, alternativeLabel: full.drinkLabel }] })).toBeNull();
+    const other = venue("other", [evidence({ drinkLabel: "Greene King IPA" })]);
+    expect(comparePubOrders({ venueIds: ["other"], order: [{ ...line, drinkLabel: "IPA" }] }, [other]).completeVenueCount).toBe(0);
+  });
+
   it("uses a chosen second drink only for missing prices of the same category and size", () => {
     const line = { ...order[0]!, alternativeLabel: "Amstel" };
     const request = { order: [line], venueIds: ["one", "two", "three"] };
