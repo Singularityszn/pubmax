@@ -30,15 +30,16 @@ describe("reviewed individual pint archive", () => {
 
   it("uses a read-dated entry only when no pint has priority", () => {
     const rows = archiveListings([pub]);
-    const published = (pinnedKeys: Set<string>) => {
+    const published = (pinnedKeys: Set<string>, candidates = rows) => {
       const result: UkPriceBundleRow[] = [];
-      addListingSiteRows([{ listing: PINT_PRICE_ARCHIVE, rows }], {
+      addListingSiteRows([{ listing: PINT_PRICE_ARCHIVE, rows: candidates }], {
         owners: new Map(), servedRefs: new Set(["w240043312"]), pinnedKeys,
         report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
         push: r => result.push(r),
       });
       return result;
     };
+    expect(published(new Set(), rows.map(r => ({ ...r, priceGbp: 2.12 })))).toEqual([]);
     expect(published(new Set())).toMatchObject([{ standing: "listed", publisher: "Pint Prices", priceGbp: 5 }]);
     expect(published(new Set([ownReadingKey("venue-uk-w240043312", "beer")]))).toEqual([]);
   });

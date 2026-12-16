@@ -4,12 +4,20 @@ import links from "@/data/uk_prices/pint_archive_links.json";
 
 // The owner confirmed reuse of the saved July pub pages on 16 December 2026.
 // This descriptor stays outside the live harvest registry. No fetcher receives it.
-export const PINT_PRICE_ARCHIVE = {
+export const PINT_PRICE_ARCHIVE = Object.freeze({
   sourceId: "pint-prices-july-archive",
   publisher: "Pint Prices",
   url: "https://www.pint-prices.com/",
   access: { allowed: true },
-} as const;
+} as const);
+
+// The generic listing reader only accepts immutable rows produced here.
+// Copying the descriptor onto arbitrary rows must confer no archive permission.
+const reviewed = new WeakSet<object>();
+
+export function isArchivedPint(row: object): boolean {
+  return reviewed.has(row);
+}
 
 type Pub = { osmId: string; name: string; postcode: string | null; lat: number; lng: number };
 
@@ -24,7 +32,7 @@ export function archiveListings(pubs: readonly Pub[]) {
       && r.price_gbp === link.priceGbp && r.scraped_at === "2026-07-03T23:10:47+00:00");
     if (!row || !row.pub_url.startsWith(PINT_PRICE_ARCHIVE.url + "pub/") || !(Number(row.pint_position_for_pub) > 0)) return [];
     if (!(haversineMeters(pub.lat, pub.lng, Number(row.latitude), Number(row.longitude)) <= 20)) return [];
-    return [{
+    const listed = Object.freeze({
       venueId: "venue-uk-" + pub.osmId[0] + pub.osmId.split("/")[1],
       venueName: pub.name,
       category: "beer",
@@ -34,6 +42,8 @@ export function archiveListings(pubs: readonly Pub[]) {
       observedAt: row.scraped_at,
       dateBasis: "read",
       priceSource: PINT_PRICE_ARCHIVE.publisher,
-    }];
+    });
+    reviewed.add(listed);
+    return [listed];
   });
 }

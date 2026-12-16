@@ -13,7 +13,7 @@ import {
 } from "@/lib/bundleDrinkFields";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
-import { archiveListings, PINT_PRICE_ARCHIVE } from "@/lib/harvest/pintPriceArchive";
+import { archiveListings, isArchivedPint, PINT_PRICE_ARCHIVE } from "@/lib/harvest/pintPriceArchive";
 import { listingPackRows } from "@/lib/harvest/listingPackRows";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
 import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
@@ -534,6 +534,7 @@ export function addListingSiteRows(
     const source = listing === PINT_PRICE_ARCHIVE ? PINT_PRICE_ARCHIVE : harvestSource(listing.sourceId);
     const host = source ? new URL(source.url).host : null;
     for (const row of rows) {
+      if (listing === PINT_PRICE_ARCHIVE && !isArchivedPint(row)) continue;
       const url = allowedListingUrl(row, source, host, isHarvestableDrinkUpdateUrl);
       if (!url) {
         report.droppedRefusedHost += 1;
