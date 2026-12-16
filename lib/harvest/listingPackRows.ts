@@ -1,0 +1,80 @@
+type ListingPack<Row> = { sourceId: string; readAt: string; rows: readonly Row[] };
+type Listing = {
+  venueId: string;
+  sourceUrl: string;
+  drinkLabel?: string;
+  category?: string;
+  priceSource?: string | null;
+  drinkSubtype?: string;
+  servingSize?: string;
+  dateBasis?: string;
+  observedAt?: string;
+};
+
+/** A partial read only adds missing pubs until the next full read.
+ * Pub Exchange and PubWatch pages can list several drinks at one pub. */
+export function listingPackRows<Row extends Listing>(
+  full: ListingPack<Row>,
+  partial: ListingPack<Row>,
+): readonly Row[] {
+  if (!full.sourceId || full.sourceId !== partial.sourceId ||
+      !(Date.parse(partial.readAt) > Date.parse(full.readAt))) return full.rows;
+
+  const venues = new Set(full.rows.map((row) => row.venueId));
+  const urls = new Set(full.rows.map((row) => row.sourceUrl));
+  const additions = new Map<string, { url: string; drinks: Set<string> }>();
+  const rows = [...full.rows];
+  for (const row of partial.rows) {
+    if (venues.has(row.venueId)) continue;
+    // A retrieval date cannot turn a Pint Prices borough map into pub-level evidence.
+    if (full.sourceId === "pubexchange-uk" && row.priceSource === "Pint Prices" && row.dateBasis === "read") continue;
+    const label = row.drinkLabel?.trim().toLowerCase() ?? "";
+    const drink = full.sourceId === "pubwatch-uk" ? JSON.stringify([label, row.drinkSubtype, row.servingSize]) : label;
+    const prior = additions.get(row.venueId);
+    if (prior) {
+      if (full.sourceId !== "pubexchange-uk" && full.sourceId !== "pubwatch-uk") continue;
+      if (prior.url !== row.sourceUrl || !label || prior.drinks.has(drink)) continue;
+      prior.drinks.add(drink);
+    } else {
+      if (urls.has(row.sourceUrl)) continue;
+      urls.add(row.sourceUrl);
+      additions.set(row.venueId, { url: row.sourceUrl, drinks: new Set([drink]) });
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+/** A reviewed PubWatch revisit can fill a missing drink on the same page.
+ * A newer full region read supersedes the revisit, just as it does a pub gap. */
+export function pubWatchPageAdditions<Row extends Listing>(
+  full: ListingPack<Row>,
+  revisit: ListingPack<Row>,
+): Row[] {
+  if (full.sourceId !== "pubwatch-uk" || revisit.sourceId !== full.sourceId ||
+      !(Date.parse(revisit.readAt) > Date.parse(full.readAt))) return [];
+
+  const pageKey = (row: Row) => JSON.stringify([row.venueId, row.sourceUrl]);
+  const drinkKey = (row: Row) => JSON.stringify([
+    pageKey(row), row.drinkLabel?.trim().toLowerCase(), row.drinkSubtype, row.servingSize,
+  ]);
+  const pages = new Set(full.rows.map(pageKey));
+  const known = new Set(full.rows.map(drinkKey));
+  return revisit.rows.filter((row) => {
+    if (!pages.has(pageKey(row)) || !row.drinkLabel?.trim()) return false;
+    const day = row.observedAt;
+    if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day > revisit.readAt.slice(0, 10)) return false;
+    const stamp = Date.parse(day);
+    if (!Number.isFinite(stamp) || new Date(stamp).toISOString().slice(0, 10) !== day) return false;
+    if (row.category === "wine") {
+      if (row.drinkSubtype !== "wine-red" && row.drinkSubtype !== "wine-white") return false;
+    } else if (row.servingSize !== "Pint" ||
+        !(row.category === "beer" || (row.category === "other" && row.drinkLabel === "Cider"))) {
+      return false;
+    }
+    const key = drinkKey(row);
+    if (known.has(key)) return false;
+    known.add(key);
+    return true;
+  });
+}

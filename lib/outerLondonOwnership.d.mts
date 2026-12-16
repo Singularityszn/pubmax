@@ -6,6 +6,7 @@ export interface OuterLondonCuratedVenue {
 }
 
 export interface OuterLondonPub {
+  osmId?: string;
   name?: unknown;
   address?: unknown;
   lat: number;

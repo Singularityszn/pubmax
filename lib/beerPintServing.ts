@@ -6,7 +6,7 @@ import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
 import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 
 // Beer names that the drink keywords also read as a cocktail, a whisky or a wine.
-const BEER_STYLE_WORDS = /\b(?:sour|rye|white|red)\b/gi;
+const BEER_STYLE_WORDS = /\b(?:sour|rye|white rose(?= best bitter\b)|white|red)\b/gi;
 
 function abbreviatedPint(value: string): boolean {
   return /^(?:1\s*)?pt$/i.test(value.trim());
@@ -67,6 +67,8 @@ export function isBeerPintBundleRow(row: Parameters<typeof isLivePintBundleRow>[
 const beerLabel = cachedLabelRead((label) => {
   if (isNonAlcoholicDrink(label)) return false;
   if (label.trim() && !headlineDrink(label) && !isPintServingField(label)) return false;
+  // Cherry Reds lists this 4% pale ale by name. The general taxonomy treats juice as a soft drink.
+  if (label.trim().toLowerCase() === "twisted barrel pixel juice pale") return true;
   const namedCategories = drinkCategoriesInText(label.replace(BEER_STYLE_WORDS, " "));
   return namedCategories.size === 0 || (namedCategories.has("beer")
     && [...namedCategories].every((named) => named === "beer" || named === "coffee"));
