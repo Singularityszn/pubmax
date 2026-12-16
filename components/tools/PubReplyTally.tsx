@@ -154,7 +154,7 @@ export default function PubReplyTally(question: Question) {
   const summary = pubReplySummary(counts);
   return <details className="pubPairTally">
     <summary>Count replies from your chat</summary>
-    <p>One tap per reply. Private to you. A new time clears the tally.</p>
+    <p>Tap once per reply. Only you see this. Changing the time clears it.</p>
     <div className="pubPairAnswers">
       {answers.map((answer, index) => (
         <Button key={answer} type="button" variant="secondary" onClick={() => setReplies(current => [...current, index])}>

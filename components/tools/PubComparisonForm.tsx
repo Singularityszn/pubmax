@@ -171,12 +171,12 @@ function PubChooser({ selected, catalogue, request, noListedDrinks, onAdd, onRem
       ? "We couldn’t check all the drink prices here."
       : "We have no listed drinks to compare here."}</p> : null}
     {catalogue && selected.length >= 2 && !request.order.length ? <>
-      <p>{signedOut ? "Sign in to let your mates vote in a pub poll you publish." : "Let your mates pick the pub."} No order needed.</p>
-      <ComparisonVoteLink ids={request.venueIds}>Start a pub vote</ComparisonVoteLink>
       {catalogue.venues.length === 2 ? <details key={request.venueIds.join(",")} className="pubPairQuick">
-        <summary>Ask the group without an account</summary>
+        <summary><span aria-hidden="true">💬 </span>{signedOut ? "Ask without signing in" : "Ask your group"}</summary>
         <PubComparisonShare venues={catalogue.venues} quick />
       </details> : null}
+      {signedOut && <p>Sign in to let your mates vote here.</p>}
+      <ComparisonVoteLink ids={request.venueIds}>Start a pub vote</ComparisonVoteLink>
     </> : null}
   </fieldset>;
 }
