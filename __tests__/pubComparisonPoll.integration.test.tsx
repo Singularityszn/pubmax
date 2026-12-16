@@ -216,6 +216,8 @@ it("keeps one four-way poll after the sender returns to a question with a lost r
   await click("Send this poll");
   await waitForText("Check the conversation before retrying");
   await click("Ask if either pub works");
+  expect(container.textContent).toContain("Check the conversation before retrying");
+  expect(container.querySelector(`a[href="/messages/${conversationId}"]`)).not.toBeNull();
   await click("Ask if either pub works");
   await chooseConversation();
   await click("Send this poll");
@@ -233,6 +235,21 @@ it("keeps one four-way poll after the sender returns to a question with a lost r
   });
 });
 
+it("keeps the question and time fixed until Messages confirms the poll", async () => {
+  await render();
+  await click("Ask if either pub works");
+  await chooseConversation();
+  delay = "POST";
+  await click("Send this poll");
+  await act(async () => { await vi.waitFor(() => expect(held).not.toBeNull()); });
+  const time = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  const question = container.querySelector<HTMLButtonElement>("button[aria-pressed=true]")!;
+  expect([time.disabled, question.disabled]).toEqual([true, true]);
+  await act(async () => held!.release());
+  await waitForText("Poll sent");
+  expect([time.disabled, question.disabled]).toEqual([false, false]);
+});
+
 it.each(["GET", "POST"] as const)("cancels an old account's delayed %s response", async (method) => {
   await render();
   if (method === "POST") await chooseConversation();
@@ -248,6 +265,7 @@ it.each(["GET", "POST"] as const)("cancels an old account's delayed %s response"
   expect(container.textContent).toContain("Load my conversations");
   expect(container.querySelector("select")).toBeNull();
   expect(container.textContent).not.toContain("Poll sent");
+  expect(container.querySelector<HTMLButtonElement>("button[aria-pressed]")?.disabled).toBe(false);
   // Cancellation cannot retract a send already committed by the server.
   const messages = await readThread();
   expect(messages).toHaveLength(method === "POST" ? 1 : 0);

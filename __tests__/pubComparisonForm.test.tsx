@@ -15,7 +15,9 @@ vi.mock("@/components/auth/authContext", () => ({
     providerAuthState: session.signedIn ? "authenticated" : session.resolving ? "unresolved" : "signed-out",
   }),
 }));
-vi.mock("@/lib/authedFetch", () => ({ authedActionJson: session.messages }));
+vi.mock("@/lib/authedFetch", async (original) => ({
+  ...await original<typeof import("@/lib/authedFetch")>(), authedActionJson: session.messages,
+}));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 

@@ -8,7 +8,9 @@ import type { PubComparisonResultVenue } from "@/lib/pubComparison";
 type Actor = { user: { id: string } | null; handle: string | null; accountRevision: number; providerAuthState?: string };
 const state = vi.hoisted(() => ({ actor: { user: { id: "account-a" }, handle: "alice", accountRevision: 1 } as Actor, request: vi.fn() }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => state.actor }));
-vi.mock("@/lib/authedFetch", () => ({ authedActionJson: state.request }));
+vi.mock("@/lib/authedFetch", async (original) => ({
+  ...await original<typeof import("@/lib/authedFetch")>(), authedActionJson: state.request,
+}));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 import PubComparisonShare from "@/components/tools/PubComparisonShare";
 

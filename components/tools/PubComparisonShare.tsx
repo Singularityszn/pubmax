@@ -6,7 +6,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
-import { authedActionJson } from "@/lib/authedFetch";
+import { authedActionJson, compositeActionSignal } from "@/lib/authedFetch";
 import { conversationAcceptsMessages, conversationRowName, type ConversationDTO } from "@/lib/messages";
 import { comparisonDepartureNote, comparisonPoll, comparisonPubLabel, comparisonShareText, type PubChoice, type StationDeadline } from "@/lib/pubComparisonPresentation";
 import { ukMeetingTime } from "@/lib/ukMeetingTime";
@@ -14,9 +14,13 @@ import PubReplyTally from "./PubReplyTally";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 
-function PrivatePoll({ venues, handle, either, when, time, attemptId }: {
+type PollDelivery = { conversation: string; pending: boolean };
+
+function PrivatePoll({ venues, handle, either, when, time, attemptId, report, unconfirmed }: {
   venues: PubChoice[]; handle: string; either: boolean; when: string; time: string;
   attemptId: (conversation: string) => string | null;
+  report: (delivery: PollDelivery | null) => void;
+  unconfirmed?: string;
 }) {
   const [conversations, setConversations] = useState<ConversationDTO[]>([]);
   const [selected, setSelected] = useState("");
@@ -68,21 +72,28 @@ function PrivatePoll({ venues, handle, either, when, time, attemptId }: {
     controllerRef.current = controller;
     setBusy(true);
     setMessage("");
+    report({ conversation: selected, pending: true });
     trackEvent("pub_comparison_poll_requested");
     try {
       const { response } = await authedActionJson<unknown>(`/api/messages/${encodeURIComponent(selected)}`, {
-        method: "POST", headers: { "content-type": "application/json" }, signal: controller.signal,
+        method: "POST", headers: { "content-type": "application/json" },
+        signal: compositeActionSignal([controller.signal, AbortSignal.timeout(15_000)]),
         body: JSON.stringify({ action: "send", handle, clientMessageId, poll,
           body: venues.map((venue, index) => `${index + 1}. ${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(venue.id)}${either ? "" : "#ledger"}`).join("\n"),
         }),
       }, { requiresIdentity: true });
       if (controller.signal.aborted) return;
+      if (response.status >= 500) {
+        report({ conversation: selected, pending: false });
+        return;
+      }
+      report(null);
       if (!response.ok) { setMessage("Could not send the poll. Try again or open Messages."); return; }
       setSent(true);
       setMessage("Poll sent. Open the conversation to see the answers.");
       trackEvent("pub_comparison_poll_sent");
     } catch {
-      if (!controller.signal.aborted) setMessage("The send was not confirmed. Check the conversation before retrying.");
+      if (!controller.signal.aborted) report({ conversation: selected, pending: false });
     } finally {
       if (!controller.signal.aborted) setBusy(false);
       if (controllerRef.current === controller) controllerRef.current = null;
@@ -106,7 +117,7 @@ function PrivatePoll({ venues, handle, either, when, time, attemptId }: {
           <Button variant="secondary" type="button" disabled={!selected || busy || sent} onClick={() => void send()}>{busy ? "Sending…" : "Send this poll"}</Button>
         </>}
     {message ? <p role="status">{message}</p> : null}
-    {selected ? <Link href={`/messages/${encodeURIComponent(selected)}`}>Open the conversation</Link> : null}
+    {selected && unconfirmed !== selected ? <Link href={`/messages/${encodeURIComponent(selected)}`}>Open the conversation</Link> : null}
   </div>;
 }
 
@@ -220,8 +231,13 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
   const [askEither, setAskEither] = useState(quick);
   const either = venues.length === 2 && askEither;
   const [time, setTime] = useState("");
-  const when = either && time ? ukMeetingTime(time) : "";
-  const pollKey = JSON.stringify([accountRevision, user?.id, handle, venues.map(pub => pub.id), either, when]);
+  const owner = JSON.stringify([accountRevision, user?.id, handle, session.signedIn, venues.map(pub => pub.id)]);
+  const [delivery, setDelivery] = useState<(PollDelivery & { owner: string; when: string }) | null>(null);
+  if (delivery && delivery.owner !== owner) setDelivery(null);
+  // Keep the question mounted if the meeting time passes while Messages replies.
+  const when = delivery?.pending ? delivery.when : either && time ? ukMeetingTime(time) : "";
+  const pollKey = JSON.stringify([owner, either, when]);
+  const unconfirmed = delivery && !delivery.pending ? delivery.conversation : undefined;
   const attempts = useRef(new Map<string, string>());
   const [deadline, setDeadline] = useState<StationDeadline | null>(null);
   const departure = !either && deadline && comparisonDepartureNote(venues, deadline);
@@ -271,13 +287,13 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
     <h2 id="comparison-share-title">{quick ? "Which pub works?" : "Choose with friends"}</h2>
     {!quick ? <p>Your order, totals and meeting point stay private.</p> : null}
     {!quick && venues.length === 2 ? <div className="pubComparisonActions">
-      <Button type="button" variant={either ? "primary" : "secondary"} aria-pressed={either} disabled={busy}
+      <Button type="button" variant={either ? "primary" : "secondary"} aria-pressed={either} disabled={busy || delivery?.pending}
         onClick={() => { setAskEither(!either); setMessage(""); }}>
         Ask if either pub works
       </Button>
     </div> : null}
     {either ? <label>Meet when? (UK time, optional)
-      <input type="datetime-local" value={time} disabled={busy} aria-invalid={when === null}
+      <input type="datetime-local" value={time} disabled={busy || delivery?.pending} aria-invalid={when === null}
         onChange={event => { setTime(event.target.value); setMessage(""); }} />
       {when === null ? <span role="alert">Choose a future UK time outside the clock change.</span> : null}
     </label> : null}
@@ -288,7 +304,12 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
     {!either && venues.length >= 2 ? <HostedVote venues={venues} /> : null}
     {session.signedIn && user && handle && when !== null ? <PrivatePoll
       key={pollKey} venues={venues} handle={handle} either={either} when={when}
-      time={either ? time : ""} attemptId={attemptId} /> : null}
+      time={either ? time : ""} attemptId={attemptId} unconfirmed={unconfirmed}
+      report={next => setDelivery(next && { ...next, owner, when })} /> : null}
+    {unconfirmed ? <p role="status">
+      The send was not confirmed. Check the conversation before retrying.{" "}
+      <Link href={`/messages/${encodeURIComponent(unconfirmed)}`}>Open the conversation</Link>
+    </p> : null}
     {/* Only an answered session that named nobody may invite a sign-in. */}
     {session.signedOut && !quick ? <p><Link href="/login?from=%2Fplan%23compare-pubs">Sign in</Link> to send a private poll. You can compare and share pub links without an account.</p> : null}
   </section>;
