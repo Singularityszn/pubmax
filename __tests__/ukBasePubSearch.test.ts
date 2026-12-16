@@ -36,6 +36,23 @@ describe("searchUkBasePubsByName — resident shards only", () => {
     expect(find("Wildfowler")).toEqual([reopened, { id: "venue-uk-w394197103", name: "The Wildfowler" }]);
   });
 
+  it("matches the Hornsea pub by name and town and preserves a later mapped address", () => {
+    const pubs = parseUkBaseShard({ pubs: [
+      ["n429269516", "The Pike & Heron", "", 53.91076, -0.17423, ""],
+      ["n13", "New Inn", "High Street, York", 53.9, -1, ""],
+    ] });
+    const find = (query: string) => searchUkBasePubsByName({
+      pubs, query, userLocation: null, mapCenter: [-0.17423, 53.91076],
+    }).map(row => row.id);
+    expect(find("New Inn Hornsea")).toEqual(["venue-uk-n429269516"]);
+    expect(find("Pike & Heron Hornsea")).toEqual(["venue-uk-n429269516"]);
+    expect(find("New Inn Hull")).toEqual([]);
+    const updated = parseUkBaseShard({ pubs: [
+      ["n429269516", "The Pike & Heron", "Updated address", 53.91076, -0.17423, ""],
+    ] });
+    expect(updated[0]?.address).toBe("Updated address");
+  });
+
   it("returns nothing for an empty or whitespace query", () => {
     const pubs = [basePub({ id: "venue-uk-n1", name: "The Fat Cat" })];
     expect(
