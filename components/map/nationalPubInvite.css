@@ -29,6 +29,54 @@
 
 .nationalPubInvite p {
   margin: 0;
+  grid-column: 1 / -1;
+}
+
+.nationalPubInvitePreview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.nationalPubInviteSign {
+  width: min(100%, 7rem);
+  margin-inline: auto;
+}
+
+.nationalPubInviteDetails {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 8rem;
+  gap: var(--space-1);
+  line-height: var(--leading-snug);
+}
+
+.nationalPubInviteDetails strong {
+  text-wrap: balance;
+}
+
+[data-spring-axis="vertical"] .nationalPubInvite:not(:has(.nationalPubInvitePreview)) {
+  scroll-margin-block-start: calc(var(--control-height) + var(--space-3));
+}
+
+[data-spring-axis="vertical"] .nationalPubInvite:has(.nationalPubInvitePreview) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: max-content 1fr;
+  align-items: start;
+}
+
+[data-spring-axis="vertical"] .nationalPubInvitePreview {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+[data-spring-axis="vertical"] .nationalPubInviteSign {
+  width: min(100%, 7rem, 17vw);
+}
+
+[data-spring-axis="vertical"] .nationalPubInviteDetails {
+  flex-basis: 6rem;
 }
 
 .nationalPubInviteText {

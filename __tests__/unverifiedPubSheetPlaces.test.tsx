@@ -174,6 +174,27 @@ it("keeps known identity, directions and sharing available without an account or
 });
 
 
+it("removes the national pub invitation when closed and opens one fresh time field", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ overlay: null, listedPriceStatus: "empty" }))));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    const national = { ...pub, id: "venue-uk-n1" };
+    await act(async () => root.render(createElement(UnverifiedPubSheet, { pub: national, communityPrices })));
+    const toggle = [...container.querySelectorAll("button")].find((button) => button.textContent === "Meet here")!;
+    const fields = () => container.querySelectorAll('input[type="datetime-local"]');
+    await act(async () => toggle.click());
+    await act(async () => vi.dynamicImportSettled());
+    expect(fields()).toHaveLength(1);
+    await act(async () => toggle.click());
+    expect(fields()).toHaveLength(0);
+    await act(async () => toggle.click());
+    expect(fields()).toHaveLength(1);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it.each(["empty", "failure"])("clears the previous menu and price when revisiting a pub after %s", async (result) => {
   const cola = { id: "cola", category: "soft-drink", name: "Coca-Cola", alcoholType: "unknown", servingSize: "330ml", priceGbp: 3.5 };
   const listedPrice = { priceGbp: 6.5, publisher: "Menu", sourceUrl: "https://example.com", observedAt: new Date().toISOString() };

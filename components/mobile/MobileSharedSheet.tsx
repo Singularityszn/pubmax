@@ -12,7 +12,7 @@ import SurfaceNav from "@/components/ui/surface-nav";
 import { homeActionLabel } from "@/lib/surfaceStack";
 import { sheetChrome, useSheetHeightDrag } from "@/components/mobile/useSheetHeightDrag";
 import { SheetFooterContext } from "@/components/mobile/sheetFooterContext";
-import { MapSheetBrowseContext } from "@/components/mobile/mapSheetBrowseContext";
+import { MapSheetBrowseContext, VenueSheetExpandContext } from "@/components/mobile/mapSheetBrowseContext";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { mobileSheetFocusContained, mobileSheetIsModal } from "@/lib/mobileSheetA11y";
@@ -368,6 +368,7 @@ export default function MobileSharedSheet({
   );
 
   const browseMap = useCallback(() => setSheetSnap("peek"), [setSheetSnap]);
+  const expandVenue = useCallback(() => setSheetSnap("full"), [setSheetSnap]);
   useEffect(() => {
     if (plannerMapExposed) detentRef.current?.focus({ preventScroll: true });
   }, [plannerMapExposed]);
@@ -468,7 +469,9 @@ export default function MobileSharedSheet({
         </header>
         <div key={presented.kind} className="mobileSharedSheetBody" inert={plannerMapExposed}>
           <MapSheetBrowseContext.Provider value={kind === "planner" ? browseMap : null}>
-            <SheetFooterContext.Provider value={footerEl}>{presented.children}</SheetFooterContext.Provider>
+            <VenueSheetExpandContext.Provider value={kind === "venue" ? expandVenue : null}>
+              <SheetFooterContext.Provider value={footerEl}>{presented.children}</SheetFooterContext.Provider>
+            </VenueSheetExpandContext.Provider>
           </MapSheetBrowseContext.Provider>
         </div>
         {/* Footer slot: the venue command bar portals in here (SheetFooterContext)
