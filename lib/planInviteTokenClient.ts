@@ -74,6 +74,48 @@ export function clearPlanInviteToken(planId: string): void {
   window.dispatchEvent(new Event(planInviteTokenEvent(planId)));
 }
 
+/** Other tabs get a signal, never the invite. Each asks under its own seat. */
+export function watchInviteRotations(planId: string, onChange: () => void) {
+  const name = planInviteTokenEvent(planId);
+  let channel: BroadcastChannel | undefined;
+  function invalidate() {
+    clearPlanInviteToken(planId);
+    onChange();
+    void ensurePlanInviteToken(planId);
+  }
+  const storageChanged = (event: StorageEvent) => {
+    if (event.key === name && event.newValue === "rotated") invalidate();
+  };
+  window.addEventListener("storage", storageChanged);
+  try {
+    channel = new window.BroadcastChannel(name);
+    channel.onmessage = (event) => {
+      if (event.data === "rotated") invalidate();
+    };
+  } catch {
+    // Some webviews only support storage events.
+  }
+  return {
+    announce() {
+      try {
+        if (channel) {
+          channel.postMessage("rotated");
+          return;
+        }
+        localStorage.setItem(name, "rotated");
+        localStorage.removeItem(name);
+      } catch {
+        // A browser can disable both channels. This tab's rotation still stands.
+      }
+    },
+    close() {
+      window.removeEventListener("storage", storageChanged);
+      channel?.close();
+      channel = undefined;
+    },
+  };
+}
+
 async function readInvite(planId: string): Promise<PlanInviteTokenSnapshot> {
   try {
     const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });

@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { useAuth } from "@/components/auth/authContext";
 import { finishPlanActionShare } from "@/lib/planSignIn";
@@ -13,11 +13,13 @@ import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import {
+  clearPlanInviteToken,
   ensurePlanInviteToken,
   parsePlanInviteTokenSnapshot,
   planInviteTokenEvent,
   readPlanInviteTokenSnapshot,
   refreshPlanInviteToken,
+  watchInviteRotations,
   writePlanInviteToken,
 } from "@/lib/planInviteTokenClient";
 import {
@@ -87,6 +89,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
   const [status, setStatus] = useState("");
   const [retrying, setRetrying] = useState(false);
   const [rotating, setRotating] = useState(false);
+  const rotations = useRef<ReturnType<typeof watchInviteRotations> | null>(null);
   const [sessionCheckedPlanId, setSessionCheckedPlanId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -104,7 +107,13 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
 
   useEffect(() => {
     if (!memberToken) return;
+    const watcher = watchInviteRotations(planId, () => setStatus(""));
+    rotations.current = watcher;
     void ensurePlanInviteToken(planId);
+    return () => {
+      rotations.current = null;
+      watcher.close();
+    };
   }, [memberToken, planId]);
 
   if (!memberToken) {
@@ -145,6 +154,8 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
 
   async function copyLink() {
     if (!requireAccount()) return;
+    const snapshot = readPlanInviteTokenSnapshot(planId);
+    if (parsePlanInviteTokenSnapshot(snapshot).token !== inviteToken) return;
     // The one link every share button sends, with its canonical host.
     const url = planInviteShareUrl(inviteToken, window.location.href)
       ?? `${window.location.origin}/invite/${inviteToken}`;
@@ -152,6 +163,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(url);
+      if (readPlanInviteTokenSnapshot(planId) !== snapshot) return;
       finishPlanActionShare(safeSessionStorage(), user?.id, planId);
       setStatus("Invite link copied.");
       trackEvent("plan_invite_link_copied");
@@ -172,6 +184,8 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
     ) {
       return;
     }
+    const watcher = rotations.current;
+    const snapshot = readPlanInviteTokenSnapshot(planId);
     setRotating(true);
     setStatus("");
     try {
@@ -187,7 +201,14 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
       }
       const data = (await res.json()) as { inviteToken?: string };
       if (data.inviteToken) {
-        // The one write every share href on this page is watching.
+        watcher?.announce();
+        if (rotations.current !== watcher) return;
+        if (readPlanInviteTokenSnapshot(planId) !== snapshot) {
+          // Two hosts' tabs can rotate concurrently. The server decides which won.
+          clearPlanInviteToken(planId);
+          await refreshPlanInviteToken(planId);
+          return;
+        }
         writePlanInviteToken(planId, data.inviteToken);
         setStatus("New link ready. The old one stopped working.");
         trackEvent("plan_invite_link_rotated");

@@ -14,6 +14,7 @@ import {
   planInviteTokenEvent,
   readPlanInviteTokenSnapshot,
   refreshPlanInviteToken,
+  watchInviteRotations,
   writePlanInviteToken,
 } from "@/lib/planInviteTokenClient";
 
@@ -69,6 +70,31 @@ describe("the live invite token", () => {
     answerWith({ inviteToken: FIRST });
     await expect(refreshPlanInviteToken(PLAN)).resolves.toBe(FIRST);
     expect(snapshot()).toEqual({ state: "ready", token: FIRST });
+  });
+
+  it("drops the previous link on a tab signal and accepts only this tab's member read", async () => {
+    const pending = Promise.withResolvers<Response>();
+    vi.stubGlobal("fetch", vi.fn(() => pending.promise));
+    vi.stubGlobal("BroadcastChannel", undefined);
+    writePlanInviteToken(PLAN, FIRST);
+    const watcher = watchInviteRotations(PLAN, vi.fn());
+    const announce = (id: string) => window.dispatchEvent(new StorageEvent("storage", {
+      key: planInviteTokenEvent(id), newValue: "rotated", storageArea: localStorage,
+    }));
+    try {
+      announce("other");
+      expect(snapshot().token).toBe(FIRST);
+      announce(PLAN);
+      expect(snapshot().token).toBeNull();
+      const fresh = ensurePlanInviteToken(PLAN);
+      pending.resolve(Response.json({ inviteToken: ROTATED }));
+      await expect(fresh).resolves.toBe(ROTATED);
+      expect(fetch).toHaveBeenCalledOnce();
+    } finally {
+      watcher.close();
+    }
+    announce(PLAN);
+    expect(snapshot().token).toBe(ROTATED);
   });
 
   it("shares one request between the surfaces asking together", async () => {
