@@ -9,10 +9,6 @@
 // people "who picked the Wetherspoon" changes what people are willing to
 // answer, and the honest way to have that conversation is out loud in the
 // thread (`lib/messagePoll.ts` rule 2).
-//
-// A tap is optimistic in the same way a send is: the bar moves now and the
-// server's own answer replaces it, because a poll that waits a round trip to
-// acknowledge a tap reads as a poll that did not hear you.
 
 import { useCallback, useState } from "react";
 
@@ -21,7 +17,6 @@ import {
   pollOptionShare,
   pollTotalLine,
   POLL_UNREADABLE_LINE,
-  POLL_VOTE_FAILED_LINE,
   type MessagePollView,
 } from "@/lib/messagePoll";
 
@@ -33,53 +28,48 @@ export default function MessagePollCard({
   poll: MessagePollView;
   /** True for a message this reader cannot answer (an outbox bubble, a flagged row). */
   disabled?: boolean;
-  onVote?: (optionIndex: number) => Promise<MessagePollView | null>;
+  onVote?: (optionIndex: number) => Promise<boolean>;
 }): React.JSX.Element {
-  const [view, setView] = useState<MessagePollView>(poll);
-  const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<number | null>(null);
+  if (failed !== null && failed === poll.viewerOptionIndex) setFailed(null);
+  const [pending, setPending] = useState<number | null>(null);
+  const busy = pending !== null;
 
   const vote = useCallback(
     async (optionIndex: number) => {
       if (!onVote || busy || disabled) return;
-      setBusy(true);
-      setFailed(false);
+      setPending(optionIndex);
+      setFailed(null);
       try {
-        const answered = await onVote(optionIndex);
-        if (answered) setView(answered);
-        else setFailed(true);
+        if (!await onVote(optionIndex)) setFailed(optionIndex);
       } catch {
-        setFailed(true);
+        setFailed(optionIndex);
       } finally {
-        setBusy(false);
+        setPending(null);
       }
     },
     [busy, disabled, onVote],
   );
 
-  // The card's own state wins once somebody has answered on this device; a
-  // refetch that carried a newer tally arrives as a new `poll` prop on a
-  // remounted bubble, which is when the thread's own read is the fresher one.
-  const shown = view.question === poll.question && view.totalVotes >= poll.totalVotes ? view : poll;
-
-  if (!shown.question?.trim() || !Array.isArray(shown.options) || shown.options.length < 2) {
+  if (!poll.question?.trim() || !Array.isArray(poll.options) || poll.options.length < 2) {
     return <p className="messagePollError">{POLL_UNREADABLE_LINE}</p>;
   }
 
   return (
     <div className="messagePoll">
-      <p className="messagePollQuestion">{shown.question}</p>
+      <p className="messagePollQuestion">{poll.question}</p>
       <ul className="messagePollOptions">
-        {shown.options.map((option) => {
-          const chosen = shown.viewerOptionIndex === option.index;
-          const share = pollOptionShare(option.votes, shown.totalVotes);
+        {poll.options.map((option) => {
+          const chosen = poll.viewerOptionIndex === option.index;
+          const share = pollOptionShare(option.votes, poll.totalVotes);
           return (
             <li key={option.index}>
               <button
                 type="button"
                 className="messagePollOption"
                 aria-pressed={chosen}
-                aria-label={pollOptionLabel(option, shown.totalVotes)}
+                aria-busy={pending === option.index}
+                aria-label={pollOptionLabel(option, poll.totalVotes)}
                 disabled={disabled || busy || !onVote}
                 onClick={() => void vote(option.index)}
               >
@@ -88,8 +78,10 @@ export default function MessagePollCard({
                   style={{ "--message-poll-share": `${share}%` } as React.CSSProperties}
                   aria-hidden="true"
                 />
-                <span className="messagePollOptionLabel">{option.label}</span>
-                {shown.totalVotes > 0 ? (
+                <span className="messagePollOptionLabel">
+                  {option.label}{pending === option.index ? " · Sending…" : ""}
+                </span>
+                {poll.totalVotes > 0 ? (
                   <span className="messagePollOptionCount">{option.votes}</span>
                 ) : null}
               </button>
@@ -97,10 +89,13 @@ export default function MessagePollCard({
           );
         })}
       </ul>
-      <p className="messagePollTotal">{pollTotalLine(shown.totalVotes)}</p>
-      {failed ? (
+      <p className="messagePollTotal" role="status">
+        {busy && <span className="sr-only">Sending your answer. </span>}
+        {pollTotalLine(poll.totalVotes)}
+      </p>
+      {failed !== null ? (
         <p className="messagePollError" role="alert">
-          {POLL_VOTE_FAILED_LINE}
+          Couldn’t confirm your answer. Try again.
         </p>
       ) : null}
     </div>

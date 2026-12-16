@@ -1,14 +1,5 @@
 // @vitest-environment jsdom
 
-// A THREAD READ SLOWER THAN THE POLL STILL LANDS. An upstream 503 that the SDK
-// retries keeps the thread read in flight for longer than the five-second
-// fallback poll, and each poll used to supersede the read before it, so no
-// answer ever landed and a cold load sat on the loading line for as long as the
-// outage lasted. A COLD FAILURE IS READ FROM THE TOP: the page used to be pinned
-// to its foot before any thread was drawn, which pushed the retry panel above a
-// phone's fold. The oracle is the message layout contract: the list scrolls,
-// the page stays still, and a read preserves the reader's chosen position.
-
 import { thread, outage, removableThread } from "@/__tests__/helpers/messageThreadResponses";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -85,9 +76,7 @@ async function settle(): Promise<void> {
 }
 
 async function render(conversationId = "conversation-a"): Promise<void> {
-  await act(async () => {
-    root.render(createElement(MessageThread, { conversationId }));
-  });
+  await act(async () => root.render(createElement(MessageThread, { conversationId })));
   await settle();
 }
 
@@ -111,9 +100,7 @@ async function answerLatest(response: Response): Promise<void> {
 }
 
 async function poll(): Promise<void> {
-  await act(async () => {
-    realtime.poll?.();
-  });
+  await act(async () => realtime.poll?.());
   await settle();
 }
 
@@ -168,13 +155,48 @@ it("restores a previously loaded thread while a returning read is pending", asyn
   await answer(thread("Meet at seven"));
   await act(async () => root.unmount());
   root = createRoot(host);
-
   await render();
-
   expect(host.querySelector(".messageBubble")?.textContent).toContain("Meet at seven");
   await answer(outage());
   expect(host.querySelector(".messageBubble")?.textContent).toContain("Meet at seven");
   expect(retryPanel()).toBeNull();
+});
+
+it.each(["late GET", "same ballot", "changed choice", "changed tally"])("keeps the newest ballot after %s and a failed refresh", async race => {
+  const message = (await thread("").json()).messages[0];
+  const ballot = (first: number, mine: number) => ({
+    question: "Where?", totalVotes: 2, viewerOptionIndex: mine,
+    options: ["Ship", "Crown"].map((label, index) => ({ label, index, votes: index ? 2 - first : first })),
+  });
+  const history = (first: number, mine = 0) =>
+    Response.json({ messages: [{ ...message, attachment: { kind: "poll", poll: ballot(first, mine) } }] });
+  const tally = () => [...host.querySelectorAll(".messagePollOptionCount")].map(node => node.textContent);
+  await render();
+  await answer(history(2));
+  await poll();
+  await answer(history(1));
+  expect(tally()).toEqual(["1", "1"]);
+  await click(".messagePollOptions li:last-child button");
+  expect(host.querySelector(".messagePoll [role=status]")?.textContent).toContain("Sending");
+  expect(tally()).toEqual(["1", "1"]);
+  await act(async () => transport.writes.shift()!.resolve(outage()));
+  expect(host.querySelector(".messagePoll [aria-pressed=true]")?.textContent).toContain("Ship");
+  expect(host.querySelector(".messagePoll [role=alert]")?.textContent).toContain("confirm");
+  await poll();
+  await answer(history(1, 1));
+  expect(host.querySelector(".messagePoll [role=alert]")).toBeNull();
+  await poll();
+  await answer(history(1));
+  expect(host.querySelector(".messagePoll [role=alert]")).toBeNull();
+  await click(".messagePollOptions li:last-child button");
+  await poll();
+  if (race !== "late GET") await answer(history(race === "changed tally" ? 2 : 1, race === "changed choice" ? 1 : 0));
+  await act(async () => transport.writes.shift()!.resolve(Response.json({ poll: ballot(0, 1) })));
+  if (race === "late GET") await answer(history(1));
+  await answer(outage());
+  const first = race === "changed tally" ? 2 : race === "changed choice" ? 1 : 0;
+  expect(tally()).toEqual([String(first), String(2 - first)]);
+  expect(host.querySelector(".messagePoll [aria-pressed=true]")?.textContent).toContain(first === 2 ? "Ship" : "Crown");
 });
 
 it("keeps a confirmed send when an older poll answers afterward", async () => {
@@ -190,9 +212,7 @@ it("keeps a confirmed send when an older poll answers afterward", async () => {
   const message = { id: "stored-send", conversationId: "conversation-a", senderHandle: "alice", body: "A confirmed message", createdAt: "2026-10-04T12:01:00Z", read: false, flagged: false };
   await act(async () => transport.writes.shift()!.resolve(Response.json({ message })));
   expect(host.textContent).toContain("A confirmed message");
-
   await answer(thread("Earlier history"));
-
   expect(host.textContent).toContain("A confirmed message");
   expect(host.textContent).toContain("Earlier history");
 });
