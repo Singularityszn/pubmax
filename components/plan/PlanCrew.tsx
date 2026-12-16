@@ -25,7 +25,7 @@ import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { subscribeToAuthFragmentRestored } from "@/lib/authRedirect";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
-import { clearPlanMemberProjectionRead, readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { clearPlanMemberProjectionRead, readPlanMemberResult, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 
 function readInviteTokenFromHash(): string | null {
   if (typeof window === "undefined") return null;
@@ -130,6 +130,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
   const [hashInviteToken, setHashInviteToken] = useState<string | null>(null);
   const tokenEvent = planCapabilityEvent(planId);
   const crewRequest = useRef(0);
+  const liveSeatRevision = useRef(0);
   const [seatRevision, setSeatRevision] = useState(0);
   const statusKey = `pubmax-plan-status:${planId}`;
   const statusEvent = `pubmax-plan-status-change:${planId}`;
@@ -143,7 +144,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     const changed = () => {
       scope.generation += 1;
       crewRequest.current++;
-      setSeatRevision(revision => revision + 1);
+      setSeatRevision(++liveSeatRevision.current);
       scope.invalidate?.();
       scope.invalidate = null;
     };
@@ -204,7 +205,8 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
   );
   const { token: memberToken, collaborationAuthorized, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
   const owner = JSON.stringify([planId, userId, accountRevision]);
-  const crewScope = JSON.stringify([owner, capabilitySnapshot, seatRevision]);
+  const scopeForSeat = (snapshot: string, revision: number) => JSON.stringify([owner, snapshot, revision]);
+  const crewScope = scopeForSeat(capabilitySnapshot, seatRevision);
   const [roster, setRoster] = useState<{ scope: string; members: CrewMemberDTO[] } | null>(null);
   if (roster && roster.scope !== crewScope) setRoster(null);
   const crew = roster?.scope === crewScope ? roster.members : [];
@@ -308,9 +310,11 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     return () => controller.abort();
   }, [collaborationAuthorized, hashInviteToken, memberToken, planId, role]);
 
-  const receiveCrew = useCallback((request: number, body: unknown) => {
+  const receiveCrew = useCallback((request: number, result: Awaited<ReturnType<typeof readPlanMemberResult>>) => {
     if (activeScope.current !== crewScope || request !== crewRequest.current
       || readPlanCapabilitySnapshot(planId) !== capabilitySnapshot) return;
+    if (result.state === "unavailable") return;
+    const body = result.state === "received" ? result.body : null;
     const members = (body as { crew?: CrewMemberDTO[] } | null)?.crew;
     if (!memberToken || !Array.isArray(members)) {
       setRoster(null);
@@ -325,15 +329,13 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
   const refetchCrew = useCallback(async () => {
     if (document.visibilityState !== "visible" || activeScope.current !== crewScope) return;
     const request = ++crewRequest.current;
-    const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }).catch(() => null);
-    if (response && !response.ok) discardBody(response);
-    receiveCrew(request, response?.ok ? await response.json().catch(() => null) : null);
+    receiveCrew(request, await readPlanMemberResult(planId, "refresh"));
   }, [crewScope, planId, receiveCrew]);
 
   const readCrew = useCallback((isActive: () => boolean) => {
     const request = ++crewRequest.current;
-    void readPlanMemberProjection(planId).then((body) => {
-      if (isActive()) receiveCrew(request, body);
+    void readPlanMemberResult(planId).then((result) => {
+      if (isActive()) receiveCrew(request, result);
     });
   }, [planId, receiveCrew]);
   usePlanMemberRead(planId, readCrew);
@@ -390,7 +392,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
       const nextCrew = body.plan?.crew ?? crew;
       if (Array.isArray(body.plan?.crew)) {
         crewRequest.current++;
-        setRoster({ scope: JSON.stringify([owner, readPlanCapabilitySnapshot(planId)]), members: nextCrew });
+        setRoster({ scope: scopeForSeat(readPlanCapabilitySnapshot(planId), liveSeatRevision.current), members: nextCrew });
       }
       const routeReady = body.plan ? planRouteReady(body.plan) : false;
       const deliveryToken = typeof body.crewCommitted === "string" && body.crewCommitted

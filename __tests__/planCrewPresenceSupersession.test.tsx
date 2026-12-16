@@ -150,6 +150,18 @@ it.each(["account", "seat", "replacement", "preview", "refusal"] as const)("hide
   expect(host.textContent).not.toContain("Alex");
 });
 
+it("keeps this seat's confirmed roster through an outage, then drops it on refusal", async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(privateCrew("Alex"));
+  await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
+  await settled(() => expect(host.textContent).toContain("Alex"));
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await act(async () => viewer.reload());
+  expect(host.textContent).toContain("Alex");
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 403 }));
+  await act(async () => viewer.reload());
+  expect(host.textContent).not.toContain("Alex");
+});
+
 it.each(["unmount", "refresh"] as const)("ignores a late crew response after %s", async (change) => {
   setProviderIdentity("supabase", viewer.id);
   try {
