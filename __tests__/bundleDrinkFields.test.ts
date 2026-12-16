@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   bundleDrinkFieldsFromPrintedName,
+  listingBundleDrinkFields,
   normalizeUkPriceBundleDrinkLabel,
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
 } from "@/lib/bundleDrinkFields";
@@ -52,4 +53,15 @@ describe("bundleDrinkFieldsFromPrintedName", () => {
       drinkLabel: "House cola",
     });
   });
+});
+
+it("keeps a repeated label's category and each pub's stated subtype separate", () => {
+  const cache = new Map<string, string | null>();
+  for (const drinkSubtype of ["beer-lager", "beer-stout"]) {
+    expect(listingBundleDrinkFields({ drinkLabel: "House special", drinkSubtype }, "beer", cache))
+      .toEqual({ drinkLabel: "House special", drinkSubtype });
+  }
+  expect(bundleDrinkFieldsFromPrintedName("House special", "beer", cache)).toEqual({ drinkLabel: "House special" });
+  expect(bundleDrinkFieldsFromPrintedName("Guinness", "beer", cache).drinkSubtype).toBe("beer-stout");
+  expect(bundleDrinkFieldsFromPrintedName("Guinness", "wine", cache)).toEqual({ drinkLabel: "Guinness" });
 });
