@@ -485,8 +485,9 @@ export default function PrivacyPage() {
           <li>
             Product events use a closed list of names and allowed values. Our
             server checks them again before sending them. Crash reports contain
-            only the error type and a coarse app path. Error messages and stack
-            traces are removed. Person profiles, session recordings, autocapture,
+            the error type, a coarse app path and the places in our own code
+            where the crash happened. Error messages are removed, and so are
+            code locations from browser extensions and other sites. Person profiles, session recordings, autocapture,
             heatmaps and surveys are disabled.
           </li>
           <li>
