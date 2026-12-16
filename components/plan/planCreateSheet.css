@@ -61,7 +61,7 @@
 .planCreateOverlay .planComposer .planQuickAsk__row input { min-width: 0; padding: var(--space-2) 0; border: 0; background: transparent; box-shadow: none; }
 .planCreateOverlay .planComposer .planQuickAsk__row input:focus-visible { outline: none; }
 @media (max-width: 640px) {
-  .planCreateOverlay { padding-block-end: calc(var(--chrome-bottom-edge) + var(--space-6)); }
+  body:has(.planCreateOverlay) { --chrome-bottom-clearance: 0px; }
   body:has(.planCreateOverlay) .mobileTabBar { display: none; }
 }
 
