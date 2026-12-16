@@ -417,7 +417,7 @@ test("desktop homepage carries Pub Pal in the top bar and nowhere else", async (
   await prepareClearanceLanding(page, "dark", true);
   await page.goto("/?home=1");
   const primary = page.locator(".dpCtaPrimary");
-  const door = page.locator(".dpTopBar").getByRole("link", { name: "Pub Pal", exact: true });
+  const door = page.locator(".dpTopBar").getByRole("link", { name: "Pub Pal, Ripley", exact: true });
   await expect(primary).toBeVisible();
   await expect(door).toBeVisible();
   await expect(door).toHaveAttribute("href", "/pal");

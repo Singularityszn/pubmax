@@ -247,7 +247,7 @@ test("performance browser prevents service-worker registration", async ({ page }
 test("performance warm-up retains HTTP caching while blocking third parties", async ({ page, baseURL }) => {
   await preparePerfPage(page, new URL(baseURL!).origin);
   await page.goto("/about");
-  const asset = await page.locator('link[rel="stylesheet"]').first().getAttribute("href");
+  const asset = await page.locator('script[src^="/_next/static/"]').first().getAttribute("src");
   expect(asset).toBeTruthy();
   const cached = await page.evaluate(async (url) => {
     await (await fetch(url, { cache: "reload" })).text();
