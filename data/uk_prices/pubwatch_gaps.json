@@ -4,9 +4,9 @@
   "readAt": "2026-12-16T12:24:42.029Z",
   "counts": {
     "pagesRead": 370,
-    "pricedPages": 50,
+    "pricedPages": 49,
     "droppedUnnamed": 0,
-    "rows": 130
+    "rows": 127
   },
   "rows": [
     {
@@ -56,33 +56,6 @@
       "drinkSubtype": "wine-red",
       "servingSize": "125ml",
       "priceGbp": 14,
-      "observedAt": "2026-12-15"
-    },
-    {
-      "venueId": "venue-uk-n12309766057",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tattoo-bar--n12309766057",
-      "category": "beer",
-      "drinkLabel": "Guinness",
-      "servingSize": "Pint",
-      "priceGbp": 6.8,
-      "observedAt": "2026-12-15"
-    },
-    {
-      "venueId": "venue-uk-n12309766057",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tattoo-bar--n12309766057",
-      "category": "beer",
-      "drinkLabel": "Lager",
-      "servingSize": "Pint",
-      "priceGbp": 6.8,
-      "observedAt": "2026-12-15"
-    },
-    {
-      "venueId": "venue-uk-n12309766057",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tattoo-bar--n12309766057",
-      "category": "beer",
-      "drinkLabel": "Pale Ale & IPA",
-      "servingSize": "Pint",
-      "priceGbp": 6.8,
       "observedAt": "2026-12-15"
     },
     {
