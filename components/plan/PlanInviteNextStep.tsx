@@ -140,6 +140,8 @@ export default function PlanInviteNextStep({
       return;
     }
     void ensurePlanInviteToken(planId);
+    // A later visit must recheck the link, even if this visit’s retry is still in flight.
+    return () => clearPlanInviteToken(planId);
   }, [memberToken, planId]);
 
   useEffect(() => {

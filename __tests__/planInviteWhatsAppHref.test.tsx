@@ -46,13 +46,7 @@ vi.mock("@/lib/planSessionCapability", () => ({
   restorePlanCapability: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("@/lib/planInviteTokenClient", () => ({
-  parsePlanInviteTokenSnapshot: () => ({ state: "ready", token: TOKEN }),
-  planInviteTokenEvent: (planId: string) => `pubmax:plan-invite-token:${planId}`,
-  readPlanInviteTokenSnapshot: () => `ready|${TOKEN}`,
-  ensurePlanInviteToken: vi.fn().mockResolvedValue(undefined),
-  clearPlanInviteToken: vi.fn(),
-}));
+import { clearPlanInviteToken, refreshPlanInviteToken, readPlanInviteTokenSnapshot, writePlanInviteToken } from "@/lib/planInviteTokenClient";
 
 vi.mock("@/components/plan/PlanVibe", () => ({
   PlanInviteShareBar: () => null,
@@ -107,11 +101,13 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
+  writePlanInviteToken(PLAN, TOKEN);
   await renderShare();
 });
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  clearPlanInviteToken(PLAN);
   container.remove();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -268,8 +264,19 @@ it("includes the day only after a member Plan read succeeds", async () => {
   viewer.state = "authenticated";
   await act(async () => root.unmount());
   root = createRoot(container);
+  writePlanInviteToken(PLAN, TOKEN);
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ plan: { id: PLAN, startTime: "2026-07-24T19:00:00Z" }, stops: [] }), { status: 200 })));
   await act(async () => root.render(createElement(MemberPlanProvider, { planId: PLAN }, createElement(PlanInviteNextStep, { planId: PLAN, title: "Night", text: "A night out · 20:00 · 2 stops. Can you make it?", startClock: "20:00", initialVibeSlug: null }))));
   const anchor = container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!;
   expect(sharedPayload(anchor.href)).toContain("Fri 24 Jul at 20:00");
+});
+
+it("drops a delayed invite read when the sharing page closes", async () => {
+  const reply = Promise.withResolvers<Response>();
+  vi.stubGlobal("fetch", vi.fn().mockReturnValueOnce(reply.promise));
+  const pending = refreshPlanInviteToken(PLAN);
+  await act(async () => { root.render(null); });
+  reply.resolve(Response.json({ inviteToken: TOKEN }));
+  await expect(pending).resolves.toBeNull();
+  expect(readPlanInviteTokenSnapshot(PLAN)).toBe("unknown|");
 });
