@@ -50,7 +50,12 @@ describe("comparison sign-in door", () => {
     expect(container.textContent).not.toContain("Remove station deadline");
     expect(container.textContent).toContain("Neither pub");
     await click("1 only");
+    await click("Copy meetup");
+    const meeting = () => container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Meeting details"]');
+    expect(meeting()?.value).toBe("📍 The Crown, a Street\nhttps://pubmaxxing.com/pubs/venue-a");
     await click("2 only");
+    expect(meeting()).toBeNull();
+    expect(container.textContent).not.toContain("Copy meetup");
     expect(container.textContent).toContain("Try a third pub");
     await act(async () => {
       const time = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
