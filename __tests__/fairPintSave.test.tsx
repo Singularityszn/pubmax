@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { act, createElement, Fragment } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import * as authClient from "@/lib/authClient";
+import { publishAuthActionState } from "@/lib/authedFetch";
+import { planInviteTokenEvent, readPlanInviteTokenSnapshot } from "@/lib/planInviteTokenClient";
 import { useFairPintSave } from "@/components/map/fairpint/useFairPintSave";
 import { fairPence } from "@/lib/fairPintPricing";
 import { inferNightContext } from "@/lib/nightPlanning";
@@ -22,8 +25,17 @@ vi.mock("@/components/auth/authContext", async (importOriginal) => ({
   }),
 }));
 vi.mock("@/lib/shareSheet", () => ({ shareNightObject: share }));
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-afterEach(() => { account.id = null; vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); localStorage.clear(); });
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  account.id = account.session.user.id;
+  publishAuthActionState({ status: "signed-in", identityResolved: true });
+  vi.spyOn(authClient, "getAccessToken").mockImplementation(async () => account.id ? account.session.access_token : null);
+});
+afterEach(() => {
+  account.id = null;
+  publishAuthActionState({ status: "signed-out", identityResolved: true });
+  vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); localStorage.clear();
+});
 const last: FairPintDrawn = { pence: 550, start: "2026-11-18T18:00", startIso: "2026-11-18T18:00:00.000Z", generated: { operationKey: "fair-pint-create-operation", groundingProof: "fixture-proof", inferredContext: inferNightContext("three stops in Camden").context, planningConfidence: { level: "low", score: 0, routeReady: false, missingEvidence: [], warnings: [], provenance: [] }, stops: [1, 2, 3].map((id) => ({ venueId: `venue-${id}`, venueName: `Pub ${id}` })) } };
 it("retries an uncertain create once, prepares a join URL, and shares without another fetch", async () => {
   const id = "11111111-1111-4111-8111-111111111111", token = "a".repeat(32);
@@ -53,10 +65,51 @@ it("retries an uncertain create once, prepares a join URL, and shares without an
   expect(hook!.state.phase).toBe("locked");
   expect(hook!.url).toContain(`/invite/${token}`);
   const before = fetcher.mock.calls.length;
-  await act(async () => { hook!.share(); expect(share).toHaveBeenLastCalledWith(expect.objectContaining({ url: hook!.url })); });
+  await act(async () => { hook!.share(); });
+  expect(share).toHaveBeenLastCalledWith(expect.objectContaining({ url: hook!.url }), { isCurrent: expect.any(Function) });
   expect(fetcher.mock.calls.length).toBe(before);
   act(() => root.unmount());
 });
+it("retires a copied link while checking its replacement under the current seat", async () => {
+  const id = "44444444-4444-4444-8444-444444444444";
+  const inviteToken = "a".repeat(32);
+  const replacement = Promise.withResolvers<Response>();
+  const fetcher = vi.fn(async (url: string) => url === "/api/plans"
+    ? Response.json({ plan: { plan: { id }, inviteToken }, memberToken: "test-member" })
+    : replacement.promise);
+  vi.stubGlobal("fetch", fetcher);
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  let hook: ReturnType<typeof useFairPintSave>;
+  function Host() { hook = useFairPintSave(last); return null; }
+  const root = createRoot(document.createElement("div"));
+  try {
+    await act(async () => root.render(createElement(Host)));
+    await act(async () => { await hook.save("Alex", "london"); });
+    await act(async () => { await hook.copy(); });
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining(inviteToken));
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent("storage", { key: planInviteTokenEvent(id), newValue: "rotated" }));
+    });
+    expect(hook!.url).toBeNull();
+    expect(hook!.state.notice).not.toContain("copied");
+    await act(async () => { await hook.copy(); });
+    expect(writeText).toHaveBeenCalledOnce();
+    const current = "c".repeat(32);
+    await act(async () => replacement.resolve(Response.json({ inviteToken: current })));
+    await act(async () => { await hook.copy(); });
+    expect(writeText).toHaveBeenLastCalledWith(expect.stringContaining(current));
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    account.id = null;
+    await act(async () => root.render(createElement(Host)));
+    expect(hook!.url).toBeNull();
+    expect(hook!.state.phase).toBe("editing");
+  } finally {
+    act(() => root.unmount());
+  }
+  expect(readPlanInviteTokenSnapshot(id)).toBe("unknown|");
+});
+
 it("keeps a saved plan locked when its invite cannot be read", async () => {
   const id = "22222222-2222-4222-8222-222222222222";
   vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/plans" ? Response.json({ plan: { plan: { id } } }) : Response.json({ inviteToken: null })));
@@ -70,12 +123,12 @@ it("keeps a saved plan locked when its invite cannot be read", async () => {
   act(() => root.unmount());
 });
 
-it.each([null, "fixture-account"].flatMap((ownerId) =>
-  ["unattempted", "cancelled", "failed", "unavailable"].map((outcome) => ({ ownerId, outcome })),
-))("resumes a saved night after $outcome sharing and reload (account $ownerId)", async ({ ownerId, outcome }) => {
+it.each([null, "fixture-account"].flatMap((returningId) =>
+  ["unattempted", "cancelled", "failed", "unavailable"].map((outcome) => ({ returningId, outcome })),
+))("only the host can resume after $outcome sharing and reload (account $returningId)", async ({ returningId, outcome }) => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(last.startIso));
-  account.id = ownerId;
+  const ownerId = account.session.user.id;
   const id = "33333333-3333-4333-8333-333333333333";
   const token = "b".repeat(32);
   const { clearPlanCapability, parsePlanCapabilitySnapshot, readPlanCapabilitySnapshot } = await import("@/lib/planSessionCapability");
@@ -88,13 +141,12 @@ it.each([null, "fixture-account"].flatMap((ownerId) =>
   if (outcome !== "unavailable" && outcome !== "unattempted") share.mockResolvedValueOnce(outcome);
   const fetcher = vi.fn(async (input: RequestInfo | URL, options?: RequestInit) => {
     if (input === "/api/plans") {
-      expect(new Headers(options?.headers).has("authorization")).toBe(false);
+      expect(new Headers(options?.headers).get("authorization")).toBe("Bearer fixture-account-token");
       return Response.json({ plan: { plan: { id, inviteToken: outcome === "unavailable" ? null : token } }, memberToken: "fixture-member" });
     }
     if (input === `/api/plans/${id}`) return Response.json({ inviteToken: null });
     expect(input).toBe(`/api/plans/${id}/session`);
     if (options?.method === "PUT") {
-      expect(ownerId).not.toBeNull();
       expect(new Headers(options.headers).get("authorization")).toBe("Bearer fixture-account-token");
       return Response.json({ claimed: true });
     }
@@ -122,7 +174,7 @@ it.each([null, "fixture-account"].flatMap((ownerId) =>
     expect(host.textContent).toContain("Locked in.");
     expect(readOwnedActivePlan(ownerId)).toMatchObject({ id, startTime: last.startIso, role: "host" });
     const claims = fetcher.mock.calls.filter(([, options]) => options?.method === "PUT");
-    expect(claims).toHaveLength(ownerId ? 1 : 0);
+    expect(claims).toHaveLength(1);
     if (outcome === "unavailable") {
       const shareButton = [...host.querySelectorAll("button")].find((button) => button.textContent === "Share with the group chat")!;
       expect(shareButton.disabled).toBe(true);
@@ -130,7 +182,7 @@ it.each([null, "fixture-account"].flatMap((ownerId) =>
     } else if (outcome !== "unattempted") {
       const beforeShare = fetcher.mock.calls.length;
       await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Share with the group chat")!.click());
-      expect(share).toHaveBeenLastCalledWith(expect.objectContaining({ url: expect.stringContaining(`/invite/${token}`) }));
+      expect(share).toHaveBeenLastCalledWith(expect.objectContaining({ url: expect.stringContaining(`/invite/${token}`) }), { isCurrent: expect.any(Function) });
       expect(fetcher.mock.calls).toHaveLength(beforeShare);
       expect(host.textContent).toContain(outcome === "cancelled" ? "Share with the group chat" : "Could not open sharing. Copy the link instead.");
     }
@@ -141,11 +193,18 @@ it.each([null, "fixture-account"].flatMap((ownerId) =>
     act(() => root.unmount());
     clearPlanCapability(id);
     clearPlanInviteToken(id);
+    account.id = returningId;
+    if (!returningId) publishAuthActionState({ status: "signed-out", identityResolved: true });
     root = createRoot(host);
     await act(async () => root.render(createElement(Resume)));
+    if (!returningId) {
+      expect(resumed).toMatchObject({ visible: false, ref: null });
+      expect(readOwnedActivePlan(null)).toBeNull();
+      return;
+    }
     expect(resumed).toMatchObject({ visible: true, ref: { id, ownerId, role: "host" } });
     expect(parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(id))).toMatchObject({ role: "host", collaborationAuthorized: true });
-    expect(readOwnedActivePlan(ownerId ? "different-account" : "fixture-account")).toBeNull();
+    expect(readOwnedActivePlan("different-account")).toBeNull();
     const continuity = localStorage.getItem("pubmax_active_plan");
     expect(continuity).not.toContain("fixture-member");
     expect(continuity).not.toContain("fixture-account-token");
