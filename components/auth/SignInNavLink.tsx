@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { keepPlanAtHeaderSignIn } from "@/lib/planHeaderSignIn";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -39,6 +40,7 @@ export default function SignInNavLink({
       aria-label={ariaLabel}
       onClick={(event) => {
         onPress?.();
+        keepPlanAtHeaderSignIn(fallbackPath);
         refreshHref(event);
       }}
       onContextMenu={refreshHref}
