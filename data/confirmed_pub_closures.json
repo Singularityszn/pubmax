@@ -14,5 +14,13 @@
     "observedAt": "2026-12-14",
     "sourceUrl": "https://camra.org.uk/pubs/old-spotted-dog-forest-gate-156020",
     "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-sg2al9",
+    "name": "Brewers Fayre (Winsor House)",
+    "longTerm": true,
+    "observedAt": "2026-12-16",
+    "sourceUrl": "https://camra.org.uk/pubs/winsor-house-east-ham-155976",
+    "sourceName": "CAMRA"
   }
 ]
