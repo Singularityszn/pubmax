@@ -20,10 +20,10 @@ async function readBatch(ids: string[], signal: AbortSignal) {
   try {
     const response = await fetch(`/api/price-submit?${params}`, { signal: controller.signal, cache: "no-store" });
     if (!response.ok) {
+      const seconds = response.status === 429 ? Number(response.headers.get("Retry-After")) : 0;
       discardBody(response);
-      if (response.status !== 429) return null;
-      const seconds = Number(response.headers.get("Retry-After"));
-      return { limited: true, delay: Number.isInteger(seconds) && seconds > 0 && seconds <= 60 ? seconds * 1000 : 0 } as const;
+      const delay = Number.isInteger(seconds) && seconds > 0 && seconds <= 60 ? seconds * 1000 : 0;
+      return response.status === 429 ? { limited: true, delay } as const : null;
     }
     const body = await response.json();
     if (body?.degraded) return null;
