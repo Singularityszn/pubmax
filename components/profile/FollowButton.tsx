@@ -34,13 +34,16 @@ import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 // resolution lives in lib/followRelation.ts, so the button holds state, never
 // policy. Only the viewer's own edge is optimistic - a tap cannot make somebody
 // else follow back, so `followsViewer` is never guessed.
+export type FollowUpdate = { following: boolean; counts?: FollowCounts } | "recheck" | "uncertain";
+
 type FollowButtonProps = {
   targetHandle: string;
   followerHandle: string;
   initialFollowing: boolean;
   /** Does the profile follow the viewer back? Drives "Mates" and "Follow back". */
   followsViewer?: boolean;
-  onCountsChange?: (counts: FollowCounts | null, following: boolean) => void;
+  retryUnfollow?: boolean;
+  onCountsChange?: (update: FollowUpdate) => void;
 };
 
 export default function FollowButton({
@@ -48,26 +51,30 @@ export default function FollowButton({
   followerHandle,
   initialFollowing,
   followsViewer = false,
+  retryUnfollow = false,
   onCountsChange,
 }: FollowButtonProps) {
   const { user } = useAuth();
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
   const [following, setFollowing] = useState(initialFollowing);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    retryUnfollow && initialFollowing ? "Still following. Try again." : null,
+  );
   const [retryAt, setRetryAt] = useState(0);
   const busyRef = useRef(false);
+  const channelName = `pubmax:follow:${followerHandle}:${targetHandle}`;
   const peer = useRef<BroadcastChannel | null>(null);
 
   const recheck = useEffectEvent(() => {
     if (user) reconcilePassportOverlap(targetHandle, user.id, false);
-    onCountsChange?.(null, false);
+    onCountsChange?.("recheck");
   });
   useEffect(() => {
     const restored = (event: PageTransitionEvent) => { if (event.persisted) recheck(); };
     window.addEventListener("pageshow", restored);
     try {
-      const channel = new window.BroadcastChannel(`pubmax:follow:${followerHandle}:${targetHandle}`);
+      const channel = new window.BroadcastChannel(channelName);
       channel.onmessage = event => { if (event.data === "changed") recheck(); };
       peer.current = channel;
     } catch {
@@ -78,16 +85,19 @@ export default function FollowButton({
       peer.current?.close();
       peer.current = null;
     };
-  }, [followerHandle, targetHandle]);
+  }, [channelName]);
 
-  function changed(counts: FollowCounts | null, current: boolean) {
-    if (user) reconcilePassportOverlap(targetHandle, user.id, current);
+  function changed(update: Exclude<FollowUpdate, "recheck">) {
+    if (user) reconcilePassportOverlap(targetHandle, user.id, update !== "uncertain" && update.following);
     try {
-      peer.current?.postMessage("changed");
+      // If the writer left the page, its old listener has already closed.
+      const channel = peer.current ?? new window.BroadcastChannel(channelName);
+      channel.postMessage("changed");
+      if (channel !== peer.current) channel.close();
     } catch {
       // A closed channel must not prevent this tab from withdrawing the card.
     }
-    onCountsChange?.(counts, current);
+    onCountsChange?.(update);
   }
 
   useEffect(() => {
@@ -125,7 +135,7 @@ export default function FollowButton({
       if (!res.ok) {
         setFollowing(!next); // roll back
         // Deletion can commit before the server reads the new counts.
-        if (!next && (res.status === 408 || res.status >= 500)) changed(null, false);
+        if (!next && (res.status === 408 || res.status >= 500)) changed("uncertain");
         if (res.status === 429) {
           const header = res.headers.get("Retry-After")?.trim();
           const seconds = header ? Number(header) : NaN;
@@ -145,11 +155,11 @@ export default function FollowButton({
       const result = body as { following?: boolean; counts?: FollowCounts } | null;
       if (typeof result?.following !== "boolean") throw new Error("Follow state missing");
       setFollowing(result.following);
-      changed(result.counts ?? null, result.following);
+      changed({ following: result.following, counts: result.counts });
     } catch {
       if (accountSignal.aborted) return;
       setFollowing(!next); // roll back on network error
-      if (!next) changed(null, false);
+      if (!next) changed("uncertain");
       setError(
         offlineOrMessage("Could not update. Try again.")
       );

@@ -192,7 +192,7 @@ afterEach(async () => {
 });
 
 describe("a withdrawn account's public profile page", () => {
-  it.each(["confirmed", "counts failed", "connection lost", "unreadable"])("withdraws the private card while offline after unfollow (%s)", async (response) => {
+  it.each(["confirmed", "counts failed", "connection lost", "unreadable", "not saved"])("rechecks the private card after unfollow (%s)", async (response) => {
     session.user = { id: "viewer" };
     session.handle = "bob_bitter";
     const original = globalThis.fetch;
@@ -200,6 +200,7 @@ describe("a withdrawn account's public profile page", () => {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = new URL(String(input), "http://localhost").pathname;
       if (path === "/api/profiles/alice_pints/follow") {
+        if (response === "not saved") return json({}, 503);
         followed = false;
         if (response === "counts failed") return json({}, 503);
         if (response === "connection lost") throw new TypeError("connection closed");
@@ -223,8 +224,13 @@ describe("a withdrawn account's public profile page", () => {
     } finally {
       publishAuthActionState({ status: "unknown", identityResolved: false });
     }
-    expect(followed).toBe(false);
-    expect(host.textContent).not.toContain("Friday quiz with the crew");
+    if (response === "not saved") {
+      expect(host.textContent).toContain("Friday quiz with the crew");
+      expect(host.querySelector(".followError")?.textContent).toContain("Try again");
+    } else {
+      expect(followed).toBe(false);
+      expect(host.textContent).not.toContain("Friday quiz with the crew");
+    }
   });
 
   it.each([

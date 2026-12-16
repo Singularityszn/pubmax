@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import ClaimMomentWelcome from "@/components/profile/ClaimMomentWelcome";
 import ContributionLanesCard from "@/components/profile/ContributionLanesCard";
 import FirstActionsRow from "@/components/profile/FirstActionsRow";
-import FollowButton from "@/components/profile/FollowButton";
+import FollowButton, { type FollowUpdate } from "@/components/profile/FollowButton";
 import ProfileMessageButton from "@/components/messages/ProfileMessageButton";
 import ProfileMuteBlock from "@/components/social/ProfileMuteBlock";
 import ReportPerson from "@/components/social/ReportPerson";
@@ -294,6 +294,7 @@ export function ProfileFollowBoundary({
   viewerHandle,
   following,
   followsViewer,
+  retryUnfollow,
   onCountsChange,
 }: {
   friendsLaunchEnabled: boolean;
@@ -302,7 +303,8 @@ export function ProfileFollowBoundary({
   viewerHandle: string;
   following: boolean;
   followsViewer: boolean;
-  onCountsChange: (counts: FollowCounts | null, following: boolean) => void;
+  retryUnfollow?: boolean;
+  onCountsChange: (update: FollowUpdate) => void;
 }): React.JSX.Element | null {
   if (!friendsLaunchEnabled) return null;
   if (isAnonymous) {
@@ -330,6 +332,7 @@ export function ProfileFollowBoundary({
       followerHandle={viewerHandle}
       initialFollowing={following}
       followsViewer={followsViewer}
+      retryUnfollow={retryUnfollow}
       onCountsChange={onCountsChange}
     />
   );
@@ -421,8 +424,13 @@ function EmptyProfileTimeline() {
 }
 
 export default function ProfilePageClient({ handle }: { handle: string }) {
-  const [revision, setRevision] = useState(0);
-  return <ProfileView key={revision} handle={handle} resetAccess={() => setRevision(value => value + 1)} />;
+  const [access, setAccess] = useState({ revision: 0, retryFor: "" });
+  return <ProfileView
+    key={access.revision}
+    handle={handle}
+    retryFor={access.retryFor}
+    resetAccess={(retryFor = "") => setAccess(value => ({ revision: value.revision + 1, retryFor }))}
+  />;
 }
 
 function profileCardUrl(handle: string, viewer: string) {
@@ -430,7 +438,11 @@ function profileCardUrl(handle: string, viewer: string) {
   return `/api/profiles/${encodeURIComponent(handle)}${query}`;
 }
 
-function ProfileView({ handle, resetAccess }: { handle: string; resetAccess: () => void }) {
+function ProfileView({ handle, retryFor, resetAccess }: {
+  handle: string;
+  retryFor: string;
+  resetAccess: (retryFor?: string) => void;
+}) {
   const routeHandle = normalizeHandle(handle);
   const isYouRoute = routeHandle === YOU_SENTINEL;
   const router = useRouter();
@@ -966,6 +978,7 @@ function ProfileView({ handle, resetAccess }: { handle: string; resetAccess: () 
   });
   const stats = profileStats(drops as ProfileDrop[]);
   const isOwnProfile = viewerHandle !== "" && viewerHandle === routeHandle;
+  const currentCard = profileCardUrl(routeHandle, viewerHandle);
   const identityReadyForSurface = identityResolved && !viewerSession.unresolved;
   const { savedPlans, count: profileCrawlCount } = useProfileCrawlCount({
     viewer: {
@@ -1193,15 +1206,21 @@ function ProfileView({ handle, resetAccess }: { handle: string; resetAccess: () 
         viewerHandle={viewerHandle}
         following={visibleSocialData.following}
         followsViewer={visibleSocialData.followsViewer}
-        onCountsChange={(nextCounts, nextFollowing) => {
-          forgetSurfaceSnapshot(profileCardUrl(routeHandle, viewerHandle));
-          if (!nextCounts || !nextFollowing || projection === "limited" || accountIsPrivate(stored?.visibility)) {
+        retryUnfollow={retryFor === currentCard}
+        onCountsChange={(update) => {
+          forgetSurfaceSnapshot(currentCard);
+          if (update === "uncertain") {
+            resetAccess(currentCard);
+            return;
+          }
+          if (update === "recheck" || !update.counts || !update.following || retryFor ||
+            projection === "limited" || accountIsPrivate(stored?.visibility)) {
             // Even a public card can include friends-only posts.
             resetAccess();
             return;
           }
-          setFollowing(nextFollowing);
-          setCounts(nextCounts);
+          setFollowing(update.following);
+          setCounts(update.counts);
         }}
       />
       {/* E4: additive 1:1 messaging control. Only renders when the viewer has a
