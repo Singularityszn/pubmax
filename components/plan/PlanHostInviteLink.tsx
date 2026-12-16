@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -16,6 +17,7 @@ import {
   parsePlanInviteTokenSnapshot,
   planInviteTokenEvent,
   readPlanInviteTokenSnapshot,
+  refreshPlanInviteToken,
   writePlanInviteToken,
 } from "@/lib/planInviteTokenClient";
 import {
@@ -45,7 +47,7 @@ import {
 // control writes the rotated one into it, and every share surface follows.
 
 /** An answer: the projection carried no invite token for this reader. */
-export const INVITE_TOKEN_MISSING_LINE = "Invite link not ready yet. Try refreshing in a moment.";
+const INVITE_TOKEN_MISSING_LINE = "Your invite link isn’t ready yet.";
 /**
  * A reader with no seat on this plan. One guest capability (launch review
  * 3.5): the host's link is the whole door, and it brings the vote, the swap,
@@ -54,7 +56,7 @@ export const INVITE_TOKEN_MISSING_LINE = "Invite link not ready yet. Try refresh
 export const NOT_IN_CREW_LINE =
   "You're not in the crew yet. Open the invite link from your host to join, vote and check in.";
 /** Not an answer: the read did not run, which is a different thing to say. */
-export const INVITE_TOKEN_UNAVAILABLE_LINE = "Couldn't read your invite link. Try again in a moment.";
+const INVITE_TOKEN_UNAVAILABLE_LINE = "Couldn’t read your invite link.";
 
 export default function PlanHostInviteLink({ planId }: { planId: string }) {
   const requireAccount = usePlanActionAccount();
@@ -83,6 +85,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
     ),
   );
   const [status, setStatus] = useState("");
+  const [retrying, setRetrying] = useState(false);
   const [rotating, setRotating] = useState(false);
   const [sessionCheckedPlanId, setSessionCheckedPlanId] = useState<string | null>(null);
 
@@ -115,15 +118,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
     );
   }
 
-  if (inviteLoad === "unknown") {
-    return (
-      <div className="planHostInviteLink" aria-busy="true">
-        <p className="planHostInviteLink__status" role="status">
-          Fetching your invite link…
-        </p>
-      </div>
-    );
-  }
+  if (inviteLoad === "unknown") return null;
 
   if (!inviteToken) {
     return (
@@ -133,6 +128,17 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
             ? INVITE_TOKEN_UNAVAILABLE_LINE
             : INVITE_TOKEN_MISSING_LINE}
         </p>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={retrying}
+          onClick={() => {
+            setRetrying(true);
+            void refreshPlanInviteToken(planId).finally(() => setRetrying(false));
+          }}
+        >
+          {retrying ? "Checking invite link…" : "Try again"}
+        </Button>
       </div>
     );
   }
