@@ -68,7 +68,7 @@ export default async function MapPage() {
         src={`/map-first-paint-init.js?v=${encodeURIComponent(mapWarmVersion)}`}
         strategy="afterInteractive"
       />
-      <MapOpeningSearch summary={summary} version={mapWarmVersion} />
+      <MapOpeningSearch summary={summary} version={mapWarmVersion} venues={openingLayers.earlyVenues} />
       {/* The prices a cold first visit's first frame will draw, drawn by this
           document so they show before the map engine is ready (lib/mapOpeningPreview.ts). */}
       <MapOpeningLayers layers={openingLayers} />
