@@ -116,13 +116,6 @@ describe("late-food evidence snapshot", () => {
           "https://www.francomanca.co.uk/wp-content/uploads/2026/09/FM-MENU-SEPT-26-WC0926P-1.pdf",
         price: 13.95,
       },
-      "canary-wharf": {
-        pageUrl:
-          "https://www.francomanca.co.uk/restaurants/canary-wharf/",
-        documentUrl:
-          "https://www.francomanca.co.uk/wp-content/uploads/2026/09/FM-MENU-SEPT-26-L0926P-1.pdf",
-        price: 13.95,
-      },
       balham: {
         pageUrl: "https://www.francomanca.co.uk/restaurants/balham/",
         documentUrl:
@@ -157,10 +150,21 @@ describe("late-food evidence snapshot", () => {
     }
   });
 
-  it("accepts a chain-wide anchor document that names no branch", () => {
-    expect(
-      fixture.areas.clapham.options[0].anchor.sourceUrl,
-    ).toBe("https://www.honestburgers.co.uk/menus/smash-and-grab-menu/");
+  it("leaves Canary Wharf empty after its branch page disappeared", () => {
+    expect(fixture.areas["canary-wharf"]).toMatchObject({
+      status: "insufficient_evidence",
+      options: [],
+    });
+  });
+
+  it.each([
+    ["clapham", "https://www.honestburgers.co.uk/view-our-menu_3/", "NOV_T3", 15],
+    ["peckham", "https://honestburgers.co.uk/view-our-menu_c/", "NOV_TC", 14.5],
+  ] as const)("uses the menu tier linked by the %s branch", (area, pageUrl, file, price) => {
+    const option = fixture.areas[area].options[0];
+    const documentUrl = `https://honestburgers.co.uk/wp-content/uploads/2026/11/${file}.pdf`;
+    expect(option.source.anchorDocumentLink).toEqual({ pageUrl, documentUrl });
+    expect(option.anchor).toMatchObject({ sourceUrl: documentUrl, price });
     expect(validate(fixture)).toEqual([]);
   });
 
