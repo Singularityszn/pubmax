@@ -1,7 +1,7 @@
 {
   "source": "The Pub Exchange",
   "sourceId": "pubexchange-uk",
-  "readAt": "2026-12-15T23:45:58.117Z",
+  "readAt": "2026-12-16T07:24:45.969Z",
   "rows": [
     {
       "venueId": "venue-lds-1byyadw",
@@ -441,6 +441,36 @@
       "servingSize": "Pint",
       "priceGbp": 5.5,
       "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-u2w601",
+      "sourceUrl": "https://thepubexchange.com/pubs/via-manchester",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1xf9t8z",
+      "sourceUrl": "https://thepubexchange.com/pubs/mary-ds-manchester",
+      "category": "beer",
+      "drinkLabel": "Estrella",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-10-31",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2hfahy",
+      "sourceUrl": "https://thepubexchange.com/pubs/gullivers",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-04",
       "priceSource": "The Pub Exchange"
     }
   ]

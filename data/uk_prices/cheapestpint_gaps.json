@@ -1,7 +1,7 @@
 {
   "source": "Cheapest Pint",
   "sourceId": "cheapestpint-uk",
-  "readAt": "2026-12-16T00:03:30.731Z",
+  "readAt": "2026-12-16T09:11:53.467Z",
   "rows": [
     {
       "venueId": "venue-uk-n153279192",
@@ -32,6 +32,26 @@
       "servingSize": "Pint",
       "priceGbp": 4.5,
       "observedAt": "2026-12-07"
+    },
+    {
+      "venueId": "venue-uk-n9980748150",
+      "venueName": "Kiwi's Brew Bar",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/kiwi%E2%80%99s-brew-bar,-main-street,-portrush,-bt56-8bn",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-09-14"
+    },
+    {
+      "venueId": "venue-uk-w109863340",
+      "venueName": "Cafe Loco/The Locomotive",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/cafe-loco-the-locomotive,-bridge-street,-brackley,-nn13-7er,-uk",
+      "category": "beer",
+      "drinkLabel": "Guiness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-08-14"
     },
     {
       "venueId": "venue-uk-w1155385349",
