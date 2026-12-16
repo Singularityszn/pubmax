@@ -439,52 +439,28 @@ describe("buildMapSearchSuggestions — the as-you-type popup model", () => {
     expect(defined(result.pubs[0]).distanceLabel).toBe("");
   });
 
-  it("shows the priced pub once when a search finds only its mapped local name", () => {
-    const pub = venue({ id: "owned", name: "The Counting House, EC3", cheapestPrice: 6.45 });
-    const base = { id: "venue-uk-w1", name: "The Counting House Cornhill", address: "50 Cornhill",
-      lat: 51.5, lng: -0.12, kind: "pub" as const, curatedVenueId: pub.id };
-    const input = { cityId: "london" as const, query: "Counting House Cornhill", userLocation: null, mapCenter: CENTRE,
-      venues: [pub], ukBasePubs: [base, { ...base, id: "venue-uk-n2" }] };
-    const hits = buildMapSearchSuggestions(input);
+  it("keeps resident pubs searchable and uses the priced record once its owner is loaded", () => {
+    const input = {
+      cityId: "london" as const, query: "fat cat", venues: [], userLocation: null, mapCenter: CENTRE,
+    };
+    expect(buildMapSearchSuggestions(input).ukBasePubs).toEqual([]);
+    const base = {
+      id: "venue-uk-n-fat", name: "The Fat Cat", address: "23 Alma Street",
+      lat: 53.391, lng: -1.477, kind: "pub" as const, curatedVenueId: "",
+    };
+    const resident = buildMapSearchSuggestions({ ...input, ukBasePubs: [base] });
+    expect(resident.ukBasePubs.map((row) => row.id)).toEqual([base.id]);
+    expect(resident.hasResults).toBe(true);
+    expect(resident.pubs).toHaveLength(0);
+
+    const pub = venue({ id: "owned", name: "Fatcat Sheffield", cheapestPrice: 6.45 });
+    const owned = { ...base, curatedVenueId: pub.id, name: "The Fat Cat Arms" };
+    const alias = { ...input, query: "Fat Cat Arms", ukBasePubs: [owned], venues: [pub] };
+    const hits = buildMapSearchSuggestions({ ...alias, ukBasePubs: [owned, { ...owned, id: "venue-uk-w2" }] });
     expect(hits.pubs.map(({ id, priceLabel }) => [id, priceLabel])).toEqual([[pub.id, "£6.45"]]);
     expect(hits.ukBasePubs).toHaveLength(0);
-    const unloaded = buildMapSearchSuggestions({ ...input, venues: [], ukBasePubs: [base] });
-    expect(unloaded.ukBasePubs[0]?.id).toBe(base.id);
-    expect(unloaded.pubs).toHaveLength(0);
-    expect(buildMapSearchSuggestions({ ...input, pubLimit: 0 }).pubs).toHaveLength(0);
-  });
-
-  it("surfaces resident UK base pubs in their own group, never when none are loaded", () => {
-    const without = buildMapSearchSuggestions({
-      cityId: "london",
-      query: "fat cat",
-      venues: [],
-      userLocation: null,
-      mapCenter: CENTRE,
-    });
-    expect(without.ukBasePubs).toEqual([]);
-
-    const withResident = buildMapSearchSuggestions({
-      cityId: "london",
-      query: "fat cat",
-      venues: [],
-      ukBasePubs: [
-        {
-          id: "venue-uk-n-fat",
-          name: "The Fat Cat",
-          address: "23 Alma Street",
-          lat: 53.391,
-          lng: -1.477,
-          curatedVenueId: "",
-          kind: "pub",
-        },
-      ],
-      userLocation: null,
-      mapCenter: [-1.47, 53.38],
-    });
-    expect(withResident.ukBasePubs.map((row) => row.id)).toEqual(["venue-uk-n-fat"]);
-    expect(withResident.hasResults).toBe(true);
-    expect(withResident.pubs).toHaveLength(0);
+    expect(buildMapSearchSuggestions({ ...alias, venues: [] }).ukBasePubs[0]?.id).toBe(base.id);
+    expect(buildMapSearchSuggestions({ ...alias, pubLimit: 0 }).pubs).toHaveLength(0);
   });
 });
 
