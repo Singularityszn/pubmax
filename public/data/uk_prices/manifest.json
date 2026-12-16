@@ -1,18 +1,18 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T15:13:48.000Z",
-  "sourceDateEpoch": 1797434028,
+  "generatedAt": "2026-12-16T15:29:59.000Z",
+  "sourceDateEpoch": 1797434999,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 149480,
+    "rows": 149474,
     "venues": 39670,
     "byStanding": {
-      "listed": 110949,
+      "listed": 110943,
       "estimate": 38531
     },
     "byLane": {
       "listing-site": 18532,
-      "site-harvest": 91251,
+      "site-harvest": 91245,
       "estimate": 38531,
       "drink-price-update": 1166
     }
@@ -34,6 +34,6 @@
     "listing-site: 1034 Cheapest Pint row(s) considered",
     "listing-site: 29 Pint Prices row(s) considered",
     "estimate: 38541 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 12 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 111 with no resolvable venue, 0 failing the row shape, 988 evidenced category contradiction(s), 882 listing(s) older than the price on record, 2 listing(s) from before an operator change, 882 read-dated listing(s) on a pub already priced, 7 read-dated listing(s) with a crowdsourced or unnamed price source"
+    "dropped: 0 on a host refused on permission, 12 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 111 with no resolvable venue, 0 failing the row shape, 994 evidenced category contradiction(s), 882 listing(s) older than the price on record, 2 listing(s) from before an operator change, 882 read-dated listing(s) on a pub already priced, 7 read-dated listing(s) with a crowdsourced or unnamed price source"
   ]
 }

@@ -24967,6 +24967,100 @@
         "rowCount": 57158,
         "siteHarvestRows": 14975
       }
+    },
+    {
+      "decidedOn": "2026-12-16",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "insufficient-pint-evidence",
+      "note": "These online collections list packaged beer for delivery or retail sale. None of the five September readings names a draught beer or states a pint measure.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "b68771e6aaa2056062d3a754c223779f1a240c0319c71d1c9b1d18ac2c919a83",
+          "host": "gravitywellbrewing.co.uk",
+          "venueId": "venue-uk-n8355222754",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4.1,
+          "sourceUrl": "https://www.gravitywellbrewing.co.uk/collections/beer-for-national-delivery",
+          "observedAt": "2026-09-04T13:46:59.496Z"
+        },
+        {
+          "sha256": "ebd57f2c314b8668e3fcbeae531af4858e408c356e515fc03e5bce163e122fcb",
+          "host": "brinkburnbrewery.co.uk",
+          "venueId": "venue-uk-n4618156365",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4.5,
+          "sourceUrl": "https://www.brinkburnbrewery.co.uk/collections/all-our-beer",
+          "observedAt": "2026-09-04T14:14:45.205Z"
+        },
+        {
+          "sha256": "9c5ebb0f6bf8c682217e83c800c1f0dd3eb457eb54411103d2d1bdeb2f32d964",
+          "host": "nordbottleshop.co.uk",
+          "venueId": "venue-uk-n4831000744",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4,
+          "sourceUrl": "https://nordbottleshop.co.uk/collections/beer",
+          "observedAt": "2026-09-04T14:15:14.155Z"
+        },
+        {
+          "sha256": "12d51ae6d547f9bc1488a87171bdfb699ac739ce6aea8b8ed9e7127e5cf53d77",
+          "host": "cloudwaterbrew.co",
+          "venueId": "venue-uk-n9008497216",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 11,
+          "sourceUrl": "https://cloudwaterbrew.co/collections/cloudwater-barrel-project-programme",
+          "observedAt": "2026-09-04T13:42:26.910Z"
+        },
+        {
+          "sha256": "3b3e7e406c78eb475da1bd6277185e17a36fbbffe31789eeef2b12ddfb528341",
+          "host": "fullcirclebrew.co.uk",
+          "venueId": "venue-uk-w467424322",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.65,
+          "sourceUrl": "https://fullcirclebrew.co.uk/collections/all-craft-beers",
+          "observedAt": "2026-09-04T14:14:40.306Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6383,
+        "siteHarvestRows": 2268
+      },
+      "currentBundle": {
+        "rowCount": 57153,
+        "siteHarvestRows": 14970
+      }
+    },
+    {
+      "decidedOn": "2026-12-16",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "conditional-menu-price",
+      "note": "The Jolly Coopers page limits its cask price to the August bank holiday festival. It does not establish an ordinary price outside the event.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "8e31014ef716405faafa2b94512319ea6f46bcb2d7f81e13580355ccf4c95f83",
+          "host": "jollycoopers.co.uk",
+          "venueId": "venue-uk-n314396579",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6,
+          "sourceUrl": "http://jollycoopers.co.uk/beerfestival",
+          "observedAt": "2026-09-21T18:18:09.102Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6382,
+        "siteHarvestRows": 2267
+      },
+      "currentBundle": {
+        "rowCount": 57152,
+        "siteHarvestRows": 14969
+      }
     }
   ],
   "bundleReconciliations": [
@@ -26262,6 +26356,24 @@
         "siteHarvestRows": 15967
       },
       "bundleSha256": "06825e3e7293883bf6a8c700834ddc4beed22ca0052a5160233757c7ebd6a098"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 24,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 57152,
+        "siteHarvestRows": 14969
+      },
+      "currentBundle": {
+        "rowCount": 149474,
+        "siteHarvestRows": 15961
+      },
+      "bundleSha256": "412fe6c8cd9f2830f6786c79090b0f4754825f130e39f48a778a6877d07f8618"
     }
   ]
 }
