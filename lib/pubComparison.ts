@@ -132,11 +132,13 @@ function comparisonTextKey(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-GB");
 }
 
-// The brewer lists Abbot Ale without the brewery prefix. Match only this
-// exact pair so Reserve and other beers retain their own identities.
-function comparisonLabelKey(category: PubComparisonOrderLine["category"], label: string): string {
+// Match only the reviewed beer labels. Hart Street prints Dublin after the
+// draught Guinness name. Other place names and product variants stay distinct.
+export function comparisonLabelKey(category: PubComparisonOrderLine["category"], label: string): string {
   const key = comparisonTextKey(label);
-  return category === "beer" && key === "greene king abbot ale" ? "abbot ale" : key;
+  if (category !== "beer") return key;
+  if (key === "greene king abbot ale") return "abbot ale";
+  return key === "guinness, dublin" ? "guinness" : key;
 }
 
 export function parseComparisonVenueIds(value: unknown, allowEmpty = false): string[] | null {

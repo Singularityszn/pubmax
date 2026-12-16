@@ -69,7 +69,7 @@ describe("comparison service", () => {
     const nearest = await loadNearbyPubComparisons({ ...widerBudget, sort: "distance" });
     expect(nearest.venues.map(({ id }) => id)).toEqual(["venue-e", "venue-c"]);
   });
-  it("starts with the chosen pub and the same serving at nearby eligible pubs", async () => {
+  it.each(["Guinness", "Guinness, Dublin"])("starts with the chosen pub and the same serving of %s nearby", async (drinkLabel) => {
     const rows = [
       { id: "venue-a", latitude: 51.51, longitude: -0.12, measure: "pint" },
       { id: "venue-b", latitude: 51.511, longitude: -0.12, measure: "half" },
@@ -84,7 +84,7 @@ describe("comparison service", () => {
         lat: row.latitude, lng: row.longitude }, slimVenue: {} };
     });
     data.index.mockResolvedValue(new Map(await Promise.all(rows.map(async ({ id }) => [id, await data.lookup(id)] as const))));
-    const seed = await loadPubComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" });
+    const seed = await loadPubComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel, serving: "pint" });
     expect(seed.request).toEqual({ venueIds: ["venue-a", "venue-c"], order: request.order });
   });
   it("compares an undated listed bundle price", async () => {
