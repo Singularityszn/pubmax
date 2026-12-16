@@ -1,7 +1,7 @@
 import { isIP } from "node:net";
 import { resolveClientIp } from "@/lib/clientIpTrust";
 import { ingestRateLimited } from "@/lib/ingestRateLimit";
-import { posthogUserAgent, posthogVisitorHeaders } from "@/lib/posthogVisitor.server";
+import { posthogDropsUserAgent, posthogUserAgent, posthogVisitorHeaders } from "@/lib/posthogVisitor.server";
 import { hashIp } from "@/lib/rateLimitHash";
 
 const POSTHOG_EU_INGEST_ORIGIN = "https://eu.i.posthog.com";
@@ -153,7 +153,7 @@ async function forward(request: Request, context: Context): Promise<Response> {
   const headers = upstreamRequestHeaders(request);
   if (!headers) return refusal(415);
   if (url.origin === POSTHOG_EU_INGEST_ORIGIN) {
-    if (!isIP(address)) return refusal(204);
+    if (!isIP(address) || posthogDropsUserAgent(request.headers.get("user-agent"))) return refusal(204);
     const visitor = posthogVisitorHeaders(address, posthogUserAgent(request.headers.get("user-agent")));
     for (const [key, value] of Object.entries(visitor)) headers.set(key, value);
   }
