@@ -9,7 +9,6 @@ import { useAuth } from "@/components/auth/authContext";
 import { finishPlanActionShare } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 
-import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import {
@@ -27,7 +26,6 @@ import {
   planCapabilityEvent,
   readPlanCapabilitySnapshot,
   restorePlanCapability,
-  fetchPlanSeat,
 } from "@/lib/planSessionCapability";
 
 // Task: plan-invite-host-ui, deliverable 1. Copy-invite-link surface on the
@@ -194,30 +192,25 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
     setRotating(true);
     setStatus("");
     try {
-      const res = await fetchPlanSeat(`/api/plans/${planId}/invite-rotate`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ memberToken }),
-      });
-      if (!res.ok) {
-        discardBody(res);
+      const result = await watcher.rotate(memberToken);
+      if (rotations.current !== watcher) return;
+      if (result.state === "unconfirmed") {
+        setStatus("We couldn’t confirm the change. Check the current link before sharing.");
+        return;
+      }
+      if (result.state === "refused") {
         setStatus("Couldn't make a new link.");
         return;
       }
-      const data = (await res.json()) as { inviteToken?: string };
-      if (data.inviteToken) {
-        watcher.announce();
-        if (rotations.current !== watcher) return;
-        if (readPlanInviteTokenSnapshot(planId) !== snapshot) {
-          // Two hosts' tabs can rotate concurrently. The server decides which won.
-          clearPlanInviteToken(planId);
-          await refreshPlanInviteToken(planId);
-          return;
-        }
-        writePlanInviteToken(planId, data.inviteToken);
-        setStatus("New link ready. The old one stopped working.");
-        trackEvent("plan_invite_link_rotated");
+      if (readPlanInviteTokenSnapshot(planId) !== snapshot) {
+        // Two hosts' tabs can rotate concurrently. The server decides which won.
+        clearPlanInviteToken(planId);
+        await refreshPlanInviteToken(planId);
+        return;
       }
+      writePlanInviteToken(planId, result.token);
+      setStatus("New link ready. The old one stopped working.");
+      trackEvent("plan_invite_link_rotated");
     } catch {
       setStatus(
         offlineOrMessage("Couldn't make a new link.")

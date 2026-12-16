@@ -11,7 +11,7 @@ import { formatGbp } from "@/lib/formatGbp";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
 import { watchInviteRotations } from "@/lib/planInviteTokenClient";
 import { defaultLondonStartInput, londonDateTimeInputToIso } from "@/lib/planIntake";
-import { clearPlanCapability, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
+import { clearPlanCapability, restorePlanCapability } from "@/lib/planSessionCapability";
 import { DEFAULT_PLAN_SHORTLIST_TITLE, type ShortlistView } from "@/lib/planShortlist";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import ActivePlanMarker, { PlanAccountClaim } from "./ActivePlanMarker";
@@ -111,15 +111,14 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
     setPending(true);
     try {
       await restorePlanCapability(planId);
-      const response = await fetchPlanSeat(`/api/plans/${planId}/invite-rotate`, {
-        method: "POST", headers: { "content-type": "application/json" }, body: "{}",
-      });
-      if (isCurrent()) withdrawIfRefused(response);
-      const result = await readApiJson(response) as { inviteToken?: string } | null;
-      if (!response.ok || !result?.inviteToken) throw new Error(errorMessageFrom(result, "Could not make a new invite link."));
-      watcher.announce();
       if (!isCurrent()) return;
-      setHost({ ...host, token: result.inviteToken });
+      const result = await watcher.rotate();
+      if (!isCurrent() || result.state === "unconfirmed") return;
+      if (result.state === "refused") {
+        withdrawIfRefused(result.response);
+        throw new Error(errorMessageFrom(result.body, "Could not make a new invite link."));
+      }
+      setHost({ ...host, token: result.token });
       setMessage("New invite link ready");
     } catch (error) {
       if (isCurrent()) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Could not make a new invite link."));

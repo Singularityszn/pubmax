@@ -262,6 +262,29 @@ describe("rejected organiser capabilities", () => {
 });
 
 describe("superseded organiser reads", () => {
+  it.each(["lost response", "truncated link", "server error"])("checks the current invite once after a %s", async (failure) => {
+    const next = deferred<Response>();
+    let reads = 0, writes = 0;
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input).endsWith("/session")) return session();
+      if (String(input).endsWith("/invite-rotate")) {
+        writes++;
+        if (failure === "lost response") throw new TypeError("Connection closed");
+        return failure === "server error" ? json({}, 503) : json({ inviteToken: "partial" });
+      }
+      if (String(input) === endpoint && ++reads > 1) return next.promise;
+      return json(host());
+    });
+    await mountHost();
+    await click("Make new invite link");
+    expect(container.querySelector("input[type=url]")).toBeNull();
+    expect(container.querySelector("a[href*='wa.me']")).toBeNull();
+    await act(async () => next.resolve(json({ ...host(), token: newToken })));
+    expect(container.querySelector<HTMLInputElement>("input[type=url]")?.value).toContain(newToken);
+    expect([writes, reads]).toEqual([1, 2]);
+  });
+
   it("withdraws a replaced link while the current vote is reloaded", async () => {
     const next = deferred<Response>();
     let reads = 0;

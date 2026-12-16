@@ -97,8 +97,11 @@ describe("the live invite token", () => {
     expect(snapshot().token).toBe(ROTATED);
   });
 
-  it("retires the new page's copy if an earlier rotation finishes after returning", () => {
+  it("retires the new page's copy if an earlier rotation finishes after returning", async () => {
+    const pending = Promise.withResolvers<Response>();
+    vi.stubGlobal("fetch", vi.fn(() => pending.promise));
     const left = watchInviteRotations(PLAN, vi.fn());
+    const rotating = left.rotate();
     left.close();
     writePlanInviteToken(PLAN, FIRST);
     const changed = vi.fn();
@@ -106,7 +109,8 @@ describe("the live invite token", () => {
     try {
       const canShare = back.capture();
       expect(canShare()).toBe(true);
-      left.announce();
+      pending.resolve(Response.json({ inviteToken: ROTATED }));
+      await rotating;
       expect(canShare()).toBe(false);
       expect(changed).toHaveBeenCalledOnce();
       expect(snapshot().token).toBeNull();
