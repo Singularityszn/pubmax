@@ -40,3 +40,18 @@ it("treats an unrecorded published beer serving as a pint and keeps a chosen hal
   const half: Drink = { ...beer, id: "half", servingSize: "half", provenance: { ...beer.provenance, source: "Pint Drop", lane: undefined } };
   expect(menuBasketItems("venue-1137z1c", [], [beer, half]).map((row) => row.serving)).toEqual(["pint", "half"]);
 });
+
+it("keeps coffee sizes independent when their rating is shared and the menu order changes", () => {
+  const coffee: Drink = {
+    ...testDrink, id: "latte", name: "Latte", category: "coffee",
+    provenance: { ...testDrink.provenance, lane: "drink-price-update" },
+  };
+  const drinks = [
+    { ...coffee, servingSize: "Small", priceGbp: 3 },
+    { ...coffee, servingSize: "Large", priceGbp: 4 },
+  ];
+  const [small, large] = menuBasketItems("v", [], drinks);
+  const rows = menuBasketItems("v", [], [...drinks].reverse());
+  const quantities = { [small!.id]: 2, [large!.id]: 1 };
+  expect(quoteMenuBasket("v", rows, quantities, "2026-10-29T12:00:00Z").menuSubtotalPence).toBe(1000);
+});

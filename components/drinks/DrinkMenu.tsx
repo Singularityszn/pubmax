@@ -1,3 +1,4 @@
+import { drinkMenuKey } from "@/lib/drinkMenuIdentity";
 import { categoryColor } from "@/lib/categoryColors";
 
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
@@ -96,7 +97,7 @@ function CategorySection({
       </h4>
       <ul className="drinkList">
         {drinks.map((drink) => (
-          <DrinkRow key={drink.id} drink={drink} venueId={venueId} canCompare={canCompare} />
+          <DrinkRow key={drinkMenuKey(drink)} drink={drink} venueId={venueId} canCompare={canCompare} />
         ))}
       </ul>
     </section>
