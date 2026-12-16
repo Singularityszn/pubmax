@@ -30,6 +30,10 @@ import "./signInSheet.css";
 
 type Provider = "google" | "apple" | "microsoft";
 
+function focusEmail(input: HTMLInputElement | null) {
+  input?.focus();
+}
+
 /**
  * Sign-in over the current screen. A link to /login inside the app opens this
  * sheet (app/@modal/(.)login). A fresh load of /login, a signed-in reader and
@@ -175,6 +179,7 @@ function SignInSheetDialog() {
               signInWithEmail={sendLink}
               cancelAuthAttempt={cancelAuthAttempt}
               label={useEmail ? "Your email" : undefined}
+              inputRef={useEmail ? focusEmail : undefined}
               primaryAction
             />
           ) : (
@@ -189,9 +194,17 @@ function SignInSheetDialog() {
             />
           )}
           {error ? <p className="authError" role="alert">{error}</p> : null}
-          {configured && hasProviders && !useEmail ? (
-            <button type="button" className="signInSheetQuiet" onClick={() => setUseEmail(true)}>
-              Use email instead
+          {configured && !showEmail ? (
+            <button
+              type="button"
+              className="signInSheetQuiet"
+              disabled={busy !== null}
+              onClick={() => {
+                setError(null);
+                setUseEmail(true);
+              }}
+            >
+              {hasProviders ? "Use email instead" : "Use email"}
             </button>
           ) : null}
           <button type="button" className="signInSheetQuiet" onClick={close}>Not now</button>
