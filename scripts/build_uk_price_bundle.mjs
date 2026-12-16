@@ -82,6 +82,7 @@ const LISTING_PACKS = [
   { file: GUINNDEX_ROWS, supplement: "guinndex_gaps.json", listing: { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER } },
   ...Object.values(PUBWATCH_PACKS).map(({ file }) => ({
     file: path.join(ROOT, file),
+    supplement: path.basename(file, ".json") + "_gaps.json",
     listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
   })),
   { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), supplement: "pubexchange_gaps.json", listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },

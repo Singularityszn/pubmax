@@ -33,3 +33,14 @@ it("keeps one quote per Cheapest Pint pub even for different labels", () => {
   const second = { ...extra, drinkLabel: "Foster's" };
   expect(listingPackRows({ ...full, sourceId }, { ...partial, sourceId, rows: [extra, second] })).toEqual([original, extra]);
 });
+
+it("keeps each PubWatch drink and serving at a missing venue only once", () => {
+  const sourceId = "pubwatch-uk";
+  const wine = { ...extra, drinkLabel: "House", drinkSubtype: "wine-red", servingSize: "125ml" };
+  const white = { ...wine, drinkSubtype: "wine-white" };
+  const large = { ...wine, servingSize: "175ml" };
+  const rows = [extra, wine, white, large, { ...wine, priceGbp: 9 }, { ...large, sourceUrl: original.sourceUrl }];
+  expect(listingPackRows({ ...full, sourceId }, { ...partial, rows, sourceId })).toEqual([
+    original, extra, wine, white, large,
+  ]);
+});
