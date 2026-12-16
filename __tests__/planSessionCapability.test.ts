@@ -217,7 +217,7 @@ describe("plan session capabilities", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
-  it.each(["reply", "new seat", "account", "clear", "expired", "other error", "other plan", "other read", "concurrent read"] as const)(
+  it.each(["reply", "pending open", "new seat", "account", "clear", "expired", "other error", "other plan", "other read", "concurrent read"] as const)(
     "only reuses a confirmed missing seat for one immediate reply (%s)", async (change) => {
       const id = "invite-" + change;
       legacyWindow(id, "");
@@ -231,7 +231,12 @@ describe("plan session capabilities", () => {
         .mockResolvedValueOnce(Response.json({ active: true, role: "guest" }));
       setProviderIdentity("supabase", "first");
       try {
-        await expect(restorePlanCapability(id, "invite-open")).resolves.toBeNull();
+        const opening = restorePlanCapability(id, "invite-open");
+        if (change === "pending open") {
+          await expect(restorePlanCapability(id, "invite-reply")).resolves.toBeNull();
+          expect(cookie).toHaveBeenCalledOnce();
+        }
+        await expect(opening).resolves.toBeNull();
         if (change === "account") setProviderIdentity("supabase", "other");
         if (change === "clear") clearPlanCapability(id);
         if (change === "expired") clock.mockReturnValue(41_000);

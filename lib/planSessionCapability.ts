@@ -206,6 +206,13 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
   const current = volatile.get(planId);
   if (current) return Promise.resolve(current);
   const pending = restoration.get(planId);
+  if (pending && reason === "invite-reply") {
+    // This reply already used the opening read. A retry may have a new guest seat.
+    return pending.then(capability => {
+      if (inviteMiss?.planId === planId) inviteMiss = null;
+      return capability;
+    });
+  }
   if (pending) return pending;
   let legacyToken = legacyRecovery.get(planId) ?? "";
   try {
