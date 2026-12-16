@@ -28,7 +28,7 @@ export default function BeermatOffer(props: Offer) {
       <Button type="button" variant={single ? "ghost" : "secondary"} aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? close : label}
       </Button>
-      {open ? <Beermats venues={venues} /> : null}
+      {open ? <Beermats venues={venues} compact={single} /> : null}
     </div>
   );
 }
