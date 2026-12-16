@@ -19,30 +19,32 @@ import {
   subscribeLastCrew,
 } from "@/lib/lastCrew";
 
-function GuestNextPlan({ stops }: { stops: PlanStopDTO[] }) {
-  const [selected, setSelected] = useState<string[]>([]);
+function guestPubs(stops: PlanStopDTO[]) {
   const pubs = new Map<string, string>();
   for (const { venueId, venueName } of stops) {
     if (/^venue-[a-z0-9-]{1,120}$/.test(venueId) && !pubs.has(venueId)) pubs.set(venueId, venueName);
   }
-  if (!pubs.size) return null;
-  if (pubs.size === 1) {
-    const [venueId, name] = [...pubs][0]!;
-    const cityId = cityIdFromVenueId(venueId);
-    if (isNationalBaseVenueId(venueId) || (!cityId && venueCityPrefix(venueId))) return null;
-    const href = planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, {
-      acceptedVenueId: venueId, cityId: cityId ?? DEFAULT_CITY_ID,
-    }) as Route;
-    return (
-      <section className="lastCrewInvite planShortlist" aria-labelledby="guest-next-vote">
-        <h2 id="guest-next-vote">Your turn?</h2>
-        <p>Add {name} to your own plan. The guest list, time and notes stay here.</p>
-        <Button asChild>
-          <Link<string> prefetch={false} href={href}>Plan a night here</Link>
-        </Button>
-      </section>
-    );
-  }
+  return pubs;
+}
+
+export function CompletedPlanNextLink() {
+  const member = useCompletedMemberPlan();
+  const pubs = member?.role === "guest" ? guestPubs(member.state.stops) : null;
+  const fallback = <Link prefetch={false} href="/plan">Make another plan</Link>;
+  if (pubs?.size !== 1) return fallback;
+  const [venueId, name] = [...pubs][0]!;
+  const cityId = cityIdFromVenueId(venueId);
+  if (!name.trim() || isNationalBaseVenueId(venueId) || (!cityId && venueCityPrefix(venueId))) return fallback;
+  const href = planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, {
+    acceptedVenueId: venueId, cityId: cityId ?? DEFAULT_CITY_ID,
+  }) as Route;
+  return <Link<string> prefetch={false} href={href}>Plan a night at {name}</Link>;
+}
+
+function GuestNextPlan({ stops }: { stops: PlanStopDTO[] }) {
+  const [selected, setSelected] = useState<string[]>([]);
+  const pubs = guestPubs(stops);
+  if (pubs.size < 2) return null;
   const pair = pubs.size === 2;
   const ids = [...pubs.keys()].filter((id) => pair || selected.includes(id));
 

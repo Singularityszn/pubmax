@@ -61,7 +61,7 @@ vi.mock("@/lib/planSessionCapability", async (importOriginal) => ({
 
 import ActivePlanMarker from "@/components/plan/ActivePlanMarker";
 import PlanCrew from "@/components/plan/PlanCrew";
-import CompletedPlanUsualLot from "@/components/plan/CompletedPlanUsualLot";
+import CompletedPlanUsualLot, { CompletedPlanNextLink } from "@/components/plan/CompletedPlanUsualLot";
 import PlanMemberNight from "@/components/plan/PlanMemberNight";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
@@ -674,25 +674,27 @@ it.each([
     ({ venueId, position, venueName: `Public pub ${position}` }));
   planSession.memberRead.mockResolvedValueOnce(Response.json({ plan, stops }));
   const show = async () => { await act(async () => {
-    root.render(createElement(MemberPlanProvider, { planId }, createElement(CompletedPlanUsualLot)));
+    root.render(createElement(MemberPlanProvider, { planId },
+      createElement(CompletedPlanNextLink), createElement(CompletedPlanUsualLot)));
   }); };
   await show();
   if (href === null) {
-    expect(container.querySelector("a")).toBeNull();
+    expect(container.querySelector("a")?.getAttribute("href")).toBe("/plan");
+    expect(container.textContent).not.toContain("Public pub");
     return;
   }
-  expect(container.textContent).toContain("Your turn?");
-  expect(container.textContent).toContain(new Set(ids).size === 1 ? "Public pub 0" : "Public pub 0 and Public pub 1");
+  expect(container.textContent).toContain(new Set(ids).size === 1 ? "Plan a night at Public pub 0" : "Public pub 0 and Public pub 1");
   expect(container.textContent).not.toMatch(/Private party|Private note/);
-  expect(container.querySelector("a")?.getAttribute("href")).toBe(href);
+  expect(container.querySelector("a[href*='?']")?.getAttribute("href")).toBe(href);
   planSession.role = "host";
   await show();
-  expect(container.textContent).not.toContain("Your turn?");
+  expect(container.textContent).not.toContain("Public pub");
   planSession.role = "guest";
   state.user = null;
   planSession.memberRead.mockResolvedValueOnce(Response.json({ visibility: "preview" }));
   await show();
-  expect(container.querySelector("a")).toBeNull();
+  expect(container.querySelector("a[href*='?']")).toBeNull();
+  expect(container.textContent).not.toContain("Public pub");
 });
 
 it("keeps one account claim request when the member read arrives", async () => {
