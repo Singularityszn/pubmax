@@ -14,7 +14,10 @@ const auth = vi.hoisted(() => ({
   providerAuthState: "authenticated",
   retryIdentity: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+vi.mock("next/navigation", () => {
+  const router = { replace: vi.fn() };
+  return { useRouter: () => router };
+});
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => auth }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
@@ -88,6 +91,15 @@ it("keeps the canonical pub for a crawl and out of a separate comparison vote", 
   const href = host.querySelector("a")?.getAttribute("href") ?? "";
   expect(new URL(href, location.origin).searchParams.get("from")).toContain("add=venue-canonical");
 
+  const pubPage = "/plan?build=1&via=pub&add=venue-new&addCity=london";
+  history.replaceState(null, "", pubPage);
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json({ venue: { id: "venue-new", name: "The New Arms" } }));
+  await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
+  expect(host.textContent).toContain("Sign in to add The New Arms");
+  const pubHref = host.querySelector("a")?.getAttribute("href") ?? "";
+  expect(new URL(pubHref, location.origin).searchParams.get("from")).toBe(pubPage);
+  expect(readPlanningIntent()?.acceptedVenueId).toBe("venue-canonical");
+
   const vote = "/plan?shortlist=1&comparison=venue-a%2Cvenue-b";
   history.replaceState(null, "", vote);
   await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
@@ -160,6 +172,11 @@ it("restores an alias return using the canonical pub id", async () => {
   await act(async () => { root.render(createElement(PlanPubReturn, null, "Plan")); });
   expect(readPlanningIntent()).toMatchObject({ acceptedVenueId: "venue-canonical", source: "near" });
   expect(host.textContent).toBe("Plan");
+
+  history.replaceState(null, "", "/plan?build=1&via=pub&add=venue-canonical&addCity=london");
+  await act(async () => { root.render(createElement(PlanPubReturn, null, "Plan")); });
+  expect(readPlanningIntent()).toMatchObject({ acceptedVenueId: "venue-canonical", source: "map-search" });
+  expect(host.textContent).toBe("Plan");
   await act(async () => { root.unmount(); });
   host.remove();
   vi.unstubAllGlobals();
@@ -180,4 +197,45 @@ it("says it is checking instead of sitting blank while the account is unresolved
   expect(host.querySelector('[aria-busy="true"]')).not.toBeNull();
   await act(async () => { root.unmount(); });
   host.remove();
+});
+
+it("lets a pub open on a later visit after its first lookup failed", async () => {
+  const { default: PlanPubReturn } = await import("@/components/plan/PlanPubReturn");
+  const path = "/plan?build=1&via=pub&add=venue-retry&addCity=london";
+  const read = vi.fn().mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(Response.json({ venue: { id: "venue-retry", name: "The Arms" } }));
+  vi.stubGlobal("fetch", read);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const visit = async (href: string) => {
+    history.replaceState(null, "", href);
+    await act(async () => { root.render(createElement(PlanPubReturn, null, "Plan")); });
+  };
+  try {
+    await visit(path);
+    expect(host.textContent).toContain("Couldn’t load this pub");
+    await visit("/plan");
+    await visit(path);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(host.textContent).toBe("Plan");
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+    history.replaceState(null, "", "/plan");
+  }
+});
+
+it("accepts only the active pub lookup and resets the result on a new visit", async () => {
+  const { transitionPubLookup: change, idleLookup } = await import("@/lib/planPubLookup");
+  const start = { phase: "loading", key: "a" } as const;
+  const found = { phase: "ready", key: "a", pub: { id: "a", name: "Arms" } } as const;
+  const failed = { phase: "failed", key: "a" } as const;
+  for (const outcome of [found, failed]) {
+    expect(change(idleLookup, start)).toBe(start);
+    expect(change(start, outcome)).toBe(outcome);
+    expect(change(start, { ...outcome, key: "b" })).toBe(start);
+    expect(change(outcome, start)).toBe(start);
+    expect(change(outcome, idleLookup)).toBe(idleLookup);
+    expect(change(idleLookup, outcome)).toBe(idleLookup);
+  }
 });

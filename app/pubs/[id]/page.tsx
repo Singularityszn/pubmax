@@ -23,6 +23,8 @@ import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
+import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
+import { planPubReturnPath } from "@/lib/planAccountGate";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { canonicalOsmId } from "@/lib/harvestFold";
 import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
@@ -98,6 +100,18 @@ function hoursLine(windows: Array<{ opens: string; closes: string }> | undefined
   if (windows === undefined) return "Not stated";
   if (windows.length === 0) return "Closed";
   return windows.map((window) => `${window.opens} to ${window.closes}`).join(", ");
+}
+
+function PubPlanLink({ venue }: { venue: Venue }) {
+  if (!isPublicRankablePub(venue) || isNationalBaseVenueId(venue.id)) return null;
+  const href = planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, {
+    acceptedVenueId: venue.id, cityId: cityIdFromVenueId(venue.id) ?? "london",
+  }) as Route;
+  return (
+    <Link<string> className="pubPage__action pubPage__action--visit" href={href} prefetch={false}>
+      Add to plan
+    </Link>
+  );
 }
 
 function shortlistAreaForVenue(venue: Venue) {
@@ -425,6 +439,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
 
         <div className="pubPage__actions pubPage__actions--details">
+          <PubPlanLink venue={venue} />
           {isPub ? <PubPriceAction secondary>{visitLink("pubPage__action pubPage__action--visit")}</PubPriceAction> : null}
           {venue.bookingLink ? (
             <Link<string> className="pubPage__action pubPage__action--visit" href={mapHref} prefetch={false}>Open on the map</Link>
