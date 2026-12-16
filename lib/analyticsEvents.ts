@@ -54,6 +54,14 @@ export const ANALYTICS_EVENTS = {
   lane_to_plan: ["source", "stops"],
   night_mode_active: [],
   booking_click: ["tier"],
+  // The daily landing template supplies context. Keep destinations and pub IDs out.
+  guide_pub_clicked: [],
+  pub_menu_clicked: [],
+  pub_directions_clicked: [],
+  pub_plan_clicked: [],
+  plan_sign_in_shown: [],
+  plan_pub_loaded: [],
+  plan_pub_load_failed: [],
   table_request_sent: ["source", "outcome"],
   whats_on_filter: [],
   // Wave F · F3 — concierge-as-map-home

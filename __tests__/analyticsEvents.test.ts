@@ -33,6 +33,13 @@ describe("isKnownEvent", () => {
 });
 
 describe("sanitizeEvent", () => {
+  it.each([
+    "pub_menu_clicked", "pub_directions_clicked", "pub_plan_clicked", "guide_pub_clicked",
+    "plan_sign_in_shown", "plan_pub_loaded", "plan_pub_load_failed",
+  ])("records %s without the venue, destination or account", (name) => {
+    expect(sanitizeEvent(name, { venueId: "venue-secret", url: "/private", account: "signed_in" }))
+      .toEqual({ name, props: {} });
+  });
   it.each(["pal", "sheet"])("counts completed table requests from %s without personal data", (source) => {
     for (const outcome of ["sent", "not_sent"]) {
       expect(sanitizeEvent("table_request_sent", {
