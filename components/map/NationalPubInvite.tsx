@@ -21,13 +21,14 @@ export default function NationalPubInvite({ pub }: { pub: UkBasePub }) {
   const [manual, setManual] = useState(false);
   const hint = useId();
   const panel = useRef<HTMLDivElement>(null);
+  const time = ukMeetingTime(value);
+  const preview = Boolean(time);
   useLayoutEffect(() => {
     const node = panel.current;
     if (node?.closest('[data-spring-axis="vertical"]')) {
       node.scrollIntoView({ block: "start", behavior: scrollMotionBehavior() });
     }
-  }, []);
-  const time = ukMeetingTime(value);
+  }, [preview]);
   const url = new URL(venueMapUrl(pub.id), PRODUCTION_SITE_ORIGIN);
   url.searchParams.set("at", formatSelectionHint(pub.lat, pub.lng));
   const place = [pub.name, pub.address].filter(Boolean).join(", ");

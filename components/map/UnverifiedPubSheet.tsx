@@ -461,7 +461,7 @@ export default function UnverifiedPubSheet({
           </Button>
         ) : null}
       </div>
-      {inviteOpen ? <NationalPubInvite key={pub.id} pub={{ ...pub, address: detailVenue.address }} /> : null}
+      {inviteOpen ? <NationalPubInvite pub={{ ...pub, address: detailVenue.address }} /> : null}
       {currentShareFeedback ? <p role={currentShareFeedback.tone === "error" ? "alert" : "status"}>{currentShareFeedback.text}</p> : null}
 
       {communityPrice ? (

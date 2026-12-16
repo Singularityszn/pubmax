@@ -56,14 +56,27 @@
   text-wrap: balance;
 }
 
+[data-spring-axis="vertical"] .nationalPubInvite:not(:has(.nationalPubInvitePreview)) {
+  scroll-margin-block-start: calc(var(--control-height) + var(--space-3));
+}
+
 [data-spring-axis="vertical"] .nationalPubInvite:has(.nationalPubInvitePreview) {
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  align-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: max-content 1fr;
+  align-items: start;
 }
 
 [data-spring-axis="vertical"] .nationalPubInvitePreview {
   grid-column: 2;
   grid-row: 1 / 3;
+}
+
+[data-spring-axis="vertical"] .nationalPubInviteSign {
+  width: min(100%, 7rem, 17vw);
+}
+
+[data-spring-axis="vertical"] .nationalPubInviteDetails {
+  flex-basis: 6rem;
 }
 
 .nationalPubInviteText {
