@@ -18,7 +18,7 @@ import { loadSocialAlternatives } from "@/lib/socialAlternatives.server";
 import { sendsSocialPage } from "@/lib/socialAccountState";
 import { readSocialAccountState } from "@/lib/socialAccountState.server";
 
-import SocialPageClient from "./SocialPageClient";
+import SocialClientShell from "./SocialClientShell";
 
 const SOCIAL_DESCRIPTION =
   "Sign in and choose a handle to read and share pub-night posts.";
@@ -132,7 +132,7 @@ export default async function SocialPage({
     : [undefined, undefined];
 
   const page = (
-    <SocialPageClient
+    <SocialClientShell
       initialState={state}
       rivalry={rivalry}
       heritageCrawls={heritageCrawls}
