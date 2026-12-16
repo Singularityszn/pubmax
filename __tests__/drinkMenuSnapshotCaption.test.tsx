@@ -119,3 +119,20 @@ describe("menu price evidence stays internal", () => {
     expect(html).not.toContain('class="drinkProvChip sourced"');
   });
 });
+
+it("keeps menu prices visible and only links drinks the pub comparison can accept", () => {
+  const beer = { ...datasetDrink(OBSERVED_AT), name: "Abbot Ale", servingSize: "Pint" };
+  const coffee = { ...beer, id: "coffee", category: "coffee" as const, name: "Americano", servingSize: undefined };
+  const menu = (venueKind: "pub" | "bar", venueName = "The Test Arms") =>
+    renderToStaticMarkup(createElement(DrinkMenu, {
+      drinks: [beer, coffee], venueName, venueKind, venueId: "venue-uk-w304280244",
+    }));
+  const bar = menu("bar");
+  expect(bar).toContain("Americano");
+  expect(bar).toContain("£5.20");
+  expect(bar).not.toContain("Compare nearby pubs");
+  expect(menu("pub", "Members Only Club")).not.toContain("Compare nearby pubs");
+  const pub = menu("pub");
+  expect(pub.match(/Compare nearby pubs/g)).toHaveLength(1);
+  expect(pub.indexOf("Compare nearby pubs")).toBeLessThan(pub.indexOf("Americano"));
+});

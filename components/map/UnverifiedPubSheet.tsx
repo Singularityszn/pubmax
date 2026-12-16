@@ -342,7 +342,7 @@ function PublishedBaseMenu({ pub, drinks, open, onToggle }: {
         {open ? "Hide drinks menu" : "Drinks menu"}
       </Button>
       <div id="base-pub-drinks">
-        {open ? <BaseDrinkMenu drinks={drinks} venueId={pub.id} venueName={pub.name} /> : null}
+        {open ? <BaseDrinkMenu drinks={drinks} venueKind={pub.kind} venueId={pub.id} venueName={pub.name} /> : null}
       </div>
     </div>
   );
