@@ -53,6 +53,20 @@ describe("searchUkNationalPubs", () => {
     expect(searchUkNationalPubs("Wildfowler").hits).toEqual([]);
   });
 
+  it("keeps town names separate from parts of other words in addresses", () => {
+    __setUkNationalPubSearchIndexForTests({ pubs: [
+      ["n1", "Terrace Inn", "Penkhull New Road, Stoke-on-Trent", 53, -2.2],
+      ["n2", "The New Inn", "Market Place, Hull, HU1 1AA", 53.7, -0.34],
+      ["n3", "The New Inn", "Market Place, Penkhull", 53, -2.2],
+    ] });
+    const find = (query: string) => searchUkNationalPubs(query, 8, undefined, true).hits.map(hit => hit.id);
+    expect(find("New Inn Hull")).toEqual(["venue-uk-n2"]);
+    expect(find("New Inn HU1 1AA")).toEqual(["venue-uk-n2"]);
+    expect(find("Terrace Inn Stoke on Trent")).toEqual(["venue-uk-n1"]);
+    expect(find("New Inn Market Place")).toEqual(["venue-uk-n2", "venue-uk-n3"]);
+    expect(find("New Inn Stoke")).toEqual([]);
+  });
+
   it("ranks an exact name ahead of a substring", () => {
     __setUkNationalPubSearchIndexForTests({
       pubs: [
