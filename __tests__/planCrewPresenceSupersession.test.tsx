@@ -4,24 +4,29 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+const viewer = vi.hoisted(() => ({
+  id: "11111111-1111-4111-8111-111111111111",
+  reload: async () => {},
+}));
+
 // Same auth-provider and unrelated side-effect boundaries as the existing
 // PlanCrew mounted suites. Capability events and recovery helpers stay real.
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({
-    user: { id: "11111111-1111-4111-8111-111111111111" },
+    user: viewer.id ? { id: viewer.id } : null,
     session: { access_token: "fixture-account-token" }, identityResolved: true,
   }),
 }));
 vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "fixture-account-token" }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(), trackMeaningfulCoreAction: vi.fn() }));
 vi.mock("@/lib/authRedirect", () => ({ subscribeToAuthFragmentRestored: () => () => {} }));
-vi.mock("@/lib/crewRealtime", () => ({ subscribeToPlanCrew: () => () => {} }));
+vi.mock("@/lib/crewRealtime", () => ({ subscribeToPlanCrew: (_id: string, reload: () => Promise<void>) => { viewer.reload = reload; return () => {}; } }));
 vi.mock("@/lib/identityNudge", () => ({ isIdentityNudgePending: () => false, recordPlanNudgeTrigger: vi.fn() }));
 vi.mock("@/lib/webPushPrompt", () => ({ recordWebPushHighIntentAction: vi.fn() }));
 
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { readLastCrew } from "@/lib/lastCrew";
+import { readLastCrew, rememberLastCrew } from "@/lib/lastCrew";
 import PlanCrew from "@/components/plan/PlanCrew";
 import { clearPlanMemberProjectionRead } from "@/components/plan/usePlanMemberRead";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, writePlanCapability } from "@/lib/planSessionCapability";
@@ -38,6 +43,7 @@ let requests: Array<{ path: string; method: string; body: unknown }>;
 const crew = (status = "in") => ({ crew: [{ id: "crew-host", name: "Sam", status }] });
 
 beforeEach(() => {
+  viewer.id = "11111111-1111-4111-8111-111111111111";
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   sessionStorage.clear(); localStorage.clear();
   clearPlanMemberProjectionRead(PLAN);
@@ -105,6 +111,67 @@ it.each(["host", "guest"] as const)("keeps the crew for another Plan only for th
     await settled(() => expect(host.textContent).toContain("Alex"));
     if (role === "host") expect(readLastCrew()?.names).toEqual(["Sam", "Alex"]);
     else expect(readLastCrew()).toBeNull();
+  } finally {
+    await act(async () => { setProviderIdentity("supabase", null); });
+  }
+});
+
+function privateCrew(name: string) {
+  return Response.json({ crew: [...crew().crew, { id: "guest", name, status: "in" }] });
+}
+
+it("shows an unclaimed seat its own member read without remembering any names", async () => {
+  viewer.id = "";
+  vi.mocked(fetch).mockResolvedValueOnce(privateCrew("Alex"));
+  await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
+  expect(host.textContent).toContain("Alex");
+  expect(readLastCrew()).toBeNull();
+});
+
+it.each(["account", "seat", "replacement", "preview", "refusal"] as const)("hides a mounted roster on a change to %s", async (change) => {
+  vi.mocked(fetch).mockResolvedValueOnce(privateCrew("Alex"));
+  const show = () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" }));
+  await act(async () => show());
+  await settled(() => expect(host.textContent).toContain("Alex"));
+  vi.mocked(fetch).mockImplementation(async () => change === "refusal" ? new Response(null, { status: 403 }) : Response.json({ visibility: "preview" }));
+  await act(async () => {
+    if (change === "account") {
+      viewer.id = "next-account";
+      show();
+    } else if (change === "seat") {
+      writePlanCapability(PLAN, { ...MEMBER, role: "guest" });
+    } else if (change === "replacement") {
+      clearPlanCapability(PLAN);
+      writePlanCapability(PLAN, MEMBER);
+    } else {
+      await viewer.reload();
+    }
+  });
+  expect(host.textContent).not.toContain("Alex");
+});
+
+it.each(["unmount", "refresh"] as const)("ignores a late crew response after %s", async (change) => {
+  setProviderIdentity("supabase", viewer.id);
+  try {
+    bindDeviceAccountOwner(viewer.id, localStorage, sessionStorage);
+    writePlanCapability(PLAN, MEMBER);
+    await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
+    await settled(() => expect(statusButton().disabled).toBe(false));
+    const late = Promise.withResolvers<Response>();
+    const started = Promise.withResolvers<void>();
+    vi.mocked(fetch).mockImplementationOnce(() => { started.resolve(); return late.promise; });
+    const first = viewer.reload();
+    await started.promise;
+    if (change === "unmount") {
+      await act(async () => root.render(null));
+      rememberLastCrew(["Sam", "Jo"], "another-plan", viewer.id);
+    } else {
+      vi.mocked(fetch).mockResolvedValueOnce(privateCrew("Jo"));
+      await act(async () => viewer.reload());
+    }
+    await act(async () => { late.resolve(privateCrew("Alex")); await first; });
+    expect(readLastCrew()?.names).toEqual(["Sam", "Jo"]);
+    expect(host.textContent).not.toContain("Alex");
   } finally {
     await act(async () => { setProviderIdentity("supabase", null); });
   }

@@ -52,7 +52,6 @@ export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
  */
 export const DEVICE_IDENTITY_LOCAL_KEYS = [
   NEAR_DRINK_FILTERS_KEY,
-  LAST_CREW_STORAGE_KEY,
   DESTINATION_INTENT_KEY,
   DESTINATION_LEGACY_AREA_KEY,
   // The handle every composer, actor and profile route signs with.
@@ -178,6 +177,7 @@ export function clearDeviceAccountArtifacts(
   session: SweepableStorage | null = null,
 ): void {
   for (const key of DEVICE_IDENTITY_LOCAL_KEYS) removeKey(local, key);
+  removeKey(local, LAST_CREW_STORAGE_KEY);
   removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX, COMMENT_DRAFT_PREFIX]);
   forgetOutingSteps();
   clearDeviceAccountSessionArtifacts(session);

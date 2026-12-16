@@ -7,6 +7,7 @@ function crewOwner(): string | null {
   return providerOwnsSession("supabase", owner) ? owner : null;
 }
 
+const LAST_CREW_CHANGED = "pubmax:last-crew-changed";
 const LAST_CREW_MAX_NAMES = 12;
 
 export type LastCrew = {
@@ -88,9 +89,17 @@ export function readLastCrew(): LastCrew | null {
 }
 
 export function subscribeLastCrew(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const storage = (event: StorageEvent) => {
+    if (event.key === LAST_CREW_STORAGE_KEY) onChange();
+  };
+  window.addEventListener("storage", storage);
+  window.addEventListener(LAST_CREW_CHANGED, onChange);
   const stopDevice = subscribeDeviceIdentity(onChange);
   const stopProvider = subscribeProviderIdentityRevision(onChange);
   return () => {
+    window.removeEventListener("storage", storage);
+    window.removeEventListener(LAST_CREW_CHANGED, onChange);
     stopDevice();
     stopProvider();
   };
@@ -114,7 +123,11 @@ export function rememberLastCrew(
   if (typeof window === "undefined") return null;
   try {
     if (crewOwner() !== ownerId) return null;
+    const previous = readLastCrew();
+    if (previous?.sourcePlanId === sourcePlanId && previous.names.length === crew.names.length
+      && previous.names.every((name, index) => name === crew.names[index])) return previous;
     window.localStorage.setItem(LAST_CREW_STORAGE_KEY, JSON.stringify({ ...crew, ownerId }));
+    window.dispatchEvent(new Event(LAST_CREW_CHANGED));
   } catch {
     // Private mode / quota — planning still works without persistence.
   }

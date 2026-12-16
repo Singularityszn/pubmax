@@ -21,9 +21,9 @@ import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
 import LastCrewInvite from "@/components/plan/LastCrewInvite";
 import PlanCollaborationPanel from "@/components/plan/PlanCollaborationPanel";
 import CrawlAdmissionSettings from "@/app/social/crews/[crewId]/CrawlAdmissionSettings";
-import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, LAST_CREW_STORAGE_KEY, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
-import { readLastCrew, rememberLastCrew } from "@/lib/lastCrew";
+import { readLastCrew, rememberLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { clearPlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
 import { planActionDefersHandleClaim, preparePlanActionReturn, restoreGuestPlanAfterSignIn, takeGuestPlanForSignIn } from "@/lib/planSignIn";
 
@@ -226,18 +226,41 @@ describe("other saved Plan invite handoffs", () => {
     vi.unstubAllGlobals();
   });
 
+  it("refreshes only crew readers when the roster changes", () => {
+    const identity = vi.fn();
+    const roster = vi.fn();
+    const stopIdentity = subscribeDeviceIdentity(identity);
+    const stopRoster = subscribeLastCrew(roster);
+    try {
+      rememberLastCrew(["Sam", "Alex"], "previous-plan", "host");
+      const original = readLastCrew();
+      const write = vi.spyOn(Storage.prototype, "setItem");
+      rememberLastCrew(["Sam", "Alex"], "previous-plan", "host");
+      expect(write).not.toHaveBeenCalled();
+      expect(readLastCrew()).toBe(original);
+      expect(roster).toHaveBeenCalledTimes(1);
+      localStorage.removeItem(LAST_CREW_STORAGE_KEY);
+      window.dispatchEvent(new StorageEvent("storage", { key: LAST_CREW_STORAGE_KEY }));
+      expect(roster).toHaveBeenCalledTimes(2);
+      expect(identity).not.toHaveBeenCalled();
+    } finally {
+      stopIdentity();
+      stopRoster();
+    }
+  });
+
   it("hides a previous host’s crew after an account switch, even if another tab restores the old record", async () => {
     rememberLastCrew(["Sam", "Alex"], "previous-plan", "host");
-    const previous = localStorage.getItem("pubmax-last-crew-v1")!;
+    const previous = localStorage.getItem(LAST_CREW_STORAGE_KEY)!;
     await act(async () => root.render(createElement(LastCrewInvite, { planId, planTitle: "Friday sorted" })));
     expect(container.textContent).toContain("Sam, Alex");
     act(() => { setProviderIdentity("supabase", "next-host"); });
     expect(container.textContent).not.toContain("Sam, Alex");
     bindDeviceAccountOwner("next-host", localStorage, sessionStorage);
-    expect(localStorage.getItem("pubmax-last-crew-v1")).toBeNull();
-    localStorage.setItem("pubmax-last-crew-v1", previous);
+    expect(localStorage.getItem(LAST_CREW_STORAGE_KEY)).toBeNull();
+    localStorage.setItem(LAST_CREW_STORAGE_KEY, previous);
     expect(readLastCrew()).toBeNull();
-    localStorage.setItem("pubmax-last-crew-v1", JSON.stringify({ names: ["Sam", "Alex"] }));
+    localStorage.setItem(LAST_CREW_STORAGE_KEY, JSON.stringify({ names: ["Sam", "Alex"] }));
     expect(readLastCrew()).toBeNull();
   });
 
