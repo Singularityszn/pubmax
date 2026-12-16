@@ -31,6 +31,26 @@
   margin: 0;
 }
 
+.nationalPubInvitePreview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.nationalPubInviteSign {
+  width: min(100%, 7rem);
+  margin-inline: auto;
+}
+
+.nationalPubInviteDetails {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 8rem;
+  gap: var(--space-1);
+  line-height: var(--leading-snug);
+}
+
 .nationalPubInviteText {
   white-space: pre-line;
   line-height: 1.45;
