@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pubWatchPageNamesPub, pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
+import { PUBWATCH_PACKS, pubWatchPageNamesPub, pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
 import { applySlimListingPrices } from "@/lib/slimListedPints";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { SlimVenue } from "@/lib/venuesSlim";
@@ -75,6 +75,14 @@ describe("readPubWatchVenue", () => {
       { category: "wine", drinkLabel: "Ruelas", drinkSubtype: "wine-red", servingSize: "125ml", priceGbp: 6.75, observedAt: "2026-08-05" },
       { category: "wine", drinkLabel: "Domaine A · Cuvée B", drinkSubtype: "wine-white", servingSize: "175ml", priceGbp: 9, observedAt: "2026-08-05" },
     ]);
+  });
+
+  it("routes all twelve UK regions to exactly one PubWatch pack", () => {
+    const regions = [
+      "london", "scotland", "north-west", "north-east", "yorkshire", "west-midlands", "east-midlands",
+      "south-east", "south-west", "east-of-england", "wales", "northern-ireland",
+    ];
+    expect(Object.values(PUBWATCH_PACKS).flatMap(pack => [...pack.regions]).sort()).toEqual(regions.sort());
   });
 
   it("reads the OSM reference only from a venue path in the pack's own regions", () => {
@@ -183,6 +191,31 @@ describe("addListingSiteRows for PubWatch UK", () => {
     });
     return { pushed, report };
   }
+
+  it("keeps a PubWatch page on its original ref and follows only the reviewed pub at the same address", () => {
+    const sourceUrl = "https://pubwatchuk.co.uk/london/venue/london--the-furzedown--n194249790";
+    const row = {
+      venueId: "venue-uk-n194249790", sourceUrl, priceGbp: 6.5, observedAt: "2026-08-05",
+      category: "beer", drinkLabel: "Guinness", servingSize: "Pint",
+    };
+    const pub = { osmId: "way/1549204034", name: "The Furzedown", postcode: "SW16 6NR", lat: 51.4243853, lng: -0.1419739 };
+    const read = (current = pub, url = sourceUrl, served = "w1549204034") => {
+      const pushed: UkPriceBundleRow[] = [];
+      addListingSiteRows([{ listing: { sourceId: "pubwatch-uk", publisher: "PubWatch UK" }, rows: [{ ...row, sourceUrl: url }] }], {
+        owners: new Map(), servedRefs: new Set([served]), pubIdentities: osmPubIdentities([current]),
+        push: (item) => pushed.push(item),
+        report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
+      });
+      return pushed;
+    };
+    expect(read()).toMatchObject([{ ...row, venueId: "venue-uk-w1549204034" }]);
+    expect(read({ ...pub, name: "The Crown" })).toEqual([]);
+    expect(read({ ...pub, postcode: "SW16 7XX" })).toEqual([]);
+    expect(read({ ...pub, lat: 51.432 })).toEqual([]);
+    expect(read(pub, sourceUrl.replace("n194249790", "w1549204034"))).toEqual([]);
+    expect(read(pub, sourceUrl.replace("furzedown", "crown"))).toEqual([]);
+    expect(read(pub, sourceUrl, "n42")).toEqual([]);
+  });
 
   it("keeps the row's own category and credits PubWatch UK, and refuses a page on another listing's host", () => {
     const { pushed, report } = run([
@@ -315,6 +348,15 @@ describe("addListingSiteRows for PubWatch UK", () => {
     expect(slim[0]).toMatchObject({ cheapestPrice: 6.1, priceSource: "PubWatch UK" });
     expect(build()).toEqual(first);
     expect(first.map((row) => row.drinkLabel)).toEqual(["Guinness", "Lager"]);
+    // A map price can hide an earlier, independent observation at the same pub.
+    slim[0] = { ...slim[0]!, priceSource: "thepub.example", bundlePint: true };
+    expect(build()).toEqual(first);
+    const original = new Map([["venue-curated-nine", [
+      { pint_name: "Guinness", price_gbp: 6.2, measure: "pint", scraped_at_values: "2026-10-10" },
+    ]]]);
+    const baseline = curatedBaselineDays(slim, original);
+    expect(baseline.get(ownReadingKey("venue-curated-nine", "beer"))).toBe("2026-10-10");
+    expect(run(rows, baseline).pushed.map((row) => row.drinkLabel)).toEqual(["Guinness"]);
     expect(curatedBaselineDays(slim)).toEqual(new Map([[ownReadingKey("venue-curated-ten", "beer"), "2026-10-01"]]));
   });
 });

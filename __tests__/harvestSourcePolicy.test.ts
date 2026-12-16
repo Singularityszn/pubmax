@@ -151,6 +151,7 @@ describe("every source is a decision with evidence", () => {
     const guinndex = harvestSource("guinndex-uk");
     expect(guinndex?.kind).toBe("price-listing");
     expect(guinndex?.firstParty).toBe(false);
+    expect(guinndex?.crawlDelaySeconds).toBeGreaterThan(6);
     expect(openDataSourceUrl("guinndex-uk", "/api/pub/trafalgar-tavern-london").href).toBe(
       "https://guinndex.co.uk/api/pub/trafalgar-tavern-london",
     );

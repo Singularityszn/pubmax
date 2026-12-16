@@ -266,6 +266,32 @@ describe("which rows a surface may treat as a fact", () => {
     expect(parseUkPriceBundleRows([half, pint])).toEqual([pint]);
   });
 
+  it("holds only the two Salisbury pub listings that match its alcohol-free taps", () => {
+    const guinness: UkPriceBundleRow = {
+      ...listed,
+      venueId: "venue-19svw63",
+      name: "The Salisbury",
+      lane: "listing-site",
+      publisher: "PubWatch UK",
+      sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-salisbury--w223934463",
+      servingSize: "Pint",
+      observedAt: "2026-11-02",
+      drinkLabel: "Guinness",
+      priceGbp: 6.1,
+    };
+    const lager = { ...guinness, drinkLabel: "Lager", priceGbp: 5.95, observedAt: "2026-08-05" };
+    const controls: UkPriceBundleRow[] = [
+      { ...guinness, observedAt: "2026-12-16" },
+      { ...guinness, priceGbp: 6.2 },
+      { ...lager, sourceUrl: "https://example.org/drinks" },
+      { ...lager, servingSize: "Half pint" },
+      { ...lager, category: "alcohol-free", drinkLabel: "Nirvana Pils 0.5%" },
+    ];
+    expect(parseUkPriceBundleRows([guinness, lager, ...controls])).toEqual(controls);
+    expect(authoritativeBundleRows([guinness, lager])).toEqual([]);
+    expect(bundlePricesForCategory([guinness, lager], "beer").listed).toBeNull();
+  });
+
   it("withholds a price whose label opens on the pence an older reader cut from it", () => {
     const truncated: UkPriceBundleRow = {
       ...listed,
