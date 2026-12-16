@@ -358,6 +358,11 @@ function canShowEstimate(pricesKnown: boolean, hasRows: boolean, hasListed: bool
   return pricesKnown && !hasRows && !hasListed && experienceLens === "all" && !drinkLensCategory && absent;
 }
 
+function supportsInvitation(pub: UkBasePub): boolean {
+  return !pub.unnamed && Boolean(pub.name.trim()) && !pub.curatedVenueId
+    && isNationalBaseVenueId(pub.id) && isPublicRankablePub(pub);
+}
+
 export default function UnverifiedPubSheet({
   pub,
   communityPrices,
@@ -373,8 +378,7 @@ export default function UnverifiedPubSheet({
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuOpen = openMenuId === pub.id;
   const [inviteId, setInviteId] = useState<string | null>(null);
-  const canInvite = !pub.unnamed && Boolean(pub.name.trim()) && !pub.curatedVenueId
-    && isNationalBaseVenueId(pub.id) && isPublicRankablePub(pub);
+  const canInvite = supportsInvitation(pub);
   const inviteOpen = canInvite && inviteId === pub.id;
   const osmFacts = factsForPub(osm, pub.id);
   const detailVenue = applyPlacesEnrichment({
