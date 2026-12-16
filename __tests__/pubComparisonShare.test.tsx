@@ -29,11 +29,17 @@ async function click(label: string) {
 }
 
 beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   state.actor = { user: { id: "account-a" }, handle: "alice", accountRevision: 1, providerAuthState: "authenticated" };
   state.request.mockReset();
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
-afterEach(async () => { vi.restoreAllMocks(); await act(async () => root.unmount()); container.remove(); });
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("comparison sign-in door", () => {
   it("asks about a fresh time without carrying the previous replies or exposing the order", async () => {

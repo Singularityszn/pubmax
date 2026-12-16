@@ -73,6 +73,7 @@ async function render() {
 }
 
 beforeEach(async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   session.accountRevision = 0;
   session.resolving = false;
   session.signedIn = false;
