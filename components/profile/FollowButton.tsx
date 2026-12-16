@@ -9,7 +9,10 @@ import {
   followRelationHint,
   resolveFollowRelation,
 } from "@/lib/followRelation";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { reconcilePassportOverlap } from "./PassportData";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { errorMessageFrom, offlineOrMessage, RATE_LIMIT_RETRY_MESSAGE } from "@/lib/apiErrorMessage";
 import type { FollowCounts } from "@/lib/followStore";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
@@ -47,6 +50,7 @@ export default function FollowButton({
   followsViewer = false,
   onCountsChange,
 }: FollowButtonProps) {
+  const { user } = useAuth();
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
   const [following, setFollowing] = useState(initialFollowing);
   const [busy, setBusy] = useState(false);
@@ -71,6 +75,7 @@ export default function FollowButton({
     busyRef.current = true;
     setBusy(true);
     setError(null);
+    const accountSignal = readProviderAccountSignal();
     const next = !following;
     setFollowing(next); // optimistic
 
@@ -84,6 +89,7 @@ export default function FollowButton({
         }),
       }, { requiresIdentity: true });
       const body: unknown = await res.json().catch(() => null);
+      if (accountSignal.aborted) return;
       if (!res.ok) {
         setFollowing(!next); // roll back
         if (res.status === 429) {
@@ -104,10 +110,14 @@ export default function FollowButton({
       // Reconcile with the server's truth (handles already-following, races).
       if (body && typeof body === "object") {
         const b = body as { following?: boolean; counts?: FollowCounts };
-        if (typeof b.following === "boolean") setFollowing(b.following);
+        if (typeof b.following === "boolean") {
+          setFollowing(b.following);
+          if (user) reconcilePassportOverlap(targetHandle, user.id, b.following);
+        }
         if (b.counts && onCountsChange) onCountsChange(b.counts);
       }
     } catch {
+      if (accountSignal.aborted) return;
       setFollowing(!next); // roll back on network error
       setError(
         offlineOrMessage("Could not update. Try again.")
