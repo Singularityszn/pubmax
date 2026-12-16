@@ -35,6 +35,12 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
   const rotations = useRef<ReturnType<typeof watchInviteRotations> | null>(null);
   const endpoint = `/api/plans/${planId}/shortlist`;
 
+  const withdrawIfRefused = useCallback((response: Response) => {
+    if (response.status !== 401 && response.status !== 403) return;
+    clearPlanCapability(planId);
+    setHost(null);
+  }, [planId]);
+
   const load = useCallback((signal?: AbortSignal) => {
     if (!identityResolved || requestPending.current) return;
     const current = ++version.current;
@@ -43,7 +49,7 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
       const response = await fetch(endpoint, { signal });
       const body = await readApiJson(response) as HostShortlist | null;
       if (signal?.aborted || version.current !== current) return;
-      if (response.status === 401 || response.status === 403) clearPlanCapability(planId);
+      withdrawIfRefused(response);
       if (!response.ok || !body?.shortlist) throw new Error(errorMessageFrom(body, "Could not load the shortlist."));
       setHost(body);
       setOrigin(window.location.origin);
@@ -51,7 +57,7 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
     }).catch((error: unknown) => {
       if (!signal?.aborted && version.current === current) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Could not load the shortlist."));
     });
-  }, [endpoint, identityResolved, planId]);
+  }, [endpoint, identityResolved, planId, withdrawIfRefused]);
 
   useEffect(() => {
     if (!identityResolved) return;
@@ -76,7 +82,8 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
   function finishWrite(isCurrent: () => boolean) {
     requestPending.current = false;
     setPending(false);
-    if (rotations.current && !isCurrent()) load();
+    // A confirmation can supersede the refresh that would have supplied the new link.
+    if (rotations.current && (!isCurrent() || !host?.token)) load();
   }
 
   const path = planInviteSharePath(host?.token);
@@ -107,7 +114,7 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
       const response = await fetchPlanSeat(`/api/plans/${planId}/invite-rotate`, {
         method: "POST", headers: { "content-type": "application/json" }, body: "{}",
       });
-      if (response.status === 401 || response.status === 403) clearPlanCapability(planId);
+      if (isCurrent()) withdrawIfRefused(response);
       const result = await readApiJson(response) as { inviteToken?: string } | null;
       if (!response.ok || !result?.inviteToken) throw new Error(errorMessageFrom(result, "Could not make a new invite link."));
       watcher.announce();
@@ -140,7 +147,7 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ venueId: data.get("venueId"), startTime }),
       });
-      if (response.status === 401 || response.status === 403) clearPlanCapability(planId);
+      if (isCurrent()) withdrawIfRefused(response);
       const result = await readApiJson(response) as { shortlist?: ShortlistView; changed?: boolean } | null;
       if (!isCurrent()) return;
       if (!response.ok || !result?.shortlist) throw new Error(errorMessageFrom(result, "Could not confirm the pub and time."));

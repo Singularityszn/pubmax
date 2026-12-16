@@ -248,7 +248,10 @@ describe("rejected organiser capabilities", () => {
       const perform = () => action === "confirm" ? confirmPub()
         : click(action === "rotate" ? "Make new invite link" : "Refresh votes");
       await perform();
-      await perform();
+      expect(container.querySelector("input[type=url]")).toBeNull();
+      expect(container.querySelector("form")).toBeNull();
+      await click("Try again");
+      if (action !== "refresh") await perform();
     }
     expect(recoveries).toBe(1);
     if (action === "confirm") expect(container.querySelector("time")?.dateTime).toBe("2099-01-01T19:00:00Z");
