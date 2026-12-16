@@ -23,7 +23,7 @@
  *   /_next/static/*
  *       → cache-first, periodically trimmed at MAX_SWR_ENTRIES
  *   /vendor/maplibre/<version>/, /map-icons/?v=, /landing/map-opening/?v=
- *       → stale-while-revalidate, trimmed at MAX_MAP_ASSET_ENTRIES
+ *       → cache-first, trimmed at MAX_MAP_ASSET_ENTRIES
  *   navigations
  *       → plain /map: a fresh shelf whose build files are held, at once
  *       → navigation preload (else fetch), network-first
@@ -619,21 +619,13 @@ self.addEventListener("fetch", (event) => {
   // changes, so a return visit draws them without a round trip even after the
   // browser's own cache has let them go.
   if (isVersionedMapAsset(url)) {
-    event.respondWith(
-      staleWhileRevalidate(
-        event,
-        request,
-        SWR_CACHE,
-        MAX_MAP_ASSET_ENTRIES,
-        (candidate) => isVersionedMapAsset(new URL(candidate.url)),
-      ),
-    );
+    event.respondWith(cacheFirstAsset(event, request, true));
     return;
   }
 
   // Next's production static assets have immutable, versioned URLs.
   if (sameOrigin && url.pathname.startsWith("/_next/static/")) {
-    event.respondWith(cacheFirstNextAsset(event, request));
+    event.respondWith(cacheFirstAsset(event, request));
     return;
   }
 
@@ -874,7 +866,7 @@ async function networkFirstWithCache(event, request) {
 
 let nextAssetWrites = 0;
 
-async function cacheFirstNextAsset(event, request) {
+async function cacheFirstAsset(event, request, mapAsset = false) {
   const cache = await caches.open(SWR_CACHE);
   const cached = await cache.match(request) ?? await matchCacheFamily(SWR_CACHE, request);
   if (cached) return cached;
@@ -883,11 +875,15 @@ async function cacheFirstNextAsset(event, request) {
     if (isCacheable(response)) {
       event.waitUntil(cachePutBestEffort(cache, request, response).then(async (stored) => {
         if (!stored) return;
-        nextAssetWrites += 1;
-        if (nextAssetWrites % 20 !== 1) return;
+        if (!mapAsset && ++nextAssetWrites % 20 !== 1) return;
         try {
-          await trimCache(SWR_CACHE, MAX_SWR_ENTRIES,
-            (candidate) => new URL(candidate.url).pathname.startsWith("/_next/static/"));
+          if (mapAsset) {
+            await trimCache(SWR_CACHE, MAX_MAP_ASSET_ENTRIES,
+              (candidate) => isVersionedMapAsset(new URL(candidate.url)));
+          } else {
+            await trimCache(SWR_CACHE, MAX_SWR_ENTRIES,
+              (candidate) => new URL(candidate.url).pathname.startsWith("/_next/static/"));
+          }
         } catch {
           // Trimming is best-effort, like the cache write.
         }

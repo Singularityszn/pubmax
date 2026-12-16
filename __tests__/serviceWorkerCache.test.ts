@@ -1040,7 +1040,7 @@ describe("service worker map cache", () => {
     "https://pubmaxxing.com/landing/map-opening/london-dark.webp?v=aff74aeabdd9",
   ])("answers the content-named map asset %s from its kept copy", async (url) => {
     const kept = fakeResponse("cors");
-    const { listeners, doFetch } = workerHarness({
+    const { listeners, doFetch, put, cache } = workerHarness({
       cached: kept,
       response: fakeResponse("cors"),
     });
@@ -1048,7 +1048,10 @@ describe("service worker map cache", () => {
     const event = dispatchFetch(listeners.get("fetch")!, new Request(url));
 
     await expect(event.response).resolves.toBe(kept);
-    expect(doFetch).toHaveBeenCalledOnce();
+    await Promise.all(event.lifetime);
+    expect(doFetch).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
+    expect(cache.keys).not.toHaveBeenCalled();
   });
 
   it.each([
