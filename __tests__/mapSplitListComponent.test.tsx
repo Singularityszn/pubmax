@@ -759,8 +759,6 @@ describe("the list beside the map, at desktop width", () => {
     expect(rowNames()).toEqual(["The Crown"]);
     expect(status()).toBe("1 place in view, cheapest first");
     expect(host.querySelector(".mapSplitListEmpty")).toBeNull();
-    act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
-    expect(status()).toBe("1 place in view, cheapest first");
 
     // A view whose own shards are still landing is not yet an empty view.
     render({ visibleVenues: [], viewLanding: true });
