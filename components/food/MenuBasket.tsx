@@ -45,12 +45,14 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
         <div role="group" aria-labelledby={labelId}>
           {selected.map((item) => {
             const quantity = quantities[item.id] ?? 0;
+            const label = item.serving && rows.some((row) => row.id !== item.id && row.name === item.name)
+              ? `${item.name} (${item.serving})` : item.name;
             return <div key={item.id} className="menuBasketRow">
               <label>
                 <span>{item.name}</span>
                 <span className="menuBasketMeta">{item.kind === "food" ? "Food" : "Drink"} · {item.serving ?? "Serving size not recorded"}</span>
                 <span className="menuBasketAmount">{item.unitPence === null ? "No price yet" : money(item.unitPence)}</span>
-                <input type="number" min={0} max={100} step={1} inputMode="numeric" aria-label={`Quantity of ${item.name}`} aria-invalid={quantity === "" || undefined} value={quantity} onChange={(event) => {
+                <input type="number" min={0} max={100} step={1} inputMode="numeric" aria-label={`Quantity of ${label}`} aria-invalid={quantity === "" || undefined} value={quantity} onChange={(event) => {
                   const next = event.target.valueAsNumber;
                   setQuantities((old) => ({ ...old, [item.id]: Number.isInteger(next) && next >= 0 && next <= 100 ? next : "" }));
                 }} />
