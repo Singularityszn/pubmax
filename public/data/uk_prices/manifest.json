@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T09:30:28.000Z",
-  "sourceDateEpoch": 1797413428,
+  "generatedAt": "2026-12-16T09:51:14.000Z",
+  "sourceDateEpoch": 1797414674,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
     "rows": 117575,
-    "venues": 39663,
+    "venues": 39662,
     "byStanding": {
       "listed": 79039,
       "estimate": 38536
