@@ -1,4 +1,5 @@
 import type * as maplibregl from "maplibre-gl";
+import { writeOverlayData } from "./sourceData";
 import { mergeCrowdedRouteStops, type RouteStopCamera } from "@/lib/routeStopDiscs";
 import type { LngLat } from "@/lib/routeMiniMap";
 import { orientRouteStopLabels } from "@/lib/routeStopLabel";
@@ -61,7 +62,7 @@ export function showRouteStopsAtCamera(
   if (!change.stops && key === shown.key && source === shown.source) return;
   shown.key = key;
   shown.source = source;
-  source.setData(view);
+  writeOverlayData(map, "route-stops", view);
 }
 
 /** Crowded stops part, or join, while the reader zooms, tilts or turns, not only once the camera rests. */
