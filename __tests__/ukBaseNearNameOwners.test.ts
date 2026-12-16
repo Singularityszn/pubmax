@@ -38,6 +38,22 @@ describe("a base pub whose curated twin spells its name another way", () => {
     expect(owner("Public House", curated("The Public House"))).toBeNull();
   });
 
+  it("joins the two names at 121-123 Kew Road only for the reviewed Richmond pair", () => {
+    const pub = {
+      osmId: "node/27245287", name: "The Shaftesbury Arms",
+      address: "121-123, Kew Road, Richmond, TW9 2PN", lat: 51.465564, lng: -0.299238,
+    };
+    const venue = { id: "venue-i4w5zs", name: "Shaftesbury", lat: 51.4656, lng: -0.299238 };
+    const resolve = nearNameOwnerIndex([venue]);
+    expect(resolve(pub)).toBe(venue.id);
+    expect(resolve({ ...pub, osmId: "node/42" })).toBeNull();
+    expect(resolve({ ...pub, name: "New tenant" })).toBeNull();
+    expect(resolve({ ...pub, address: "Another street" })).toBeNull();
+    expect(resolve({ ...pub, lat: pub.lat + 25 * METRE })).toBeNull();
+    expect(nearNameOwnerIndex([{ ...venue, id: "another-pub" }])(pub)).toBeNull();
+    expect(owner("The Crown Arms", curated("The Crown"))).toBeNull();
+  });
+
   it("goes to the nearest of two venues it could be", () => {
     const venues = [
       ...curated("Rose & Crown", 51.5 + 20 * METRE, "venue-far"),
@@ -46,9 +62,10 @@ describe("a base pub whose curated twin spells its name another way", () => {
     expect(owner("Rose and Crown", venues)).toBe("venue-near");
   });
 
-  it("gives the committed shards one pin for each pair #2218 found drawn twice", () => {
+  it("gives the committed shards one pin for each reviewed pair", () => {
     // Group B of Singularityszn/pubmax#2218: OSM ref -> the curated venue it is.
     const pairs: Record<string, string> = {
+      n27245287: "venue-i4w5zs",
       w685890788: "venue-19x32b4",
       w227887265: "venue-18a72vf",
       w659258969: "venue-1jybl1w",
