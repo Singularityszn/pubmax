@@ -1,0 +1,31 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import type { PassportVenue } from "@/lib/profilePassport";
+
+const Beermats = dynamic(() => import("@/components/profile/PassportBeermats"), {
+  loading: () => <p role="status">Opening beermats…</p>,
+});
+
+type Offer = { visit: PassportVenue } | { collection: readonly PassportVenue[] };
+
+export default function BeermatOffer(props: Offer) {
+  const [open, setOpen] = useState(false);
+  const single = "visit" in props;
+  const venues = single ? [props.visit] : props.collection;
+  if (venues.length === 0) return null;
+  const label = single ? "Keep a beermat" : "Your beermats";
+  const close = single ? "Close beermat" : "Close beermats";
+
+  return (
+    <div>
+      <Button type="button" variant={single ? "ghost" : "secondary"} aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? close : label}
+      </Button>
+      {open ? <Beermats venues={venues} /> : null}
+    </div>
+  );
+}

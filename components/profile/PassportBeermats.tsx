@@ -127,14 +127,16 @@ export default function PassportBeermats({ venues }: { venues: readonly Passport
   if (!current) return null;
   return (
     <div className="passportMats">
-      <label>
-        Pub
-        <select value={current.venueId} onChange={(event) => setSelected(event.target.value)}>
-          {venues.map(({ venueId, venueName }, index) => (
-            <option key={venueId} value={venueId}>{index + 1}. {venueName || "Unnamed pub"}</option>
-          ))}
-        </select>
-      </label>
+      {venues.length > 1 ? (
+        <label>
+          Pub
+          <select value={current.venueId} onChange={(event) => setSelected(event.target.value)}>
+            {venues.map(({ venueId, venueName }, index) => (
+              <option key={venueId} value={venueId}>{index + 1}. {venueName || "Unnamed pub"}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <SelectedMat key={current.venueId} venueId={current.venueId} />
     </div>
   );
