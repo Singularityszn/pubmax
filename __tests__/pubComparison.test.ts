@@ -33,6 +33,26 @@ describe("pub order comparison", () => {
     expect(comparePubOrders({ venueIds: ["other"], order: [{ ...line, drinkLabel: "IPA" }] }, [other]).completeVenueCount).toBe(0);
   });
 
+  it("compares the Dublin-labelled Guinness pint without merging other products or sizes", () => {
+    const dublin = evidence({ drinkLabel: "Guinness, Dublin", pricePence: 730 });
+    const plain = evidence({ pricePence: 700 });
+    const pubs = [venue("hart", [dublin]), venue("row", [plain]), venue("other", [
+      { ...dublin, serving: "half" }, { ...plain, serving: "440ml" }, { ...dublin, category: "alcohol-free" },
+      evidence({ drinkLabel: "Guinness 0.0" }), evidence({ drinkLabel: "Guinness Foreign Extra Stout" }),
+      evidence({ drinkLabel: "Guinness, Cork" }),
+    ])];
+    const venueIds = pubs.map(pub => pub.id);
+    const items = [plain, dublin].map(({ drinkLabel }) => ({ ...order[0]!, quantity: 1, drinkLabel }));
+    for (const line of items) {
+      const result = comparePubOrders({ venueIds, order: [line] }, pubs);
+      expect(result.venues.map(pub => pub.totalPence)).toEqual([730, 700, null]);
+      expect(result.venues[0]?.items[0]?.evidence).toEqual(dublin);
+      expect(result.venues[1]?.items[0]?.evidence).toEqual(plain);
+    }
+    expect(comparisonCatalogueDrinks(pubs.slice(0, 2))).toHaveLength(1);
+    expect(parsePubComparisonRequest({ venueIds, order: items })).toBeNull();
+  });
+
   it("uses a chosen second drink only for missing prices of the same category and size", () => {
     const line = { ...order[0]!, alternativeLabel: "Amstel" };
     const request = { order: [line], venueIds: ["one", "two", "three"] };

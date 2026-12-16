@@ -10,7 +10,7 @@ import { landmarks } from "@/lib/landmarks";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { isLivePintPriceRow, isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
 import {
-  comparisonCatalogueDrinks, comparisonDrinkKey, comparisonEvidenceEligible, comparePubOrders,
+  comparisonCatalogueDrinks, comparisonDrinkKey, comparisonEvidenceEligible, comparisonLabelKey, comparePubOrders,
   type NearbyPubComparisonRequest, type NearbyPubComparisonResult, type PubComparisonCatalogue, type PubComparisonEvidence, type PubComparisonRequest,
   type PubComparisonResponse, type PubComparisonSeed, type PubComparisonSeedResult, type PubComparisonVenueInput, type PubComparisonWalk,
 } from "@/lib/pubComparison";
@@ -125,8 +125,9 @@ function catalogueFor(venues: readonly PubComparisonVenueInput[]): PubComparison
 
 export async function loadPubComparisonSeed(seed: PubComparisonSeed): Promise<PubComparisonSeedResult> {
   const origin = (await readComparisonVenues([seed.venueId]))[0]!;
+  const label = comparisonLabelKey(seed.category, seed.drinkLabel);
   const choices = comparisonCatalogueDrinks([origin]).filter((drink) => drink.category === seed.category
-    && drink.drinkLabel.trim().toLocaleLowerCase("en-GB") === seed.drinkLabel.trim().toLocaleLowerCase("en-GB"));
+    && comparisonLabelKey(drink.category, drink.drinkLabel) === label);
   const chosen = seed.serving
     ? choices.find((drink) => comparisonDrinkKey(drink) === comparisonDrinkKey({ ...seed, serving: seed.serving! }))
     : choices.length === 1 ? choices[0] : undefined;
