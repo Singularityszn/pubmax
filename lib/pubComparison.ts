@@ -78,7 +78,7 @@ export type PubComparisonResponse = {
 };
 export type PubComparisonDrink = Pick<PubComparisonOrderLine, "category" | "drinkLabel" | "serving"> & { key: string };
 export type PubComparisonSeed = { venueId: string; category: DrinkCategory; drinkLabel: string; serving?: string };
-export type PubComparisonSeedResult = { request: PubComparisonRequest; venues: PubComparisonVenue[] };
+export type PubComparisonSeedResult = PubComparisonCatalogue & { request: PubComparisonRequest };
 export type NearbyPubComparisonRequest = {
   request: PubComparisonRequest;
   excludedVenueIds: string[];

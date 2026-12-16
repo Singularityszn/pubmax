@@ -86,6 +86,7 @@ describe("comparison service", () => {
     data.index.mockResolvedValue(new Map(await Promise.all(rows.map(async ({ id }) => [id, await data.lookup(id)] as const))));
     const seed = await loadPubComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" });
     expect(seed.request).toEqual({ venueIds: ["venue-a", "venue-c"], order: request.order });
+    expect(seed).toMatchObject(await loadPubComparisonCatalogue(seed.request.venueIds));
   });
   it("compares an undated listed bundle price", async () => {
     data.prices.mockResolvedValue([]);
