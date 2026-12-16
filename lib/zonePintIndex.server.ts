@@ -11,11 +11,14 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
+import { mapBoroughBounds } from "@/lib/mapBoroughBounds.server";
+import type { BoroughBounds } from "@/lib/queryBoroughBounds";
 import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
 import { toZoneId, type ZoneId, type ZonePintIndex } from "@/lib/zones";
 
 let cached: ZonePintIndex | null = null;
 let zonesById: ReadonlyMap<string, ZoneId> = new Map();
+let boroughBounds: readonly BoroughBounds[] = [];
 let pending: Promise<ZonePintIndex | null> | null = null;
 
 async function load(): Promise<ZonePintIndex | null> {
@@ -23,7 +26,9 @@ async function load(): Promise<ZonePintIndex | null> {
     const file = path.join(process.cwd(), "public", "data", "venues_slim.json");
     const payload = JSON.parse(await readFile(file, "utf8")) as unknown;
     cached = zonePintIndexFromSlimPayload(payload, new Date().toISOString());
-    zonesById = new Map((rowsFromSlimPayload(payload) ?? []).flatMap((item) => {
+    const rows = rowsFromSlimPayload(payload) ?? [];
+    boroughBounds = mapBoroughBounds(rows);
+    zonesById = new Map(rows.flatMap((item) => {
       const row = (item && typeof item === "object" ? item : {}) as { id?: unknown; zone?: unknown };
       const zone = toZoneId(row.zone);
       return typeof row.id === "string" && zone !== null ? [[row.id, zone] as const] : [];
@@ -54,4 +59,9 @@ export async function loadZonePintIndex(): Promise<ZonePintIndex | null> {
 export async function loadVenueZone(venueId: string): Promise<ZoneId | null> {
   await loadZonePintIndex();
   return zonesById.get(venueId) ?? null;
+}
+
+export async function loadMapBoroughBounds(): Promise<readonly BoroughBounds[]> {
+  await loadZonePintIndex();
+  return boroughBounds;
 }
