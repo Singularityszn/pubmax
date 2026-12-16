@@ -25,15 +25,17 @@ async function load(): Promise<ZonePintIndex | null> {
   try {
     const file = path.join(process.cwd(), "public", "data", "venues_slim.json");
     const payload = JSON.parse(await readFile(file, "utf8")) as unknown;
-    cached = zonePintIndexFromSlimPayload(payload, new Date().toISOString());
+    const index = zonePintIndexFromSlimPayload(payload, new Date().toISOString());
     const rows = rowsFromSlimPayload(payload) ?? [];
-    boroughBounds = mapBoroughBounds(rows);
+    const bounds = mapBoroughBounds(rows);
     zonesById = new Map(rows.flatMap((item) => {
       const row = (item && typeof item === "object" ? item : {}) as { id?: unknown; zone?: unknown };
       const zone = toZoneId(row.zone);
       return typeof row.id === "string" && zone !== null ? [[row.id, zone] as const] : [];
     }));
-    return cached;
+    boroughBounds = bounds;
+    cached = index;
+    return index;
   } catch {
     // Deliberately NOT cached: a read we could not run says nothing about the
     // index, and freezing it would turn one bad moment into a permanent one.

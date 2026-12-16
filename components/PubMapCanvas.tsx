@@ -497,14 +497,9 @@ type PubMapCanvasProps = {
   londonRestaurants: readonly LondonVenue[];
   /** The frozen arrival query, before the map writes its own URL. */
   queryArrival?: string;
-  /**
-   * Reframes the current query matches when the parent increments the token.
-   * Typed multi-result searches and restored queries use this path. A restored
-   * single match stays unselected, while a typed single match opens its sheet.
-   * Starts at 0 so this token does not move the camera on first paint.
-   */
+  /** Restores the arrival query when its matches are ready. */
   searchFitToken?: number;
-  /** Explicit Show matching pubs request. Each click has its own identity. */
+  /** A typed search or an explicit Show matching pubs request. */
   searchRecoveryToken?: number;
   /** Search matches to frame while surrounding venues stay on the map. */
   queryVenues?: Venue[];
@@ -4481,9 +4476,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     fitQueryVenues();
   }, [mapReady, queryArrival, boroughFramed, queryVenues.length, selectedVenueId, fitQueryVenues]);
 
-  // Restored queries and typed multi-result searches frame queryVenues.
-  // Surrounding pins do not affect these bounds. Token 0 leaves initial
-  // framing to the arrival effect above.
+  // A borough already opened on its full extent. Only a new search can move it.
   useEffect(() => {
     if (!mapReady || searchFitToken <= 0 || boroughFramed) return;
     fitQueryVenues();
