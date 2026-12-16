@@ -367,7 +367,8 @@ export default function MapSplitList({
     }),
     [cafes, restaurantModel.rows, ukBaseModel.rows, viewportCenter, visibleVenues, releaseKey],
   );
-  const settled = useDebouncedValue(live, MAP_SPLIT_LIST_DEBOUNCE_MS);
+  const hasRows = live.venues.length + live.cafes.length + live.basePubs.length + live.restaurants.length > 0;
+  const settled = useDebouncedValue(live, MAP_SPLIT_LIST_DEBOUNCE_MS, hasRows);
   const settledKey = useMemo(() => liveViewKey(settled), [settled]);
   const liveKey = useMemo(() => liveViewKey(live), [live]);
   const holdView = useCallback(

@@ -1,17 +1,26 @@
 import LondonMapGuides from "@/components/map/LondonMapGuides";
+import PriceBadge from "@/components/PriceBadge";
+import type { MapOpeningLayers } from "@/lib/mapOpeningPreview.server";
+import { venueMapUrl } from "@/lib/venueMapUrl";
 import { Search, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import "./mapOpeningSearch.css";
 
 const SEARCH_PANEL = "map-opening-search-panel";
-const buttonClass = buttonVariants({ variant: "secondary", size: "icon", className: "shrink-0 uiButton--pill" });
+const buttonClass = buttonVariants({ variant: "secondary", size: "icon", shape: "pill", className: "shrink-0" });
 
-export default function MapOpeningSearch({ version, summary }: { version: string; summary: string | null }) {
+type Props = {
+  version: string;
+  summary: string | null;
+  venues: MapOpeningLayers["earlyVenues"];
+};
+
+export default function MapOpeningSearch({ version, summary, venues }: Props) {
   return (
     <>
       <div className="mapOpeningSearch" suppressHydrationWarning>
         <button
-          className={`${buttonVariants({ variant: "secondary" })} mapOpeningSearchTrigger`}
+          className={buttonVariants({ variant: "secondary", shape: "pill", className: "uiButton--start mapOpeningSearchTrigger" })}
           type="button"
           popoverTarget={SEARCH_PANEL}
           aria-label="Search pubs or areas"
@@ -38,7 +47,21 @@ export default function MapOpeningSearch({ version, summary }: { version: string
             </button>
           </form>
           <div className="mapOpeningBrowse">
-            <p>Search for a pub or area to see listed pint prices on the London map.</p>
+            {venues.length > 0 ? (
+              <>
+                <p>Pints in central London</p>
+                <ul className="mapOpeningPints" aria-label="Pints in central London">
+                  {venues.map(({ id, name, drink, figure }) => (
+                    <li key={id}>
+                      <a href={venueMapUrl(id)}>
+                        <div>{name}<small>{drink}</small></div>
+                        <PriceBadge size="compact">{figure}</PriceBadge>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : <p>Search for a pub or area to see listed pint prices on the London map.</p>}
             <LondonMapGuides cityId="london" summary={summary} />
           </div>
           <p className="mapOpeningSearchStatus" role="status" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />

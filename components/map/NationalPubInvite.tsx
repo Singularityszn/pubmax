@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
-import { shareNightObject } from "@/lib/shareSheet";
+import { recordShare, shareLinkViaSheet } from "@/lib/shareSheet";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { ukMeetingTime } from "@/lib/ukMeetingTime";
@@ -32,13 +32,14 @@ export default function NationalPubInvite({ pub }: { pub: UkBasePub }) {
     setBusy(true);
     try {
       if (!copy) {
-        const result = await shareNightObject({ title: pub.name, text, url: url.href });
+        const result = await shareLinkViaSheet({ title: pub.name, text, url: url.href, surface: "venue" });
         if (result !== "failed") {
           setMessage(result === "cancelled" ? "" : "Check your messaging app to confirm delivery.");
           return;
         }
       }
       await navigator.clipboard.writeText(text);
+      recordShare("venue", "copy");
       setMessage("Invitation copied.");
     } catch {
       setMessage("Select the invitation above and copy it into a message.");

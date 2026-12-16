@@ -452,8 +452,13 @@ const ROUTE_OPENED_SURFACES = ["map", "plan"] as const;
 const PLAN_ONE_TAP_OUTCOMES = ["remembered", "located", "no-location", "out-of-range", "starter"] as const;
 const VOICE_END_REASONS = ["user", "background", "disconnect", "cap", "error"] as const;
 export type VoiceEndReason = (typeof VOICE_END_REASONS)[number];
-const CONTENT_SHARE_CHANNELS = ["copy", "native", "whatsapp", "x", "sms", "instagram", "tiktok"] as const;
-const CONTENT_SHARE_SURFACES = ["plan", "recap", "poster", "tonight", "pint", "receipt", "been", "year", "other"] as const;
+// `message` is a summon sent as in-app direct messages.
+const CONTENT_SHARE_CHANNELS = ["copy", "native", "whatsapp", "x", "sms", "instagram", "tiktok", "message"] as const;
+export type ContentShareChannel = (typeof CONTENT_SHARE_CHANNELS)[number];
+const CONTENT_SHARE_SURFACES = [
+  "plan", "recap", "poster", "tonight", "pint", "receipt", "been", "year", "other",
+  "summon", "venue", "noise", "guide", "crew", "add_link", "bingo", "round",
+] as const;
 export type ContentShareSurface = (typeof CONTENT_SHARE_SURFACES)[number];
 const ERROR_SHOWN_SURFACES = [
   "landing", "home", "map", "tonight", "plan", "you", "pal", "recap", "near", "other",

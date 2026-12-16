@@ -48,6 +48,7 @@ export default function BoardGameSeat({ crew }: { crew: SocialCrewPageDTO }) {
       title: "One chair short",
       text: "One chair short for a board game. Fancy joining us? Check the table and request a place.",
       url: PRODUCTION_SITE_ORIGIN + path,
+      surface: "crew",
     });
     if (result === "failed") setMessage("Couldn’t share the invite. Try again.");
   }
