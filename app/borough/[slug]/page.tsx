@@ -1,3 +1,4 @@
+import BoroughRound from "./BoroughRound";
 import PintDate from "@/components/drinks/PintDate";
 import type { Route } from "next";
 import type { Metadata } from "next";
@@ -258,6 +259,7 @@ export default async function BoroughPage({ params }: PageProps) {
         mapLabel={pubs.length > 0 ? "Open the map here" : "Open the map"}
         photo={boroughPlacePhoto(name) ?? londonPlacePhoto() ?? undefined}
       >
+        <BoroughRound pubs={pubs} />
         <BoroughPintPriceCard boroughName={name} ourCheapestPint={ourCheapestPint} />
         {badge ? <EmbedPintBadge id={boroughSlug} /> : null}
         {pubs.length > 0 && pubs.length < BOROUGH_COVERAGE_FLOOR ? (
