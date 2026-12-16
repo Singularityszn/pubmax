@@ -1,0 +1,48 @@
+// @vitest-environment jsdom
+import Link from "next/link";
+import { StrictMode, act } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, vi } from "vitest";
+
+import GuidePubClicks from "@/app/borough/GuidePubClicks";
+import BookingClickAnalytics from "@/components/pubs/BookingClickAnalytics";
+import PlanSignInShown from "@/components/plan/PlanSignInShown";
+import { trackEvent } from "@/lib/analytics";
+import { sanitizeEvent } from "@/lib/analyticsEvents";
+
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+
+it("counts a mounted prompt and deliberate taps once, without sending destinations", () => {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    act(() => root.render(
+      <StrictMode>
+        <PlanSignInShown />
+        <BookingClickAnalytics />
+        <GuidePubClicks />
+        <div className="boroughPage">
+          <Link prefetch={false} href="/map?q=Camden">Browse</Link>
+          <Link prefetch={false} href="/map?sel=venue-test"><span>See the pub</span></Link>
+        </div>
+        <a data-pub-action="menu">Menu</a>
+        <a data-pub-action="directions">Directions</a>
+        <a data-pub-action="plan">Plan</a>
+      </StrictMode>,
+    ));
+    host.addEventListener("click", (event) => event.preventDefault());
+    for (const link of host.querySelectorAll("a")) (link.querySelector("span") ?? link).click();
+    expect(vi.mocked(trackEvent).mock.calls).toEqual([
+      ["plan_sign_in_shown"], ["guide_pub_clicked"], ["pub_menu_clicked"],
+      ["pub_directions_clicked"], ["pub_plan_clicked"],
+    ]);
+    for (const [name] of vi.mocked(trackEvent).mock.calls) {
+      expect(sanitizeEvent(name, { venueId: "private", url: "/private", account: "signed_in" }))
+        .toEqual({ name, props: {} });
+    }
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});

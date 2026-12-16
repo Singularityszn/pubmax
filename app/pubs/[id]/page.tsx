@@ -110,7 +110,7 @@ function PubPlanLink({ venue }: { venue: Venue }) {
     acceptedVenueId: venue.id, cityId: cityIdFromVenueId(venue.id) ?? "london",
   }) as Route;
   return (
-    <Link<string> className="pubPage__action pubPage__action--visit" href={href} prefetch={false}>
+    <Link<string> className="pubPage__action pubPage__action--visit" data-pub-action="plan" href={href} prefetch={false}>
       Add to plan
     </Link>
   );
@@ -452,7 +452,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
             </div>
           }
           primary={primaryMenu ? (
-            <a href={primaryMenu} target="_blank" rel="noopener noreferrer">Menu</a>
+            <a data-pub-action="menu" href={primaryMenu} target="_blank" rel="noopener noreferrer">Menu</a>
           ) : isPub ? <PubPriceAction logHref={logHref}>{visitLink()}</PubPriceAction> : visitLink()}
         />
 
@@ -460,7 +460,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
 
         <div className="pubPage__actions pubPage__actions--details">
           {isPub ? (
-            <a className="pubPage__action pubPage__action--visit" href={directions} target="_blank" rel="noopener noreferrer">Directions</a>
+            <a className="pubPage__action pubPage__action--visit" data-pub-action="directions" href={directions} target="_blank" rel="noopener noreferrer">Directions</a>
           ) : null}
           <PubPlanLink venue={venue} />
           {primaryMenu ? (
@@ -486,7 +486,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
             <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
           ) : null}
           {venue.menuUrl && !primaryMenu ? (
-            <a className="pubPage__action" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>
+            <a className="pubPage__action" data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>
           ) : null}
           <SaveToListControl key={venue.id} venueId={venue.id} venueKind={venue.kind} />
         </div>

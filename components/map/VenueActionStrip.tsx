@@ -55,15 +55,12 @@ export default function VenueActionStrip({ venue, className, omitKinds }: VenueA
           target="_blank"
           rel="noopener noreferrer"
           data-tier={action.tier}
-          onClick={
-            action.kind === "book"
-              ? () =>
-                  trackEvent("booking_click", {
-                    venueId: venue.id,
-                    tier: action.tier ?? "search",
-                  })
-              : undefined
-          }
+          onClick={() => {
+            if (action.kind === "menu") trackEvent("pub_menu_clicked");
+            if (action.kind === "book") trackEvent("booking_click", {
+              venueId: venue.id, tier: action.tier ?? "search",
+            });
+          }}
         >
           <ActionIcon kind={action.kind} />
           <span>{action.label}</span>

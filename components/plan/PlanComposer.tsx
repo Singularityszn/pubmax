@@ -2701,7 +2701,7 @@ function PlanComposerForm({
     }
     if (manualArrival.intent && sessionDraft.stops.some((stop) => stop.venueId === manualArrival.acceptedVenueId)
       && (writtenSession.v1 || writtenSession.v2)) {
-      consumePlanManualArrivalIntent(manualArrival.intent, session);
+      if (consumePlanManualArrivalIntent(manualArrival.intent, session)) trackEvent("plan_pub_added");
     }
     const releaseReference = releasedComposerRouteReference(release, previousSession, writtenSession, {
       routeChanged, routeSaved, savedAt: routeCopy.current.savedAt,

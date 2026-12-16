@@ -15,6 +15,7 @@ import { isComparisonVotePath, planAccountGate, planHandleClaimHref, planSignInH
 import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
 import { parseComparisonVenueIds } from "@/lib/pubComparison";
 import { comparisonVoteOptions } from "./comparisonVoteOptions";
+import PlanSignInShown from "./PlanSignInShown";
 import { trackEvent } from "@/lib/analytics";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
@@ -120,6 +121,7 @@ export default function PlanAccountGate({ children, quiet = false }: {
               Sign in
             </Link>
           </Button>
+          {!vote ? <PlanSignInShown /> : null}
         </>
       ) : state === "claim" ? (
         <EmptyState
