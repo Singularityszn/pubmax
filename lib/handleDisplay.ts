@@ -4,14 +4,14 @@
 // prepends its own "@" produces "@@wapping_wall_ted". displayHandle normalizes
 // once and prepends exactly one "@", so "@@" is impossible.
 //
-// Pure + backend-free: reuses normalizeHandle from lib/profiles (lowercase, strip
+// Pure + backend-free: reuses normalizeHandle from lib/profileHandle (lowercase, strip
 // any leading @s, keep [a-z0-9_], cap length) so display and identity can't drift.
 
 import type { Route } from "next";
 
 import { DELETED_USER_LABEL, isDeletedUserHandle } from "@/lib/deletedUser";
 import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 
 // A stable placeholder for an empty/unknown handle. Matches the existing "anon"
 // UX (see TonightBoard's anonymous row) so nothing renders a bare "@".

@@ -163,7 +163,17 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
   /** The page's Price record says whether the pub has a price, so this section never repeats that it has none. */
   hasPriceRecord?: boolean;
 }) {
-  const rows = authoritativeBundleRows(prices.rows);
+  const seen = new Set<string>();
+  const rows = authoritativeBundleRows(prices.rows).flatMap((row) => {
+    const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
+    const size = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
+    const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
+    const price = formatPrice(row.priceGbp);
+    const key = JSON.stringify([name, serving, price]);
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ name, serving, price }];
+  });
   if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
@@ -174,17 +184,15 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
         <p>No drink prices here yet.</p>
       ) : (
         <ul className="pubPage__pints">
-          {rows.map((row, index) => {
-            const serving = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
-            const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
-            return <li key={index}>
+          {rows.map(({ name, serving, price }, index) => (
+            <li key={index}>
               <div>
                 <span>{name}</span>
-                {serving && serving.toLowerCase() !== "unknown" && serving.toLowerCase() !== name.trim().toLowerCase() ? <p>{serving}</p> : null}
+                {serving ? <p>{serving}</p> : null}
               </div>
-              <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
-            </li>;
-          })}
+              <PriceBadge>{price}</PriceBadge>
+            </li>
+          ))}
         </ul>
       )}
     </section>

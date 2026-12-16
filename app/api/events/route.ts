@@ -10,6 +10,7 @@ import { analyticsSurfaceFromPath } from "@/lib/analyticsSurface";
 import { isAnonymousAnalyticsId } from "@/lib/analyticsIdentity";
 import { boundedText } from "@/lib/boundedRequest.server";
 import { isEventsRateLimited } from "@/lib/eventsRateLimit";
+import { appPlatformFromUserAgent, isAppPlatform } from "@/lib/nativePlatform";
 import { capturePosthogEvent, isPosthogConfigured } from "@/lib/posthogServer";
 import { posthogUserAgent } from "@/lib/posthogVisitor.server";
 import { clientIp } from "@/lib/supabase";
@@ -92,7 +93,7 @@ export async function POST(req: Request): Promise<Response> {
     }
     if (!body || typeof body !== "object") return noContent();
 
-    const { name, props, path, anonymousId, analyticsConsent, deliveryToken, context } = body as {
+    const { name, props, path, anonymousId, analyticsConsent, deliveryToken, context, platform } = body as {
       name?: unknown;
       props?: unknown;
       path?: unknown;
@@ -100,6 +101,7 @@ export async function POST(req: Request): Promise<Response> {
       analyticsConsent?: unknown;
       deliveryToken?: unknown;
       context?: unknown;
+      platform?: unknown;
     };
     if (typeof name !== "string") return noContent();
 
@@ -168,6 +170,9 @@ export async function POST(req: Request): Promise<Response> {
       origin: new URL(req.url).origin,
       clientIp: safeClientIp(req),
       userAgent: posthogUserAgent(req.headers.get("user-agent")),
+      // A missing value, or one outside the closed set, is replaced by the
+      // platform the shell's user-agent marker shows.
+      platform: isAppPlatform(platform) ? platform : appPlatformFromUserAgent(req.headers.get("user-agent")),
       referrer: safeReferrer(browserContext.referrer, req.url),
       screenWidth: safeDimension(browserContext.screenWidth),
       screenHeight: safeDimension(browserContext.screenHeight),

@@ -19,7 +19,7 @@ import type { BandMember as BandMemberResult } from "@/lib/storyBandVenueProximi
 
 // The kind drives nothing in logic today, but tags each band so a future
 // filter (e.g. "only literary walks") or an analytics slice stays cheap.
-export type StoryBandKind =
+type StoryBandKind =
   | "river"
   | "literary"
   | "market"
@@ -27,7 +27,7 @@ export type StoryBandKind =
   | "industrial"
   | "modern";
 
-export type StoryBandSource = { label: string; url: string };
+type StoryBandSource = { label: string; url: string };
 
 export type StoryBand = {
   id: string;
@@ -248,8 +248,6 @@ export function validateAllStoryBands(
 
 // --- Member-pub matching (unit-tested) -------------------------------------
 
-export type { BandMember } from "@/lib/storyBandVenueProximity";
-
 // The member pubs of a band under the current venue set: every venue within
 // `radiusKm` (straight-line) of ANY anchor landmark, tagged with its distance
 // to the nearest anchor and sorted nearest-first. Only story pubs are eligible
@@ -295,7 +293,7 @@ export type VenueBandPoint = {
 };
 
 /** Straight-line distance (km) from a venue to the nearest anchor of a band. */
-export function venueDistanceToBand(
+function venueDistanceToBand(
   band: StoryBand,
   venue: VenueBandPoint,
   catalog: readonly Landmark[] = landmarks,
