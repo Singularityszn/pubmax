@@ -494,9 +494,9 @@ user content.
 
 | Event | Confirmed seam | Allowed props |
 |---|---|---|
-| `plan_generated` | A non-empty grounded route returns from `/api/plans/generate` | `stops`, `grounded` |
+| `plan_generated` | A non-empty grounded route returns from `/api/plans/generate` | `stops`, `grounded`, `account` (`guest` or `signed_in`) |
 | `plan_accepted` | First server-verified transition to a grounded, Route-ready three-Stop Plan; original and replay responses return the same signed delivery token, while ingest records/forwards it once | `stops` (`3`), `grounded` (`true`), `anchored`, `routeReady` (`true`), `source` |
-| `plan_saved` | The created Plan and its route metadata finish saving | `stops`, `grounded` |
+| `plan_saved` | The created Plan and its route metadata finish saving | `stops`, `grounded`, `resumed` (the save ran on the return from sign-in) |
 | `plan_completed` | The completion response is checked against canonical completed Plan state | `ending`, `crewNight` |
 | `memory_reviewed` | The completed Plan's inline editor or full private recap is explicitly opened | `source` (`inline_recap` or `full_recap`) |
 | `story_published` | The separate Story publication confirmation succeeds | `visibility`, `contributors`, `moments` |

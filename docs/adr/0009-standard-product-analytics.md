@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted. The captain changed the analytics decision on 12 December 2026.
+Accepted. The captain changed the analytics decision on 12 December 2026
+and approved the pseudonymous warehouse slice on 16 December 2026.
 This replaces the earlier opt-in and persistent device identity contract.
 
 ## Decision
@@ -32,12 +33,20 @@ This replaces the earlier opt-in and persistent device identity contract.
   timestamp. A platform outside the closed set is replaced by the one the
   user agent shows.
   No raw address or user agent enters our analytics logs or database.
+- posthog-js drops automated browsers. The paths that send without it drop
+  them too: named events and the early-exit beacon check `navigator.webdriver`,
+  and both capture routes refuse a user agent on PostHog's own bot list.
+  Otherwise a bot counts as a visitor with product events and no pageview.
 - The off switch and `before_send` stop new measurements. Already collected
   batches and retries may finish sending. Only public SDK APIs are used.
   PostHog hashes the original timestamp's day and drops out-of-range dates.
 - PostHog and Vercel SDKs wait for the first map pin frame, or the existing
   map readiness ceiling. Other pages wait for load and idle. An early hide
   attempts a small cookieless pageview beacon without loading the SDK.
+- An `$exception` keeps a safe error type and a redacted value, never the
+  message. It carries up to 30 first-party frames: browser chunks under
+  `/_next/static/` on the page origin, or server files under the app root as
+  relative paths. A frame keeps file, function, line and column only.
 - Only five bounded campaign labels enter page memory. Advertising click IDs,
   browser language and time zone are excluded. Cookieless processing removes
   addresses before GeoIP enrichment, so it supplies no country or city.
@@ -50,9 +59,24 @@ This replaces the earlier opt-in and persistent device identity contract.
   analytics > Events retention. The draft privacy sentence describes that
   intended period. Deletion can take longer. Never promise exact deletion.
 
+- Account retention comes from the database, never from an analytics identity.
+  `account_active_days` (migration 0319) records signed-in days. Migration 0323
+  exposes schema `analytics_export` to the PostHog data warehouse through role
+  `posthog_reader`. It holds six owner-rights views and no tables. Account
+  days carry a sha256 pseudonym, the signup day and the active day. Plans and
+  Pint Drops are daily counts by city, stop count or price band.
+  `community_prices`, `drinks` and `pub_heritage` keep only price, drink and
+  heritage facts. No account, device or round id, email, phone, handle, person
+  name, Plan title, text a person wrote or IP address leaves.
+  The role reads nothing else. Never join this slice to visitor events.
+- The warehouse source uses full refresh, so a deleted account leaves PostHog
+  at the next sync. The analytics off switch governs browser measurement only.
+  The privacy notice says both.
+
 ## Consequences
 
 Daily unique visitors are estimates. Shared network and browser combinations
 can merge. A network change can count one person twice. Weekly visitor totals
-count visitor-days, not weekly people or retention. Account DAU and WAU must
-come from our database in separate work. No analytics identity can supply them.
+count visitor-days, not weekly people or retention. Account DAU, WAU and
+retention come from the `analytics_export` views. Anyone who holds a raw
+account id can recompute its pseudonym, so the slice stays personal data.

@@ -111,6 +111,9 @@ export default function PrivacyPage() {
           sign-in codes. It is never shown to anybody. You must choose one public handle, which is linked to your
           authenticated account and is the only identity shown with contributions.
           For your account, we keep each day you were active, the first and last time you were active that day, your visit count, your coarse device and browser type, and whether you used the website or app for about 13 months to understand how people use PUBMAXX.
+          PostHog receives a pseudonymous copy of only your active days and the day you joined, to count how many accounts come back.
+          A one-way code replaces your account ID. The copy has no email, phone number, handle or name, and the analytics switch does not change it.
+          When you delete your account, its days leave our database at once and leave PostHog&rsquo;s copy at its next sync.
           You need a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
           You can add, change or clear your date of birth in your private account details.
           Your date of birth stays private and never limits or changes what you
@@ -485,8 +488,9 @@ export default function PrivacyPage() {
           <li>
             Product events use a closed list of names and allowed values. Our
             server checks them again before sending them. Crash reports contain
-            only the error type and a coarse app path. Error messages and stack
-            traces are removed. Person profiles, session recordings, autocapture,
+            the error type, a coarse app path and the places in our own code
+            where the crash happened. Error messages are removed, and so are
+            code locations from browser extensions and other sites. Person profiles, session recordings, autocapture,
             heatmaps and surveys are disabled.
           </li>
           <li>
@@ -778,6 +782,11 @@ export default function PrivacyPage() {
               address needed for a daily estimate. IP anonymisation is on.
               Person profiles and session recordings are off. Events never link
               to your account and visitor identifiers change each day.
+              It also reads a small read-only slice of our database: daily counts
+              of Plans and Pint Drops by city, pub prices and pub history with
+              nothing that says who sent them, and the pseudonymous account days
+              described under If you make an account. We never join that
+              slice to events.
             </dd>
           </div>
           <div className="legalRow">
