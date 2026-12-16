@@ -47,7 +47,7 @@ type VenueImageProps = {
   frame?: "cover";
   /** Crop a filled image without styling Next Image outside this primitive. */
   fit?: "cover" | "contain";
-  /** Show this content when every photo source fails. */
+  /** Show this content while a cover loads and when every photo source fails. */
   unavailableFallback?: ReactNode;
   /**
    * The box this picture is drawn in, as a `sizes` value. Spent only on a
@@ -85,6 +85,7 @@ export default function VenueImage({
   // order gets its turn. Callers pass fresh array literals every render, so
   // the reset keys off a content signature of the source set (the repo's
   // adjust-state-during-render idiom — never an effect).
+  const [loadedCover, setLoadedCover] = useState<string | null>(null);
   const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(new Set());
   const sourcesKey = sources.map((s) => `${s.provenance}:${s.url ?? ""}`).join("|");
   const [prevSourcesKey, setPrevSourcesKey] = useState(sourcesKey);
@@ -94,6 +95,7 @@ export default function VenueImage({
   }
 
   const resolved = resolveVenueImage(sources, failedUrls);
+  if (loadedCover !== null && loadedCover !== resolved?.url) setLoadedCover(null);
 
   if (!resolved) {
     if (unavailableFallback !== undefined) return <>{unavailableFallback}</>;
@@ -116,6 +118,7 @@ export default function VenueImage({
   }
 
   const { url: src, provenance } = resolved;
+  const waitingForCover = fill && frame === "cover" && unavailableFallback != null && loadedCover !== src;
   const provenanceLabel = VENUE_IMAGE_PROVENANCE_LABEL[provenance];
   // Only a proxied photo can be resized: a community photo is a signed Storage
   // URL we do not re-encode, so it keeps the unoptimized path exactly as it was.
@@ -127,7 +130,8 @@ export default function VenueImage({
     setFailedUrls((prev) => (prev.has(src) ? prev : new Set(prev).add(src)));
 
   return (
-    <figure className={`venueImage${frame === "cover" ? " venueImage--coverFrame" : ""} ${className}`.trim()} title={credit === "icon" ? provenanceLabel : undefined}>
+    <figure className={`venueImage${frame === "cover" ? " venueImage--coverFrame" : ""} ${className}`.trim()} title={!waitingForCover && credit === "icon" ? provenanceLabel : undefined}>
+      {waitingForCover ? unavailableFallback : null}
       {fill ? (
         <Image
           src={src}
@@ -138,6 +142,7 @@ export default function VenueImage({
           style={fit ? { objectFit: fit } : undefined}
           priority={priority}
           {...sizing}
+          onLoad={waitingForCover ? () => setLoadedCover(src) : undefined}
           onError={markFailed}
         />
       ) : (
@@ -154,7 +159,11 @@ export default function VenueImage({
           onError={markFailed}
         />
       )}
-      {credit === "icon" ? <span className="venueImage__provenance venueImage__provenance--icon" role="img" aria-label={provenanceLabel}><Camera size={14} aria-hidden="true" /></span> : <span className="venueImage__provenance">{provenanceLabel}</span>}
+      {!waitingForCover && (credit === "icon" ? (
+        <span className="venueImage__provenance venueImage__provenance--icon" role="img" aria-label={provenanceLabel}>
+          <Camera size={14} aria-hidden="true" />
+        </span>
+      ) : <span className="venueImage__provenance">{provenanceLabel}</span>)}
       {caption ? <figcaption className="venueImage__caption">{caption}</figcaption> : null}
     </figure>
   );
