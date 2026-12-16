@@ -153,7 +153,6 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
     <div className="planAccountGate" role="status">
       {state === "sign-in" ? (
         <>
-          {!vote ? <PlanSignInShown /> : null}
           <EmptyState pageHeading title={signInTitle(vote, pubName)}>
             {vote ? <VotePreview key={plannerPath} path={plannerPath} /> : "You’ll get a link for your mates. They can open it without an account."}
           </EmptyState>
@@ -168,6 +167,7 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
               Sign in
             </Link>
           </Button>
+          {!vote ? <PlanSignInShown /> : null}
         </>
       ) : state === "claim" ? (
         <EmptyState
