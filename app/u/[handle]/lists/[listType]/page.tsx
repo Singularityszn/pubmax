@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { cache } from "react";
 
 import SiteNav from "@/components/nav/SiteNav";
 import SavedListDetail from "@/components/profile/SavedListDetail";
@@ -28,13 +29,19 @@ type SavedListDisplayCounts = {
   savedPubs: number;
 };
 
+// generateMetadata and the page share these reads within one request.
+const readList = cache((handle: string, listType: string) => readPublicSavedList(handle, listType));
+const readFollowerCounts = cache((ownerHandle: string, listType: string) =>
+  savedListFollowsStore().counts(ownerHandle, listType),
+);
+
 function plural(count: number, singular: string): string {
   return `${count} ${singular}${count === 1 ? "" : "s"}`;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle, listType: rawListType } = await params;
-  const read = await readPublicSavedList(handle, rawListType);
+  const read = await readList(handle, rawListType);
   // A private account's list is the same not-found as the page.
   if (read.status === "hidden") notFound();
   if (read.status === "invalid") {
@@ -46,7 +53,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const { ownerHandle, listType, venues } = read;
   const listCounts = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])
-    ? await savedListFollowsStore().counts(ownerHandle, listType)
+    ? await readFollowerCounts(ownerHandle, listType)
     : null;
   const counts: SavedListDisplayCounts = {
     followers: listCounts?.followers ?? null,
@@ -79,7 +86,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function SavedListPage({ params }: PageProps) {
   const { handle, listType: rawListType } = await params;
-  const read = await readPublicSavedList(handle, rawListType);
+  const read = await readList(handle, rawListType);
   if (read.status === "hidden") notFound();
 
   const socialFriendsLaunchEnabled = isSocialFriendsLaunchEnabled(
@@ -92,7 +99,7 @@ export default async function SavedListPage({ params }: PageProps) {
     venues = read.venues;
     counts = {
       followers: socialFriendsLaunchEnabled
-        ? (await savedListFollowsStore().counts(read.ownerHandle, read.listType)).followers
+        ? (await readFollowerCounts(read.ownerHandle, read.listType)).followers
         : null,
       savedPubs: venues.length,
     };

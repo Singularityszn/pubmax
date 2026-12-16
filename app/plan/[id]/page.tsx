@@ -4,6 +4,7 @@ import "@/components/plan/planShortlist.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import PlacePhoto from "@/components/listing/PlacePhoto";
 import { areaRoutePlacePhoto, type PlacePhoto as PlacePhotoData } from "@/components/listing/placePhotoRules";
@@ -56,16 +57,20 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+// generateMetadata and the page share these reads within one request.
+const readPlan = cache((id: string) => planStore().read(id));
+const readShortlist = cache((id: string) => readPlanShortlist(id));
+
 // Crew vibe tally, fail-soft: the pre-migration 503 window (or any store
 // error) reads as "no votes yet" and the page renders exactly as before.
-async function readVibeTally(id: string): Promise<VibeTally | null> {
+const readVibeTally = cache(async (id: string): Promise<VibeTally | null> => {
   try {
     const result = await planCollaborationStore().vibeTally(id);
     return result.ok ? result.tally : null;
   } catch {
     return null;
   }
-}
+});
 
 // AN INVITE IS ONE CREW'S NIGHT, SO IT IS NOT A SEARCH RESULT.
 //
@@ -84,14 +89,14 @@ const PLAN_INVITE_ROBOTS = {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const read = await planStore().read(id);
+  const read = await readPlan(id);
   // A read we could not run is not a plan that has gone. It is never indexed
   // either way, so the unfurl says the neutral thing and the page below says
   // the honest one.
   if (read.status === "unavailable") return { title: "Plan", robots: PLAN_INVITE_ROBOTS };
   if (read.status === "absent") return { title: "Plan not found", robots: PLAN_INVITE_ROBOTS };
   const state = read.state;
-  if ((await readPlanShortlist(id)).status !== "missing") {
+  if ((await readShortlist(id)).status !== "missing") {
     return { title: "Group night", robots: PLAN_INVITE_ROBOTS };
   }
   // Vibe stamp on the unfurl (share loop, issue #438): a valid ?vibe= on the
@@ -154,7 +159,7 @@ const ENDING_LABEL: Record<"food" | "get_home" | "keep_going", string> = {
 
 export default async function PlanPage({ params }: Props) {
   const { id } = await params;
-  const read = await planStore().read(id);
+  const read = await readPlan(id);
   // THE PLAN HAS NOT CLOSED; WE COULD NOT LOOK. `get` answered null for an
   // unknown plan and for a store error alike, and this page turned both into
   // the not-found surface, so one Supabase blip told a host their own night
@@ -163,7 +168,7 @@ export default async function PlanPage({ params }: Props) {
   if (read.status === "unavailable") return <PlanReadUnavailable href={`/plan/${id}`} />;
   if (read.status === "absent") notFound();
   const state = read.state;
-  const shortlist = await readPlanShortlist(id);
+  const shortlist = await readShortlist(id);
   if (shortlist.status === "unavailable") return <PlanReadUnavailable href={`/plan/${id}`} />;
   if (shortlist.status === "found") {
     return (
