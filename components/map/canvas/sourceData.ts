@@ -106,3 +106,18 @@ export function writeSourceData(
   }
   void writeSettled(map, source, data);
 }
+
+/** Preserve the layer stack, but do not send a second empty index to the worker. */
+export function writeOverlayData(
+  map: maplibregl.Map,
+  sourceId: string,
+  data: GeoJSON.FeatureCollection,
+): void {
+  const source = map.getSource<maplibregl.GeoJSONSource>(sourceId);
+  if (!source) return;
+  if (data.features.length === 0) {
+    const current = source.serialize().data;
+    if (typeof current !== "string" && current?.type === "FeatureCollection" && current.features.length === 0) return;
+  }
+  void source.setData(data);
+}
