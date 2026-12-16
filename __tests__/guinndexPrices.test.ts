@@ -7,7 +7,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { createRequire } from "node:module";
 import path from "node:path";
 
-import { guinndexPackRows, readGuinndexObservation } from "@/lib/harvest/guinndex";
+import { listingPackRows } from "@/lib/harvest/listingPackRows";
+import { readGuinndexObservation } from "@/lib/harvest/guinndex";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { indexCandidates, matchGuinndexPub, venueCandidates, writeGuinndexCache } from "../scripts/build_guinndex_prices.mjs";
 import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
@@ -16,14 +17,14 @@ import { ownReadingDays, ownReadingKey, pinnedReadingKeys } from "../scripts/lib
 it("uses a partial Guinndex read only for missing pubs until the next full snapshot", () => {
   const original = { venueId: "venue-a", sourceUrl: "https://guinndex.co.uk/pub/a", priceGbp: 5 };
   const extra = { venueId: "venue-b", sourceUrl: "https://guinndex.co.uk/pub/b", priceGbp: 6 };
-  const full = { readAt: "2026-12-05T12:00:00Z", rows: [original] };
+  const full = { sourceId: "guinndex-uk", readAt: "2026-12-05T12:00:00Z", rows: [original] };
   const partial = {
-    readAt: "2026-12-15T12:00:00Z",
+    sourceId: "guinndex-uk", readAt: "2026-12-15T12:00:00Z",
     rows: [{ ...original, priceGbp: 4 }, { ...extra, sourceUrl: original.sourceUrl }, extra],
   };
-  expect(guinndexPackRows(full, partial)).toEqual([original, extra]);
-  expect(guinndexPackRows({ ...full, readAt: partial.readAt }, partial)).toEqual([original]);
-  expect(guinndexPackRows(full, { ...partial, readAt: "unknown" })).toEqual([original]);
+  expect(listingPackRows(full, partial)).toEqual([original, extra]);
+  expect(listingPackRows({ ...full, readAt: partial.readAt }, partial)).toEqual([original]);
+  expect(listingPackRows(full, { ...partial, readAt: "unknown" })).toEqual([original]);
 });
 
 const NOW = Date.parse("2026-11-09T12:00:00Z");

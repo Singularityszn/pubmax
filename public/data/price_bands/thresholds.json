@@ -2,59 +2,69 @@
   "rule": "terciles",
   "minSample": 30,
   "all": {
-    "cheapMaxGbp": 5.45,
-    "averageMaxGbp": 6.4,
-    "sampleSize": 1658
+    "cheapMaxGbp": 5.4,
+    "averageMaxGbp": 6.35,
+    "sampleSize": 1724
   },
   "cities": {
     "birmingham": {
-      "cheapMaxGbp": 4.4,
-      "averageMaxGbp": 5.65,
-      "sampleSize": 64
+      "cheapMaxGbp": 4.35,
+      "averageMaxGbp": 5.4,
+      "sampleSize": 66
     },
     "bristol": {
-      "cheapMaxGbp": 5.6,
+      "cheapMaxGbp": 5.5,
       "averageMaxGbp": 6.5,
-      "sampleSize": 42
+      "sampleSize": 54
+    },
+    "cambridge": {
+      "cheapMaxGbp": 5.9,
+      "averageMaxGbp": 6.6,
+      "sampleSize": 35
     },
     "glasgow": {
       "cheapMaxGbp": 4.55,
       "averageMaxGbp": 5.3,
-      "sampleSize": 71
+      "sampleSize": 72
     },
     "leeds": {
-      "cheapMaxGbp": 4.9,
-      "averageMaxGbp": 5.8,
-      "sampleSize": 51
+      "cheapMaxGbp": 4.89,
+      "averageMaxGbp": 5.7,
+      "sampleSize": 60
     },
     "liverpool": {
       "cheapMaxGbp": 4.19,
-      "averageMaxGbp": 4.99,
-      "sampleSize": 61
+      "averageMaxGbp": 4.92,
+      "sampleSize": 63
     },
     "london": {
       "cheapMaxGbp": 5.65,
       "averageMaxGbp": 6.5,
-      "sampleSize": 1209
+      "sampleSize": 1220
     },
     "manchester": {
       "cheapMaxGbp": 5,
-      "averageMaxGbp": 6,
-      "sampleSize": 73
+      "averageMaxGbp": 6.05,
+      "sampleSize": 84
+    },
+    "oxford": {
+      "cheapMaxGbp": 5.4,
+      "averageMaxGbp": 6.5,
+      "sampleSize": 32
     }
   },
   "sampleSizes": {
-    "bath": 16,
-    "birmingham": 64,
-    "bristol": 42,
-    "cambridge": 29,
+    "bath": 19,
+    "birmingham": 66,
+    "bristol": 54,
+    "cambridge": 35,
     "durham": 8,
-    "glasgow": 71,
-    "leeds": 51,
-    "liverpool": 61,
-    "llandudno": 8,
-    "london": 1209,
-    "manchester": 73,
-    "oxford": 26
+    "glasgow": 72,
+    "leeds": 60,
+    "liverpool": 63,
+    "llandudno": 11,
+    "london": 1220,
+    "manchester": 84,
+    "oxford": 32
   }
 }

@@ -67,6 +67,8 @@ export function isBeerPintBundleRow(row: Parameters<typeof isLivePintBundleRow>[
 const beerLabel = cachedLabelRead((label) => {
   if (isNonAlcoholicDrink(label)) return false;
   if (label.trim() && !headlineDrink(label) && !isPintServingField(label)) return false;
+  // Cherry Reds lists this 4% pale ale by name. The general taxonomy treats juice as a soft drink.
+  if (label.trim().toLowerCase() === "twisted barrel pixel juice pale") return true;
   const namedCategories = drinkCategoriesInText(label.replace(BEER_STYLE_WORDS, " "));
   return namedCategories.size === 0 || (namedCategories.has("beer")
     && [...namedCategories].every((named) => named === "beer" || named === "coffee"));
