@@ -10,6 +10,10 @@
 -- therefore exposes only a pseudonym, days, coarse labels and counts. They are
 -- security barriers, so a reader's predicate cannot run before the view's filter.
 --
+-- account_activity_days starts from every signed-up account. An account with no
+-- recorded day has one row with a null active_day, so a signup cohort keeps its
+-- whole size after a lost signal or the 13-month prune.
+--
 -- account_key is sha256 over a fixed label and the account id. Without a stored
 -- secret there is no keyed hash. A UUID cannot be guessed from its hash, but
 -- anyone who already holds a raw account id can recompute its key.
@@ -87,11 +91,11 @@ revoke all on schema analytics_export from public, anon, authenticated, service_
 create view analytics_export.account_activity_days
 with (security_barrier = true, security_invoker = false) as
 select
-  encode(sha256(convert_to('pubmax-analytics-export-v1:' || d.account_id::text, 'UTF8')), 'hex') as account_key,
+  encode(sha256(convert_to('pubmax-analytics-export-v1:' || u.id::text, 'UTF8')), 'hex') as account_key,
   (u.created_at at time zone 'UTC')::date as signup_day,
   d.active_day
-from public.account_active_days d
-join auth.users u on u.id = d.account_id
+from auth.users u
+left join public.account_active_days d on d.account_id = u.id
 where not u.is_anonymous;
 
 create view analytics_export.plans_daily
