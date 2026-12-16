@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import VenueImage from "@/components/media/VenueImage";
 import { Button } from "@/components/ui/button";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { recordShare, shareLinkViaSheet } from "@/lib/shareSheet";
+import { scrollMotionBehavior } from "@/lib/scrollMotion";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { ukMeetingTime } from "@/lib/ukMeetingTime";
@@ -19,6 +20,13 @@ export default function NationalPubInvite({ pub }: { pub: UkBasePub }) {
   const [busy, setBusy] = useState(false);
   const [manual, setManual] = useState(false);
   const hint = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = panel.current;
+    if (node?.closest('[data-spring-axis="vertical"]')) {
+      node.scrollIntoView({ block: "start", behavior: scrollMotionBehavior() });
+    }
+  }, []);
   const time = ukMeetingTime(value);
   const url = new URL(venueMapUrl(pub.id), PRODUCTION_SITE_ORIGIN);
   url.searchParams.set("at", formatSelectionHint(pub.lat, pub.lng));
@@ -54,7 +62,7 @@ export default function NationalPubInvite({ pub }: { pub: UkBasePub }) {
   }
 
   return (
-    <div className="nationalPubInvite">
+    <div ref={panel} className="nationalPubInvite">
       <label>
         Meeting time (UK)
         <input type="datetime-local" required disabled={busy} value={value}

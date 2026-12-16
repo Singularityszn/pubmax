@@ -2,7 +2,8 @@
 
 import { applyPlacesEnrichment } from "@/lib/venuePlacesEnrichment";
 
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
+import { VenueSheetExpandContext } from "@/components/mobile/mapSheetBrowseContext";
 import { useBasePricePresence } from "@/components/map/pubmap/useBasePricePresence";
 import { priceBand, priceBandAreaForVenue, priceBandNote } from "@/lib/priceBand";
 import { ExternalLink, MapPin, Sparkles, Share2 } from "lucide-react";
@@ -378,6 +379,7 @@ export default function UnverifiedPubSheet({
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuOpen = openMenuId === pub.id;
   const [inviteId, setInviteId] = useState<string | null>(null);
+  const expandVenue = useContext(VenueSheetExpandContext);
   const canInvite = supportsInvitation(pub);
   const inviteOpen = canInvite && inviteId === pub.id;
   const osmFacts = factsForPub(osm, pub.id);
@@ -451,7 +453,10 @@ export default function UnverifiedPubSheet({
         ) : null}
         {canInvite ? (
           <Button type="button" variant="secondary" aria-expanded={inviteOpen}
-            onClick={() => setInviteId(inviteOpen ? null : pub.id)}>
+            onClick={() => {
+              if (!inviteOpen) expandVenue?.();
+              setInviteId(inviteOpen ? null : pub.id);
+            }}>
             Meet here
           </Button>
         ) : null}
