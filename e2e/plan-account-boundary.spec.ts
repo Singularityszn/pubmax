@@ -436,13 +436,18 @@ test(`a guest draft survives the first sign-in from the Plan sign-in door throug
   await expect(page).toHaveURL(/\/login\?from=%2Fplan$/);
   expect(creations).toBe(0);
   expect(await page.evaluate(() => sessionStorage.getItem('pubmax:plan-sign-in:v1'))).not.toBeNull();
+  // The address can change before the intercepted sheet mounts. A session
+  // that already exists at mount deliberately opens the full account page.
+  await expect(page.getByRole('dialog', { name: 'Sign in to plan a crawl' })).toBeVisible();
   await shot(page, `${door}-signed-out-plan-asks-for-sign-in`);
   await auth.signedInAs('A');
   if (door === 'login page') {
     await providerEvent(page, 'A');
-    expect(await page.evaluate(() => sessionStorage.getItem('pubmax:plan-sign-in:v1'))).toBeNull();
+    // Let the sheet return to the composer before checking the sign-in marker.
+    await expect(page).toHaveURL(/\/plan$/);
+  } else {
+    await page.goto('/plan');
   }
-  await page.goto('/plan');
   await signedIn(page, 'A');
   expect(await page.evaluate(() => sessionStorage.getItem('pubmax:plan-sign-in:v1'))).toBeNull();
   await page.reload();
