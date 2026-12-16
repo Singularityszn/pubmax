@@ -13,8 +13,10 @@ import {
 } from "@/lib/bundleDrinkFields";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
+import { archiveListings, isArchivedPint, PINT_PRICE_ARCHIVE } from "@/lib/harvest/pintPriceArchive";
+import { listingPackRows, pubWatchPageAdditions } from "@/lib/harvest/listingPackRows";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
-import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID, pubWatchPageNamesPub, pubWatchVenueRef } from "@/lib/harvest/pubwatch";
+import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID, publishablePubWatchRows } from "@/lib/harvest/pubwatch";
 import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
 import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
 import {
@@ -46,6 +48,7 @@ import {
   namesLikelySamePub,
   normalizeVenueIdentityName,
 } from "./lib/venueCanonicalization.mjs";
+import { resolvePubWatchListing } from "./lib/pubWatchListing.mjs";
 const ROOT = process.cwd();
 const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
 const OSM_PUBS = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
@@ -76,14 +79,16 @@ const REGION_HARVEST_FILES = ["london_scrape.jsonl", "towns_scrape.jsonl"].map((
 const GUINNDEX_ROWS = path.join(ROOT, "data/uk_prices/guinndex.json");
 /** Each third party's price pack and the registry row that permits it. */
 const LISTING_PACKS = [
-  { file: GUINNDEX_ROWS, listing: { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER } },
+  { file: GUINNDEX_ROWS, supplement: "guinndex_gaps.json", listing: { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER } },
   ...Object.values(PUBWATCH_PACKS).map(({ file }) => ({
     file: path.join(ROOT, file),
+    supplement: path.basename(file, ".json") + "_gaps.json",
     listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
   })),
-  { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
+  { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), supplement: "pubexchange_gaps.json", listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
   {
     file: path.join(ROOT, "data/uk_prices/cheapestpint.json"),
+    supplement: "cheapestpint_gaps.json",
     listing: { sourceId: CHEAPEST_PINT_SOURCE_ID, publisher: CHEAPEST_PINT_PUBLISHER },
   },
 ];
@@ -280,10 +285,20 @@ export async function collectRows(report, computedAt) {
   }
 
   // --- lane 3: third parties' price listings, each under its own exception --
-  const listingPacks = LISTING_PACKS.filter(({ file }) => existsSync(file)).map(({ file, listing }) => {
+  const revisits = path.join(ROOT, "data/uk_prices/pubwatch_revisits.json");
+  const watchPages = existsSync(revisits) ? read(revisits) : null;
+  const listingPacks = LISTING_PACKS.filter(({ file }) => existsSync(file)).map(({ file, listing, supplement }) => {
     const pack = read(file);
-    return { listing, rows: Array.isArray(pack.rows) ? pack.rows : [] };
+    const gapFile = supplement && path.join(ROOT, "data/uk_prices", supplement);
+    const rows = gapFile && existsSync(gapFile) && pack.sourceId === listing.sourceId
+      ? listingPackRows(pack, read(gapFile))
+      : Array.isArray(pack.rows) ? pack.rows : [];
+    if (listing.sourceId === PUBWATCH_SOURCE_ID && watchPages) {
+      return { listing, rows: rows.concat(publishablePubWatchRows(pubWatchPageAdditions(pack, watchPages))) };
+    }
+    return { listing, rows };
   });
+  listingPacks.push({ listing: PINT_PRICE_ARCHIVE, rows: archiveListings(snapshotPubs) });
   const { leftDays, readings } = venueDetails();
   const curated = curatedBaseline(undefined, readings, now);
   addListingSiteRows(listingPacks, {
@@ -348,7 +363,7 @@ function osmSnapshotPubs() {
 
 /**
  * What each snapshot pub states about itself that a branch URL could name it
- * by, keyed by OSM id: its name, locality, address and own stated website.
+ * by, keyed by OSM id. Location also guards reviewed PubWatch redraws.
  */
 export function osmPubIdentities(snapshotPubs) {
   const identities = new Map();
@@ -356,6 +371,9 @@ export function osmPubIdentities(snapshotPubs) {
     if (typeof pub?.osmId !== "string") continue;
     identities.set(pub.osmId, {
       name: pub.name ?? null,
+      lat: pub.lat,
+      lng: pub.lng,
+      postcode: pub.postcode,
       locality: pub.locality ?? null,
       address: pub.address ?? null,
       website: pub.website ?? null,
@@ -511,14 +529,6 @@ const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
  * `priceSource` is crowdsourced or names none has no dated evidence on the
  * page at all, so it is dropped (`droppedReadDatedUnsourced`).
  */
-function pubWatchRowRefusal(pathname, baseRef, pubIdentities) {
-  if (!baseRef || !Object.keys(PUBWATCH_PACKS).some((pack) => pubWatchVenueRef(pathname, pack) === baseRef)) return "droppedOtherBranch";
-  const osmId = baseRef.replace(/^([nwr])(\d+)$/, (_, type, id) => `${{ n: "node", w: "way", r: "relation" }[type]}/${id}`);
-  const name = pubIdentities.get(osmId)?.name;
-  if (typeof name !== "string" || !name.trim()) return "droppedUnnamed";
-  return pubWatchPageNamesPub(pathname, name) ? null : "droppedOtherBranch";
-}
-
 export function addListingSiteRows(
   packs,
   { listing, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pinnedKeys = new Set(), pubIdentities = new Map(), leftDays = new Map(), push, report },
@@ -527,9 +537,10 @@ export function addListingSiteRows(
   const priced = new Set(pinnedKeys);
   const readDated = [];
   for (const { listing, rows } of packs) {
-    const source = harvestSource(listing.sourceId);
+    const source = listing === PINT_PRICE_ARCHIVE ? PINT_PRICE_ARCHIVE : harvestSource(listing.sourceId);
     const host = source ? new URL(source.url).host : null;
     for (const row of rows) {
+      if (listing === PINT_PRICE_ARCHIVE && !isArchivedPint(row)) continue;
       const url = allowedListingUrl(row, source, host, isHarvestableDrinkUpdateUrl);
       if (!url) {
         report.droppedRefusedHost += 1;
@@ -537,18 +548,22 @@ export function addListingSiteRows(
       }
       const baseRef =
         typeof row.venueId === "string" && row.venueId.startsWith("venue-uk-") ? row.venueId.slice("venue-uk-".length) : null;
-      if (baseRef && servedRefs.size > 0 && !servedRefs.has(baseRef) && !owners.has(baseRef)) {
-        report.droppedUnresolvedVenue += 1;
-        continue;
-      }
+      let ownedId = row.venueId;
       if (listing.sourceId === PUBWATCH_SOURCE_ID) {
-        const refusal = pubWatchRowRefusal(url.pathname, baseRef, pubIdentities);
+        const { ref, refusal } = resolvePubWatchListing(url.pathname, baseRef, {
+          servedRefs, owners, pubIdentities, radius: REDRAWN_PUB_METERS,
+        });
         if (refusal) {
           report[refusal] = (report[refusal] ?? 0) + 1;
           continue;
         }
+        ownedId = owners.get(ref) ?? `venue-uk-${ref}`;
+      } else if (owners.has(baseRef)) {
+        ownedId = owners.get(baseRef);
+      } else if (baseRef && servedRefs.size > 0 && !servedRefs.has(baseRef)) {
+        report.droppedUnresolvedVenue += 1;
+        continue;
       }
-      const ownedId = (baseRef && owners.get(baseRef)) || row.venueId;
       const venueId = venueAliases[ownedId] ?? ownedId;
       if (typeof venueId !== "string" || venueId.length === 0) {
         report.droppedUnresolvedVenue += 1;

@@ -381,6 +381,8 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   { sourceUrl: "https://moyletts.co.uk/blog/moyletts-spotlight-2-matt-leppier-our-in-house-kitchen", category: "beer", priceGbp: 5.8, drinkLabel: "Moylett's Blog MOYLETT'S \u2618 LOWER CLAPTON \u2618" },
   // An online shop's can price, under a label that runs two products together.
   { sourceUrl: "https://radbeer.com/collections/beer", category: "beer", priceGbp: 2.95, drinkLabel: "opian Golden Thread Salopian Golden Thread Loading image: Utopian Premium Lager" },
+  // The Running Horse's current drinks menu lists this spritz at £8.
+  { sourceUrl: "https://www.runninghorseinn.co.uk/our-menus", observedAt: "2026-09-04T13:33:54.861Z", category: "cocktail", priceGbp: 7, drinkLabel: "Martini Rosso Spritz" },
   // The 2026-11-22 read lists Young's Original by name alone at the same price.
   { sourceUrl: "https://www.windmillclapham.co.uk/food-drink/", observedAt: "2026-09-21T18:26:42.094Z", category: "beer", priceGbp: 6.35, drinkLabel: "Draught Cask Ales, Beers & Cider Young's Original" },
 ];
@@ -427,6 +429,15 @@ const GREENE_KING_REREAD_MENUS = new Set([
 const TRUNCATED_PRICE_LABEL = /^\.\d/;
 
 export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
+  // Page 6 of The Salisbury's DRINKS-MENU-FULL-1205.pdf lists these two
+  // figures for Guinness 0.0% and Nirvana Pils 0.5%. Keep the original
+  // listings for review. A later report at the same price remains eligible.
+  if (row.lane === "listing-site" && row.standing === "listed" && row.category === "beer" &&
+      row.venueId === "venue-19svw63" && row.servingSize === "Pint" &&
+      row.sourceUrl === "https://pubwatchuk.co.uk/london/venue/london--the-salisbury--w223934463") {
+    return (row.observedAt === "2026-11-02" && row.drinkLabel === "Guinness" && row.priceGbp === 6.1) ||
+      (row.observedAt === "2026-08-05" && row.drinkLabel === "Lager" && row.priceGbp === 5.95);
+  }
   return row.lane === "site-harvest" && row.standing === "listed" &&
     (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
     TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") ||
