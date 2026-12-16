@@ -28,7 +28,8 @@ function setWindow(navigatorOverrides: FakeNavigator = {}, pathname = "/tonight"
     sendBeacon: vi.fn().mockReturnValue(true),
     ...navigatorOverrides,
   };
-  (globalThis as { navigator?: unknown }).navigator = nav;
+  // Node defines a getter-only navigator, so replace it rather than assign.
+  Object.defineProperty(globalThis, "navigator", { value: nav, configurable: true, writable: true });
   (globalThis as { window?: unknown }).window = {
     location: { origin: "https://pubmaxxing.com", pathname },
     document: { referrer: "https://example.com/london-pubs?ask=free-text#results" },
@@ -109,6 +110,29 @@ describe("trackEvent", () => {
         referrer: "https://example.com",
       },
     });
+  });
+
+  it.each([
+    ["the web", "web", {}, undefined],
+    ["the iOS shell bridge", "ios", {}, "ios"],
+    ["the Android shell bridge", "android", {}, "android"],
+    ["the Android shell user agent", "android", { userAgent: "Mozilla/5.0 (Linux; Android 15) PUBMAXXING-App" }, undefined],
+  ])("an event from %s says %s", async (_name, expected, nav, bridge) => {
+    setWindow(nav as FakeNavigator);
+    if (bridge) {
+      (globalThis as { window: { Capacitor?: unknown } }).window.Capacitor = {
+        isNativePlatform: () => true,
+        getPlatform: () => bridge,
+      };
+    }
+    setAnalyticsConsent(true);
+
+    trackEvent("pwa_standalone_launch");
+
+    const beacon = (globalThis as { navigator: FakeNavigator }).navigator
+      .sendBeacon as ReturnType<typeof vi.fn>;
+    const payload = JSON.parse(await (beacon.mock.calls[0]?.[1] as Blob).text()) as Record<string, unknown>;
+    expect(payload.platform).toBe(expected);
   });
 
   it("retains a verified event after lost delivery and retries without a beacon", async () => {

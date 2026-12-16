@@ -17,6 +17,7 @@ import {
 } from "@/lib/posthogClient";
 import { analyticsReferrerFromUrl } from "@/lib/analyticsPath";
 import { discardBody } from "@/lib/responseBody";
+import { appPlatform } from "@/lib/nativePlatform";
 
 const ENDPOINT = "/api/events";
 const VERIFIED_OUTBOX_KEY = "pubmaxx:analytics-verified-outbox:v1";
@@ -301,6 +302,7 @@ export function trackEvent(
       anonymousId,
       analyticsConsent: true,
       context: analyticsBrowserContext(),
+      platform: appPlatform(),
       ...(options?.deliveryToken ? { deliveryToken: options.deliveryToken } : {}),
       ts: Date.now(),
     });

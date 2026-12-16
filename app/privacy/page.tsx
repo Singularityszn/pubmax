@@ -468,7 +468,8 @@ export default function PrivacyPage() {
             the same person twice.
           </li>
           <li>
-            Page visits and events include browser and version, operating
+            Page visits and events include whether they came from the website
+            or the iOS or Android app, browser and version, operating
             system, device type, screen and viewport size, the referrer and
             coarse app paths. Five short campaign tags tell us which poster or link
             brought a visit. Advertising click identifiers stay out. Page exits,

@@ -14,6 +14,7 @@ import {
   analyticsUrlWithoutQuery,
 } from "@/lib/analyticsPath";
 import { currentAnalyticsAttributionProps } from "@/lib/analyticsAttribution.mjs";
+import { appPlatform } from "@/lib/nativePlatform";
 import {
   MAP_LOAD_TIMING_EVENT,
   sanitizeMapLoadTimingProps,
@@ -226,6 +227,9 @@ function standardBrowserProperties(
     // journey from a drinker's real night across both transports. The SDK
     // already sends $host; a named event never can.
     ...currentAnalyticsAttributionProps(),
+    // Computed here, never read from the event, so the SDK cannot be told
+    // another value. The same closed value trackEvent sends.
+    platform: appPlatform(),
   };
   for (const key of CAMPAIGN_KEYS) {
     const value = campaignValue(properties[key] ?? campaign[key]);

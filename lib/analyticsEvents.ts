@@ -164,13 +164,12 @@ export const ANALYTICS_EVENTS = {
   invite_redeemed: ["inviteId"],
   // A2HS installs — beforeinstallprompt eligibility, the appinstalled
   // completion event (Android/Chrome), and standalone display-mode at launch
-  // as the iOS-compatible proxy for "already installed". No props needed.
-  // "platform" registered per the C8 drift note: #313's A2HS surface emits
-  // { platform: "android" | "ios-safari" } — without the allow-listed prop the
-  // sanitizer would strip it.
-  pwa_install_prompt_available: ["platform"],
-  pwa_install_completed: ["platform"],
-  pwa_standalone_launch: ["platform"],
+  // as the iOS-compatible proxy for "already installed". No props: every event
+  // already carries `platform` (web, ios or android) from trackEvent, so a
+  // prop of the same name would give one key two meanings.
+  pwa_install_prompt_available: [],
+  pwa_install_completed: [],
+  pwa_standalone_launch: [],
   // Wave 0.5 loop metrics. These names describe confirmed product outcomes,
   // not page views. Props stay deliberately coarse: no Plan/Memory/Story ids,
   // user content, locations, coordinates, or elapsed-time fingerprints.
