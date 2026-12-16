@@ -6166,7 +6166,7 @@ export default function PubMap({
           : locationFirstMapView}
         resumeViewport={mapResumeViewport}
         maxBounds={UK_BOUNDS}
-        fitQueryOnArrival={shouldFitQueryVenuesOnArrival(arrivalSearch)}
+        queryArrival={shouldFitQueryVenuesOnArrival(arrivalSearch) ? arrivalSearch : ""}
         searchFitToken={searchFitToken}
         searchRecoveryToken={searchRecoveryToken}
         queryVenues={searchView.frameVenues}

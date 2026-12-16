@@ -5,7 +5,6 @@ import { releaseOpeningFrame, restorePhoneOpeningPadding } from "./openingFrame"
 export { measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { fairPintRouteInsets } from "@/components/map/fairpint/fairPintRouteInsets";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
 import { boroughBoundsForQuery } from "@/lib/queryBoroughBounds";
 import { PHONE_MAP_QUERY } from "@/lib/phoneOpeningFrame";
@@ -350,12 +349,10 @@ function queryFrame(bearing: number) {
   };
 }
 
-export function useBoroughOpening(fitQuery: boolean, view: MapView) {
+export function useBoroughOpening(search: string, view: MapView) {
   const choices = useContext(BoroughBoundsContext);
-  const params = useSearchParams();
   const [frame] = useState(() => {
-    if (!fitQuery || !choices.length || typeof window === "undefined") return null;
-    const search = params ? `?${params.toString()}` : window.location.search;
+    if (!search || !choices.length || typeof window === "undefined") return null;
     const borough = boroughBoundsForQuery(search, choices);
     if (!borough) return null;
     // The first viewport decides which cells arrive. Fit before loading
