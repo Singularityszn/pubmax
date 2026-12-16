@@ -227,6 +227,18 @@ describe("osmPubFactsView", () => {
     expect(osmPubFactsView({ ...base, brewery: "yes" })).toBeNull();
   });
 
+  it("keeps the former Two Brewers operator off the Dark Horse in Croydon", () => {
+    const pub = { osmId: "node/603263788", readOn: "2026-12-15" };
+    const former = { ...pub, operator: "Shepherd Neame", brand: "Shepherd Neame" };
+    expect(osmPubFactsFromRow(former)).toEqual(former);
+    expect(osmPubFactsView(former)).toBeNull();
+    expect(osmPubFactsView({ ...former, dog: "yes" })?.ownership).toEqual([]);
+    expect(osmPubFactsView({ ...former, osmId: "node/1" })?.ownership).toHaveLength(2);
+    expect(osmPubFactsView({ ...pub, operator: "New operator" })?.ownership).toEqual([
+      { label: "Operator", value: "New operator" },
+    ]);
+  });
+
   it("rejects a malformed row", () => {
     expect(osmPubFactsFromRow({ osmId: "node/1", readOn: "yesterday", dog: "yes" })).toBeNull();
     expect(osmPubFactsFromRow({ osmId: "pub-1", readOn: "2026-10-05", dog: "yes" })).toBeNull();

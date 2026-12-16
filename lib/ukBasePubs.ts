@@ -105,10 +105,19 @@ export type UkBasePub = {
   mapEstimateLabel?: string;
 };
 
-// The operator confirms the former Wildfowler at 32 Gayton Road (FHRS 1839745).
-// https://www.thequeenelizabethpub.co.uk/nepalese-kitchen
+// Keep the mapped name searchable. Stop overriding it when OSM changes the
+// name or assigns the same spelling to a different object.
+const reviewedNames = new Map<string, readonly [string, string]>([
+  ["w286088040", ["The Wildfowler", "The Queen Elizabeth"]], // 32 Gayton Road, FHRS 1839745
+  ["n603263788", ["Two Brewers", "Dark Horse"]], // 221 Gloucester Road, FHRS 2018010
+  ["n583285623", ["Number 15", "Fifteens of St Annes"]], // 42 St Annes Road West, FHRS 109694
+  ["n3098361757", ["The Old Falcon", "The Butchers Dog"]], // 57 Market Place, FHRS 1254890
+  ["n429269516", ["The Pike & Heron", "New Inn"]], // Market Place, Hornsea, Historic England 1249384
+]);
+
 export function currentUkPubName(osmRef: string, mappedName: string): string {
-  return osmRef === "w286088040" && mappedName === "The Wildfowler" ? "The Queen Elizabeth" : mappedName;
+  const match = reviewedNames.get(osmRef);
+  return match && match[0] === mappedName ? match[1] : mappedName;
 }
 
 export function ukBaseIdFor(osmRef: string): string {

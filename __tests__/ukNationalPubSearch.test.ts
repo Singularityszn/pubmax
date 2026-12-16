@@ -27,6 +27,26 @@ describe("searchUkNationalPubs", () => {
     expect(getUkNationalPubCatalog().pubs[0]).toMatchObject(reopened);
   });
 
+  it.each([
+    ["n603263788", "Two Brewers", "Dark Horse"],
+    ["n583285623", "Number 15", "Fifteens of St Annes"],
+    ["n3098361757", "The Old Falcon", "The Butchers Dog"],
+    ["n429269516", "The Pike & Heron", "New Inn"],
+  ])("keeps searches for the old and current name on %s", (ref, old, current) => {
+    __setUkNationalPubSearchIndexForTests({ pubs: [
+      [ref, old, "", 51.5, -0.1],
+      ["n12", old, "", 52.3, 0.12],
+    ] });
+    const pub = { id: `venue-uk-${ref}`, name: current };
+    expect(searchUkNationalPubs(current).hits).toMatchObject([pub]);
+    expect(searchUkNationalPubs(old).hits).toEqual(expect.arrayContaining([
+      expect.objectContaining(pub),
+      expect.objectContaining({ id: "venue-uk-n12", name: old }),
+    ]));
+    __setUkNationalPubSearchIndexForTests({ pubs: [[ref, "Next tenant", "", 51.5, -0.1]] });
+    expect(searchUkNationalPubs("Next tenant").hits[0]?.name).toBe("Next tenant");
+  });
+
   it("leaves a subsequent name from the mapper alone", () => {
     __setUkNationalPubSearchIndexForTests({ pubs: [["w286088040", "Next Name", "", 52.75632, 0.42898]] });
     expect(searchUkNationalPubs("Next Name").hits[0]?.name).toBe("Next Name");
