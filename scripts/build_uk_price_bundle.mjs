@@ -43,7 +43,7 @@ import {
   UK_PRICE_BUNDLE_VERSION,
 } from "@/lib/ukPriceBundle";
 import { stableVenueIdFromKey } from "@/lib/venues";
-import { boroughNameForPoint } from "../lib/londonBoroughPoint.mjs";
+import { boroughLookup } from "./lib/boroughFromPoint.mjs";
 import {
   haversineMeters,
   namesLikelySamePub,
@@ -345,11 +345,11 @@ export async function collectRows(report, computedAt) {
 // ranks London pubs could not place it. Its own ledger row states the point the
 // pub was read at; the borough is that point's, and a point outside every
 // London borough gets nothing, which is what keeps the view to London.
-function londonBasePlace(venueId, row, drinkFields, boundaries) {
-  if (!boundaries || !venueId.startsWith("venue-uk-") || !drinkFields.drinkSubtype) return {};
+function londonBasePlace(venueId, row, drinkFields, findBorough) {
+  if (!findBorough || !venueId.startsWith("venue-uk-") || !drinkFields.drinkSubtype) return {};
   const lat = Number(row.lat);
   const lng = Number(row.lng);
-  const londonBorough = boroughNameForPoint(lat, lng, boundaries);
+  const londonBorough = findBorough(lat, lng);
   return londonBorough ? { lat, lng, londonBorough } : {};
 }
 
@@ -403,6 +403,8 @@ export function addSiteHarvestRows(
   harvestRows,
   { owners, servedRefs, push, report, boundaries = null, venueAliases = {}, pubIdentities = new Map() },
 ) {
+  const findBorough = boundaries ? boroughLookup(boundaries) : null;
+  const subtypeCache = new Map();
   for (const ledgerRow of harvestRows) {
     const row = normalizeSiteHarvestLedgerRow(ledgerRow);
     if (!isHarvestableDrinkUpdateUrl(row.sourceUrl ?? "")) {
@@ -437,6 +439,7 @@ export function addSiteHarvestRows(
     const drinkFields = bundleDrinkFieldsFromPrintedName(
       row.drinkLabel ?? row.drinkName ?? null,
       row.category,
+      subtypeCache,
     );
     push({
       venueId,
@@ -453,7 +456,7 @@ export function addSiteHarvestRows(
       ...(row.servingSize !== undefined ? { servingSize: row.servingSize } : {}),
       ...(row.priceColumn !== undefined ? { priceColumn: row.priceColumn } : {}),
       ...drinkFields,
-      ...londonBasePlace(venueId, row, drinkFields, boundaries),
+      ...londonBasePlace(venueId, row, drinkFields, findBorough),
     });
   }
 }
@@ -532,6 +535,7 @@ export function addListingSiteRows(
   { listing, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pinnedKeys = new Set(), pubIdentities = new Map(), leftDays = new Map(), push, report },
 ) {
   if (listing) packs = [{ listing, rows: packs }];
+  const subtypeCache = new Map();
   const priced = new Set(pinnedKeys);
   const readDated = [];
   for (const { listing, rows } of packs) {
@@ -584,7 +588,7 @@ export function addListingSiteRows(
         basis: null,
         sampleSize: null,
         ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
-        ...listingBundleDrinkFields(row, category),
+        ...listingBundleDrinkFields(row, category, subtypeCache),
       };
       if (row.dateBasis === "read") {
         readDated.push({ bundleRow, priceSource: row.priceSource });
@@ -667,17 +671,14 @@ function cocktailVenueIds() {
 /** Lane three: the modelled figures, labelled as modelled. */
 function addEstimateRows(pubs, owners, push, report, model) {
   const baselines = estimateBaselines();
-  const boundaries = existsSync(BOUNDARIES) ? read(BOUNDARIES) : null;
+  const findBorough = existsSync(BOUNDARIES) ? boroughLookup(read(BOUNDARIES)) : null;
   const servesCocktails = cocktailVenueIds();
   for (const pub of pubs) {
     const baseId = ukBaseVenueId(pub.osmId);
     const osmRef = baseRefForPrice(baseId);
     const venueId = pub.id ?? (owners.get(osmRef) || baseId);
     if (!venueId) continue;
-    const boroughName =
-      boundaries && Number.isFinite(pub.lat) && Number.isFinite(pub.lng)
-        ? boroughNameForPoint(pub.lat, pub.lng, boundaries)
-        : null;
+    const boroughName = findBorough?.(pub.lat, pub.lng);
     const modelled = {
       operator: pub.operator ?? null,
       website: pub.website ?? null,
