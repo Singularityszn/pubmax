@@ -438,6 +438,54 @@ describe("toDTO", () => {
   });
 });
 
+describe("signed photo URL reuse", () => {
+  const signedAt = Date.parse("2026-12-16T20:00:00.000Z");
+
+  it("reuses a feed photo URL on the next read instead of signing it again", async () => {
+    reviewRowsRef.rows = [{
+      id: "reuse-feed", venue_id: "venue-16pnwmm", handle: "ale", drink: "", price_gbp: 4.2, provenance: "contributor",
+      status: "visible", visibility: "public", created_at: "2026-12-16T19:00:00.000Z", pint_photo_key: "reuse/feed/pint.jpg",
+    }];
+    const read = async () => (await supabasePintDropStore.listVisibleHistory()).drops.find((d) => d.id === "reuse-feed");
+
+    const first = await read();
+    const second = await read();
+
+    expect(first?.pintPhotoUrl).toBe("https://cdn.test/signed/pint-drops/reuse/feed/pint.jpg");
+    expect(second?.pintPhotoUrl).toBe(first?.pintPhotoUrl);
+    expect(createSignedUrls).toHaveBeenCalledTimes(1);
+  });
+
+  it("signs again once 30 minutes or less of the hour remain", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const photo = drop({ pintPhotoKey: "reuse/expiry/pint.jpg" });
+      vi.setSystemTime(signedAt);
+      await toDTOWithPhotos(photo);
+      vi.setSystemTime(signedAt + 29 * 60_000);
+      await toDTOWithPhotos(photo);
+      expect(createSignedUrl).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(signedAt + 30 * 60_000);
+      await toDTOWithPhotos(photo);
+      expect(createSignedUrl).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("gives a hidden drop no URL even while its photo URL is held", async () => {
+    const keys = { pintPhotoKey: "reuse/hidden/pint.jpg", venuePhotoKey: "reuse/hidden/venue.png" };
+    expect((await toDTOWithPhotos(drop(keys))).pintPhotoUrl).not.toBeNull();
+
+    const hidden = await toDTOWithPhotos(drop({ ...keys, status: "hidden" }));
+
+    expect(hidden.pintPhotoUrl).toBeNull();
+    expect(hidden.venuePhotoUrl).toBeNull();
+    expect(createSignedUrl).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("the memory store earns a priced drop's evidence from what arrived", () => {
   const bill = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], "bill.jpg", { type: "image/jpeg" });
 

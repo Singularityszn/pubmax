@@ -41,6 +41,7 @@ import {
 import { log } from "@/lib/log";
 import { loadVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
 import { demoDropsFor, demoPintDrops, demoPintDropsForCity } from "@/lib/pintDropSeeds";
+import { forgetSignedUrls, resolveStorageUrl, resolveStorageUrlsBatch } from "@/lib/pintDropPhotoUrls.server";
 import {
   confirmationIsLive,
   isPintDropConfirmationBasis,
@@ -559,53 +560,7 @@ export function pintDropFromRow(row: Record<string, unknown>): PersistableDrop {
 
 // A Storage key becomes a signed URL only when access is granted — hidden/pending
 // drops read as null so a reported photo stops being served. Keys never reach
-// the client. Signed URLs expire (SIGNED_URL_TTL_SEC) so a previously-shared
-// public URL cannot keep working after takedown once the bucket is private.
-const SIGNED_URL_TTL_SEC = 3600;
-
-/** Resolve one Storage object to a short-lived signed URL, or null when denied. */
-export async function resolveStorageUrl(
-  key: string | null | undefined,
-  grant: boolean,
-): Promise<string | null> {
-  if (!key || !grant) return null;
-  try {
-    const { data, error } = await admin()
-      .storage.from(STORAGE_BUCKET)
-      .createSignedUrl(key, SIGNED_URL_TTL_SEC);
-    if (error || !data?.signedUrl) return null;
-    return data.signedUrl;
-  } catch {
-    return null;
-  }
-}
-
-/** Resolve many Storage keys to signed URLs in one (or few) Storage API calls. */
-async function resolveStorageUrlsBatch(
-  keys: readonly (string | null | undefined)[],
-): Promise<Map<string, string>> {
-  const unique = [...new Set(keys.filter((k): k is string => typeof k === "string" && k.length > 0))];
-  const out = new Map<string, string>();
-  if (unique.length === 0) return out;
-
-  const CHUNK = 100;
-  for (let i = 0; i < unique.length; i += CHUNK) {
-    const chunk = unique.slice(i, i + CHUNK);
-    try {
-      const { data, error } = await admin()
-        .storage.from(STORAGE_BUCKET)
-        .createSignedUrls(chunk, SIGNED_URL_TTL_SEC);
-      if (error || !data) continue;
-      for (const row of data) {
-        if (row.path && row.signedUrl && !row.error) out.set(row.path, row.signedUrl);
-      }
-    } catch {
-      // Fall through — callers treat missing keys as null URLs.
-    }
-  }
-  return out;
-}
-
+// the client.
 async function resolveDropPhotoUrls(
   drop: PersistableDrop,
   grant: boolean,
@@ -2339,6 +2294,7 @@ export async function uploadPreparedPhoto(
 export async function deletePhotos(keys: string[]): Promise<void> {
   const present = keys.filter(Boolean);
   if (!present.length) return;
+  forgetSignedUrls(present);
   try {
     await admin().storage.from(STORAGE_BUCKET).remove(present);
   } catch (err) {
