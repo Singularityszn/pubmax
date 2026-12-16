@@ -25,6 +25,7 @@
   },
   {
     "venueId": "venue-5b95o2",
+    "osmRef": "w243983813",
     "name": "Fizz Sports Bar",
     "observedAt": "2026-12-16",
     "sourceUrl": "https://camra.org.uk/pubs/fizz-sports-bar-kenton-164029",

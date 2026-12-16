@@ -50,10 +50,12 @@ it("excludes closed station pubs by ID and keeps their closure labels distinct",
       label: "Closed long term",
       sourceUrl: "https://camra.org.uk/pubs/winsor-house-east-ham-155976",
     });
+    expect(isVerifiedClosedPub("venue-uk-w243983813")).toBe(true);
     expect(confirmedPubClosure(kenton.id)?.label).toBe("Permanently closed");
     expect(confirmedPubClosure(edgware.id)?.label).toBe("Closed long term");
     vi.setSystemTime(new Date("2027-12-17T12:00:00Z"));
     expect(confirmedPubClosure(beckton.id)).toBeNull();
+    expect(isVerifiedClosedPub("venue-uk-w243983813")).toBe(false);
     expect(omitClosedCuratedVenues([beckton, kenton, edgware])).toEqual([beckton, kenton, edgware]);
   } finally {
     vi.useRealTimers();
