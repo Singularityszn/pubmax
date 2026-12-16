@@ -75,6 +75,8 @@ export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = 
 
 function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
+  if (/^(?:latte macchiato|double espresso macchiato|café americano|caff[eé] latte)$/i.test(name)) return true;
+  if (/^(?:hazelnut|toffee nut) latte$/i.test(name)) return true;
   if (/^(?:iced )?(?:caramel|vanilla) latte$/i.test(name)) return true;
   if (/^(?:mochaccino|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;
   if (/^(?:coffee \(cafeti[èe]re\)|selections of coffees)$/i.test(name)) return true;

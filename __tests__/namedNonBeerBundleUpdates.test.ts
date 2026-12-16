@@ -59,6 +59,15 @@ it("accepts ordinary coffee names and cafetiere portions while rejecting liqueur
   expect(namedBundleMenuUpdates(rows).map(update => update.drinkName)).toEqual(plain);
 });
 
+it("keeps named espresso drinks without promoting chai, liqueurs or extra syrup", () => {
+  const named = ["Latte Macchiato", "Double Espresso Macchiato", "Café Americano", "Caffe Latte", "Caffé Latte",
+    "Hazelnut Latte", "Toffee Nut Latte"];
+  const other = ["Chai Tea Latte", "Turmeric Latte", "Irish Latte", "Espresso Martini", "Hazelnut Latte Liqueur",
+    "Latte Macchiato syrup", "Café Americano & Cake", "Toffee Nut Latte Extra Shot", "Double Espresso Macchiato Martini"];
+  const rows = [...named, ...other].map(drinkLabel => ({ ...coffee, drinkLabel }));
+  expect(namedBundleMenuUpdates(rows).map(update => update.drinkName)).toEqual(named);
+});
+
 it("keeps flavoured lattes separate from syrups and coffee liqueurs", () => {
   const labels = ["Vanilla Latte", "Caramel Latte", "Iced Vanilla Latte", "Iced Caramel Latte"];
   const input = [...labels, "Caramel syrup", "Vanilla Latte Liqueur", "Iced Vanilla Martini"];
