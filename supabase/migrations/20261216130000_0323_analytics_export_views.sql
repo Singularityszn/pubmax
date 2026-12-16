@@ -39,12 +39,22 @@
 
 begin;
 
+-- Supabase runs migrations as postgres, which is not a superuser. Postgres
+-- refuses an ALTER ROLE that names an attribute the caller lacks, even to
+-- switch it off. A new role starts without these attributes, so the block
+-- names only LOGIN, INHERIT and the limit, and refuses a role that holds more.
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'posthog_reader') then
-    create role posthog_reader login noinherit nobypassrls nosuperuser nocreatedb nocreaterole noreplication connection limit 3;
+    create role posthog_reader login noinherit connection limit 3;
   else
-    alter role posthog_reader login noinherit nobypassrls nosuperuser nocreatedb nocreaterole noreplication connection limit 3;
+    alter role posthog_reader login noinherit connection limit 3;
+  end if;
+  if exists (
+    select 1 from pg_roles
+    where rolname = 'posthog_reader' and (rolsuper or rolreplication or rolbypassrls or rolcreatedb or rolcreaterole)
+  ) then
+    raise exception 'posthog_reader holds an attribute it must not hold';
   end if;
 end;
 $$;
