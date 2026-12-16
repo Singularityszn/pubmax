@@ -39,6 +39,8 @@ import { DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
 import type { Drink, DrinkCategory } from "@/lib/drinks";
 import { parsePublicOverlay, type PublicHarvestOverlay } from "@/lib/harvestFold";
 import { discardBody } from "@/lib/responseBody";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { formatPrice, type Venue } from "@/lib/venues";
 import { osmPubFactsFromRow, type OsmPubFacts } from "@/lib/osmPubFacts";
@@ -56,6 +58,10 @@ import {
 } from "@/lib/mapExperienceLens";
 
 import "./unverifiedPubSheet.css";
+
+const NationalPubInvite = lazyPanel(
+  () => import("./NationalPubInvite"), "The invitation could not open.", <p role="status">Opening invitation…</p>,
+);
 
 // A drinker's first report marks the base pin. Listed pints carry their own band.
 const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "The menu could not open.");
@@ -366,6 +372,10 @@ export default function UnverifiedPubSheet({
   const { overlay, places, osm, listed, menu } = useBaseSheetEvidence(pub.id);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuOpen = openMenuId === pub.id;
+  const [inviteId, setInviteId] = useState<string | null>(null);
+  const canInvite = !pub.unnamed && Boolean(pub.name.trim()) && !pub.curatedVenueId
+    && isNationalBaseVenueId(pub.id) && isPublicRankablePub(pub);
+  const inviteOpen = canInvite && inviteId === pub.id;
   const osmFacts = factsForPub(osm, pub.id);
   const detailVenue = applyPlacesEnrichment({
     ...slimVenueToPin({ id: pub.id, name: pub.name, lat: pub.lat, lng: pub.lng, borough: "", cheapestPrice: null }),
@@ -435,7 +445,14 @@ export default function UnverifiedPubSheet({
             <Link href={`/pubs/${encodeURIComponent(pub.id)}`} prefetch={false}>Pub page</Link>
           </Button>
         ) : null}
+        {canInvite ? (
+          <Button type="button" variant="secondary" aria-expanded={inviteOpen}
+            onClick={() => setInviteId(inviteOpen ? null : pub.id)}>
+            Meet here
+          </Button>
+        ) : null}
       </div>
+      {inviteOpen ? <NationalPubInvite key={pub.id} pub={pub} /> : null}
       {currentShareFeedback ? <p role={currentShareFeedback.tone === "error" ? "alert" : "status"}>{currentShareFeedback.text}</p> : null}
 
       {communityPrice ? (
