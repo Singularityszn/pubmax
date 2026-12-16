@@ -378,7 +378,7 @@ export default function UnverifiedPubSheet({
   const pricesKnown = readStatus === "ready";
   const rows = communityPrices.byVenueId.get(pub.id);
   const estimateIds = useMemo(() => pub.estimate ? [pub.id] : [], [pub.id, pub.estimate]);
-  const estimateEvidence = useMemo(() => new Map([[pub.id, JSON.stringify(rows ?? [])]]), [pub.id, rows]);
+  const estimateEvidence = useMemo(() => rows?.length ? new Map([[pub.id, JSON.stringify(rows)]]) : new Map<string, string>(), [pub.id, rows]);
   const presence = useBasePricePresence(estimateIds, estimateEvidence);
   const communityPrice = freshestCommunityPrice(lensCommunityRows(rows, experienceLens, drinkLensCategory));
   // A base pub's id names no city, so the area answers null and the band is cut

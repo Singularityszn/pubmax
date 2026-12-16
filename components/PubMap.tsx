@@ -497,7 +497,7 @@ import { mapAmbientBannersVisible, pickMapSurfaceToast } from "@/lib/mapSurfaceC
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
 import MapLoadingFrame from "@/components/map/MapLoadingFrame";
 import MapSearchEmptyState from "@/components/map/MapSearchEmptyState";
-import { useMapOpeningArrival, useNamedMapAreaArrival } from "@/components/map/useMapOpeningArrival";
+import { useMapQueryArrival, useMapOpeningArrival, useNamedMapAreaArrival } from "@/components/map/useMapOpeningArrival";
 import { useMapOpeningCamera } from "@/components/map/useMapOpeningCamera";
 import { usePrivateMapCamera } from "@/components/map/usePrivateMapCamera";
 import { mapAreaOpeningView } from "@/lib/mapAreaArrival";
@@ -552,7 +552,6 @@ import {
   subscribePromptBudget,
 } from "@/lib/promptBudget";
 import {
-  resolveArrivalQueryRestore,
   shouldOpenPlanningInitially,
   shouldFitQueryVenuesOnArrival,
 } from "@/lib/mapArrival";
@@ -3952,53 +3951,6 @@ export default function PubMap({
     setNearbyMapResult,
   });
 
-  // A restored query frames its matches without reopening a closed sheet.
-  // Explicit sel owns sheet restoration, while typed search keeps its own
-  // select-one behavior. Wait until both the map and matching pins are ready.
-  const didRestoreQueryFlyRef = useRef(false);
-  useEffect(() => {
-    const matches = filteredVenues;
-    const restore = resolveArrivalQueryRestore({
-      arrivalSearch,
-      currentQuery: trimmedMapQuery,
-      mapReady: mapCanvasReady,
-      selectedVenueId,
-      didRestore: didRestoreQueryFlyRef.current,
-      matchCount: matches.length,
-    });
-    // A reader-owned query change or Venue selection permanently retires this
-    // mount's frozen arrival. Otherwise clearing a restored query can expand
-    // the filtered set and replay the old select/fit after its sheet closes.
-    if (restore === "retire") {
-      didRestoreQueryFlyRef.current = true;
-      // A live Venue for this query already owns the camera. Mark the query
-      // the same way an explicit search pick does, so typed-search cannot
-      // reopen the sheet after Close.
-      if (selectedVenueId && trimmedMapQuery) {
-        searchQueryCameraOwnedRef.current = trimmedMapQuery;
-      }
-      return;
-    }
-    // No matches can also mean the slim pins are still loading. Keep waiting
-    // without consuming the one-shot restore.
-    if (restore === "wait") return;
-    // Defer the state write out of the effect body (matches the typed-search
-    // effect above) and latch on the actual fire, so re-renders while the pins
-    // are still settling reschedule cleanly instead of losing the fly-to.
-    const handle = window.setTimeout(() => {
-      didRestoreQueryFlyRef.current = true;
-      searchQueryCameraOwnedRef.current = trimmedMapQuery;
-      setSearchFitToken((token) => token + 1);
-    }, 0);
-    return () => window.clearTimeout(handle);
-  }, [
-    mapCanvasReady,
-    filteredVenues,
-    arrivalSearch,
-    trimmedMapQuery,
-    selectedVenueId,
-  ]);
-
   const focusMapSearch = useCallback(() => {
     const search = (document.getElementById("mobileMapSearchInput") ?? document.getElementById("mapSearchInput")) as HTMLInputElement | null;
     if (search) search.focus();
@@ -4351,6 +4303,12 @@ export default function PubMap({
     },
     [cameraOwnership, claimMapCamera, setAreaFocus],
   );
+  useMapQueryArrival({
+    arrivalSearch, currentQuery: trimmedMapQuery, mapReady: mapCanvasReady, selectedVenueId,
+    matchCount: filteredVenues.length, localities, readerActed: mapCameraTouchedRef,
+    claimQuery: useCallback((query: string) => { searchQueryCameraOwnedRef.current = query; }, []),
+    setSearchFitToken, moveMapCameraTo,
+  });
   const flyToArea = useCallback(
     (option: AreaElsewhereOption, persist = true) =>
       // Localities carry a slightly deeper zoom; areas/boroughs keep the default.

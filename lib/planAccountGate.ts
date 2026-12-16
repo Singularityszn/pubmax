@@ -2,6 +2,8 @@ import type { Route } from "next";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { CITIES, type CityId } from "@/lib/cities";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
+import { releasePlanActionForHandleClaim } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 
 /** What the planner page shows: the planner itself, or the one step before it. */
 export type PlanAccountGateState = "planner" | "sign-in" | "claim" | "pending" | "unavailable";
@@ -54,6 +56,12 @@ export function isComparisonVotePath(path: string): boolean {
 
 export function planHandleClaimHref(plannerPath: string): Route {
   return `${HANDLE_CLAIM_NEXT}?returnTo=${encodeURIComponent(plannerPath)}` as Route;
+}
+
+/** A save by an account with no handle goes to the handle claim first, then back to this planner. */
+export function planHandleClaimBeforeSave(userId: string, plannerPath: string): Route {
+  releasePlanActionForHandleClaim(safeSessionStorage(), userId);
+  return planHandleClaimHref(plannerPath);
 }
 
 export function planPubReturnPath(path: string, intent: { acceptedVenueId: string; cityId: CityId } | null): string {

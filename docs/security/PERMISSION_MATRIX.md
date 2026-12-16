@@ -20,8 +20,10 @@ Change a policy and change this file in the same commit.
 | Record an activity signal | Verified own account | Verified own account | Denied | Allowed |
 | Read aggregate activity metrics | Admin gate | Admin gate | Admin gate | Allowed |
 | Export own activity days | Allowed | Own account only | Denied | Allowed |
+| Read the `analytics_export` warehouse views | Denied | Denied | Denied | Denied |
 
 The server verifies the account before recording a signal. The activity table and RPCs deny browser roles. `pubmax_private.account_activity_start` holds only the first counted day and denies direct access, including to the service role. The PostgreSQL migration proof checks the grants, deletion and rollback.
+Only `posthog_reader` reads `analytics_export` (migration 0323). It holds no other grant, membership or default privilege, and the migration refuses to commit if it can read any other table.
 
 ## Mutual add links
 

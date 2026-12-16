@@ -1,3 +1,4 @@
+import { buildClock } from "./lib/buildClock.mjs";
 import { validateCuratedReviewedLookup } from "./lib/validateCuratedReviewedLookup.mjs";
 import { CORRECTED_VENUE_KINDS, legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
@@ -1261,6 +1262,11 @@ function validatePintPrices() {
   return { ok, count };
 }
 
+function isRevisionedSlimPayload(payload) {
+  return payload && !Array.isArray(payload) && typeof payload.revision === "string" &&
+    payload.revision.trim().length > 0 && Array.isArray(payload.rows);
+}
+
 // venues_slim.json - the complete compatibility artifact behind the map cells
 // and whole-index readers. Legacy pub ids must stay aligned with the full pint
 // dataset grouping seam, while curated venue ids and anchors must stay aligned
@@ -1296,13 +1302,7 @@ function validateSlimVenues() {
     return { ok: false, count: 0 };
   }
 
-  if (
-    !slim ||
-    Array.isArray(slim) ||
-    typeof slim.revision !== "string" ||
-    slim.revision.trim().length === 0 ||
-    !Array.isArray(slim.rows)
-  ) {
+  if (!isRevisionedSlimPayload(slim)) {
     console.log(`FAIL ${name}: expected a revisioned rows payload`);
     return { ok: false, count: 0 };
   }
@@ -1345,6 +1345,9 @@ function validateSlimVenues() {
       errs.add(`famous venue ${row.id}: ${error}`);
     }
   }
+  // The slim stamp tracks famous venue expiry boundaries. A pub can
+  // publish a new pint in between them. Use the same clock as the builder.
+  const priceNow = buildClock().getTime();
   const liveFamousRows = currentFamousVenues(famousRows, builtAt);
 
   const expected = new Map();
@@ -1352,7 +1355,7 @@ function validateSlimVenues() {
     const first = prices[0];
     if (isReplacedByFamousVenue(first, liveFamousRows)) continue;
     const kind = legacyOsmVenueKind(prices);
-    const numericPrices = newestVenuePints(prices, kind, builtAt)
+    const numericPrices = newestVenuePints(prices, kind, priceNow)
       .map((p) => p.price_gbp)
       .filter((p) => typeof p === "number" && Number.isFinite(p));
     const id = stableVenueIdFromKey(key);
@@ -1389,7 +1392,7 @@ function validateSlimVenues() {
   const bundlePath = join(UK_PRICE_BUNDLE_DIR, "rows.json");
   if (existsSync(bundlePath)) {
     try {
-      applySlimListingPrices([...expected.values()], parseUkPriceBundleRows(JSON.parse(readFileSync(bundlePath, "utf8"))), builtAt);
+      applySlimListingPrices([...expected.values()], parseUkPriceBundleRows(JSON.parse(readFileSync(bundlePath, "utf8"))), priceNow);
     } catch (error) {
       errs.add(`could not read price bundle for slim parity: ${error.message}`);
     }
@@ -1865,13 +1868,7 @@ function validateSlimShards() {
     );
     return { ok: false, count: 0 };
   }
-  if (
-    !full ||
-    Array.isArray(full) ||
-    typeof full.revision !== "string" ||
-    full.revision.trim().length === 0 ||
-    !Array.isArray(full.rows)
-  ) {
+  if (!isRevisionedSlimPayload(full)) {
     console.log(`FAIL ${name}: venues_slim.json is not a revisioned rows payload`);
     return { ok: false, count: 0 };
   }

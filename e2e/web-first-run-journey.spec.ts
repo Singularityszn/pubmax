@@ -99,10 +99,10 @@ function heroPrimary(page: Page): Locator {
  * Arrive the way a first-time visitor does: a fresh browser taps the landing
  * hero's primary, is answered on /near, and takes the chip offered there.
  */
-// The planner opens for an account with a handle. A first-run reader signs in
-// on its door and comes back to the same address with their choices.
+// The planner opens for a guest. A first-run reader then signs in and comes
+// back to the same address with their choices.
 async function signInOnThePlanner(page: Page, auth: Awaited<ReturnType<typeof installAuthDoubles>>): Promise<void> {
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in to plan a crawl" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
   await auth.signedInAs("A");
   await page.reload();
 }

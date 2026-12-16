@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
 import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
@@ -48,7 +50,13 @@ describe("fact prices keep their own evidence and population", () => {
   it("excludes bundled bottles and prices without their own source and read date", async () => {
     const pubs = await loadPintPriceLandingVenues();
     const closed = expectedClosedIds();
-    const expectedCount = 2160 - closed.size;
+    // Only closures in the London source can reduce its population.
+    const rows = JSON.parse(await readFile("public/data/pint_prices_app_dataset.json", "utf8")) as VenuePrice[];
+    const source = groupVenuePrices(rows);
+    expect(source).toHaveLength(2160);
+    const expected = source.filter((venue) => !closed.has(venue.id)).map((venue) => venue.id);
+    const expectedCount = expected.length;
+    expect(pubs.map((pub) => pub.id).sort()).toEqual(expected.sort());
     expect(pubs).toHaveLength(expectedCount);
     const bohemia = pubs.filter((row) => row.name === "The Bohemia");
     expect(bohemia).toHaveLength(1);

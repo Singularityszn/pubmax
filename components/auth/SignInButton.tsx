@@ -34,6 +34,7 @@ import { useDeviceAccounts } from "@/components/auth/useDeviceAccounts";
 import { isClerkProductSessionAvailable } from "@/lib/clerkAvailability";
 import { trackEvent } from "@/lib/analytics";
 import { prepareBrowserSignIn } from "@/lib/prepareBrowserSignIn";
+import { keepPlanAtHeaderSignIn } from "@/lib/planHeaderSignIn";
 import { displayHandle, handleOnly } from "@/lib/handleDisplay";
 import { authAvatarInitials } from "@/lib/authAvatarInitials";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
@@ -290,6 +291,7 @@ export default function SignInButton({
     const accountSignal = readProviderAccountSignal();
     operationRef.current = operation;
     const ownsOperation = () => mountedRef.current && operationRef.current === operation;
+    keepPlanAtHeaderSignIn(pathname);
     trackEvent("sign_in_initiated", { provider });
     setBusy(provider);
     setError(null);
@@ -308,11 +310,14 @@ export default function SignInButton({
         setBusy(null);
       }
     }
-  }, [next]);
+  }, [next, pathname]);
 
   const sendEmailLink = useCallback(
-    (email: string) => (next ? signInWithEmail(email, next) : signInWithEmail(email)),
-    [signInWithEmail, next],
+    (email: string) => {
+      keepPlanAtHeaderSignIn(pathname);
+      return next ? signInWithEmail(email, next) : signInWithEmail(email);
+    },
+    [signInWithEmail, next, pathname],
   );
 
   const onSignOut = useCallback(

@@ -271,6 +271,15 @@ describe("trackEvent", () => {
     expect(beacon).not.toHaveBeenCalled();
   });
 
+  it("sends nothing from an automated browser, which posthog-js also drops", () => {
+    setWindow({ webdriver: true });
+    setAnalyticsConsent(true);
+    trackEvent("plan_created", { count: 3 });
+    const beacon = (globalThis as { navigator: FakeNavigator }).navigator
+      .sendBeacon as ReturnType<typeof vi.fn>;
+    expect(beacon).not.toHaveBeenCalled();
+  });
+
   it("swallows errors thrown by sendBeacon (analytics must never break the app)", () => {
     setWindow({
       sendBeacon: vi.fn().mockImplementation(() => {

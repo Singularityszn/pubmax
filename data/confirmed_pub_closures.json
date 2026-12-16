@@ -14,5 +14,38 @@
     "observedAt": "2026-12-14",
     "sourceUrl": "https://camra.org.uk/pubs/old-spotted-dog-forest-gate-156020",
     "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-sg2al9",
+    "name": "Brewers Fayre (Winsor House)",
+    "longTerm": true,
+    "observedAt": "2026-12-16",
+    "sourceUrl": "https://camra.org.uk/pubs/winsor-house-east-ham-155976",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-5b95o2",
+    "osmRef": "w243983813",
+    "name": "Fizz Sports Bar",
+    "observedAt": "2026-12-16",
+    "sourceUrl": "https://camra.org.uk/pubs/fizz-sports-bar-kenton-164029",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1ye0ic4",
+    "name": "Railway Hotel",
+    "longTerm": true,
+    "observedAt": "2026-12-16",
+    "sourceUrl": "https://camra.org.uk/pubs/railway-hotel-edgware-157911",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w494927024",
+    "osmRef": "w494927024",
+    "name": "Nautical William",
+    "longTerm": true,
+    "observedAt": "2026-12-16",
+    "sourceUrl": "https://www.oadby-wigston.gov.uk/news/2026/09/11/affordable_housing_development_at_former_nautical_william_site_approved",
+    "sourceName": "Oadby & Wigston Borough Council"
   }
 ]

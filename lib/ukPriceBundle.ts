@@ -113,6 +113,15 @@ export type UkPriceBundleRow = {
 const CATEGORY_QUARANTINE: ReadonlyArray<
   Pick<UkPriceBundleRow, "sourceUrl" | "category" | "priceGbp" | "drinkLabel"> & Partial<Pick<UkPriceBundleRow, "observedAt" | "servingSize">>
 > = [
+  // These five retail collections sell packaged beer. The sixth price
+  // was for the August bank holiday festival at the Jolly Coopers.
+  // Scope each exclusion to the original unnamed, unmeasured reading.
+  { sourceUrl: "https://www.gravitywellbrewing.co.uk/collections/beer-for-national-delivery", observedAt: "2026-09-04T13:46:59.496Z", category: "beer", priceGbp: 4.1 },
+  { sourceUrl: "https://www.brinkburnbrewery.co.uk/collections/all-our-beer", observedAt: "2026-09-04T14:14:45.205Z", category: "beer", priceGbp: 4.5 },
+  { sourceUrl: "https://nordbottleshop.co.uk/collections/beer", observedAt: "2026-09-04T14:15:14.155Z", category: "beer", priceGbp: 4 },
+  { sourceUrl: "https://cloudwaterbrew.co/collections/cloudwater-barrel-project-programme", observedAt: "2026-09-04T13:42:26.910Z", category: "beer", priceGbp: 11 },
+  { sourceUrl: "https://fullcirclebrew.co.uk/collections/all-craft-beers", observedAt: "2026-09-04T14:14:40.306Z", category: "beer", priceGbp: 3.65 },
+  { sourceUrl: "http://jollycoopers.co.uk/beerfestival", observedAt: "2026-09-21T18:18:09.102Z", category: "beer", priceGbp: 6 },
   { sourceUrl: "https://pressuredropbrewing.co.uk/collections/beers", category: "beer", priceGbp: 3.85, drinkLabel: "Pale Fire 4.8% Pale Ale Pale Fire 4.8% Pale Ale" },
   { sourceUrl: "https://www.theploughstjohnshill.co.uk/the-bar/", category: "gin", priceGbp: 9, drinkLabel: "0% Tropical Negroni Three Spirit Livener, Lyres Italian Spritz, Tanqueray 0.0%" },
   { sourceUrl: "https://www.theploughstjohnshill.co.uk/the-bar/", category: "shot", priceGbp: 12, drinkLabel: "1.50 Picante Spritz Altos Plata tequila, Beesou honey, green chilli, lime, soda" },
@@ -381,6 +390,8 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   { sourceUrl: "https://moyletts.co.uk/blog/moyletts-spotlight-2-matt-leppier-our-in-house-kitchen", category: "beer", priceGbp: 5.8, drinkLabel: "Moylett's Blog MOYLETT'S \u2618 LOWER CLAPTON \u2618" },
   // An online shop's can price, under a label that runs two products together.
   { sourceUrl: "https://radbeer.com/collections/beer", category: "beer", priceGbp: 2.95, drinkLabel: "opian Golden Thread Salopian Golden Thread Loading image: Utopian Premium Lager" },
+  // The Running Horse's current drinks menu lists this spritz at £8.
+  { sourceUrl: "https://www.runninghorseinn.co.uk/our-menus", observedAt: "2026-09-04T13:33:54.861Z", category: "cocktail", priceGbp: 7, drinkLabel: "Martini Rosso Spritz" },
   // The 2026-11-22 read lists Young's Original by name alone at the same price.
   { sourceUrl: "https://www.windmillclapham.co.uk/food-drink/", observedAt: "2026-09-21T18:26:42.094Z", category: "beer", priceGbp: 6.35, drinkLabel: "Draught Cask Ales, Beers & Cider Young's Original" },
 ];
@@ -427,6 +438,15 @@ const GREENE_KING_REREAD_MENUS = new Set([
 const TRUNCATED_PRICE_LABEL = /^\.\d/;
 
 export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
+  // Page 6 of The Salisbury's DRINKS-MENU-FULL-1205.pdf lists these two
+  // figures for Guinness 0.0% and Nirvana Pils 0.5%. Keep the original
+  // listings for review. A later report at the same price remains eligible.
+  if (row.lane === "listing-site" && row.standing === "listed" && row.category === "beer" &&
+      row.venueId === "venue-19svw63" && row.servingSize === "Pint" &&
+      row.sourceUrl === "https://pubwatchuk.co.uk/london/venue/london--the-salisbury--w223934463") {
+    return (row.observedAt === "2026-11-02" && row.drinkLabel === "Guinness" && row.priceGbp === 6.1) ||
+      (row.observedAt === "2026-08-05" && row.drinkLabel === "Lager" && row.priceGbp === 5.95);
+  }
   return row.lane === "site-harvest" && row.standing === "listed" &&
     (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
     TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") ||

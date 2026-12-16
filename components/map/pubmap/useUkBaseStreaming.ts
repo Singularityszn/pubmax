@@ -288,7 +288,10 @@ export function useUkBaseStreaming({
       for (const pub of published.pubs) {
         if (!pub.estimate || pub.listedPint || !published.visibleIds?.has(pub.id)) continue;
         ids.push(pub.id);
-        evidence.set(pub.id, JSON.stringify([venueSignals?.get(pub.id) ?? null, Boolean(provisionalVenueIds?.has(pub.id))]));
+        // No signal and no provisional report is the same evidence as an empty pub sheet.
+        const signal = venueSignals?.get(pub.id);
+        const provisional = Boolean(provisionalVenueIds?.has(pub.id));
+        if (signal || provisional) evidence.set(pub.id, JSON.stringify([signal ?? null, provisional]));
       }
     }
     return { ids, evidence };

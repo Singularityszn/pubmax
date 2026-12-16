@@ -111,6 +111,24 @@ describe("pint receipts on venue pages", () => {
     }
   });
 
+  it("offers the same branch menu and directions advertised in the search result", async () => {
+    const params = Promise.resolve({ id: "venue-dmtau6" });
+    const read = await lookupVenueDetail("venue-dmtau6");
+    if (read.status !== "found") throw new Error("Missing Goat Tavern");
+    const metadata = await pubMetadata({ params });
+    expect(metadata.title).toMatch(/Goat Tavern.*W8 5NP.*Menu & pint prices/);
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params }));
+    expect(root.querySelector("[data-primary-action] a")?.getAttribute("href")).toBe(read.venue.menuUrl);
+    const directions = root.querySelector<HTMLAnchorElement>(".pubPage__actions a");
+    expect(directions?.textContent).toBe("Directions");
+    expect(new URL(directions!.href).searchParams.get("destination")).toBe(
+      `${read.venue.latitude},${read.venue.longitude}`,
+    );
+    expect(root.querySelectorAll('a[href*="log=1"]')).toHaveLength(1);
+    expect(root.querySelectorAll('a[href*="via=pub"]')).toHaveLength(1);
+  });
+
   it("distinguishes identically named pubs in one borough by their recorded postcodes", async () => {
     const read = await lookupVenueDetail("venue-19mn6ss");
     if (read.status !== "found") throw new Error("The Small Beer record is unavailable");
