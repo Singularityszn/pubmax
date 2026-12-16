@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted. The captain changed the analytics decision on 12 December 2026.
+Accepted. The captain changed the analytics decision on 12 December 2026
+and approved the pseudonymous warehouse slice on 16 December 2026.
 This replaces the earlier opt-in and persistent device identity contract.
 
 ## Decision
@@ -50,9 +51,22 @@ This replaces the earlier opt-in and persistent device identity contract.
   analytics > Events retention. The draft privacy sentence describes that
   intended period. Deletion can take longer. Never promise exact deletion.
 
+- Account retention comes from the database, never from an analytics identity.
+  `account_active_days` (migration 0319) records signed-in days. Migration 0323
+  exposes schema `analytics_export` to the PostHog data warehouse through role
+  `posthog_reader`. It holds three owner-rights views and no tables. Account
+  days carry a sha256 pseudonym, the signup day and the active day. Plans and
+  Pint Drops are daily counts by city, stop count or price band. No email,
+  phone, handle, name, title, free text, IP address or raw id leaves.
+  The role reads nothing else. Never join this slice to visitor events.
+- The warehouse source uses full refresh, so a deleted account leaves PostHog
+  at the next sync. The analytics off switch governs browser measurement only.
+  The privacy notice says both.
+
 ## Consequences
 
 Daily unique visitors are estimates. Shared network and browser combinations
 can merge. A network change can count one person twice. Weekly visitor totals
-count visitor-days, not weekly people or retention. Account DAU and WAU must
-come from our database in separate work. No analytics identity can supply them.
+count visitor-days, not weekly people or retention. Account DAU, WAU and
+retention come from the `analytics_export` views. Anyone who holds a raw
+account id can recompute its pseudonym, so the slice stays personal data.

@@ -52,7 +52,7 @@ Exclude fixed server telemetry with `properties.$lib != 'pubmaxx-server'` from a
 A daily unique is an estimate. People who share a network and browser merge.
 One person who changes network counts twice. Adding days counts a person once
 per day visited. A weekly total is visitor-days, not weekly unique people.
-Account DAU/WAU comes from our own database, built in another PR.
+Account DAU, WAU and retention come from our own database (Account activity below).
 No account identity joins these analytics events. Never join visitor identities
 across days, calculate individual retention, or act on one visitor.
 Collection is on by default, except for the off switch, earlier No thanks,
@@ -329,3 +329,5 @@ same questions and search settings. A referral alone never earns a citation.
 ## Account activity
 
 Account DAU, WAU and MAU count distinct signed-in accounts with a visible activity signal in the current UTC day, the last 7 UTC days and the last 30 UTC days, respectively. A window is not counted until its full period follows the start of collection. These signals can miss activity when a browser blocks requests or a person leaves the app before the signal runs.
+
+PostHog reads the same days from the warehouse view `analytics_export.account_activity_days`: one row per account per active UTC day, keyed by `account_key`, with `signup_day`. Retention for a signup-day cohort is the share of its keys with a row N days later. `analytics_export.plans_daily` counts Plans by UTC creation day, city of the first stop (or the anchor pub) and stop count. `analytics_export.pint_drops_daily` counts visible Pint Drops (the public feed rule) by UTC day, city and pint price band. A non-pint serving is its own band. Never join these views to visitor events.
