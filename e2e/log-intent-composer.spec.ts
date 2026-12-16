@@ -26,6 +26,32 @@ test.use({
   viewport: { width: 390, height: 844 },
 });
 
+test("a pub price link keeps the full pub name and the price field visible together", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    localStorage.setItem("pubmax-tour-v1-done", "1");
+    localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
+    sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
+  });
+  await installDeterministicMapBasemap(page);
+  await page.goto("/map?sel=venue-y49kho&at=51.5068,0.0731463&contribute=price");
+  const composer = page.getByRole("form", { name: "Pint Drop composer" });
+  const field = composer.getByLabel("What did it cost?");
+  await expect(field).toBeFocused();
+  await expect(field).toBeInViewport({ ratio: 0.99 });
+  const title = composer.locator(".spillComposerIntro");
+  await expect(title).toContainText("Galyons Royal Docks");
+  await expect(title).toBeInViewport({ ratio: 0.99 });
+  await expect
+    .poll(() =>
+      title.evaluate((element) => {
+        const header = element.closest(".mobileSharedSheet")?.querySelector(".mobileSharedSheetHeader");
+        return header ? element.getBoundingClientRect().top - header.getBoundingClientRect().bottom : -1;
+      }),
+    )
+    .toBeGreaterThanOrEqual(0);
+});
+
 test("the log intent lands the reader on the composer's price step", async ({ page }) => {
   // The picker waits on the venue index and the composer on the sheet, and
   // both are load-bound on a fleet box: the second repeat of a two-repeat run
