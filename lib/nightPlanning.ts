@@ -5,7 +5,7 @@ import { londonHour } from "@/lib/londonHour";
 import { NIGHT_SERVICE_END_HOUR, NIGHT_SERVICE_START_HOUR } from "@/lib/nightServiceHours";
 import { NIGHT_AREAS, type NightAreaSlug } from "@/lib/nightAreas";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
-import { focusForArea, isNightAreaFocus, nightAreaFocusFromQuery, nightAreaFocusLabel, type NightAreaFocus } from "@/lib/nightAreaFocus";
+import { areaFromNamedFocus, focusForArea, isNightAreaFocus, nightAreaFocusFromQuery, nightAreaFocusLabel, type NightAreaFocus } from "@/lib/nightAreaFocus";
 import { planRequestedDrinkCategory } from "@/lib/planDrinkRequest";
 import { tubeIsARouteRule } from "@/lib/planGetHome";
 import { drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
@@ -172,7 +172,7 @@ function hasZeroAlcoholStrength(query: string): boolean {
 }
 
 function inferNightArea(query: string, lower: string, reasons: ContextReason[]): Pick<NightContext, "nightArea" | "areaFocus"> {
-  const areaMatch = AREA_LABELS.find(({ label }) => lower.includes(label.toLocaleLowerCase()));
+  const areaMatch = AREA_LABELS.find(({ label }) => lower.includes(label.toLocaleLowerCase())) ?? areaFromNamedFocus(query);
   if (areaMatch) reasons.push({ field: "nightArea", evidence: areaMatch.label, explanation: "Matched the requested area." });
   const areaFocus = nightAreaFocusFromQuery(areaMatch?.slug ?? null, query);
   if (areaFocus) {

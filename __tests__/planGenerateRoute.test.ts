@@ -110,6 +110,30 @@ describe("POST /api/plans/generate", () => {
     expect(result.prepared.candidates[0]?.distance).toBe(0);
   });
 
+  it("keeps a City of London plan north of the river, even when the London Bridge patch also fits", async () => {
+    const city = [1, 2, 3, 4].map((n) => generatedVenue(`city${n}`, { lat: 51.513, lng: -0.085 - n * 0.001 }));
+    const outside = [
+      generatedVenue("south-bank", { lat: 51.504, lng: -0.082 }),
+      generatedVenue("outside-patch", { lat: 51.514, lng: -0.102 }),
+    ];
+    const input = {
+      query: "Three pubs in the City of London with listed pint prices.",
+      intake: generationIntake({ area: { kind: "night-patch", id: "london-bridge" }, groupSize: 3 }),
+    };
+    loadConciergeVenuesMock.mockResolvedValueOnce([...city, ...outside]);
+    const { status, body } = await generate(input);
+    expect(status, JSON.stringify(body)).toBe(200);
+    expect(body.inferredContext).toMatchObject({ nightArea: "bermondsey-london-bridge", areaFocus: "city-of-london" });
+    expect(body.stops).toHaveLength(3);
+    for (const id of offeredVenueIds(body)) expect(city.map(({ id }) => id)).toContain(id);
+
+    loadConciergeVenuesMock.mockResolvedValueOnce([...city.slice(0, 2), ...outside]);
+    const shortfall = await generate(input);
+    expect(shortfall.status).toBe(422);
+    expect(shortfall.body.details.availableVenueCount).toBe(2);
+    expect(JSON.stringify(shortfall.body)).toContain("City of London");
+  });
+
   it.each([
     { query: "Cheap pints in Soho for 3" },
     { query: "Cheap pints in Soho for 3", intake: generationIntake({ area: { kind: "night-patch", id: "soho" }, groupSize: 3 }) },
