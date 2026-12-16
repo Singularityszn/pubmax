@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { haversineKm } from "@/lib/haversine";
 
 import { UK_PUB_SEARCH_INDEX_FILE } from "@/lib/ukPubSearchIndexFile.mjs";
-import { currentUkPubName, ukBaseIdFor } from "@/lib/ukBasePubs";
+import { currentUkPubAddress, currentUkPubName, ukBaseIdFor } from "@/lib/ukBasePubs";
 import { displayVenueName } from "@/lib/venueDisplay";
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { verifiedClosedOsmRefs } from "@/lib/verifiedClosedPubs";
@@ -75,7 +75,7 @@ function parseIndex(raw: unknown): IndexRow[] {
       name: currentName,
       search: normaliseUkPlaceQuery(currentName),
       ...(currentName !== mappedName ? { formerSearch: normaliseUkPlaceQuery(mappedName) } : {}),
-      address: typeof address === "string" ? address : "",
+      address: currentUkPubAddress(osmRef, typeof address === "string" ? address : ""),
       lat,
       lng,
     });

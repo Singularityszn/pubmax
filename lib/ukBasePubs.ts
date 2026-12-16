@@ -120,6 +120,12 @@ export function currentUkPubName(osmRef: string, mappedName: string): string {
   return match && match[0] === mappedName ? match[1] : mappedName;
 }
 
+// The New Inn operator and company 10769303 confirm this Market Place
+// address. An address supplied by a later map refresh takes precedence.
+export function currentUkPubAddress(osmRef: string, address: string): string {
+  return osmRef === "n429269516" && !address.trim() ? "21 Market Place, Hornsea, HU18 1AN" : address;
+}
+
 export function ukBaseIdFor(osmRef: string): string {
   return `${UK_BASE_ID_PREFIX}${osmRef}`;
 }
@@ -203,7 +209,7 @@ export function parseUkBaseShard(
       id: ukBaseIdFor(row[0]),
       name,
       ...(unnamed ? { unnamed: true as const } : venueSourceNameField(row[1], name)),
-      address: row[2],
+      address: currentUkPubAddress(row[0], row[2]),
       lat: row[3],
       lng: row[4],
       curatedVenueId: row[5],
