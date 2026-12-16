@@ -12,7 +12,7 @@ import { boundedText } from "@/lib/boundedRequest.server";
 import { isEventsRateLimited } from "@/lib/eventsRateLimit";
 import { appPlatformFromUserAgent, isAppPlatform } from "@/lib/nativePlatform";
 import { capturePosthogEvent, isPosthogConfigured } from "@/lib/posthogServer";
-import { posthogUserAgent } from "@/lib/posthogVisitor.server";
+import { posthogDropsUserAgent, posthogUserAgent } from "@/lib/posthogVisitor.server";
 import { clientIp } from "@/lib/supabase";
 import { analyticsReceiptStore } from "@/lib/analyticsReceiptStore";
 import { analyticsDeliveryTokenDigest, verifyAnalyticsDeliveryToken } from "@/lib/verifiedAnalytics.server";
@@ -68,6 +68,7 @@ export async function POST(req: Request): Promise<Response> {
     // a script, a replay) bypasses a client-only check. Honor the header
     // itself so DNT is enforced at the trust boundary, not just in the UI.
     if (req.headers.get("dnt") === "1") return noContent();
+    if (posthogDropsUserAgent(req.headers.get("user-agent"))) return noContent();
 
     // Every bad-input path below returns 204, never 4xx/429 — same fail-soft
     // convention as the rest of this route. A 429 would (a) hand an attacker
