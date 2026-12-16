@@ -64,6 +64,15 @@ async function click(label: string) {
   expect(button?.disabled, label).toBe(false);
   await act(async () => { button!.click(); });
 }
+async function selectChat() {
+  session.messages.mockResolvedValueOnce({ response: { ok: true }, body: {
+    status: "ready", conversations: [{ id: "thread-one", kind: "group", title: "Our group" }],
+  } });
+  await click("Load my conversations");
+  const select = container.querySelector<HTMLSelectElement>("#comparison-conversation")!;
+  expect(select.value).toBe("");
+  await act(async () => { select.value = "thread-one"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+}
 async function selectMeetingPoint(value: string) {
   const select = container.querySelector<HTMLSelectElement>("#comparison-meeting-point")!;
   await act(async () => { select.value = value; select.dispatchEvent(new Event("change", { bubbles: true })); });
@@ -143,6 +152,37 @@ describe("comparison request lifecycle", () => {
     expect(readComparisonDraft("guest")).toEqual({ venueIds: ["venue-a", "venue-b", "venue-c"], order, budgetPence: 2400 });
   });
 
+  it.each(["quick", "results"])("keeps one poll after a lost reply and an order edit (%s)", async (view) => {
+    session.signedIn = true;
+    saveComparisonDraft({ venueIds: ["venue-a", "venue-b"], order }, "account-a");
+    await render();
+    await reply(latest(), catalogue("Guinness"));
+    const removeDrink = () => act(async () => container.querySelector<HTMLButtonElement>('ul[aria-label="Your order"] button')!.click());
+    const send = async (lost: boolean) => {
+      await selectChat();
+      if (lost) session.messages.mockRejectedValueOnce(new TypeError("Connection closed after delivery"));
+      else session.messages.mockResolvedValueOnce({ response: { ok: true }, body: {} });
+      await click("Send this poll");
+      return JSON.parse(session.messages.mock.calls.at(-1)![1].body);
+    };
+    await removeDrink();
+    const first = await send(true);
+    expect(container.textContent).toContain("Check the conversation");
+    const drinks = container.querySelector<HTMLSelectElement>("#comparison-drink")!;
+    await act(async () => { drinks.selectedIndex = 1; drinks.dispatchEvent(new Event("change", { bubbles: true })); });
+    await click("Add to order");
+    if (view === "quick") await removeDrink();
+    else {
+      await click("Compare these pubs");
+      await reply(latest("POST"), result(700));
+      await click("Ask if either pub works");
+    }
+    expect(container.textContent).toContain("Check the conversation");
+    expect(await send(false)).toEqual(first);
+    expect(container.textContent).toContain("Poll sent.");
+    expect(container.textContent).not.toContain("Check the conversation");
+  });
+
   it("starts a fresh private poll when the same order is compared with a different nearby pub", async () => {
     session.signedIn = true;
     saveComparisonDraft({ venueIds: ["venue-a", "venue-b"], order }, "account-a");
@@ -159,13 +199,7 @@ describe("comparison request lifecycle", () => {
       await click(`Compare ${pub.name}`);
       await reply(latest("POST"), { ...result(600), venues: [origin, pub] });
       expect(container.textContent).not.toContain("Poll sent");
-      session.messages.mockResolvedValueOnce({ response: { ok: true }, body: {
-        status: "ready", conversations: [{ id: "thread-one", kind: "group", title: "Our group" }],
-      } });
-      await click("Load my conversations");
-      const select = container.querySelector<HTMLSelectElement>("#comparison-conversation")!;
-      expect(select.value).toBe("");
-      await act(async () => { select.value = "thread-one"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+      await selectChat();
       session.messages.mockResolvedValueOnce({ response: { ok: true }, body: {} });
       await click("Send this poll");
       expect(container.textContent).toContain("Poll sent");

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,24 @@ import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 
 type PollDelivery = { conversation: string; pending: boolean };
+
+function usePollSession() {
+  const attempts = useRef(new Map<string, string>());
+  const [delivery, setDelivery] = useState<(PollDelivery & { owner: string; when: string }) | null>(null);
+  return { attempts, delivery, setDelivery };
+}
+
+const PollContext = createContext<ReturnType<typeof usePollSession> | null>(null);
+
+// The quick question and the order results replace one another in the same session.
+export function ComparisonPollSession({ children }: { children: ReactNode }) {
+  const session = usePollSession();
+  return <PollContext value={session}>{children}</PollContext>;
+}
+
+export function useComparisonSending() {
+  return useContext(PollContext)?.delivery?.pending ?? false;
+}
 
 function PrivatePoll({ venues, handle, either, when, time, attemptId, report, unconfirmed }: {
   venues: PubChoice[]; handle: string; either: boolean; when: string; time: string;
@@ -82,8 +100,7 @@ function PrivatePoll({ venues, handle, either, when, time, attemptId, report, un
           body: venues.map((venue, index) => `${index + 1}. ${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(venue.id)}${either ? "" : "#ledger"}`).join("\n"),
         }),
       }, { requiresIdentity: true });
-      if (controller.signal.aborted) return;
-      if (response.status >= 500) {
+      if (controller.signal.aborted || response.status >= 500 || response.status === 408) {
         report({ conversation: selected, pending: false });
         return;
       }
@@ -93,7 +110,7 @@ function PrivatePoll({ venues, handle, either, when, time, attemptId, report, un
       setMessage("Poll sent. Open the conversation to see the answers.");
       trackEvent("pub_comparison_poll_sent");
     } catch {
-      if (!controller.signal.aborted) report({ conversation: selected, pending: false });
+      report({ conversation: selected, pending: false });
     } finally {
       if (!controller.signal.aborted) setBusy(false);
       if (controllerRef.current === controller) controllerRef.current = null;
@@ -227,14 +244,13 @@ function usePollDelivery(venues: PubChoice[], either: boolean, time: string) {
   const { user, handle, accountRevision } = useAuth();
   const session = useViewerSession();
   const owner = JSON.stringify([accountRevision, user?.id, handle, session.signedIn, venues.map(pub => pub.id)]);
-  const [delivery, setDelivery] = useState<(PollDelivery & { owner: string; when: string }) | null>(null);
-  if (delivery && delivery.owner !== owner) setDelivery(null);
+  const local = usePollSession();
+  const { attempts, delivery: last, setDelivery } = useContext(PollContext) ?? local;
+  const delivery = last?.owner === owner ? last : null;
   // Keep the question mounted if the meeting time passes while Messages replies.
   const when = delivery?.pending ? delivery.when : either && time ? ukMeetingTime(time) : "";
   const pollKey = JSON.stringify([owner, either, when]);
   const unconfirmed = delivery && !delivery.pending ? delivery.conversation : undefined;
-  const attempts = useRef(new Map<string, string>());
-
   function attemptId(conversation: string) {
     const key = JSON.stringify([pollKey, conversation]);
     const id = attempts.current.get(key) ?? globalThis.crypto?.randomUUID?.();

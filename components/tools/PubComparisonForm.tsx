@@ -15,7 +15,7 @@ import {
 } from "@/lib/pubComparison";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 import PubComparisonResults from "./PubComparisonResults";
-import PubComparisonShare, { ComparisonVoteLink } from "./PubComparisonShare";
+import PubComparisonShare, { ComparisonPollSession, ComparisonVoteLink, useComparisonSending } from "./PubComparisonShare";
 import { comparisonMoney } from "@/lib/pubComparisonPresentation";
 
 type SearchHit = { id: string; name: string; area: string };
@@ -78,14 +78,17 @@ function NearbyResults({ result, budget, busy, compare }: {
 
 export default function PubComparisonForm() {
   const { user, accountRevision, identityResolved } = useAuth();
-  return <ComparisonSession key={`${accountRevision}:${user?.id ?? "guest"}`} owner={identityResolved ? user?.id ?? "guest" : null} />;
+  return <ComparisonPollSession key={`${accountRevision}:${user?.id ?? "guest"}`}>
+    <ComparisonSession owner={identityResolved ? user?.id ?? "guest" : null} />
+  </ComparisonPollSession>;
 }
 
 function ComparisonDetails({ catalogue, selected, onChange }: {
   catalogue?: PubComparisonCatalogue; selected: string; onChange: (id: string) => void;
 }) {
   const points = catalogue?.meetingPoints ?? [];
-  return <fieldset>
+  const sending = useComparisonSending();
+  return <fieldset disabled={sending}>
     <legend>{points.length ? "Compare the walk" : "Your comparison"}</legend>
     {points.length ? <>
       <label htmlFor="comparison-meeting-point">Public meeting point, optional</label>
@@ -111,6 +114,7 @@ function PubChooser({ selected, catalogue, request, noListedDrinks, onAdd, onRem
   const [search, setSearch] = useState<SearchState>({ query: "", hits: [], message: "" });
   const [searchCache, setSearchCache] = useState(() => new Map<string, SearchState>());
   const { signedOut } = useViewerSession();
+  const sending = useComparisonSending();
   const visibleSearch = searchCache.get(query.trim()) ?? search;
 
   useEffect(() => {
@@ -142,7 +146,7 @@ function PubChooser({ selected, catalogue, request, noListedDrinks, onAdd, onRem
     return () => { clearTimeout(timer); controller.abort(); };
   }, [query, searchCache]);
 
-  return <fieldset>
+  return <fieldset disabled={sending}>
     <legend>Choose two or three pubs</legend>
     <p>Search UK pubs by name. Add a town to find the right branch.</p>
     <label htmlFor="comparison-pub-search">Pub name</label>
@@ -182,6 +186,7 @@ function PubChooser({ selected, catalogue, request, noListedDrinks, onAdd, onRem
 }
 
 function ComparisonSession({ owner }: { owner: string | null }) {
+  const sending = useComparisonSending();
   const [selected, setSelected] = useState<SearchHit[]>([]);
   const [drinkKey, setDrinkKey] = useState("");
   const [quantity, setQuantity] = useState(1);
@@ -332,7 +337,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
 
   async function compare(event: FormEvent) {
     event.preventDefault();
-    if (selected.length < 2 || !order.length || busy || submitRef.current) return;
+    if (selected.length < 2 || !order.length || busy || sending || submitRef.current) return;
     const controller = new AbortController();
     submitRef.current = controller;
     setBusy(true);
@@ -360,7 +365,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
         onRemove={(id) => changeInputs(() => setSelected((rows) => rows.filter((row) => row.id !== id)))} />
 
       {currentCatalogueError ? <div role="alert"><p>{currentCatalogueError}</p><p>Remove an unavailable pub or retry the read.</p><Button variant="secondary" type="button" onClick={retryCatalogue}>Retry listed drinks</Button></div> : null}
-      {selected.length > 0 && !noListedDrinks ? <fieldset>
+      {selected.length > 0 && !noListedDrinks ? <fieldset disabled={sending}>
         <legend>Compare your order</legend>
         <p>Choose exact drinks and servings. Alcohol-free drinks, soft drinks and coffee appear when a menu records them.</p>
         {!currentCatalogue ? currentCatalogueError ? null : <p role="status">Loading listed drinks…</p> : currentCatalogue.drinks.length === 0 ? <p>No comparable named drinks and servings are recorded for these pubs. Choose another pub or open its menu.</p>
@@ -402,7 +407,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
       {!noListedDrinks ? <>
         <ComparisonDetails catalogue={currentCatalogue} selected={meetingPointId}
           onChange={(value) => changeInputs(() => setMeetingPointId(value))} />
-        <Button type="submit" data-primary-action="" disabled={selected.length < 2 || order.length === 0 || busy}>{busy ? "Comparing…" : "Compare these pubs"}</Button>
+        <Button type="submit" data-primary-action="" disabled={selected.length < 2 || order.length === 0 || busy || sending}>{busy ? "Comparing…" : "Compare these pubs"}</Button>
       </> : null}
       {error ? <p role="alert">{error}</p> : null}
     </form>
