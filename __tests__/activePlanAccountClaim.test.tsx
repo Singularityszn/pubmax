@@ -665,7 +665,7 @@ it.each([
   { ids: ["venue-uk-w788175806"], href: null },
   { ids: ["venue-xjf3n0"], href: "/plan?build=1&via=pub&add=venue-xjf3n0&addCity=london" },
   { ids: ["venue-lds-abc", "venue-lds-def", "venue-lds-abc"], href: "/plan?shortlist=1&comparison=venue-lds-abc%2Cvenue-lds-def" },
-])("offers a supported plan or vote only to a signed-in guest after a completed member read ($ids)", async ({ ids, href }) => {
+])("lets a signed-in member repeat a single pub and a guest start a vote after a completed member read ($ids)", async ({ ids, href }) => {
   const planId = "previous-private-id";
   planSession.role = "guest";
   planSession.token = "private-token";
@@ -688,7 +688,13 @@ it.each([
   expect(container.querySelector("a[href*='?']")?.getAttribute("href")).toBe(href);
   planSession.role = "host";
   await show();
-  expect(container.textContent).not.toContain("Public pub");
+  if (new Set(ids).size === 1) {
+    expect(container.querySelector("a[href*='?']")?.getAttribute("href")).toBe(href);
+    expect(container.textContent).toContain("Plan a night at Public pub 0");
+  } else {
+    expect(container.textContent).not.toContain("Public pub");
+    expect(container.querySelector("a[href*='shortlist']")).toBeNull();
+  }
   planSession.role = "guest";
   state.user = null;
   planSession.memberRead.mockResolvedValueOnce(Response.json({ visibility: "preview" }));

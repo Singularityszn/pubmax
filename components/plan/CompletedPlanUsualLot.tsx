@@ -19,7 +19,7 @@ import {
   subscribeLastCrew,
 } from "@/lib/lastCrew";
 
-function guestPubs(stops: PlanStopDTO[]) {
+function completedPubs(stops: PlanStopDTO[]) {
   const pubs = new Map<string, string>();
   for (const { venueId, venueName } of stops) {
     if (/^venue-[a-z0-9-]{1,120}$/.test(venueId) && !pubs.has(venueId)) pubs.set(venueId, venueName);
@@ -29,7 +29,7 @@ function guestPubs(stops: PlanStopDTO[]) {
 
 export function CompletedPlanNextLink() {
   const member = useCompletedMemberPlan();
-  const pubs = member?.role === "guest" ? guestPubs(member.state.stops) : null;
+  const pubs = member ? completedPubs(member.state.stops) : null;
   const fallback = <Link prefetch={false} href="/plan">Make another plan</Link>;
   if (pubs?.size !== 1) return fallback;
   const [venueId, name] = [...pubs][0]!;
@@ -43,7 +43,7 @@ export function CompletedPlanNextLink() {
 
 function GuestNextPlan({ stops }: { stops: PlanStopDTO[] }) {
   const [selected, setSelected] = useState<string[]>([]);
-  const pubs = guestPubs(stops);
+  const pubs = completedPubs(stops);
   if (pubs.size < 2) return null;
   const pair = pubs.size === 2;
   const ids = [...pubs.keys()].filter((id) => pair || selected.includes(id));
