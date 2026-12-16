@@ -6,12 +6,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/venue/[id]/route";
 import { resetVenueDetailCachesForTests } from "@/lib/venueDetailIndex";
 import { resetVenueAliasesForTests } from "@/lib/venueAliases";
-import { resetUkPriceBundleForTests } from "@/lib/ukPriceBundle.server";
+import * as bundles from "@/lib/ukPriceBundle.server";
 import { resetVenuePriceUpdatesForTests } from "@/lib/priceUpdates.server";
 import { parseDrinkPriceUpdates } from "@/lib/drinkPriceUpdates";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
 import { stableVenueIdFromKey, venueFromDetailPayload } from "@/lib/venues";
 import { venuePriceUpdatesOf, type VenuePriceUpdates } from "@/lib/venuePriceUpdates";
+
+// A third-party line on a reviewed branch can agree on every displayed fact.
+// Only the original source inside the pack distinguishes these two readings.
+vi.mock("@/data/uk_prices/pubexchange_gaps.json", async (load) => {
+  const { default: pack } = await load<{ default: typeof import("@/data/uk_prices/pubexchange_gaps.json") }>();
+  const via = pack.rows.find((row) => row.venueId === "venue-mcr-u2w601")!;
+  return { default: { ...pack, rows: [...pack.rows, { ...via, priceGbp: 4, priceSource: "UniPints" }] } };
+});
 
 /**
  * THE DRINKS TAB READS ITS OVERLAYS PER VENUE.
@@ -68,7 +76,7 @@ async function resolvablePubWithRows(): Promise<{ id: string; key: string }> {
 beforeEach(() => {
   resetVenueDetailCachesForTests();
   resetVenueAliasesForTests();
-  resetUkPriceBundleForTests();
+  bundles.resetUkPriceBundleForTests();
   resetVenuePriceUpdatesForTests();
 });
 
@@ -77,6 +85,73 @@ afterEach(() => {
 });
 
 describe("GET /api/venue/[id] carries this pub's own price updates", () => {
+  it("adds only the reviewed PubWatch servings to the curated menu and keeps older listings out", async () => {
+    const { body } = await detail("venue-40kkuj");
+    const venue = venueFromDetailPayload(body.venue);
+    const updates = venuePriceUpdatesOf(venue).drink;
+    const menu = venueMenuForInspector(venue, updates);
+    expect(menu.map(({ name, category, servingSize, priceGbp }) => [name, category, servingSize, priceGbp])).toEqual([
+      ["Lager", "beer", "Pint", 6.9],
+      ["Pale Ale & IPA", "beer", "Pint", 7],
+      ["Stout", "beer", "Pint", 7],
+      ["Cider", "other", "Pint", 6.5],
+    ]);
+    for (const drink of menu) {
+      expect(drink.provenance).toMatchObject({
+        source: "PubWatch UK",
+        sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--never-for-ever--n2561724243",
+        observedAt: "2026-12-15",
+      });
+    }
+  });
+
+  it.each([
+    ["venue-mcr-u2w601", "Guinness", 6.5, "2026-06-01"],
+    ["venue-mcr-1xf9t8z", "Estrella", 6.2, "2026-10-31"],
+    ["venue-mcr-2hfahy", "Guinness", 6.9, "2026-12-04"],
+  ] as const)("carries the direct Pub Exchange pint for %s", async (id, drinkName, priceGbp, observedAt) => {
+    const { body } = await detail(id);
+    expect(body.venue.priceUpdates?.drink).toMatchObject([{
+      venueKey: id, drinkName, category: "beer", servingSize: "Pint", priceGbp, observedAt,
+      source: { label: "The Pub Exchange" }, lane: "publisher",
+    }]);
+  });
+
+  it("adds the reviewed wine without replacing the Brown Cow's own menu", async () => {
+    const { body } = await detail("venue-1p1qx50");
+    const drinks = body.venue.priceUpdates!.drink;
+    expect(drinks.filter((drink) => drink.category === "cocktail")).toHaveLength(7);
+    expect(drinks.filter((drink) => drink.category === "wine")).toMatchObject([{
+      drinkName: "Merlot, Kleine Oranjerie Flora and Fauna", servingSize: "175ml", priceGbp: 9,
+      source: { label: "PubWatch UK" },
+    }]);
+  });
+
+  it("keeps the pub's own matching serving ahead of the listed pint", async () => {
+    const id = "venue-mcr-u2w601";
+    const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
+    const listed = byVenue.get(id)!.find((row) => row.lane === "listing-site")!;
+    const menu = { ...listed, lane: "site-harvest" as const, priceGbp: 6, publisher: "Via", sourceUrl: "https://via.example/drinks" };
+    vi.spyOn(bundles, "ukPriceBundleRowsByVenue").mockResolvedValue({ status: "ready", byVenue: new Map([[id, [listed, menu]]]) });
+    expect((await detail(id)).body.venue.priceUpdates?.drink).toMatchObject([{ drinkName: "Guinness", priceGbp: 6, source: { label: "Via" } }]);
+  });
+
+  it("refuses misassigned, altered, estimated and indirect listings", async () => {
+    const id = "venue-mcr-u2w601";
+    const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
+    const listed = byVenue.get(id)!.find((row) => row.lane === "listing-site")!;
+    const other = byVenue.get("venue-mcr-2hfahy")!.find((row) => row.lane === "listing-site")!;
+    const mixed = [
+      other, { ...other, venueId: id }, { ...listed, priceGbp: 4 }, { ...listed, drinkLabel: "Other" },
+      { ...listed, observedAt: "2026-06-02" }, { ...listed, servingSize: "Half" },
+      { ...listed, publisher: "UniPints" }, { ...listed, standing: "estimate" as const },
+    ];
+    vi.spyOn(bundles, "ukPriceBundleRowsByVenue").mockResolvedValue({
+      status: "ready", byVenue: new Map([[id, mixed]]),
+    });
+    expect((await detail(id)).body.venue.priceUpdates?.drink).toEqual([]);
+  });
+
   it("shows reviewed Bundobust prices without reading base shards", async () => {
     const read = vi.spyOn(fsPromises, "readFile");
     const { status, body } = await detail("venue-lds-1qq0i8s");
