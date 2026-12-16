@@ -1,0 +1,1073 @@
+{
+  "source": "PubWatch UK",
+  "sourceId": "pubwatch-uk",
+  "readAt": "2026-12-16T04:07:33.216Z",
+  "counts": {
+    "pagesRead": 76,
+    "pricedPages": 25,
+    "droppedUnnamed": 0,
+    "rows": 114
+  },
+  "rows": [
+    {
+      "venueId": "venue-uk-n10167487694",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-newcastle--donard-bar--n10167487694",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n10167487694",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-newcastle--donard-bar--n10167487694",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n10167487694",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-newcastle--donard-bar--n10167487694",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n10167487694",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-newcastle--donard-bar--n10167487694",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n10167487694",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-newcastle--donard-bar--n10167487694",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n11033582928",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--drawing-office-two--n11033582928",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 7.25,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n11033582928",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--drawing-office-two--n11033582928",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11033582928",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--drawing-office-two--n11033582928",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11033582928",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--drawing-office-two--n11033582928",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11033582928",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--drawing-office-two--n11033582928",
+      "category": "wine",
+      "drinkLabel": "Les Jardins Diver Merlot Mourvedre (also The Bay Road Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 9.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11033582928",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--drawing-office-two--n11033582928",
+      "category": "wine",
+      "drinkLabel": "Stello Pinot Grigio (also Les Jardins Diver Sauvignon Rolle",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11772660213",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--europa-hotel-lobby-bar--n11772660213",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 8.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11772660213",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--europa-hotel-lobby-bar--n11772660213",
+      "category": "wine",
+      "drinkLabel": "Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 8.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12229438185",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-northern-ireland--the-corner-house-pub--n12229438185",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n12229438185",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-northern-ireland--the-corner-house-pub--n12229438185",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n12229438185",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-northern-ireland--the-corner-house-pub--n12229438185",
+      "category": "wine",
+      "drinkLabel": "Cabernet Sauvignon",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12229438185",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-northern-ireland--the-corner-house-pub--n12229438185",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13103235261",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--liquor-xxx--n13103235261",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-08-04"
+    },
+    {
+      "venueId": "venue-uk-n13103235261",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--liquor-xxx--n13103235261",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-08-04"
+    },
+    {
+      "venueId": "venue-uk-n13103235261",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--liquor-xxx--n13103235261",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-08-04"
+    },
+    {
+      "venueId": "venue-uk-n13103235261",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--liquor-xxx--n13103235261",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-08-04"
+    },
+    {
+      "venueId": "venue-uk-n13191077469",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-union-bar--n13191077469",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n13191077469",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-union-bar--n13191077469",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.7,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n13191077469",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-union-bar--n13191077469",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n13191077469",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-union-bar--n13191077469",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n13723683034",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-northern-ireland--mckendry-s--n13723683034",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 8,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n13723683034",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-northern-ireland--mckendry-s--n13723683034",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 8,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n13723683034",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-northern-ireland--mckendry-s--n13723683034",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 8,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n13723683034",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-northern-ireland--mckendry-s--n13723683034",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 8,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n13723683034",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-northern-ireland--mckendry-s--n13723683034",
+      "category": "wine",
+      "drinkLabel": "Alto Bajo Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 8.75,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n13723683034",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-northern-ireland--mckendry-s--n13723683034",
+      "category": "wine",
+      "drinkLabel": "Paddock Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 8.75,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n148848757",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--four-winds--n148848757",
+      "category": "wine",
+      "drinkLabel": "Cornellana Estate Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n148848757",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--four-winds--n148848757",
+      "category": "wine",
+      "drinkLabel": "Urmenta Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n1961887068",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-northern-ireland--mulholland-s--n1961887068",
+      "category": "wine",
+      "drinkLabel": "Merlot (Art Indomitia, Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1961887068",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-northern-ireland--mulholland-s--n1961887068",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc (Art Indomitia, Chile)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2624736570",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--white-s-tavern--n2624736570",
+      "category": "wine",
+      "drinkLabel": "San Abello Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2624736570",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--white-s-tavern--n2624736570",
+      "category": "wine",
+      "drinkLabel": "San Abello Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4230031367",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--fluid--n4230031367",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n4230031367",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--fluid--n4230031367",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n4513735099",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-watson--n4513735099",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4513735099",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-watson--n4513735099",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4513735099",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-watson--n4513735099",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4513735099",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-watson--n4513735099",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4513735099",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-watson--n4513735099",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4513735099",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-watson--n4513735099",
+      "category": "wine",
+      "drinkLabel": "Portada Red, Lisbon, Portugal (blend)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4513735099",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-watson--n4513735099",
+      "category": "wine",
+      "drinkLabel": "Villa Mura Pinot Grigio, Veneto, Italy",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n469388244",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--morning-star--n469388244",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n469388244",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--morning-star--n469388244",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n469388244",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--morning-star--n469388244",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n469388244",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--morning-star--n469388244",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n469388244",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--morning-star--n469388244",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n469388244",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--morning-star--n469388244",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n469388244",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--morning-star--n469388244",
+      "category": "wine",
+      "drinkLabel": "Pleno Tempranillo",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n469388244",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--morning-star--n469388244",
+      "category": "wine",
+      "drinkLabel": "Pleno Viura Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n791840004",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-bangor--the-rabbit-rooms--n791840004",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n791840004",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-bangor--the-rabbit-rooms--n791840004",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n791840004",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-bangor--the-rabbit-rooms--n791840004",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n791840004",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-bangor--the-rabbit-rooms--n791840004",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-w1368417990",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-bangor--the-jamaica-inn--w1368417990",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w1368417990",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-bangor--the-jamaica-inn--w1368417990",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1368417990",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-bangor--the-jamaica-inn--w1368417990",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1368417990",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-bangor--the-jamaica-inn--w1368417990",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1368417990",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-bangor--the-jamaica-inn--w1368417990",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1368417990",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-bangor--the-jamaica-inn--w1368417990",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1516400786",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-bowery--w1516400786",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w1516400786",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-bowery--w1516400786",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w1516400786",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-bowery--w1516400786",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w1516400786",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-bowery--w1516400786",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w1516400786",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-bowery--w1516400786",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w155000474",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-doyen--w155000474",
+      "category": "wine",
+      "drinkLabel": "Santepietre Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w155000474",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-doyen--w155000474",
+      "category": "wine",
+      "drinkLabel": "Torres Las Mulas Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w256578009",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-parlour-bar--w256578009",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w256578009",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-parlour-bar--w256578009",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w256578009",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-parlour-bar--w256578009",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w256578009",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-parlour-bar--w256578009",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w256578009",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-parlour-bar--w256578009",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w256578009",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-parlour-bar--w256578009",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w256578009",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-parlour-bar--w256578009",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w422423652",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-cloth-ear--w422423652",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w422423652",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-cloth-ear--w422423652",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.95,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w422423652",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-cloth-ear--w422423652",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w422423652",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-cloth-ear--w422423652",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w422423652",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-cloth-ear--w422423652",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w422423652",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-cloth-ear--w422423652",
+      "category": "wine",
+      "drinkLabel": "Papaparuda Estate Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w422423652",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-cloth-ear--w422423652",
+      "category": "wine",
+      "drinkLabel": "Papaparuda Estate Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w480852126",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-belfast-empire-music-hall--w480852126",
+      "category": "wine",
+      "drinkLabel": "Lamberti Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w480852126",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-belfast-empire-music-hall--w480852126",
+      "category": "wine",
+      "drinkLabel": "Urmeneta Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w492644797",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-errigle-inn--w492644797",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w492644797",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-errigle-inn--w492644797",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w492644797",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-errigle-inn--w492644797",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w492644797",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-errigle-inn--w492644797",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.95,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w492644797",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-errigle-inn--w492644797",
+      "category": "wine",
+      "drinkLabel": "Merlot (Paparuda Estate Selection)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w492644797",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-errigle-inn--w492644797",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Paparuda Estate Selection)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w493366329",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-pavilion-bar--w493366329",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w493366329",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-pavilion-bar--w493366329",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w493366329",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-pavilion-bar--w493366329",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w493366329",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-pavilion-bar--w493366329",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w493366329",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-pavilion-bar--w493366329",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w493366329",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-pavilion-bar--w493366329",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w593081470",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--ben-madigan-s-bar-kitchen--w593081470",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w593081470",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--ben-madigan-s-bar-kitchen--w593081470",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w593081470",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--ben-madigan-s-bar-kitchen--w593081470",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w593081470",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--ben-madigan-s-bar-kitchen--w593081470",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w593081470",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--ben-madigan-s-bar-kitchen--w593081470",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w593081470",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--ben-madigan-s-bar-kitchen--w593081470",
+      "category": "wine",
+      "drinkLabel": "Alta Bajo Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w593081470",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--ben-madigan-s-bar-kitchen--w593081470",
+      "category": "wine",
+      "drinkLabel": "Lorosco Sauvignon Blanc Reserva",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w715434659",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--revoluci-n-de-cuba--w715434659",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w715434659",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--revoluci-n-de-cuba--w715434659",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w733239668",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--seatons-of-sailortown--w733239668",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w733239668",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--seatons-of-sailortown--w733239668",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w733239668",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--seatons-of-sailortown--w733239668",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w733239668",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--seatons-of-sailortown--w733239668",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w733239668",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--seatons-of-sailortown--w733239668",
+      "category": "wine",
+      "drinkLabel": "Alto Bajo Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w733239668",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--seatons-of-sailortown--w733239668",
+      "category": "wine",
+      "drinkLabel": "Antonio Rubini Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    }
+  ]
+}

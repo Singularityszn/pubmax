@@ -1,0 +1,477 @@
+{
+  "source": "The Pub Exchange",
+  "sourceId": "pubexchange-uk",
+  "readAt": "2026-12-16T07:24:45.969Z",
+  "rows": [
+    {
+      "venueId": "venue-lds-1byyadw",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-cuthbert-brodrick-leeds-ls13hj",
+      "category": "beer",
+      "drinkLabel": "Bud Light",
+      "servingSize": "Pint",
+      "priceGbp": 2.49,
+      "observedAt": "2026-09-23",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-1byyadw",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-cuthbert-brodrick-leeds-ls13hj",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.59,
+      "observedAt": "2026-09-23",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-1byyadw",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-cuthbert-brodrick-leeds-ls13hj",
+      "category": "beer",
+      "drinkLabel": "Seven Bro7hers Easy IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-09-23",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-1c45a1o",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-leeds-rifleman-leeds-ls71ha",
+      "category": "beer",
+      "drinkLabel": "Bud Light",
+      "servingSize": "Pint",
+      "priceGbp": 3.75,
+      "observedAt": "2026-10-06",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-1c45a1o",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-leeds-rifleman-leeds-ls71ha",
+      "category": "beer",
+      "drinkLabel": "Foster’s",
+      "servingSize": "Pint",
+      "priceGbp": 4.0,
+      "observedAt": "2026-10-06",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-1c45a1o",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-leeds-rifleman-leeds-ls71ha",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.0,
+      "observedAt": "2026-10-06",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-1c45a1o",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-leeds-rifleman-leeds-ls71ha",
+      "category": "beer",
+      "drinkLabel": "John Smith's",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-10-06",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-1kbu5da",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-skyrack-leeds-ls63aw",
+      "category": "beer",
+      "drinkLabel": "Coors",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-09-26",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-1kbu5da",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-skyrack-leeds-ls63aw",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-09-26",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-1kbu5da",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-skyrack-leeds-ls63aw",
+      "category": "beer",
+      "drinkLabel": "John Smith's",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-09-26",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-1lnbkjl",
+      "sourceUrl": "https://thepubexchange.com/pubs/woodies-ale-house-leeds-ls165jg",
+      "category": "beer",
+      "drinkLabel": "Coors",
+      "servingSize": "Pint",
+      "priceGbp": 5.35,
+      "observedAt": "2026-09-26",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-1lnbkjl",
+      "sourceUrl": "https://thepubexchange.com/pubs/woodies-ale-house-leeds-ls165jg",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-09-26",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-88zp2y",
+      "sourceUrl": "https://thepubexchange.com/pubs/headingley-taps-leeds-ls63hg",
+      "category": "beer",
+      "drinkLabel": "Coors",
+      "servingSize": "Pint",
+      "priceGbp": 5.05,
+      "observedAt": "2026-09-28",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-88zp2y",
+      "sourceUrl": "https://thepubexchange.com/pubs/headingley-taps-leeds-ls63hg",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-09-28",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-88zp2y",
+      "sourceUrl": "https://thepubexchange.com/pubs/headingley-taps-leeds-ls63hg",
+      "category": "beer",
+      "drinkLabel": "Neck Oil",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-09-28",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-8z9inm",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-griffin-leeds-ls15da",
+      "category": "beer",
+      "drinkLabel": "Amstel",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-09-26",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-8z9inm",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-griffin-leeds-ls15da",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-09-26",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-avq5x6",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-pack-horse-leeds-ls29dx",
+      "category": "beer",
+      "drinkLabel": "Foster’s",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-09-25",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-avq5x6",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-pack-horse-leeds-ls29dx",
+      "category": "beer",
+      "drinkLabel": "Krušovice",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-09-25",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-avq5x6",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-pack-horse-leeds-ls29dx",
+      "category": "beer",
+      "drinkLabel": "Murphy’s Irish Stout",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-09-25",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-lqiq9",
+      "sourceUrl": "https://thepubexchange.com/pubs/new-inn-leeds-ls64ba",
+      "category": "beer",
+      "drinkLabel": "Carling",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-09-26",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-lqiq9",
+      "sourceUrl": "https://thepubexchange.com/pubs/new-inn-leeds-ls64ba",
+      "category": "beer",
+      "drinkLabel": "Coors",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-09-26",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-lqiq9",
+      "sourceUrl": "https://thepubexchange.com/pubs/new-inn-leeds-ls64ba",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-09-26",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-vndk7l",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-fenton-leeds-ls23ed",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-09-21",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-lds-vndk7l",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-fenton-leeds-ls23ed",
+      "category": "beer",
+      "drinkLabel": "Virtuous",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-09-21",
+      "priceSource": "UniPints"
+    },
+    {
+      "venueId": "venue-mcr-1iwau22",
+      "sourceUrl": "https://thepubexchange.com/pubs/tib-street-tavern",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-09-26",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1iwau22",
+      "sourceUrl": "https://thepubexchange.com/pubs/tib-street-tavern",
+      "category": "beer",
+      "drinkLabel": "Pravha",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-09-26",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1oowouz",
+      "sourceUrl": "https://thepubexchange.com/pubs/new-york-new-york",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1uzqohm",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-oast-house",
+      "category": "beer",
+      "drinkLabel": "Camden Hells",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1uzqohm",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-oast-house",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1uzqohm",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-oast-house",
+      "category": "beer",
+      "drinkLabel": "Peroni",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1uzqohm",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-oast-house",
+      "category": "beer",
+      "drinkLabel": "Timothy Taylor Landlord",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-82h3vy",
+      "sourceUrl": "https://thepubexchange.com/pubs/hare-and-hounds",
+      "category": "beer",
+      "drinkLabel": "Cruzcampo",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-09-19",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-82h3vy",
+      "sourceUrl": "https://thepubexchange.com/pubs/hare-and-hounds",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-09-19",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-82h3vy",
+      "sourceUrl": "https://thepubexchange.com/pubs/hare-and-hounds",
+      "category": "beer",
+      "drinkLabel": "Holt's Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 3.5,
+      "observedAt": "2026-09-19",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-82h3vy",
+      "sourceUrl": "https://thepubexchange.com/pubs/hare-and-hounds",
+      "category": "beer",
+      "drinkLabel": "Holt's IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.0,
+      "observedAt": "2026-09-19",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-82h3vy",
+      "sourceUrl": "https://thepubexchange.com/pubs/hare-and-hounds",
+      "category": "beer",
+      "drinkLabel": "Holt's Mild",
+      "servingSize": "Pint",
+      "priceGbp": 3.6,
+      "observedAt": "2026-09-19",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-aji7iu",
+      "sourceUrl": "https://thepubexchange.com/pubs/crown-and-kettle",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-11-07",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-nth3d8",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-oxnoble",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-nth3d8",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-oxnoble",
+      "category": "beer",
+      "drinkLabel": "Peroni",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-nth3d8",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-oxnoble",
+      "category": "beer",
+      "drinkLabel": "San Miguel",
+      "servingSize": "Pint",
+      "priceGbp": 6.0,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-nth3d8",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-oxnoble",
+      "category": "beer",
+      "drinkLabel": "Timothy Taylor Landlord",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-xi4gt0",
+      "sourceUrl": "https://thepubexchange.com/pubs/rain-bar",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n2116682926",
+      "sourceUrl": "https://thepubexchange.com/pubs/flying-horse-hotel",
+      "category": "beer",
+      "drinkLabel": "Stella Artois",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-u2w601",
+      "sourceUrl": "https://thepubexchange.com/pubs/via-manchester",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1xf9t8z",
+      "sourceUrl": "https://thepubexchange.com/pubs/mary-ds-manchester",
+      "category": "beer",
+      "drinkLabel": "Estrella",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-10-31",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2hfahy",
+      "sourceUrl": "https://thepubexchange.com/pubs/gullivers",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-04",
+      "priceSource": "The Pub Exchange"
+    }
+  ]
+}
