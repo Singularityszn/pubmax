@@ -169,7 +169,10 @@ const officialMenus = new Map([
 /** Detail-path helper: load index + apply for this venue id. */
 export async function enrichVenueForDetail(venue: Venue): Promise<Venue> {
   const index = await loadVenueMenuEnrichmentIndex();
-  const detail = applyVenueMenuEnrichment(venue, index.get(venue.id));
+  return applyVenueMenuEnrichment(venue, index.get(venue.id));
+}
+
+export function applyOfficialMenu(detail: Venue): Venue {
   const menu = officialMenus.get(detail.id);
   if (!menu || detail.menuUrl || !detail.address?.toUpperCase().includes(menu.postcode)) return detail;
   return { ...detail, menuUrl: menu.url };
