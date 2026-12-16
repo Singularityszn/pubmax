@@ -243,11 +243,11 @@ describe.each([
     await expect(render(page, "venue-does-not-exist")).rejects.toMatchObject(NOT_FOUND);
   });
 
-  it("opens a named UK base pub and links back to its map location", async () => {
+  it("opens a named base pub and links back to its location on the UK map", async () => {
     const id = "venue-uk-w234967160";
     const markup = await render(page, id);
     expect(markup).toContain("The Turks Head");
-    expect(markup).toContain(`href="/map?sel=${id}&amp;at=49.8952%2C-6.3410"`);
+    expect(markup).toContain(`href="/map?uk=1&amp;sel=${id}&amp;at=49.8952%2C-6.3410"`);
     const meta = await metadata({ params: Promise.resolve({ id }) });
     expect(meta.alternates?.canonical).toBe(`/pubs/${id}`);
   });
