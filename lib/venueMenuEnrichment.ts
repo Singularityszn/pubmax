@@ -172,10 +172,15 @@ export async function enrichVenueForDetail(venue: Venue): Promise<Venue> {
   return applyVenueMenuEnrichment(venue, index.get(venue.id));
 }
 
+export function officialMenuUrl(venue: Venue): string | undefined {
+  const menu = officialMenus.get(venue.id);
+  return menu && venue.address?.toUpperCase().includes(menu.postcode) ? menu.url : undefined;
+}
+
 export function applyOfficialMenu(detail: Venue): Venue {
-  const menu = officialMenus.get(detail.id);
-  if (!menu || detail.menuUrl || !detail.address?.toUpperCase().includes(menu.postcode)) return detail;
-  return { ...detail, menuUrl: menu.url };
+  if (detail.menuUrl) return detail;
+  const menuUrl = officialMenuUrl(detail);
+  return menuUrl ? { ...detail, menuUrl } : detail;
 }
 
 export function resetVenueMenuEnrichmentCacheForTests(): void {

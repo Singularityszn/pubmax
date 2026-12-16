@@ -2,6 +2,7 @@ import { CITIES } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import type { ListedBuilding } from "@/lib/heritageListings";
 import { venueAreaLabel } from "@/lib/venueDisplay";
+import { officialMenuUrl } from "@/lib/venueMenuEnrichment";
 import type { Venue } from "@/lib/venues";
 
 const SITE_URL = "https://pubmaxxing.com";
@@ -33,6 +34,7 @@ export function venueJsonLd(venue: Venue, listed: ListedBuilding | null) {
     "@type": "BarOrPub",
     name: venue.name,
     url: `${SITE_URL}/pubs/${encodeURIComponent(venue.id)}`,
+    ...(venue.menuUrl && venue.menuUrl === officialMenuUrl(venue) ? { hasMenu: venue.menuUrl } : {}),
     ...(listed
       ? {
           description: listed.fact,

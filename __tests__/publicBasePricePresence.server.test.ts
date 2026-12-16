@@ -40,7 +40,11 @@ describe("base pub price presence", () => {
     expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "absent" });
     sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["venue-uk-n1", [{ standing: "listed", category: "wine", drinkLabel: "Merlot" }]]]) });
     expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "absent" });
-    sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["venue-uk-n1", [{ standing: "listed", category: "beer" }]]]) });
+    const beer = { standing: "listed", category: "beer", sourceUrl: "https://example.com/menu", priceGbp: 4, observedAt: "2026-09-01" };
+    // A base sheet cannot display a legacy beer row without a name or serving.
+    sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["venue-uk-n1", [beer]]]) });
+    expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "absent" });
+    sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["venue-uk-n1", [{ ...beer, servingSize: "Pint" }]]]) });
     expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "present" });
   });
   it("does not hide a recorded price on the curated owner", async () => {

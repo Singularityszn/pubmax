@@ -172,6 +172,7 @@ describe("PostHog browser privacy boundary", () => {
       timestamp: new Date("2026-07-28T12:00:00.000Z"),
       properties: {
         ...currentAnalyticsAttributionProps(),
+        platform: "web",
         token: "phc_public",
         distinct_id: anonymousId,
         $device_id: anonymousId,
@@ -191,6 +192,34 @@ describe("PostHog browser privacy boundary", () => {
         utm_source: "newsletter",
       },
     });
+  });
+
+  it.each([
+    ["the web", "web", undefined],
+    ["the iOS shell", "ios", "ios"],
+    ["the Android shell", "android", "android"],
+  ])("a pageview from %s says %s, whatever the event claims", (_name, expected, bridge) => {
+    const anonymousId = "$posthog_cookieless";
+    if (bridge) {
+      (globalThis as { window?: unknown }).window = {
+        Capacitor: { isNativePlatform: () => true, getPlatform: () => bridge },
+      };
+    }
+    try {
+      const sanitized = sanitizePosthogEvent({
+        uuid: UUID,
+        event: "$pageview",
+        properties: {
+          distinct_id: anonymousId,
+          $pubmaxx_anonymous_id: anonymousId,
+          $pathname: "/map",
+          platform: "windows-phone",
+        },
+      });
+      expect(sanitized?.properties.platform).toBe(expected);
+    } finally {
+      delete (globalThis as { window?: unknown }).window;
+    }
   });
 
   it.each([
@@ -286,6 +315,7 @@ describe("PostHog browser privacy boundary", () => {
       timestamp: new Date("2026-07-26T12:00:00.000Z"),
       properties: {
         ...currentAnalyticsAttributionProps(),
+        platform: "web",
         token: "phc_public",
         distinct_id: anonymousId,
         $device_id: anonymousId,
@@ -445,6 +475,7 @@ describe("PostHog browser privacy boundary", () => {
       timestamp: new Date("2026-07-29T12:00:00.000Z"),
       properties: {
         ...currentAnalyticsAttributionProps(),
+        platform: "web",
         token: "phc_public",
         distinct_id: anonymousId,
         $device_id: anonymousId,

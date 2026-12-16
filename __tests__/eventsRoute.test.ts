@@ -489,6 +489,30 @@ describe("POST /api/events", () => {
     expect(log).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["web", "Mozilla/5.0 PubmaxxBrowser/18.0", "web"],
+    ["ios", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 PUBMAXXING-App", "ios"],
+    ["windows-phone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 PUBMAXXING-App", "ios"],
+    [undefined, "Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/131.0 Mobile PUBMAXXING-App", "android"],
+    [{ os: "ios" }, "Mozilla/5.0 PubmaxxBrowser/18.0", "web"],
+  ])("a sent platform %j with user agent %s says %s", async (platform, userAgent, expected) => {
+    process.env.POSTHOG_PROJECT_API_KEY = "phc_test_project";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await POST(post(JSON.stringify({
+      name: "pwa_standalone_launch",
+      props: { platform: "ios-safari" },
+      anonymousId: "$posthog_cookieless",
+      analyticsConsent: true,
+      platform,
+    }), { "user-agent": userAgent }));
+
+    const payload = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));
+    expect(payload.properties.platform).toBe(expected);
+  });
+
   it("fails soft when PostHog is unavailable", async () => {
     process.env.POSTHOG_PROJECT_API_KEY = "phc_test_project";
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));

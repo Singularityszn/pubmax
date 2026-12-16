@@ -21,12 +21,16 @@ This replaces the earlier opt-in and persistent device identity contract.
   across days. No analytics identity or event outbox persists in the browser.
   Remove the previous analytics identifiers, cookies and stored events.
 - The browser sends `$posthog_cookieless` and `$cookieless_mode: true`.
-  The closed browser filter retains `$raw_user_agent` and `$host`.
+  The closed browser filter retains `$raw_user_agent` and `$host`, and stamps
+  `platform`: `web`, `ios` or `android`. It comes from the native bridge or
+  the app's user agent marker. It is not an identity and is never stored.
   Both capture routes forward the trusted address as `X-Forwarded-For` and
   the bounded browser `User-Agent`. They exclude cookies and account headers.
   Asset requests receive neither visitor header.
 - `/api/events` validates the closed event registry and sends the same sentinel,
-  mode, user agent, host and visitor address with a fresh server timestamp.
+  mode, user agent, host, platform and visitor address with a fresh server
+  timestamp. A platform outside the closed set is replaced by the one the
+  user agent shows.
   No raw address or user agent enters our analytics logs or database.
 - The off switch and `before_send` stop new measurements. Already collected
   batches and retries may finish sending. Only public SDK APIs are used.

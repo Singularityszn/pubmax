@@ -46,10 +46,6 @@ export const LONDON_VIEW = {
   pitch: 42,
   bearing: -12,
 };
-export const LONDON_BOUNDS: [[number, number], [number, number]] = [
-  [-0.55, 51.28],
-  [0.35, 51.72],
-];
 export { UK_BOUNDS } from "./mapBounds";
 
 
@@ -358,7 +354,7 @@ function readTokensFromStyles(): { tokens: Tokens; themed: boolean } {
  * rings, the river Pint Drops ring and provisional badge, the
  * what's-on accent ring, the band halo, or the base layer's brass sockets.
  */
-export function venuePinEdgeTokens(
+function venuePinEdgeTokens(
   tokens: Pick<Tokens, "ink" | "inkDeep">,
   dark: boolean,
 ): Pick<IconTokens, "pinRim" | "pinCasing"> {
@@ -380,7 +376,7 @@ export function venuePinEdgeTokens(
  * the dark ground spans near-black land to mid-grey major roads, so the cream
  * hairline stays near full strength there.
  */
-export function pricePillTokens(
+function pricePillTokens(
   tokens: Pick<Tokens, "ink" | "panelRaised">,
   dark: boolean,
 ): Pick<IconTokens, "pillSurface" | "pillRim"> {

@@ -7,6 +7,7 @@ import { getUkBaseIdIndex, lookupUkBasePub, lookupUkBasePubs, resetUkBaseIndexFo
 import {
   UK_BASE_ID_PREFIX,
   parseUkBaseManifest,
+  parseUkBaseShardForEntry,
   ukBaseIdFor,
 } from "@/lib/ukBasePubs";
 import { defined } from "@/__tests__/helpers/defined";
@@ -190,6 +191,13 @@ describe("lookupUkBasePub", () => {
     const results = await lookupUkBasePubs([id, missing]);
     expect(results.get(id)?.status).toBe("ready");
     expect(results.get(missing)).toEqual({ status: "missing" });
+  });
+  it("restores the same sampled estimate as a streamed map cell", async () => {
+    const manifest = await committedManifest();
+    const shard = defined(manifest.shards[0]);
+    const body = JSON.parse(await fs.readFile(path.join(process.cwd(), "public", shard.url), "utf8"));
+    const streamed = defined(parseUkBaseShardForEntry(body, shard, manifest.estimateComputedAt)?.find((pub) => pub.estimate));
+    expect(await lookupUkBasePub(streamed.id)).toMatchObject({ status: "ready", pub: { estimate: streamed.estimate } });
   });
   it("returns the full record for a committed shard row", async () => {
     const osmRef = await firstCommittedOsmRef();
