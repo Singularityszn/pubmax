@@ -3857,9 +3857,9 @@ function PlanComposerForm({
   // time that is not a London one. A passed start is the state that needs the
   // door most - the lock has already refused it - and reading the night alone
   // withheld it there.
-  const fieldNight = londonNightsAhead(startTime);
+  const fieldNight = canPersist ? londonNightsAhead(startTime) : null;
   const fieldWantsTonight = !fieldNight || fieldNight.nights !== 0 || fieldNight.past;
-  const tonightLabel = tonightChoiceLabel();
+  const tonightLabel = canPersist && fieldWantsTonight ? tonightChoiceLabel() : null;
   const pickStart = (value: string) => { startOwnCrawl(); updatePlanStartTime(value); };
   const timeField = (
     <div className="planComposer__field">
@@ -3869,7 +3869,7 @@ function PlanComposerForm({
           the reader is standing in needs a door of its own. It carries the
           date because an early-hours slot reads as tomorrow on a calendar
           and as tonight on a night out. */}
-      {tonightLabel && fieldWantsTonight ? (
+      {tonightLabel ? (
         <button type="button" className="planComposer__tonight" data-testid="plan-tonight-choice" disabled={submitting}
           onClick={() => { const slot = tonightLondonStartInput(); if (slot) pickStart(slot); }}>
           Tonight, {tonightLabel}
