@@ -162,6 +162,26 @@ it("keeps this seat's confirmed roster through an outage, then drops it on refus
   expect(host.textContent).not.toContain("Alex");
 });
 
+it.each([
+  [200, 503, true],
+  [200, 403, false],
+  [403, 503, false],
+] as const)("honours a delayed %i after a later %i for the same seat", async (first, next, visible) => {
+  vi.mocked(fetch).mockResolvedValueOnce(privateCrew("Jo"));
+  await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
+  await settled(() => expect(host.textContent).toContain("Jo"));
+  const slow = Promise.withResolvers<Response>();
+  vi.mocked(fetch).mockReturnValueOnce(slow.promise).mockResolvedValueOnce(new Response(null, { status: next }));
+  const pending = viewer.reload();
+  await act(async () => viewer.reload());
+  await act(async () => {
+    slow.resolve(first === 200 ? privateCrew("Alex") : new Response(null, { status: first }));
+    await pending;
+  });
+  expect(host.textContent).not.toContain("Jo");
+  expect(host.textContent?.includes("Alex")).toBe(visible);
+});
+
 it.each(["unmount", "refresh"] as const)("ignores a late crew response after %s", async (change) => {
   setProviderIdentity("supabase", viewer.id);
   try {
