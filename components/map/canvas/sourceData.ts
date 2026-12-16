@@ -7,6 +7,11 @@ import type * as maplibregl from "maplibre-gl";
 // none of its features. A caller never mutates a collection after writing it.
 const written = new WeakMap<maplibregl.GeoJSONSource, GeoJSON.FeatureCollection>();
 
+export function rememberInitialPubs(map: maplibregl.Map, data: GeoJSON.FeatureCollection): void {
+  const source = map.getSource<maplibregl.GeoJSONSource>("pubs");
+  if (source) written.set(source, data);
+}
+
 function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
