@@ -61,6 +61,7 @@ function buildBaseScratch(): string {
   // Copy the real script (unmodified) and the real bundled datasets it also
   // validates, so the run reflects production data validation end-to-end.
   cpSync(SCRIPT, join(scratchScripts, "validate-data.mjs"));
+  cpSync(join(ROOT, "scripts", "lib", "buildClock.mjs"), join(scratchScripts, "lib", "buildClock.mjs"));
   cpSync(join(ROOT, "scripts", "lib", "validateCuratedReviewedLookup.mjs"), join(scratchScripts, "lib", "validateCuratedReviewedLookup.mjs"));
   cpSync(join(ROOT, "scripts", "lib", "priceDatasetValidation.mjs"), join(scratchScripts, "lib", "priceDatasetValidation.mjs"));
   cpSync(
@@ -653,6 +654,23 @@ describe("validate-data.mjs drink-price-update extension", () => {
 });
 
 describe("validate-data.mjs slim venue index validation", () => {
+  it("checks current listed prices independently of the famous venue snapshot date", async () => {
+    const scriptsDir = setupScratch({});
+    const slimPath = join(scriptsDir, "..", "public", "data", "venues_slim.json");
+    const payload = JSON.parse(readFileSync(slimPath, "utf8"));
+    const listed = payload.rows.find((row: { bundlePint?: boolean; cheapestPrice: number }) =>
+      row.bundlePint && row.cheapestPrice > 0,
+    );
+    expect(listed).toBeDefined();
+    const valid = await validateInProcess(scriptsDir, ["venues_slim"]);
+    expect(valid.ok, valid.stdout).toBe(true);
+    listed.cheapestPrice += 0.5;
+    writeScratchFile(slimPath, JSON.stringify(payload), "utf8");
+    const invalid = await validateInProcess(scriptsDir, ["venues_slim"]);
+    expect(invalid.ok).toBe(false);
+    expect(invalid.stdout).toContain(`(${listed.id}): cheapestPrice`);
+  });
+
   it("accepts an OSM bar kind and rejects changing that arena bar into a pub", async () => {
     const scriptsDir = setupScratch({});
     const slimPath = join(scriptsDir, "..", "public", "data", "venues_slim.json");

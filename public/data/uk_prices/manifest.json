@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T12:00:31.000Z",
-  "sourceDateEpoch": 1797422431,
+  "generatedAt": "2026-12-16T12:24:18.000Z",
+  "sourceDateEpoch": 1797423858,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 119642,
+    "rows": 119789,
     "venues": 39663,
     "byStanding": {
-      "listed": 81111,
+      "listed": 81258,
       "estimate": 38531
     },
     "byLane": {
-      "listing-site": 18117,
+      "listing-site": 18264,
       "site-harvest": 61828,
       "estimate": 38531,
       "drink-price-update": 1166
@@ -22,18 +22,18 @@
     "site-harvest: 45861 region scrape row(s) read",
     "drink-price-update: 1169 row(s) considered",
     "listing-site: 5655 Guinndex row(s) considered",
-    "listing-site: 2975 PubWatch UK row(s) considered",
+    "listing-site: 3203 PubWatch UK row(s) considered",
     "listing-site: 2044 PubWatch UK row(s) considered",
     "listing-site: 1105 PubWatch UK row(s) considered",
     "listing-site: 751 PubWatch UK row(s) considered",
     "listing-site: 324 PubWatch UK row(s) considered",
     "listing-site: 114 PubWatch UK row(s) considered",
-    "listing-site: 1521 PubWatch UK row(s) considered",
-    "listing-site: 4030 PubWatch UK row(s) considered",
+    "listing-site: 1644 PubWatch UK row(s) considered",
+    "listing-site: 4350 PubWatch UK row(s) considered",
     "listing-site: 486 The Pub Exchange row(s) considered",
     "listing-site: 1034 Cheapest Pint row(s) considered",
     "listing-site: 29 Pint Prices row(s) considered",
     "estimate: 38541 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 12 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 111 with no resolvable venue, 0 failing the row shape, 988 evidenced category contradiction(s), 871 listing(s) older than the price on record, 2 listing(s) from before an operator change, 861 read-dated listing(s) on a pub already priced, 7 read-dated listing(s) with a crowdsourced or unnamed price source"
+    "dropped: 0 on a host refused on permission, 12 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 111 with no resolvable venue, 0 failing the row shape, 988 evidenced category contradiction(s), 871 listing(s) older than the price on record, 2 listing(s) from before an operator change, 862 read-dated listing(s) on a pub already priced, 7 read-dated listing(s) with a crowdsourced or unnamed price source"
   ]
 }

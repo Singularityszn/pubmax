@@ -77,3 +77,30 @@ it("keeps a new glass size without duplicating the prior drink or changing its p
   const rows = [{ ...white, drinkLabel: " HOUSE ", priceGbp: 8 }, large, large, red, { ...red, venueId: "elsewhere" }];
   expect(pubWatchPageAdditions({ ...full, sourceId, rows: [white] }, { ...partial, sourceId, rows })).toEqual([large, red]);
 });
+
+it("admits a newer dated pint from the same page for ordinary bundle comparison", () => {
+  const sourceId = "pubwatch-uk";
+  const pint = {
+    venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
+    drinkLabel: "Lager", category: "beer", servingSize: "Pint", priceGbp: 5.75, observedAt: "2026-10-19",
+  };
+  const fresh = { ...pint, priceGbp: 6.1, observedAt: "2026-12-14" };
+  const pack = { ...full, sourceId, rows: [pint] };
+  const read = (rows: (typeof fresh)[]) => pubWatchPageAdditions(pack, { ...partial, sourceId, rows });
+  expect(read([fresh])).toEqual([fresh]);
+  expect(read([{ ...fresh, priceGbp: 4 }])).toEqual([{ ...fresh, priceGbp: 4 }]);
+  expect(read([{ ...fresh, priceGbp: 5.75 }])).toEqual([{ ...fresh, priceGbp: 5.75 }]);
+  expect(read([
+    { ...fresh, observedAt: pint.observedAt }, { ...fresh, observedAt: "2026-10-18" },
+    { ...fresh, observedAt: "2026-12-16" }, { ...fresh, observedAt: "2026-11-31" },
+    { ...fresh, venueId: "venue-uk-w3" }, { ...fresh, sourceUrl: pint.sourceUrl + "-elsewhere" },
+    { ...fresh, servingSize: "Half pint" }, { ...fresh, category: "other" },
+  ])).toEqual([]);
+  expect(read([fresh, fresh])).toEqual([fresh]);
+  expect(pubWatchPageAdditions({ ...pack, rows: [fresh, pint] }, {
+    ...partial, sourceId, rows: [{ ...fresh, observedAt: "2026-12-13" }],
+  })).toEqual([]);
+  expect(pubWatchPageAdditions({ ...pack, readAt: partial.readAt }, {
+    ...partial, sourceId, rows: [fresh],
+  })).toEqual([]);
+});

@@ -1,3 +1,4 @@
+import { buildClock } from "./lib/buildClock.mjs";
 import { validateCuratedReviewedLookup } from "./lib/validateCuratedReviewedLookup.mjs";
 import { CORRECTED_VENUE_KINDS, legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
@@ -1345,6 +1346,9 @@ function validateSlimVenues() {
       errs.add(`famous venue ${row.id}: ${error}`);
     }
   }
+  // The slim stamp tracks famous venue expiry boundaries. A pub can
+  // publish a new pint in between them. Use the same clock as the builder.
+  const priceNow = buildClock().getTime();
   const liveFamousRows = currentFamousVenues(famousRows, builtAt);
 
   const expected = new Map();
@@ -1352,7 +1356,7 @@ function validateSlimVenues() {
     const first = prices[0];
     if (isReplacedByFamousVenue(first, liveFamousRows)) continue;
     const kind = legacyOsmVenueKind(prices);
-    const numericPrices = newestVenuePints(prices, kind, builtAt)
+    const numericPrices = newestVenuePints(prices, kind, priceNow)
       .map((p) => p.price_gbp)
       .filter((p) => typeof p === "number" && Number.isFinite(p));
     const id = stableVenueIdFromKey(key);
@@ -1389,7 +1393,7 @@ function validateSlimVenues() {
   const bundlePath = join(UK_PRICE_BUNDLE_DIR, "rows.json");
   if (existsSync(bundlePath)) {
     try {
-      applySlimListingPrices([...expected.values()], parseUkPriceBundleRows(JSON.parse(readFileSync(bundlePath, "utf8"))), builtAt);
+      applySlimListingPrices([...expected.values()], parseUkPriceBundleRows(JSON.parse(readFileSync(bundlePath, "utf8"))), priceNow);
     } catch (error) {
       errs.add(`could not read price bundle for slim parity: ${error.message}`);
     }

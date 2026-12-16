@@ -45,7 +45,7 @@ export function listingPackRows<Row extends Listing>(
   return rows;
 }
 
-/** A reviewed PubWatch revisit can fill a missing drink on the same page.
+/** A revisit may add a missing drink or a later dated pint on the same page.
  * A newer full region read supersedes the revisit, just as it does a pub gap. */
 export function pubWatchPageAdditions<Row extends Listing>(
   full: ListingPack<Row>,
@@ -59,7 +59,12 @@ export function pubWatchPageAdditions<Row extends Listing>(
     pageKey(row), row.drinkLabel?.trim().toLowerCase(), row.drinkSubtype, row.servingSize,
   ]);
   const pages = new Set(full.rows.map(pageKey));
-  const known = new Set(full.rows.map(drinkKey));
+  const known = new Map<string, Row>();
+  for (const row of full.rows) {
+    const key = drinkKey(row);
+    const prior = known.get(key);
+    if (!prior || (row.observedAt ?? "") > (prior.observedAt ?? "")) known.set(key, row);
+  }
   return revisit.rows.filter((row) => {
     if (!pages.has(pageKey(row)) || !row.drinkLabel?.trim()) return false;
     const day = row.observedAt;
@@ -73,8 +78,12 @@ export function pubWatchPageAdditions<Row extends Listing>(
       return false;
     }
     const key = drinkKey(row);
-    if (known.has(key)) return false;
-    known.add(key);
+    const prior = known.get(key);
+    // The bundle compares both observations. A later fetch alone cannot
+    // replace a price, and wine names can span vintages or colours.
+    if (prior && (row.category === "wine" || prior.category !== row.category ||
+        !prior.observedAt || day <= prior.observedAt)) return false;
+    known.set(key, row);
     return true;
   });
 }
