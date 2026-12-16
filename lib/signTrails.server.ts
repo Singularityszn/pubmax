@@ -1,10 +1,10 @@
 import "server-only";
 
 import { getCity } from "@/lib/cities";
-import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
+import { UK_NATIONAL_MAP_HREF } from "@/lib/ukNationalBrowse";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -40,7 +40,7 @@ export async function signTrails() {
       if (!pin || pin.id !== id || ("retired" in pin && pin.retired) || isVerifiedClosedVenue(id) || !isPublicRankablePub(pin)) return [];
       if (!pin.name.toLowerCase().split(/[^a-z]+/).includes(sign)) return [];
       const href = base
-        ? cityAwareMapPath(null, new URLSearchParams({ sel: id, at: formatSelectionHint(pin.lat, pin.lng) }))
+        ? `${UK_NATIONAL_MAP_HREF}&${new URLSearchParams({ sel: id, at: formatSelectionHint(pin.lat, pin.lng) })}`
         : venueMapUrl(id);
       return [{ sign, pin, href }];
     });
