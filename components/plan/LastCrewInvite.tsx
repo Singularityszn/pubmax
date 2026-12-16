@@ -2,12 +2,6 @@
 
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
-// Sort My Night P1 — persistent crew re-invite MVP.
-// Surfaces the usual lot remembered from the last plan and shares a
-// WhatsApp-first message that names them + the current plan link.
-// The shared URL is the public invite page for the classic token, the one
-// link every host share sends (launch review 3.5).
-
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { useAuth } from "@/components/auth/authContext";
@@ -17,7 +11,6 @@ import { safeSessionStorage } from "@/lib/safeStorage";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
 import {
-  buildLastCrewShareText,
   type LastCrew,
   nextNightCommittedProps,
   readLastCrew,
@@ -110,11 +103,7 @@ function CrewShare({ planId, planTitle, userId, crew }: LastCrewInviteProps & {
       const isCurrent = () => sameCrew() && readPlanInviteTokenSnapshot(planId) === snapshot;
       const absoluteUrl = planInviteShareUrl(inviteToken, window.location.href)
         ?? toAbsoluteUrl(planCrewSharePath(planId, inviteToken));
-      const message = buildLastCrewShareText({
-        names: crew.names,
-        planUrl: absoluteUrl,
-        title: planTitle,
-      });
+      const message = `Pub again? 🍻 ${absoluteUrl}`;
       const outcome = await shareNightObject({
         title: planTitle,
         text: message,
