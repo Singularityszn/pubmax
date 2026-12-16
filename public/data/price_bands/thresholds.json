@@ -8,7 +8,7 @@
   },
   "cities": {
     "birmingham": {
-      "cheapMaxGbp": 4.4,
+      "cheapMaxGbp": 4.35,
       "averageMaxGbp": 5.4,
       "sampleSize": 65
     },
