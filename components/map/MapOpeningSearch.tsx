@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/buttonVariants";
 import "./mapOpeningSearch.css";
 
 const SEARCH_PANEL = "map-opening-search-panel";
-const buttonClass = buttonVariants({ variant: "secondary", size: "icon", className: "shrink-0 uiButton--pill" });
+const buttonClass = buttonVariants({ variant: "secondary", size: "icon", shape: "pill", className: "shrink-0" });
 
 type Props = {
   version: string;
@@ -20,7 +20,7 @@ export default function MapOpeningSearch({ version, summary, venues }: Props) {
     <>
       <div className="mapOpeningSearch" suppressHydrationWarning>
         <button
-          className={`${buttonVariants({ variant: "secondary" })} mapOpeningSearchTrigger`}
+          className={buttonVariants({ variant: "secondary", shape: "pill", className: "uiButton--start mapOpeningSearchTrigger" })}
           type="button"
           popoverTarget={SEARCH_PANEL}
           aria-label="Search pubs or areas"
