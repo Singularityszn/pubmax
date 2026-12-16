@@ -25,6 +25,7 @@
  *   /vendor/maplibre/<version>/, /map-icons/?v=, /landing/map-opening/?v=
  *       → cache-first, trimmed at MAX_MAP_ASSET_ENTRIES
  *   navigations
+ *       → bare /app-entry: a fresh, self-contained launch document at once
  *       → plain /map: a fresh shelf whose build files are held, at once
  *       → navigation preload (else fetch), network-first
  *         → shelved shell after a timeout, only while within its revalidate window
@@ -209,7 +210,10 @@ function isEligiblePlanCacheUrl(url) {
 }
 
 function isEligibleShellCacheUrl(url) {
-  return url.origin === self.location.origin && SHELL_URLS.includes(url.pathname);
+  // Store the launch document only when used. Ordinary visits never prefetch it.
+  return url.origin === self.location.origin && (
+    SHELL_URLS.includes(url.pathname) || (url.pathname === "/app-entry" && !url.search)
+  );
 }
 
 function isMapDocumentTwinUrl(url) {
@@ -779,7 +783,19 @@ function shelveNavigation(request, url, response) {
   // Keep the shell copies fresh so the offline fallback is the latest deploy
   // this browser has seen — but only for the pages we deliberately shelve.
   if (response.ok && isEligibleShellCacheUrl(url)) {
-    const copy = response.clone();
+    if (url.pathname === "/app-entry" && (
+      response.status !== 200 || response.redirected ||
+      !/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "") ||
+      /no-store|private/i.test(response.headers.get("cache-control") || "")
+    )) return undefined;
+    let copy = response.clone();
+    if (url.pathname === "/app-entry") {
+      // This inline document is constant per deploy. CDN Age can already be
+      // hours when a successful launch first saves it on this device.
+      const headers = new Headers(copy.headers);
+      headers.set("x-pubmax-entry-saved", String(Date.now()));
+      copy = new Response(copy.body, { headers });
+    }
     const twin = isMapDocumentTwinUrl(url);
     return caches.open(SHELL_CACHE)
       .then((cache) => cache.put(shellCacheKey(url), copy))
@@ -823,8 +839,7 @@ async function handleNavigation(event, request, url) {
     if (shelved) return shelved;
     return await network;
   } catch {
-    // The native entry document is never shelved, and the cached root served
-    // under its URL would read as a deep link. Hand it to the root ladder.
+    // A cached root served under the entry URL would read as a deep link.
     if (url.pathname === "/app-entry") {
       return Response.redirect(new URL("/", url).href, 302);
     }
