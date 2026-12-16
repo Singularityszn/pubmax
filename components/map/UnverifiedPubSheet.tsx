@@ -58,6 +58,7 @@ import {
 import "./unverifiedPubSheet.css";
 
 // A drinker's first report marks the base pin. Listed pints carry their own band.
+const BaseMenuBasket = lazyPanel(() => import("@/components/food/MenuBasket"), "The drinks total could not open.");
 const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "The menu could not open.");
 
 type UnverifiedPubSheetProps = {
@@ -342,6 +343,7 @@ function PublishedBaseMenu({ pub, drinks, open, onToggle }: {
         {open ? "Hide drinks menu" : "Drinks menu"}
       </Button>
       <div id="base-pub-drinks">
+        {open ? <BaseMenuBasket key={pub.id} venueId={pub.id} food={[]} drinks={drinks} /> : null}
         {open ? <BaseDrinkMenu drinks={drinks} venueId={pub.id} venueName={pub.name} /> : null}
       </div>
     </div>

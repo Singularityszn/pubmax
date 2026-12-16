@@ -24,7 +24,7 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
   if (!rows.length) return null;
   return (
     <details className="menuBasket">
-      <summary>Add up food and drinks</summary>
+      <summary>{food.length ? "Add up food and drinks" : "Add up drinks"}</summary>
       <div className="menuBasketBody">
         <p id={labelId}>Choose your items and quantities.</p>
         <label className="menuBasketAdd">
