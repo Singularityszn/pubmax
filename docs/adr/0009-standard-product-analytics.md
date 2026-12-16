@@ -32,6 +32,10 @@ This replaces the earlier opt-in and persistent device identity contract.
   timestamp. A platform outside the closed set is replaced by the one the
   user agent shows.
   No raw address or user agent enters our analytics logs or database.
+- posthog-js drops automated browsers. The paths that send without it drop
+  them too: named events and the early-exit beacon check `navigator.webdriver`,
+  and both capture routes refuse a user agent on PostHog's own bot list.
+  Otherwise a bot counts as a visitor with product events and no pageview.
 - The off switch and `before_send` stop new measurements. Already collected
   batches and retries may finish sending. Only public SDK APIs are used.
   PostHog hashes the original timestamp's day and drops out-of-range dates.

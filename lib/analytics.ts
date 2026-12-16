@@ -249,6 +249,13 @@ function doNotTrack(): boolean {
   return dnt === "1" || dnt === "yes";
 }
 
+// posthog-js drops every event from an automated browser. The paths that send
+// without the SDK drop it too. The server applies the SDK's user-agent list.
+export function posthogDropsAutomatedBrowser(): boolean {
+  return process.env.NEXT_PUBLIC_POSTHOG_E2E_ALLOW_BOT !== "1"
+    && typeof navigator !== "undefined" && navigator.webdriver === true;
+}
+
 /**
  * One consent gate shared by product events and both pageview sinks.
  * The preference and Do Not Track apply to all visitor transports.
@@ -289,7 +296,7 @@ export function trackEvent(
 ): void {
   try {
     if (typeof window === "undefined") return;
-    if (!analyticsCollectionAllowed()) return;
+    if (!analyticsCollectionAllowed() || posthogDropsAutomatedBrowser()) return;
     const event = sanitizeEvent(name, props);
     if (!event) return;
 

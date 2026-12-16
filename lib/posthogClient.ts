@@ -5,7 +5,7 @@ import type {
 import {
   isAnonymousAnalyticsId,
 } from "@/lib/analyticsIdentity";
-import { analyticsCollectionAllowed } from "@/lib/analytics";
+import { analyticsCollectionAllowed, posthogDropsAutomatedBrowser } from "@/lib/analytics";
 import { afterAnalyticsStartup } from "@/lib/analyticsStartup";
 import { isPasswordRecoveryUrl } from "@/lib/passwordRecovery";
 import {
@@ -111,7 +111,7 @@ function rememberCampaign(): void {
 }
 
 function flushEarlyPageviews(): void {
-  if (initialized || !consentAllowedNow || !analyticsCollectionAllowed()) return;
+  if (initialized || !consentAllowedNow || !analyticsCollectionAllowed() || posthogDropsAutomatedBrowser()) return;
   const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim();
   if (!token || !pendingPageviews.length) return;
   const now = Date.now();
