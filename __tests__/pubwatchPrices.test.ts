@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pubWatchPageNamesPub, pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
+import { PUBWATCH_PACKS, pubWatchPageNamesPub, pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
 import { applySlimListingPrices } from "@/lib/slimListedPints";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { SlimVenue } from "@/lib/venuesSlim";
@@ -75,6 +75,14 @@ describe("readPubWatchVenue", () => {
       { category: "wine", drinkLabel: "Ruelas", drinkSubtype: "wine-red", servingSize: "125ml", priceGbp: 6.75, observedAt: "2026-08-05" },
       { category: "wine", drinkLabel: "Domaine A · Cuvée B", drinkSubtype: "wine-white", servingSize: "175ml", priceGbp: 9, observedAt: "2026-08-05" },
     ]);
+  });
+
+  it("routes all twelve UK regions to exactly one PubWatch pack", () => {
+    const regions = [
+      "london", "scotland", "north-west", "north-east", "yorkshire", "west-midlands", "east-midlands",
+      "south-east", "south-west", "east-of-england", "wales", "northern-ireland",
+    ];
+    expect(Object.values(PUBWATCH_PACKS).flatMap(pack => [...pack.regions]).sort()).toEqual(regions.sort());
   });
 
   it("reads the OSM reference only from a venue path in the pack's own regions", () => {

@@ -14,9 +14,9 @@ import {
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { archiveListings, isArchivedPint, PINT_PRICE_ARCHIVE } from "@/lib/harvest/pintPriceArchive";
-import { listingPackRows } from "@/lib/harvest/listingPackRows";
+import { listingPackRows, pubWatchPageAdditions } from "@/lib/harvest/listingPackRows";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
-import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
+import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID, publishablePubWatchRows } from "@/lib/harvest/pubwatch";
 import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
 import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
 import {
@@ -82,6 +82,7 @@ const LISTING_PACKS = [
   { file: GUINNDEX_ROWS, supplement: "guinndex_gaps.json", listing: { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER } },
   ...Object.values(PUBWATCH_PACKS).map(({ file }) => ({
     file: path.join(ROOT, file),
+    supplement: path.basename(file, ".json") + "_gaps.json",
     listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
   })),
   { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), supplement: "pubexchange_gaps.json", listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
@@ -284,13 +285,18 @@ export async function collectRows(report, computedAt) {
   }
 
   // --- lane 3: third parties' price listings, each under its own exception --
+  const revisits = path.join(ROOT, "data/uk_prices/pubwatch_revisits.json");
+  const watchPages = existsSync(revisits) ? read(revisits) : null;
   const listingPacks = LISTING_PACKS.filter(({ file }) => existsSync(file)).map(({ file, listing, supplement }) => {
     const pack = read(file);
     const gapFile = supplement && path.join(ROOT, "data/uk_prices", supplement);
-    if (gapFile && existsSync(gapFile) && pack.sourceId === listing.sourceId) {
-      return { listing, rows: listingPackRows(pack, read(gapFile)) };
+    const rows = gapFile && existsSync(gapFile) && pack.sourceId === listing.sourceId
+      ? listingPackRows(pack, read(gapFile))
+      : Array.isArray(pack.rows) ? pack.rows : [];
+    if (listing.sourceId === PUBWATCH_SOURCE_ID && watchPages) {
+      return { listing, rows: rows.concat(publishablePubWatchRows(pubWatchPageAdditions(pack, watchPages))) };
     }
-    return { listing, rows: Array.isArray(pack.rows) ? pack.rows : [] };
+    return { listing, rows };
   });
   listingPacks.push({ listing: PINT_PRICE_ARCHIVE, rows: archiveListings(snapshotPubs) });
   const { leftDays, readings } = venueDetails();
