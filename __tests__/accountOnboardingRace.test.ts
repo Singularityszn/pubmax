@@ -188,16 +188,19 @@ describe("AccountOnboarding cold-open identity race", () => {
     expect(returned.searchParams.get("draft")).toBe(question);
   });
 
-  it("returns to a pending shortlist vote before optional account steps", async () => {
+  const token = "0123456789abcdef0123456789abcdef";
+  it.each([
+    ["vote", `/invite/${token}?vote=pub-a`],
+    ["pub", "/plan?build=1&add=venue-a&addCity=london"],
+    ["Pint Drop", "/map?sel=venue-a&log=1&price=5.20&pintDropReturn=12345678-1234-4000-8000-123456789abc"],
+  ] as const)("returns to a pending %s before optional account steps", async (kind, destination) => {
     vi.useFakeTimers();
-    const token = "0123456789abcdef0123456789abcdef";
-    const invite = `/invite/${token}?vote=pub-a`;
-    const claimUrl = `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(invite)}`;
+    const claimUrl = `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(destination)}`;
     const location = { href: claimUrl, assign: vi.fn() };
     vi.stubGlobal("window", new Proxy(window, {
       get: (target, key) => key === "location" ? location : Reflect.get(target, key, target),
     }));
-    markPlanShortlistVoteDoorTaken(localStorage, token, "plan-1", "pub-a", null, Date.now());
+    if (kind === "vote") markPlanShortlistVoteDoorTaken(localStorage, token, "plan-1", "pub-a", null, Date.now());
     vi.spyOn(authedFetch, "authedActionFetch").mockResolvedValue(Response.json({ available: true }));
     requestState.responses = [
       Response.json({ complete: false }),
@@ -216,7 +219,7 @@ describe("AccountOnboarding cold-open identity race", () => {
     await commit(async () => { await vi.advanceTimersByTimeAsync(300); });
     await commit(() => document.querySelector<HTMLFormElement>('.accountOnboarding form')!.requestSubmit());
 
-    expect(location.assign).toHaveBeenCalledWith(invite);
+    expect(location.assign).toHaveBeenCalledWith(destination);
     expect(document.querySelector('[data-new-account-step]')).toBeNull();
     vi.useRealTimers();
   });

@@ -138,6 +138,19 @@ describe("the live invite token", () => {
     await expect(ensurePlanInviteToken(PLAN)).resolves.toBe(ROTATED);
   });
 
+  it("ignores an invite read that finishes after removal or rotation", async () => {
+    answerWith({ inviteToken: FIRST });
+    const departing = refreshPlanInviteToken(PLAN);
+    clearPlanInviteToken(PLAN);
+    await expect(departing).resolves.toBeNull();
+    expect(snapshot()).toEqual({ state: "unknown", token: null });
+
+    const older = refreshPlanInviteToken(PLAN);
+    writePlanInviteToken(PLAN, ROTATED);
+    await expect(older).resolves.toBeNull();
+    expect(snapshot()).toEqual({ state: "ready", token: ROTATED });
+  });
+
   it("reads a malformed snapshot as unknown", () => {
     expect(parsePlanInviteTokenSnapshot("")).toEqual({ state: "unknown", token: null });
     expect(parsePlanInviteTokenSnapshot("ready|")).toEqual({ state: "unknown", token: null });

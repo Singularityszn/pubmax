@@ -158,5 +158,77 @@
     "osmId": "way/318879367",
     "venueName": "Tafarn y Pelican / Pelican Inn",
     "postcode": "SA38 9AP"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/King%20William%20IV,%206%20Eyre%20St,%20Nottingham%20NG2%204RG/King%20Billy",
+    "drinkLabel": "SNAKE EYES",
+    "priceGbp": 3.8,
+    "osmId": "way/132319161",
+    "venueName": "King William IV",
+    "postcode": "NG2 4RG"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/King%20William%20IV,%206%20Eyre%20St,%20Nottingham%20NG2%204RG/The%20King%20Billy",
+    "drinkLabel": "STAROPRAMEN",
+    "priceGbp": 5.2,
+    "osmId": "way/132319161",
+    "venueName": "King William IV",
+    "postcode": "NG2 4RG"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/18%20Friar%20Lane,%20Nottingham%20NG1%206DQ/The%20Southbank%20Bar",
+    "drinkLabel": "NECK OIL",
+    "priceGbp": 4.55,
+    "osmId": "node/432610763",
+    "venueName": "Southbank - Nottingham City",
+    "postcode": "NG1 6DQ"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/NR2%203LD/Warwick%20Arms",
+    "drinkLabel": "MADRI",
+    "priceGbp": 4.8,
+    "osmId": "way/170764996",
+    "venueName": "Warwick Arms",
+    "postcode": "NR2 3LD"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/S1%202BP/Sheffield%20Tap",
+    "drinkLabel": "SHEAF STREET",
+    "priceGbp": 4.5,
+    "osmId": "way/442064051",
+    "venueName": "Sheffield Tap",
+    "postcode": "S1 2BP"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/IP21%204QD/Rushall%20half%20moon%20",
+    "drinkLabel": "GUINNESS",
+    "priceGbp": 4.8,
+    "osmId": "way/604008792",
+    "venueName": "Half Moon",
+    "postcode": "IP21 4QD"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/MK3%205SQ/Turing%20Key",
+    "drinkLabel": "GUINNESS",
+    "priceGbp": 5.95,
+    "osmId": "way/1065105690",
+    "venueName": "The Turing Key",
+    "postcode": null
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/MK3%205SQ/Turing%20Key",
+    "drinkLabel": "NECK OIL",
+    "priceGbp": 6.8,
+    "osmId": "way/1065105690",
+    "venueName": "The Turing Key",
+    "postcode": null
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/Ipswich%20/Red%20lion%20",
+    "drinkLabel": "MADRI",
+    "priceGbp": 4.1,
+    "osmId": "node/316501676",
+    "venueName": "Red Lion",
+    "postcode": "IP1 4AY"
   }
 ]

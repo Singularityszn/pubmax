@@ -33,6 +33,15 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
             predicates.push((row) => values.includes(row[key]));
             return query;
           },
+          regexMatch(key: string, pattern: string) {
+            predicates.push((row) => new RegExp(pattern).test(String(row[key])));
+            return query;
+          },
+          not(key: string, operator: string, pattern: string) {
+            if (operator !== "match") throw new Error(`The double does not model not.${operator}.`);
+            predicates.push((row) => !new RegExp(pattern).test(String(row[key])));
+            return query;
+          },
           gt(key: string, value: string) {
             laterPage = true;
             predicates.push((row) => String(row[key]) > value);

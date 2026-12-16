@@ -108,6 +108,7 @@ describe("borough price evidence", () => {
 
   it("keeps each chapter price and its existing map and history doors", async () => {
     const document = new JSDOM(renderToStaticMarkup(await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) }))).window.document;
+    expect(document.querySelector(".boroughScreen time")?.textContent).toBe("12 January 2026");
     const row = document.querySelector(".boroughPubRows > li")!;
     expect(row.textContent).toContain("£3.50");
     expect(row.textContent).toContain("Selected lager · Pint");
@@ -200,4 +201,20 @@ describe("borough price evidence", () => {
     expect(bottle.querySelector(".priceBadge")).toBeNull();
     expect(pubRows[0]!.querySelector(".priceBadge")?.className).toMatch(/(?:^|\s)priceBand-/);
   });
+});
+
+it("prices a round from the selected full pint and links to its pub and nearby station", async () => {
+  dataset.venues = groupVenuePrices([
+    price({ price_gbp: 3.09, measure: undefined }),
+    price({ app_price_id: "pub-half", pub_name: "The Half", address: "2 Test Street", measure: "half pint", price_gbp: 2 }),
+    price({ app_price_id: "pub-five", pub_name: "The Five", address: "3 Test Street", price_gbp: 5 }),
+    price({ app_price_id: "pub-six", pub_name: "The Six", address: "4 Test Street", price_gbp: 5.01 }),
+  ]);
+  const page = await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) });
+  const section = new JSDOM(renderToStaticMarkup(page)).window.document.querySelector(".boroughRound");
+  expect(section?.textContent).toContain("£15.45");
+  expect(section?.textContent).toContain("2 of 3 pubs");
+  expect(section?.querySelector('a[href^="/pubs/"]')?.textContent).toBe("The Selected Arms");
+  expect(section?.querySelector('a[href^="/stations/"]')).not.toBeNull();
+  expect(section?.querySelector('a[href="/pub-crawl-cost"]')).not.toBeNull();
 });

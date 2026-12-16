@@ -10,6 +10,26 @@
       manifestRevision = scriptUrl.searchParams.get("v");
     }
   } catch {}
+  // The map and its shard warmup check permission independently. Share only
+  // the first granted fix, whichever starts first, for at most one GPS timeout.
+  var openingRead;
+  var firstReader;
+  function forgetRead() {
+    openingRead = undefined;
+    delete window.__pubmaxShareOpeningRead;
+  }
+  window.__pubmaxShareOpeningRead = function (reader, read) {
+    if (!openingRead) {
+      firstReader = reader;
+      openingRead = read();
+      setTimeout(forgetRead, 2_000);
+    }
+    var result = openingRead;
+    if (reader !== firstReader) forgetRead();
+    return result;
+  };
+  window.addEventListener("pagehide", forgetRead, { once: true });
+
   var startWarm = function () {
   var nav = navigator;
   var conn = nav && nav.connection;
@@ -72,20 +92,24 @@
                   lat: position && position.coords && position.coords.latitude,
                   lng: position && position.coords && position.coords.longitude,
                 };
-                settle(validLocation(location) ? location : fallback);
-              } catch { settle(fallback); }
+                settle(validLocation(location) ? location : null);
+              } catch { settle(null); }
             },
-            function () { settle(fallback); },
+            function () { settle(null); },
             { enableHighAccuracy: false, timeout: 2_000, maximumAge: 60_000 },
           );
-        } catch { settle(fallback); }
+        } catch { settle(null); }
       });
     }
     if (!nav.permissions || typeof nav.permissions.query !== "function") {
       return Promise.resolve(fallback);
     }
     return nav.permissions.query({ name: "geolocation" }).then(function (permission) {
-      if (permission && permission.state === "granted") return readCurrentLocation();
+      if (permission && permission.state === "granted") {
+        var share = window.__pubmaxShareOpeningRead;
+        var fix = share ? share("warm", readCurrentLocation) : readCurrentLocation();
+        return fix.then(function (location) { return location || fallback; });
+      }
       return fallback;
     }).catch(function () { return fallback; });
   }

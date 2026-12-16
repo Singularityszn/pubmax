@@ -1,7 +1,7 @@
 {
   "source": "The Pub Exchange",
   "sourceId": "pubexchange-uk",
-  "readAt": "2026-12-15T23:45:58.117Z",
+  "readAt": "2026-12-16T17:14:42.443Z",
   "rows": [
     {
       "venueId": "venue-lds-1byyadw",
@@ -441,6 +441,146 @@
       "servingSize": "Pint",
       "priceGbp": 5.5,
       "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-u2w601",
+      "sourceUrl": "https://thepubexchange.com/pubs/via-manchester",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1xf9t8z",
+      "sourceUrl": "https://thepubexchange.com/pubs/mary-ds-manchester",
+      "category": "beer",
+      "drinkLabel": "Estrella",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-10-31",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2hfahy",
+      "sourceUrl": "https://thepubexchange.com/pubs/gullivers",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-04",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-dur-1l514ng",
+      "sourceUrl": "https://thepubexchange.com/pubs/angel-inn-durham",
+      "category": "beer",
+      "drinkLabel": "Red Stripe",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-11-04",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-18tzld0",
+      "sourceUrl": "https://thepubexchange.com/pubs/jamaica-wine-house-london",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 8.05,
+      "observedAt": "2026-09-22",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-glw-1chkiea",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-grove-glasgow",
+      "category": "beer",
+      "drinkLabel": "Tennent's",
+      "servingSize": "Pint",
+      "priceGbp": 3.68,
+      "observedAt": "2026-11-09",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w23650081",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-alb-shrewsbury",
+      "category": "beer",
+      "drinkLabel": "Asahi",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-10-07",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w91013361",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-broadwater-worthing",
+      "category": "beer",
+      "drinkLabel": "Pravha",
+      "servingSize": "Pint",
+      "priceGbp": 5.55,
+      "observedAt": "2026-11-03",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1wmswqk",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-magnet-stockport",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-11-04",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-1bj3l6q",
+      "sourceUrl": "https://thepubexchange.com/pubs/connollys-chiswick",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-11-14",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n11906814312",
+      "sourceUrl": "https://thepubexchange.com/pubs/tam-o-shanter-dumfries",
+      "category": "beer",
+      "drinkLabel": "Tennent's",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-11-20",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w367443415",
+      "sourceUrl": "https://thepubexchange.com/pubs/royal-hotel-bolton-le-sands",
+      "category": "beer",
+      "drinkLabel": "Madri",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-11-21",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n4213723701",
+      "sourceUrl": "https://thepubexchange.com/pubs/dog-and-gun-thirsk",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-11-09",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w679130589",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-black-horse-clapton-in-gordano",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-11-27",
       "priceSource": "The Pub Exchange"
     }
   ]

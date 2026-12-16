@@ -276,14 +276,18 @@ describe("governed drink brand landings", () => {
         priceRow({
           app_price_id: `price-${index}`,
           pub_name: `Venue ${String(index).padStart(2, "0")}`,
-          price_gbp: 4 + index / 100,
+          price_gbp: index < 10 ? 4 : 5,
         }),
       ]),
     );
 
-    const model = buildDrinkBrandLanding("guinness", venues);
+    const model = buildDrinkBrandLanding("guinness", [...venues, venues[0]!]);
 
     expect(model?.totalPricedVenues).toBe(PRICED_LANDING_ROW_LIMIT + 1);
+    // Both the cheapest twenty and the repeated pub would pull the median down to £4.50.
+    expect(model?.sample?.tiedLowest).toBe(10);
+    expect(model?.sample?.medianPence).toBe(500);
+    expect(model?.sample?.oldest).toBeNull();
     expect(model?.rows).toHaveLength(PRICED_LANDING_ROW_LIMIT);
     expect(model?.rows.map((row) => row.rank)).toEqual(
       Array.from({ length: PRICED_LANDING_ROW_LIMIT }, (_, index) => index + 1),

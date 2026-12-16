@@ -8,12 +8,13 @@ import "./londonMapGuides.css";
 type Props = {
   cityId: CityId;
   query?: string;
+  summary?: string | null;
   includeLocalResults?: boolean;
   station?: AreaSuggestion["stationGuide"];
   nearbyLink?: Ref<HTMLAnchorElement>;
 };
 
-export default function LondonMapGuides({ cityId, query, includeLocalResults = true, station, nearbyLink }: Props) {
+export default function LondonMapGuides({ cityId, summary, query, includeLocalResults = true, station, nearbyLink }: Props) {
   if (cityId !== "london" || !includeLocalResults) return null;
   if (nearbyLink) {
     return <nav className="londonMapGuides" aria-label="Nearby pubs">
@@ -32,11 +33,14 @@ export default function LondonMapGuides({ cityId, query, includeLocalResults = t
   return (
     <nav className="londonMapGuides" aria-label="London pint price guides">
       <p>London pint price guides</p>
+      {summary && <span className="londonMapGuidesSummary">{summary}</span>}
       <div>
         <Link prefetch={false} href="/area/piccadilly-soho">Soho</Link>
         <Link prefetch={false} href="/stations/liverpool-street">Liverpool Street</Link>
         <Link prefetch={false} href="/drink/guinness">Guinness</Link>
         <Link prefetch={false} href="/stations">Stations</Link>
+        <Link prefetch={false} href="/borough">Boroughs</Link>
+        <Link prefetch={false} href="/pint-index">Pint Index</Link>
       </div>
     </nav>
   );

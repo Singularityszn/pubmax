@@ -157,6 +157,14 @@ describe("launch routes (group c) carry one primary action", () => {
     expect(rendered).toMatch(/<h1[^>]*>London, by the area you drink in\.<\/h1>/);
   });
 
+  it("opens the exact pub from the first listed pint on the Richmond guide", async () => {
+    const html = renderToStaticMarkup(
+      await BoroughPage({ params: Promise.resolve({ slug: "richmond-upon-thames" }) }),
+    );
+    const introduction = html.split('class="screenPrimary"')[0];
+    expect(introduction).toMatch(/<a[^>]*href="\/map\?sel=venue-[^"]+"[^>]*>[^<]*£[0-9.]+[^<]* at [^<]+<\/a>/);
+  });
+
   it("/borough/[slug] carries one primary action (camden)", async () => {
     const rendered = renderToStaticMarkup(
       await BoroughPage({ params: Promise.resolve({ slug: "camden" }) }),

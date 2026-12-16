@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics";
 import { Navigation } from "lucide-react";
 import { nativePlatform } from "@/lib/nativePlatform";
 import { venueAddressLine } from "@/lib/routeStops";
@@ -18,6 +19,7 @@ export default function VenueDirectionsButton({ venue }: { venue: Venue }) {
       rel="noopener noreferrer"
       aria-label={`${street ?? "Directions"}, walking route in Maps to ${venue.name}`}
       onClick={(event) => {
+        trackEvent("pub_directions_clicked");
         const platform = nativePlatform();
         if (!platform || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();

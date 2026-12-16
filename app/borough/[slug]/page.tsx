@@ -1,3 +1,5 @@
+import BoroughRound from "./BoroughRound";
+import PintDate from "@/components/drinks/PintDate";
 import type { Route } from "next";
 import type { Metadata } from "next";
 import { appPageTitle } from "@/lib/brandNaming";
@@ -244,8 +246,15 @@ export default async function BoroughPage({ params }: PageProps) {
         lede={
           pubs.length > 0 ? (
             <>
-              {pubs.length} {pubs.length === 1 ? "pub" : "pubs"} in {name}, ranked
-              cheapest pint first.
+              {pubs.length} {pubs.length === 1 ? "pub" : "pubs"} in {name}.
+              {ourCheapestPint && <>
+                {" "}The lowest listed pint is{" "}
+                <Link<string> prefetch={false} href={venueMapUrl(ourCheapestPint.venueId)}>
+                  {formatPrice(ourCheapestPint.evidence.priceGbp)}
+                  {ourCheapestPint.evidence.drinkLabel ? ` for ${ourCheapestPint.evidence.drinkLabel}` : ""}
+                  {" "}at {ourCheapestPint.venueName}
+                </Link>.<PintDate value={ourCheapestPint.evidence.observedAt} />
+              </>}
             </>
           ) : undefined
         }
@@ -253,6 +262,7 @@ export default async function BoroughPage({ params }: PageProps) {
         mapLabel={pubs.length > 0 ? "Open the map here" : "Open the map"}
         photo={boroughPlacePhoto(name) ?? londonPlacePhoto() ?? undefined}
       >
+        <BoroughRound pubs={pubs} />
         <BoroughPintPriceCard boroughName={name} ourCheapestPint={ourCheapestPint} />
         {badge ? <EmbedPintBadge id={boroughSlug} /> : null}
         {pubs.length > 0 && pubs.length < BOROUGH_COVERAGE_FLOOR ? (

@@ -4,6 +4,7 @@ import { posthogVisitorHeaders } from "@/lib/posthogVisitor.server";
 import { currentAnalyticsAttributionProps } from "@/lib/analyticsAttribution.mjs";
 import type { AnalyticsEvent } from "@/lib/analyticsEvents";
 import { isAnonymousAnalyticsId } from "@/lib/analyticsIdentity";
+import type { AppPlatform } from "@/lib/nativePlatform";
 
 const POSTHOG_EU_CAPTURE_URL = "https://eu.i.posthog.com/capture/";
 const POSTHOG_TIMEOUT_MS = 1_500;
@@ -41,6 +42,7 @@ export async function capturePosthogEvent(input: {
   origin?: string;
   clientIp?: string;
   userAgent?: string;
+  platform?: AppPlatform;
   referrer?: string;
   screenWidth?: number;
   screenHeight?: number;
@@ -67,6 +69,8 @@ export async function capturePosthogEvent(input: {
           path: input.path,
           distinct_id: input.anonymousId,
           $lib: POSTHOG_EVENTS_RELAY_LIB,
+          // After the event props, so no prop can claim another platform.
+          ...(input.platform ? { platform: input.platform } : {}),
           $cookieless_mode: true,
           $process_person_profile: false,
           $host: new URL(input.origin).host,

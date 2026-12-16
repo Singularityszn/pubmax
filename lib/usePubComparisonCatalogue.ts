@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import type { PubComparisonCatalogue, PubComparisonRequest, PubComparisonResponse } from "@/lib/pubComparison";
 
-export function usePubComparisonCatalogue(venueKey: string) {
+export function usePubComparisonCatalogue(venueKey: string | null) {
   const [attempt, setAttempt] = useState(0);
   const [answer, setAnswer] = useState<{
     venueKey: string; attempt: number; catalogue?: PubComparisonCatalogue; error?: string;
   } | null>(null);
   useEffect(() => {
+    if (venueKey === null) return;
     const controller = new AbortController();
     const query = venueKey ? `?venues=${encodeURIComponent(venueKey)}` : "";
     void fetch(`/api/pub-comparison${query}`, { signal: controller.signal, cache: "no-store" })

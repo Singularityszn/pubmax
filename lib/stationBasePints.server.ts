@@ -21,6 +21,8 @@ const reviewed: Readonly<Record<string, readonly string[]>> = {
   "Bushey": ["venue-uk-w1019811174", "venue-uk-w1019815596", "venue-uk-w1326139010"],
   "Carpenders Park": ["venue-uk-n301122101"],
   "Chesham": ["venue-uk-n87882643", "venue-uk-w1187849958"],
+  "Eastcote": ["venue-uk-w586117496"],
+  "Epping": ["venue-uk-w490745333"],
   "Gidea Park": ["venue-uk-w1296576040"],
   "Hainault": ["venue-uk-w202989797"],
   "Hanger Lane": ["venue-uk-n1765203848", "venue-uk-n12077358666"],

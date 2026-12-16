@@ -1,4 +1,5 @@
 import MapOpeningLayers from "@/components/map/MapOpeningLayers";
+import { MapPageParsed } from "@/components/map/MapPagePaintHold";
 import MapOpeningSearch from "@/components/map/MapOpeningSearch";
 import PintIndexMapArrival from "@/components/pintindex/PintIndexMapArrival";
 import PubMaxingShell from "@/components/PubMaxingShell";
@@ -46,6 +47,7 @@ export default async function MapPage() {
   // A build-time read of the same slim index /pint-index rolls up, so the map's
   // zone medians are the published ones, not whatever has loaded so far.
   const zonePintIndex = await loadZonePintIndex();
+  const summary = mapPricesReadLineFor("london", zonePintIndex);
   const openingLayers = await loadMapOpeningLayers();
   const fairPintArea = nearestNightAreaForViewport("london", getCity("london").mapView.center)?.name;
   return (
@@ -67,7 +69,7 @@ export default async function MapPage() {
         src={`/map-first-paint-init.js?v=${encodeURIComponent(mapWarmVersion)}`}
         strategy="afterInteractive"
       />
-      <MapOpeningSearch version={mapWarmVersion} />
+      <MapOpeningSearch summary={summary} version={mapWarmVersion} venues={openingLayers.earlyVenues} />
       {/* The prices a cold first visit's first frame will draw, drawn by this
           document so they show before the map engine is ready (lib/mapOpeningPreview.ts). */}
       <MapOpeningLayers layers={openingLayers} />
@@ -75,11 +77,12 @@ export default async function MapPage() {
         cityId="london"
         fairPintPrelude={fairPintArea ? <FairPintPrelude area={fairPintArea} /> : null}
         zonePintIndex={zonePintIndex}
-        pricesReadLine={mapPricesReadLineFor("london")}
+        pricesReadLine={summary}
       />
       {/* Records that a Pint Index arrival reached the map. Renders nothing and
           owns no map state; it only reads its own arrival marker off the URL. */}
       <PintIndexMapArrival />
+      <MapPageParsed />
     </>
   );
 }

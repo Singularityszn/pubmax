@@ -143,7 +143,7 @@ export default function VenueActionCard({
   const card = (
     <div
       className="venueActionCard"
-      data-venue-action-card=""
+      data-venue-action-card={venue.id}
       role="group"
       aria-label={`${venue.name}, price and actions`}
     >

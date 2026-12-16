@@ -1,10 +1,11 @@
 "use client";
 
+import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
 import LondonMapGuides from "@/components/map/LondonMapGuides";
 import MapSearchMissRecovery, { MapSearchPalHandoff, MapSearchPostcodeRecovery } from "@/components/map/MapSearchMissRecovery";
 
 import { MapPin, X } from "lucide-react";
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useMapSearchKeyboard } from "@/components/map/useMapSearchKeyboard";
 import { IconButton } from "@/components/ui/icon-button";
@@ -146,6 +147,7 @@ export default function MapSearchSuggest({
   onClose,
   priceResults = null,
 }: MapSearchSuggestProps) {
+  const summary = useContext(MapPricesReadContext);
 
   const listboxId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -717,7 +719,7 @@ export default function MapSearchSuggest({
                         <span className="mapSearchSuggestRowMain">
                           <span className="mapSearchSuggestRowName">{pub.name}</span>
                           {pub.address ? (
-                            <span className="mapSearchSuggestBorough">{pub.address}</span>
+                            <span className="mapSearchSuggestDescription">{pub.address}</span>
                           ) : null}
                         </span>
                         <span className="mapSearchSuggestMeta">
@@ -745,7 +747,7 @@ export default function MapSearchSuggest({
                 </div>
               ) : null}
             </div>
-            <LondonMapGuides cityId={cityId} query={trimmed} includeLocalResults={includeLocalResults}
+            <LondonMapGuides summary={summary} cityId={cityId} query={trimmed} includeLocalResults={includeLocalResults}
               station={stationGuide} nearbyLink={nearby ? nearbyLink : undefined} />
             <MapSearchPalHandoff query={trimmed} settled={!searchBusy} noResults={showEmptyLine} />
           </div>

@@ -10,7 +10,7 @@ import NavPendingIndicator from "@/components/nav/NavPendingIndicator";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readMapFixOutcomes, readMapFixSeenAt, unseenMapFixCount } from "@/lib/mapFixOutcomes";
 import { discardBody } from "@/lib/responseBody";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { ACTIVITY_REFRESH_EVENT } from "@/lib/notifications";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { subscribeVisiblePolling } from "@/lib/visiblePolling";
@@ -35,6 +35,7 @@ export default function NotificationBell(): React.JSX.Element | null {
     invites: number;
   } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const lastAnswerRef = useRef<{ userId: string; handle: string; count: number; invites: number } | null>(null);
 
   useEffect(() => {
     if (!socialFriendsLaunchEnabled) return;
@@ -81,13 +82,20 @@ export default function NotificationBell(): React.JSX.Element | null {
       const body = (await res.json()) as { unread?: number; mapFixes?: unknown; mapFixesComplete?: unknown; crewInvitations?: unknown };
       if (controller.signal.aborted || abortRef.current !== controller) return;
       const unreadFixes = unseenMapFixCount(readMapFixOutcomes(body.mapFixes, body.mapFixesComplete).outcomes, readMapFixSeenAt(user.id));
-      setUnreadResult({
+      const answer = {
         userId: user.id,
         handle: h,
         count: (typeof body.unread === "number" ? body.unread : 0) + unreadFixes,
         invites: Array.isArray(body.crewInvitations) ? body.crewInvitations.length : 0,
-      });
-      window.dispatchEvent(new Event(ACTIVITY_REFRESH_EVENT));
+      };
+      const last = lastAnswerRef.current;
+      lastAnswerRef.current = answer;
+      setUnreadResult(answer);
+      // Activity reads the same inbox on mount, so only a changed answer is news to it.
+      if (last?.userId === answer.userId && last.handle === answer.handle
+        && (last.count !== answer.count || last.invites !== answer.invites)) {
+        window.dispatchEvent(new Event(ACTIVITY_REFRESH_EVENT));
+      }
     } catch {
       // Aborted / offline — leave the badge as-is; the nav never breaks on this.
     } finally {

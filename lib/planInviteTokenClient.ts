@@ -62,6 +62,7 @@ function publish(planId: string, snapshot: PlanInviteTokenSnapshot): void {
  * one write every share href is watching.
  */
 export function writePlanInviteToken(planId: string, token: string | null): void {
+  inFlight.delete(planId);
   publish(planId, token ? { state: "ready", token } : { state: "missing", token: null });
 }
 
@@ -73,6 +74,23 @@ export function clearPlanInviteToken(planId: string): void {
   window.dispatchEvent(new Event(planInviteTokenEvent(planId)));
 }
 
+async function readInvite(planId: string): Promise<PlanInviteTokenSnapshot> {
+  try {
+    const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
+    if (!response.ok) {
+      discardBody(response);
+      return { state: "unavailable", token: null };
+    }
+    const body = await response.json() as { inviteToken?: unknown } | null;
+    const token = body?.inviteToken;
+    return typeof token === "string" && token
+      ? { state: "ready", token }
+      : { state: "missing", token: null };
+  } catch {
+    return { state: "unavailable", token: null };
+  }
+}
+
 /**
  * Read this Plan's invite token from the capability-gated projection.
  *
@@ -82,25 +100,12 @@ export function clearPlanInviteToken(planId: string): void {
 export function refreshPlanInviteToken(planId: string): Promise<string | null> {
   const pending = inFlight.get(planId);
   if (pending) return pending;
-  const request = (async () => {
-    try {
-      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
-      if (!response.ok) {
-        discardBody(response);
-        publish(planId, { state: "unavailable", token: null });
-        return null;
-      }
-      const body = await response.json().catch(() => null) as { inviteToken?: unknown } | null;
-      const token = typeof body?.inviteToken === "string" && body.inviteToken
-        ? body.inviteToken
-        : null;
-      writePlanInviteToken(planId, token);
-      return token;
-    } catch {
-      publish(planId, { state: "unavailable", token: null });
-      return null;
-    }
-  })().finally(() => {
+  const request: Promise<string | null> = readInvite(planId).then((result) => {
+    // A departure or rotation retires the read, even if the response arrives later.
+    if (inFlight.get(planId) !== request) return null;
+    publish(planId, result);
+    return result.token;
+  }).finally(() => {
     if (inFlight.get(planId) === request) inFlight.delete(planId);
   });
   inFlight.set(planId, request);

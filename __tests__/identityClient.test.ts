@@ -289,8 +289,10 @@ describe("post-callback handle claim routing", () => {
     ).resolves.toBe(`/u/you?returnTo=${encodeURIComponent("/map?sel=venue-1&log=1&price=5.20")}`);
   });
 
-  it("keeps a non-beer price door through a new account's handle claim", async () => {
-    const door = "/map/bristol?sel=venue-bri-1ft7fge&drink=wine&contribute=price";
+  it.each([
+    "/map/bristol?sel=venue-bri-1ft7fge&drink=wine&contribute=price",
+    "/map?sel=venue-uk-n946889300&contribute=price",
+  ])("keeps the price form through a new account's handle claim: %s", async (door) => {
     const destination = await handleClaimRouteAfterSignIn(SESSION, door, storageWith(new Map()), requestAnswering(null));
     expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
     expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);

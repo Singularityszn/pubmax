@@ -9,6 +9,7 @@
 
 import { comparePriceRows } from "@/lib/drinkBrandLanding";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource, oldestPintRead } from "@/lib/drinks";
+import { newestVenuePints } from "@/lib/newestBeerPrice";
 import { getNightAreasForCity, type NightArea, type NightAreaSlug } from "@/lib/nightAreas";
 import {
   assignVenueToNightArea,
@@ -33,7 +34,7 @@ export type AreaLanding = {
 // The beer pages' order, so a pub with two pints at one price prints the same
 // row whatever order the dataset holds them in.
 function cheapestPintRow(venue: Venue): VenuePrice | null {
-  const priced = venue.prices.filter(
+  const priced = newestVenuePints(venue.prices, venue.kind, Date.now()).filter(
     (row) => typeof row.price_gbp === "number" && Number.isFinite(row.price_gbp) && row.price_gbp > 0,
   );
   return priced.sort(comparePriceRows)[0] ?? null;

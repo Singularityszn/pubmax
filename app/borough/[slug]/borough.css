@@ -309,3 +309,21 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+
+.boroughRound .listingSectionDek a {
+  color: var(--color-text);
+  text-underline-offset: 0.16em;
+  text-decoration: underline;
+}
+
+.boroughRoundLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+.boroughScreen .screenLede a {
+  color: var(--color-text);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}

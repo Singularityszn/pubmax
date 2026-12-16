@@ -2,9 +2,11 @@
 
 import type { ShortlistAreaGroup } from "./PlanShortlistForm";
 import dynamic from "next/dynamic";
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 
+import { hasStoredBrowserSession } from "@/lib/authClient";
+import { safeLocalStorage } from "@/lib/safeStorage";
 import { useClientReady } from "@/lib/useClientReady";
 import { useAuth } from "@/components/auth/authContext";
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
@@ -26,6 +28,12 @@ export default function PlanShortlistEntry({
   const query = useSearchParams();
   const { user, accountRevision } = useAuth();
   const session = useViewerSession();
+  // The gate renders its children only after account and pub recovery.
+  // Use that wait for the download when this device has a session.
+  useEffect(() => {
+    if (query?.has("shortlist") || query?.get("meeting") === "1") return;
+    if (hasStoredBrowserSession(safeLocalStorage())) void import("./PlanComposer").catch(() => {});
+  }, [query]);
   const [lastOwner, setLastOwner] = useState<string | null>(user?.id ?? null);
   const currentOwner = user?.id ?? (session.signedOut ? null : lastOwner);
   if (currentOwner !== lastOwner) setLastOwner(currentOwner);

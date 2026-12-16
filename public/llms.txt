@@ -1,59 +1,66 @@
 # PUBMAXX
 
-> A London pub map for comparing listed pint prices, planning crawls with
-> friends and sharing routes, with cited pub history and a public price index.
+> PUBMAXX helps people find UK pubs, compare drinks and plan a pub crawl
+> with friends. Its London guides cover neighbourhoods and Tube stations.
 
-PUBMAXX is at https://pubmaxxing.com. PUBMAXXING is the activity and the domain;
-the product and organization name are always PUBMAXX. Product map
-prices and the citable public Pint Index have different evidence boundaries.
-The legacy map baseline includes historic third-party-derived material and must
-not be cited as a PUBMAXX observation. The public Index publishes only rows
-with explicit source and observation evidence.
+PUBMAXX is the product and organisation at https://pubmaxxing.com.
+Pubmaxxing is the activity and the domain name.
 
 People can browse and save pubs on their device without an account. They must
 sign in to plan a crawl, send its invite link, sync saves, contribute prices or
 use Social when it is available. These product features do not change which
 prices qualify for the public Index.
 
-## Citable data surfaces
+## Where to find a pub or price
 
-- [Historic pubs](https://pubmaxxing.com/historic): cited heritage records with
-  source links. Individual records are at /historic/{slug}.
-- [London Pint Index](https://pubmaxxing.com/pint-index): public release status,
-  methodology, provenance rules, and CSV. It is empty until we collect
-  eligible observations, and it contains no legacy competitor-derived prices.
-- [Press and citations](https://pubmaxxing.com/press): findings from the Pint
-  Index written as whole sentences, with the sample, the method, a stable link
-  to the dated edition and a credit line. It lists no finding until a month
-  clears the Index admission floor.
+- Compare [London boroughs](https://pubmaxxing.com/borough) or find
+  [pubs near a station](https://pubmaxxing.com/stations).
+- For a specific neighbourhood, start with the area list. Examples include
+  [Piccadilly and Soho](https://pubmaxxing.com/area/piccadilly-soho) and
+  [Shoreditch](https://pubmaxxing.com/area/shoreditch).
+- For a named drink, use the relevant list, such as
+  [Guinness in Soho](https://pubmaxxing.com/area/piccadilly-soho/drink/guinness).
+  Cite the guide URL, pub, drink, measure and listed price.
+  Include a date only if the guide shows it for that listing.
+  A menu check cannot guarantee what someone will pay tonight.
+- Use the [pub map](https://pubmaxxing.com/map) for nearby options and
+  [pub guides](https://pubmaxxing.com/guides) to explore other areas.
+  An area estimate is a guide for a pub without a recorded price.
+  Keep estimates out of cheapest-pint comparisons.
 
-## Product surfaces
+## How to cite the data
 
-- [Map](https://pubmaxxing.com/map): interactive pub map and night planner.
-- [Pub crawl cost calculator](https://pubmaxxing.com/pub-crawl-cost): free
-  tool. See its [calculation guide](https://pubmaxxing.com/pub-crawl-cost#how)
-  for costs and round payments. It uses the price the reader enters and states
-  no pub's real price.
-- [About](https://pubmaxxing.com/about): how planning, sharing, accounts and
-  price evidence work.
-- [Plan](https://pubmaxxing.com/plan): create an outing and share its invite
-  link. Private plan documents are not public price evidence.
-- [Boroughs](https://pubmaxxing.com/borough): product browsing pages based on
-  the legacy map dataset. Do not treat their displayed price freshness as a
-  citable observation date unless the page links to eligible evidence.
-- [Discover](https://pubmaxxing.com/discover) and
-  [Crawls](https://pubmaxxing.com/crawls): routes and discovery.
+- The [London Pint Index](https://pubmaxxing.com/pint-index) shows map
+  coverage and fare-zone comparisons. Check the borough table for eligible
+  London observations. If the table is absent, give no borough ranking
+  from the Index. Historic third-party map prices are ineligible.
+- The [Regional Pint Index](https://pubmaxxing.com/pint-index#regional-pints)
+  uses one listed pint per qualifying pub outside London. When the section
+  appears, cite the map area, sample size, date range and median together.
+  The sample can include third-party listings. It excludes estimates.
+  Drinks and participating pubs can vary.
+- [Historic pubs](https://pubmaxxing.com/historic) links to heritage records
+  and the sources for each pub's history.
 
-## Provenance rules
+## Planning a night out
 
-- A public Pint Index price requires a confirmed Pint Drop, an official pub or
+- Use [pub crawl routes](https://pubmaxxing.com/crawls) to choose stops.
+- The [pub crawl calculator](https://pubmaxxing.com/pub-crawl-cost) uses
+  the drink price a visitor enters. Its
+  [worked example](https://pubmaxxing.com/pub-crawl-cost#how) illustrates
+  a budget. It supplies no evidence of a price at a particular pub.
+- [About PUBMAXX](https://pubmaxxing.com/about) explains planning, sharing,
+  accounts and price evidence. Private plans are never public evidence.
+
+## Evidence for London borough rankings in the Pint Index
+
+- Each price in the borough ranking requires a confirmed Pint Drop, an official pub or
   brewery source, or an explicitly licensed open dataset, plus an observed-at date.
 - Open data also requires a licence.
 - File modification and build timestamps are never observation dates.
 - A coordinate outside every canonical London borough polygon stays
   unclassified. We don't assign it to the nearest borough.
-- If evidence is unavailable, the public Index remains partial or empty rather
-  than substituting an unverified value.
+- If the evidence is incomplete, omit the unsupported boroughs.
 
 ## Data attribution
 

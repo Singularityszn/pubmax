@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   __setUkNationalPubSearchIndexForTests,
+  getUkNationalPubCatalog,
   searchUkNationalPubs,
 } from "@/lib/ukNationalPubSearch.server";
 
@@ -10,6 +11,28 @@ afterEach(() => {
 });
 
 describe("searchUkNationalPubs", () => {
+  it("finds the reopened King's Lynn pub by either name and keeps its catalogue name current", () => {
+    __setUkNationalPubSearchIndexForTests({
+      pubs: [
+        ["w286088040", "The Wildfowler", "32 Gayton Road", 52.75632, 0.42898],
+        ["w394197103", "The Wildfowler", "", 52.75554, 0.29357],
+      ],
+    });
+    const reopened = { id: "venue-uk-w286088040", name: "The Queen Elizabeth" };
+    expect(searchUkNationalPubs("Queen Elizabeth").hits).toMatchObject([reopened]);
+    expect(searchUkNationalPubs("Wildfowler").hits).toMatchObject([
+      reopened, { id: "venue-uk-w394197103", name: "The Wildfowler" },
+    ]);
+    expect(searchUkNationalPubs("Wildfowler Gayton", 8, undefined, true).hits).toMatchObject([reopened]);
+    expect(getUkNationalPubCatalog().pubs[0]).toMatchObject(reopened);
+  });
+
+  it("leaves a subsequent name from the mapper alone", () => {
+    __setUkNationalPubSearchIndexForTests({ pubs: [["w286088040", "Next Name", "", 52.75632, 0.42898]] });
+    expect(searchUkNationalPubs("Next Name").hits[0]?.name).toBe("Next Name");
+    expect(searchUkNationalPubs("Wildfowler").hits).toEqual([]);
+  });
+
   it("ranks an exact name ahead of a substring", () => {
     __setUkNationalPubSearchIndexForTests({
       pubs: [

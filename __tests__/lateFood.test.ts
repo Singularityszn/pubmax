@@ -12,11 +12,11 @@ import {
   type LateFoodApiSuccessResponse,
 } from "@/lib/lateFood";
 
-// Inside the 2026-11-16 review window. 2026-11-20T00:00Z is midnight on a Friday in
+// Inside the 2026-12-16 review window. 2026-12-18T00:00Z is midnight on a Friday in
 // London, inside Balans No.60's Thursday service; 05:00Z is after it.
-const SNAPSHOT_NOW = Date.parse("2026-11-16T16:00:00.000Z");
-const THURSDAY_LATE = "2026-11-20T00:00:00.000Z";
-const FRIDAY_MORNING = "2026-11-20T05:00:00.000Z";
+const SNAPSHOT_NOW = Date.parse("2026-12-16T16:00:00.000Z");
+const THURSDAY_LATE = "2026-12-18T00:00:00.000Z";
+const FRIDAY_MORNING = "2026-12-18T05:00:00.000Z";
 
 describe("rankFoodHandoff", () => {
   it("orders by walking time and leaves an unmeasured detour last", () => {
@@ -72,6 +72,9 @@ describe("late-food evidence catalogue", () => {
     ).toEqual([]);
     expect(
       getLateFoodForArea("shoreditch", [], { now: SNAPSHOT_NOW }),
+    ).toMatchObject([{ name: "Honest Burgers Spitalfields" }]);
+    expect(
+      getLateFoodForArea("barnes", [], { now: SNAPSHOT_NOW }),
     ).toEqual([]);
   });
 
@@ -188,7 +191,7 @@ describe("GET /api/late-food", () => {
   it("returns honest empty coverage when the grounded option is closed", async () => {
     const response = await GET(
       new Request(
-        "http://localhost/api/late-food?near=victoria&at=2026-11-20T03%3A00%3A00.000Z",
+        "http://localhost/api/late-food?near=victoria&at=2026-12-18T03%3A00%3A00.000Z",
       ),
     );
     const body: LateFoodApiSuccessResponse = await response.json();

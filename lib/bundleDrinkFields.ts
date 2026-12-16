@@ -11,7 +11,9 @@ export function normalizeUkPriceBundleDrinkLabel(
 ): string | null {
   if (typeof value !== "string") return null;
   // A "Guinness - £5.50" line leaves its separator on the printed name.
-  const trimmed = value.trim().replace(/\s*[-\u2013\u2014]+$/u, "");
+  // The dash in a Scottish beer's shilling mark belongs to the name.
+  const name = value.trim();
+  const trimmed = /\d+\/-$/u.test(name) ? name : name.replace(/\s*[-\u2013\u2014]+$/u, "");
   if (!trimmed) return null;
   if (trimmed.length <= UK_PRICE_BUNDLE_DRINK_LABEL_MAX) return trimmed;
   return trimmed.slice(0, UK_PRICE_BUNDLE_DRINK_LABEL_MAX);
@@ -29,10 +31,18 @@ function ukPriceBundleDrinkSubtype(
 export function bundleDrinkFieldsFromPrintedName(
   printedName: string | null | undefined,
   category: string,
+  subtypeCache?: Map<string, string | null>,
 ): { drinkLabel?: string; drinkSubtype?: string } {
   const drinkLabel = normalizeUkPriceBundleDrinkLabel(printedName);
   if (!drinkLabel) return {};
-  const drinkSubtype = ukPriceBundleDrinkSubtype(drinkLabel, category);
+  // Only the printed label and category determine the inferred subtype.
+  // The listing's stated subtype is applied separately to each row below.
+  const key = `${category}\0${drinkLabel}`;
+  let drinkSubtype = subtypeCache?.get(key);
+  if (drinkSubtype === undefined) {
+    drinkSubtype = ukPriceBundleDrinkSubtype(drinkLabel, category);
+    subtypeCache?.set(key, drinkSubtype);
+  }
   return drinkSubtype ? { drinkLabel, drinkSubtype } : { drinkLabel };
 }
 
@@ -59,8 +69,9 @@ export function isValidBundleDrinkSubtypeForRow(
 export function listingBundleDrinkFields(
   row: { drinkLabel?: string | null; drinkSubtype?: unknown },
   category: string,
+  subtypeCache?: Map<string, string | null>,
 ): { drinkLabel?: string; drinkSubtype?: string } {
-  const fields = bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, category);
+  const fields = bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, category, subtypeCache);
   const stated = typeof row.drinkSubtype === "string" && isValidBundleDrinkSubtypeForRow(category, row.drinkSubtype);
   return fields.drinkLabel && !fields.drinkSubtype && stated ? { ...fields, drinkSubtype: row.drinkSubtype as string } : fields;
 }

@@ -34,17 +34,23 @@ export type PricedLandingRow = {
 /** A candidate row before ranking. Rank is assigned by this module alone. */
 export type PricedLandingCandidate = Omit<PricedLandingRow, "rank">;
 
+export function pricedLandingAddress(venue: Venue): string | undefined {
+  return venue.address?.trim() || venue.locality?.trim() || undefined;
+}
+
 /** Preserve the recorded borough when a ranked pub is only near the area. */
 export function qualifyAreaCandidate(
   candidate: PricedLandingCandidate,
   venue: Venue,
   area: NightArea,
 ): PricedLandingCandidate {
+  const branchAddress = candidate.branchAddress || pricedLandingAddress(venue);
+  const row = branchAddress ? { ...candidate, branchAddress } : candidate;
   const borough = candidate.borough.trim().toLowerCase();
-  if ([area.name, ...area.aliases].some((name) => name.toLowerCase() === borough)) return candidate;
+  if ([area.name, ...area.aliases].some((name) => name.toLowerCase() === borough)) return row;
   return venueAreaClaim(venue, [area]).relation === "nearby"
-    ? { ...candidate, nearbyArea: area.name }
-    : candidate;
+    ? { ...row, nearbyArea: area.name }
+    : row;
 }
 
 export function nearbyAreaSuffix(row: PricedLandingRow): string {
@@ -77,6 +83,8 @@ function comparePricedLandingRows(
 }
 
 export type PublishablePricedRows = {
+  /** The full deduplicated sample, before the display cap. */
+  ranked: readonly PricedLandingCandidate[];
   /** Every candidate that cleared the floor, not only the printed ones. */
   totalPricedVenues: number;
   rows: [PricedLandingRow, ...PricedLandingRow[]];
@@ -111,6 +119,7 @@ export function publishablePricedRows(
   if (!firstRow) return null;
 
   return {
+    ranked,
     totalPricedVenues: ranked.length,
     rows: [firstRow, ...restRows],
   };

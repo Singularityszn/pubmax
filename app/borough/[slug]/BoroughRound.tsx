@@ -1,0 +1,57 @@
+import Link from "next/link";
+import { comparableVenuePint } from "@/lib/comparableVenuePint";
+import { haversineMeters } from "@/lib/greatCircle.mjs";
+import { stations, stationSlug, STATION_RADIUS_METRES, type Station } from "@/lib/stationPages";
+import { areaCandidateForVenue } from "@/lib/areaLanding";
+import { formatDrinkTagName } from "@/lib/drinkTagName";
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+import { formatPrice, type Venue } from "@/lib/venues";
+
+function nearbyGuide(pub: Venue) {
+  let closest: Station | null = null;
+  let limit = STATION_RADIUS_METRES;
+  for (const station of stations) {
+    const distance = haversineMeters(pub.latitude, pub.longitude, station.lat, station.lng);
+    if (distance <= limit) {
+      limit = distance;
+      closest = station;
+    }
+  }
+  return closest;
+}
+
+// The borough page already supplies pubs in price order. Use only dated,
+// named pints. A single pub contributes at most one price to this comparison.
+export default function BoroughRound({ pubs }: { pubs: Venue[] }) {
+  const rounds = pubs.flatMap((pub) => {
+    const pint = areaCandidateForVenue(pub);
+    if (!pint?.observedAt || !pint.pintName?.trim()) return [];
+    const price = comparableVenuePint(pub, null, false);
+    if (price === null || price !== pint.priceGbp) return [];
+    return [{ pub, drink: formatDrinkTagName(pint.pintName), pence: Math.round(price * 100) * 5, at: Date.parse(pint.observedAt) }];
+  });
+  const first = rounds[0];
+  if (!first || rounds.length < 2) return null;
+  const dates = rounds.map((round) => round.at);
+  const start = formatObservedDate(new Date(Math.min(...dates)));
+  const end = formatObservedDate(new Date(Math.max(...dates)));
+  const nearby = nearbyGuide(first.pub);
+  const withinBudget = rounds.filter((round) => round.pence <= 2500).length;
+  return (
+    <section className="boroughSection boroughRound" aria-labelledby="boroughRoundTitle">
+      <h2 className="listingSectionTitle" id="boroughRoundTitle">A round for five</h2>
+      <p className="listingSectionDek">
+        Five pints of {first.drink} at <Link prefetch={false} href={`/pubs/${first.pub.id}`}>{first.pub.name}</Link>
+        {" "}would cost <strong>{formatPrice(first.pence / 100)}</strong> at the listed price.
+        {" "}{withinBudget === 0
+          ? `None of the ${rounds.length} pubs in this comparison listed a pint at £5 or less.`
+          : `${withinBudget} of ${rounds.length} pubs listed a pint at £5 or less. That puts a round within £25.`}
+        {" "}Prices recorded {start === end ? `on ${start}.` : `from ${start} to ${end}.`}
+      </p>
+      <div className="boroughRoundLinks">
+        <Link className="listingLink" href="/pub-crawl-cost" prefetch={false}>Set your group budget</Link>
+        {nearby && <Link className="listingLink" prefetch={false} href={`/stations/${stationSlug(nearby.name)}`}>Pubs near {nearby.name} station</Link>}
+      </div>
+    </section>
+  );
+}

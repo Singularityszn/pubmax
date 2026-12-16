@@ -232,6 +232,24 @@ describe("mounted Activity invitation inbox", () => {
     expect(host.querySelector(".siteNavBellBadge")).toBeNull();
   });
 
+  it("reads an unchanged inbox once a minute and skips a focus just after a read", async () => {
+    inbox([]);
+    const reads = () => state.fetch.mock.calls.filter(([url, init]) => url.startsWith("/api/notifications") && !init.method).length;
+    const marks = () => state.fetch.mock.calls.filter(([, init]) => init.method === "POST").length;
+    await mount(ActivityClient);
+    const opening = { reads: reads(), marks: marks() };
+    await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60_000); });
+    expect({ reads: reads() - opening.reads, marks: marks() - opening.marks }).toEqual({ reads: 5, marks: 0 });
+
+    const focusAfter = async (ms: number) => {
+      const before = reads();
+      await act(async () => { await vi.advanceTimersByTimeAsync(ms); window.dispatchEvent(new Event("focus")); });
+      return reads() - before;
+    };
+    expect(await focusAfter(5_000)).toBe(0);
+    expect(await focusAfter(10_000)).toBe(1);
+  });
+
   it("refreshes invitations when the bell opens the current Activity page", async () => {
     inbox([]);
     await mount(ActivityClient);
