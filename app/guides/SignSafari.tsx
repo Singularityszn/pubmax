@@ -124,8 +124,10 @@ function Walk({ trails }: { trails: SignTrail[] }) {
           );
         })}
       </ol>
-      <p role="status"><strong>{total} of 3</strong> signs spotted.{total === 3 && " Here’s your postcard."}</p>
-      {total === 3 && <Postcard key={city} area={area} signs={signs} />}
+      <div className="signSafariResult">
+        <p role="status"><strong>{total} of 3</strong> signs spotted.</p>
+        {total === 3 && <Postcard key={city} area={area} signs={signs} />}
+      </div>
       <div className="signSafariActions">
         <GuideShare key={city} label="Challenge a mate" title={`Pub Sign Safari · ${area}`}
           path={`/guides#sign-safari-${city}`}

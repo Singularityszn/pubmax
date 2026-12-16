@@ -193,7 +193,6 @@ export default function SignPostcard({ signs, area }: Card) {
   }
 
   return <>
-    <canvas width={1440} height={960} ref={canvas} role="img" aria-label={`${area} postcard with three signs: ${signs.join(", ")}`} />
     <div className="signSafariActions">
       {!native && <Button type="button" onClick={save}>Save postcard</Button>}
       {(native || canShare) && <Button type="button" disabled={busy} variant={native ? "primary" : "secondary"} onClick={() => void share()}>
@@ -201,5 +200,6 @@ export default function SignPostcard({ signs, area }: Card) {
       </Button>}
     </div>
     {status && <p role="status">{status}</p>}
+    <canvas width={1440} height={960} ref={canvas} role="img" aria-label={`${area} postcard with three signs: ${signs.join(", ")}`} />
   </>;
 }
