@@ -134,8 +134,9 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
     expect([...twins]).toEqual([["w2", "n1"]]);
   });
 
-  it("keeps the four reviewed pub nodes and redirects their named buildings", () => {
+  it("keeps the reviewed pub nodes and redirects their named buildings", () => {
     const pairs = [
+      ["n4713198200", "The Commercial", "w334252380", "The Commerical", 53.417, -2.76589],
       ["n2999937288", "The Bell", "w1411163287", "The Bell Inn", 51.0727, 1.0919],
       ["n2346543034", "Peacock", "w1564972045", "The Peacock Inn", 52.31609, -2.56904],
       ["n412832664", "Swan, Rowberrow", "w1160886593", "The Swan Inn, Rowberrow", 51.32090, -2.78971],

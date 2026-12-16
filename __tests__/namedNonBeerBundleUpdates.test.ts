@@ -51,3 +51,10 @@ it("keeps the printed names of filter coffee and café drinks without admitting 
   const rows = [...plain, ...ambiguous].map(drinkLabel => ({ ...coffee, drinkLabel }));
   expect(namedBundleMenuUpdates(rows).map(update => update.drinkName)).toEqual(plain);
 });
+
+it("accepts ordinary coffee names and cafetiere portions while rejecting liqueurs", () => {
+  const plain = ["Mochaccino", "Taylor’s Coffee", "Taylor's Coffee", "Cafetiere for One", "Cafetière for Two", "Instant Coffee"];
+  const mixed = ["Mochaccino Martini", "Irish Instant Coffee", "Taylor’s Coffee Liqueur", "Cafetiere for Two & Cake"];
+  const rows = [...plain, ...mixed].map(drinkLabel => ({ ...coffee, drinkLabel }));
+  expect(namedBundleMenuUpdates(rows).map(update => update.drinkName)).toEqual(plain);
+});

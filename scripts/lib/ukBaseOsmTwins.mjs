@@ -15,9 +15,10 @@ const TWIN_METERS = 50;
 const isNodeRef = (ref) => ref.startsWith("n");
 
 // Reviewed pairs whose building uses a different trading name. FSA business
-// records 359013, 97775, 121642 and 1195912 identify these four pubs.
+// records 359013, 97775, 121642, 1195912 and 1065626 identify these pubs.
 // Keep the exact refs and both names. "Inn" and "Hotel" matter elsewhere.
 const REVIEWED = [
+  ["n4713198200", "The Commercial", "w334252380", "The Commerical"],
   ["n2999937288", "The Bell", "w1411163287", "The Bell Inn"],
   ["n2346543034", "Peacock", "w1564972045", "The Peacock Inn"],
   ["n412832664", "Swan, Rowberrow", "w1160886593", "The Swan Inn, Rowberrow"],
