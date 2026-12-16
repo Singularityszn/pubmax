@@ -62,6 +62,7 @@ const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "
 
 type UnverifiedPubSheetProps = {
   pub: UkBasePub;
+  priceRequested?: boolean;
   communityPrices: CommunityPricesState;
   experienceLens?: MapExperienceLens;
   /** Selected-drink map lens (e.g. coffee). Never the no-alcohol experience. */
@@ -354,6 +355,7 @@ function canShowEstimate(pricesKnown: boolean, hasRows: boolean, hasListed: bool
 
 export default function UnverifiedPubSheet({
   pub,
+  priceRequested = false,
   communityPrices,
   experienceLens = "all",
   drinkLensCategory = null,
@@ -493,6 +495,7 @@ export default function UnverifiedPubSheet({
         canSubmitPrice={!authConfigured || Boolean(user)}
         showSignInGate
         authLoading={authLoading}
+        focusRequest={priceRequested ? 1 : 0}
         mapReach="mark"
         laneCategory={drinkLensCategory ?? DEFAULT_DRINK_LANE}
       />

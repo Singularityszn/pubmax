@@ -4062,9 +4062,6 @@ export default function PubMap({
     setSheetDragY(null);
   }, [setSheetDragY, setSheetSnap]);
 
-  // Wait for the reader to choose a pub before opening either price flow.
-  // Category capture belongs to VenueInspector; legacy Pint Drop entry uses
-  // openComposerForLog so its price-step reveal stays on that path alone.
   useLogIntent({
     hasLogIntent: hasReactiveLogIntent,
     hasCategoryPriceIntent,
@@ -4076,6 +4073,7 @@ export default function PubMap({
     selectedVenueIsPub,
     selectVenue,
     openComposerForLog,
+    expandBasePrice: basePubOpen ? expandForComposer : undefined,
     setFallbackVisible: setLogIntentFallbackVisible,
   });
 
@@ -5294,6 +5292,7 @@ export default function PubMap({
       return (
         <UnverifiedPubSheet
           pub={selectedBasePub}
+          priceRequested={hasCategoryPriceIntent}
           communityPrices={communityPrices}
           experienceLens={experienceLens}
           drinkLensCategory={mapDrinkLensCategory}
