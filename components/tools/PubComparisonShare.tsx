@@ -8,12 +8,12 @@ import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { authedActionJson } from "@/lib/authedFetch";
 import { conversationAcceptsMessages, conversationRowName, type ConversationDTO } from "@/lib/messages";
-import type { PubComparisonResultVenue } from "@/lib/pubComparison";
-import { comparisonDepartureNote, comparisonPoll, comparisonPubLabel, comparisonShareText, type StationDeadline } from "@/lib/pubComparisonPresentation";
+import { comparisonDepartureNote, comparisonPoll, comparisonPubLabel, comparisonShareText, meetingLabel, type PubChoice, type StationDeadline } from "@/lib/pubComparisonPresentation";
+import PubReplyTally from "./PubReplyTally";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 
-function PrivatePoll({ venues, handle }: { venues: PubComparisonResultVenue[]; handle: string }) {
+function PrivatePoll({ venues, handle, either, when }: { venues: PubChoice[]; handle: string; either: boolean; when: string }) {
   const [conversations, setConversations] = useState<ConversationDTO[]>([]);
   const [selected, setSelected] = useState("");
   const [message, setMessage] = useState("");
@@ -22,7 +22,7 @@ function PrivatePoll({ venues, handle }: { venues: PubComparisonResultVenue[]; h
   const [sent, setSent] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
   const attemptsRef = useRef(new Map<string, string>());
-  const poll = comparisonPoll(venues);
+  const poll = comparisonPoll(venues, either, when);
 
   useEffect(() => () => controllerRef.current?.abort(), []);
 
@@ -113,7 +113,7 @@ export function ComparisonVoteLink({ ids, children }: { ids: string[]; children:
   </Button>;
 }
 
-export default function PubComparisonShare({ venues }: { venues: PubComparisonResultVenue[] }) {
+export default function PubComparisonShare({ venues, quick = false }: { venues: PubChoice[]; quick?: boolean }) {
   const { user, handle, accountRevision } = useAuth();
   const session = useViewerSession();
   const [message, setMessage] = useState("");
@@ -121,13 +121,15 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
   const [votePreview, setVotePreview] = useState(false);
   const guestPreviewTracked = useRef(false);
   const guestPreviewOpenPhase = useRef<"unresolved" | "signed-in" | "signed-out" | null>(null);
-  const completeVenueCount = venues.filter((venue) => venue.totalPence !== null).length;
-  const [askEither, setAskEither] = useState(false);
+  const completeVenueCount = venues.filter((venue) => typeof venue.totalPence === "number").length;
+  const [askEither, setAskEither] = useState(quick);
   const either = venues.length === 2 && askEither;
+  const [time, setTime] = useState("");
+  const when = meetingLabel(either ? time : "");
   const [deadline, setDeadline] = useState<StationDeadline | null>(null);
   const departure = deadline && comparisonDepartureNote(venues, deadline);
-  const incomplete = deadline !== null && !departure;
-  const links = comparisonShareText(venues, either ? "either" : "links");
+  const incomplete = (deadline !== null && !departure) || when === null;
+  const links = comparisonShareText(venues, either ? "either" : "links", when ?? "");
   const text = departure ? `${departure}\n\n${links}` : links;
 
   function updateDeadline(next: StationDeadline | null) {
@@ -170,19 +172,23 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
   }
 
   return <section className="pubComparisonShare" aria-labelledby="comparison-share-title">
-    <h2 id="comparison-share-title">Choose with friends</h2>
-    <p>Review what you share. Your order, totals and meeting point stay out of this message.</p>
-    {venues.length === 2 ? <div className="pubComparisonActions">
+    <h2 id="comparison-share-title">{quick ? "Which pub works?" : "Choose with friends"}</h2>
+    {!quick ? <p>Your order, totals and meeting point stay private.</p> : null}
+    {!quick && venues.length === 2 ? <div className="pubComparisonActions">
       <Button type="button" variant={either ? "primary" : "secondary"} aria-pressed={either} disabled={busy}
         onClick={() => { setAskEither(!either); setMessage(""); }}>
         Ask if either pub works
       </Button>
-      {either ? <span>Friends reply in your chat. No account needed.</span> : null}
     </div> : null}
-    <Button type="button" variant="secondary" aria-expanded={!!deadline} disabled={busy}
+    {either ? <label>Meet when? (UK time, optional)
+      <input type="datetime-local" value={time} disabled={busy} aria-invalid={when === null}
+        onChange={event => { setTime(event.target.value); setMessage(""); }} />
+      {when === null ? <span role="alert">Choose a valid UK time.</span> : null}
+    </label> : null}
+    {!quick ? <Button type="button" variant="secondary" aria-expanded={!!deadline} disabled={busy}
       onClick={() => updateDeadline(deadline ? null : { by: "", minutes: {} })}>
       {deadline ? "Remove station deadline" : "Add a station deadline"}
-    </Button>
+    </Button> : null}
     {deadline ? <div>
       <p>Check the train and the walk from each pub. Use the earliest time anyone needs to be back. Only the times go in the message.</p>
       <label>Back at the station by (UK time)
@@ -210,7 +216,10 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
       <Button variant="secondary" type="button" disabled={busy || incomplete} onClick={() => void share(true)}>Copy pub links</Button>
     </div>
     {message ? <p role="status">{message}</p> : null}
-    {venues.length >= 2 ? <div className="pubComparisonPoll">
+    {either && !incomplete ? <PubReplyTally
+      key={JSON.stringify([accountRevision, user?.id, venues.map(pub => pub.id), time, departure])}
+      venues={venues} when={when ?? ""} /> : null}
+    {!quick && venues.length >= 2 ? <div className="pubComparisonPoll">
       <Button type="button" variant="secondary" aria-expanded={votePreview} onClick={() => {
         if (votePreview) {
           guestPreviewOpenPhase.current = null;
@@ -232,8 +241,10 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
         <ComparisonVoteLink ids={venues.map((venue) => venue.id)}>Continue to vote</ComparisonVoteLink>
       </div> : null}
     </div> : null}
-    {session.signedIn && user && handle ? <PrivatePoll key={`${accountRevision}:${user.id}:${handle}`} venues={venues} handle={handle} /> : null}
+    {session.signedIn && user && handle && when !== null ? <PrivatePoll
+      key={JSON.stringify([accountRevision, user.id, handle, venues.map(pub => pub.id), either, when])}
+      venues={venues} handle={handle} either={either} when={when} /> : null}
     {/* Only an answered session that named nobody may invite a sign-in. */}
-    {session.signedOut ? <p><Link href="/login?from=%2Fplan%23compare-pubs">Sign in</Link> to send a private poll. You can compare and share pub links without an account.</p> : null}
+    {session.signedOut && !quick ? <p><Link href="/login?from=%2Fplan%23compare-pubs">Sign in</Link> to send a private poll. You can compare and share pub links without an account.</p> : null}
   </section>;
 }

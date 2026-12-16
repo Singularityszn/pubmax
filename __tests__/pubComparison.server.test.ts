@@ -14,7 +14,7 @@ vi.mock("@/lib/walkRouteStore", () => ({ walkRouteStore: () => ({ getLeg: data.c
 vi.mock("@/lib/walkRouteProvider", () => ({ orsApiKey: data.key, fetchWalkLeg: data.route }));
 vi.mock("@/lib/walkRouteBudget", () => ({ reserveOrsBudget: data.reserve }));
 
-import { loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed, loadNearbyPubComparisons } from "@/lib/pubComparison.server";
+import { loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed, loadNearbyPubComparisons, loadThirdPub } from "@/lib/pubComparison.server";
 
 const request = { venueIds: ["venue-a"], order: [{ category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 1 }] };
 const price = { pint_name: "Guinness", price_gbp: 5, pub_url: "https://example.com/pub/a", scraped_at_values: "2026-10-01" };
@@ -36,6 +36,25 @@ beforeEach(() => {
 });
 
 describe("comparison service", () => {
+  it("finds a distinct third pub close to both choices regardless of order or price coverage", async () => {
+    const rows = [0, 0.02, 0.001, 0.01, 0.009].map((offset, i) => ({
+      id: "venue-" + "abcde"[i], name: "Pub " + i, kind: "pub", borough: "Camden",
+      lng: -0.12 + offset, lat: 51.51, retired: i === 3,
+    }));
+    data.lookup.mockImplementation(async (id: string) => ({ status: "found", canonicalId: id, venue: rows.find(v => v.id === id) }));
+    data.index.mockResolvedValue(new Map(rows.map(venue => [venue.id, { venue }])));
+    const { pub } = await loadThirdPub(["venue-a", "venue-b"]);
+    expect(pub).toMatchObject({ id: "venue-e", name: "Pub 4" });
+    const reversed = await loadThirdPub(["venue-b", "venue-a"]);
+    expect(reversed.pub?.id).toBe(pub?.id);
+    expect(reversed.pub?.distances).toEqual(pub?.distances.slice().reverse());
+    expect(data.prices).not.toHaveBeenCalled();
+    expect(data.bundle).not.toHaveBeenCalled();
+    await expect(loadThirdPub(["venue-uk-n42", "venue-a"])).rejects.toMatchObject({ status: 400 });
+    rows[1]!.lng += 1;
+    expect(await loadThirdPub(["venue-a", "venue-b"])).toEqual({ pub: null });
+  });
+
   it("finds complete nearby orders without treating missing drinks as free", async () => {
     const rows = ["venue-a", "venue-b", "venue-c", "venue-d", "venue-e"].map((id, i) => ({
       id, name: id, kind: "pub", borough: "London", lat: 51.51 + i * 0.001, lng: -0.12,

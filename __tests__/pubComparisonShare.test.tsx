@@ -34,6 +34,25 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
 
 describe("comparison sign-in door", () => {
+  it("asks about a fresh time without carrying the previous replies or exposing the order", async () => {
+    await render();
+    await click("Ask if either pub works");
+    expect(container.textContent).toContain("Neither pub");
+    await click("1 only");
+    await click("2 only");
+    expect(container.textContent).toContain("Try a third pub");
+    await act(async () => {
+      const time = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(time, "2027-05-23T19:00");
+      time.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(container.textContent).not.toContain("Try a third pub");
+    const text = container.querySelector("textarea")!.value;
+    expect(text).toContain("23 May 2027");
+    expect(text).toContain("19:00");
+    expect(text).not.toMatch(/£|order|replies/i);
+  });
+
   it("invites a sign-in only after the session answers with nobody", async () => {
     state.actor = { user: null, handle: null, accountRevision: 1, providerAuthState: "unresolved" };
     await render();

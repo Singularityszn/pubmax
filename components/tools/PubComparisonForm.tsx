@@ -15,7 +15,7 @@ import {
 } from "@/lib/pubComparison";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 import PubComparisonResults from "./PubComparisonResults";
-import { ComparisonVoteLink } from "./PubComparisonShare";
+import PubComparisonShare, { ComparisonVoteLink } from "./PubComparisonShare";
 import { comparisonMoney } from "@/lib/pubComparisonPresentation";
 
 type SearchHit = { id: string; name: string; area: string };
@@ -339,6 +339,10 @@ function ComparisonSession({ owner }: { owner: string | null }) {
         {currentCatalogue && selected.length >= 2 && !order.length ? <>
           <p>{signedOut ? "Sign in to let your mates pick the pub." : "Let your mates pick the pub."} No order needed.</p>
           <ComparisonVoteLink ids={request.venueIds}>Start a pub vote</ComparisonVoteLink>
+          {currentCatalogue.venues.length === 2 ? <details key={venueKey} className="pubPairQuick">
+            <summary>Ask the group without an account</summary>
+            <PubComparisonShare venues={currentCatalogue.venues} quick />
+          </details> : null}
         </> : null}
       </fieldset>
 

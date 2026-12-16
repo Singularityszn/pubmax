@@ -41,16 +41,8 @@ function sourceDate(value: string | null | undefined): string | null {
   return value && Number.isFinite(Date.parse(value)) ? value : null;
 }
 
-async function readComparisonVenues(ids: readonly string[], suppliedLookups?: readonly ComparisonLookup[]): Promise<LocatedVenue[]> {
-  if (!ids.length) return [];
-  const lookups = suppliedLookups ?? await comparisonPubs(ids);
-  const [priced, bundle] = await Promise.all([
-    lookups.some((row) => row.status === "found" && usesLondonPriceIndex(row.canonicalId))
-      ? loadPintPriceLandingVenuesOrThrow() : [],
-    ukPriceBundleRowsByVenue(),
-  ]);
+function distinctPubs(lookups: readonly ComparisonLookup[]) {
   const canonicalIds = new Set<string>();
-  const pricedById = new Map(priced.map((venue) => [venue.id, venue]));
   return lookups.map((lookup) => {
     if (lookup.status === "unavailable") throw new PubComparisonReadError(503, "Pub records could not be read.");
     if (lookup.status !== "found" || lookup.venue.retired || !isPublicRankablePub(lookup.venue)) {
@@ -58,6 +50,41 @@ async function readComparisonVenues(ids: readonly string[], suppliedLookups?: re
     }
     if (canonicalIds.has(lookup.canonicalId)) throw new PubComparisonReadError(400, "Select different pubs for comparison.");
     canonicalIds.add(lookup.canonicalId);
+    return lookup;
+  });
+}
+
+export async function loadThirdPub(ids: readonly string[]) {
+  const [a, b] = distinctPubs(await comparisonPubs(ids));
+  if (!a || !b || ids.length !== 2) throw new PubComparisonReadError(400, "Select two different pubs.");
+  const nearby = await Promise.all([a, b].map(({ venue }) => nearbyComparisonPubs({
+    id: venue.id, point: [venue.lng, venue.lat],
+  }, new Set([...ids, a.canonicalId, b.canonicalId]))));
+  const [first, second] = nearby;
+  if (!first || !second) throw new PubComparisonReadError(503, "Nearby pubs could not be read.");
+  const fromSecond = new Map(second.map(({ lookup, distance }) => [lookup.canonicalId, distance]));
+  const [pub] = first.flatMap(({ lookup, distance }) => {
+    const other = fromSecond.get(lookup.canonicalId);
+    if (other === undefined) return [];
+    const { venue } = lookup;
+    return [{
+      id: venue.id, name: venue.name, address: lookup.address || null, borough: venue.borough,
+      mapHref: comparisonMapHref(venue), distances: [distance, other],
+    }];
+  }).sort((left, right) => Math.max(...left.distances) - Math.max(...right.distances) || left.id.localeCompare(right.id));
+  return { pub: pub ?? null };
+}
+
+async function readComparisonVenues(ids: readonly string[], suppliedLookups?: readonly ComparisonLookup[]): Promise<LocatedVenue[]> {
+  if (!ids.length) return [];
+  const lookups = distinctPubs(suppliedLookups ?? await comparisonPubs(ids));
+  const [priced, bundle] = await Promise.all([
+    lookups.some((row) => usesLondonPriceIndex(row.canonicalId))
+      ? loadPintPriceLandingVenuesOrThrow() : [],
+    ukPriceBundleRowsByVenue(),
+  ]);
+  const pricedById = new Map(priced.map((venue) => [venue.id, venue]));
+  return lookups.map((lookup) => {
     const venue = pricedById.get(lookup.canonicalId);
     const evidence: PubComparisonEvidence[] = [];
     if (venue && hasPintPriceSemantics(venue)) for (const price of venue.prices) {
