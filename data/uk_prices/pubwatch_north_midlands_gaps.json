@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-16T04:04:49.572Z",
+  "readAt": "2026-12-16T11:59:24.712Z",
   "counts": {
     "pagesRead": 1889,
-    "pricedPages": 57,
+    "pricedPages": 58,
     "droppedUnnamed": 0,
-    "rows": 147
+    "rows": 148
   },
   "rows": [
     {
@@ -864,6 +864,15 @@
       "drinkSubtype": "wine-red",
       "servingSize": "125ml",
       "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w243715184",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/hull--the-minerva--w243715184",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
       "observedAt": "2026-12-15"
     },
     {
