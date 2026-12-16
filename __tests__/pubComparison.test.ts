@@ -119,12 +119,21 @@ describe("comparison evidence", () => {
     expect(result.venues[0]?.items[0]?.evidence?.eligible).toBe(true);
   });
 
-  it.each([["beer", "House lager"], ["wine", "House red"], ["gin", "Gin"]] as const)(
-    "does not compare two unnamed %s listings", (category, drinkLabel) => {
-      const row = evidence({ category, drinkLabel, serving: "175ml" });
+  it.each([
+    ["beer", "House lager"],
+    ["beer", "Ale & Bitter"],
+    ["beer", "Pale Ale & IPA"],
+    ["beer", "Pint of IPA"],
+    ["beer", "Guest ale"],
+    ["wine", "House red"],
+    ["gin", "Gin"],
+  ] as const)(
+    "does not compare two unnamed %s listings for %s", (category, drinkLabel) => {
+      const serving = category === "beer" ? "pint" : "175ml";
+      const row = evidence({ category, drinkLabel, serving });
       const pubs = [venue("fixture-a", [row]), venue("fixture-b", [row])];
       expect(comparisonCatalogueDrinks(pubs)).toEqual([]);
-      const line = { category, drinkLabel, serving: "175ml", quantity: 1 };
+      const line = { category, drinkLabel, serving, quantity: 1 };
       expect(comparePubOrders({ venueIds: pubs.map((pub) => pub.id), order: [line] }, pubs).completeVenueCount).toBe(0);
     },
   );
