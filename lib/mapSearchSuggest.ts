@@ -714,7 +714,7 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
   // Venues group; this is a separate "Pubs on the map" lane so an unpriced OSM
   // pin never masquerades as a priced product row.
   const shownVenueIds = new Set([...rankedPubs.map(({ id }) => id), ...(input.indexedVenueIds ?? [])]);
-  const rankedUkBasePubs = isEmptyQuery
+  const baseMatches = isEmptyQuery
     ? []
     : searchUkBasePubsByName({
         pubs: (input.ukBasePubs ?? []).filter(({ curatedVenueId }) => !shownVenueIds.has(curatedVenueId)),
@@ -723,6 +723,21 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
         mapCenter,
         limit: input.ukBasePubLimit ?? SUGGEST_UK_BASE_PUB_LIMIT,
       });
+
+  // A street or local name can match the base record alone. Open the loaded
+  // venue with its actual price when the map already knows who owns this pin.
+  const rankedUkBasePubs: UkBasePubSuggestion[] = [];
+  for (const match of baseMatches) {
+    const ownerId = match.pub.curatedVenueId;
+    if (ownerId && shownVenueIds.has(ownerId)) continue;
+    const owner = ownerId && rankedPubs.length < pubLimit && venues.find((venue) => venue.id === ownerId);
+    if (owner) {
+      rankedPubs.push(buildPubSuggestion(owner, originPoint, origin));
+      shownVenueIds.add(ownerId);
+    } else {
+      rankedUkBasePubs.push(match);
+    }
+  }
 
   return {
     origin,

@@ -439,6 +439,21 @@ describe("buildMapSearchSuggestions — the as-you-type popup model", () => {
     expect(defined(result.pubs[0]).distanceLabel).toBe("");
   });
 
+  it("shows the priced pub once when a search finds only its mapped local name", () => {
+    const pub = venue({ id: "owned", name: "The Counting House, EC3", cheapestPrice: 6.45 });
+    const base = { id: "venue-uk-w1", name: "The Counting House Cornhill", address: "50 Cornhill",
+      lat: 51.5, lng: -0.12, kind: "pub" as const, curatedVenueId: pub.id };
+    const input = { cityId: "london" as const, query: "Counting House Cornhill", userLocation: null, mapCenter: CENTRE,
+      venues: [pub], ukBasePubs: [base, { ...base, id: "venue-uk-n2" }] };
+    const hits = buildMapSearchSuggestions(input);
+    expect(hits.pubs.map(({ id, priceLabel }) => [id, priceLabel])).toEqual([[pub.id, "£6.45"]]);
+    expect(hits.ukBasePubs).toHaveLength(0);
+    const unloaded = buildMapSearchSuggestions({ ...input, venues: [], ukBasePubs: [base] });
+    expect(unloaded.ukBasePubs[0]?.id).toBe(base.id);
+    expect(unloaded.pubs).toHaveLength(0);
+    expect(buildMapSearchSuggestions({ ...input, pubLimit: 0 }).pubs).toHaveLength(0);
+  });
+
   it("surfaces resident UK base pubs in their own group, never when none are loaded", () => {
     const without = buildMapSearchSuggestions({
       cityId: "london",

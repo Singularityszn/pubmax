@@ -54,6 +54,23 @@ describe("a base pub whose curated twin spells its name another way", () => {
     expect(owner("The Crown Arms", curated("The Crown"))).toBeNull();
   });
 
+  it.each([
+    ["way/274708128", "The Counting House", "50, Cornhill, London, EC3V 3PD", "venue-25y8c7", "The Counting House, EC3"],
+    ["way/142680573", "The Ship", "3, Hart Street, London, EC3R 7NB", "venue-uor2nt", "The Ship EC3"],
+    ["way/251032188", "The Beehive", "197, Saint John's Hill, London, SW11 1TH", "venue-1mk5cdp", "The Beehive, Wandsworth"],
+  ])("matches only the reviewed trading name and address for %s", (osmId, name, address, id, label) => {
+    const pub = { osmId, name, address, lat: 51.5, lng: -0.1 };
+    const venue = { id, name: label, lat: pub.lat + 11 * METRE, lng: pub.lng };
+    const resolve = nearNameOwnerIndex([venue]);
+    expect(resolve(pub)).toBe(id);
+    expect(resolve({ ...pub, osmId: "way/1" })).toBeNull();
+    expect(resolve({ ...pub, address: "Another street" })).toBeNull();
+    expect(resolve({ ...pub, name: "Another tenant" })).toBeNull();
+    expect(resolve({ ...pub, lat: pub.lat - 10 * METRE })).toBeNull();
+    expect(nearNameOwnerIndex([{ ...venue, name: "New operator" }])(pub)).toBeNull();
+    expect(nearNameOwnerIndex([{ ...venue, id: "venue-other" }])(pub)).toBeNull();
+  });
+
   it("goes to the nearest of two venues it could be", () => {
     const venues = [
       ...curated("Rose & Crown", 51.5 + 20 * METRE, "venue-far"),
