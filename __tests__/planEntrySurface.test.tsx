@@ -10,10 +10,12 @@ vi.mock("@/components/plan/PlanComposer", () => ({
   default: () => createElement("form"),
 }));
 
-// The account gate is its own unit (planAccountGate.test.ts). Here it passes the
-// planner through, so the count is of the page's own entry owners.
-vi.mock("@/components/plan/PlanAccountGate", () => ({
+
+// The pub return needs the app router. Here it passes the planner through,
+// so the count is of the page's own entry owners.
+vi.mock("@/components/plan/PlanPubReturn", () => ({
   default: ({ children }: { children: unknown }) => children,
+  PlanOpening: () => null,
 }));
 
 vi.mock("@/app/plan/planStarter.server", () => ({ prerenderedPlanStarter: async () => null }));

@@ -141,6 +141,26 @@ describe("POST /api/events", () => {
     expect(log).not.toHaveBeenCalled();
   });
 
+  it.each([
+    "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  ])("drops a user agent that posthog-js drops: %s", async (userAgent) => {
+    process.env.POSTHOG_PROJECT_API_KEY = "phc_test_project";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const res = await POST(post(JSON.stringify({
+      name: "plan_created",
+      props: { count: 3 },
+      path: "/plan",
+      anonymousId: "$posthog_cookieless",
+      analyticsConsent: true,
+    }), { "user-agent": userAgent }));
+    expect(res.status).toBe(204);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+  });
+
   it("forwards a sanitized event to PostHog EU when configured", async () => {
     process.env.POSTHOG_PROJECT_API_KEY = "phc_test_project";
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));

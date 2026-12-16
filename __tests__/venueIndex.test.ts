@@ -225,7 +225,7 @@ describe("getVenueIndex", () => {
     expect(await osmFactsForOsmIds(venueOsmIds(result.venue))).toMatchObject({
       osmId,
       liveSport: "yes",
-      readOn: "2026-10-05",
+      readOn: "2026-12-15",
     });
   });
 

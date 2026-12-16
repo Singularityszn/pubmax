@@ -719,7 +719,7 @@ export default function MapSearchSuggest({
                         <span className="mapSearchSuggestRowMain">
                           <span className="mapSearchSuggestRowName">{pub.name}</span>
                           {pub.address ? (
-                            <span className="mapSearchSuggestBorough">{pub.address}</span>
+                            <span className="mapSearchSuggestDescription">{pub.address}</span>
                           ) : null}
                         </span>
                         <span className="mapSearchSuggestMeta">

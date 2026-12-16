@@ -1,4 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./helpers/ownClientIp";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { comparisonDrinkKey, type PubComparisonRequest, type PubComparisonResponse } from "../lib/pubComparison";
 
 const drink = { category: "beer" as const, drinkLabel: "Guinness", serving: "pint" };
@@ -8,6 +10,31 @@ const choices = [
 ];
 
 for (const width of [390, 1440]) {
+  test(`a map drink opens Plan with its pub and serving at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await installDeterministicMapBasemap(page);
+    await page.addInitScript(() => {
+      localStorage.setItem("pubmax-tour-v1-done", "1");
+      localStorage.setItem("pubmax_onboarding_dismissed", "1");
+      sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
+    });
+    // This pub lists both a half and a pint of Start Bay Bitter.
+    await page.goto("/map?sel=venue-uk-n309669289&at=50.2681%2C-3.6523");
+    await expect(page.locator(".unverifiedPubHead[aria-busy=false]")).toBeVisible();
+    const expand = page.getByRole("button", { name: "Expand sheet", exact: true });
+    if (await expand.isVisible()) await expand.click();
+    await page.getByRole("button", { name: "Drinks menu" }).click();
+    const pint = page.locator("#base-pub-drinks .drinkRow")
+      .filter({ has: page.getByText("Start Bay Bitter", { exact: true }) })
+      .filter({ has: page.getByText("Pint", { exact: true }) });
+    await pint.getByRole("link", { name: "Compare nearby pubs" }).click();
+
+    await expect(page).toHaveURL(/\/plan#compare-pubs$/);
+    const comparison = page.locator("#compare-pubs");
+    await expect(comparison).toContainText("Start Bay Inn");
+    await expect(comparison.getByRole("list", { name: "Your order" })).toContainText(/1 × Start Bay Bitter, pint/i);
+  });
+
   test(`comparison keeps exact servings, branches and private choices at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.route("**/api/venue-search?*", (route) => route.fulfill({ json: { status: "ready", venues: choices } }));

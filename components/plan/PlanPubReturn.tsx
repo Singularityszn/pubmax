@@ -9,6 +9,7 @@ import EmptyState from "@/components/ui/empty-state";
 import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { planPubReturn } from "@/lib/planAccountGate";
 import { idleLookup, readPlanPub, transitionPubLookup } from "@/lib/planPubLookup";
+import { trackEvent } from "@/lib/analytics";
 import { discardBody } from "@/lib/responseBody";
 import { canonicalizePlanningIntentVenueId, readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
 
@@ -63,8 +64,11 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
         if (fromPubPage) url.searchParams.delete("via");
         router.replace<string>(`${url.pathname}${url.search}${url.hash}` as Route, { scroll: false });
         dispatch({ phase: "ready", key: path, pub: venue });
+        trackEvent("plan_pub_loaded");
       } catch {
-        if (!controller.signal.aborted) dispatch({ phase: "failed", key: path });
+        if (controller.signal.aborted) return;
+        dispatch({ phase: "failed", key: path });
+        trackEvent("plan_pub_load_failed");
       }
     }
     void resume();

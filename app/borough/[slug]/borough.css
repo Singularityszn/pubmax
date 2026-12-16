@@ -321,3 +321,9 @@
   flex-wrap: wrap;
   gap: 0 var(--space-4);
 }
+
+.boroughScreen .screenLede a {
+  color: var(--color-text);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}

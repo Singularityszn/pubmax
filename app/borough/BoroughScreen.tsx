@@ -2,6 +2,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import GuidePubClicks from "./GuidePubClicks";
 import PlacePhoto from "@/components/listing/PlacePhoto";
 import Screen from "@/components/ui/screen";
 import type { PlacePhoto as PlacePhotoData } from "@/components/listing/placePhotoRules";
@@ -54,6 +55,7 @@ export default function BoroughScreen({
         {stationLink ? <Link prefetch={false} href="/stations">Browse pubs by station</Link> : null}
       </>}
     >
+      <GuidePubClicks />
       {photo ? (
         <PlacePhoto
           photo={photo}
