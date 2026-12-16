@@ -440,9 +440,11 @@ test(`a guest draft survives the first sign-in from the Plan sign-in door throug
   await auth.signedInAs('A');
   if (door === 'login page') {
     await providerEvent(page, 'A');
-    expect(await page.evaluate(() => sessionStorage.getItem('pubmax:plan-sign-in:v1'))).toBeNull();
+    // The login page hands off to a fresh document. Read its storage only after that handoff.
+    await expect(page).toHaveURL(/\/plan$/);
+  } else {
+    await page.goto('/plan');
   }
-  await page.goto('/plan');
   await signedIn(page, 'A');
   expect(await page.evaluate(() => sessionStorage.getItem('pubmax:plan-sign-in:v1'))).toBeNull();
   await page.reload();
