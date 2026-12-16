@@ -25,7 +25,7 @@ import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch, signedInActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountRevision, readProviderAccountSignal, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import { readContributionGateStatus, type ContributionGateStatus } from "@/lib/contributionGateStatus";
-import { shareNightObject } from "@/lib/shareSheet";
+import { recordShare, shareNightObject } from "@/lib/shareSheet";
 import {
   defaultSummonTime,
   formatSummonTime,
@@ -228,7 +228,9 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
       const body = (await response.json().catch(() => null)) as unknown;
       if (!live()) return;
       if (response.ok) {
-        setStage({ kind: "sent", sent: readHandles(body, "sent"), failed: readHandles(body, "failed") });
+        const sent = readHandles(body, "sent");
+        if (sent.length > 0) recordShare("summon", "message");
+        setStage({ kind: "sent", sent, failed: readHandles(body, "failed") });
         return;
       }
       setStage({ kind: "form" });
@@ -255,7 +257,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
     const path = question ? venueMapUrl(venue.id) : venueSummonUrl(venue.id, validTime);
     const url = new URL(path, window.location.origin).toString();
     const text = question ?? summonShareText(venue.name, validTime, price, url);
-    const outcome = await shareNightObject({ title: venue.name, text, url });
+    const outcome = await shareNightObject({ title: venue.name, text, url, surface: "summon" });
     if (outcome === "shared" || outcome === "cancelled") return;
     if (outcome === "whatsapp") {
       setShareNote("Opened WhatsApp to share the link.");
@@ -263,6 +265,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
     }
     try {
       await navigator.clipboard.writeText(price && !question ? text : `${text}\n${url}`);
+      recordShare("summon", "copy");
       setShareNote("Sharing didn't open, so we copied the invite and link.");
     } catch {
       setError("Couldn't copy the link. Try Share again.");
