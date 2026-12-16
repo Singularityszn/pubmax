@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { PassportVenue } from "@/lib/profilePassport";
+import { scrollMotionBehavior } from "@/lib/scrollMotion";
 import { isNonPublicVenue } from "@/lib/venueKindFilters";
 
 const Beermats = dynamic(() => import("@/components/profile/PassportBeermats"), {
@@ -12,6 +13,10 @@ const Beermats = dynamic(() => import("@/components/profile/PassportBeermats"), 
 });
 
 type Offer = { visit: PassportVenue } | { collection: readonly PassportVenue[] };
+
+function revealOnOpen(slot: HTMLDivElement | null) {
+  slot?.scrollIntoView({ block: "nearest", behavior: scrollMotionBehavior() });
+}
 
 export default function BeermatOffer(props: Offer) {
   const [open, setOpen] = useState(false);
@@ -22,13 +27,14 @@ export default function BeermatOffer(props: Offer) {
   if (venues.length === 0) return null;
   const label = single ? "Keep a beermat" : "Your beermats";
   const close = single ? "Close beermat" : "Close beermats";
+  const preview = open ? <Beermats venues={venues} compact={single} /> : null;
 
   return (
     <div>
       <Button type="button" variant={single ? "ghost" : "secondary"} aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? close : label}
       </Button>
-      {open ? <Beermats venues={venues} compact={single} /> : null}
+      {single && preview ? <div ref={revealOnOpen} className="visitBeermatSlot">{preview}</div> : preview}
     </div>
   );
 }

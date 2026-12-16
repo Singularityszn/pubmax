@@ -15,7 +15,6 @@ import { planPubReturnPath } from "@/lib/planAccountGate";
 import { readPlanPub } from "@/lib/planPubLookup";
 import type { PassportVenue } from "@/lib/profilePassport";
 import { discardBody } from "@/lib/responseBody";
-import { scrollMotionBehavior } from "@/lib/scrollMotion";
 import { shareOrDownloadImage } from "@/lib/shareImageFile";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
@@ -108,12 +107,7 @@ function SelectedMat({ venueId, compact }: { venueId: string; compact: boolean }
 
   return (
     <>
-      <Image
-        unoptimized src={mat.url} width={1280} height={1280} alt={`Illustrated beermat for ${mat.name}`}
-        onLoad={compact ? ({ currentTarget }) => {
-          currentTarget.parentElement?.scrollIntoView({ block: "nearest", behavior: scrollMotionBehavior() });
-        } : undefined}
-      />
+      <Image unoptimized src={mat.url} width={1280} height={1280} alt={`Illustrated beermat for ${mat.name}`} />
       <div className="passportMatActions">
         {compact ? null : (
           <>
