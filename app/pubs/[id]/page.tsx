@@ -57,7 +57,7 @@ import BarTabSection from "./BarTabSection";
 import BoardSection from "./BoardSection";
 import PriceRecordSection from "./PriceRecordSection";
 import PubPriceAction from "./PubPriceAction";
-import { venueMapUrl } from "@/lib/venueMapUrl";
+import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { formatPrice, venueAmenityStatus, type Venue } from "@/lib/venues";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 
@@ -243,7 +243,7 @@ function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
 }) {
-  const mapHref = `${venueMapUrl(pub.id)}&at=${encodeURIComponent(formatSelectionHint(pub.lat, pub.lng))}` as Route;
+  const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
     <main id="main" className="pubPage">
       <SiteNav active="pubs" />
