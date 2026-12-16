@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useReducer, useState, useSyncExternalStore, type ReactNode } from "react";
 
+import { idleLookup, readPlanPub, transitionPubLookup } from "@/lib/planPubLookup";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import PlanPubReturn, { PlanOpening } from "@/components/plan/PlanPubReturn";
@@ -47,10 +48,6 @@ function readIntentSnapshot(): string {
 
 function noIntentSnapshot(): string { return "null"; }
 
-function matchedPubName(pub: { requestedId: string; id: string; name: string } | null, venueId: string | undefined): string | undefined {
-  return pub && venueId && [pub.requestedId, pub.id].includes(venueId) ? pub.name : undefined;
-}
-
 function serverPlannerPath(): string {
   return "/plan";
 }
@@ -80,26 +77,31 @@ function usePlanPubSelection(plannerPath: string, vote: boolean, signedOut: bool
   const intentRaw = useSyncExternalStore(subscribeNever, vote || linkedPub ? noIntentSnapshot : readIntentSnapshot, noIntentSnapshot);
   const intent = JSON.parse(intentRaw) as ReturnType<typeof readPlanningIntent>;
   const venueId = linkedPub?.venueId ?? intent?.acceptedVenueId;
-  const [failedId, setFailedId] = useState<string | null>(null);
-  const [pub, setPub] = useState<{ requestedId: string; id: string; name: string } | null>(null);
+  const [lookup, dispatch] = useReducer(transitionPubLookup, idleLookup);
   const fromStorage = !linkedPub;
   useEffect(() => {
-    if (!venueId || (!fromStorage && !signedOut)) return;
+    if (!venueId || (!fromStorage && !signedOut)) {
+      dispatch(idleLookup);
+      return;
+    }
+    dispatch({ phase: "loading", key: venueId });
     const controller = new AbortController();
     void fetch(`/api/venue/${encodeURIComponent(venueId)}`, { signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
       .then((body) => {
         if (controller.signal.aborted) return;
-        if (typeof body?.venue?.id === "string" && /^[A-Za-z0-9:_-]{1,128}$/.test(body.venue.id) && typeof body.venue.name === "string") {
-          if (fromStorage && body.venue.id !== venueId) canonicalizePlanningIntentVenueId(venueId, body.venue.id);
-          setPub({ requestedId: venueId, id: body.venue.id, name: body.venue.name });
-        } else { setFailedId(venueId); }
-      }).catch(() => { if (!controller.signal.aborted) setFailedId(venueId); });
+        const venue = readPlanPub(body);
+        if (venue?.name) {
+          if (fromStorage && venue.id !== venueId) canonicalizePlanningIntentVenueId(venueId, venue.id);
+          dispatch({ phase: "ready", key: venueId, pub: venue });
+        } else { dispatch({ phase: "failed", key: venueId }); }
+      }).catch(() => { if (!controller.signal.aborted) dispatch({ phase: "failed", key: venueId }); });
     return () => controller.abort();
   }, [venueId, fromStorage, signedOut]);
-  const pubName = matchedPubName(pub, venueId);
+  const pub = lookup.phase === "ready" && (lookup.key === venueId || lookup.pub.id === venueId) ? lookup.pub : null;
+  const pubName = pub?.name;
   const returnPath = planPubReturnPath(plannerPath, intent && pubName && pub ? { ...intent, acceptedVenueId: pub.id } : intent);
-  return { pubName, returnPath, loadingPub: fromStorage && venueId && !pubName && failedId !== venueId };
+  return { pubName, returnPath, loadingPub: fromStorage && venueId && !pubName && !(lookup.phase === "failed" && lookup.key === venueId) };
 }
 
 function signInTitle(vote: boolean, pubName: string | undefined): string {

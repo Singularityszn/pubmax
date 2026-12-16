@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useReducer, useSyncExternalStore, type ReactNode } from "react";
 import type { Route } from "next";
 
 import EmptyState from "@/components/ui/empty-state";
 import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { planPubReturn } from "@/lib/planAccountGate";
+import { idleLookup, readPlanPub, transitionPubLookup } from "@/lib/planPubLookup";
 import { discardBody } from "@/lib/responseBody";
 import { canonicalizePlanningIntentVenueId, readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
 
@@ -26,13 +27,16 @@ export function PlanOpening({ checkingAccount = false }: { checkingAccount?: boo
 export default function PlanPubReturn({ children }: { children: ReactNode }) {
   const path = useSyncExternalStore(subscribeNever, readPath, serverPath);
   const router = useRouter();
-  const [completedPath, setCompletedPath] = useState("");
-  const [failedPath, setFailedPath] = useState("");
+  const [lookup, dispatch] = useReducer(transitionPubLookup, idleLookup);
   useEffect(() => {
     const url = new URL(window.location.href);
     const hasReturn = url.searchParams.has("add");
     const pub = planPubReturn(`${url.pathname}${url.search}`);
-    if (!hasReturn) return;
+    if (!hasReturn || !path) {
+      dispatch(idleLookup);
+      return;
+    }
+    dispatch({ phase: "loading", key: path });
     const controller = new AbortController();
     async function resume() {
       try {
@@ -44,8 +48,8 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
         }
         const body: unknown = await response.json();
         if (controller.signal.aborted) return;
-        const venue = (body as { venue?: { id?: unknown } } | null)?.venue;
-        if (typeof venue?.id !== "string" || !/^[A-Za-z0-9:_-]{1,128}$/.test(venue.id)) throw new Error("Invalid pub");
+        const venue = readPlanPub(body);
+        if (!venue) throw new Error("Invalid pub");
         // An explicit addition starts a manual stop. A normal login return keeps its Near or Pal context.
         const fromPubPage = requestsManualPlanEntry(url.search) && url.searchParams.get("via") === "pub";
         const current = fromPubPage ? null : readPlanningIntent();
@@ -54,20 +58,19 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
         } else if (current?.acceptedVenueId !== venue.id || current.cityId !== pub.cityId) {
           if (!writePlanningIntent({ source: "map-search", cityId: pub.cityId, acceptedVenueId: venue.id, acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null } })) throw new Error("Cannot save pub");
         }
-        const completed = `${url.pathname}${url.search}`;
         url.searchParams.delete("add");
         url.searchParams.delete("addCity");
         if (fromPubPage) url.searchParams.delete("via");
         router.replace<string>(`${url.pathname}${url.search}${url.hash}` as Route, { scroll: false });
-        setCompletedPath(completed);
+        dispatch({ phase: "ready", key: path, pub: venue });
       } catch {
-        if (!controller.signal.aborted) setFailedPath(path);
+        if (!controller.signal.aborted) dispatch({ phase: "failed", key: path });
       }
     }
     void resume();
     return () => controller.abort();
   }, [path, router]);
-  if (path && failedPath === path) return (
+  if (lookup.phase === "failed" && lookup.key === path) return (
     <div className="planAccountGate" role="alert">
       <EmptyState pageHeading title="Couldn’t load this pub." action={<Link href="/plan" prefetch={false}>Open my plan</Link>}>
         Refresh to try again.
@@ -75,5 +78,5 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
     </div>
   );
   const hasReturn = new URL(path, "https://pubmax.invalid").searchParams.has("add");
-  return path && (!hasReturn || completedPath === path) ? children : <PlanOpening />;
+  return path && (!hasReturn || (lookup.phase === "ready" && lookup.key === path)) ? children : <PlanOpening />;
 }
