@@ -1,0 +1,35 @@
+import { expect, it } from "vitest";
+import { listingPackRows } from "@/lib/harvest/listingPackRows";
+
+const original = { venueId: "venue-a", sourceUrl: "https://thepubexchange.com/pubs/a", drinkLabel: "Guinness", priceGbp: 5 };
+const extra = { venueId: "venue-b", sourceUrl: "https://thepubexchange.com/pubs/b", drinkLabel: "Guinness", priceGbp: 6 };
+const full = { sourceId: "pubexchange-uk", readAt: "2026-12-05T00:00:00Z", rows: [original] };
+const partial = { sourceId: "pubexchange-uk", readAt: "2026-12-15T00:00:00Z", rows: [extra] };
+
+it("keeps distinct drinks on the same new pub page without reusing an existing venue or another pub's URL", () => {
+  const second = { ...extra, drinkLabel: "Cruzcampo", priceGbp: 5.6 };
+  const rows = [
+    { ...extra, sourceUrl: original.sourceUrl }, { ...extra, venueId: original.venueId },
+    extra, second, { ...extra, priceGbp: 7 }, { ...second, venueId: "venue-c" },
+    { ...extra, sourceUrl: "https://thepubexchange.com/pubs/other" },
+  ];
+  expect(listingPackRows(full, { ...partial, rows })).toEqual([original, extra, second]);
+});
+
+it("ignores a supplement from a different publisher, or one superseded by the full read", () => {
+  expect(listingPackRows(full, { ...partial, sourceId: "cheapestpint-uk" })).toEqual([original]);
+  expect(listingPackRows(full, { ...partial, readAt: full.readAt })).toEqual([original]);
+  expect(listingPackRows(full, { ...partial, readAt: "invalid" })).toEqual([original]);
+});
+
+it("keeps undated Pint Prices borough rows from returning through The Pub Exchange", () => {
+  const mapOnly = { ...extra, priceSource: "Pint Prices", dateBasis: "read" };
+  const dated = { ...extra, priceSource: "UniPints", observedAt: "2026-09-23" };
+  expect(listingPackRows(full, { ...partial, rows: [mapOnly, dated] })).toEqual([original, dated]);
+});
+
+it("keeps one quote per Cheapest Pint pub even for different labels", () => {
+  const sourceId = "cheapestpint-uk";
+  const second = { ...extra, drinkLabel: "Foster's" };
+  expect(listingPackRows({ ...full, sourceId }, { ...partial, sourceId, rows: [extra, second] })).toEqual([original, extra]);
+});

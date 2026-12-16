@@ -1,0 +1,47 @@
+{
+  "source": "Cheapest Pint",
+  "sourceId": "cheapestpint-uk",
+  "readAt": "2026-12-16T00:03:30.731Z",
+  "rows": [
+    {
+      "venueId": "venue-uk-n153279192",
+      "venueName": "The Wine Vaults",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-wine-vaults,-albert-road,-southsea,-po5-2sf,-uk",
+      "category": "beer",
+      "drinkLabel": "Beavertown - Neck Oil",
+      "servingSize": "Pint",
+      "priceGbp": 7.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n316955930",
+      "venueName": "Harrow",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/harrow,-harrow-road,-tn14-7jt",
+      "category": "beer",
+      "drinkLabel": "Foster's",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-12-10"
+    },
+    {
+      "venueId": "venue-uk-n651003948",
+      "venueName": "The New Pin",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/new-pin-chellaston,-swarkestone-rd,-derby,-de73-5ua",
+      "category": "beer",
+      "drinkLabel": "Carling",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-07"
+    },
+    {
+      "venueId": "venue-uk-w1155385349",
+      "venueName": "The Old White Lion",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-old-white-lion,-great-north-road,-london,-n2-0nw",
+      "category": "beer",
+      "drinkLabel": "Hawkstone",
+      "servingSize": "Pint",
+      "priceGbp": 8.4,
+      "observedAt": "2026-12-14"
+    }
+  ]
+}

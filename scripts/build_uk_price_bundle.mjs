@@ -13,7 +13,8 @@ import {
 } from "@/lib/bundleDrinkFields";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
-import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID, guinndexPackRows } from "@/lib/harvest/guinndex";
+import { listingPackRows } from "@/lib/harvest/listingPackRows";
+import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
 import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
 import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
 import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
@@ -74,18 +75,18 @@ const PUBLISHED_HARVEST_ROWS = path.join(
  * name. They join lane one beside the crawl ledger and are never copied into it.
  */
 const REGION_HARVEST_FILES = ["london_scrape.jsonl", "towns_scrape.jsonl"].map((file) => path.join(ROOT, "data/uk_prices", file));
-const GUINNDEX_GAPS = path.join(ROOT, "data/uk_prices/guinndex_gaps.json");
 const GUINNDEX_ROWS = path.join(ROOT, "data/uk_prices/guinndex.json");
 /** Each third party's price pack and the registry row that permits it. */
 const LISTING_PACKS = [
-  { file: GUINNDEX_ROWS, listing: { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER } },
+  { file: GUINNDEX_ROWS, supplement: "guinndex_gaps.json", listing: { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER } },
   ...Object.values(PUBWATCH_PACKS).map(({ file }) => ({
     file: path.join(ROOT, file),
     listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
   })),
-  { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
+  { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), supplement: "pubexchange_gaps.json", listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
   {
     file: path.join(ROOT, "data/uk_prices/cheapestpint.json"),
+    supplement: "cheapestpint_gaps.json",
     listing: { sourceId: CHEAPEST_PINT_SOURCE_ID, publisher: CHEAPEST_PINT_PUBLISHER },
   },
 ];
@@ -282,10 +283,11 @@ export async function collectRows(report, computedAt) {
   }
 
   // --- lane 3: third parties' price listings, each under its own exception --
-  const listingPacks = LISTING_PACKS.filter(({ file }) => existsSync(file)).map(({ file, listing }) => {
+  const listingPacks = LISTING_PACKS.filter(({ file }) => existsSync(file)).map(({ file, listing, supplement }) => {
     const pack = read(file);
-    if (file === GUINNDEX_ROWS && existsSync(GUINNDEX_GAPS)) {
-      return { listing, rows: guinndexPackRows(pack, read(GUINNDEX_GAPS)) };
+    const gapFile = supplement && path.join(ROOT, "data/uk_prices", supplement);
+    if (gapFile && existsSync(gapFile) && pack.sourceId === listing.sourceId) {
+      return { listing, rows: listingPackRows(pack, read(gapFile)) };
     }
     return { listing, rows: Array.isArray(pack.rows) ? pack.rows : [] };
   });
