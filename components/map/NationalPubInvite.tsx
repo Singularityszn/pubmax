@@ -10,7 +10,7 @@ import { scrollMotionBehavior } from "@/lib/scrollMotion";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { ukMeetingTime } from "@/lib/ukMeetingTime";
-import { venueMapUrl } from "@/lib/venueMapUrl";
+import { venueShareMapUrl } from "@/lib/venueMapUrl";
 
 import "./nationalPubInvite.css";
 
@@ -29,8 +29,8 @@ export default function NationalPubInvite({ pub }: { pub: UkBasePub }) {
       node.scrollIntoView({ block: "start", behavior: scrollMotionBehavior() });
     }
   }, [preview]);
-  const url = new URL(venueMapUrl(pub.id), PRODUCTION_SITE_ORIGIN);
-  url.searchParams.set("at", formatSelectionHint(pub.lat, pub.lng));
+  const path = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
+  const url = new URL(path, PRODUCTION_SITE_ORIGIN);
   const place = [pub.name, pub.address].filter(Boolean).join(", ");
   const text = `📍 Meet at ${place}?\n${time}\n${url.href}`;
   const invalid = "Choose a future UK time outside the clock change.";
