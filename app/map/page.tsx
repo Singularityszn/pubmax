@@ -1,4 +1,5 @@
 import MapOpeningLayers from "@/components/map/MapOpeningLayers";
+import { MapPageParsed } from "@/components/map/MapPagePaintHold";
 import MapOpeningSearch from "@/components/map/MapOpeningSearch";
 import PintIndexMapArrival from "@/components/pintindex/PintIndexMapArrival";
 import PubMaxingShell from "@/components/PubMaxingShell";
@@ -81,6 +82,7 @@ export default async function MapPage() {
       {/* Records that a Pint Index arrival reached the map. Renders nothing and
           owns no map state; it only reads its own arrival marker off the URL. */}
       <PintIndexMapArrival />
+      <MapPageParsed />
     </>
   );
 }
