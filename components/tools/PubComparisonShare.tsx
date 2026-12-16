@@ -261,7 +261,9 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
         trackEvent("pub_comparison_links_copied");
       }
     } catch (error) {
-      if (!(error instanceof Error && error.name === "AbortError")) setMessage("Could not share automatically. Select and copy the text below.");
+      if (!(error instanceof Error && error.name === "AbortError")) {
+        setMessage(either ? "Open Preview message to copy the text." : "Select and copy the message above.");
+      }
     } finally { setBusy(false); }
   }
 
@@ -282,7 +284,7 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
     {!either ? <DepartureFields venues={venues} busy={busy} deadline={deadline} updateDeadline={updateDeadline} /> : null}
     <ShareActions text={incomplete ? null : text} time={time} busy={busy} message={message} either={either} share={share} />
     {either && when !== null ? <PubReplyTally
-      key={`tally:${pollKey}`} venues={venues} when={when} /> : null}
+      key={`tally:${pollKey}`} venues={venues} when={when} time={time} /> : null}
     {!either && venues.length >= 2 ? <HostedVote venues={venues} /> : null}
     {session.signedIn && user && handle && when !== null ? <PrivatePoll
       key={pollKey} venues={venues} handle={handle} either={either} when={when}

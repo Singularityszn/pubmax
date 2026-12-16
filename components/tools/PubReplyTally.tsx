@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import VenueImage from "@/components/media/VenueImage";
 import { Button } from "@/components/ui/button";
+import { comparisonDrinkKey } from "@/lib/pubComparison";
 import { comparisonMoney, comparisonPubLabel, pubReplySummary, type PubChoice } from "@/lib/pubComparisonPresentation";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
+import { ukMeetingTime } from "@/lib/ukMeetingTime";
 import { fetchPubComparison } from "@/lib/usePubComparisonCatalogue";
 import "./pubReplyTally.css";
 
@@ -16,6 +18,7 @@ function label(pub: PubChoice, pair: PubChoice[]) {
 }
 
 function CheckOrder({ id, items }: { id: string; items: NonNullable<PubChoice["items"]> }) {
+  const firstChoicesOnly = items.some(item => item.requested.alternativeLabel);
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   const current = useRef<AbortController | null>(null);
@@ -33,11 +36,14 @@ function CheckOrder({ id, items }: { id: string; items: NonNullable<PubChoice["i
       const response = await fetchPubComparison({ venueIds: [id], order }, controller.signal);
       const pub = response.venues[0];
       if (controller.signal.aborted || !pub || pub.id !== id || pub.readUnavailable) throw new Error();
-      const complete = pub.items.length === order.length &&
-        pub.items.every(item => item.status === "matched" && !item.substituted);
+      if (pub.items.length !== order.length || pub.items.some(({ requested }, i) =>
+        requested.quantity !== order[i]!.quantity || comparisonDrinkKey(requested) !== comparisonDrinkKey(order[i]!))) {
+        throw new Error("Order changed");
+      }
+      const complete = pub.items.every(item => item.status === "matched" && !item.substituted);
       setResult(complete && pub.totalPence !== null
-        ? `Your order here: ${comparisonMoney(pub.totalPence)}.`
-        : "No price for the full order here.");
+        ? `${firstChoicesOnly ? "First choices" : "Your order"} here: ${comparisonMoney(pub.totalPence)}.`
+        : firstChoicesOnly ? "No price for all first choices here." : "No price for the full order here.");
     } catch {
       if (current.current === controller) setResult("Couldn’t check your order. Try again.");
     } finally {
@@ -51,13 +57,15 @@ function CheckOrder({ id, items }: { id: string; items: NonNullable<PubChoice["i
 
   return <div>
     <Button type="button" variant="secondary" disabled={busy} onClick={() => void check()}>
-      {busy ? "Checking…" : "Check my order here"}
+      {busy ? "Checking…" : firstChoicesOnly ? "Check first choices here" : "Check my order here"}
     </Button>
     {result ? <p role="status">{result}</p> : null}
   </div>;
 }
 
-function ThirdPub({ venues, when }: { venues: PubChoice[]; when: string }) {
+type Question = { venues: PubChoice[]; when: string; time: string };
+
+function ThirdPub({ venues, when, time }: Question) {
   const [pub, setPub] = useState<Alternative | null>();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -92,6 +100,13 @@ function ThirdPub({ venues, when }: { venues: PubChoice[]; when: string }) {
     }
   }
 
+  function canAsk() {
+    if (!time || ukMeetingTime(time)) return true;
+    setManual(false);
+    setStatus("Choose a future UK time.");
+    return false;
+  }
+
   if (pub === null) return <p role="status">No third pub found within 2 km of both. Try a different pair.</p>;
   if (!pub) return <>
     <Button type="button" disabled={busy} onClick={() => void suggest()}>{busy ? "Checking nearby…" : "Try a third pub"}</Button>
@@ -112,6 +127,7 @@ function ThirdPub({ venues, when }: { venues: PubChoice[]; when: string }) {
     <div className="pubComparisonActions">
       <Button type="button" variant="secondary" onClick={async () => {
         try {
+          if (!canAsk()) return;
           await navigator.clipboard.writeText(text);
           setManual(false);
           setStatus("New question copied.");
@@ -120,7 +136,8 @@ function ThirdPub({ venues, when }: { venues: PubChoice[]; when: string }) {
           setStatus("Select the question below to copy it.");
         }
       }}>Copy new question</Button>
-      <a href={whatsappShareHref(text)} rel="noopener noreferrer" target="_blank">Ask on WhatsApp</a>
+      <a href={whatsappShareHref(text)} rel="noopener noreferrer" target="_blank"
+        onClick={event => { if (!canAsk()) event.preventDefault(); }}>Ask on WhatsApp</a>
     </div>
     {status ? <p role="status">{status}</p> : null}
     {manual ? <textarea aria-label="New question" value={text} readOnly /> : null}
@@ -129,7 +146,8 @@ function ThirdPub({ venues, when }: { venues: PubChoice[]; when: string }) {
 
 const answers = ["1 only", "2 only", "Either", "Neither"];
 
-export default function PubReplyTally({ venues, when }: { venues: PubChoice[]; when: string }) {
+export default function PubReplyTally(question: Question) {
+  const { venues } = question;
   const [replies, setReplies] = useState<number[]>([]);
   const counts: [number, number, number, number] = [0, 0, 0, 0];
   for (const index of replies) counts[index] = (counts[index] ?? 0) + 1;
@@ -154,6 +172,6 @@ export default function PubReplyTally({ venues, when }: { venues: PubChoice[]; w
       <Button type="button" variant="ghost" onClick={() => setReplies(current => current.slice(0, -1))}>Undo last reply</Button>
       <Button type="button" variant="ghost" onClick={() => setReplies([])}>Clear tally</Button>
     </div> : null}
-    {summary?.split ? <ThirdPub venues={venues} when={when} /> : null}
+    {summary?.split ? <ThirdPub {...question} /> : null}
   </details>;
 }
