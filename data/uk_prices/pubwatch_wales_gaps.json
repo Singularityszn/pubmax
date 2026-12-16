@@ -1,0 +1,202 @@
+{
+  "source": "PubWatch UK",
+  "sourceId": "pubwatch-uk",
+  "readAt": "2026-12-16T12:27:53.991Z",
+  "counts": {
+    "pagesRead": 9,
+    "pricedPages": 5,
+    "droppedUnnamed": 0,
+    "rows": 21
+  },
+  "rows": [
+    {
+      "venueId": "venue-uk-n11459457018",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-caerphilly--three-horseshoes--n11459457018",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11459457018",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-caerphilly--three-horseshoes--n11459457018",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11459457018",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-caerphilly--three-horseshoes--n11459457018",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1347943806",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-carmarthen--the-new-stag-s-head--n1347943806",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1347943806",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-carmarthen--the-new-stag-s-head--n1347943806",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1347943806",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-carmarthen--the-new-stag-s-head--n1347943806",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1347943806",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-carmarthen--the-new-stag-s-head--n1347943806",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1347943806",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-carmarthen--the-new-stag-s-head--n1347943806",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6232842633",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-carmarthen--the-farmers-arms--n6232842633",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6232842633",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-carmarthen--the-farmers-arms--n6232842633",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6232842633",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-carmarthen--the-farmers-arms--n6232842633",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6232842633",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-carmarthen--the-farmers-arms--n6232842633",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w376182806",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-holyhead--the-white-eagle--w376182806",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w376182806",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-holyhead--the-white-eagle--w376182806",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w376182806",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-holyhead--the-white-eagle--w376182806",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w376182806",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-holyhead--the-white-eagle--w376182806",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w720031283",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-grofield--w720031283",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w720031283",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-grofield--w720031283",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w720031283",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-grofield--w720031283",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w720031283",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-grofield--w720031283",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w720031283",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-grofield--w720031283",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    }
+  ]
+}

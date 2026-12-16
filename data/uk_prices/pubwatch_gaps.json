@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-16T03:52:11.529Z",
+  "readAt": "2026-12-16T12:24:42.029Z",
   "counts": {
-    "pagesRead": 366,
-    "pricedPages": 46,
+    "pagesRead": 370,
+    "pricedPages": 50,
     "droppedUnnamed": 0,
-    "rows": 112
+    "rows": 130
   },
   "rows": [
     {
@@ -59,6 +59,33 @@
       "observedAt": "2026-12-15"
     },
     {
+      "venueId": "venue-uk-n12309766057",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tattoo-bar--n12309766057",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12309766057",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tattoo-bar--n12309766057",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12309766057",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tattoo-bar--n12309766057",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
       "venueId": "venue-uk-n12920872810",
       "sourceUrl": "https://pubwatchuk.co.uk/london/venue/rural-london--boom-battle-bar--n12920872810",
       "category": "beer",
@@ -66,6 +93,51 @@
       "servingSize": "Pint",
       "priceGbp": 5,
       "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n13116885908",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--camel-artichoke--n13116885908",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13116885908",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--camel-artichoke--n13116885908",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13116885908",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--camel-artichoke--n13116885908",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13116885908",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--camel-artichoke--n13116885908",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13116885908",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--camel-artichoke--n13116885908",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
     },
     {
       "venueId": "venue-uk-n1620218615",
@@ -835,6 +907,96 @@
       "drinkSubtype": "wine-red",
       "servingSize": "125ml",
       "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w360905405",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--elgin--w360905405",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w360905405",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--elgin--w360905405",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w360905405",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--elgin--w360905405",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w360905405",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--elgin--w360905405",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w371174113",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-elderfield--w371174113",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w371174113",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-elderfield--w371174113",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w371174113",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-elderfield--w371174113",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w371174113",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-elderfield--w371174113",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w371174113",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-elderfield--w371174113",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w371174113",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-elderfield--w371174113",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7,
       "observedAt": "2026-12-15"
     },
     {
