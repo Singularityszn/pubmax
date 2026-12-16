@@ -37,20 +37,24 @@ import {
 } from "@/lib/placesVerification";
 import { defined } from "@/__tests__/helpers/defined";
 
-it("removes only the Beckton Brewers Fayre while its long-term closure is current", () => {
+it("excludes closed station pubs by ID and keeps their closure labels distinct", () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date("2026-12-16T12:00:00Z"));
     const beckton = { id: "venue-sg2al9" };
     const other = { id: "venue-1ys5eaq" };
-    expect(omitClosedCuratedVenues([beckton, other])).toEqual([other]);
+    const kenton = { id: "venue-5b95o2" };
+    const edgware = { id: "venue-1ye0ic4" };
+    expect(omitClosedCuratedVenues([beckton, other, kenton, edgware])).toEqual([other]);
     expect(confirmedPubClosure(beckton.id)).toMatchObject({
       label: "Closed long term",
       sourceUrl: "https://camra.org.uk/pubs/winsor-house-east-ham-155976",
     });
+    expect(confirmedPubClosure(kenton.id)?.label).toBe("Permanently closed");
+    expect(confirmedPubClosure(edgware.id)?.label).toBe("Closed long term");
     vi.setSystemTime(new Date("2027-12-17T12:00:00Z"));
     expect(confirmedPubClosure(beckton.id)).toBeNull();
-    expect(omitClosedCuratedVenues([beckton])).toEqual([beckton]);
+    expect(omitClosedCuratedVenues([beckton, kenton, edgware])).toEqual([beckton, kenton, edgware]);
   } finally {
     vi.useRealTimers();
   }

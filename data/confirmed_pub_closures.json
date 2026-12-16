@@ -22,5 +22,20 @@
     "observedAt": "2026-12-16",
     "sourceUrl": "https://camra.org.uk/pubs/winsor-house-east-ham-155976",
     "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-5b95o2",
+    "name": "Fizz Sports Bar",
+    "observedAt": "2026-12-16",
+    "sourceUrl": "https://camra.org.uk/pubs/fizz-sports-bar-kenton-164029",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1ye0ic4",
+    "name": "Railway Hotel",
+    "longTerm": true,
+    "observedAt": "2026-12-16",
+    "sourceUrl": "https://camra.org.uk/pubs/railway-hotel-edgware-157911",
+    "sourceName": "CAMRA"
   }
 ]
