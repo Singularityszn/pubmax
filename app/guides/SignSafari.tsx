@@ -36,7 +36,7 @@ function readProgress(trails: SignTrail[]) {
     return [city, saved && /^\d{1,2}$/.test(saved) && Number(saved) < 64 ? Number(saved) : 0];
   }));
   const last = safeStorageGet(storage, key) ?? oldCity;
-  return { masks, city: last && masks.has(last) ? last : "anywhere" };
+  return { masks, city: last && masks.has(last) ? last : "anywhere", unavailable: false };
 }
 
 function save(name: string, value: string) {
@@ -49,7 +49,7 @@ function save(name: string, value: string) {
 
 function Walk({ trails }: { trails: SignTrail[] }) {
   const walk = useRef<HTMLDivElement>(null);
-  const [{ city, masks }, setProgress] = useState(() => readProgress(trails));
+  const [{ city, masks, unavailable }, setProgress] = useState(() => readProgress(trails));
   const mask = masks.get(city) ?? 0;
   const trail = trails.find((item) => item.city === city);
   const signs = trail?.stops.map((stop) => stop.sign) ?? anywhere;
@@ -59,10 +59,11 @@ function Walk({ trails }: { trails: SignTrail[] }) {
     function openTrail() {
       const hash = window.location.hash;
       if (hash !== "#sign-safari" && !hash.startsWith("#sign-safari-")) return;
-      if (hash !== "#sign-safari") {
-        const name = hash.slice("#sign-safari-".length);
-        setProgress((current) => ({ ...current, city: current.masks.has(name) ? name : "anywhere" }));
-      }
+      setProgress((current) => {
+        const name = hash === "#sign-safari" ? current.city : hash.slice("#sign-safari-".length);
+        const available = current.masks.has(name);
+        return { masks: current.masks, city: available ? name : "anywhere", unavailable: !available };
+      });
       const panel = walk.current?.closest("details");
       if (panel) panel.open = true;
       document.getElementById("sign-safari")?.scrollIntoView();
@@ -73,13 +74,13 @@ function Walk({ trails }: { trails: SignTrail[] }) {
   }, []);
 
   function choose(next: string) {
-    setProgress({ city: next, masks });
+    setProgress({ city: next, masks, unavailable: false });
     save(key, next);
     window.history.replaceState(null, "", `#sign-safari-${next}`);
   }
 
   function update(found: number) {
-    setProgress({ city, masks: new Map(masks).set(city, found) });
+    setProgress({ city, masks: new Map(masks).set(city, found), unavailable: false });
     save(key, city);
     save(`${key}:${city}`, String(found));
   }
@@ -87,7 +88,8 @@ function Walk({ trails }: { trails: SignTrail[] }) {
   const area = trail?.area ?? "Anywhere in the UK";
   return (
     <div className="signSafari" ref={walk}>
-      <p>First to spot all three wins bragging rights. Play in daylight, no need to go in or buy a thing.</p>
+      {unavailable && <p role="status">That trail is unavailable. Try the UK clues or pick another town.</p>}
+      <p>Spot all three in daylight. No need to go in or buy a thing.</p>
       <label>Choose a trail
         <select value={city} onChange={(event) => choose(event.target.value)}>
           <option value="anywhere">Anywhere in the UK</option>
@@ -120,7 +122,7 @@ function Walk({ trails }: { trails: SignTrail[] }) {
       <div className="signSafariActions">
         <GuideShare key={city} label="Challenge a mate" title={`Pub Sign Safari · ${area}`}
           path={`/guides#sign-safari-${city}`}
-          text={`Pub Sign Safari · ${area}. Can you spot all three before me? ${signs.map((sign) => names[sign]).join(", ")}.`} />
+          text={`Pub Sign Safari · ${area}. Can you spot all three? ${signs.map((sign) => names[sign]).join(", ")}.`} />
         {total > 0 && <Button type="button" variant="secondary" onClick={() => update(0)}>Clear my ticks</Button>}
       </div>
       <p className="guidesSectionDek">Your mate gets the trail. Your ticks stay in this tab.</p>
