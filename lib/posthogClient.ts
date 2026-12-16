@@ -20,6 +20,7 @@ import {
   sanitizeMapLoadTimingProps,
   type MapLoadTimingProps,
 } from "@/lib/mapLoadTimingEvent";
+import { firstPartyBrowserStacktrace } from "@/lib/posthog/exceptionFrames";
 
 const SAFE_EXCEPTION_TYPES = new Set([
   "AggregateError",
@@ -203,11 +204,9 @@ function exceptionSurface(properties: CaptureResult["properties"]): string | nul
 }
 
 /**
- * Error tracking fingerprints a crash on its type and message, so a constant
- * message collapses every crash of one JS type into a single issue that can
- * never be told apart. The message stays redacted, and carries the coarse
- * surface instead: two crashes on different surfaces stay separate issues,
- * and no user text, URL or stack frame leaves the browser to do it.
+ * The message stays redacted and carries the coarse surface, so two crashes
+ * of one JS type on different surfaces stay separate issues without any user
+ * text or URL. First-party stack frames travel beside it, never the message.
  */
 function redactedExceptionValue(surface: string | null): string {
   return surface ? `Redacted (${surface})` : "Redacted";
@@ -379,14 +378,16 @@ export function sanitizePosthogEvent(event: CaptureResult | null): CaptureResult
   if (!Array.isArray(rawExceptions) || rawExceptions.length === 0) return null;
 
   const surface = exceptionSurface(event.properties);
-  const exceptionList = rawExceptions.slice(0, 8).map((exception) => ({
-    type: safeExceptionType(
-      exception && typeof exception === "object"
-        ? (exception as Record<string, unknown>).type
-        : undefined,
-    ),
-    value: redactedExceptionValue(surface),
-  }));
+  const origin = typeof window === "undefined" ? null : window.location.origin;
+  const exceptionList = rawExceptions.slice(0, 8).map((exception) => {
+    const entry = exception && typeof exception === "object" ? exception as Record<string, unknown> : {};
+    const stacktrace = firstPartyBrowserStacktrace(entry.stacktrace, origin);
+    return {
+      type: safeExceptionType(entry.type),
+      value: redactedExceptionValue(surface),
+      ...(stacktrace ? { stacktrace } : {}),
+    };
+  });
   const properties = standardBrowserProperties(event.properties);
   delete properties.$current_url;
   delete properties.$pathname;

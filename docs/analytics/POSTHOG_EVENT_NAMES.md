@@ -72,7 +72,7 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 | --- | --- |
 | `$pageview` | Coarse route templates only |
 | `$web_vitals` | CLS, FCP, INP, LCP |
-| `$exception` | Redacted messages, no stacks |
+| `$exception` | Redacted messages. Up to 30 first-party frames (`/_next/static/` on the page origin): file without query, function, line, column |
 | `map_load_timing` | One per map visit: time-to-pins milestones, outcome (`painted`, `timeout`, `abandoned`), cold/warm and device class. Shape and saved p99 query: `docs/analytics/MAP_LOAD_TIMING.md` |
 
 ## Server capture (no reader behind it)
@@ -80,7 +80,7 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 | Event | Properties |
 | --- | --- |
 | `$ai_generation` | `$ai_model`, `$ai_provider`, `$ai_latency`, `$ai_input_tokens`, `$ai_output_tokens`, `$ai_total_tokens`, `$ai_total_cost_usd` (optional), `$ai_is_error` (only on failure), `route` (static API tag). No prompt or completion text. |
-| `$exception` | Unhandled server rejection or exception from `instrumentation.node.ts`: safe error type only, value `Redacted (<hook>)`. |
+| `$exception` | Unhandled server rejection or exception from `instrumentation.node.ts`: safe error type, value `Redacted (<hook>)`, and up to 30 app-relative first-party frames. No `node_modules` or Node internals. |
 
 ## Identity
 

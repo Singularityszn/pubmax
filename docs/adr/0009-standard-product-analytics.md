@@ -42,6 +42,10 @@ This replaces the earlier opt-in and persistent device identity contract.
 - PostHog and Vercel SDKs wait for the first map pin frame, or the existing
   map readiness ceiling. Other pages wait for load and idle. An early hide
   attempts a small cookieless pageview beacon without loading the SDK.
+- An `$exception` keeps a safe error type and a redacted value, never the
+  message. It carries up to 30 first-party frames: browser chunks under
+  `/_next/static/` on the page origin, or server files under the app root as
+  relative paths. A frame keeps file, function, line and column only.
 - Only five bounded campaign labels enter page memory. Advertising click IDs,
   browser language and time zone are excluded. Cookieless processing removes
   addresses before GeoIP enrichment, so it supplies no country or city.
