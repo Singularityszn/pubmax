@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-16T12:27:53.991Z",
+  "readAt": "2026-12-16T16:12:16.182Z",
   "counts": {
-    "pagesRead": 9,
-    "pricedPages": 5,
+    "pagesRead": 11,
+    "pricedPages": 7,
     "droppedUnnamed": 0,
-    "rows": 21
+    "rows": 29
   },
   "rows": [
     {
@@ -196,6 +196,78 @@
       "drinkLabel": "Cider",
       "servingSize": "Pint",
       "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w319367253",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-machynlleth--y-llew-coch--w319367253",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.25,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-w319367253",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-machynlleth--y-llew-coch--w319367253",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-w319367253",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-machynlleth--y-llew-coch--w319367253",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-w319367253",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-machynlleth--y-llew-coch--w319367253",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-w319367253",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-machynlleth--y-llew-coch--w319367253",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.95,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-w1372243038",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--four-alls--w1372243038",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 3.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1372243038",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--four-alls--w1372243038",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1372243038",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--four-alls--w1372243038",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
       "observedAt": "2026-12-15"
     }
   ]
