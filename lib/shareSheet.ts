@@ -47,6 +47,8 @@ export type ShareNightObjectInput = {
 // defaults to the real navigator, `openWindow` to openExternalTab (false only
 // when a popup blocker really ate the tab, surfaced as "failed").
 export type ShareSheetDeps = {
+  /** Check the initiating account and content before each handoff. */
+  isCurrent?: () => boolean;
   nav?: { share?: (data: NativeShareInput) => Promise<void> };
   openWindow?: (href: string) => unknown;
   /** The native-shell sheet. Defaults to the real seam, which no-ops on web. */
@@ -77,8 +79,12 @@ export async function shareNightObject(
   const payload: NativeShareInput = share.text.split(/\s+/).includes(share.url)
     ? { title: share.title, text: share.text }
     : share;
-  const shareNatively = deps.shareNatively ?? shareViaNativeSheet;
-  const native = await shareNatively(payload);
+  const { isCurrent } = deps;
+  if (isCurrent && !isCurrent()) return "cancelled";
+  const native = deps.shareNatively
+    ? await deps.shareNatively(payload)
+    : await shareViaNativeSheet(payload, { isCurrent });
+  if (isCurrent && !isCurrent()) return "cancelled";
   if (native === "shared") {
     record("native");
     return "shared";
@@ -90,10 +96,11 @@ export async function shareNightObject(
   if (typeof nav?.share === "function") {
     try {
       await nav.share(payload);
+      if (isCurrent && !isCurrent()) return "cancelled";
       record("native");
       return "shared";
     } catch (error) {
-      if (isUserCancelledShare(error)) return "cancelled";
+      if (isUserCancelledShare(error) || (isCurrent && !isCurrent())) return "cancelled";
       // Real share failure — fall through to the wa.me fallback below.
     }
   }
