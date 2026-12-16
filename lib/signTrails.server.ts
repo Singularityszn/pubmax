@@ -4,6 +4,7 @@ import { getCity } from "@/lib/cities";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 const trails = [
@@ -26,7 +27,7 @@ export async function signTrails() {
     const index = await readCityVenueIndex(region);
     const pubs = stops.flatMap(([sign, id]) => {
       const pin = index?.get(id)?.slimVenue;
-      if (!pin || pin.id !== id || pin.retired || !isPublicRankablePub(pin)) return [];
+      if (!pin || pin.id !== id || pin.retired || isVerifiedClosedVenue(id) || !isPublicRankablePub(pin)) return [];
       if (!pin.name.toLowerCase().split(/[^a-z]+/).includes(sign)) return [];
       return [{ sign, pin }];
     });
