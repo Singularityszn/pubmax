@@ -223,14 +223,9 @@ function ShareActions({ text, time, busy, message, either, share }: {
   </>;
 }
 
-export default function PubComparisonShare({ venues, quick = false }: { venues: PubChoice[]; quick?: boolean }) {
+function usePollDelivery(venues: PubChoice[], either: boolean, time: string) {
   const { user, handle, accountRevision } = useAuth();
   const session = useViewerSession();
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [askEither, setAskEither] = useState(quick);
-  const either = venues.length === 2 && askEither;
-  const [time, setTime] = useState("");
   const owner = JSON.stringify([accountRevision, user?.id, handle, session.signedIn, venues.map(pub => pub.id)]);
   const [delivery, setDelivery] = useState<(PollDelivery & { owner: string; when: string }) | null>(null);
   if (delivery && delivery.owner !== owner) setDelivery(null);
@@ -239,11 +234,6 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
   const pollKey = JSON.stringify([owner, either, when]);
   const unconfirmed = delivery && !delivery.pending ? delivery.conversation : undefined;
   const attempts = useRef(new Map<string, string>());
-  const [deadline, setDeadline] = useState<StationDeadline | null>(null);
-  const departure = !either && deadline && comparisonDepartureNote(venues, deadline);
-  const incomplete = (!either && deadline !== null && !departure) || when === null;
-  const links = comparisonShareText(venues, either ? "either" : "links", when ?? "");
-  const text = departure ? `${departure}\n\n${links}` : links;
 
   function attemptId(conversation: string) {
     const key = JSON.stringify([pollKey, conversation]);
@@ -252,6 +242,32 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
     attempts.current.set(key, id);
     return id;
   }
+
+  function report(next: PollDelivery | null) {
+    setDelivery(next && when !== null ? { ...next, owner, when } : null);
+  }
+
+  return {
+    when, pollKey, attemptId, unconfirmed, report,
+    handle: session.signedIn && user ? handle : null,
+    signedOut: session.signedOut,
+    sending: delivery?.pending,
+  };
+}
+
+export default function PubComparisonShare({ venues, quick = false }: { venues: PubChoice[]; quick?: boolean }) {
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [askEither, setAskEither] = useState(quick);
+  const either = venues.length === 2 && askEither;
+  const [time, setTime] = useState("");
+  const { when, pollKey, attemptId, unconfirmed, sending, handle, signedOut, report } = usePollDelivery(venues, either, time);
+  const locked = busy || sending;
+  const [deadline, setDeadline] = useState<StationDeadline | null>(null);
+  const departure = !either && deadline && comparisonDepartureNote(venues, deadline);
+  const incomplete = (!either && deadline !== null && !departure) || when === null;
+  const links = comparisonShareText(venues, either ? "either" : "links", when ?? "");
+  const text = departure ? `${departure}\n\n${links}` : links;
 
   function updateDeadline(next: StationDeadline | null) {
     setDeadline(next);
@@ -287,13 +303,13 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
     <h2 id="comparison-share-title">{quick ? "Which pub works?" : "Choose with friends"}</h2>
     {!quick ? <p>Your order, totals and meeting point stay private.</p> : null}
     {!quick && venues.length === 2 ? <div className="pubComparisonActions">
-      <Button type="button" variant={either ? "primary" : "secondary"} aria-pressed={either} disabled={busy || delivery?.pending}
+      <Button type="button" variant={either ? "primary" : "secondary"} aria-pressed={either} disabled={locked}
         onClick={() => { setAskEither(!either); setMessage(""); }}>
         Ask if either pub works
       </Button>
     </div> : null}
     {either ? <label>Meet when? (UK time, optional)
-      <input type="datetime-local" value={time} disabled={busy || delivery?.pending} aria-invalid={when === null}
+      <input type="datetime-local" value={time} disabled={locked} aria-invalid={when === null}
         onChange={event => { setTime(event.target.value); setMessage(""); }} />
       {when === null ? <span role="alert">Choose a future UK time outside the clock change.</span> : null}
     </label> : null}
@@ -302,15 +318,15 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
     {either && when !== null ? <PubReplyTally
       key={`tally:${pollKey}`} venues={venues} when={when} time={time} /> : null}
     {!either && venues.length >= 2 ? <HostedVote venues={venues} /> : null}
-    {session.signedIn && user && handle && when !== null ? <PrivatePoll
+    {handle && when !== null ? <PrivatePoll
       key={pollKey} venues={venues} handle={handle} either={either} when={when}
       time={either ? time : ""} attemptId={attemptId} unconfirmed={unconfirmed}
-      report={next => setDelivery(next && { ...next, owner, when })} /> : null}
+      report={report} /> : null}
     {unconfirmed ? <p role="status">
       The send was not confirmed. Check the conversation before retrying.{" "}
       <Link href={`/messages/${encodeURIComponent(unconfirmed)}`}>Open the conversation</Link>
     </p> : null}
     {/* Only an answered session that named nobody may invite a sign-in. */}
-    {session.signedOut && !quick ? <p><Link href="/login?from=%2Fplan%23compare-pubs">Sign in</Link> to send a private poll. You can compare and share pub links without an account.</p> : null}
+    {signedOut && !quick ? <p><Link href="/login?from=%2Fplan%23compare-pubs">Sign in</Link> to send a private poll. You can compare and share pub links without an account.</p> : null}
   </section>;
 }
