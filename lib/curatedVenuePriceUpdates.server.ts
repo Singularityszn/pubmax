@@ -10,6 +10,7 @@ import revisits from "@/data/uk_prices/pubwatch_revisits.json";
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { drinkSelectionKey } from "@/lib/drinkPriceUpdates";
 import { harvestSource, isHarvestableDrinkUpdateUrl } from "@/lib/harvest/sourcePolicy";
+import { observationOrderOf } from "@/lib/priceObservationDate";
 import { isValidObservedAt } from "@/lib/priceUpdateRowShape";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -67,12 +68,20 @@ export async function curatedVenuePriceUpdatesFor(venue: VenueMenuVenue) {
 
   const listings = (bundle.byVenue.get(venue.id) ?? []).filter((row) => reviewedListing(venue.id, row));
   if (!listings.length) return updates;
-  const occupied = new Set(venueMenuForInspector(venue, updates.drink).map((drink) =>
-    drinkSelectionKey(venue.id, drink.name, drink.category, drink.servingSize)));
+  // Only a newer reviewed listing may replace a legacy Pint Prices quote.
+  // The pub's own menu and community reports keep their existing priority.
+  const occupied = new Map<string, number>();
+  for (const drink of venueMenuForInspector(venue, updates.drink)) {
+    const key = drinkSelectionKey(venue.id, drink.name, drink.category, drink.servingSize);
+    const time = drink.provenance.source === "Pint Prices" && drink.category === "beer"
+      ? observationOrderOf(drink.provenance.observedAt) : Infinity;
+    occupied.set(key, Math.max(occupied.get(key) ?? -Infinity, time));
+  }
   for (const update of namedBundleMenuUpdates(listings)) {
     const key = drinkSelectionKey(venue.id, update.drinkName, update.category, update.servingSize);
-    if (occupied.has(key)) continue;
-    occupied.add(key);
+    const prior = occupied.get(key);
+    if (prior !== undefined && observationOrderOf(update.observedAt) <= prior) continue;
+    occupied.set(key, Infinity);
     updates.drink.push({ ...update, source: { ...update.source, licence: "Published listing price facts" } });
   }
   return updates;
