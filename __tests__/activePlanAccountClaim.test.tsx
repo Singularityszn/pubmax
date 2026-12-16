@@ -660,22 +660,31 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
 });
 
 
-it("offers a fresh vote only to a signed-in guest with a completed member read", async () => {
+it.each([
+  { ids: ["venue-lds-1igp0ra", "venue-lds-1igp0ra"], href: "/plan?build=1&via=pub&add=venue-lds-1igp0ra&addCity=leeds" },
+  { ids: ["venue-uk-w788175806"], href: null },
+  { ids: ["venue-xjf3n0"], href: "/plan?build=1&via=pub&add=venue-xjf3n0&addCity=london" },
+  { ids: ["venue-lds-abc", "venue-lds-def", "venue-lds-abc"], href: "/plan?shortlist=1&comparison=venue-lds-abc%2Cvenue-lds-def" },
+])("offers a supported plan or vote only to a signed-in guest after a completed member read ($ids)", async ({ ids, href }) => {
   const planId = "previous-private-id";
   planSession.role = "guest";
   planSession.token = "private-token";
   const plan = { id: planId, title: "Private party", status: "completed", note: "Private note" };
-  const stops = ["venue-lds-abc", "venue-lds-def", "venue-lds-abc"].map((venueId, position) =>
+  const stops = ids.map((venueId, position) =>
     ({ venueId, position, venueName: `Public pub ${position}` }));
   planSession.memberRead.mockResolvedValueOnce(Response.json({ plan, stops }));
   const show = async () => { await act(async () => {
     root.render(createElement(MemberPlanProvider, { planId }, createElement(CompletedPlanUsualLot)));
   }); };
   await show();
+  if (href === null) {
+    expect(container.querySelector("a")).toBeNull();
+    return;
+  }
   expect(container.textContent).toContain("Your turn?");
-  expect(container.textContent).toContain("Public pub 0 and Public pub 1");
+  expect(container.textContent).toContain(new Set(ids).size === 1 ? "Public pub 0" : "Public pub 0 and Public pub 1");
   expect(container.textContent).not.toMatch(/Private party|Private note/);
-  expect(container.querySelector("a")?.getAttribute("href")).toBe("/plan?shortlist=1&comparison=venue-lds-abc%2Cvenue-lds-def");
+  expect(container.querySelector("a")?.getAttribute("href")).toBe(href);
   planSession.role = "host";
   await show();
   expect(container.textContent).not.toContain("Your turn?");
