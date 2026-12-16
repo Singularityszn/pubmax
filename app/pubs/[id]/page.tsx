@@ -393,6 +393,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const isPub = isPubVenueKind(venue.kind);
   const mapHref = venueMapUrl(venue.id);
 
+  const logHref = `${mapHref}&log=1` as Route;
   const primaryMenu = isPub && venue.menuUrl;
   const directions = venueDirectionsUrl({ lat: venue.latitude, lng: venue.longitude }, null, { mode: "walking" });
   const visitLink = (className?: string) => venue.bookingLink ? (
@@ -452,7 +453,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
           }
           primary={primaryMenu ? (
             <a href={primaryMenu} target="_blank" rel="noopener noreferrer">Menu</a>
-          ) : isPub ? <PubPriceAction logHref={`${mapHref}&log=1` as Route}>{visitLink()}</PubPriceAction> : visitLink()}
+          ) : isPub ? <PubPriceAction logHref={logHref}>{visitLink()}</PubPriceAction> : visitLink()}
         />
 
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
@@ -466,7 +467,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
             <>
               {visitLink("pubPage__action pubPage__action--visit")}
               <PubPriceAction secondary>
-                <Link<string> className="pubPage__action pubPage__action--visit" href={`${mapHref}&log=1`} prefetch={false}>
+                <Link<string> className="pubPage__action pubPage__action--visit" href={logHref} prefetch={false}>
                   {LOG_WHAT_YOU_PAID_LABEL}
                 </Link>
               </PubPriceAction>
