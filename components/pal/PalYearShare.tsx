@@ -6,7 +6,6 @@ import Link from "next/link";
 import { Share2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { trackEvent } from "@/lib/analytics";
 import type { PalYearFacts } from "@/lib/palYear";
 import { buildYearInPintsShareText } from "@/lib/shareArtifacts";
 import { shareNightObject } from "@/lib/shareSheet";
@@ -73,10 +72,8 @@ export default function PalYearShare({
         prices: chosen.prices?.count,
       }),
       url: new URL(yearSharePath(chosen), origin).toString(),
+      surface: "year",
     });
-    if (outcome === "shared" || outcome === "whatsapp") {
-      trackEvent("content_shared", { channel: outcome === "shared" ? "native" : "whatsapp", surface: "year" });
-    }
     // A WhatsApp fallback only opens a draft, so it is ready to send, not sent.
     setSent(outcome === "cancelled" ? "idle" : outcome === "shared" ? "sent" : outcome);
   };
