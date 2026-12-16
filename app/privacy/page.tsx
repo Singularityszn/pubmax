@@ -782,7 +782,8 @@ export default function PrivacyPage() {
               Person profiles and session recordings are off. Events never link
               to your account and visitor identifiers change each day.
               It also reads a small read-only slice of our database: daily counts
-              of Plans and Pint Drops by city, and the pseudonymous account days
+              of Plans and Pint Drops by city, pub prices and pub history with
+              nothing that says who sent them, and the pseudonymous account days
               described under If you make an account. We never join that
               slice to events.
             </dd>

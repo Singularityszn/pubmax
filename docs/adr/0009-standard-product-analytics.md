@@ -54,10 +54,12 @@ This replaces the earlier opt-in and persistent device identity contract.
 - Account retention comes from the database, never from an analytics identity.
   `account_active_days` (migration 0319) records signed-in days. Migration 0323
   exposes schema `analytics_export` to the PostHog data warehouse through role
-  `posthog_reader`. It holds three owner-rights views and no tables. Account
+  `posthog_reader`. It holds six owner-rights views and no tables. Account
   days carry a sha256 pseudonym, the signup day and the active day. Plans and
-  Pint Drops are daily counts by city, stop count or price band. No email,
-  phone, handle, name, title, free text, IP address or raw id leaves.
+  Pint Drops are daily counts by city, stop count or price band.
+  `community_prices`, `drinks` and `pub_heritage` keep only price, drink and
+  heritage facts. No account, device or round id, email, phone, handle, person
+  name, Plan title, text a person wrote or IP address leaves.
   The role reads nothing else. Never join this slice to visitor events.
 - The warehouse source uses full refresh, so a deleted account leaves PostHog
   at the next sync. The analytics off switch governs browser measurement only.

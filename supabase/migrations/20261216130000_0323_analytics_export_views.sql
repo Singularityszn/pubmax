@@ -2,8 +2,16 @@
 -- Captain applies. Agents ship SQL only.
 --
 -- PostHog is cookieless with a daily identity reset (ADR 0009), so it cannot
--- count returning accounts. This schema gives a PostHog Postgres source three
+-- count returning accounts. This schema gives a PostHog Postgres source six
 -- views and nothing else.
+--
+-- PostHog already syncs public.community_prices, public.drinks and
+-- public.pub_heritage. This file ends every read outside analytics_export, so
+-- three views of the same names carry their non-personal columns instead.
+-- community_prices drops actor, contributor_handle, moderator_note,
+-- report_reason, round_spend_id, round_line_index, its row id and hidden_at,
+-- and keeps only rows that are not hidden, the rows RLS showed the role before.
+-- drinks and pub_heritage hold harvested facts only and keep every column.
 --
 -- Views run with owner rights (security_invoker off). posthog_reader gets no
 -- grant on any base table, so an invoker view would show it nothing. Each view
@@ -157,12 +165,44 @@ from public.pint_drops d
 where d.status = 'visible' and d.visibility <> 'legacy'
 group by 1, 2, 3;
 
+create view analytics_export.community_prices
+with (security_barrier = true, security_invoker = false) as
+select
+  p.venue_id,
+  p.drink_category,
+  p.price_pennies,
+  p.signal_key,
+  p.signal_value,
+  p.submitted_at,
+  p.moderated_at,
+  p.reported_at,
+  p.report_count,
+  p.corroborated_at,
+  p.contradicted_at
+from public.community_prices p
+where p.hidden_at is null;
+
+create view analytics_export.drinks
+with (security_barrier = true, security_invoker = false) as
+select
+  d.id, d.venue_id, d.category, d.name, d.producer, d.abv, d.style, d.region,
+  d.serving_size, d.price_gbp, d.source, d.licence, d.observed_at, d.created_at
+from public.drinks d;
+
+create view analytics_export.pub_heritage
+with (security_barrier = true, security_invoker = false) as
+select h.id, h.venue_key, h.source, h.fact, h.source_ref, h.retrieved_at
+from public.pub_heritage h;
+
 revoke all on all tables in schema analytics_export from public, anon, authenticated, service_role;
 grant usage on schema analytics_export to posthog_reader;
 grant select on
   analytics_export.account_activity_days,
   analytics_export.plans_daily,
-  analytics_export.pint_drops_daily
+  analytics_export.pint_drops_daily,
+  analytics_export.community_prices,
+  analytics_export.drinks,
+  analytics_export.pub_heritage
 to posthog_reader;
 
 do $$
