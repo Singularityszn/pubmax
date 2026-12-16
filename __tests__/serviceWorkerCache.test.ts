@@ -100,6 +100,42 @@ const TILE_URL = "https://tiles.openfreemap.org/planet/revision/11/1023/680.pbf"
 const LONDON_VENUE_PACK_PATHS = ["/data/venues_slim.json", "/data/nearby_london_prices.json"];
 
 describe("service worker map cache", () => {
+  it("shares one old-cache scan across a burst of completed map data writes", async () => {
+    const { listeners, fakeCaches, put } = workerHarness({
+      cached: fakeResponse("cors"),
+      response: fakeResponse("cors"),
+    });
+    const requests = Array.from({ length: 12 }, (_, index) =>
+      dispatchFetch(listeners.get("fetch")!, new Request(`https://pubmaxxing.com/data/area-${index}.json`)));
+    await Promise.all(requests.map(event => event.response));
+    await Promise.all(requests.flatMap(event => event.lifetime));
+    expect(put).toHaveBeenCalledTimes(12);
+    expect(fakeCaches.keys).toHaveBeenCalledOnce();
+  });
+
+  it("scans again for replacements written while the first migration is reading", async () => {
+    const { listeners, fakeCaches } = workerHarness({
+      cached: fakeResponse("cors"),
+      response: fakeResponse("cors"),
+    });
+    const fetchData = () => dispatchFetch(listeners.get("fetch")!,
+      new Request("https://pubmaxxing.com/data/area.json"));
+    let release!: () => void;
+    const started = new Promise<void>(resolve => {
+      fakeCaches.keys.mockImplementationOnce(() => new Promise<string[]>(finish => {
+        release = () => finish([]);
+        resolve();
+      }));
+    });
+    const first = fetchData();
+    await started;
+    const second = fetchData();
+    await second.response;
+    release();
+    await Promise.all([...first.lifetime, ...second.lifetime]);
+    expect(fakeCaches.keys).toHaveBeenCalledTimes(2);
+  });
+
   it("activates over a pre-fix worker without leaving it in control", async () => {
     const { fakeSelf, listeners } = workerHarness({
       activeWorker: "https://pubmaxxing.com/sw.js?v=legacy-active",
