@@ -22,9 +22,10 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
   const pending = selected.some((item) => quantities[item.id] === "");
   const quote = selected.length && !pending ? quoteMenuBasket(venueId, rows, Object.fromEntries(Object.entries(quantities).map(([id, quantity]) => [id, Number(quantity)])), new Date().toISOString()) : null;
   if (!rows.length) return null;
+  const drinksOnly = rows.every((item) => item.kind === "drink");
   return (
     <details className="menuBasket">
-      <summary>{food.length ? "Add up food and drinks" : "Add up drinks"}</summary>
+      <summary>{drinksOnly ? "Add up drinks" : "Add up food and drinks"}</summary>
       <div className="menuBasketBody">
         <p id={labelId}>Choose your items and quantities.</p>
         <label className="menuBasketAdd">
@@ -33,7 +34,7 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
             const id = event.target.value;
             if (rows.some((item) => item.id === id)) setQuantities((old) => ({ ...old, [id]: Math.min(100, (old[id] || 0) + 1) }));
           }}>
-            <option value="">Choose food or a drink</option>
+            <option value="">{drinksOnly ? "Choose a drink" : "Choose food or a drink"}</option>
             {(["food", "drink"] as const).map((kind) => <optgroup key={kind} label={kind === "food" ? "Food" : "Drinks"}>
               {rows.filter((item) => item.kind === kind).map((item) => <option key={item.id} value={item.id}>
                 {item.name}{item.serving ? ` (${item.serving})` : ""} · {item.unitPence === null ? "No price yet" : money(item.unitPence)}

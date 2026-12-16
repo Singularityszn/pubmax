@@ -89,6 +89,7 @@ it("counts a soft drink with no ABV and totals only drinks in the no-alcohol men
     const basket = container.querySelector(".menuBasket");
     expect(basket?.querySelector("summary")?.textContent).toBe("Add up drinks");
     const add = basket?.querySelector("select");
+    expect(add?.querySelector("option")?.textContent).toBe("Choose a drink");
     expect(add?.textContent).toContain("Coca-Cola");
     expect(add?.textContent).not.toContain("Example Lager");
     await act(async () => {
