@@ -27,7 +27,10 @@ class DurationBalancedSequencer extends BaseSequencer {
   }
 }
 
-const PUBLICATION_REPLAY = "__tests__/recordLaterPublications.test.ts";
+const PUBLICATION_SUITES = [
+  { name: "publication-replay", file: "__tests__/recordLaterPublications.test.ts" },
+  { name: "publication-reconciliation", file: "__tests__/siteHarvestReconciliation.test.ts" },
+];
 
 // One fresh key per Vitest invocation, serialized through test.env to every
 // worker. This keeps production-mode unit tests realistic without weakening
@@ -53,25 +56,21 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     // In order: the detail index reads the places enrichment.
     globalSetup: ["./__tests__/helpers/preparePlacesEnrichment.ts", "./__tests__/helpers/prepareVenueDetailIndex.ts"],
-    // The replay suite copies and rebuilds the full published dataset. Run it
-    // after the other files on its own shard to avoid competing for disk and
-    // CPU with parallel builds. Keep one invocation and one coverage report.
+    // Rebuilding the published dataset and hashing its full history compete
+    // for CPU and disk. Run each on its usual shard after the parallel files,
+    // keeping one coverage report and the same per-test time limit.
     projects: [
       {
         extends: true,
         test: {
           name: "unit",
-          include: ["__tests__/**/*.test.{ts,tsx}", `!${PUBLICATION_REPLAY}`],
+          include: ["__tests__/**/*.test.{ts,tsx}", ...PUBLICATION_SUITES.map(({ file }) => `!${file}`)],
         },
       },
-      {
-        extends: true,
-        test: {
-          name: "publication-replay",
-          include: [PUBLICATION_REPLAY],
-          sequence: { groupOrder: 1 },
-        },
-      },
+      ...PUBLICATION_SUITES.map(({ name, file }, index) => ({
+        extends: true as const,
+        test: { name, include: [file], sequence: { groupOrder: index + 1 } },
+      })),
     ],
     sequence: { sequencer: DurationBalancedSequencer },
     // v8 coverage instrumentation plus concurrent agent worktrees can starve
