@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import Link from "next/link";
 import { StrictMode, act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
@@ -22,8 +23,8 @@ it("counts a mounted prompt and deliberate taps once, without sending destinatio
         <BookingClickAnalytics />
         <GuidePubClicks />
         <div className="boroughPage">
-          <a href="/map?q=Camden">Browse</a>
-          <a href="/map?sel=venue-test"><span>See the pub</span></a>
+          <Link prefetch={false} href="/map?q=Camden">Browse</Link>
+          <Link prefetch={false} href="/map?sel=venue-test"><span>See the pub</span></Link>
         </div>
         <a data-pub-action="menu">Menu</a>
         <a data-pub-action="directions">Directions</a>
