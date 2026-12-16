@@ -111,7 +111,7 @@ export const ANALYTICS_EVENTS = {
   user_signed_up: [],
   user_signed_in: [],
   user_signed_out: [],
-  plan_started: [],
+  plan_started: ["account"],
   plan_one_tap: ["outcome"],
   stop_added: ["surface"],
   crawl_locked: ["stops"],
@@ -173,10 +173,10 @@ export const ANALYTICS_EVENTS = {
   // Wave 0.5 loop metrics. These names describe confirmed product outcomes,
   // not page views. Props stay deliberately coarse: no Plan/Memory/Story ids,
   // user content, locations, coordinates, or elapsed-time fingerprints.
-  plan_generated: ["stops", "grounded"],
+  plan_generated: ["stops", "grounded", "account"],
   plan_draft_saved: ["stops", "grounded", "anchored", "routeReady", "source"],
   plan_accepted: ["stops", "grounded", "anchored", "routeReady", "source"],
-  plan_saved: ["stops", "grounded"],
+  plan_saved: ["stops", "grounded", "resumed"],
   // The night ended, how it ended, and whether it was a CREW night.
   //
   // `crewNight` closes the one gap docs/analytics/METRICS.md named (§2.2):
@@ -591,7 +591,7 @@ const SAFE_STRING_VALUES = new Set([
   "android", "ios-safari", "standalone", "unsupported",
   "CLS", "FCP", "INP", "LCP", "TTFB", "good", "needs-improvement", "poor",
   // Wave 0.5 fixed loop vocabulary.
-  "auth", "inline_recap", "full_recap",
+  "auth", "inline_recap", "full_recap", "guest", "signed_in",
   "plan_accepted", "plan_saved", "plan_completed", "memory_reviewed", "story_published",
   // Wanted Wave A venue kinds (closed enum on wanted_created / wanted_fulfilled).
   "curated", "uk_base", "pending",
@@ -786,6 +786,10 @@ function isAllowedLoopEventProp(name: AnalyticsEventName, key: string, value: st
     if (key === "stops") return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10;
     if (key === "grounded") return typeof value === "boolean";
   }
+  if (key === "account" && ["plan_started", "plan_generated"].includes(name)) {
+    return value === "guest" || value === "signed_in";
+  }
+  if (name === "plan_saved" && key === "resumed") return typeof value === "boolean";
   if (name === "plan_completed") {
     if (key === "ending") {
       return typeof value === "string" && ["food", "get_home", "keep_going"].includes(value);
@@ -1034,6 +1038,11 @@ function isAllowedLoopMomentProp(
     return includesValue(RECAP_VISIBILITIES, value);
   }
   return true;
+}
+
+/** The `account` prop on plan_started and plan_generated. */
+export function planAccountProp(signedIn: boolean): "guest" | "signed_in" {
+  return signedIn ? "signed_in" : "guest";
 }
 
 export function isKnownEvent(name: string): name is AnalyticsEventName {
