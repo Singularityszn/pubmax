@@ -26,6 +26,8 @@ describe("GET /api/map-search", () => {
   it("returns intent and national pub hits", async () => {
     __setUkNationalPubSearchIndexForTests({
       pubs: [
+        ["n429269516", "The Pike & Heron", "", 53.91076, -0.17423],
+        ["n13", "New Inn", "High St, York", 53.9, -1.0],
         ["w9", "Philharmonic Dining Rooms", "Liverpool", 53.4, -2.97],
         ["n1", "The Crown", "Hackney", 51.54, -0.05],
       ],
@@ -50,5 +52,9 @@ describe("GET /api/map-search", () => {
       hit.name.includes("Philharmonic"),
     )).toBe(true);
     expect(body.nationalStatus).toBe("ready");
+    const branch = await GET(new Request("http://localhost/api/map-search?q=New%20Inn%20Hornsea"));
+    expect((await branch.json()).nationalPubs).toMatchObject([
+      { id: "venue-uk-n429269516", name: "New Inn", address: "21 Market Place, Hornsea, HU18 1AN" },
+    ]);
   });
 });
