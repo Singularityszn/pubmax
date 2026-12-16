@@ -4,6 +4,15 @@ const STORAGE_KEY = "pubmax:map-opening-location:v1";
 
 export type MapOpeningLocation = { lat: number; lng: number };
 
+declare global {
+  interface Window {
+    __pubmaxShareOpeningRead?: (
+      reader: "map" | "warm",
+      read: () => Promise<MapOpeningLocation | null>,
+    ) => Promise<MapOpeningLocation | null>;
+  }
+}
+
 export type MapOpeningView = {
   center: [number, number];
   zoom: number;
@@ -99,6 +108,10 @@ export async function readOpeningMapLocation(
   try {
     const permission = await environment.permissions.query({ name: "geolocation" });
     if (permission?.state === "denied") return null;
+    if (permission?.state === "granted" && typeof window !== "undefined" &&
+        environment === navigator && window.__pubmaxShareOpeningRead) {
+      return window.__pubmaxShareOpeningRead("map", readCurrentLocation);
+    }
     if (permission?.state === "prompt") {
       options.onPermissionPrompt?.();
       return null;

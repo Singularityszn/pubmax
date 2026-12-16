@@ -42,6 +42,7 @@ import {
   OSM_ATTRIBUTION,
 } from "./tokens";
 import { registerSceneIconImages } from "./iconSprite";
+import { rememberInitialPubs } from "./sourceData";
 import { PIN_MIN_ZOOM, pubClusterMaxZoom } from "./pinZoom";
 import {
   AMBIENT_CATEGORIES,
@@ -1443,6 +1444,7 @@ export function buildPubs(ctx: SceneCtx) {
         minPriceKey: CLUSTER_PRICE_KEY_PROPERTY,
       },
     });
+    rememberInitialPubs(map, pubsData);
   }
   // No scraped-provenance halo. It drew a coral ring on every scraped pin,
   // and because a circle layer never joins the symbol collision index, dense

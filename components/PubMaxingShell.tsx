@@ -15,10 +15,12 @@ import type { ZonePintIndex } from "@/lib/zones";
 // PubMap and PubMapCanvas load side by side from this shell: the canvas is
 // warmed when this module runs and PubMap renders below. A module both of them
 // import therefore ships in both chunk groups, unless this shell already holds
-// it. Both read the venue model and the UK base pubs, so the shell holds those
-// and each crosses the wire once.
+// it. Both read the venue, list and restaurant models, so the shell holds
+// those and each crosses the wire once.
 import "@/lib/venues";
 import "@/lib/ukBasePubs";
+import "@/lib/mapVenueList";
+import "@/lib/londonRestaurants";
 import "@/components/mobile/mobileMapShell.css";
 import "@/components/mobile/exploreMapDock.css";
 
