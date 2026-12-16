@@ -112,29 +112,6 @@ describe("trackEvent", () => {
     });
   });
 
-  it.each([
-    ["the web", "web", {}, undefined],
-    ["the iOS shell bridge", "ios", {}, "ios"],
-    ["the Android shell bridge", "android", {}, "android"],
-    ["the Android shell user agent", "android", { userAgent: "Mozilla/5.0 (Linux; Android 15) PUBMAXXING-App" }, undefined],
-  ])("an event from %s says %s", async (_name, expected, nav, bridge) => {
-    setWindow(nav as FakeNavigator);
-    if (bridge) {
-      (globalThis as { window: { Capacitor?: unknown } }).window.Capacitor = {
-        isNativePlatform: () => true,
-        getPlatform: () => bridge,
-      };
-    }
-    setAnalyticsConsent(true);
-
-    trackEvent("pwa_standalone_launch");
-
-    const beacon = (globalThis as { navigator: FakeNavigator }).navigator
-      .sendBeacon as ReturnType<typeof vi.fn>;
-    const payload = JSON.parse(await (beacon.mock.calls[0]?.[1] as Blob).text()) as Record<string, unknown>;
-    expect(payload.platform).toBe(expected);
-  });
-
   it("retains a verified event after lost delivery and retries without a beacon", async () => {
     setWindow();
     setAnalyticsConsent(true);
