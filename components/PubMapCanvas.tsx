@@ -210,6 +210,7 @@ import {
   type UkBaseRestoreFailure,
 } from "@/components/map/pubmap/useUkBaseStreaming";
 import type { UkBaseRestore } from "@/lib/pubMap";
+import { useBoroughOpening } from "@/components/map/boroughBoundsContext";
 import type { PriceStandingDecision } from "@/lib/priceTier";
 import type { MapViewportSnapshot } from "@/lib/mobileShell";
 import {
@@ -778,10 +779,7 @@ function usePalAccountBoundaryRetirement(
 }
 
 export default function PubMapCanvas(props: PubMapCanvasProps) {
-  // `useMemo` keyed on `props` recomputes whenever the parent renders. It is
-  // here for React Compiler, which treats a value handed to a helper it cannot
-  // see through as possibly mutated and would otherwise drop the memo blocks
-  // that read these props.
+  // Memoize the defaults so React Compiler can preserve the dependent memos.
   const {
     venues,
     filteredVenueCount,
@@ -829,7 +827,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     onMapErrored,
     onMapConstructed,
     onMapInstance,
-    mapView,
+    mapView: initialView,
     resumeViewport,
     maxBounds,
     poisPath,
@@ -870,6 +868,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     onUserCameraMove,
     onBoundsChange,
   } = useMemo(() => withPubMapCanvasDefaults(props), [props]);
+  const { borough, mapView } = useBoroughOpening(fitQueryOnArrival, initialView);
   const showLandmarks = cityLandmarks.length > 0;
   const landmarkById = useCallback(
     (id: string | null | undefined) =>
@@ -1483,6 +1482,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     routeLineRef,
     venuesRef,
     queryVenuesRef,
+    borough,
     gestureCameraRef,
   })
 

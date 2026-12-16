@@ -4,9 +4,8 @@ import { projectedRouteCamera } from "./projectedRouteCamera";
 import { releaseOpeningFrame, restorePhoneOpeningPadding } from "./openingFrame";
 export { measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { fairPintRouteInsets } from "@/components/map/fairpint/fairPintRouteInsets";
-import { useCallback, useContext, useEffect, useMemo, useRef } from "react";
-import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
-import { boroughBoundsForQuery } from "@/lib/queryBoroughBounds";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import type { BoroughBounds } from "@/lib/queryBoroughBounds";
 import type { MutableRefObject } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { Venue } from "@/lib/venues";
@@ -353,6 +352,7 @@ type CameraRefs = {
   routeLineRef: MutableRefObject<GeoJSON.FeatureCollection>;
   venuesRef: MutableRefObject<Venue[]>;
   queryVenuesRef?: MutableRefObject<Venue[]>;
+  borough?: BoroughBounds | null;
   /** Live gesture ownership. See lib/mapGestureGuard.ts for the rule. */
   gestureCameraRef: MutableRefObject<GestureCameraState>;
 };
@@ -360,8 +360,8 @@ type CameraRefs = {
 // Camera helpers read live refs and keep stable callback identities. Recreating
 // them for each route or venue array would repeat the arrival and refit effects.
 export function useMapCamera(refs: CameraRefs) {
-  const boroughs = useContext(BoroughBoundsContext);
   const {
+    borough,
     mapRef,
     reducedRef,
     cityViewRef,
@@ -616,8 +616,7 @@ export function useMapCamera(refs: CameraRefs) {
     if (current.length === 0) return;
     const bounds = new maplibregl.LngLatBounds();
     // The first loaded cells can cover only the edge of a borough.
-    const borough = kind === "query" ? boroughBoundsForQuery(window.location.search, boroughs) : null;
-    if (borough) {
+    if (kind === "query" && borough) {
       const [, west, south, east, north] = borough;
       bounds.extend([west, south]);
       bounds.extend([east, north]);
@@ -634,7 +633,7 @@ export function useMapCamera(refs: CameraRefs) {
       // Same flattening trap as fitRoute: keep the current rotation.
       bearing: map.getBearing(),
     }), requestToken);
-  }, [boroughs, claimCamera, queryVenuesRef, reducedRef, scheduleCamera, venuesRef]);
+  }, [borough, claimCamera, queryVenuesRef, reducedRef, scheduleCamera, venuesRef]);
 
   // A voice answer's picks (lib/palMapCommands.ts). The person asked for these
   // pubs in this call, so the map frames them, but the answer lands seconds
