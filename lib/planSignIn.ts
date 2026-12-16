@@ -178,6 +178,11 @@ export function consumePlanActionReturn(session: DraftStorage | null, userId: st
   return advanceContinuation(session, userId, { type: "returned", userId, path, id });
 }
 
+/** A save that needs a handle first lets the handle claim show. The draft stays, so the planner can save it after. */
+export function releasePlanActionForHandleClaim(session: DraftStorage | null, userId: string): void {
+  advanceContinuation(session, userId, { type: "claiming_handle", userId });
+}
+
 export function bindPlanActionToSavedPlan(session: DraftStorage | null, userId: string | undefined, planId: string): void {
   if (userId) advanceContinuation(session, userId, { type: "saved", userId, planId });
 }

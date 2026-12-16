@@ -16,7 +16,7 @@ test("a signed-out reader can browse Vibes and start a plan", async ({ page }) =
   await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute("href", "/tonight");
   await expect(page.getByRole("region", { name: "Your nights", exact: true }).getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   await start.click();
-  await expect(page.getByRole("heading", { name: "Sign in to plan a crawl" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
 });
 
 test("a listing keeps its occurrence while category filters change", async ({ page }) => {
