@@ -13,7 +13,7 @@ import "./venueHero.css";
 /** Keep the image, name and price in place while the interactive tabs load. */
 export default function VenueHero({
   onGrabDragStart, onGrabDragMove, onGrabDragEnd,
-  venue, actions, communityPhotoUrl, sheetNotices, priceSlotRef, priceFall, onLogPrice, revealBloom,
+  venue, actions, communityPhotoUrl, sheetNotices, priceSlotRef, priceFall, onLogPrice, reserveLogSpace, revealBloom,
 }: {
   venue: Venue;
   onGrabDragStart?: (event: React.PointerEvent<HTMLElement>) => void;
@@ -25,6 +25,7 @@ export default function VenueHero({
   priceSlotRef?: (element: HTMLElement | null) => void;
   priceFall?: ReactNode;
   onLogPrice?: () => void;
+  reserveLogSpace?: boolean;
   revealBloom?: boolean;
 }) {
   return (
@@ -71,7 +72,12 @@ export default function VenueHero({
         <div className="venueHeroPriceActions">
           <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="" />
           {priceFall}
-          {onLogPrice ? <Button type="button" variant="secondary" className="venueHeroLog" onClick={onLogPrice}>{LOG_PRICE_DOOR_LABEL}</Button> : null}
+          {onLogPrice || reserveLogSpace ? (
+            <Button type="button" variant="secondary" className="venueHeroLog" disabled={!onLogPrice}
+              aria-hidden={reserveLogSpace} onClick={onLogPrice}>
+              {LOG_PRICE_DOOR_LABEL}
+            </Button>
+          ) : null}
         </div>
       </div>
     </>

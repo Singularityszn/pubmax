@@ -40,43 +40,49 @@ if (typeof window !== "undefined") {
 
 type Props = ComponentProps<typeof VenueInspector>;
 
-function PendingVenue({ venue, actionSummary, acceptanceError, onGrabDragStart, onGrabDragMove, onGrabDragEnd }: Props) {
+function PendingVenue({ venue, actionSummary, acceptanceError, phonePrice, onGrabDragStart, onGrabDragMove, onGrabDragEnd }: Props) {
   const footerSlot = useSheetFooterSlot();
   const [priceSlot, setPriceSlot] = useState<HTMLElement | null>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  // Suspense replaces the focused button. Hand focus only to its matching
+  // Suspense replaces the focused control. Hand focus only to its matching
   // action in this drawer, never to a different pub or a newly opened modal.
   useLayoutEffect(() => {
-    const card = cardRef.current;
-    if (!card) return;
+    const panel = panelRef.current;
+    if (!panel) return;
     return () => {
       const focused = document.activeElement;
-      if (!(focused instanceof HTMLElement) || !focused.dataset.planDoor || !card.contains(focused)) return;
-      const drawer = card.closest(".mapDrawer, .mobileSharedSheet");
+      if (!(focused instanceof HTMLElement)) return;
+      const isDirections = panel.contains(focused) && focused.matches(".venueHeroWhere");
+      if (!isDirections && (!focused.dataset.planDoor || !(footerSlot ?? panel).contains(focused))) return;
+      const drawer = panel.closest(".mapDrawer, .mobileSharedSheet");
       queueMicrotask(() => {
         if (document.activeElement !== document.body) return;
-        const next = drawer?.querySelector<HTMLElement>("[data-venue-action-card] [data-plan-door]");
-        if (!next || next.dataset.planDoor !== focused.dataset.planDoor) return;
-        if (next.closest<HTMLElement>("[data-venue-action-card]")?.dataset.venueActionCard === venue.id) {
-          next.focus({ preventScroll: true });
-        }
+        const target = isDirections
+          ? drawer?.querySelector<HTMLElement>(".venueInspector[data-venue-id] .venueHeroWhere")
+          : drawer?.querySelector<HTMLElement>("[data-venue-action-card] [data-plan-door]");
+        if (!target || target.dataset.planDoor !== focused.dataset.planDoor) return;
+        const owner = isDirections
+          ? target.closest<HTMLElement>(".venueInspector")?.dataset.venueId
+          : target.closest<HTMLElement>("[data-venue-action-card]")?.dataset.venueActionCard;
+        if (owner === venue.id) target.focus({ preventScroll: true });
       });
     };
   }, [footerSlot, venue.id]);
 
   if (!actionSummary) return <VenueSheetSkeleton />;
   const card = (
-    <div ref={cardRef} className="venueActionCard" role="group" aria-label={`${venue.name}, price and actions`}>
+    <div className="venueActionCard" role="group" aria-label={`${venue.name}, price and actions`}>
       {actionSummary}
       {footerSlot && isPubVenue(venue) ? <div className="venueActionCardPendingActions" aria-hidden="true" /> : null}
       {acceptanceError ? <span role="alert" className="venueSheetShareFeedback error">{acceptanceError}</span> : null}
     </div>
   );
   return (
-    <div className="venueInspector venuePendingSummary">
+    <div ref={panelRef} className="venueInspector venuePendingSummary">
       <VenueHero
         venue={venue} priceSlotRef={setPriceSlot}
+        reserveLogSpace={phonePrice && isPubVenue(venue)}
         onGrabDragStart={onGrabDragStart}
         onGrabDragMove={onGrabDragMove}
         onGrabDragEnd={onGrabDragEnd}
