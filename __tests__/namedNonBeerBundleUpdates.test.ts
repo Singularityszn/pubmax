@@ -51,3 +51,33 @@ it("keeps the printed names of filter coffee and café drinks without admitting 
   const rows = [...plain, ...ambiguous].map(drinkLabel => ({ ...coffee, drinkLabel }));
   expect(namedBundleMenuUpdates(rows).map(update => update.drinkName)).toEqual(plain);
 });
+
+it("accepts ordinary coffee names and cafetiere portions while rejecting liqueurs", () => {
+  const plain = ["Mochaccino", "Taylor’s Coffee", "Taylor's Coffee", "Cafetiere for One", "Cafetière for Two", "Instant Coffee"];
+  const mixed = ["Mochaccino Martini", "Irish Instant Coffee", "Taylor’s Coffee Liqueur", "Cafetiere for Two & Cake"];
+  const rows = [...plain, ...mixed].map(drinkLabel => ({ ...coffee, drinkLabel }));
+  expect(namedBundleMenuUpdates(rows).map(update => update.drinkName)).toEqual(plain);
+});
+
+it("keeps named espresso drinks without promoting chai, liqueurs or extra syrup", () => {
+  const named = ["Latte Macchiato", "Double Espresso Macchiato", "Café Americano", "Caffe Latte", "Caffé Latte",
+    "Hazelnut Latte", "Toffee Nut Latte"];
+  const other = ["Chai Tea Latte", "Turmeric Latte", "Irish Latte", "Espresso Martini", "Hazelnut Latte Liqueur",
+    "Latte Macchiato syrup", "Café Americano & Cake", "Toffee Nut Latte Extra Shot", "Double Espresso Macchiato Martini"];
+  const rows = [...named, ...other].map(drinkLabel => ({ ...coffee, drinkLabel }));
+  expect(namedBundleMenuUpdates(rows).map(update => update.drinkName)).toEqual(named);
+});
+
+it("keeps flavoured lattes separate from syrups and coffee liqueurs", () => {
+  const labels = ["Vanilla Latte", "Caramel Latte", "Iced Vanilla Latte", "Iced Caramel Latte"];
+  const input = [...labels, "Caramel syrup", "Vanilla Latte Liqueur", "Iced Vanilla Martini"];
+  expect(namedBundleMenuUpdates(input.map(drinkLabel => ({ ...coffee, drinkLabel })))
+    .map(r => r.drinkName)).toEqual(labels);
+});
+
+it("allows a quoted wine initial without accepting punctuation fragments", () => {
+  const label = "'P' Alpha Zeta, Pinot Grigio";
+  const rows = [label, "'P'", "'P' 11", "' sample"].map(drinkLabel =>
+    ({ ...coffee, category: "wine", drinkLabel, servingSize: "175ml", priceGbp: 9 }));
+  expect(namedBundleMenuUpdates(rows).map(r => r.drinkName)).toEqual([label]);
+});

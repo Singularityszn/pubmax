@@ -54,6 +54,23 @@ describe("a base pub whose curated twin spells its name another way", () => {
     expect(owner("The Crown Arms", curated("The Crown"))).toBeNull();
   });
 
+  it.each([
+    ["way/274708128", "The Counting House", "50, Cornhill, London, EC3V 3PD", "venue-25y8c7", "The Counting House, EC3"],
+    ["way/142680573", "The Ship", "3, Hart Street, London, EC3R 7NB", "venue-uor2nt", "The Ship EC3"],
+    ["way/251032188", "The Beehive", "197, Saint John's Hill, London, SW11 1TH", "venue-1mk5cdp", "The Beehive, Wandsworth"],
+  ])("matches only the reviewed trading name and address for %s", (osmId, name, address, id, label) => {
+    const pub = { osmId, name, address, lat: 51.5, lng: -0.1 };
+    const venue = { id, name: label, lat: pub.lat + 11 * METRE, lng: pub.lng };
+    const resolve = nearNameOwnerIndex([venue]);
+    expect(resolve(pub)).toBe(id);
+    expect(resolve({ ...pub, osmId: "way/1" })).toBeNull();
+    expect(resolve({ ...pub, address: "Another street" })).toBeNull();
+    expect(resolve({ ...pub, name: "Another tenant" })).toBeNull();
+    expect(resolve({ ...pub, lat: pub.lat - 10 * METRE })).toBeNull();
+    expect(nearNameOwnerIndex([{ ...venue, name: "New operator" }])(pub)).toBeNull();
+    expect(nearNameOwnerIndex([{ ...venue, id: "venue-other" }])(pub)).toBeNull();
+  });
+
   it("goes to the nearest of two venues it could be", () => {
     const venues = [
       ...curated("Rose & Crown", 51.5 + 20 * METRE, "venue-far"),
@@ -132,6 +149,29 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
     ]);
     expect(rows).toEqual([["n1", "The Swan", "High Street", 51.5, -0.1, "venue-x"], far, otherName, ...twoNodes]);
     expect([...twins]).toEqual([["w2", "n1"]]);
+  });
+
+  it("keeps the reviewed pub nodes and redirects their named buildings", () => {
+    const pairs = [
+      ["n4713198200", "The Commercial", "w334252380", "The Commerical", 53.417, -2.76589],
+      ["n2999937288", "The Bell", "w1411163287", "The Bell Inn", 51.0727, 1.0919],
+      ["n2346543034", "Peacock", "w1564972045", "The Peacock Inn", 52.31609, -2.56904],
+      ["n412832664", "Swan, Rowberrow", "w1160886593", "The Swan Inn, Rowberrow", 51.32090, -2.78971],
+      ["n977661486", "Kings Arms Hotel", "w827852197", "King's Arms", 52.85905, -2.25138],
+    ] as const;
+    const aliases = readJson("public/data/uk_base_venue_id_aliases.json").aliases;
+    const listed = readJson("public/data/uk_prices/rows.json") as { venueId: string; standing: string; category: string }[];
+    for (const [node, name, way, building, lat, lng] of pairs) {
+      const pin = [node, name, "", lat, lng, ""];
+      const shape = [way, building, "Street", lat, lng, ""];
+      expect([...mergeOsmTwins([pin, shape]).twins]).toEqual([[way, node]]);
+      expect(mergeOsmTwins([pin, ["w42", ...shape.slice(1)]]).twins.size).toBe(0);
+      expect(mergeOsmTwins([pin, [way, "Other pub", "", lat, lng, ""]]).twins.size).toBe(0);
+      expect(mergeOsmTwins([pin, [way, building, "", lat + 30 * METRE, lng, ""]]).twins.size).toBe(0);
+      expect(aliases["venue-uk-" + way]).toBe("venue-uk-" + node);
+      expect(listed.some(r => r.venueId === "venue-uk-" + node && r.standing === "listed" && r.category === "beer")).toBe(true);
+      expect(listed.some(r => r.venueId === "venue-uk-" + way)).toBe(false);
+    }
   });
 
   it("is one pub only within 50 m", () => {

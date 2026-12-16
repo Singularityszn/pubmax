@@ -222,5 +222,13 @@
     "osmId": "way/1065105690",
     "venueName": "The Turing Key",
     "postcode": null
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/Ipswich%20/Red%20lion%20",
+    "drinkLabel": "MADRI",
+    "priceGbp": 4.1,
+    "osmId": "node/316501676",
+    "venueName": "Red Lion",
+    "postcode": "IP1 4AY"
   }
 ]
