@@ -101,6 +101,15 @@ export type Drink = {
   ratingSummary?: DrinkRatingSummary;
 };
 
+// Published coffee and low-alcohol servings can share an existing rating ID.
+// The menu and the basket need a separate selection for each measure.
+export function drinkMenuKey(drink: Drink): string {
+  const serving = drink.servingSize?.trim();
+  return serving && drink.provenance.lane === "drink-price-update"
+    ? JSON.stringify([drink.id, serving])
+    : drink.id;
+}
+
 // ── Display metadata ─────────────────────────────────────────────────────────
 // Human label + stable display order per category. `order` drives the menu's
 // section ordering (beer first — it's the app's spine — then the spirits/wine

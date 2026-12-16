@@ -7,6 +7,7 @@ import { beerPintServing } from "@/lib/beerPintServing";
 import { formatPrice } from "@/lib/venues";
 import PriceBadge from "@/components/PriceBadge";
 import {
+  drinkMenuKey,
   formatAbv,
   groupDrinksByCategory,
   isDemoDrinkProvenance,
@@ -92,7 +93,7 @@ function CategorySection({
       </h4>
       <ul className="drinkList">
         {drinks.map((drink) => (
-          <DrinkRow key={drink.id} drink={drink} venueId={venueId} />
+          <DrinkRow key={drinkMenuKey(drink)} drink={drink} venueId={venueId} />
         ))}
       </ul>
     </section>
