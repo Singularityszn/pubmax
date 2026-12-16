@@ -77,7 +77,7 @@ import {
   MESSAGE_UNSENT_LINE,
 } from "@/lib/messageRemovals";
 import { announceMessagesRead } from "@/lib/messagesUnreadSignal";
-import type { MessagePollView } from "@/lib/messagePoll";
+import { submitMessageVote } from "@/lib/messageVoteClient";
 import {
   MAX_MESSAGE_BODY,
   conversationAcceptsMessages,
@@ -114,27 +114,7 @@ import { messagePhotos, pendingMessageLabel } from "@/lib/messageComposer";
 import "@/app/messages/messages.css";
 import "@/components/messages/messagePhotos.css";
 
-// The message thread (PRD E4): bubbles (mine right / coral, theirs left /
-// panel), a composer with the 1000-char cap, and a light abuse "Report"
-// affordance per received message. Live via realtime SIGNALS
-// (subscribeToMessages) with a MANDATORY polling fallback — the payload is never
-// rendered; every signal refetches through the participant-gated API so the
-// courtesy check re-applies to every row.
-//
-// COURTESY-CURTAIN, NOT PRIVACY: the viewer's own self-asserted `pubmax_handle`
-// decides which bubbles are "mine". A GET that isn't a participant returns 404 —
-// the page below shows a friendly not-found rather than a leak.
-//
-// Bubble width constraints: app/messages/messages.css.
-//
-// Timeline, layout, reveal and read-state rules:
-// docs/rules/components-venue-plan-and-message-surfaces.md.
-//
-// Delivery and retry rules:
-// docs/rules/lib-shared-seams-stores-http-freshness-brand.md#message-retries.
-//
-// Attachment rules: lib/messageAttachments.ts.
-
+// Realtime signals trigger a participant-gated read. Never render the signal payload.
 const HANDLE_KEY = "pubmax_handle";
 /** The counter shows only once a message is close to the cap. */
 const COUNTER_FROM = MAX_MESSAGE_BODY - 100;
@@ -225,6 +205,20 @@ async function nameFromInboxRow(
 /** The thread route marks what was waiting as read in the same read it answers. */
 function announceIfWaitingRead(messages: readonly MessageDTO[], viewer: string): void {
   if (unreadForViewer(messages, viewer) > 0) announceMessagesRead();
+}
+
+function sameBallot(row: MessageDTO, original: MessageDTO): boolean {
+  if (row.id !== original.id || row.conversationId !== original.conversationId || row.unsent || row.flagged ||
+      row.attachment?.kind !== "poll" || original.attachment?.kind !== "poll") return false;
+  const current = row.attachment.poll;
+  const previous = original.attachment.poll;
+  if (!Array.isArray(current?.options) || !Array.isArray(previous?.options)) return false;
+  return current.question === previous.question && current.totalVotes === previous.totalVotes &&
+    current.viewerOptionIndex === previous.viewerOptionIndex && current.options.length === previous.options.length &&
+    current.options.every(({ index, label, votes }, i) => {
+      const prior = previous.options[i];
+      return prior !== undefined && prior.index === index && prior.label === label && prior.votes === votes;
+    });
 }
 
 export default function MessageThread({
@@ -346,18 +340,8 @@ export default function MessageThread({
     setState("ready");
   }, []);
 
-  // Refetch the thread through the participant-gated API. A 404 = we're not a
-  // participant (or the conversation is gone) → show not-found, never a leak.
-  // Wave I2: 401 without sign-in -> signedout; Bearer via authedActionFetch.
-  // A fetch that fails before THIS conversation has loaded lands on
-  // "unreachable" so the loading line only ever stands for a load that is still
-  // running; once this conversation HAS loaded, a failed poll keeps the messages
-  // already on screen. The ref is keyed by id, not a bare flag: the thread pane
-  // sits beside the inbox, so switching conversations reuses this instance.
-  // A NEWER READ DOES NOT CANCEL AN OLDER ONE. An upstream outage the SDK
-  // retries can hold a read past the next poll; when each poll superseded the
-  // read before it, no answer ever landed. Every read of this thread may land
-  // unless a newer one already has (see readFloorRef).
+  // Starting a new poll must not cancel a slow read. Only a newer answer
+  // or a confirmed write can supersede it (see readFloorRef).
   const refresh = useCallback(
     async (signal?: AbortSignal) => {
       const requestRevision = accountRevision;
@@ -568,7 +552,8 @@ export default function MessageThread({
 
   const over = draft.length > MAX_MESSAGE_BODY;
   const hasSomething = draft.trim().length > 0 || pending !== null;
-  const canSend = hasSomething && !over && !sending && !preparing;
+  const composerBusy = sending || preparing;
+  const canSend = hasSomething && !over && !composerBusy;
   const openPicker = useCallback((next: Exclude<OpenPicker, null>) => {
     setPicking(current => current === next ? null : next);
   }, []);
@@ -580,31 +565,29 @@ export default function MessageThread({
     setPicking(null); setMobileAttachOpen(false); void send();
   }
 
-  /**
-   * Answering a poll. The card shows the server's OWN tally rather than one
-   * counted here, because a count derived in two places is two counts.
-   */
   const vote = useCallback(
-    async (messageId: string, optionIndex: number): Promise<MessagePollView | null> => {
+    async (message: MessageDTO, optionIndex: number, owner: AbortSignal): Promise<boolean> => {
       const h = readHandle(authHandle);
-      if (!user || !h) return null;
-      const res = await authedActionFetch(
-        `/api/messages/${encodeURIComponent(conversationId)}`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "vote", handle: h, messageId, optionIndex }),
-        },
-        { requiresIdentity: true },
+      if (!user || !h) return false;
+      const epoch = removalEpochRef.current;
+      const poll = await submitMessageVote(conversationId, h, message.id, optionIndex);
+      if (!poll || owner.aborted || removalEpochRef.current !== epoch ||
+          !sameThreadReadKey(loadedForRef.current, conversationId, accountRevision) ||
+          sameThreadReadKey(removedForRef.current, conversationId, accountRevision)) return false;
+
+      // Fence older reads. A read that already landed replaces the entire row
+      // even when its ballot is unchanged. Keep any genuinely changed result.
+      readFloorRef.current = requestGenerationRef.current + 1;
+      const apply = (rows: MessageDTO[]) => rows.map((row): MessageDTO =>
+        sameBallot(row, message) ? { ...row, attachment: { kind: "poll", poll } } : row,
       );
-      if (!res.ok) {
-        discardBody(res);
-        return null;
-      }
-      const body = (await res.json().catch(() => null)) as { poll?: MessagePollView } | null;
-      return body?.poll ?? null;
+      setMessages(apply);
+      const held = snapshotKey && readSurfaceSnapshot<ThreadSnapshot>(snapshotKey);
+      if (held) rememberMessageSnapshot(snapshotKey, { ...held, messages: apply(held.messages) }, true);
+      void refresh();
+      return true;
     },
-    [conversationId, user, authHandle],
+    [conversationId, user, authHandle, accountRevision, snapshotKey, refresh],
   );
 
   /**
@@ -868,7 +851,7 @@ export default function MessageThread({
       <MessagePollCard
         poll={attachment.poll}
         disabled={sendingRow}
-        onVote={(optionIndex) => vote(m.id, optionIndex)}
+        onVote={(optionIndex, signal) => vote(m, optionIndex, signal)}
       />
     );
   }
@@ -1064,7 +1047,7 @@ export default function MessageThread({
       <div className="composerDock">
         <MessagePhotoRecoveryNotice activeConversationId={conversationId} />
         {renderPickerRegion()}
-        <MessageQuickReplies messages={messages} hidden={Boolean(draft || pending || picking || preparationProgress)} disabled={sending || preparing} onSend={(text) => { setMobileAttachOpen(false); void send(text); }} />
+        <MessageQuickReplies messages={messages} hidden={Boolean(draft || pending || picking || preparationProgress)} disabled={composerBusy} onSend={(text) => { setMobileAttachOpen(false); void send(text); }} />
         <div className="composer">
           <div className="composerControls">
             {/* THE SHEET IS THE ONE HOME FOR EVERY KIND, at every width: five
@@ -1077,7 +1060,7 @@ export default function MessageThread({
                 className="composerMobileAttach"
                 aria-label="Add an attachment"
                 aria-expanded={mobileAttachOpen}
-                disabled={sending || preparing}
+                disabled={composerBusy}
                 onClick={() => {
                   setPicking(null);
                   setMobileAttachOpen(true);
@@ -1091,7 +1074,7 @@ export default function MessageThread({
                 className="composerAttach composerMoreDesktop"
                 aria-label="More to attach"
                 aria-expanded={mobileAttachOpen}
-                disabled={sending || preparing}
+                disabled={composerBusy}
                 onClick={() => {
                   setPicking(null);
                   setMobileAttachOpen(true);
@@ -1105,7 +1088,7 @@ export default function MessageThread({
               className="composerAttach composerPhotoDesktop"
               aria-label={MESSAGE_ATTACH_PHOTO_LABEL}
               aria-pressed={pending?.kind === "photo"}
-              disabled={sending || preparing}
+              disabled={composerBusy}
               onClick={() => {
                 setPicking(null);
                 attachmentPickerRef.current?.select("photos");
@@ -1118,7 +1101,7 @@ export default function MessageThread({
               className="composerAttach composerVenueDesktop"
               aria-label={MESSAGE_ATTACH_VENUE_LABEL}
               aria-pressed={pending?.kind === "venue"}
-              disabled={sending || preparing}
+              disabled={composerBusy}
               onClick={() => openPicker("venue")}
             >
               <MapPin size={20} aria-hidden="true" />
@@ -1230,10 +1213,10 @@ export default function MessageThread({
                 <>
                   <p className="threadEmptyLine">{isGroup ? GROUP_EMPTY_THREAD_LINE : "Say hello. This one stays between the two of you."}</p>
                   <div className="threadStarters" role="group" aria-label="Start the conversation">
-                    <button type="button" disabled={sending || preparing} onClick={() => openPicker("venue")}>
+                    <button type="button" disabled={composerBusy} onClick={() => openPicker("venue")}>
                       <MapPin size={16} aria-hidden="true" /> Share a pub
                     </button>
-                    <button type="button" disabled={sending || preparing} onClick={() => openPicker("event")}>
+                    <button type="button" disabled={composerBusy} onClick={() => openPicker("event")}>
                       <CalendarDays size={16} aria-hidden="true" /> Share a plan
                     </button>
                   </div>
@@ -1323,7 +1306,7 @@ export default function MessageThread({
       <MessageAttachmentPicker
         ref={attachmentPickerRef}
         open={mobileAttachOpen}
-        disabled={sending || preparing}
+        disabled={composerBusy}
         onOpenChange={setMobileAttachOpen}
         onFileChange={event => { setPicking(null); void selectPhotos(event); }}
         onKindSelected={handleAttachKindSelected}
