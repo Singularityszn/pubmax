@@ -1,18 +1,67 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import VenueImage from "@/components/media/VenueImage";
 import { Button } from "@/components/ui/button";
-import { comparisonPubLabel, pubReplySummary, type PubChoice } from "@/lib/pubComparisonPresentation";
+import { comparisonMoney, comparisonPubLabel, pubReplySummary, type PubChoice } from "@/lib/pubComparisonPresentation";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
+import { fetchPubComparison } from "@/lib/usePubComparisonCatalogue";
 import "./pubReplyTally.css";
 
 type Alternative = PubChoice & { distances: number[]; mapHref: string };
+
+function label(pub: PubChoice, pair: PubChoice[]) {
+  return pair[0]?.name === pair[1]?.name ? comparisonPubLabel(pub) : pub.name;
+}
+
+function CheckOrder({ id, items }: { id: string; items: NonNullable<PubChoice["items"]> }) {
+  const [result, setResult] = useState("");
+  const [busy, setBusy] = useState(false);
+  const current = useRef<AbortController | null>(null);
+  useEffect(() => () => { current.current?.abort(); current.current = null; }, []);
+
+  async function check() {
+    if (current.current) return;
+    const controller = new AbortController();
+    current.current = controller;
+    const timer = window.setTimeout(() => controller.abort(), 10_000);
+    setBusy(true);
+    const order = items.map(({ requested: { category, drinkLabel, serving, quantity } }) =>
+      ({ category, drinkLabel, serving, quantity }));
+    try {
+      const response = await fetchPubComparison({ venueIds: [id], order }, controller.signal);
+      const pub = response.venues[0];
+      if (controller.signal.aborted || !pub || pub.id !== id || pub.readUnavailable) throw new Error();
+      const complete = pub.items.length === order.length &&
+        pub.items.every(item => item.status === "matched" && !item.substituted);
+      setResult(complete && pub.totalPence !== null
+        ? `Your order here: ${comparisonMoney(pub.totalPence)}.`
+        : "No price for the full order here.");
+    } catch {
+      if (current.current === controller) setResult("Couldn’t check your order. Try again.");
+    } finally {
+      window.clearTimeout(timer);
+      if (current.current === controller) {
+        current.current = null;
+        setBusy(false);
+      }
+    }
+  }
+
+  return <div>
+    <Button type="button" variant="secondary" disabled={busy} onClick={() => void check()}>
+      {busy ? "Checking…" : "Check my order here"}
+    </Button>
+    {result ? <p role="status">{result}</p> : null}
+  </div>;
+}
 
 function ThirdPub({ venues, when }: { venues: PubChoice[]; when: string }) {
   const [pub, setPub] = useState<Alternative | null>();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+  const [manual, setManual] = useState(false);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => { request.current?.abort(); request.current = null; }, []);
 
@@ -30,7 +79,7 @@ function ThirdPub({ venues, when }: { venues: PubChoice[]; when: string }) {
         signal: controller.signal, cache: "no-store",
       });
       const body = await response.json();
-      if (!response.ok || !("pub" in body)) throw new Error();
+      if (controller.signal.aborted || !response.ok || !("pub" in body)) throw new Error();
       if (request.current === controller) setPub(body.pub);
     } catch {
       if (request.current === controller) setStatus("Couldn’t check nearby pubs. Your replies are still here.");
@@ -43,29 +92,38 @@ function ThirdPub({ venues, when }: { venues: PubChoice[]; when: string }) {
     }
   }
 
-  if (pub === null) return <p role="status">No third pub found within 2 km of both. Try another time.</p>;
+  if (pub === null) return <p role="status">No third pub found within 2 km of both. Try a different pair.</p>;
   if (!pub) return <>
     <Button type="button" disabled={busy} onClick={() => void suggest()}>{busy ? "Checking nearby…" : "Try a third pub"}</Button>
     {status ? <p role="status">{status}</p> : null}
   </>;
   const name = comparisonPubLabel(pub);
   const text = `How about ${name}${when ? " on " + when : ""}?\n${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(pub.id)}`;
+  const items = venues[0]?.items;
   return <div className="pubPairThird">
+    <div className="pubPairSign" aria-hidden="true">
+      <VenueImage sources={[]} alt="" venueName={pub.name} venueArea={pub.borough} />
+    </div>
     <h3>📍 {name}</h3>
-    <p>{pub.distances.map((km, i) => `${Math.round(km * 1000)} m from ${venues[i]?.name}`).join(" · ")} in a straight line.</p>
-    <a href={pub.mapHref}>See on map</a>
-    <p>Check the walk, access and hours. Ask again before you settle on it.</p>
+    <p>{venues.map((venue, i) => `${Math.round(pub.distances[i]! * 1000)} m from ${label(venue, venues)}`).join(" · ")} in a straight line.</p>
+    <a href={pub.mapHref} target="_blank" rel="noopener noreferrer">See on map</a>
+    {items?.length ? <CheckOrder id={pub.id} items={items} /> : null}
+    <p>Check the walk and opening times. Ask everyone again.</p>
     <div className="pubComparisonActions">
       <Button type="button" variant="secondary" onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
+          setManual(false);
           setStatus("New question copied.");
-        } catch { setStatus("Select the question below to copy it."); }
+        } catch {
+          setManual(true);
+          setStatus("Select the question below to copy it.");
+        }
       }}>Copy new question</Button>
       <a href={whatsappShareHref(text)} rel="noopener noreferrer" target="_blank">Ask on WhatsApp</a>
     </div>
     {status ? <p role="status">{status}</p> : null}
-    {status && <textarea aria-label="New question" value={text} readOnly />}
+    {manual ? <textarea aria-label="New question" value={text} readOnly /> : null}
   </div>;
 }
 
@@ -78,7 +136,7 @@ export default function PubReplyTally({ venues, when }: { venues: PubChoice[]; w
   const summary = pubReplySummary(counts);
   return <details className="pubPairTally">
     <summary>Count replies from your chat</summary>
-    <p>Tap once per reply. Only you see this tally. Changing the time clears it.</p>
+    <p>One tap per reply. Private to you. A new time clears the tally.</p>
     <div className="pubPairAnswers">
       {answers.map((answer, index) => (
         <Button key={answer} type="button" variant="secondary" onClick={() => setReplies(current => [...current, index])}>
@@ -88,7 +146,7 @@ export default function PubReplyTally({ venues, when }: { venues: PubChoice[]; w
     </div>
     <div role="status" className="pubPairScores">
       {venues.map((pub, index) => <div key={pub.id}>
-        <strong>{index + 1}. {pub.name}</strong>
+        <strong>{index + 1}. {label(pub, venues)}</strong>
         {summary ? <span>{index === 0 ? summary.first : summary.second} of {summary.count} can make it</span> : null}
       </div>)}
     </div>

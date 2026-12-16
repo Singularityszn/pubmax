@@ -1,17 +1,9 @@
 import type { PubComparisonResultVenue } from "@/lib/pubComparison";
 import { cleanPollOptions, POLL_OPTION_MAX, type MessagePollWrite } from "@/lib/messagePoll";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
-import { londonDateTimeInputToIso } from "@/lib/planIntake";
 
-export type PubChoice = Pick<PubComparisonResultVenue, "id" | "name" | "address" | "borough"> & { totalPence?: number | null };
-
-export function meetingLabel(input: string) {
-  if (!input) return "";
-  const iso = londonDateTimeInputToIso(input);
-  return iso ? new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London",
-  }).format(new Date(iso)) + " UK time" : null;
-}
+export type PubChoice = Pick<PubComparisonResultVenue, "id" | "name" | "address" | "borough">
+  & Partial<Pick<PubComparisonResultVenue, "totalPence" | "items">>;
 
 export function comparisonMoney(pence: number): string {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
@@ -70,7 +62,7 @@ export function comparisonShareText(
   const either = prompt === "either" && venues.length === 2;
   const choices = venues.map((venue, index) => {
     const note = !either && venue.totalPence === null ? " (Order incomplete)" : "";
-    return `${index + 1}. ${comparisonPubLabel(venue)}${note}\n${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(venue.id)}#ledger`;
+    return `${index + 1}. ${comparisonPubLabel(venue)}${note}\n${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(venue.id)}${either ? "" : "#ledger"}`;
   });
   if (either) return [
     `Which pub works for you${when ? " on " + when : ""}? Reply 1 only, 2 only, either or neither. No need to say why.`,

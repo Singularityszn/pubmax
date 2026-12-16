@@ -208,6 +208,31 @@ it("delivers the private poll once after A-B-A retries and lets its recipient an
   expect(JSON.stringify(answered[0]!.attachment)).not.toContain("bob");
 });
 
+it("keeps one four-way poll after the sender returns to a question with a lost reply", async () => {
+  await render();
+  await click("Ask if either pub works");
+  await chooseConversation();
+  dropSendReply = true;
+  await click("Send this poll");
+  await waitForText("Check the conversation before retrying");
+  await click("Ask if either pub works");
+  await click("Ask if either pub works");
+  await chooseConversation();
+  await click("Send this poll");
+  await waitForText("Poll sent");
+  expect(attempts[1]!.clientMessageId).toBe(attempts[0]!.clientMessageId);
+  as("bob");
+  const rows = await readThread();
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({
+    body: "1. https://pubmaxxing.com/pubs/venue-a 2. https://pubmaxxing.com/pubs/venue-b",
+    attachment: { kind: "poll", poll: { options: [
+      { label: "1 only · The Crown, a Street" }, { label: "2 only · The Crown, b Street" },
+      { label: "Either pub" }, { label: "Neither pub" },
+    ] } },
+  });
+});
+
 it.each(["GET", "POST"] as const)("cancels an old account's delayed %s response", async (method) => {
   await render();
   if (method === "POST") await chooseConversation();

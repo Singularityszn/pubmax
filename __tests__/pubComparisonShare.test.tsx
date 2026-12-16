@@ -31,12 +31,15 @@ beforeEach(() => {
   state.request.mockReset();
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
-afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
+afterEach(async () => { vi.restoreAllMocks(); await act(async () => root.unmount()); container.remove(); });
 
 describe("comparison sign-in door", () => {
   it("asks about a fresh time without carrying the previous replies or exposing the order", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-01T18:00:00Z"));
     await render();
+    await click("Add a station deadline");
     await click("Ask if either pub works");
+    expect(container.textContent).not.toContain("Remove station deadline");
     expect(container.textContent).toContain("Neither pub");
     await click("1 only");
     await click("2 only");
@@ -51,6 +54,15 @@ describe("comparison sign-in door", () => {
     expect(text).toContain("23 May 2027");
     expect(text).toContain("19:00");
     expect(text).not.toMatch(/£|order|replies/i);
+    for (const bad of ["2026-12-15T11:30", "2027-03-28T01:30", "2027-10-31T01:30"]) {
+      await act(async () => {
+        const time = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(time, bad);
+        time.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      expect(container.querySelector("textarea")).toBeNull();
+      expect(container.textContent).not.toContain("Load my conversations");
+    }
   });
 
   it("invites a sign-in only after the session answers with nobody", async () => {

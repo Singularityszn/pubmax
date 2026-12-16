@@ -6,7 +6,7 @@
   border-radius: var(--control-radius);
   overflow-wrap: anywhere;
 }
-.pubPairQuick > summary, .pubPairTally > summary {
+.pubPairQuick > summary, .pubPairTally > summary, .pubPairMessage > summary {
   min-height: var(--control-height);
   align-content: center;
   cursor: pointer;
@@ -24,4 +24,6 @@
 }
 .pubPairScores span { display: block; margin-block-start: var(--space-2); }
 .pubPairThird { border-top: 1px solid var(--hairline); }
+.pubPairSign { width: min(100%, 13rem); margin: var(--space-3) auto; }
+.pubPairThird h3 { margin-block: var(--space-2); overflow-wrap: anywhere; }
 .pubPairThird a { display: inline-flex; min-height: var(--control-height); align-items: center; }

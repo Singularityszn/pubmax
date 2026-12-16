@@ -1,7 +1,7 @@
 import "server-only";
 
 import {
-  comparisonMapHref, comparisonPubs, nearbyComparisonPubs, type ComparisonLookup,
+  comparisonAddress, comparisonMapHref, comparisonPubs, isComparisonPub, nearbyComparisonPubs, type ComparisonLookup,
 } from "@/lib/comparisonPubs.server";
 import { usesLondonPriceIndex } from "@/lib/cityVenueIds";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasure";
@@ -16,7 +16,6 @@ import {
 } from "@/lib/pubComparison";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
-import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { hasPintPriceSemantics } from "@/lib/venues";
 import { legCacheKey, polylineDistanceKm, type LngLat } from "@/lib/walkRoute";
 import { reserveOrsBudget } from "@/lib/walkRouteBudget";
@@ -45,7 +44,7 @@ function distinctPubs(lookups: readonly ComparisonLookup[]) {
   const canonicalIds = new Set<string>();
   return lookups.map((lookup) => {
     if (lookup.status === "unavailable") throw new PubComparisonReadError(503, "Pub records could not be read.");
-    if (lookup.status !== "found" || lookup.venue.retired || !isPublicRankablePub(lookup.venue)) {
+    if (!isComparisonPub(lookup)) {
       throw new PubComparisonReadError(404, "A selected pub is not available for comparison.");
     }
     if (canonicalIds.has(lookup.canonicalId)) throw new PubComparisonReadError(400, "Select different pubs for comparison.");
@@ -68,7 +67,7 @@ export async function loadThirdPub(ids: readonly string[]) {
     if (other === undefined) return [];
     const { venue } = lookup;
     return [{
-      id: venue.id, name: venue.name, address: lookup.address || null, borough: venue.borough,
+      id: venue.id, name: venue.name, address: comparisonAddress(lookup), borough: venue.borough,
       mapHref: comparisonMapHref(venue), distances: [distance, other],
     }];
   }).sort((left, right) => Math.max(...left.distances) - Math.max(...right.distances) || left.id.localeCompare(right.id));
@@ -107,7 +106,7 @@ async function readComparisonVenues(ids: readonly string[], suppliedLookups?: re
         date: sourceDate(row.observedAt), dateMeaning: "source-read", eligible: false });
     }
     for (const row of evidence) row.eligible = comparisonEvidenceEligible(row);
-    return { id: lookup.canonicalId, name: lookup.venue.name, address: venue?.address || lookup.address || null,
+    return { id: lookup.canonicalId, name: lookup.venue.name, address: venue?.address || comparisonAddress(lookup),
       borough: lookup.venue.borough, evidence, readUnavailable: bundle.status === "unavailable",
       point: [lookup.venue.lng, lookup.venue.lat], mapHref: comparisonMapHref(lookup.venue) };
   });
