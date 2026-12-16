@@ -159,9 +159,9 @@ async function render(state: PintDropsState, recordedPintGbp: number | null = nu
   });
 }
 
-function extrasToggle(): HTMLButtonElement {
+function extrasToggle(label = SPILL_EXTRAS_TOGGLE_LABEL): HTMLButtonElement {
   const toggle = Array.from(container.querySelectorAll("button")).find(
-    (button) => button.textContent?.includes(SPILL_EXTRAS_TOGGLE_LABEL),
+    (button) => button.textContent?.includes(label),
   );
   expect(toggle).toBeTruthy();
   return toggle as HTMLButtonElement;
@@ -313,7 +313,7 @@ describe("price-first Pint Drop door", () => {
     expect(gate!.getAttribute("href")).toContain("/login?mode=signin");
     expect(gate!.getAttribute("href")).toContain(encodeURIComponent(VENUE_ID));
     expect(
-      gate!.compareDocumentPosition(extrasToggle()) & Node.DOCUMENT_POSITION_FOLLOWING,
+      gate!.compareDocumentPosition(extrasToggle("Add a story")) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
     // And the door says so up front, in words that name the account rule.
@@ -323,6 +323,10 @@ describe("price-first Pint Drop door", () => {
   it("keeps the entered price and drink when the reader chooses the sign-in action", async () => {
     localStorage.clear();
     await render(makeState({ authConfigured: true, dropForm: { price: "5.20", drink: "Guinness" } }));
+    expect(container.textContent).toContain("Add a bill or photo after you sign in.");
+    await act(async () => extrasToggle("Add a story").click());
+    expect(container.querySelector('input[type="file"]')).toBeNull();
+    expect(container.querySelector("textarea")).toBeTruthy();
     const gate = container.querySelector<HTMLAnchorElement>("a.spillSubmitLink")!;
     gate.addEventListener("click", (event) => event.preventDefault());
     await act(async () => gate.click());
