@@ -212,7 +212,7 @@ function expectFallbackRetained(fixture: ReturnType<typeof retentionFixture>) {
   expect(readdirSync(fixture.privateDir).some((file) => file.endsWith(".partial"))).toBe(false);
 }
 
-it("renews a read-only login and backs up all five schemas and private Storage through the executable", async () => {
+it("renews a read-only login and backs up all six schemas and private Storage through the executable", async () => {
   const result = await backup();
   expect(result.status, result.output).toBe(0);
   expect(calls[0]).toEqual({ url: `/v1/projects/${REF}/cli/login-role`, body: '{"read_only":true}', authorization: `Bearer ${TOKEN}` });
