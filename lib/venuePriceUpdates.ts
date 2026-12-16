@@ -50,7 +50,7 @@ export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = 
     if (row.priceColumn !== undefined) return [];
     // The legacy reader can mistake a coffee liqueur or its neighbour for coffee.
     // Only plain named coffee servings cross this display adapter.
-    if (row.category === "coffee" && !/^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(row.drinkLabel.trim())) return [];
+    if (row.category === "coffee" && !plainCoffeeLabel(row.drinkLabel)) return [];
     const label = row.drinkLabel.trim();
     if (/^[^\p{L}\p{N}]|^\p{Ll}/u.test(label) || isNonDrinkMenuItem(label)) return [];
     if (row.category === "alcohol-free") {
@@ -70,4 +70,10 @@ export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = 
       : update;
     return isValidDrinkPriceUpdate(menuUpdate, now, true) ? [menuUpdate] : [];
   });
+}
+
+function plainCoffeeLabel(label: string): boolean {
+  const name = label.trim();
+  if (/^(?:fresh filter coffee|caf[ée] (?:latte|mocha))$/i.test(name)) return true;
+  return /^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(name);
 }
