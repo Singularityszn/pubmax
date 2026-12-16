@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToReadableStream } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/nav/SiteNav", () => ({
@@ -22,7 +22,9 @@ import NewPlanPage from "@/app/plan/page";
 
 describe("new plan entry surface", () => {
   it("renders one planner entry owner", async () => {
-    const markup = renderToStaticMarkup(await NewPlanPage());
+    const stream = await renderToReadableStream(await NewPlanPage());
+    await stream.allReady;
+    const markup = await new Response(stream).text();
 
     expect(markup.match(/<form(?:\s|>)/g) ?? []).toHaveLength(1);
   });
