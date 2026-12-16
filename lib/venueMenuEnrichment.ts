@@ -152,6 +152,10 @@ export function applyVenueMenuEnrichment(
 // Link-only editorial checks. The harvested menu index also marks pubs as scraped
 // in the slim map and seeds future crawls. A link alone establishes neither.
 const officialMenus = new Map([
+  ["venue-dmtau6", { postcode: "W8 5NP", url: "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu" }],
+  ["venue-veok33", { postcode: "BR1 1PG", url: "https://www.swanandmitrebromley.co.uk/food" }],
+  ["venue-vbg6y4", { postcode: "SW17 8BH", url: "https://highpress25.co.uk/pub/rose-crown/" }],
+  ["venue-e4ezbd", { postcode: "N22 7SS", url: "https://www.thestartinggate.co.uk/menus/food" }],
   ["venue-13xdb1p", { postcode: "SW11 1SY", url: "https://www.theploughstjohnshill.co.uk/food-drink" }],
   ["venue-flflsf", { postcode: "N6 4AA", url: "https://thewrestlershighgate.com/kitchen/" }],
 ]);
