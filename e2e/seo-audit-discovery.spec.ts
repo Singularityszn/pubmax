@@ -152,8 +152,8 @@ test.describe("completed public discovery documents without JavaScript", () => {
   test("About explains anonymous saves and account features without JavaScript", async ({ page }) => {
     expect((await page.goto("/about"))?.status()).toBe(200);
     const description = page.locator('section[aria-labelledby="map"]');
-    await expect(description).toContainText("Browse and save pubs on this device without an account");
-    await expect(description).toContainText("Sign in to plan a crawl, send its invite link");
+    await expect(description).toContainText("Browse pubs, save them and plan a crawl on this device without an account");
+    await expect(description).toContainText("Sign in to keep the crawl, send its invite link");
     await expect(description).toContainText("sync saves, log prices and use Social");
   });
 

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { installAuthDoubles, signInForPlanner } from "./helpers/authDoubles";
 import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
 
-test("a phone guest checks a price, signs in to plan, corrects an incomplete plan, locks it, and invites a mate", async ({ page, browser }, testInfo) => {
+test("a phone guest checks a price, plans with the pub, signs in, corrects an incomplete plan, locks it, and invites a mate", async ({ page, browser }, testInfo) => {
   testInfo.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -22,16 +22,12 @@ test("a phone guest checks a price, signs in to plan, corrects an incomplete pla
   await pub.getByRole("button", { name: `Add to plan: ${venueName}` }).click();
   await expect(page).toHaveURL(/\/plan$/);
 
-  // The planner opens for an account with a handle. The sign-in door returns to it.
-  await expect(page.getByRole("heading", { level: 1, name: `Sign in to add ${venueName}` })).toBeVisible();
-  await page.locator(".planAccountGate").getByRole("link", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/login\?/);
-  const from = new URL(page.url()).searchParams.get("from");
-  const intent = await page.evaluate(() => JSON.parse(sessionStorage.getItem("pubmax:planning-intent:v1") ?? "null"));
-  expect(from).toBe(`/plan?add=${intent.acceptedVenueId}&addCity=${intent.cityId}`);
-  await page.screenshot({ path: testInfo.outputPath("plan-asks-for-sign-in.png") });
+  // The planner opens for a guest with the pub kept. The Plan stays on this device until its Save.
+  await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
+  await expect(page.getByText("Kept on this device. Sign in to save it and send it to your crew.")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("guest-plans-without-an-account.png") });
   await auth.signedInAs("A");
-  await page.goto(from!);
+  await page.reload();
   await expect(page.getByRole("button", { name: /Account options/ }).first()).toBeVisible();
 
   const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
