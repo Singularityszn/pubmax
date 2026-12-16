@@ -61,6 +61,7 @@ export const ANALYTICS_EVENTS = {
   pub_plan_clicked: [],
   plan_sign_in_shown: [],
   plan_pub_loaded: [],
+  plan_pub_added: [],
   plan_pub_load_failed: [],
   table_request_sent: ["source", "outcome"],
   whats_on_filter: [],
