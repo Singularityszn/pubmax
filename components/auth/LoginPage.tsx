@@ -21,8 +21,7 @@ import { useAuth, type SignOutScope } from "@/components/auth/AuthProvider";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { hasSocialAuthProviders, type AuthStartResult } from "@/lib/authProviderAvailability";
 import { useDeviceAccounts } from "@/components/auth/useDeviceAccounts";
-import PlanSignInShown from "@/components/plan/PlanSignInShown";
-import { safePlanActionReturnTo } from "@/lib/planSignIn";
+import { PlanLoginShown } from "@/components/plan/PlanSignInShown";
 import { usePlanActionLoginReturn } from "@/components/auth/usePlanActionLoginReturn";
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import HandlePasswordSignIn from "@/components/auth/HandlePasswordSignIn";
@@ -770,7 +769,7 @@ export default function LoginPage({
 
         {showForm ? (
           <section ref={formRegion} className="loginPageForm" aria-label="Sign-in options">
-            {safePlanActionReturnTo(from) ? <PlanSignInShown /> : null}
+            <PlanLoginShown from={from} />
             <DoorSwitch intent={intent} onChoose={chooseDoor} />
             <div className="authOptions">
               {configured ? (
