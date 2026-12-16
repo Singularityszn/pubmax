@@ -40,6 +40,7 @@ import {
   UK_BASE_SEARCH_GROUP_LABEL,
   UK_PLACE_SEARCH_GROUP_LABEL,
 } from "@/lib/mapSearchSuggest";
+import { useNationalPubFallback, type NationalSuggestion } from "./useNationalPubFallback";
 import { useMapSearchStations } from "./useMapSearchStations";
 import type { Locality } from "@/lib/localities";
 import type { UkBasePub } from "@/lib/ukBasePubs";
@@ -67,7 +68,7 @@ type FlatItem =
   | { type: "area"; item: AreaSuggestion }
   | { type: "pub"; item: PubSuggestion }
   | { type: "place"; item: PlaceSuggestion }
-  | { type: "ukBase"; item: UkBasePubSuggestion };
+  | { type: "ukBase"; item: UkBasePubSuggestion | NationalSuggestion };
 
 export type MapSearchSuggestProps = {
   id: string;
@@ -166,7 +167,7 @@ export default function MapSearchSuggest({
   const [venueIndexLoading, setSearchIndexLoading] = useState(false);
   const panelEnabled = mode === "overlay" || toolbarFocused;
   const { stations, loading: stationsLoading } = useMapSearchStations({ cityId, includeLocalResults, panelEnabled, query });
-  const searchIndexLoading = venueIndexLoading || stationsLoading;
+  const localLoading = venueIndexLoading || stationsLoading;
   const searchIndexPromiseRef = useRef<Promise<MapSearchIndex | null> | null>(null);
   // An index missing a city pack is shown, and asked for again on the next
   // focus or keystroke rather than kept until the page reloads.
@@ -281,7 +282,21 @@ export default function MapSearchSuggest({
       ...crossCityIndexedVenues.map((item) => ({ type: "indexedVenue" as const, item })),
     ], cityId, searchIndex?.cities ?? []), [cityId, crossCityIndexedVenues, currentCityVenueItems, searchIndex]);
 
-  const mergedUkBasePubs = useMemo(() => suggestions.ukBasePubs.slice(0, 12), [suggestions.ukBasePubs]);
+  const trimmed = query.trim();
+  const deferredTrimmed = deferredQuery.trim();
+  const querySettled = deferredTrimmed === trimmed;
+  const nearbyLink = useRef<HTMLAnchorElement>(null);
+  const nearby = cityId === "london" && includeLocalResults && stationQuery(trimmed).nearby;
+  const localMiss = panelEnabled && querySettled && !localLoading && onSelectUkBasePub &&
+    !nearby && priceResults === null && !suggestions.hasResults && indexedResults.length === 0;
+  const national = useNationalPubFallback(localMiss ? trimmed : "");
+  const searchIndexLoading = localLoading || national.loading;
+  const mergedUkBasePubs = useMemo(
+    () => national.rows.length ? national.rows : suggestions.ukBasePubs.slice(0, 12),
+    [national.rows, suggestions.ukBasePubs],
+  );
+  const pubGroupLabel = national.rows.length ? "UK pub results" : UK_BASE_SEARCH_GROUP_LABEL;
+
 
   const venuesLead = mapSearchVenuesLeadAreas({
     query: deferredQuery,
@@ -308,11 +323,6 @@ export default function MapSearchSuggest({
     return [...cities, ...areas, ...currentCityVenueItems, ...indexed, ...places, ...ukBase];
   }, [crossCityIndexedVenues, currentCityVenueItems, indexedCities, mergedUkBasePubs, suggestions, venuesLead]);
 
-  const trimmed = query.trim();
-  const deferredTrimmed = deferredQuery.trim();
-  const querySettled = deferredTrimmed === trimmed;
-  const nearbyLink = useRef<HTMLAnchorElement>(null);
-  const nearby = cityId === "london" && includeLocalResults && stationQuery(trimmed).nearby;
   const stationGuide = querySettled ? suggestions.areas.find(area => area.stationGuide)?.stationGuide : undefined;
   // Panel stays present for a typed miss so the combobox never collapses into a
   // silent empty state. Toolbar search still closes when focus deliberately
@@ -357,7 +367,9 @@ export default function MapSearchSuggest({
       } else if (entry.type === "ukBase") {
         // Prefer the dedicated seam (sets selectedBasePub + selectVenue) so the
         // unverified sheet opens; fall back to id-only select when unwired.
-        if (onSelectUkBasePub) onSelectUkBasePub(entry.item.pub);
+        if ("href" in entry.item) {
+          window.location.assign(new URL(entry.item.href, window.location.origin).href);
+        } else if (onSelectUkBasePub) onSelectUkBasePub(entry.item.pub);
         else onSelectVenue(entry.item.id);
         closeToolbarPanel();
       } else if (entry.type === "place") {
@@ -696,11 +708,11 @@ export default function MapSearchSuggest({
               {mergedUkBasePubs.length > 0 ? (
                 <div
                   role="group"
-                  aria-label={UK_BASE_SEARCH_GROUP_LABEL}
+                  aria-label={pubGroupLabel}
                   className="mapSearchSuggestGroup"
                 >
                   <p className="mapSearchSuggestGroupHead">
-                    <span>{UK_BASE_SEARCH_GROUP_LABEL}</span>
+                    <span>{pubGroupLabel}</span>
                   </p>
                   {mergedUkBasePubs.map((pub, offset) => {
                     const index = ukBaseStartIndex + offset;
@@ -723,7 +735,7 @@ export default function MapSearchSuggest({
                           ) : null}
                         </span>
                         <span className="mapSearchSuggestMeta">
-                          {pub.distanceLabel ? (
+                          {"distanceLabel" in pub && pub.distanceLabel ? (
                             <span className="mapSearchSuggestDistance">{pub.distanceLabel}</span>
                           ) : null}
                         </span>
