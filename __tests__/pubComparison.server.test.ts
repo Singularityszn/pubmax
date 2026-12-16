@@ -182,7 +182,10 @@ describe("comparison service", () => {
     const pub = { id, name: "The Three Cups", kind: "pub", lat: 53.95, lng: -1.08, address: "York", curatedVenueId: "" };
     data.base.mockResolvedValue(new Map([[id, { status: "ready", pub }]]));
     const result = await loadPubComparison({ ...request, venueIds: [id] });
-    expect(result.venues[0]).toMatchObject({ id, address: "York", totalPence: null, mapHref: expect.stringContaining("&at=") });
+    expect(result.venues[0]).toMatchObject({ id, address: "York", totalPence: null });
+    const link = new URL(result.venues[0]!.mapHref, "https://pubmaxxing.com");
+    expect(link.pathname).toBe("/map");
+    expect(Object.fromEntries(link.searchParams)).toEqual({ uk: "1", sel: id, at: "53.9500,-1.0800" });
     data.base.mockResolvedValue(new Map([[id, { status: "missing" }]]));
     await expect(loadPubComparisonCatalogue([id])).rejects.toMatchObject({ status: 404 });
     data.base.mockResolvedValue(new Map([[id, { status: "ready", pub: { ...pub, curatedVenueId: "venue-a" } }]]));

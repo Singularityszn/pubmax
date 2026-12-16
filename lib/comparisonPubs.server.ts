@@ -11,7 +11,7 @@ import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { searchUkNationalPubs, ukNationalPubsNear } from "@/lib/ukNationalPubSearch.server";
 import { lookupCanonicalVenue, readCityVenueIndex, type VenueRef } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
-import { venueMapUrl } from "@/lib/venueMapUrl";
+import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import type { LngLat } from "@/lib/walkRoute";
 import mapSearch from "@/public/data/map-search-index.json";
@@ -41,8 +41,9 @@ export function isComparisonPub(lookup: ComparisonLookup): lookup is FoundPub {
 }
 
 export function comparisonMapHref({ id, lat, lng }: VenueRef) {
-  const href = venueMapUrl(id);
-  return isNationalBaseVenueId(id) ? `${href}&at=${formatSelectionHint(lat, lng)}` : href;
+  return isNationalBaseVenueId(id)
+    ? venueShareMapUrl(id, formatSelectionHint(lat, lng))
+    : venueMapUrl(id);
 }
 
 export async function comparisonPubs(ids: readonly string[]): Promise<ComparisonLookup[]> {
