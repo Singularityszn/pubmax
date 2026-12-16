@@ -177,7 +177,15 @@ it.each(["leave", "late GET", "same ballot", "late success", "late failure", "ch
   if (race === "leave") {
     await act(async () => root.render(null));
     expect(transport.writes[0]?.signal?.aborted).toBe(false);
+    await render();
+    await answer(history(1));
+    await click(".messagePollOptions li:first-child button");
+    expect(transport.writes[0]?.signal?.aborted).toBe(true);
+    expect(transport.writes[1]?.body).toMatchObject({ optionIndex: 0 });
     await act(async () => transport.writes.shift()!.resolve(Response.json({ poll: ballot(0, 1) })));
+    expect(host.querySelector(".messagePoll [aria-busy=true]")?.textContent).toContain("Ship");
+    await act(async () => transport.writes.shift()!.resolve(outage()));
+    expect(host.querySelector(".messagePoll [role=alert]")?.textContent).toContain("confirm");
     return;
   }
   await act(async () => transport.writes.shift()!.resolve(outage()));
@@ -369,34 +377,20 @@ it("never draws a delayed read from the previous conversation, even on the way b
 });
 
 it.each(["account", "conversation"] as const)("opens at newest after a %s change while reading history", async (change) => {
-  const listHeight = vi.spyOn(HTMLUListElement.prototype, "scrollHeight", "get").mockReturnValue(976);
-  const listViewport = vi.spyOn(HTMLUListElement.prototype, "clientHeight", "get").mockReturnValue(400);
-  try {
-    await render();
-    await answer(thread("First reader"));
-    const list = host.querySelector<HTMLUListElement>(".threadMessages")!;
-    expect(list.scrollTop).toBe(976);
-    await act(async () => {
-      list.scrollTop = 100;
-      list.dispatchEvent(new Event("scroll"));
-    });
-    await poll();
-    await answer(thread("New message while reading history"));
-    expect(list.scrollTop).toBe(100);
+  const list = await readHistoryAt("First reader", false);
+  await poll();
+  await answer(thread("New message while reading history"));
+  expect(list.scrollTop).toBe(100);
 
-    const conversationId = change === "conversation" ? "conversation-b" : "conversation-a";
-    if (change === "account") {
-      viewer.current = { user: { id: "account-b" }, handle: "bob", accountRevision: 2 };
-      window.localStorage.setItem("pubmax_handle", "bob");
-    }
-    await render(conversationId);
-    await answer(thread("New identity newest message", conversationId));
-    expect(host.textContent).toContain("New identity newest message");
-    expect(host.querySelector<HTMLUListElement>(".threadMessages")?.scrollTop).toBe(976);
-  } finally {
-    listHeight.mockRestore();
-    listViewport.mockRestore();
+  const conversationId = change === "conversation" ? "conversation-b" : "conversation-a";
+  if (change === "account") {
+    viewer.current = { user: { id: "account-b" }, handle: "bob", accountRevision: 2 };
+    window.localStorage.setItem("pubmax_handle", "bob");
   }
+  await render(conversationId);
+  await answer(thread("New identity newest message", conversationId));
+  expect(host.textContent).toContain("New identity newest message");
+  expect(host.querySelector<HTMLUListElement>(".threadMessages")?.scrollTop).toBe(976);
 });
 
 it("keeps the page still through a cold failure and its recovery", async () => {
@@ -667,6 +661,7 @@ async function readHistoryAt(body: string, newest: boolean): Promise<HTMLUListEl
   await render();
   await answer(thread(body));
   const list = host.querySelector<HTMLUListElement>(".threadMessages")!;
+  expect(list.scrollTop).toBe(976);
   await act(async () => {
     list.scrollTop = newest ? 576 : 100;
     list.dispatchEvent(new Event("scroll"));

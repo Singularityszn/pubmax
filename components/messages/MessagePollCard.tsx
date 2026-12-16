@@ -30,24 +30,27 @@ export default function MessagePollCard({
   disabled?: boolean;
   onVote?: (optionIndex: number, signal: AbortSignal) => Promise<boolean>;
 }): React.JSX.Element {
-  const [failed, setFailed] = useState<number | null>(null);
-  if (failed !== null && failed === poll.viewerOptionIndex) setFailed(null);
-  const [attempt, setAttempt] = useState<{ index: number; owner: AbortController } | null>(null);
-  if (attempt && attempt.index === poll.viewerOptionIndex) setAttempt(null);
-  useLayoutEffect(() => () => attempt?.owner.abort(), [attempt]);
-  const pending = attempt?.index;
-  const busy = attempt !== null;
+  const [attempt, setAttempt] = useState<{
+    index: number;
+    previous: number | null;
+    owner: AbortController | null;
+  } | null>(null);
+  // A reopened thread can still show the original answer while a change is in flight.
+  if (attempt && attempt.index !== attempt.previous && attempt.index === poll.viewerOptionIndex) setAttempt(null);
+  const owner = attempt?.owner;
+  useLayoutEffect(() => () => owner?.abort(), [owner]);
+  const busy = Boolean(owner);
+  const pending = busy ? attempt?.index : undefined;
 
   const vote = useCallback(
     async (optionIndex: number) => {
-      if (!onVote || busy || disabled || optionIndex === poll.viewerOptionIndex) return;
-      const owner = new AbortController();
-      setAttempt({ index: optionIndex, owner });
-      setFailed(null);
-      const confirmed = await onVote(optionIndex, owner.signal).catch(() => false);
-      if (owner.signal.aborted) return;
-      if (!confirmed) setFailed(optionIndex);
-      setAttempt(null);
+      if (!onVote || busy || disabled) return;
+      const request = new AbortController();
+      const choice = { index: optionIndex, previous: poll.viewerOptionIndex };
+      setAttempt({ ...choice, owner: request });
+      const confirmed = await onVote(optionIndex, request.signal).catch(() => false);
+      if (request.signal.aborted) return;
+      setAttempt(confirmed ? null : { ...choice, owner: null });
     },
     [busy, disabled, onVote, poll.viewerOptionIndex],
   );
@@ -94,7 +97,7 @@ export default function MessagePollCard({
         {busy && <span className="sr-only">Sending your answer. </span>}
         {pollTotalLine(poll.totalVotes)}
       </p>
-      {failed !== null ? (
+      {attempt?.owner === null ? (
         <p className="messagePollError" role="alert">
           Couldn’t confirm your answer. Try again.
         </p>
