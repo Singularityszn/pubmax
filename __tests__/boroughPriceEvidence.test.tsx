@@ -205,7 +205,7 @@ describe("borough price evidence", () => {
 
 it("prices a round from the selected full pint and links to its pub and nearby station", async () => {
   dataset.venues = groupVenuePrices([
-    price({ price_gbp: 3.09 }),
+    price({ price_gbp: 3.09, measure: undefined }),
     price({ app_price_id: "pub-half", pub_name: "The Half", address: "2 Test Street", measure: "half pint", price_gbp: 2 }),
     price({ app_price_id: "pub-five", pub_name: "The Five", address: "3 Test Street", price_gbp: 5 }),
     price({ app_price_id: "pub-six", pub_name: "The Six", address: "4 Test Street", price_gbp: 5.01 }),
