@@ -20,6 +20,12 @@ describe("normalizeUkPriceBundleDrinkLabel", () => {
     expect(normalizeUkPriceBundleDrinkLabel(" - ")).toBeNull();
   });
 
+  it("keeps the shilling mark in a Scottish beer name", () => {
+    expect(normalizeUkPriceBundleDrinkLabel(" Tennents 80/- ")).toBe("Tennents 80/-");
+    expect(normalizeUkPriceBundleDrinkLabel("Heavy 70/- -")).toBe("Heavy 70/-");
+    expect(normalizeUkPriceBundleDrinkLabel("Beer /-")).toBe("Beer /");
+  });
+
   it("returns null for empty input", () => {
     expect(normalizeUkPriceBundleDrinkLabel("")).toBeNull();
     expect(normalizeUkPriceBundleDrinkLabel(null)).toBeNull();
