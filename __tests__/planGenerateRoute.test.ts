@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   cappedTestVenues, categoryIndexMock, chargedPaidLane,
   drinkRateInputs, drinkRatePhrases, fetchWalkLegRouteMock,
-  generatedVenue, generationIntake, GET,
+  generatedVenue, generationIntake, GET, generate, offeredVenueIds, westEndVenues,
   hashIp, inferNightContext, installPlanGenerateRouteHooks,
   isLimitedMock, loadConciergeVenuesMock, orsApiKeyMock,
   PLAN_GENERATION_TEST_NOW, planPriceEvidenceForVenues, planPriceLimits,
@@ -26,26 +26,6 @@ import { planStarterGenerationRequest } from "@/lib/planStarterAdmission.server"
 // The mocks, fixtures and hooks are shared in __tests__/helpers/planGenerateRoute.ts.
 describe("POST /api/plans/generate", () => {
   installPlanGenerateRouteHooks();
-
-  async function westEndVenues() {
-    const actual = await vi.importActual<typeof import("@/lib/concierge/venues.server")>("@/lib/concierge/venues.server");
-    const venues = await actual.loadConciergeVenues("london");
-    const named = (name: string) => {
-      const venue = venues.find((row) => row.name === name);
-      if (!venue) throw new Error(`missing ${name}`);
-      return venue;
-    };
-    return {
-      soho: ["The Dog & Duck", "Coach & Horses", "The Crown & Two Chairmen", "The Nellie Dean", "Shakespeares Head (Soho)"].map(named),
-      hercules: named("Hercules Pillars"),
-      threeCrowns: named("Three Crowns (Piccadilly)"),
-    };
-  }
-
-  async function generate(input: unknown) {
-    const response = await POST(new Request("http://localhost/api/plans/generate", { method: "POST", body: JSON.stringify(input) }));
-    return { status: response.status, body: await response.json() };
-  }
 
   it("generates in the explicitly selected city", async () => {
     loadConciergeVenuesMock.mockResolvedValueOnce([1, 2, 3].map((n) => generatedVenue(`v${n}`, { lat: 53.48064 + n * 0.001, lng: -2.24131 + n * 0.001 })));
@@ -87,12 +67,6 @@ describe("POST /api/plans/generate", () => {
     expect(status).toBe(400);
     expect(body.code).toBe("CITY_INVALID");
   });
-
-  function offeredVenueIds(body: { stops: { venueId: string; alternatives: { venueId: string }[] }[]; endingRecommendations: { kind: string; options: { id: string }[] }[] }) {
-    const extensions = body.endingRecommendations.find((ending) => ending.kind === "keep_going")?.options ?? [];
-    return [...body.stops, ...body.stops.flatMap((stop) => stop.alternatives)].map(({ venueId }) => venueId)
-      .concat(extensions.map(({ id }) => id));
-  }
 
   it.each([
     { areaFocus: "soho", lat: 51.5136, lng: -0.1338 },
