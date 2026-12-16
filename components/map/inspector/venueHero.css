@@ -138,6 +138,11 @@
   white-space: normal;
 }
 
+/* Reserve the real label width so the pub name and directions do not reflow. */
+.venueHeroLog[aria-hidden="true"] {
+  visibility: hidden;
+}
+
 /* The figure, then what it buys and the day it was seen. */
 .venueHeroPrice > span {
   display: grid;
