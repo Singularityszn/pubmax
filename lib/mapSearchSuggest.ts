@@ -605,43 +605,6 @@ function appendLocalityAndBoroughMatches(input: {
   }
 }
 
-function mergeResidentPubMatches(
-  input: MapSearchSuggestInput,
-  venues: readonly Venue[],
-  rankedPubs: PubSuggestion[],
-  pubLimit: number,
-  originPoint: [number, number],
-  origin: SuggestOrigin,
-): UkBasePubSuggestion[] {
-  // Resident base pubs only (lib/ukBasePubSearch.ts). Curated venues keep the
-  // Venues group; this is a separate "Pubs on the map" lane so an unpriced OSM
-  // pin never masquerades as a priced product row.
-  const shownVenueIds = new Set([...rankedPubs.map(({ id }) => id), ...(input.indexedVenueIds ?? [])]);
-  const baseMatches = searchUkBasePubsByName({
-    pubs: (input.ukBasePubs ?? []).filter(({ curatedVenueId }) => !shownVenueIds.has(curatedVenueId)),
-    query: input.query,
-    userLocation: input.userLocation,
-    mapCenter: input.mapCenter,
-    limit: input.ukBasePubLimit ?? SUGGEST_UK_BASE_PUB_LIMIT,
-  });
-
-  // A street or local name can match the base record alone. Open the loaded
-  // venue with its actual price when the map already knows who owns this pin.
-  const rankedUkBasePubs: UkBasePubSuggestion[] = [];
-  for (const match of baseMatches) {
-    const ownerId = match.pub.curatedVenueId;
-    if (ownerId && shownVenueIds.has(ownerId)) continue;
-    const owner = ownerId && rankedPubs.length < pubLimit && venues.find((venue) => venue.id === ownerId);
-    if (owner) {
-      rankedPubs.push(buildPubSuggestion(owner, originPoint, origin));
-      shownVenueIds.add(ownerId);
-    } else {
-      rankedUkBasePubs.push(match);
-    }
-  }
-  return rankedUkBasePubs;
-}
-
 /**
  * Everything the map search popup renders, derived once and hermetically
  * testable. Matches AREAS (the modelled Night Areas, then the Greater London
@@ -747,9 +710,19 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
           limit: input.placeLimit ?? SUGGEST_PLACE_LIMIT,
         });
 
-  const rankedUkBasePubs = isEmptyQuery ? [] : mergeResidentPubMatches(
-    input, venues, rankedPubs, pubLimit, originPoint, origin,
-  );
+  // Resident base pubs only (lib/ukBasePubSearch.ts). Curated venues keep the
+  // Venues group; this is a separate "Pubs on the map" lane so an unpriced OSM
+  // pin never masquerades as a priced product row.
+  const shownVenueIds = new Set([...rankedPubs.map(({ id }) => id), ...(input.indexedVenueIds ?? [])]);
+  const rankedUkBasePubs = isEmptyQuery
+    ? []
+    : searchUkBasePubsByName({
+        pubs: (input.ukBasePubs ?? []).filter(({ curatedVenueId }) => !shownVenueIds.has(curatedVenueId)),
+        query: input.query,
+        userLocation,
+        mapCenter,
+        limit: input.ukBasePubLimit ?? SUGGEST_UK_BASE_PUB_LIMIT,
+      });
 
   return {
     origin,
