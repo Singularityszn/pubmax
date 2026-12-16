@@ -169,6 +169,26 @@ describe("finished Plan routes", () => {
     expect(Boolean(container.querySelector('[data-testid="proposal-draft"]'))).toBe(canSwap);
   });
 
+  it.each(["member", "preview", "failed"])("keeps Join out of a finished guest's seat check until the %s answer", async (answer) => {
+    capability.role = "guest";
+    capability.token = "";
+    const saved = memberState(["The George"], 1);
+    const finished = { ...saved, plan: { ...saved.plan, status: "completed" } };
+    let resolveRead!: (value: Response) => void;
+    const pending = new Promise<Response>((resolve) => { resolveRead = resolve; });
+    vi.stubGlobal("fetch", vi.fn(async () => capability.token ? pending : jsonResponse(finished)));
+    await mountWithMemberRead(null);
+    capability.token = "recovered-seat";
+    await act(async () => { window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)); });
+    const checking = { stops: renderedStops(), join: !!container.querySelector(".invitePreview__join"),
+      status: !!container.querySelector('[role="status"]') };
+    await act(async () => resolveRead(answer === "failed" ? new Response(null, { status: 503 })
+      : jsonResponse(answer === "member" ? finished : preview)));
+    expect(checking).toEqual({ stops: [], join: false, status: true });
+    expect(renderedStops()).toEqual(answer === "member" ? ["The George"] : []);
+    expect(Boolean(container.querySelector(".invitePreview__join"))).toBe(answer !== "member");
+  });
+
   it("hides a finished route when a guest loses their seat before the next read resolves", async () => {
     capability.role = "guest";
     const saved = memberState(["The George", "The Swan"], 1);

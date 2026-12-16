@@ -162,18 +162,8 @@ export function canonicalStateFromBody(value: unknown): PlanState | null {
   return null;
 }
 
-/**
- * §4.10 boundary: the server never embeds the route in this component's props.
- * The page passes only the privacy-safe preview; a member's full state is
- * fetched from the capability-gated /api/plans/[id] (which returns the raw
- * PlanState only for a valid host/guest, else the preview).
- * Until — or unless — that member state arrives, only the redacted preview renders.
- *
- * The read follows the capability rather than the mount (battle test M01, M02);
- * usePlanMemberRead owns that rule. A read that comes back as the PREVIEW is an
- * answer rather than a failure, so it also takes the route back down when a
- * capability is revoked.
- */
+// Only the preview crosses the server boundary. A member route comes from
+// the seat-authorized read, and a later preview withdraws it.
 export default function PlanSummary({
   planId,
   initialPreview,
@@ -189,11 +179,8 @@ export default function PlanSummary({
   const [memberMount, setMemberMount] = useState<PlanMemberMount | null>(null);
   const readScope = `${accountKey}:${scope}`;
   const lastReadScope = useRef(readScope);
-  const { identityResolved } = useAuth();
-  // The session lane, gated the way PlanCrew gates its own: asking before
-  // identity has resolved cannot spend the recovery write, so it would be a
-  // question that could never come back a member. An account change drops the
-  // Plan's authority, so each account asks once.
+  const { identityResolved, identityUnavailable, loading, user } = useAuth();
+  // Only a resolved identity can recover its seat. Ask once per account.
   const sessionAsked = useRef<string | null>(null);
   useEffect(() => {
     if (!identityResolved || sessionAsked.current === accountKey) return;
@@ -217,6 +204,8 @@ export default function PlanSummary({
       } else if (isPlanPreviewProjection(body)) {
         setState(null);
         setMemberScope("");
+      } else {
+        setState((current) => current && isFinished(current) ? null : current);
       }
     });
   }, [planId, scope, accountKey, readScope]);
@@ -227,10 +216,19 @@ export default function PlanSummary({
     setState((current) => current && !isFinished(current) && current.plan.id === next.plan.id ? next : current);
   }, []);
 
-  // No rail on the teaser: the rail is the ROUTE's spine, and a preview has no
-  // route to hang on it. At 390 it landed at x 66 while the preview copy starts
-  // at x 43, so it struck through the host's name and the join control.
-  if (!state || (isFinished(state) && (state.plan.id !== planId || memberScope !== scope || memberMount?.accountKey !== accountKey))) {
+  const settling = !scope && !identityResolved && !identityUnavailable && (loading || Boolean(user));
+  const checking = Boolean(state && isFinished(state) && (settling || state.plan.id !== planId
+    || memberScope !== scope || memberMount?.accountKey !== accountKey));
+  useEffect(() => {
+    if (!checking) return;
+    const timeout = window.setTimeout(() => setState(null), 8_000);
+    return () => window.clearTimeout(timeout);
+  }, [checking, readScope]);
+
+  if (checking) return <section className="planSummary" aria-label="The route">
+    <p role="status">Checking your route…</p>
+  </section>;
+  if (!state) {
     return (
       <section className="planSummary" aria-labelledby="plan-stops-title">
         <div className="planSummary__heading planSummary__heading--teaser">
