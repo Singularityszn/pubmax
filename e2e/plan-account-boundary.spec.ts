@@ -441,14 +441,16 @@ for (const width of [390, 1440]) {
     const stops = page.locator(".planStop");
     await expect(stops).toHaveCount(3);
     const names = await stops.allTextContents();
+    await shot(page, `guest-before-header-${width}`);
     await page.locator(".authUserNav .authCompactTrigger:visible").click();
     if (width === 390) await expect(page).toHaveURL(/\/login\?/);
     else await expect(page.locator(".authMenu:visible")).toBeVisible();
     await auth.signedInAs("A");
     if (width === 390) await page.goto("/plan");
     else await providerEvent(page, "A");
-    await signedIn(page, "A");
+    await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
     await expect(stops).toHaveText(names);
+    await shot(page, `guest-after-header-${width}`);
     expect(saves).toBe(0);
   });
 }
