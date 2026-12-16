@@ -1,0 +1,523 @@
+{
+  "source": "PubWatch UK",
+  "sourceId": "pubwatch-uk",
+  "readAt": "2026-12-16T03:56:51.897Z",
+  "counts": {
+    "pagesRead": 248,
+    "pricedPages": 12,
+    "droppedUnnamed": 0,
+    "rows": 54
+  },
+  "rows": [
+    {
+      "venueId": "venue-uk-n2177262557",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-hanging-bat--n2177262557",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2177262557",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-hanging-bat--n2177262557",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2177262557",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-hanging-bat--n2177262557",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2177262557",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-hanging-bat--n2177262557",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2177262557",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-hanging-bat--n2177262557",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2177262557",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-hanging-bat--n2177262557",
+      "category": "wine",
+      "drinkLabel": "Tempranillo",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2564766075",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--soba--n2564766075",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2564766075",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--soba--n2564766075",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2564766075",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--soba--n2564766075",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2564766075",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--soba--n2564766075",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2564766075",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--soba--n2564766075",
+      "category": "wine",
+      "drinkLabel": "Tempranillo/Grenache",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3028074576",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-parliament-arms--n3028074576",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3028074576",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-parliament-arms--n3028074576",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3028074576",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-parliament-arms--n3028074576",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3028074576",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-parliament-arms--n3028074576",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3028074576",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-parliament-arms--n3028074576",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3028074576",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-parliament-arms--n3028074576",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Italy)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3028074576",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-parliament-arms--n3028074576",
+      "category": "wine",
+      "drinkLabel": "Tempranillo (Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n322064154",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--brass-monkey-grange--n322064154",
+      "category": "wine",
+      "drinkLabel": "Vidriada Airen",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n322064154",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--brass-monkey-grange--n322064154",
+      "category": "wine",
+      "drinkLabel": "Vidriada Tempranillo",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3298880200",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-beverly--n3298880200",
+      "category": "wine",
+      "drinkLabel": "Adria Vini Il Traliccio Sangiovese 2025",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3298880200",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-beverly--n3298880200",
+      "category": "wine",
+      "drinkLabel": "Adria Vini Il Traliccio Trebbiano 2025",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5212052437",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--orchard-hotel--n5212052437",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5212052437",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--orchard-hotel--n5212052437",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5212052437",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--orchard-hotel--n5212052437",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5212052437",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--orchard-hotel--n5212052437",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5212052437",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--orchard-hotel--n5212052437",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5212052437",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--orchard-hotel--n5212052437",
+      "category": "wine",
+      "drinkLabel": "Merlot (Savino)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5212052437",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--orchard-hotel--n5212052437",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Giotto)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n570313187",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--roseleaf--n570313187",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n570313187",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--roseleaf--n570313187",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n570313187",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--roseleaf--n570313187",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n570313187",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--roseleaf--n570313187",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n570313187",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--roseleaf--n570313187",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n570313187",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--roseleaf--n570313187",
+      "category": "wine",
+      "drinkLabel": "Corte Vigna Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n570313187",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--roseleaf--n570313187",
+      "category": "wine",
+      "drinkLabel": "Cullinan View Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6483716216",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/aberdeen--the-tilted-wig--n6483716216",
+      "category": "wine",
+      "drinkLabel": "Nello Pinot Grigio / Coldridge Estate Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6483716216",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/aberdeen--the-tilted-wig--n6483716216",
+      "category": "wine",
+      "drinkLabel": "Veldt Range Merlot / Red Rock Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n688459413",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-flying-horse--n688459413",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n688459413",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-flying-horse--n688459413",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w217397548",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-dunkeld--taybank--w217397548",
+      "category": "wine",
+      "drinkLabel": "Campo Flores Tinto Orgánico, Tempranillo & Garnacha, La Manc",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w217397548",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-dunkeld--taybank--w217397548",
+      "category": "wine",
+      "drinkLabel": "Te Quiero Organic Field Blend White, La Mancha",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w60684490",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--old-chain-pier--w60684490",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w60684490",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--old-chain-pier--w60684490",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w60684490",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--old-chain-pier--w60684490",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w60684490",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--old-chain-pier--w60684490",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w60684490",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--old-chain-pier--w60684490",
+      "category": "wine",
+      "drinkLabel": "Cristatus, Macabeo x Airen (Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w60684490",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--old-chain-pier--w60684490",
+      "category": "wine",
+      "drinkLabel": "Place du Village (France)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w971200934",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/aberdeen--mains-of-scotstown-inn--w971200934",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w971200934",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/aberdeen--mains-of-scotstown-inn--w971200934",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w971200934",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/aberdeen--mains-of-scotstown-inn--w971200934",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w971200934",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/aberdeen--mains-of-scotstown-inn--w971200934",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w971200934",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/aberdeen--mains-of-scotstown-inn--w971200934",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w971200934",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/aberdeen--mains-of-scotstown-inn--w971200934",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    }
+  ]
+}
