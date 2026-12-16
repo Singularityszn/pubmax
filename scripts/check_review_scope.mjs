@@ -114,6 +114,8 @@ export const REGENERATED_LANES = [
       /^scripts\/build_slim_index\.mjs$/,
       /^scripts\/lib\/slimShards\.mjs$/,
       /^public\/data\/pint_prices_app_dataset\.json$/,
+      // build_slim_index passes these London facts to buildVenueFeatureHints.
+      /^data\/osm\/facts\/london_pub_facts\.json$/,
       // The builder reads the UK price bundle for each venue's soft-drink hints.
       /^public\/data\/uk_prices\/rows\.json$/,
       // The bundle parser holds the row quarantine that decides recorded pints.
