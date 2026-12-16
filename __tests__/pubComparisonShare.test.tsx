@@ -53,6 +53,11 @@ describe("comparison sign-in door", () => {
     await click("Copy meetup");
     const meeting = () => container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Meeting details"]');
     expect(meeting()?.value).toBe("📍 The Crown, a Street\nhttps://pubmaxxing.com/pubs/venue-a");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await click("Copy meetup");
+    expect(writeText).toHaveBeenCalledWith("📍 The Crown, a Street\nhttps://pubmaxxing.com/pubs/venue-a");
+    expect(container.textContent).toContain("Meetup copied for The Crown, a Street.");
     await click("2 only");
     expect(meeting()).toBeNull();
     expect(container.textContent).not.toContain("Copy meetup");

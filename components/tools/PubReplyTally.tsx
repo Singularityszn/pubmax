@@ -87,7 +87,7 @@ function CopyMeetup({ venues, time }: Pick<Question, "venues" | "time">) {
     setStatus("");
     try {
       await navigator.clipboard.writeText(text);
-      setStatus(`Meetup copied for ${label(pub, venues)}.`);
+      setStatus(`Meetup copied for ${comparisonPubLabel(pub)}.`);
     } catch {
       setManual(text);
       setStatus("Select the meeting details to copy them.");
