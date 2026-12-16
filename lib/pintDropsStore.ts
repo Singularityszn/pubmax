@@ -18,6 +18,7 @@ import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 
 import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
 import type { CityId } from "@/lib/cities";
+import { cityVenueIdPattern } from "@/lib/cityVenueIds";
 import type { Provenance } from "@/lib/curation";
 import {
   cleanDrinkMeasure,
@@ -1798,6 +1799,7 @@ export const supabasePintDropStore: PintDropStore = {
     const author = await resolveAuthor(authorHandle, (h) => supabaseIdentityHandleStore.wornHandles(h));
     const authorHandles = author ? wornHandleList(author) : [];
     const venueIds = venueId ? await storedVenueIds(venueId) : [];
+    const cityScope = venueId ? null : cityVenueIdPattern(cityId ?? "london");
     // Base visible read, newest-first, capped. Split from the visibility filter
     // so we can retry WITHOUT it if migration 0012 isn't applied to this DB yet
     // (pre-0012 every row is effectively `public`, so an unfiltered read is safe).
@@ -1810,6 +1812,8 @@ export const supabasePintDropStore: PintDropStore = {
         .limit(MAX_PUBLIC_DROPS);
       if (venueIds.length === 1) q = q.eq("venue_id", venueIds[0]);
       else if (venueIds.length > 1) q = q.in("venue_id", venueIds);
+      if (cityScope?.negate) q = q.not("venue_id", "match", cityScope.pattern);
+      else if (cityScope) q = q.regexMatch("venue_id", cityScope.pattern);
       if (authorHandles.length === 1) q = q.eq("handle", authorHandles[0]);
       else if (authorHandles.length > 1) q = q.in("handle", authorHandles);
       return q;
