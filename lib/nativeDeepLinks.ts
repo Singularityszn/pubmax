@@ -13,8 +13,10 @@ import { IOS_EMAIL_AUTH_MODE } from "@/lib/nativeEmailPkce";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { navigateNativeBrowser } from "@/lib/nativeNavigation";
 import { closeSystemBrowser, isOAuthCallbackPath } from "@/lib/nativeOAuth";
+import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
 
 const APP_ORIGIN = "https://pubmaxxing.com";
+const INVITE_PREFIX = "/invite/";
 
 /**
  * The route families a shared PUBMAXX link may open the binary with. This list
@@ -41,6 +43,7 @@ const APP_ORIGIN = "https://pubmaxxing.com";
  */
 const ALLOWED_PATH_PREFIXES = [
   "/plan/",
+  INVITE_PREFIX,
   "/rounds/",
   "/social/leagues/join/",
   "/p/",
@@ -62,7 +65,7 @@ const ALLOWED_PATH_PREFIXES = [
  * open the night while the link somebody shared about the same night could
  * not.
  */
-const ALLOWED_EXACT_PATHS = ["/auth/callback", "/map", "/tonight", "/near", "/plan"] as const;
+const ALLOWED_EXACT_PATHS = ["/auth/callback", "/map", "/tonight", "/near", "/plan", "/guides"] as const;
 
 /** Both halves of the allow list, in the order the manifests declare them. */
 export const NATIVE_DEEP_LINK_PATH_PREFIXES: readonly string[] = ALLOWED_PATH_PREFIXES;
@@ -115,7 +118,7 @@ function isAllowedPath(pathname: string): boolean {
 function schemeLinkPath(url: URL): string | null {
   if (url.username || url.password || url.port || !url.hostname) return null;
   const pathname = `/${url.hostname}${url.pathname}`;
-  if (SCHEME_REFUSED_PATHS.includes(pathname)) return null;
+  if (SCHEME_REFUSED_PATHS.includes(pathname) || pathname.startsWith(INVITE_PREFIX)) return null;
   if (!isAllowedPath(pathname) && !SCHEME_ONLY_EXACT_PATHS.some((path) => pathname === path)) {
     return null;
   }
@@ -160,6 +163,10 @@ export function nativeDeepLinkPath(rawUrl: string, options: NativeDeepLinkOption
       if (!isOwnAuthCallback(url, options)) return null;
     } else if (isAuthResponseFragment(url.hash)) {
       return null;
+    }
+    // Only a local sign-in return can carry a pending reply. A shared link opens the card.
+    if (url.pathname.startsWith(INVITE_PREFIX)) {
+      return planInviteSharePath(url.pathname.slice(INVITE_PREFIX.length));
     }
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {

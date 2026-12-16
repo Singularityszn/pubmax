@@ -5,6 +5,8 @@
         "appIDs": ["TEAMID.com.pubmaxx.app"],
         "components": [
           { "/": "/plan/*", "comment": "Shared plan deep links open in the app" },
+          { "/": "/invite/*", "comment": "Open a shared Plan invitation" },
+          { "/": "/guides", "comment": "Open the pub walk selected by the sender" },
           { "/": "/rounds/*", "comment": "Round invites open in the app" },
           { "/": "/social/leagues/join/*" },
           { "/": "/p/*", "comment": "Pub detail pages open in the app" },
