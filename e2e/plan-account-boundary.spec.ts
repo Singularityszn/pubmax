@@ -442,12 +442,17 @@ for (const width of [390, 1440]) {
     await expect(stops).toHaveCount(3);
     const names = await stops.allTextContents();
     await shot(page, `guest-before-header-${width}`);
+    const markerKey = "pubmax:plan-sign-in:v1";
+    await page.evaluate(key => sessionStorage.setItem(key, JSON.stringify({ at: 1, owner: null })), markerKey);
     await page.locator(".authUserNav .authCompactTrigger:visible").click();
-    if (width === 390) await expect(page).toHaveURL(/\/login\?/);
-    else await expect(page.locator(".authMenu:visible")).toBeVisible();
+    if (width !== 390) {
+      await expect(page.locator(".authMenu:visible")).toBeVisible();
+      expect(await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!).at, markerKey)).toBe(1);
+      await page.getByRole("link", { name: "Open full sign-in page" }).click();
+    }
+    await expect(page).toHaveURL(/\/login\?/);
     await auth.signedInAs("A");
-    if (width === 390) await page.goto("/plan");
-    else await providerEvent(page, "A");
+    await page.goto("/plan");
     await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
     await expect(stops).toHaveText(names);
     await shot(page, `guest-after-header-${width}`);

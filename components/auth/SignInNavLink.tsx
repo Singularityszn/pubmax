@@ -40,13 +40,13 @@ export default function SignInNavLink({
       aria-label={ariaLabel}
       onClick={(event) => {
         onPress?.();
-        keepPlanAtHeaderSignIn(fallbackPath);
         refreshHref(event);
       }}
       onContextMenu={refreshHref}
       onNavigate={(event) => {
         onPress?.();
         event.preventDefault();
+        keepPlanAtHeaderSignIn(fallbackPath);
         router.push<string>(signInPageHrefFromLocation(window.location, safeFallback));
       }}
     >
