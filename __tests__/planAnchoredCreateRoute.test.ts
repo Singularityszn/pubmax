@@ -419,6 +419,6 @@ describe("POST /api/plans — anchored lock", () => {
       anchorSource: null,
       outcome: null,
     });
-    expect(genericBody.eventTokens).not.toHaveProperty("planDraftSaved");
+    expect(genericBody.eventTokens).toEqual({ planDraftSaved: "", planAccepted: "", meaningfulCoreAction: "" });
   });
 });

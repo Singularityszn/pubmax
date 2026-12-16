@@ -12,6 +12,7 @@
 // It shows only for an account that already owns a handle. An account still
 // choosing one meets the claim step instead, so the two never stack.
 
+import "./arrivalWelcome.css";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
