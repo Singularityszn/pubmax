@@ -281,9 +281,8 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
     </label> : null}
     {!either ? <DepartureFields venues={venues} busy={busy} deadline={deadline} updateDeadline={updateDeadline} /> : null}
     <ShareActions text={incomplete ? null : text} time={time} busy={busy} message={message} either={either} share={share} />
-    {either && !incomplete ? <PubReplyTally
-      key={JSON.stringify([accountRevision, user?.id, venues.map(pub => pub.id), time, departure])}
-      venues={venues} when={when ?? ""} /> : null}
+    {either && when !== null ? <PubReplyTally
+      key={`tally:${pollKey}`} venues={venues} when={when} /> : null}
     {!either && venues.length >= 2 ? <HostedVote venues={venues} /> : null}
     {session.signedIn && user && handle && when !== null ? <PrivatePoll
       key={pollKey} venues={venues} handle={handle} either={either} when={when}
