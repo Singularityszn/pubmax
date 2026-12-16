@@ -248,6 +248,9 @@ function BasePubPage({ pub, prices }: {
     <main id="main" className="pubPage">
       <SiteNav active="pubs" />
       <div className="pubPage__inner">
+        {!pub.unnamed ? (
+          <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
+        ) : null}
         <Screen
           as="section"
           title={pub.name}
