@@ -50,6 +50,7 @@ describe("GET /api/hygiene", () => {
       ),
     );
     expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     const body = await res.json();
     expect(body.rating.fhrsid).toBe(1026539);
     expect(body.rating.ratingValue).toBe(5);

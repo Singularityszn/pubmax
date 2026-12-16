@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { publicApiError } from "@/lib/apiError";
+import { jsonCached } from "@/lib/apiResponses";
 import {
   NEAR_PRICE_TRUST_COLLECTED_DATE,
   resolveNearPriceTrust,
@@ -50,9 +51,9 @@ export async function GET(request: Request): Promise<Response> {
     const evidence = resolveNearPriceTrust(read.value.venue);
     if (evidence) results.push(evidence);
   }
-  return json({
-    status: degraded ? "degraded" : "ready",
-    collectedAt: NEAR_PRICE_TRUST_COLLECTED_DATE,
-    results,
-  });
+  if (degraded) return json({ status: "degraded", collectedAt: NEAR_PRICE_TRUST_COLLECTED_DATE, results });
+  // A ready answer comes only from the bundled Venue Dataset, so the edge may
+  // hold it until the next deploy. A degraded one stays no-store.
+  const ready: NearPriceTrustResponse = { status: "ready", collectedAt: NEAR_PRICE_TRUST_COLLECTED_DATE, results };
+  return jsonCached(ready);
 }
