@@ -96,7 +96,7 @@ function Walk({ trails }: { trails: SignTrail[] }) {
   return (
     <div className="signSafari" ref={walk}>
       {unavailable && <p role="status">That trail is unavailable. Try the UK clues or pick another town.</p>}
-      <p>Spot all three in daylight. No need to go in or buy a thing.</p>
+      <p>Play in daylight. No need to go in.</p>
       <label>Choose a trail
         <select value={city} onChange={(event) => choose(event.target.value)}>
           <option value="anywhere">Anywhere in the UK</option>
@@ -104,7 +104,7 @@ function Walk({ trails }: { trails: SignTrail[] }) {
         </select>
       </label>
       <p className="guidesSectionDek">
-        {trail ? "Clues come from pub names. The signs outside may differ." : "Look for words or pictures on pub signs."}
+        {trail ? "Clues use pub names. Signs may differ." : "Look for words or pictures on pub signs."}
       </p>
       <ol aria-label={area}>
         {signs.map((sign, index) => {
@@ -119,12 +119,12 @@ function Walk({ trails }: { trails: SignTrail[] }) {
                 {index + 1}. {names[sign]}
                 <input type="checkbox" checked={found} onChange={() => update(mask ^ marks[sign])} />
               </label>
-              {stop && <Link<string> href={stop.href} prefetch={false}>{stop.name} · Map ↗</Link>}
+              {stop && <Link<string> href={stop.href} prefetch={false}>{stop.name} · Map&nbsp;↗</Link>}
             </li>
           );
         })}
       </ol>
-      <p role="status"><strong>{total} of 3</strong> signs spotted. {total === 3 ? "Here’s your postcard." : "Find all three for a postcard."}</p>
+      <p role="status"><strong>{total} of 3</strong> signs spotted.{total === 3 && " Here’s your postcard."}</p>
       {total === 3 && <Postcard key={city} area={area} signs={signs} />}
       <div className="signSafariActions">
         <GuideShare key={city} label="Challenge a mate" title={`Pub Sign Safari · ${area}`}

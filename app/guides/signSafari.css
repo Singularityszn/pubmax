@@ -57,9 +57,9 @@
 }
 .signSafari li a { font-size: var(--text-sm); }
 @media (max-width: 36rem) {
-  .signSafari li { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .signSafari li label { flex: 1 0 10rem; }
   .signSafari li input { margin-inline-start: auto; }
-  .signSafari li a { padding-inline-start: calc(44px + var(--space-2)); }
+  .signSafari li a { flex: 1 0 8rem; max-width: 100%; text-wrap: balance; }
 }
 .signSafari input { inline-size: 1.35em; block-size: 1.35em; accent-color: var(--tile); }
 .signSafari select {
