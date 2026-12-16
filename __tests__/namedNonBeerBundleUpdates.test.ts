@@ -46,8 +46,8 @@ it("keeps unmeasured price columns out of the menu instead of merging them into 
 });
 
 it("keeps the printed names of filter coffee and café drinks without admitting liqueurs or mixed labels", () => {
-  const plain = ["Fresh Filter Coffee", "Café Latte", "Cafe Mocha", "Café Mocha"];
-  const ambiguous = ["Irish Coffee", "Café Latte Liqueur", "Coffee & Brandy", "Mocha Martini", "Café Latte / Mocha"];
+  const plain = ["Fresh Filter Coffee", "Café Latte", "Cafe Mocha", "Café Mocha", "Coffee (Cafetière)", "Selections of Coffees"];
+  const ambiguous = ["Irish Coffee", "Café Latte Liqueur", "Coffee & Brandy", "Mocha Martini", "Café Latte / Mocha", "Irish Coffee (Cafetière)", "Selections of Coffees with Liqueur"];
   const rows = [...plain, ...ambiguous].map(drinkLabel => ({ ...coffee, drinkLabel }));
   expect(namedBundleMenuUpdates(rows).map(update => update.drinkName)).toEqual(plain);
 });
