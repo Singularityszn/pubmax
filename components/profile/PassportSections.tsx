@@ -16,6 +16,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import PassportMutualVote from "./PassportMutualVote";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
@@ -355,20 +356,23 @@ function PassportTaste({ handle }: { handle: string }) {
   return taste ? <PassportTasteCard facts={taste.facts ?? []} /> : null;
 }
 
-function OverlapRow({ title, venues }: { title: string; venues: readonly PassportVenue[] }) {
+function OverlapRow({ title, venues, vote }: { title: string; venues: readonly PassportVenue[]; vote?: boolean }) {
   if (!venues.length) return null;
+  const links = (
+    <ul className="passportList">
+      {venues.map((venue) => (
+        <li key={venue.venueId} className="passportRow">
+          <Link<string> prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
+            {venue.venueName || "A pub"}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <div className="passportSection">
       <h2 className="passportSectionTitle">{title}</h2>
-      <ul className="passportList">
-        {venues.map((venue) => (
-          <li key={venue.venueId} className="passportRow">
-            <Link<string> prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
-              {venue.venueName || "A London pub"}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {vote && venues.length > 1 ? <PassportMutualVote key={JSON.stringify(venues)} venues={venues}>{links}</PassportMutualVote> : links}
     </div>
   );
 }
@@ -436,7 +440,7 @@ function PassportOverlapRows({ overlap }: { overlap: PassportOverlapRead }): Rea
     <div id="passport-overlap">
       {been ? <PassportBeenCompare been={been} /> : null}
       <OverlapRow title={PASSPORT_COPY.overlapTop} venues={overlap.topFive} />
-      <OverlapRow title={PASSPORT_COPY.overlapWanted} venues={overlap.wantToTry} />
+      <OverlapRow title={PASSPORT_COPY.overlapWanted} venues={overlap.wantToTry} vote />
     </div>
   );
 }
@@ -446,7 +450,7 @@ function PassportOverlap({ handle }: { handle: string }) {
   const read = usePassportRead<PassportOverlapRead>("overlap", handle, Boolean(user));
   if (read.status === "unavailable") return <ReadUnavailable subject="your shared pubs" onRetry={read.retry} />;
   const overlap = read.body;
-  return overlap ? <PassportOverlapRows overlap={overlap} /> : null;
+  return overlap ? <PassportOverlapRows key={`${handle}:${user?.id}`} overlap={overlap} /> : null;
 }
 
 export default function PassportSections({
