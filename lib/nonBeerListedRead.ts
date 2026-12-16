@@ -1,10 +1,15 @@
-import type { NonBeerListedIndex } from "@/lib/landingNonBeerEligibility";
+import type { ListedPourObservation, NonBeerListedIndex } from "@/lib/landingNonBeerEligibility";
+
+export type MapListedIndex = NonBeerListedIndex & {
+  /** Older cached indexes contain only the four budget lanes. */
+  softDrinks?: Record<string, ListedPourObservation[]>;
+};
 
 export type NonBeerListedRead =
   | { phase: "loading"; attempt: number }
   | { phase: "degraded"; attempt: number }
-  | { phase: "ready"; attempt: number; index: NonBeerListedIndex };
-type Event = { type: "start" } | { type: "retry" } | { type: "ready"; attempt: number; index: NonBeerListedIndex } | { type: "failed"; attempt: number };
+  | { phase: "ready"; attempt: number; index: MapListedIndex };
+type Event = { type: "start" } | { type: "retry" } | { type: "ready"; attempt: number; index: MapListedIndex } | { type: "failed"; attempt: number };
 
 export function transitionNonBeerListedRead(state: NonBeerListedRead, event: Event): NonBeerListedRead {
   switch (event.type) {
