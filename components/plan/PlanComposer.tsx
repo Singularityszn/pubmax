@@ -64,6 +64,7 @@ import { ROUTED_WALK_TRANSPORT_BASIS } from "@/lib/routeLegs";
 import type { WalkLegDistance } from "@/lib/walkRoute";
 import { discardBody } from "@/lib/responseBody";
 import { laneSourceFromSearch, trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
+import { planAccountProp } from "@/lib/analyticsEvents";
 import { errorShownKindFromStatus, trackErrorShown } from "@/lib/analyticsErrorShown";
 import { ASK_PLAN_DRAFT_STORAGE_KEY, type AskPlanDraft } from "@/lib/ask/types";
 import {
@@ -3402,8 +3403,9 @@ function PlanComposerForm({
       if (new URLSearchParams(window.location.search).get("from") === "onboarding") {
         recordWebPushHighIntentAction();
       }
-      trackEvent("plan_started");
-      trackEvent("plan_generated", { stops: suggested.length, grounded });
+      const account = planAccountProp(Boolean(user));
+      trackEvent("plan_started", { account });
+      trackEvent("plan_generated", { stops: suggested.length, grounded, account });
       // Say what happened to the drafted pubs, ahead of the usual line.
       const shown = palDraftRouteLines(palDraft, kept, suggested.map((stop) => stop.venueName), {
         conciergeNote,
@@ -3525,7 +3527,7 @@ function PlanComposerForm({
     return attempt;
   }
 
-  async function lockPlan() {
+  async function lockPlan(resumed = false) {
     const lifetimeSignal = formLifetime.current?.signal;
     if (!lifetimeSignal) return;
     const signal = compositeActionSignal([lifetimeSignal, readProviderAccountSignal()]);
@@ -3605,7 +3607,7 @@ function PlanComposerForm({
         }
       }
       await savePendingPlanCover(planId, pendingCoverState);
-      trackEvent("plan_saved", { stops: completeStops.length, grounded });
+      trackEvent("plan_saved", { stops: completeStops.length, grounded, resumed });
       trackMeaningfulCoreAction("plan_saved");
       const owner = requestOwner.current;
       clearConsumedComposerDrafts(owner);
@@ -3628,7 +3630,7 @@ function PlanComposerForm({
 
   const saveSignIn = <>
     {signInDialog}
-    <ResumePlanAction ready={canPersist && !readOnly && identityResolved} onReturn={lockPlan} />
+    <ResumePlanAction ready={canPersist && !readOnly && identityResolved} onReturn={() => void lockPlan(true)} />
   </>;
 
   const routeStaleNotice = routeStale && stops.length && (!provisionalStop || !heldVenueId) ? (
