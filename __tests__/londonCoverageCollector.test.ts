@@ -77,6 +77,8 @@ it.each([
   ["https://example.com/", "https://example.com/website-usage/", "personal-copy", 0],
   ["https://example.com/", "https://example.com/website-usage/", "permitted", 1],
   ["https://example.com/", "https://example.com/website-usage/", "unreadable", 0],
+  ["https://example.com/", "https://example.com/website-usage/", "script-only", 0],
+  ["https://example.com/", "https://example.com/terms", "blank", 0],
   ["https://www.example.com/", "http://example.com/terms", "prohibited", 0],
   ["http://example.com/", "https://www.example.com/terms", "robots-refused", 0],
   ["https://example.com/", "http://www.example.com/terms", "permitted", 1],
@@ -97,6 +99,10 @@ it.each([
       { headers: { "content-type": "text/html" } },
     );
     if (url === terms && policy === "unreadable") return new Response(null, { status: 404 });
+    if (url === terms && policy === "script-only") {
+      return new Response("<script>renderTerms()</script>", { headers: { "content-type": "text/html" } });
+    }
+    if (url === terms && policy === "blank") return new Response("   ");
     if (url === terms && policy === "personal-copy") {
       return new Response("<p>Print for personal, non-commercial use, but all other copying is prohibited.</p>",
         { headers: { "content-type": "text/html" } });

@@ -82,11 +82,19 @@ export function isMissingPage(error: unknown): boolean {
 }
 
 export function termsRestrictCollection(body: string, format: "text" | "html"): boolean {
-  const text = pageText(body, false, format).replace(/\s+/g, " ");
+  const text = pageText(body, false, format).replace(/\s+/g, " ").trim();
+  // An empty response or a script shell cannot establish the linked terms.
+  if (!text) return true;
   const restricted = /\b(?:scrap(?:e|es|ing|ers?)|data mining|automated (?:access|means|collection|tools?|methods?)|robots?|spiders?)\b/i;
   const prohibited = /\b(?:must not|may not|shall not|not to|never|cannot|can not|prohibit(?:ed|s)?|not permitted|not allowed|not authori[sz]ed|do not|without (?:our )?(?:prior )?(?:(?:express|explicit) )?(?:written )?(?:permission|consent))\b/i;
-  const commercialRestriction = /\b(?:non-commercial use only|for personal use only|not for commercial use|all (?:other )?copying is prohibited)\b/i;
+  const commercialRestriction = /\b(?:non-commercial use only|for personal use only|not for commercial use)\b/i;
+  const siteCopyingBan = /\ball copying(?: of (?:the )?(?:web)?site content)? is prohibited[.!?]?$/i;
+  const personalCopies = /\bpersonal,? non-commercial use\b/i;
+  const otherCopiesBanned = /\ball other copying is prohibited\b/i;
   return text.split(/(?<=[.!?])\s+/).some((sentence) =>
-    commercialRestriction.test(sentence) || (restricted.test(sentence) && prohibited.test(sentence)),
+    commercialRestriction.test(sentence) ||
+    siteCopyingBan.test(sentence) ||
+    (personalCopies.test(sentence) && otherCopiesBanned.test(sentence)) ||
+    (restricted.test(sentence) && prohibited.test(sentence)),
   );
 }
