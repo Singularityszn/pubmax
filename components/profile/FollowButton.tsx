@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import {
   followActionDescription,
@@ -40,7 +40,7 @@ type FollowButtonProps = {
   initialFollowing: boolean;
   /** Does the profile follow the viewer back? Drives "Mates" and "Follow back". */
   followsViewer?: boolean;
-  onCountsChange?: (counts: FollowCounts, following: boolean) => void;
+  onCountsChange?: (counts: FollowCounts | null, following: boolean) => void;
 };
 
 export default function FollowButton({
@@ -57,6 +57,38 @@ export default function FollowButton({
   const [error, setError] = useState<string | null>(null);
   const [retryAt, setRetryAt] = useState(0);
   const busyRef = useRef(false);
+  const peer = useRef<BroadcastChannel | null>(null);
+
+  const recheck = useEffectEvent(() => {
+    if (user) reconcilePassportOverlap(targetHandle, user.id, false);
+    onCountsChange?.(null, false);
+  });
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => { if (event.persisted) recheck(); };
+    window.addEventListener("pageshow", restored);
+    try {
+      const channel = new window.BroadcastChannel(`pubmax:follow:${followerHandle}:${targetHandle}`);
+      channel.onmessage = event => { if (event.data === "changed") recheck(); };
+      peer.current = channel;
+    } catch {
+      // An embedded browser can deny cross-tab messages.
+    }
+    return () => {
+      window.removeEventListener("pageshow", restored);
+      peer.current?.close();
+      peer.current = null;
+    };
+  }, [followerHandle, targetHandle]);
+
+  function changed(counts: FollowCounts | null, current: boolean) {
+    if (user) reconcilePassportOverlap(targetHandle, user.id, current);
+    try {
+      peer.current?.postMessage("changed");
+    } catch {
+      // A closed channel must not prevent this tab from withdrawing the card.
+    }
+    onCountsChange?.(counts, current);
+  }
 
   useEffect(() => {
     if (!retryAt) return;
@@ -92,6 +124,8 @@ export default function FollowButton({
       if (accountSignal.aborted) return;
       if (!res.ok) {
         setFollowing(!next); // roll back
+        // Deletion can commit before the server reads the new counts.
+        if (!next && (res.status === 408 || res.status >= 500)) changed(null, false);
         if (res.status === 429) {
           const header = res.headers.get("Retry-After")?.trim();
           const seconds = header ? Number(header) : NaN;
@@ -108,17 +142,14 @@ export default function FollowButton({
         return;
       }
       // Reconcile with the server's truth (handles already-following, races).
-      if (body && typeof body === "object") {
-        const b = body as { following?: boolean; counts?: FollowCounts };
-        if (typeof b.following === "boolean") {
-          setFollowing(b.following);
-          if (user) reconcilePassportOverlap(targetHandle, user.id, b.following);
-        }
-        if (b.counts) onCountsChange?.(b.counts, b.following ?? next);
-      }
+      const result = body as { following?: boolean; counts?: FollowCounts } | null;
+      if (typeof result?.following !== "boolean") throw new Error("Follow state missing");
+      setFollowing(result.following);
+      changed(result.counts ?? null, result.following);
     } catch {
       if (accountSignal.aborted) return;
       setFollowing(!next); // roll back on network error
+      if (!next) changed(null, false);
       setError(
         offlineOrMessage("Could not update. Try again.")
       );

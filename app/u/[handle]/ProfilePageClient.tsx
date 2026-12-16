@@ -302,7 +302,7 @@ export function ProfileFollowBoundary({
   viewerHandle: string;
   following: boolean;
   followsViewer: boolean;
-  onCountsChange: (counts: FollowCounts, following: boolean) => void;
+  onCountsChange: (counts: FollowCounts | null, following: boolean) => void;
 }): React.JSX.Element | null {
   if (!friendsLaunchEnabled) return null;
   if (isAnonymous) {
@@ -1195,8 +1195,8 @@ function ProfileView({ handle, resetAccess }: { handle: string; resetAccess: () 
         followsViewer={visibleSocialData.followsViewer}
         onCountsChange={(nextCounts, nextFollowing) => {
           forgetSurfaceSnapshot(profileCardUrl(routeHandle, viewerHandle));
-          if (projection === "limited" || accountIsPrivate(stored?.visibility)) {
-            // A private card, visits and posts all depend on the previous friendship.
+          if (!nextCounts || !nextFollowing || projection === "limited" || accountIsPrivate(stored?.visibility)) {
+            // Even a public card can include friends-only posts.
             resetAccess();
             return;
           }

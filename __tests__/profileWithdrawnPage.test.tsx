@@ -192,7 +192,7 @@ afterEach(async () => {
 });
 
 describe("a withdrawn account's public profile page", () => {
-  it("withdraws the private card on unfollow even while the new read is offline", async () => {
+  it.each(["confirmed", "counts failed", "connection lost", "unreadable"])("withdraws the private card while offline after unfollow (%s)", async (response) => {
     session.user = { id: "viewer" };
     session.handle = "bob_bitter";
     const original = globalThis.fetch;
@@ -201,6 +201,9 @@ describe("a withdrawn account's public profile page", () => {
       const path = new URL(String(input), "http://localhost").pathname;
       if (path === "/api/profiles/alice_pints/follow") {
         followed = false;
+        if (response === "counts failed") return json({}, 503);
+        if (response === "connection lost") throw new TypeError("connection closed");
+        if (response === "unreadable") return new Response("{");
         return json({ following: false, counts: { followers: 0, following: 1 } });
       }
       if (path === "/api/profiles/alice_pints") {
