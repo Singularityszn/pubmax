@@ -28,9 +28,12 @@ async function prepare(venueId: string, signal: AbortSignal) {
   const response = await fetch(`/api/venue/${encodeURIComponent(venueId)}`, {
     credentials: "omit", referrerPolicy: "no-referrer", signal,
   });
+  if (response.status === 404) {
+    discardBody(response);
+    return null;
+  }
   if (!response.ok) {
-    await discardBody(response);
-    if (response.status === 404) return null;
+    discardBody(response);
     throw new Error("Pub lookup unavailable");
   }
   // A saved label can come from a private plan. Print only the public directory entry.
