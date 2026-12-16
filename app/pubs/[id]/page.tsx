@@ -61,6 +61,7 @@ import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { formatPrice, venueAmenityStatus, type Venue } from "@/lib/venues";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 
+import "@/components/wild/pubSign.css";
 import "./pubPage.css";
 
 // The pub's own page, laid out the way a booking app lays out a restaurant:
