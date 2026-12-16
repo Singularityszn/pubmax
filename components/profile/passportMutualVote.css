@@ -9,6 +9,11 @@
   cursor: pointer;
 }
 
+.passportVoteChoice small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
 .passportVoteChoice input {
   flex: none;
   width: 1.25rem;
