@@ -52,7 +52,8 @@ export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = 
     // Only plain named coffee servings cross this display adapter.
     if (row.category === "coffee" && !plainCoffeeLabel(row.drinkLabel)) return [];
     const label = row.drinkLabel.trim();
-    if (/^[^\p{L}\p{N}]|^\p{Ll}/u.test(label) || isNonDrinkMenuItem(label)) return [];
+    const quotedInitial = row.category === "wine" && /^'[A-Z]' [A-Z][a-z]/.test(label);
+    if ((!quotedInitial && /^[^\p{L}\p{N}]|^\p{Ll}/u.test(label)) || isNonDrinkMenuItem(label)) return [];
     if (row.category === "alcohol-free") {
       // A large pack in a label does not establish the serving sold at this price.
       if (!row.servingSize && /\b(?:[7-9]\d\s*cl|[7-9]\d{2}\s*ml)\b/i.test(label)) return [];
@@ -74,6 +75,7 @@ export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = 
 
 function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
+  if (/^(?:iced )?(?:caramel|vanilla) latte$/i.test(name)) return true;
   if (/^(?:mochaccino|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;
   if (/^(?:coffee \(cafeti[èe]re\)|selections of coffees)$/i.test(name)) return true;
   if (/^(?:fresh filter coffee|caf[ée] (?:latte|mocha))$/i.test(name)) return true;

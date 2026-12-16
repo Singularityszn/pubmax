@@ -85,6 +85,24 @@ afterEach(() => {
 });
 
 describe("GET /api/venue/[id] carries this pub's own price updates", () => {
+  it.each([
+    ["venue-1ekoksv", "w110753811", "Guinness", 7.5],
+    ["venue-1jdhzak", "n13116885908", "Pale Ale & IPA", 6.2],
+  ] as const)("shows the reviewed pint from the exact pub page at %s", async (id, ref, name, priceGbp) => {
+    const { body } = await detail(id);
+    const venue = venueFromDetailPayload(body.venue);
+    const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
+    const drink = menu.filter(item => item.name === name && item.servingSize === "Pint");
+    expect(drink).toHaveLength(1);
+    expect(drink[0]).toMatchObject({
+      priceGbp,
+      provenance: {
+        source: "PubWatch UK", observedAt: "2026-12-15",
+        sourceUrl: expect.stringMatching(new RegExp(`--${ref}$`)),
+      },
+    });
+  });
+
   it("adds only the reviewed PubWatch servings to the curated menu and keeps older listings out", async () => {
     const { body } = await detail("venue-40kkuj");
     const venue = venueFromDetailPayload(body.venue);

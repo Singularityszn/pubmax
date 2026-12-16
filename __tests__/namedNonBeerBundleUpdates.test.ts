@@ -58,3 +58,17 @@ it("accepts ordinary coffee names and cafetiere portions while rejecting liqueur
   const rows = [...plain, ...mixed].map(drinkLabel => ({ ...coffee, drinkLabel }));
   expect(namedBundleMenuUpdates(rows).map(update => update.drinkName)).toEqual(plain);
 });
+
+it("keeps flavoured lattes separate from syrups and coffee liqueurs", () => {
+  const labels = ["Vanilla Latte", "Caramel Latte", "Iced Vanilla Latte", "Iced Caramel Latte"];
+  const input = [...labels, "Caramel syrup", "Vanilla Latte Liqueur", "Iced Vanilla Martini"];
+  expect(namedBundleMenuUpdates(input.map(drinkLabel => ({ ...coffee, drinkLabel })))
+    .map(r => r.drinkName)).toEqual(labels);
+});
+
+it("allows a quoted wine initial without accepting punctuation fragments", () => {
+  const label = "'P' Alpha Zeta, Pinot Grigio";
+  const rows = [label, "'P'", "'P' 11", "' sample"].map(drinkLabel =>
+    ({ ...coffee, category: "wine", drinkLabel, servingSize: "175ml", priceGbp: 9 }));
+  expect(namedBundleMenuUpdates(rows).map(r => r.drinkName)).toEqual([label]);
+});

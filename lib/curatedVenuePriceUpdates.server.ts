@@ -2,6 +2,10 @@ import "server-only";
 
 import owners from "@/data/uk_prices/curated_listing_owners.json";
 import exchange from "@/data/uk_prices/pubexchange_gaps.json";
+import east from "@/data/uk_prices/pubwatch_east_of_england_gaps.json";
+import london from "@/data/uk_prices/pubwatch_gaps.json";
+import southEast from "@/data/uk_prices/pubwatch_south_east_gaps.json";
+import southWest from "@/data/uk_prices/pubwatch_south_west_gaps.json";
 import revisits from "@/data/uk_prices/pubwatch_revisits.json";
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { drinkSelectionKey } from "@/lib/drinkPriceUpdates";
@@ -16,31 +20,35 @@ import reviewedKeys from "@/public/data/uk_base/curated-reviewed-keys.json";
 
 // The bundle replaces the original OSM id with its curated owner. Keep the
 // reviewed joins here so opening one menu never loads the UK map shards.
+const watchPacks = [revisits, london, east, southEast, southWest];
 const watchRefs = new Map(Object.entries(owners["pubwatch-uk"]));
 const exchangePages = new Map(Object.entries(owners["pubexchange-uk"]));
 
 function reviewedListing(venueId: string, row: UkPriceBundleRow): boolean {
   if (row.venueId !== venueId || row.lane !== "listing-site" || row.standing !== "listed") return false;
   const ref = watchRefs.get(venueId);
-  const pack = ref ? revisits : exchange;
+  const packs = ref ? watchPacks : [exchange];
   const source = harvestSource(ref ? "pubwatch-uk" : "pubexchange-uk");
-  if (!source?.access.allowed || pack.sourceId !== source.id || row.publisher !== source.label || row.publisher !== pack.source) return false;
-  if (!isValidObservedAt(row.observedAt, Date.parse(pack.readAt))) return false;
+  if (!source?.access.allowed || row.publisher !== source.label) return false;
   if (!row.sourceUrl || !isHarvestableDrinkUpdateUrl(row.sourceUrl)) return false;
   const url = new URL(row.sourceUrl);
   if (url.origin !== new URL(source.url).origin || url.search || url.hash) return false;
 
   // The Pub Exchange also carries other publishers. Only its own dated pints
   // were reviewed here. A URL or publisher match alone cannot establish that.
-  return pack.rows.some((fact) => {
-    if (fact.venueId !== (ref ?? venueId) || fact.sourceUrl !== row.sourceUrl ||
-        fact.category !== row.category || fact.drinkLabel !== row.drinkLabel ||
-        fact.servingSize !== row.servingSize || fact.priceGbp !== row.priceGbp ||
-        fact.observedAt !== row.observedAt ||
-        listingBundleDrinkFields(fact, fact.category).drinkSubtype !== row.drinkSubtype) return false;
-    if (ref) return fact.sourceUrl.endsWith(`--${ref.slice("venue-uk-".length)}`);
-    return exchangePages.get(venueId) === url.pathname && fact.category === "beer" && fact.servingSize === "Pint" &&
-      "priceSource" in fact && fact.priceSource === exchange.source && !("dateBasis" in fact);
+  return packs.some((pack) => {
+    if (pack.sourceId !== source.id || pack.source !== row.publisher ||
+        !isValidObservedAt(row.observedAt, Date.parse(pack.readAt))) return false;
+    return pack.rows.some((fact) => {
+      if (fact.venueId !== (ref ?? venueId) || fact.sourceUrl !== row.sourceUrl ||
+          fact.category !== row.category || fact.drinkLabel !== row.drinkLabel ||
+          fact.servingSize !== row.servingSize || fact.priceGbp !== row.priceGbp ||
+          fact.observedAt !== row.observedAt ||
+          listingBundleDrinkFields(fact, fact.category).drinkSubtype !== row.drinkSubtype) return false;
+      if (ref) return fact.sourceUrl.endsWith(`--${ref.slice("venue-uk-".length)}`);
+      return exchangePages.get(venueId) === url.pathname && fact.category === "beer" && fact.servingSize === "Pint" &&
+        "priceSource" in fact && fact.priceSource === exchange.source && !("dateBasis" in fact);
+    });
   });
 }
 
