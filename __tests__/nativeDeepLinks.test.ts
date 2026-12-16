@@ -60,6 +60,8 @@ describe("nativeDeepLinkPath", () => {
     ["https://pubmaxxing.com/near?patch=soho", "/near?patch=soho"],
     ["https://pubmaxxing.com/rounds/invite?from=push", "/rounds/invite?from=push"],
     ["https://pubmaxxing.com/p/pub-1#prices", "/p/pub-1#prices"],
+    ["https://pubmaxxing.com/pubs/venue-uk-n469621095", "/pubs/venue-uk-n469621095"],
+    ["https://pubmaxxing.com/pubs/venue-lds-41my4g#ledger", "/pubs/venue-lds-41my4g#ledger"],
     // The pin a person actually shares: the pub rides the query.
     ["https://pubmaxxing.com/map?sel=venue-1", "/map?sel=venue-1"],
     // The night a push already opens.
@@ -107,6 +109,11 @@ describe("nativeDeepLinkPath", () => {
     "https://pubmaxxing.com/nearby",
     "https://pubmaxxing.com/plans",
     "https://pubmaxxing.com/guides/extra",
+    "https://pubmaxxing.com/pubs",
+    "https://pubmaxxing.com/pubs/",
+    "https://pubmaxxing.com/pubs/venue-lds-41my4g/extra",
+    "pubmaxx://pubs/venue-lds-41my4g%2Fextra",
+    "https://pubmaxxing.com/pubs/venue-lds-41my4g#access_token=secret",
     "https://pubmaxxing.com/invite/",
     "https://pubmaxxing.com/auth/callback/anything",
     "not a url",
@@ -125,6 +132,7 @@ describe("the pubmaxx:// scheme", () => {
     [`${NATIVE_URL_SCHEME}://plan/abc#crew`, "/plan/abc#crew"],
     [`${NATIVE_URL_SCHEME}://tonight`, "/tonight"],
     [`${NATIVE_URL_SCHEME}://plan#compare-pubs`, "/plan#compare-pubs"],
+    [`${NATIVE_URL_SCHEME}://pubs/venue-uk-n469621095`, "/pubs/venue-uk-n469621095"],
     [`${NATIVE_URL_SCHEME}://near?patch=soho`, "/near?patch=soho"],
     [`${NATIVE_URL_SCHEME}://r/CODE1`, "/r/CODE1"],
   ])("opens public links through the fallback scheme", (url, expected) => {

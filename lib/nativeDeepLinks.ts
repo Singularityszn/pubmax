@@ -11,12 +11,14 @@ import {
 } from "@/lib/authRedirect";
 import { IOS_EMAIL_AUTH_MODE } from "@/lib/nativeEmailPkce";
 import { isNativeApp } from "@/lib/nativePlatform";
+import { isMessageVenueId } from "@/lib/messageAttachments";
 import { navigateNativeBrowser } from "@/lib/nativeNavigation";
 import { closeSystemBrowser, isOAuthCallbackPath } from "@/lib/nativeOAuth";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
 
 const APP_ORIGIN = "https://pubmaxxing.com";
 const INVITE_PREFIX = "/invite/";
+const PUB_PAGE_PREFIX = "/pubs/";
 
 /**
  * The route families a shared PUBMAXX link may open the binary with. This list
@@ -37,6 +39,7 @@ const INVITE_PREFIX = "/invite/";
  * a 307 onto the home page's own referral fragment (app/r/[code]/route.ts), and
  * iOS hands the app the link it was given rather than the redirect's target, so
  * the family is declared here and the site resolves it as it always did.
+ * Shared questions and beermats use the public page at `/pubs/<id>`.
  * `/venue/` and `/pub/` are server redirects onto `/map?sel=<id>`
  * (app/venue/[slug]/route.ts, lib/venuePermalinkRedirect.ts), so they land on
  * the same surface as the map link rather than a second pub page.
@@ -47,6 +50,7 @@ const ALLOWED_PATH_PREFIXES = [
   "/rounds/",
   "/social/leagues/join/",
   "/p/",
+  PUB_PAGE_PREFIX,
   "/map/",
   "/venue/",
   "/pub/",
@@ -107,6 +111,9 @@ const SCHEME_ONLY_EXACT_PATHS = ["/share"] as const;
 export const NATIVE_SCHEME_ONLY_EXACT_PATHS: readonly string[] = SCHEME_ONLY_EXACT_PATHS;
 
 function isAllowedPath(pathname: string): boolean {
+  if (pathname.startsWith(PUB_PAGE_PREFIX)) {
+    return isMessageVenueId(decodeURIComponent(pathname.slice(PUB_PAGE_PREFIX.length)));
+  }
   return (
     ALLOWED_EXACT_PATHS.some((path) => pathname === path) ||
     ALLOWED_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))

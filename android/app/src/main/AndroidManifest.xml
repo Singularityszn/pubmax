@@ -94,6 +94,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="pubmaxxing.com" android:pathPrefix="/p/" />
             </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="pubmaxxing.com" android:pathPrefix="/pubs/" />
+            </intent-filter>
             <!-- A shared pin is /map?sel=<venueId>: the pub rides the query, so
                  the path itself is exact. /map/<city> is the separate prefix
                  below. Both mirror lib/nativeDeepLinks.ts. -->
