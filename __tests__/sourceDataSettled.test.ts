@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as maplibregl from "maplibre-gl";
 
-import { writeSourceData } from "@/components/map/canvas/sourceData";
+import { rememberInitialPubs, writeSourceData } from "@/components/map/canvas/sourceData";
 
 // MapLibre (maplibre-gl-js#8928) can leave a pubs tile indexed against one data
 // version while it holds the features of another, when a write overlaps a tile
@@ -80,6 +80,22 @@ describe("writeSourceData settled", () => {
     expect(setClusterOptions).toHaveBeenCalledTimes(1);
     writeSourceData(map, "pubs", pubs);
     expect(setClusterOptions).toHaveBeenLastCalledWith({ cluster: true, clusterMaxZoom: 13 });
+  });
+
+  it("keeps the initial index until the features change, then repairs the new tiles", async () => {
+    const { map, writes, finishTiles } = fakeMap();
+    rememberInitialPubs(map, collection("a"));
+    writeSourceData(map, "pubs", collection("a"), { settled: true });
+    await vi.advanceTimersByTimeAsync(250);
+    expect(writes).toHaveLength(0);
+
+    const next = collection("b");
+    writeSourceData(map, "pubs", next, { settled: true });
+    await finishTiles();
+    await vi.advanceTimersByTimeAsync(250);
+    expect(writes).toEqual([next, next]);
+    writeSourceData(map, "pubs", next, { force: true });
+    expect(writes).toEqual([next, next, next]);
   });
 
   it("rewrites a single write on loaded tiles once it is quiet and its tiles have loaded", async () => {
