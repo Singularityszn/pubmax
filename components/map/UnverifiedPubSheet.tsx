@@ -420,7 +420,7 @@ export default function UnverifiedPubSheet({
   const tag = sheetTag(Boolean(communityPrice), Boolean(listedPrice) || hasMenu, readStatus, Boolean(estimate));
 
   return (
-    <div className="unverifiedPub">
+    <div className={canInvite ? "unverifiedPub unverifiedPubWithInvite" : "unverifiedPub"}>
       <div className="unverifiedPubHead" aria-busy={readStatus === "loading" || readStatus === "idle"}>
         {tag ? (
           <span className="unverifiedPubTag">
@@ -443,14 +443,6 @@ export default function UnverifiedPubSheet({
             <MapPin size={14} aria-hidden="true" /> Directions
           </a>
         </Button>
-        <Button variant="secondary" aria-label={`Share ${pub.name}`} onClick={() => { void shareVenue(); }}>
-          <Share2 size={14} aria-hidden="true" /> Share
-        </Button>
-        {!pub.unnamed ? (
-          <Button variant="secondary" asChild>
-            <Link href={`/pubs/${encodeURIComponent(pub.id)}`} prefetch={false}>Pub page</Link>
-          </Button>
-        ) : null}
         {canInvite ? (
           <Button type="button" variant="secondary" aria-expanded={inviteOpen}
             onClick={() => {
@@ -458,6 +450,14 @@ export default function UnverifiedPubSheet({
               setInviteId(inviteOpen ? null : pub.id);
             }}>
             Meet here
+          </Button>
+        ) : null}
+        <Button variant="secondary" aria-label={`Share ${pub.name}`} onClick={() => { void shareVenue(); }}>
+          <Share2 size={14} aria-hidden="true" /> Share
+        </Button>
+        {!pub.unnamed ? (
+          <Button variant="secondary" asChild>
+            <Link href={`/pubs/${encodeURIComponent(pub.id)}`} prefetch={false}>Pub page</Link>
           </Button>
         ) : null}
       </div>
