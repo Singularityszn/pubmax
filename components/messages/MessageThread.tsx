@@ -46,7 +46,7 @@ import { useThreadViewportFit } from "@/components/messages/useThreadViewportFit
 import { useThreadReadingPosition } from "@/components/messages/useThreadReadingPosition";
 import { useThreadReadRetry } from "@/components/messages/useThreadReadRetry";
 import MessageVenuePicker from "@/components/messages/MessageVenuePicker";
-import { authedActionFetch } from "@/lib/authedFetch";
+import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
@@ -217,7 +217,7 @@ function sameBallot(row: MessageDTO, original: MessageDTO): boolean {
     current.viewerOptionIndex === previous.viewerOptionIndex && current.options.length === previous.options.length &&
     current.options.every(({ index, label, votes }, i) => {
       const prior = previous.options[i];
-      return prior?.index === index && prior.label === label && prior.votes === votes;
+      return prior !== undefined && prior.index === index && prior.label === label && prior.votes === votes;
     });
 }
 
@@ -565,15 +565,17 @@ export default function MessageThread({
   }
 
   const vote = useCallback(
-    async (message: MessageDTO, optionIndex: number): Promise<boolean> => {
+    async (message: MessageDTO, optionIndex: number, owner: AbortSignal): Promise<boolean> => {
       const h = readHandle(authHandle);
       if (!user || !h) return false;
       const epoch = removalEpochRef.current;
+      const signal = compositeActionSignal([owner, AbortSignal.timeout(10_000)]);
       const res = await authedActionFetch(
         `/api/messages/${encodeURIComponent(conversationId)}`,
         {
           method: "POST",
           headers: { "content-type": "application/json" },
+          signal,
           body: JSON.stringify({ action: "vote", handle: h, messageId: message.id, optionIndex }),
         },
         { requiresIdentity: true },
@@ -584,7 +586,7 @@ export default function MessageThread({
       }
       const body = (await res.json().catch(() => null)) as { poll?: MessagePollView } | null;
       const poll = body?.poll;
-      if (!poll || removalEpochRef.current !== epoch ||
+      if (!poll || signal.aborted || removalEpochRef.current !== epoch ||
           !sameThreadReadKey(loadedForRef.current, conversationId, accountRevision) ||
           sameThreadReadKey(removedForRef.current, conversationId, accountRevision)) return false;
 
@@ -864,7 +866,7 @@ export default function MessageThread({
       <MessagePollCard
         poll={attachment.poll}
         disabled={sendingRow}
-        onVote={(optionIndex) => vote(m, optionIndex)}
+        onVote={(optionIndex, signal) => vote(m, optionIndex, signal)}
       />
     );
   }

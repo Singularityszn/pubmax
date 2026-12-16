@@ -10,7 +10,7 @@
 // answer, and the honest way to have that conversation is out loud in the
 // thread (`lib/messagePoll.ts` rule 2).
 
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 
 import {
   pollOptionLabel,
@@ -28,27 +28,28 @@ export default function MessagePollCard({
   poll: MessagePollView;
   /** True for a message this reader cannot answer (an outbox bubble, a flagged row). */
   disabled?: boolean;
-  onVote?: (optionIndex: number) => Promise<boolean>;
+  onVote?: (optionIndex: number, signal: AbortSignal) => Promise<boolean>;
 }): React.JSX.Element {
   const [failed, setFailed] = useState<number | null>(null);
   if (failed !== null && failed === poll.viewerOptionIndex) setFailed(null);
-  const [pending, setPending] = useState<number | null>(null);
-  const busy = pending !== null;
+  const [attempt, setAttempt] = useState<{ index: number; owner: AbortController } | null>(null);
+  if (attempt && attempt.index === poll.viewerOptionIndex) setAttempt(null);
+  useLayoutEffect(() => () => attempt?.owner.abort(), [attempt]);
+  const pending = attempt?.index;
+  const busy = attempt !== null;
 
   const vote = useCallback(
     async (optionIndex: number) => {
-      if (!onVote || busy || disabled) return;
-      setPending(optionIndex);
+      if (!onVote || busy || disabled || optionIndex === poll.viewerOptionIndex) return;
+      const owner = new AbortController();
+      setAttempt({ index: optionIndex, owner });
       setFailed(null);
-      try {
-        if (!await onVote(optionIndex)) setFailed(optionIndex);
-      } catch {
-        setFailed(optionIndex);
-      } finally {
-        setPending(null);
-      }
+      const confirmed = await onVote(optionIndex, owner.signal).catch(() => false);
+      if (owner.signal.aborted) return;
+      if (!confirmed) setFailed(optionIndex);
+      setAttempt(null);
     },
-    [busy, disabled, onVote],
+    [busy, disabled, onVote, poll.viewerOptionIndex],
   );
 
   if (!poll.question?.trim() || !Array.isArray(poll.options) || poll.options.length < 2) {

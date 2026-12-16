@@ -48,6 +48,7 @@ vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "thread-test-to
 vi.mock("@/lib/authedFetch", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/authedFetch")>();
   return {
+    compositeActionSignal: actual.compositeActionSignal,
     authedActionFetch: (input: string, init: RequestInit, options?: { requiresIdentity: boolean }) => {
       if (transport.realActions) return actual.authedActionFetch(input, init, options);
       if (String(input).startsWith("/api/message-notifications")) {
@@ -99,9 +100,10 @@ async function answerLatest(response: Response): Promise<void> {
   await settle();
 }
 
-async function poll(): Promise<void> {
+async function poll(response?: Response | Error, urlPart?: string): Promise<void> {
   await act(async () => realtime.poll?.());
   await settle();
+  if (response) await answer(response, urlPart);
 }
 
 function retryPanel(): HTMLElement | null {
@@ -162,7 +164,7 @@ it("restores a previously loaded thread while a returning read is pending", asyn
   expect(retryPanel()).toBeNull();
 });
 
-it.each(["late GET", "same ballot", "changed choice", "changed tally"])("keeps the newest ballot after %s and a failed refresh", async race => {
+it.each(["late GET", "same ballot", "late success", "late failure", "changed tally"])("keeps the newest ballot after %s and a failed refresh", async race => {
   const message = (await thread("").json()).messages[0];
   const ballot = (first: number, mine: number) => ({
     question: "Where?", totalVotes: 2, viewerOptionIndex: mine,
@@ -173,8 +175,7 @@ it.each(["late GET", "same ballot", "changed choice", "changed tally"])("keeps t
   const tally = () => [...host.querySelectorAll(".messagePollOptionCount")].map(node => node.textContent);
   await render();
   await answer(history(2));
-  await poll();
-  await answer(history(1));
+  await poll(history(1));
   expect(tally()).toEqual(["1", "1"]);
   await click(".messagePollOptions li:last-child button");
   expect(host.querySelector(".messagePoll [role=status]")?.textContent).toContain("Sending");
@@ -182,21 +183,33 @@ it.each(["late GET", "same ballot", "changed choice", "changed tally"])("keeps t
   await act(async () => transport.writes.shift()!.resolve(outage()));
   expect(host.querySelector(".messagePoll [aria-pressed=true]")?.textContent).toContain("Ship");
   expect(host.querySelector(".messagePoll [role=alert]")?.textContent).toContain("confirm");
-  await poll();
-  await answer(history(1, 1));
+  await poll(history(1, 1));
   expect(host.querySelector(".messagePoll [role=alert]")).toBeNull();
-  await poll();
-  await answer(history(1));
+  await poll(history(1));
   expect(host.querySelector(".messagePoll [role=alert]")).toBeNull();
   await click(".messagePollOptions li:last-child button");
   await poll();
-  if (race !== "late GET") await answer(history(race === "changed tally" ? 2 : 1, race === "changed choice" ? 1 : 0));
-  await act(async () => transport.writes.shift()!.resolve(Response.json({ poll: ballot(0, 1) })));
-  if (race === "late GET") await answer(history(1));
+  const settleVote = (reply: Response) => act(async () => transport.writes.shift()!.resolve(reply));
+  const old = Response.json({ poll: ballot(0, 1) });
+  if (race === "late success" || race === "late failure") {
+    await answer(history(1, 1));
+    expect(host.querySelector(".messagePoll [aria-busy=true]")).toBeNull();
+    await click(".messagePollOptions li:first-child button");
+    await settleVote(race === "late success" ? old : outage());
+    expect(host.querySelector(".messagePoll [aria-busy=true]")?.textContent).toContain("Ship");
+    expect(host.querySelector(".messagePoll [role=alert]")).toBeNull();
+    expect(transport.reads).toHaveLength(0);
+    expect(tally()).toEqual(["1", "1"]);
+    await settleVote(Response.json({ poll: ballot(2, 0) }));
+  } else {
+    if (race !== "late GET") await answer(history(race === "changed tally" ? 2 : 1));
+    await settleVote(old);
+    if (race === "late GET") await answer(history(1));
+  }
   await answer(outage());
-  const first = race === "changed tally" ? 2 : race === "changed choice" ? 1 : 0;
-  expect(tally()).toEqual([String(first), String(2 - first)]);
-  expect(host.querySelector(".messagePoll [aria-pressed=true]")?.textContent).toContain(first === 2 ? "Ship" : "Crown");
+  const ship = race !== "late GET" && race !== "same ballot";
+  expect(tally()).toEqual(ship ? ["2", "0"] : ["0", "2"]);
+  expect(host.querySelector(".messagePoll [aria-pressed=true]")?.textContent).toContain(ship ? "Ship" : "Crown");
 });
 
 it("keeps a confirmed send when an older poll answers afterward", async () => {
@@ -237,8 +250,7 @@ it("keeps an empty thread's learned name in its snapshot after a poll", async ()
   await answer(Response.json({ messages: [] }), "/messages/conversation-a?");
   await answer(Response.json({ conversations: [{ id: "conversation-a", otherHandle: "bridget" }] }), "/api/messages?");
   expect(host.querySelector(".threadWithHandle")?.textContent).toContain("bridget");
-  await poll();
-  await answer(Response.json({ messages: [] }), "/messages/conversation-a?");
+  await poll(Response.json({ messages: [] }), "/messages/conversation-a?");
   await act(async () => root.unmount());
   root = createRoot(host);
 
@@ -285,10 +297,8 @@ it("lands a cold read that outlasts the poll, and the reader recovers through it
 
 it("keeps landing reads through an outage longer than several polls", async () => {
   await render();
-  await poll();
-  await answer(outage());
-  await poll();
-  await answer(outage());
+  await poll(outage());
+  await poll(outage());
   await poll();
   expect(retryPanel()).not.toBeNull();
 
@@ -315,8 +325,7 @@ it("keeps a loaded thread when a slow failing poll lands", async () => {
   await render();
   await answer(thread("Meet at seven"));
   await poll();
-  await poll();
-  await answer(outage());
+  await poll(outage());
   expect(host.textContent).toContain("Meet at seven");
   expect(retryPanel()).toBeNull();
 });
@@ -566,8 +575,7 @@ it("continues refreshing the thread after a successful unsend", async () => {
   await answer(removableThread());
   await requestRemoval("unsend");
   await act(async () => transport.writes.shift()!.resolve(Response.json({ ok: true })));
-  await poll();
-  await answer(thread("A later message"));
+  await poll(thread("A later message"));
   expect(host.textContent).toContain("A later message");
   expect(host.querySelector("textarea")).not.toBeNull();
 });
@@ -633,8 +641,7 @@ it.each([null, {}, { messages: null }, { messages: {} }])("refuses invalid cold 
 it.each(["malformed", "rejected"])("retains warm history on %s and isolates a thread change", async outcome => {
   await render();
   await answer(thread("Warm private note"));
-  await poll();
-  await answer(outcome === "rejected" ? new Error("offline") : Response.json({ messages: "invalid" }));
+  await poll(outcome === "rejected" ? new Error("offline") : Response.json({ messages: "invalid" }));
   expect(host.textContent).toContain("Warm private note");
   expect(host.querySelector(".inboxStaleNotice")?.getAttribute("role")).toBe("status");
   expect(host.querySelector(".composerInput")).not.toBeNull();
@@ -681,8 +688,7 @@ it.each(["unchanged", "appended"])("preserves older history through an %s backgr
 
 it("follows incoming history when the reader stays at the newest position", async () => {
   const list = await readHistoryAt("Earlier history", true);
-  await poll();
-  await answer(thread("Latest history"));
+  await poll(thread("Latest history"));
   expect(list.scrollTop).toBe(976);
   expect(scrollTo).not.toHaveBeenCalled();
 });
@@ -735,8 +741,7 @@ it.each([
 
 it.each([true, false])("keeps the reading position when recovery appears (newest=%s)", async newest => {
   const list = await readHistoryAt("Retained history", newest);
-  await poll();
-  await answer(outage());
+  await poll(outage());
   expect(host.querySelector(".threadReadRecovery")).not.toBeNull();
   expect(list.scrollTop).toBe(newest ? 976 : 100);
   expect(scrollTo).not.toHaveBeenCalled();
@@ -745,8 +750,7 @@ it.each([true, false])("keeps the reading position when recovery appears (newest
 it("coalesces repeated manual recovery while its read is pending", async () => {
   await render();
   await answer(thread("Retained history"));
-  await poll();
-  await answer(outage());
+  await poll(outage());
   const retry = host.querySelector<HTMLButtonElement>(".threadReadRecovery button")!;
   retry.focus();
   await act(async () => {
@@ -757,16 +761,14 @@ it("coalesces repeated manual recovery while its read is pending", async () => {
   expect(document.activeElement).toBe(retry);
   await answer(thread("Recovered history"));
   expect(host.querySelector(".threadReadRecovery")).toBeNull();
-  await poll();
-  await answer(outage());
+  await poll(outage());
   expect(host.querySelector<HTMLButtonElement>(".threadReadRecovery button")!.getAttribute("aria-disabled")).toBe("false");
 });
 
 it.each(["conversation", "reader"])("does not let the previous %s retry unlock a new pending retry", async change => {
   await render();
   await answer(thread("Previous history"));
-  await poll();
-  await answer(outage());
+  await poll(outage());
   await click(".threadReadRecovery button");
   const conversation = change === "conversation" ? "conversation-b" : "conversation-a";
   if (change === "reader") viewer.current = { user: { id: "account-b" }, handle: "bridget", accountRevision: 2 };
