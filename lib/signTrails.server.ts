@@ -40,7 +40,7 @@ export async function signTrails() {
       if (!pin || pin.id !== id || ("retired" in pin && pin.retired) || isVerifiedClosedVenue(id) || !isPublicRankablePub(pin)) return [];
       if (!pin.name.toLowerCase().split(/[^a-z]+/).includes(sign)) return [];
       const href = base
-        ? `${UK_NATIONAL_MAP_HREF}&${new URLSearchParams({ sel: id, at: formatSelectionHint(pin.lat, pin.lng) })}`
+        ? `${UK_NATIONAL_MAP_HREF}&${new URLSearchParams({ sel: id, at: formatSelectionHint(pin.lat, pin.lng) })}` as const
         : venueMapUrl(id);
       return [{ sign, pin, href }];
     });
