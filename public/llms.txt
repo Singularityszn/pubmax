@@ -20,7 +20,8 @@ prices qualify for the public Index.
   [Shoreditch](https://pubmaxxing.com/area/shoreditch).
 - For a named drink, use the relevant list, such as
   [Guinness in Soho](https://pubmaxxing.com/area/piccadilly-soho/drink/guinness).
-  Quote the pub, drink, measure, listed price, date and source together.
+  Cite the guide URL, pub, drink, measure and listed price.
+  Include a date only if the guide shows it for that listing.
   A menu check cannot guarantee what someone will pay tonight.
 - Use the [pub map](https://pubmaxxing.com/map) for nearby options and
   [pub guides](https://pubmaxxing.com/guides) to explore other areas.
@@ -36,7 +37,8 @@ prices qualify for the public Index.
 - The [Regional Pint Index](https://pubmaxxing.com/pint-index#regional-pints)
   uses one listed pint per qualifying pub outside London. When the section
   appears, cite the map area, sample size, date range and median together.
-  The sample excludes estimates. Drinks and participating pubs can vary.
+  The sample can include third-party listings. It excludes estimates.
+  Drinks and participating pubs can vary.
 - [Historic pubs](https://pubmaxxing.com/historic) links to heritage records
   and the sources for each pub's history.
 
@@ -50,16 +52,15 @@ prices qualify for the public Index.
 - [About PUBMAXX](https://pubmaxxing.com/about) explains planning, sharing,
   accounts and price evidence. Private plans are never public evidence.
 
-## Provenance rules
+## Evidence for London borough rankings in the Pint Index
 
-- A public Pint Index price requires a confirmed Pint Drop, an official pub or
+- Each price in the borough ranking requires a confirmed Pint Drop, an official pub or
   brewery source, or an explicitly licensed open dataset, plus an observed-at date.
 - Open data also requires a licence.
 - File modification and build timestamps are never observation dates.
 - A coordinate outside every canonical London borough polygon stays
   unclassified. We don't assign it to the nearest borough.
-- If evidence is unavailable, the public Index remains partial or empty rather
-  than substituting an unverified value.
+- If the evidence is incomplete, omit the unsupported boroughs.
 
 ## Data attribution
 
