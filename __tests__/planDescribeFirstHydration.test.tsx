@@ -475,7 +475,7 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
 // largest. With nothing to recover the server's form is the form a remount
 // would build, so it is kept and goes live where it stands.
 describe("PlanComposer's hydration remount", () => {
-  async function hydrateAt(search: string, clearStorage = true, typed = "") {
+  async function hydrateAt(search: string, clearStorage = true, typed = "", clientTime?: Date) {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => new Response("{}", { status: 503 })));
     window.history.replaceState(null, "", `/plan${search}`);
@@ -493,6 +493,7 @@ describe("PlanComposer's hydration remount", () => {
       openEarlySuggestions();
       typeInto(field(), typed);
     }
+    if (clientTime) vi.setSystemTime(clientTime);
     await act(async () => {
       root = hydrateRoot(host!, createElement(PlanComposer));
     });
@@ -574,7 +575,14 @@ describe("PlanComposer's hydration remount", () => {
 
   it.each([null, "account-b"])("discards early words when account A departs for %s", async (nextAccount) => {
     signedIn.current = true;
-    await hydrateAt("", true, "A private outing in Soho");
+    // The rounded Tonight choice changes between the server render and hydration.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-16T00:45:59Z"));
+      await hydrateAt("", true, "A private outing in Soho", new Date("2026-12-16T00:46:00Z"));
+    } finally {
+      vi.useRealTimers();
+    }
     await act(async () => root!.render(createElement(PlanComposer)));
     expect(field().value).toBe("A private outing in Soho");
 
