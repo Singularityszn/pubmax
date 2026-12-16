@@ -1,3 +1,4 @@
+import { isPintDropRating, type PintDropRating } from "@/lib/pintDropRating";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import type { PintDropServing } from "@/lib/pintDropServing";
 import {
@@ -25,6 +26,7 @@ export type PintDropDraftForm = {
 
 export type PintDropDraft = {
   form: PintDropDraftForm;
+  rating?: PintDropRating;
   visibility: Visibility;
   vibeTags: VibeTag[];
   updatedAt: string;
@@ -109,6 +111,7 @@ export function normalisePintDropDraft(value: unknown): PintDropDraft | null {
   const raw = value as {
     version?: unknown;
     form?: Partial<Record<keyof PintDropDraftForm, unknown>>;
+    rating?: unknown;
     visibility?: unknown;
     vibeTags?: unknown;
     updatedAt?: unknown;
@@ -126,6 +129,7 @@ export function normalisePintDropDraft(value: unknown): PintDropDraft | null {
       era: cleanField(form.era),
       withWho: cleanField(form.withWho),
     },
+    ...(isPintDropRating(raw.rating) ? { rating: raw.rating } : {}),
     visibility: cleanVisibility(raw.visibility),
     vibeTags: cleanVibeTags(raw.vibeTags),
     updatedAt: cleanUpdatedAt(raw.updatedAt),
@@ -139,6 +143,7 @@ export function isEmptyPintDropDraft(draft: PintDropDraft): boolean {
     draft.form.note.trim() === "" &&
     draft.form.era.trim() === "" &&
     draft.form.withWho.trim() === "" &&
+    !isPintDropRating(draft.rating) &&
     draft.vibeTags.length === 0 &&
     draft.visibility === "public"
   );

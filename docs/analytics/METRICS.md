@@ -39,7 +39,14 @@ Two rules ride with it.
    send it. Filter production with `environment` and daily identity with
    `schema_version = 3`. Schema 2 used persistent devices. Never mix the series.
 
-### 1.1a Daily unique visitor estimates
+### 1.1a Web, iOS or Android
+
+Every event and browser pageview carries `platform`: `web`, `ios` or `android`.
+`ios` and `android` mean the Capacitor app. `web` includes an installed PWA.
+Rows written before the property shipped have no `platform`. Read them as unknown,
+never as `web`.
+
+### 1.1b Daily unique visitor estimates
 
 Exclude fixed server telemetry with `properties.$lib != 'pubmaxx-server'` from all visitor counts.
 A daily unique is an estimate. People who share a network and browser merge.

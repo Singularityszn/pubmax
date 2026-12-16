@@ -345,10 +345,16 @@ describe("London price coverage", () => {
 
   it.each(["text", "html"] as const)("refuses explicit collection prohibitions in %s terms", (format) => {
     for (const text of ["You agree not to scrape this website.", "You must never use automated tools.",
-      "Automated access is not authorised.", "You may not use robots to collect data."]) {
+      "Automated access is not authorised.", "You may not use robots to collect data.",
+      "Scrape or bulk-download menu data without written permission.",
+      "Use automated tools without our prior written consent.",
+      "Collect prices by scraping without express written permission.",
+    ]) {
       expect(termsRestrictCollection(format === "html" ? `<p>${text}</p>` : text, format)).toBe(true);
     }
     expect(termsRestrictCollection("You may scrape this website with our permission.", format)).toBe(false);
+    expect(termsRestrictCollection("Automated access is permitted. Photos require written permission.", format)).toBe(false);
+    expect(termsRestrictCollection("Do not photograph staff without written consent.", format)).toBe(false);
   });
 
   it("keeps Alma rarebit as food even when the dish name includes Guinness", () => {
