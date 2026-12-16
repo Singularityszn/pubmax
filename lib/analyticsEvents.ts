@@ -795,9 +795,8 @@ function isAllowedLoopEventProp(name: AnalyticsEventName, key: string, value: st
     if (key === "stops") return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10;
     if (key === "grounded") return typeof value === "boolean";
   }
-  if (key === "account" && ["plan_started", "plan_generated"].includes(name)) {
+  if (key === "account" && (name === "plan_started" || name === "plan_generated"))
     return value === "guest" || value === "signed_in";
-  }
   if (name === "plan_saved" && key === "resumed") return typeof value === "boolean";
   if (name === "plan_completed") {
     if (key === "ending") {
