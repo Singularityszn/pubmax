@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { resolveMapLogIntent, shouldRunMapLogIntent } from "@/lib/mapLogIntent";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { hasNonBeerPriceLens, withPriceContributionIntent } from "@/lib/priceContributionIntent";
@@ -16,6 +17,8 @@ export function useLogIntent(deps: {
   selectedVenueIsPub: boolean;
   selectVenue: (id: string) => void;
   openComposerForLog: () => void;
+  basePubOpen?: boolean;
+  expandBasePrice?: () => void;
   setFallbackVisible: (visible: boolean) => void;
 }) {
   const {
@@ -29,6 +32,8 @@ export function useLogIntent(deps: {
     selectedVenueIsPub,
     selectVenue,
     openComposerForLog,
+    basePubOpen,
+    expandBasePrice,
     setFallbackVisible,
   } = deps;
   const handled = useRef<"pending" | "fallback" | "open">("pending");
@@ -41,6 +46,16 @@ export function useLogIntent(deps: {
     }
     if (handled.current === "open" && !selectedVenueId) handled.current = "pending";
     if (!shouldRunMapLogIntent({ hasLogIntent: hasLogIntent || hasCategoryPriceIntent, handled: handled.current === "open" })) return;
+    // National pubs resolve separately from the city list. Their own sheet
+    // has a price editor, so never route this request to a different pub.
+    if (hasCategoryPriceIntent && isNationalBaseVenueId(selectedVenueId)) {
+      setFallbackVisible(false);
+      if (basePubOpen && expandBasePrice) {
+        handled.current = "open";
+        expandBasePrice();
+      }
+      return;
+    }
     if (!loaded && !selectedVenueId) {
       if (handled.current !== "fallback") setFallbackVisible(true);
       handled.current = "fallback";
@@ -90,6 +105,8 @@ export function useLogIntent(deps: {
     firstFilteredVenueId,
     firstRouteId,
     openComposerForLog,
+    basePubOpen,
+    expandBasePrice,
     selectVenue,
     selectedVenueId,
     selectedVenueIsPub,
