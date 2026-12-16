@@ -1,5 +1,12 @@
 #sign-safari {
-  scroll-margin-top: calc(var(--space-12) * 2);
+  scroll-margin-top: var(--safari-clearance, calc(var(--space-12) * 2));
+}
+
+@media (max-width: 640px) {
+  .guidesSection[aria-labelledby="sign-safari"] {
+    --safari-clearance: max(var(--space-8), var(--topbar-inset));
+    margin-top: var(--safari-clearance);
+  }
 }
 
 .signSafari {
