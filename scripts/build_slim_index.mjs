@@ -98,7 +98,11 @@ function inLondon(lat, lng) {
   return lat >= LAT_MIN && lat <= LAT_MAX && lng >= LON_MIN && lng <= LON_MAX;
 }
 
-function famousVenueFilterHints(row) {
+function softDrinkHints(subtypes) {
+  return subtypes?.size ? { drinkSubtypes: Array.from(subtypes).sort() } : {};
+}
+
+function famousVenueFilterHints(row, drinkSubtypes) {
   return {
     searchText: `${row.name} ${row.address} ${row.borough}`.toLowerCase(),
     amenities: {
@@ -108,6 +112,7 @@ function famousVenueFilterHints(row) {
       liveSports: false,
       nonAlcoholic: false,
     },
+    ...softDrinkHints(drinkSubtypes),
     curation: { nearWater: false, hasStory: true },
     canonical: true,
     ...(row.kind === "bar"
@@ -753,9 +758,7 @@ function buildFilterHints(rows, venueId, scrapedIds, drinkSubtypes) {
     ...(drinkHints.drinkBrands.length
       ? { drinkBrands: drinkHints.drinkBrands }
       : {}),
-    ...(drinkSubtypes?.size
-      ? { drinkSubtypes: Array.from(drinkSubtypes).sort() }
-      : {}),
+    ...softDrinkHints(drinkSubtypes),
     ...(drinkHints.drinkText ? { drinkText: drinkHints.drinkText } : {}),
     ...(cuisineTags.length ? { cuisineTags } : {}),
   };
@@ -1031,12 +1034,7 @@ async function main() {
       // Nearest-station fare zone (1–6, occasionally 7–9 at the London edge).
       // null when no station is comparable — kept honest, never bucketed.
       ...(zone !== null ? { zone } : {}),
-      filterHints: buildFilterHints(
-        groupRows,
-        id,
-        scrapedIds,
-        softDrinkSubtypes.get(id),
-      ),
+      filterHints: buildFilterHints(groupRows, id, scrapedIds, softDrinkSubtypes.get(id)),
     });
 
     // The detail artifact keeps every row: the server groups it through
@@ -1060,7 +1058,7 @@ async function main() {
       ...(row.anchor.course ? { anchorCourse: row.anchor.course } : {}),
       anchorObservedAt: row.anchor.observedAt,
       anchorSourceUrl: row.anchor.sourceUrl,
-      filterHints: famousVenueFilterHints(row),
+      filterHints: famousVenueFilterHints(row, softDrinkSubtypes.get(row.id)),
     };
     slim.push(famousSlim);
     appendDetailArtifact(
