@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import AddLinkQr from "./AddLinkQr";
-import { shareLinkViaSheet, xShareHref } from "@/lib/shareSheet";
+import { recordShare, shareLinkViaSheet, xShareHref } from "@/lib/shareSheet";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { Button } from "@/components/ui/button";
@@ -14,26 +14,28 @@ export default function AddLinkShare({ url, mutual = false }: { url: string; mut
   const [notice, setNotice] = useState("");
   const text = "Add me on PUBMAXX.";
   async function share() {
-    const outcome = await shareLinkViaSheet({ title: "Add me on PUBMAXX", text, url });
+    const outcome = await shareLinkViaSheet({ title: "Add me on PUBMAXX", text, url, surface: "add_link" });
     setNotice(outcome === "failed" ? "Share is unavailable here. Copy your link below." : "");
   }
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
+      recordShare("add_link", "copy");
       setNotice("Link copied.");
     } catch {
       setNotice("Could not copy. Select the link below to copy it.");
     }
   }
-  function intent(href: string) {
-    if (!openExternalTab(href)) setNotice("Could not open sharing. Copy your link below.");
+  function intent(href: string, channel: "whatsapp" | "x") {
+    if (openExternalTab(href)) recordShare("add_link", channel);
+    else setNotice("Could not open sharing. Copy your link below.");
   }
   return (
     <section className="findLot__invite" aria-label="Your add link">
       <Button type="button" variant="primary" className="findLot__sharePrimary" onClick={() => void share()}>Share your add link</Button>
       <div className="findLot__shareActions">
-        <Button type="button" variant="secondary" onClick={() => intent(whatsappShareHref(text, url))}>WhatsApp</Button>
-        <Button type="button" variant="secondary" onClick={() => intent(xShareHref(text, url))}>X</Button>
+        <Button type="button" variant="secondary" onClick={() => intent(whatsappShareHref(text, url), "whatsapp")}>WhatsApp</Button>
+        <Button type="button" variant="secondary" onClick={() => intent(xShareHref(text, url), "x")}>X</Button>
         <Button type="button" variant="secondary" onClick={() => void share()}>Share for Instagram</Button>
         <Button type="button" variant="secondary" onClick={() => void copy()}>Copy link</Button>
       </div>

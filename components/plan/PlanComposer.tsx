@@ -447,11 +447,11 @@ export function serverPlanCreationAttribution(value: unknown): ServerPlanCreatio
   return { created: row.created, grounded: row.grounded };
 }
 
-/** Rebuild the exact server-attributed event on originals and idempotent replays. */
-export function planAcceptanceTelemetry(value: unknown, stops: number): { stops: number; grounded: boolean } | null {
-  const attribution = serverPlanCreationAttribution(value);
-  if (!attribution || !Number.isInteger(stops) || stops < 1 || stops > 50) return null;
-  return { stops, grounded: attribution.grounded };
+/** Rebuild the exact props app/api/plans signed into plan_accepted. A Plan with no anchor is a direct Plan. */
+export function planAcceptanceTelemetry(value: unknown, anchor: GeneratedPlanAnchor | null) {
+  if (!serverPlanCreationAttribution(value)?.grounded || anchor?.outcome === "anchor-only") return null;
+  const source: PlanningIntentSource | "direct-plan" = anchor?.source ?? "direct-plan";
+  return { stops: 3, grounded: true, anchored: anchor !== null, routeReady: true, source } as const;
 }
 
 /**
@@ -4190,7 +4190,7 @@ function trackPlanLockEvents(
   planAnchor: Parameters<typeof planDraftSavedTelemetry>[1],
   completeStops: Parameters<typeof planDraftSavedTelemetry>[2],
 ): void {
-  const acceptanceTelemetry = planAcceptanceTelemetry(body, completeStops.length);
+  const acceptanceTelemetry = planAcceptanceTelemetry(body, planAnchor);
   const draftSavedTelemetry = planDraftSavedTelemetry(body, planAnchor, completeStops);
   const draftSavedToken = responseEventToken(body, "planDraftSaved");
   const acceptedToken = responseEventToken(body, "planAccepted");
@@ -4200,7 +4200,7 @@ function trackPlanLockEvents(
   }
   // The lock is counted for every plan the server attributed, not only the
   // ones that carry signed acceptance tokens: those fail closed for a plan
-  // without an anchor, which left the funnel's lock step at zero.
+  // with no grounding proof, such as a hand-built crawl.
   const lockTelemetry = crawlLockedTelemetry(body, completeStops.length);
   if (lockTelemetry) trackEvent("crawl_locked", lockTelemetry);
   if (acceptanceTelemetry && acceptedToken && meaningfulToken) {

@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 
 import { formatPriceDay } from "@/lib/communityPrice";
 import { buildVenueShareText } from "@/lib/shareArtifacts";
-import { shareNightObject } from "@/lib/shareSheet";
+import { recordShare, shareNightObject } from "@/lib/shareSheet";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { ShareFeedback } from "@/lib/venueShare";
 import type { Venue } from "@/lib/venues";
@@ -63,6 +63,7 @@ export function useVenueShare(
         loggedDay: loggedPintGbp !== null ? loggedDay : null,
       }),
       url,
+      surface: "venue",
     });
     if (outcome === "shared" || outcome === "cancelled") return;
     if (outcome === "whatsapp") {
@@ -77,6 +78,7 @@ export function useVenueShare(
     }
     try {
       await nav.clipboard.writeText(url);
+      recordShare("venue", "copy");
       setShareStatus("ok", "Share failed, but the link was copied.");
     } catch {
       setShareStatus("error", "Couldn't copy the link. Copy it from your browser bar.");
