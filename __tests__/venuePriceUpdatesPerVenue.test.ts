@@ -16,7 +16,7 @@ import { venuePriceUpdatesOf, type VenuePriceUpdates } from "@/lib/venuePriceUpd
 // A third-party line on a reviewed branch can agree on every displayed fact.
 // Only the original source inside the pack distinguishes these two readings.
 vi.mock("@/data/uk_prices/pubexchange_gaps.json", async (load) => {
-  const { default: pack } = await load<typeof import("@/data/uk_prices/pubexchange_gaps.json")>();
+  const { default: pack } = await load<{ default: typeof import("@/data/uk_prices/pubexchange_gaps.json") }>();
   const via = pack.rows.find((row) => row.venueId === "venue-mcr-u2w601")!;
   return { default: { ...pack, rows: [...pack.rows, { ...via, priceGbp: 4, priceSource: "UniPints" }] } };
 });
