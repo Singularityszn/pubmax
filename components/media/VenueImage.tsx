@@ -134,6 +134,7 @@ export default function VenueImage({
       {waitingForCover ? unavailableFallback : null}
       {fill ? (
         <Image
+          key={frame === "cover" ? src : undefined}
           src={src}
           alt={alt}
           fill
