@@ -10,7 +10,7 @@ import NavPendingIndicator from "@/components/nav/NavPendingIndicator";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readMapFixOutcomes, readMapFixSeenAt, unseenMapFixCount } from "@/lib/mapFixOutcomes";
 import { discardBody } from "@/lib/responseBody";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { ACTIVITY_REFRESH_EVENT } from "@/lib/notifications";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { subscribeVisiblePolling } from "@/lib/visiblePolling";
