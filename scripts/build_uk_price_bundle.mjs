@@ -11,7 +11,7 @@ import {
   bundleDrinkFieldsFromPrintedName,
   listingBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
-import { reviewedOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
+import { addReviewedTwinOwners, baseRefForPrice, ukBaseVenueId } from "./lib/ukBasePriceOwners.mjs";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { archiveListings, isArchivedPint, PINT_PRICE_ARCHIVE } from "@/lib/harvest/pintPriceArchive";
@@ -104,11 +104,6 @@ const boroughCode = (name) =>
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-function ukBaseVenueId(osmId) {
-  if (typeof osmId !== "string") return null;
-  const match = /^(node|way|relation)\/(\d+)$/.exec(osmId.trim());
-  return match ? `venue-uk-${match[1][0]}${match[2]}` : null;
-}
 /** Every pub the shipped base shards serve, read once. */
 export function basePubs() {
   if (!existsSync(UK_BASE_MANIFEST)) return [];
@@ -262,13 +257,8 @@ export async function collectRows(report, computedAt) {
   const pubs = basePubs();
   const owners = curatedOwners(pubs);
   const snapshotPubs = osmSnapshotPubs();
-  // The source still identifies the original building. Carry the verified
-  // listing to the surviving pin only after the shard build merged this pair.
   const servedRefs = new Set(pubs.map((pub) => pub.ref));
-  const snapshotByRef = new Map(snapshotPubs.map(pub => [ukBaseVenueId(pub.osmId)?.slice("venue-uk-".length), pub]));
-  for (const [way, node] of reviewedOsmTwins(snapshotByRef)) {
-    if (!servedRefs.has(way) && servedRefs.has(node)) owners.set(way, owners.get(node) ?? `venue-uk-${node}`);
-  }
+  addReviewedTwinOwners(owners, servedRefs, snapshotPubs);
   addSiteHarvestRows(laneOneRows, {
     owners: siteHarvestOwners(laneOneRows, pubs, owners),
     servedRefs,
@@ -554,8 +544,7 @@ export function addListingSiteRows(
         report.droppedRefusedHost += 1;
         continue;
       }
-      const baseRef =
-        typeof row.venueId === "string" && row.venueId.startsWith("venue-uk-") ? row.venueId.slice("venue-uk-".length) : null;
+      const baseRef = baseRefForPrice(row.venueId);
       let ownedId = row.venueId;
       if (listing.sourceId === PUBWATCH_SOURCE_ID) {
         const { ref, refusal } = resolvePubWatchListing(url.pathname, baseRef, {
@@ -682,7 +671,7 @@ function addEstimateRows(pubs, owners, push, report, model) {
   const servesCocktails = cocktailVenueIds();
   for (const pub of pubs) {
     const baseId = ukBaseVenueId(pub.osmId);
-    const osmRef = baseId?.replace(/^venue-uk-/, "");
+    const osmRef = baseRefForPrice(baseId);
     const venueId = pub.id ?? (owners.get(osmRef) || baseId);
     if (!venueId) continue;
     const boroughName =
