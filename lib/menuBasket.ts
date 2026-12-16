@@ -1,5 +1,6 @@
 import { effectiveBeerServing } from "@/lib/beerPintServing";
-import { drinkMenuKey, isDemoDrinkProvenance, type Drink } from "@/lib/drinks";
+import { drinkMenuKey } from "@/lib/drinkMenuIdentity";
+import { isDemoDrinkProvenance, type Drink } from "@/lib/drinks";
 import type { FoodItem } from "@/lib/food";
 import { firstHttp } from "@/lib/httpUrl";
 import { outingItemSchema, quoteOuting } from "@/lib/outingQuote";

@@ -1,3 +1,4 @@
+import { drinkMenuKey } from "@/lib/drinkMenuIdentity";
 import { categoryColor } from "@/lib/categoryColors";
 
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
@@ -7,7 +8,6 @@ import { beerPintServing } from "@/lib/beerPintServing";
 import { formatPrice } from "@/lib/venues";
 import PriceBadge from "@/components/PriceBadge";
 import {
-  drinkMenuKey,
   formatAbv,
   groupDrinksByCategory,
   isDemoDrinkProvenance,
