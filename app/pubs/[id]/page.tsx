@@ -149,26 +149,29 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
   /** The page's Price record says whether the pub has a price, so this section never repeats that it has none. */
   hasPriceRecord?: boolean;
 }) {
-  const rows = new Map<string, { name: string; serving: string | null; price: string }>();
-  for (const row of authoritativeBundleRows(prices.rows)) {
+  const seen = new Set<string>();
+  const rows = authoritativeBundleRows(prices.rows).flatMap((row) => {
     const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
     const size = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
     const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
     const price = formatPrice(row.priceGbp);
-    rows.set(JSON.stringify([name, serving, price]), { name, serving, price });
-  }
-  if (prices.status !== "unavailable" && rows.size === 0 && hasPriceRecord) return null;
+    const key = JSON.stringify([name, serving, price]);
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ name, serving, price }];
+  });
+  if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">Drink prices</h2>
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
-      ) : rows.size === 0 ? (
+      ) : rows.length === 0 ? (
         <p>No drink prices here yet.</p>
       ) : (
         <ul className="pubPage__pints">
-          {Array.from(rows, ([key, { name, serving, price }]) => (
-            <li key={key}>
+          {rows.map(({ name, serving, price }, index) => (
+            <li key={index}>
               <div>
                 <span>{name}</span>
                 {serving ? <p>{serving}</p> : null}
