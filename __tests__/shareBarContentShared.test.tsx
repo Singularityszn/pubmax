@@ -21,7 +21,9 @@ import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
 import LastCrewInvite from "@/components/plan/LastCrewInvite";
 import PlanCollaborationPanel from "@/components/plan/PlanCollaborationPanel";
 import CrawlAdmissionSettings from "@/app/social/crews/[crewId]/CrawlAdmissionSettings";
-import { rememberLastCrew } from "@/lib/lastCrew";
+import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
+import { setProviderIdentity } from "@/lib/authProviderRevision";
+import { readLastCrew, rememberLastCrew } from "@/lib/lastCrew";
 import { clearPlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
 import { planActionDefersHandleClaim, preparePlanActionReturn, restoreGuestPlanAfterSignIn, takeGuestPlanForSignIn } from "@/lib/planSignIn";
 
@@ -207,11 +209,16 @@ describe("other saved Plan invite handoffs", () => {
     sessionStorage.clear();
     preparePlanActionReturn(localStorage, sessionStorage, new URL(`https://pubmaxxing.com/plan/${planId}`));
     restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(localStorage, sessionStorage), localStorage, sessionStorage, "host");
+    localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "host");
+    setProviderIdentity("supabase", "host");
     writePlanCapability(planId, { token: "host-seat", collaborationAuthorized: true, role: "host" });
   });
 
   afterEach(() => {
-    act(() => clearPlanCapability(planId));
+    act(() => {
+      clearPlanCapability(planId);
+      setProviderIdentity("supabase", null);
+    });
     localStorage.clear();
     sessionStorage.clear();
     Reflect.deleteProperty(navigator, "share");
@@ -219,8 +226,23 @@ describe("other saved Plan invite handoffs", () => {
     vi.unstubAllGlobals();
   });
 
+  it("hides a previous host’s crew after an account switch, even if another tab restores the old record", async () => {
+    rememberLastCrew(["Sam", "Alex"], "previous-plan", "host");
+    const previous = localStorage.getItem("pubmax-last-crew-v1")!;
+    await act(async () => root.render(createElement(LastCrewInvite, { planId, planTitle: "Friday sorted" })));
+    expect(container.textContent).toContain("Sam, Alex");
+    act(() => { setProviderIdentity("supabase", "next-host"); });
+    expect(container.textContent).not.toContain("Sam, Alex");
+    bindDeviceAccountOwner("next-host", localStorage, sessionStorage);
+    expect(localStorage.getItem("pubmax-last-crew-v1")).toBeNull();
+    localStorage.setItem("pubmax-last-crew-v1", previous);
+    expect(readLastCrew()).toBeNull();
+    localStorage.setItem("pubmax-last-crew-v1", JSON.stringify({ names: ["Sam", "Alex"] }));
+    expect(readLastCrew()).toBeNull();
+  });
+
   it.each(["native", "whatsapp", "copy", "cancelled", "failed copy"])("settles the usual-lot invite only after a successful %s handoff", async (outcome) => {
-    rememberLastCrew(["Karan", "Amy"], "previous-plan");
+    rememberLastCrew(["Karan", "Amy"], "previous-plan", "host");
     Object.defineProperty(navigator, "share", {
       configurable: true,
       value: outcome === "native" ? vi.fn().mockResolvedValue(undefined)

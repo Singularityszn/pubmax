@@ -19,6 +19,9 @@ vi.mock("@/lib/crewRealtime", () => ({ subscribeToPlanCrew: () => () => {} }));
 vi.mock("@/lib/identityNudge", () => ({ isIdentityNudgePending: () => false, recordPlanNudgeTrigger: vi.fn() }));
 vi.mock("@/lib/webPushPrompt", () => ({ recordWebPushHighIntentAction: vi.fn() }));
 
+import { setProviderIdentity } from "@/lib/authProviderRevision";
+import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { readLastCrew } from "@/lib/lastCrew";
 import PlanCrew from "@/components/plan/PlanCrew";
 import { clearPlanMemberProjectionRead } from "@/components/plan/usePlanMemberRead";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, writePlanCapability } from "@/lib/planSessionCapability";
@@ -88,6 +91,24 @@ function statusButton(): HTMLButtonElement {
 async function settled(check: () => void) {
   await vi.waitFor(async () => { await act(async () => {}); check(); }, { timeout: 5_000 });
 }
+
+it.each(["host", "guest"] as const)("keeps the crew for another Plan only for the host (%s)", async (role) => {
+  const owner = "11111111-1111-4111-8111-111111111111";
+  setProviderIdentity("supabase", owner);
+  try {
+    bindDeviceAccountOwner(owner, localStorage, sessionStorage);
+    writePlanCapability(PLAN, { ...MEMBER, role });
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({
+      crew: [...crew().crew, { id: "guest", name: "Alex", status: "in" }],
+    }));
+    await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
+    await settled(() => expect(host.textContent).toContain("Alex"));
+    if (role === "host") expect(readLastCrew()?.names).toEqual(["Sam", "Alex"]);
+    else expect(readLastCrew()).toBeNull();
+  } finally {
+    await act(async () => { setProviderIdentity("supabase", null); });
+  }
+});
 
 it("keeps newer identical-marker authority when an older presence refusal arrives", async () => {
   await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));

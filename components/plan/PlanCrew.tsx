@@ -290,6 +290,14 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     return () => controller.abort();
   }, [collaborationAuthorized, hashInviteToken, memberToken, planId, role]);
 
+  const receiveCrew = useCallback((members: CrewMemberDTO[]) => {
+    if (accountIdRef.current !== userId || readPlanCapabilitySnapshot(planId) !== capabilitySnapshot) return;
+    setCrew(members);
+    if (userId && memberToken && role === "host" && members.length >= 2) {
+      rememberLastCrew(members.map((member) => member.name), planId, userId);
+    }
+  }, [capabilitySnapshot, memberToken, planId, role, userId]);
+
   const refetchCrew = useCallback(async () => {
     if (document.visibilityState !== "visible") return;
     const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }).catch(() => null);
@@ -299,8 +307,8 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
       return;
     }
     const body = await response.json();
-    if (Array.isArray(body?.crew)) setCrew(body.crew);
-  }, [planId]);
+    if (Array.isArray(body?.crew)) receiveCrew(body.crew);
+  }, [planId, receiveCrew]);
 
   // Mount-upgrade: pull the full crew straight away so a member sees the real
   // roster without waiting for the first poll tick. Anonymous viewers get the
@@ -313,24 +321,14 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     // One request per Plan, shared with every other surface asking (F-34).
     void readPlanMemberProjection(planId).then((body) => {
       const crewRows = (body as { crew?: unknown } | null)?.crew;
-      if (isActive() && Array.isArray(crewRows)) setCrew(crewRows);
+      if (isActive() && Array.isArray(crewRows)) receiveCrew(crewRows);
     });
-  }, [planId]);
+  }, [planId, receiveCrew]);
   usePlanMemberRead(planId, readCrew);
 
   useEffect(() => {
     return subscribeToPlanCrew(planId, refetchCrew, { poll: refetchCrew });
   }, [planId, refetchCrew]);
-
-  // Sort My Night P1: remember the usual lot once a real crew forms (2+ names)
-  // so the next /plan can one-tap re-invite them via the share link.
-  useEffect(() => {
-    if (crew.length < 2) return;
-    rememberLastCrew(
-      crew.map((member) => member.name),
-      planId,
-    );
-  }, [crew, planId]);
 
   async function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

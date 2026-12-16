@@ -1,11 +1,12 @@
-// Persistent "usual lot" roster — Sort My Night P1 foundation.
-// Client-only localStorage MVP: remember the names from the last plan crew
-// so the next /plan can one-tap re-invite them via the existing share link.
-// No durable server table yet; never invents members.
-
 import { cleanCrewName, CREW_NAME_MAX } from "@/lib/crew";
+import { providerOwnsSession, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
+import { deviceAccountOwner, LAST_CREW_STORAGE_KEY, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 
-const LAST_CREW_STORAGE_KEY = "pubmax-last-crew-v1";
+function crewOwner(): string | null {
+  const owner = deviceAccountOwner(window.localStorage);
+  return providerOwnsSession("supabase", owner) ? owner : null;
+}
+
 const LAST_CREW_MAX_NAMES = 12;
 
 export type LastCrew = {
@@ -16,6 +17,7 @@ export type LastCrew = {
   sourcePlanId?: string;
 };
 
+let lastCrewSnapshotOwner: string | null = null;
 let lastCrewSnapshotRaw: string | null | undefined;
 let lastCrewSnapshot: LastCrew | null = null;
 
@@ -63,16 +65,20 @@ function parseLastCrew(raw: unknown): LastCrew | null {
 export function readLastCrew(): LastCrew | null {
   if (typeof window === "undefined") return null;
   try {
+    const owner = crewOwner();
+    if (!owner) return null;
     const raw = window.localStorage.getItem(LAST_CREW_STORAGE_KEY);
-    if (raw === lastCrewSnapshotRaw) return lastCrewSnapshot;
+    if (owner === lastCrewSnapshotOwner && raw === lastCrewSnapshotRaw) return lastCrewSnapshot;
     let next: LastCrew | null = null;
     if (raw) {
       try {
-        next = parseLastCrew(JSON.parse(raw) as unknown);
+        const record = JSON.parse(raw) as { ownerId?: unknown } | null;
+        if (record?.ownerId === owner) next = parseLastCrew(record);
       } catch {
         next = null;
       }
     }
+    lastCrewSnapshotOwner = owner;
     lastCrewSnapshotRaw = raw;
     lastCrewSnapshot = next;
     return next;
@@ -81,14 +87,13 @@ export function readLastCrew(): LastCrew | null {
   }
 }
 
-/** Subscribe to cross-tab localStorage updates of the usual-lot roster. */
 export function subscribeLastCrew(onChange: () => void): () => void {
-  if (typeof window === "undefined") return () => undefined;
-  const handler = (event: StorageEvent) => {
-    if (event.key === LAST_CREW_STORAGE_KEY || event.key === null) onChange();
+  const stopDevice = subscribeDeviceIdentity(onChange);
+  const stopProvider = subscribeProviderIdentityRevision(onChange);
+  return () => {
+    stopDevice();
+    stopProvider();
   };
-  window.addEventListener("storage", handler);
-  return () => window.removeEventListener("storage", handler);
 }
 
 /**
@@ -97,7 +102,8 @@ export function subscribeLastCrew(onChange: () => void): () => void {
  */
 export function rememberLastCrew(
   names: readonly string[],
-  sourcePlanId?: string,
+  sourcePlanId: string,
+  ownerId: string,
 ): LastCrew | null {
   const crew = parseLastCrew({
     names,
@@ -105,9 +111,10 @@ export function rememberLastCrew(
     sourcePlanId,
   });
   if (!crew || crew.names.length < 2) return null;
-  if (typeof window === "undefined") return crew;
+  if (typeof window === "undefined") return null;
   try {
-    window.localStorage.setItem(LAST_CREW_STORAGE_KEY, JSON.stringify(crew));
+    if (crewOwner() !== ownerId) return null;
+    window.localStorage.setItem(LAST_CREW_STORAGE_KEY, JSON.stringify({ ...crew, ownerId }));
   } catch {
     // Private mode / quota — planning still works without persistence.
   }
