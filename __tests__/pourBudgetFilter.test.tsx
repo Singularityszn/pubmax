@@ -137,6 +137,10 @@ describe("pour budget links and filtering", () => {
     });
     expect(controls.drinkLensPrices?.has("cola")).toBe(false);
     expect(controls.budgetLane).toBeNull();
+    await show("soft-drink-pepsi-max");
+    expect(controls.drinkLensPrices?.get("cola")?.drinkLabel).toBe("Pepsi Max");
+    expect(controls.drinkLensPrices?.has("tied")).toBe(false);
+    expect(controls.drinkLensPrices?.has(venueId)).toBe(false);
     await show("soft-drink-zero-sugar-cola");
     expect(controls.drinkLensPrices?.get("cola")?.priceGbp).toBe(2.5);
     expect(controls.drinkLensPrices?.has(venueId)).toBe(false);
