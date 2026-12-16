@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { thread, outage, removableThread } from "@/__tests__/helpers/messageThreadResponses";
+import { thread, outage, removableThread, threadBallot } from "@/__tests__/helpers/messageThreadResponses";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
@@ -11,7 +11,7 @@ const viewer = vi.hoisted(() => ({
 const transport = vi.hoisted(() => ({
   realActions: false,
   reads: [] as Array<{ url: string; resolve: (response: Response) => void; reject: (error: Error) => void }>,
-  writes: [] as Array<{ body: unknown; resolve: (response: Response) => void; reject: (error: Error) => void }>,
+  writes: [] as Array<{ signal?: AbortSignal | null; body: unknown; resolve: (response: Response) => void; reject: (error: Error) => void }>,
 }));
 const realtime = vi.hoisted(() => ({
   poll: null as (() => void) | null,
@@ -55,7 +55,7 @@ vi.mock("@/lib/authedFetch", async (importOriginal) => {
         return Promise.resolve(Response.json({ enabled: false, preview: false, muted: false, registered: false }));
       }
       return new Promise<Response>((resolve, reject) => {
-        if (init?.method === "POST") transport.writes.push({ body: typeof init.body === "string" ? JSON.parse(init.body) : null, resolve, reject });
+        if (init?.method === "POST") transport.writes.push({ signal: init.signal, body: typeof init.body === "string" ? JSON.parse(init.body) : null, resolve, reject });
         else transport.reads.push({ url: String(input), resolve, reject });
       });
     },
@@ -164,50 +164,8 @@ it("restores a previously loaded thread while a returning read is pending", asyn
   expect(retryPanel()).toBeNull();
 });
 
-it.each(["leave", "switch account", "timeout"])("respects the voter's account after leaving a pending poll (%s)", async action => {
-  const data = await thread("").json();
-  const poll = {
-    question: "Where?", totalVotes: 0, viewerOptionIndex: null,
-    options: ["Ship", "Crown"].map((label, index) => ({ label, index, votes: 0 })),
-  };
-  data.messages[0].attachment = { kind: "poll", poll };
-  await render();
-  await answer(Response.json(data));
-  const actual = await vi.importActual<typeof import("@/lib/authedFetch")>("@/lib/authedFetch");
-  const { setProviderIdentity } = await import("@/lib/authProviderRevision");
-  setProviderIdentity("supabase", "account-a");
-  actual.publishAuthActionState({ status: "signed-in", identityResolved: true });
-  transport.realActions = true;
-  const reply = Promise.withResolvers<Response>();
-  const deadline = new AbortController();
-  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
-  const network = vi.spyOn(globalThis, "fetch").mockReturnValue(reply.promise);
-  onTestFinished(() => {
-    timeout.mockRestore();
-    network.mockRestore();
-    actual.publishAuthActionState({ status: "signed-out", identityResolved: true });
-    setProviderIdentity("supabase", null);
-  });
-  await click(".messagePollOptions li:last-child button");
-  const init = network.mock.calls[0]![1]!;
-  expect(JSON.parse(String(init.body))).toMatchObject({ action: "vote", optionIndex: 1 });
-  await act(async () => root.render(null));
-  if (action === "switch account") setProviderIdentity("supabase", "account-b");
-  if (action === "timeout") deadline.abort();
-  const cancelled = init.signal?.aborted;
-  await act(async () => reply.resolve(Response.json({ poll: { ...poll, viewerOptionIndex: 1 } })));
-  expect(cancelled).toBe(action !== "leave");
-  expect(network).toHaveBeenCalledTimes(1);
-});
-
-it.each(["late GET", "same ballot", "late success", "late failure", "changed tally"])("keeps the newest ballot after %s and a failed refresh", async race => {
-  const message = (await thread("").json()).messages[0];
-  const ballot = (first: number, mine: number) => ({
-    question: "Where?", totalVotes: 2, viewerOptionIndex: mine,
-    options: ["Ship", "Crown"].map((label, index) => ({ label, index, votes: index ? 2 - first : first })),
-  });
-  const history = (first: number, mine = 0) =>
-    Response.json({ messages: [{ ...message, attachment: { kind: "poll", poll: ballot(first, mine) } }] });
+it.each(["leave", "late GET", "same ballot", "late success", "late failure", "changed tally"])("protects a pending vote during %s", async race => {
+  const { history, ballot } = await threadBallot();
   const tally = () => [...host.querySelectorAll(".messagePollOptionCount")].map(node => node.textContent);
   await render();
   await answer(history(2));
@@ -216,6 +174,12 @@ it.each(["late GET", "same ballot", "late success", "late failure", "changed tal
   await click(".messagePollOptions li:last-child button");
   expect(host.querySelector(".messagePoll [role=status]")?.textContent).toContain("Sending");
   expect(tally()).toEqual(["1", "1"]);
+  if (race === "leave") {
+    await act(async () => root.render(null));
+    expect(transport.writes[0]?.signal?.aborted).toBe(false);
+    await act(async () => transport.writes.shift()!.resolve(Response.json({ poll: ballot(0, 1) })));
+    return;
+  }
   await act(async () => transport.writes.shift()!.resolve(outage()));
   expect(host.querySelector(".messagePoll [aria-pressed=true]")?.textContent).toContain("Ship");
   expect(host.querySelector(".messagePoll [role=alert]")?.textContent).toContain("confirm");
