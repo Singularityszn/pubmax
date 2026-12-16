@@ -2,6 +2,8 @@ import "server-only";
 
 import { getCity } from "@/lib/cities";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
+import { formatSelectionHint } from "@/lib/mapSelectionHistory";
+import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -16,20 +18,29 @@ const trails = [
   { city: "manchester", stops: [["lion", "venue-mcr-1in9rh"], ["moon", "venue-mcr-170e9cm"], ["crown", "venue-mcr-299x69"]] },
   { city: "oxford", stops: [["lion", "venue-oxf-1q58u38"], ["crown", "venue-oxf-1duoisr"], ["moon", "venue-oxf-1yuff35"]] },
   { city: "london", stops: [["lion", "venue-15i2wst"], ["crown", "venue-1t8siin"], ["ship", "venue-mz6byd"]] },
+  { city: "belfast", area: "Belfast", stops: [["crown", "venue-uk-w440735700"], ["cat", "venue-uk-n86453022"], ["star", "venue-uk-n469388244"]] },
+  { city: "cardiff", area: "Cardiff", stops: [["prince", "venue-uk-n13038195354"], ["cottage", "venue-uk-n1001272704"], ["bell", "venue-uk-n11003047705"]] },
 ] as const;
 
 export type SignTrail = Awaited<ReturnType<typeof signTrails>>[number];
 
 export async function signTrails() {
-  const areas = await Promise.all(trails.map(async ({ city, stops }) => {
-    const region = getCity(city);
-    if (!region.enabled) return [];
-    const index = await readCityVenueIndex(region);
+  const national = lookupUkBasePubs(trails.flatMap(trail => "area" in trail ? trail.stops.map(([, id]) => id) : []));
+  const areas = await Promise.all(trails.map(async trail => {
+    const { city, stops } = trail;
+    const region = "area" in trail ? null : getCity(city);
+    if (region && !region.enabled) return [];
+    const index = region ? await readCityVenueIndex(region) : null;
+    const base = region ? null : await national;
     const pubs = stops.flatMap(([sign, id]) => {
-      const pin = index?.get(id)?.slimVenue;
-      if (!pin || pin.id !== id || pin.retired || isVerifiedClosedVenue(id) || !isPublicRankablePub(pin)) return [];
+      const entry = base?.get(id);
+      const pin = entry?.status === "ready" && !entry.pub.curatedVenueId && !entry.pub.unnamed
+        ? entry.pub : index?.get(id)?.slimVenue;
+      if (!pin || pin.id !== id || ("retired" in pin && pin.retired) || isVerifiedClosedVenue(id) || !isPublicRankablePub(pin)) return [];
       if (!pin.name.toLowerCase().split(/[^a-z]+/).includes(sign)) return [];
-      return [{ sign, pin }];
+      const link = venueMapUrl(pin.id);
+      const href = base ? `${link}&at=${formatSelectionHint(pin.lat, pin.lng)}` : link;
+      return [{ sign, pin, href }];
     });
     if (pubs.length !== 3) return [];
     const distance = pubs.reduce((total, { pin }, i) => {
@@ -39,8 +50,8 @@ export async function signTrails() {
     if (!Number.isFinite(distance) || distance > 2_000) return [];
     return [{
       city,
-      area: city === "london" ? "Soho, London" : region.displayName,
-      stops: pubs.map(({ sign, pin }) => ({ sign, name: pin.name, href: venueMapUrl(pin.id) })),
+      area: "area" in trail ? trail.area : city === "london" ? "Soho, London" : getCity(city).displayName,
+      stops: pubs.map(({ sign, pin, href }) => ({ sign, name: pin.name, href })),
     }];
   }));
   return areas.flat();

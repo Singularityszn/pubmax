@@ -16,8 +16,12 @@ const Postcard = dynamic(() => import("./SignPostcard"), {
 });
 const key = "pubmax-sign-safari-v2";
 const anywhere = ["lion", "crown", "ship"] as const;
-const marks = { lion: 1, crown: 2, ship: 4, bell: 8, star: 16, moon: 32 };
-const names = { lion: "Lion", crown: "Crown", ship: "Ship", bell: "Bell", star: "Star", moon: "Moon" };
+const marks = { lion: 1, crown: 2, ship: 4, bell: 8, star: 16, moon: 32, cat: 64, prince: 128, cottage: 256 };
+const allMarks = Object.values(marks).reduce((mask, mark) => mask | mark, 0);
+const names = {
+  lion: "Lion", crown: "Crown", ship: "Ship", bell: "Bell", star: "Star", moon: "Moon",
+  cat: "Cat", prince: "Prince", cottage: "Cottage",
+};
 const stamps = {
   lion: "M12 1 16 3 21 3 21 8 23 12 20 17 18 21 12 23 6 21 4 17 1 12 3 8 3 3 8 3Z M5 8 8 16 12 19 16 16 19 8 12 5Z M8 9h2v2H8Z M14 9h2v2h-2Z M10 13h4l-2 3Z",
   crown: "M1 5 7 10 12 2 17 10 23 5 20 17H4Z M4 19H20V22H4Z M12 9l-2 3 2 3 2-3Z",
@@ -25,6 +29,9 @@ const stamps = {
   bell: "M11 1h2v2Q19 4 19 11L22 18H2L5 11Q5 4 11 3Z M9 20H15A3 3 0 0 1 9 20",
   star: "M12 1 15 8 23 9 17 15 19 23 12 19 5 23 7 15 1 9 9 8Z",
   moon: "M16 2A10.5 10.5 0 1 0 22 16A10 10 0 0 1 16 2Z",
+  cat: "M3 2 9 6Q12 5 15 6L21 2V15Q20 22 12 22T3 15Z M6 11Q10 10 10 14Q6 14 6 11 M18 11Q14 10 14 14Q18 14 18 11 M10 16H14L12 18Z",
+  prince: "M12 1Q18 4 12 14Q6 4 12 1 M1 4Q8 4 9 13Q1 10 1 4 M23 4Q16 4 15 13Q23 10 23 4 M4 13 9 17 12 14 15 17 20 13 18 22H6Z",
+  cottage: "M1 11 12 2 17 6V3H20V9L23 11V13H1Z M3 15H21V22H14V16H10V22H3Z M5 17V20H8V17Z M16 17V20H19V17Z",
 };
 
 function readProgress(trails: SignTrail[]) {
@@ -33,7 +40,7 @@ function readProgress(trails: SignTrail[]) {
   const cities = ["anywhere", ...trails.map((item) => item.city)];
   const masks = new Map(cities.map((city) => {
     const saved = safeStorageGet(storage, `${key}:${city}`) ?? (city === oldCity ? oldMask : null);
-    return [city, saved && /^\d{1,2}$/.test(saved) && Number(saved) < 64 ? Number(saved) : 0];
+    return [city, saved && /^\d+$/.test(saved) && Number(saved) <= allMarks ? Number(saved) : 0];
   }));
   const last = safeStorageGet(storage, key) ?? oldCity;
   return { masks, city: last && masks.has(last) ? last : "anywhere", unavailable: false };
@@ -134,7 +141,7 @@ export default function SignSafari({ trails }: { trails: SignTrail[] }) {
   const ready = useClientReady();
   return (
     <section className="guidesSection" aria-labelledby="sign-safari">
-      <h2 className="guidesSectionTitle" id="sign-safari">The Great British Pub Sign Safari</h2>
+      <h2 className="guidesSectionTitle" id="sign-safari">Pub Sign Safari</h2>
       <details>
         <summary>Find three signs and make a postcard</summary>
         {ready && <Walk trails={trails} />}

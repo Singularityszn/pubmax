@@ -12,7 +12,7 @@ const paper = "#fff1cf";
 const honey = "#ffbd48";
 const red = "#ac3825";
 const fileName = "pub-sign-safari.png";
-const title = "The Great British Pub Sign Safari";
+const title = "Pub Sign Safari";
 
 type Card = { signs: readonly SignTrail["stops"][number]["sign"][]; area: string };
 
@@ -42,8 +42,8 @@ function draw(canvas: HTMLCanvasElement, { signs, area }: Card) {
   ctx.save();
   ctx.translate(720, 0);
   ctx.textAlign = "center";
-  print("T H E   G R E A T   B R I T I S H", 114, "bold 28px sans-serif", red);
-  print("Pub Sign Safari", 236, "bold 124px Georgia, serif", ink);
+  print("P U B S   O F   T H E   U K", 114, "bold 28px sans-serif", red);
+  print(title, 236, "bold 124px Georgia, serif", ink);
   for (const x of [-565, 565]) {
     ctx.save();
     ctx.translate(x, 186);
@@ -88,6 +88,44 @@ function draw(canvas: HTMLCanvasElement, { signs, area }: Card) {
     } else if (word === "moon") {
       path(honey, "M29 -99 A101 101 0 1 0 92 42 A90 90 0 0 1 29 -99Z");
       path(paper, "M66 -86 73 -56 103 -49 73 -42 66 -12 59 -42 29 -49 59 -56Z");
+    } else if (word === "cat") {
+      path(honey, "M-90 -105 L-35 -54 Q0 -63 35 -54 L90 -105 L86 16 Q84 86 0 94 Q-84 86 -86 16Z");
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(side, 1);
+        path(red, "M75 -73 L71 -30 L48 -48Z");
+        path(ink, "M17 12 Q25 -12 58 -9 Q48 20 17 12Z");
+        dot(37, 1, 5, paper);
+        path(paper, "M50 37 L129 22 L129 29 L50 42Z M50 48 L121 64 L120 71 L50 53Z");
+        path(ink, "M0 45 Q10 62 26 48 Q20 72 0 56Z");
+        ctx.restore();
+      }
+      path(ink, "M-14 32 H14 L0 47Z");
+    } else if (word === "prince") {
+      for (const angle of [-0.79, 0, 0.79]) {
+        ctx.save();
+        ctx.translate(0, 47);
+        ctx.rotate(angle);
+        path(paper, "M0 -165 Q-63 -121 -14 -52 L0 -21 L14 -52 Q63 -121 0 -165Z");
+        path(honey, "M0 -146 L6 -30 L-6 -30Z");
+        ctx.restore();
+      }
+      path(honey, "M-85 -1 L-35 32 L0 0 L35 32 L85 -1 L66 66 H-66Z M-66 76H66V92H-66Z");
+      path(red, "M0 22 L15 40 L0 58 L-15 40Z");
+    } else if (word === "cottage") {
+      path(paper, "M-97 -5 H97 V85 H-97Z M49 -89 H79 V-30 H49Z");
+      path(honey, "M-132 -4 L0 -107 L132 -4 V10 H-132Z");
+      path(ink, "M-21 85V46 A21 21 0 0 1 21 46V85Z");
+      dot(10, 62, 4, honey);
+      for (const x of [-63, 63]) {
+        ctx.fillStyle = ink;
+        ctx.fillRect(x - 18, 28, 36, 34);
+        ctx.fillStyle = honey;
+        ctx.fillRect(x - 3, 28, 6, 34);
+        ctx.fillRect(x - 18, 42, 36, 6);
+      }
+      dot(0, -36, 17, ink);
+      dot(0, -36, 10, paper);
     } else {
       path(honey, "M-135 42 H135 L99 76 H-100Z M-4 -103 H4 V39 H-4Z");
       path(paper, "M-14 -88 Q-28 -28 -14 25 H-108Z M16 -69 Q88 -40 105 25 H16Z");
