@@ -426,6 +426,40 @@ test('explicit sign-out clears the open Plan before the cookie deletion finishes
 // sign-in binds on the Plan page. An in-page sign-in binds on /login and then
 // opens `from`. The Save door keeps the tab's guest draft through either, and
 // the Save it was tapped for runs once on the way back.
+for (const width of [390, 1440]) {
+  test(`a guest draft survives header sign-in at ${width} without saving automatically`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const auth = await seed(page, null);
+    let saves = 0;
+    await page.route("**/api/plans", route => {
+      if (route.request().method() !== "POST") return route.fallback();
+      saves++;
+      return route.fulfill({ status: 503, json: { code: "UNAVAILABLE" } });
+    });
+    await page.goto("/plan");
+    await generate(page);
+    const stops = page.locator(".planStop");
+    await expect(stops).toHaveCount(3);
+    const names = await stops.allTextContents();
+    await shot(page, `guest-before-header-${width}`);
+    const markerKey = "pubmax:plan-sign-in:v1";
+    await page.evaluate(key => sessionStorage.setItem(key, JSON.stringify({ at: 1, owner: null })), markerKey);
+    await page.locator(".authUserNav .authCompactTrigger:visible").click();
+    if (width !== 390) {
+      await expect(page.locator(".authMenu:visible")).toBeVisible();
+      expect(await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!).at, markerKey)).toBe(1);
+      await page.getByRole("link", { name: "Open full sign-in page" }).click();
+    }
+    await expect(page).toHaveURL(/\/login\?/);
+    await auth.signedInAs("A");
+    await page.goto("/plan");
+    await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
+    await expect(stops).toHaveText(names);
+    await shot(page, `guest-after-header-${width}`);
+    expect(saves).toBe(0);
+  });
+}
+
 for (const door of ['provider return', 'login page'] as const) {
 test(`a guest draft survives the first sign-in from the Save door through the ${door}`, async ({ page }) => {
   const auth = await seed(page, null);
