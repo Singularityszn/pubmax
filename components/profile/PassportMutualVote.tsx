@@ -51,8 +51,8 @@ export default function PassportMutualVote({ venues, children }: { venues: reado
         setMessage(`${missing.venueName} isn’t available for this vote. Choose another pub.`);
         return;
       }
-      if (pubs.length !== picks.length || picks.some((pick, i) => pubs[i].venueId !== pick.venueId ||
-        pubs[i].venueName?.trim().toLowerCase() !== pick.venueName.trim().toLowerCase())) {
+      if (pubs.length !== picks.length || picks.some((pick, i) => pubs[i]?.venueId !== pick.venueId ||
+        pubs[i]?.venueName?.trim().toLowerCase() !== pick.venueName.trim().toLowerCase())) {
         setMessage("These listings have changed. Check the pubs on the map before choosing again.");
         return;
       }
