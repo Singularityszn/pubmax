@@ -158,6 +158,12 @@ const officialMenus = new Map([
   ["venue-e4ezbd", { postcode: "N22 7SS", url: "https://www.thestartinggate.co.uk/menus/food" }],
   ["venue-13xdb1p", { postcode: "SW11 1SY", url: "https://www.theploughstjohnshill.co.uk/food-drink" }],
   ["venue-flflsf", { postcode: "N6 4AA", url: "https://thewrestlershighgate.com/kitchen/" }],
+  ["venue-g13t28", { postcode: "SW18 1TF", url: "https://www.almawandsworth.com/food-drink/" }],
+  ["venue-ef5fl6", { postcode: "N6 5BA", url: "https://thewinchesterhighgate.co.uk/food/" }],
+  ["venue-134mpdk", { postcode: "SW7 4RB", url: "https://www.greeneking.co.uk/pubs/greater-london/gloucester-arms/menu" }],
+  ["venue-1mxl99f", { postcode: "SW11 3AA", url: "https://www.thedukeofcambridge.com/food-and-drink/" }],
+  ["venue-rks0cf", { postcode: "SW11 1NT", url: "https://www.thenorthcote.co.uk/menus" }],
+  ["venue-ejcaqb", { postcode: "SW11 1HG", url: "https://www.themerchantbattersea.com/menus" }],
 ]);
 
 /** Detail-path helper: load index + apply for this venue id. */
