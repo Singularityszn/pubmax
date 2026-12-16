@@ -250,8 +250,22 @@ export function officialMenuUrl(venue: Venue): string | undefined {
   return menu && venue.address?.toUpperCase().includes(menu.postcode) ? menu.url : undefined;
 }
 
-export function applyOfficialMenu(detail: Venue): Venue {
-  if (wrongGardenSite(detail.id, detail.website)) detail = { ...detail, website: "" };
+function withoutOtherGardenDetails(venue: Venue): Venue {
+  if (!otherGardenSites.has(venue.id)) return venue;
+
+  // The chain seed also copied the garden blurb into some heritage notes.
+  const seedCopy = /^(?:Young's pub with a beer garden .*youngs\.co\.uk garden guides\.|youngs pub from scrape \+ OSM geocode\.)$/;
+  const dropNote = seedCopy.test(venue.curation.heritageNote ?? "");
+  return {
+    ...venue,
+    website: wrongGardenSite(venue.id, venue.website) ? "" : venue.website,
+    description: seedCopy.test(venue.description) ? "" : venue.description,
+    ...(dropNote ? { curation: { ...venue.curation, heritageNote: undefined }, hasStory: false } : {}),
+  };
+}
+
+export function applyOfficialMenu(venue: Venue): Venue {
+  const detail = withoutOtherGardenDetails(venue);
   if (detail.menuUrl) return detail;
   const menuUrl = officialMenuUrl(detail);
   return menuUrl ? { ...detail, menuUrl } : detail;
