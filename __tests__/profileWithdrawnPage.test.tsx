@@ -83,6 +83,7 @@ vi.mock("@/lib/authClient", () => ({ getAccessToken: accessToken }));
 
 import ProfilePageClient from "@/app/u/[handle]/ProfilePageClient";
 import ProfileNotFoundClient from "@/app/u/ProfileNotFoundClient";
+import { publishAuthActionState } from "@/lib/authedFetch";
 import { clearSurfaceCache, loadSurfaceJson, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -191,6 +192,38 @@ afterEach(async () => {
 });
 
 describe("a withdrawn account's public profile page", () => {
+  it("withdraws the private card on unfollow even while the new read is offline", async () => {
+    session.user = { id: "viewer" };
+    session.handle = "bob_bitter";
+    const original = globalThis.fetch;
+    let followed = true;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/api/profiles/alice_pints/follow") {
+        followed = false;
+        return json({ following: false, counts: { followers: 0, following: 1 } });
+      }
+      if (path === "/api/profiles/alice_pints") {
+        return followed ? json({
+          profile: { ...LIVE_PROFILE, visibility: "private", bio: "Friday quiz with the crew" },
+          projection: "full", viewerFollowing: true, followsViewer: true,
+        }) : json({}, 503);
+      }
+      return original(input, init);
+    }));
+    expect(await visit("alice_pints")).toContain("Friday quiz with the crew");
+    const unfollow = host.querySelector<HTMLButtonElement>("button.followBtn");
+    if (!unfollow) throw new Error("Missing follow control");
+    publishAuthActionState({ status: "signed-in", identityResolved: true });
+    try {
+      await act(async () => unfollow.click());
+    } finally {
+      publishAuthActionState({ status: "unknown", identityResolved: false });
+    }
+    expect(followed).toBe(false);
+    expect(host.textContent).not.toContain("Friday quiz with the crew");
+  });
+
   it.each([
     { from: "alice_pints", to: "bob_bitter" },
     { from: "bob_bitter", to: "alice_pints" },

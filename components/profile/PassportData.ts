@@ -55,9 +55,10 @@ function subscribeRetry(key: string, listener: () => void) {
 /** Unfollowing ends access immediately. Following still needs the server to confirm both edges. */
 export function reconcilePassportOverlap(handle: string, account: string, following: boolean) {
   const key = `overlap:${handle}:${account}`;
+  const been = `been:${handle}:${account}:`;
   // A remount starts at revision zero and must not reuse a pre-change request.
   for (const pending of inflight.keys()) {
-    if (pending.startsWith(`${key}:`)) inflight.delete(pending);
+    if (pending.startsWith(`${key}:`) || pending.startsWith(been)) inflight.delete(pending);
   }
   const entry = retryReads.get(key);
   if (!entry) return;

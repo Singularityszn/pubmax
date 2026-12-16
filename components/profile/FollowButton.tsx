@@ -40,7 +40,7 @@ type FollowButtonProps = {
   initialFollowing: boolean;
   /** Does the profile follow the viewer back? Drives "Mates" and "Follow back". */
   followsViewer?: boolean;
-  onCountsChange?: (counts: FollowCounts) => void;
+  onCountsChange?: (counts: FollowCounts, following: boolean) => void;
 };
 
 export default function FollowButton({
@@ -114,7 +114,7 @@ export default function FollowButton({
           setFollowing(b.following);
           if (user) reconcilePassportOverlap(targetHandle, user.id, b.following);
         }
-        if (b.counts && onCountsChange) onCountsChange(b.counts);
+        if (b.counts) onCountsChange?.(b.counts, b.following ?? next);
       }
     } catch {
       if (accountSignal.aborted) return;
