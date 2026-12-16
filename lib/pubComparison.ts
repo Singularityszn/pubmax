@@ -201,7 +201,9 @@ function comparisonServingIsExplicit(serving: string | null): serving is string 
     || /^(?:\d+(?:\.\d+)?\s*(?:ml|cl|l|oz))(?:\s+(?:bottle|can|glass|cup))?$/.test(key);
 }
 
-function evidenceServing(evidence: PubComparisonEvidence): string | null {
+type ComparisonMenuItem = Pick<PubComparisonEvidence, "category" | "drinkLabel" | "serving">;
+
+function evidenceServing(evidence: ComparisonMenuItem): string | null {
   return effectiveBeerServing(evidence.category, evidence.serving, evidence.drinkLabel);
 }
 
@@ -270,14 +272,21 @@ export function comparePubOrders(request: PubComparisonRequest, venues: readonly
   return { status: "ready", venues: results, completeVenueCount: results.filter((venue) => venue.totalPence !== null).length, meetingPoint: null };
 }
 
+// A menu link and the planner must agree on the drink and its serving.
+export function comparisonCatalogueServing(row: ComparisonMenuItem): string | null {
+  const serving = evidenceServing(row);
+  if (row.category === "beer" && serving !== null && comparisonServingKey(serving) === "pint"
+    && !beerPintServing(row.category, serving, row.drinkLabel)) return null;
+  if (!namesComparisonDrink(row) || !text(row.drinkLabel, DRINK_LABEL_MAX) || !text(serving, SERVING_MAX)
+    || !comparisonServingIsExplicit(serving)) return null;
+  return serving;
+}
+
 export function comparisonCatalogueDrinks(venues: readonly PubComparisonVenueInput[]): PubComparisonDrink[] {
   const drinks = new Map<string, PubComparisonDrink>();
   for (const venue of venues) for (const row of venue.evidence) {
-    const serving = evidenceServing(row);
-    if (row.category === "beer" && serving !== null && comparisonServingKey(serving) === "pint"
-      && !beerPintServing(row.category, serving, row.drinkLabel)) continue;
-    if (!namesComparisonDrink(row) || !text(row.drinkLabel, DRINK_LABEL_MAX) || !text(serving, SERVING_MAX)
-      || !comparisonServingIsExplicit(serving)) continue;
+    const serving = comparisonCatalogueServing(row);
+    if (!serving) continue;
     const drink = { category: row.category, drinkLabel: row.drinkLabel, serving };
     const key = comparisonDrinkKey(drink);
     if (!drinks.has(key)) drinks.set(key, { ...drink, key });
