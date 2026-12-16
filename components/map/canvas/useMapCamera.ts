@@ -4,8 +4,11 @@ import { projectedRouteCamera } from "./projectedRouteCamera";
 import { releaseOpeningFrame, restorePhoneOpeningPadding } from "./openingFrame";
 export { measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { fairPintRouteInsets } from "@/components/map/fairpint/fairPintRouteInsets";
-import { useCallback, useEffect, useMemo, useRef } from "react";
-import type { BoroughBounds } from "@/lib/queryBoroughBounds";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
+import { boroughBoundsForQuery } from "@/lib/queryBoroughBounds";
+import { PHONE_MAP_QUERY } from "@/lib/phoneOpeningFrame";
 import type { MutableRefObject } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { Venue } from "@/lib/venues";
@@ -339,7 +342,31 @@ export function phoneSelectCameraOffset(height: number, containerTop: number, sh
 // answer does not feel withheld. Matches the pub-select fly-to.
 const NEAR_ME_CAMERA_DURATION_MS = 700;
 
+function queryFrame(bearing: number) {
+  return {
+    padding: window.matchMedia(PHONE_MAP_QUERY).matches ? PHONE_ROUTE_PADDING : 90,
+    maxZoom: 13,
+    bearing,
+  };
+}
 
+export function useBoroughOpening(fitQuery: boolean, view: MapView) {
+  const choices = useContext(BoroughBoundsContext);
+  const params = useSearchParams();
+  const [frame] = useState(() => {
+    if (!fitQuery || !choices.length || typeof window === "undefined") return null;
+    const search = params ? `?${params.toString()}` : window.location.search;
+    const borough = boroughBoundsForQuery(search, choices);
+    if (!borough) return null;
+    // The first viewport decides which cells arrive. Fit before loading
+    // them, so a partial match cannot pull the reader back after a pan.
+    const [, west, south, east, north] = borough;
+    const center: [number, number] = [(west + east) / 2, (south + north) / 2];
+    const bounds: maplibregl.LngLatBoundsLike = [west, south, east, north];
+    return { ...view, center, bounds, fitBoundsOptions: queryFrame(view.bearing) };
+  });
+  return { mapView: frame ?? view, boroughFramed: frame !== null };
+}
 
 type CameraRefs = {
   latestRequestToken?: number;
@@ -352,7 +379,6 @@ type CameraRefs = {
   routeLineRef: MutableRefObject<GeoJSON.FeatureCollection>;
   venuesRef: MutableRefObject<Venue[]>;
   queryVenuesRef?: MutableRefObject<Venue[]>;
-  borough?: BoroughBounds | null;
   /** Live gesture ownership. See lib/mapGestureGuard.ts for the rule. */
   gestureCameraRef: MutableRefObject<GestureCameraState>;
 };
@@ -361,7 +387,6 @@ type CameraRefs = {
 // them for each route or venue array would repeat the arrival and refit effects.
 export function useMapCamera(refs: CameraRefs) {
   const {
-    borough,
     mapRef,
     reducedRef,
     cityViewRef,
@@ -615,25 +640,12 @@ export function useMapCamera(refs: CameraRefs) {
     const current = (queryVenuesRef ?? venuesRef).current;
     if (current.length === 0) return;
     const bounds = new maplibregl.LngLatBounds();
-    // The first loaded cells can cover only the edge of a borough.
-    if (kind === "query" && borough) {
-      const [, west, south, east, north] = borough;
-      bounds.extend([west, south]);
-      bounds.extend([east, north]);
-    } else {
-      current.forEach((venue) => bounds.extend([venue.longitude, venue.latitude]));
-    }
-    const isPhone = window.matchMedia("(max-width: 640px)").matches;
+    current.forEach((venue) => bounds.extend([venue.longitude, venue.latitude]));
     scheduleCamera(owner, kind, `${kind}:${requestToken}:${current.map((venue) => venue.id).join(">")}`, (map) => map.fitBounds(bounds, {
-      padding: isPhone
-        ? { top: 160, right: 28, bottom: 200, left: 28 }
-        : 90,
-      maxZoom: 13,
+      ...queryFrame(map.getBearing()),
       duration: reducedRef.current ? 0 : 800,
-      // Same flattening trap as fitRoute: keep the current rotation.
-      bearing: map.getBearing(),
     }), requestToken);
-  }, [borough, claimCamera, queryVenuesRef, reducedRef, scheduleCamera, venuesRef]);
+  }, [claimCamera, queryVenuesRef, reducedRef, scheduleCamera, venuesRef]);
 
   // A voice answer's picks (lib/palMapCommands.ts). The person asked for these
   // pubs in this call, so the map frames them, but the answer lands seconds

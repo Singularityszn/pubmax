@@ -73,6 +73,10 @@ it("frames the borough even when the opening cells only match its name on a stre
   expect(frame("?q=Greenwich+Street")).toBeNull();
   expect(frame("?q=Greenwich&sel=venue-other")).toBeNull();
   expect(frame("?q=Greenwich&drink=beer")).toBeNull();
+  expect(frame("?q=Greenwich&uk=1")).toBeNull();
+  const city = (name: string) => CityMapPage({ params: Promise.resolve({ city: name }) });
+  expect(shellProps(await city("london")).boroughBounds).toEqual(boroughBounds);
+  expect(shellProps(await city("leeds")).boroughBounds).toBeUndefined();
 });
 
 describe("the map's fare-zone medians are the published ones", () => {

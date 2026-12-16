@@ -189,6 +189,7 @@ import {
   phoneSelectCameraOffset,
   latestMapCameraRequestToken,
   palCameraDefaults,
+  useBoroughOpening,
   useMapCamera,
   useNearbyCameraFraming,
   useRouteCameraFraming,
@@ -210,7 +211,6 @@ import {
   type UkBaseRestoreFailure,
 } from "@/components/map/pubmap/useUkBaseStreaming";
 import type { UkBaseRestore } from "@/lib/pubMap";
-import { useBoroughOpening } from "@/components/map/boroughBoundsContext";
 import type { PriceStandingDecision } from "@/lib/priceTier";
 import type { MapViewportSnapshot } from "@/lib/mobileShell";
 import {
@@ -868,7 +868,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     onUserCameraMove,
     onBoundsChange,
   } = useMemo(() => withPubMapCanvasDefaults(props), [props]);
-  const { borough, mapView } = useBoroughOpening(fitQueryOnArrival, initialView);
+  const { boroughFramed, mapView } = useBoroughOpening(fitQueryOnArrival, initialView);
   const showLandmarks = cityLandmarks.length > 0;
   const landmarkById = useCallback(
     (id: string | null | undefined) =>
@@ -1482,7 +1482,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     routeLineRef,
     venuesRef,
     queryVenuesRef,
-    borough,
     gestureCameraRef,
   })
 
@@ -4476,22 +4475,22 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   }, [cityId]);
 
   useEffect(() => {
-    if (!mapReady || !fitQueryOnArrival) return;
+    if (!mapReady || !fitQueryOnArrival || boroughFramed) return;
     if (didFitQueryOnArrivalRef.current) return;
     // User already tapped a venue — leave the cinematic fly-to alone.
     if (selectedVenueId) return;
     if (queryVenues.length === 0) return;
     didFitQueryOnArrivalRef.current = true;
     fitQueryVenues();
-  }, [mapReady, fitQueryOnArrival, queryVenues.length, selectedVenueId, fitQueryVenues]);
+  }, [mapReady, fitQueryOnArrival, boroughFramed, queryVenues.length, selectedVenueId, fitQueryVenues]);
 
   // Restored queries and typed multi-result searches frame queryVenues.
   // Surrounding pins do not affect these bounds. Token 0 leaves initial
   // framing to the arrival effect above.
   useEffect(() => {
-    if (!mapReady || searchFitToken <= 0) return;
+    if (!mapReady || searchFitToken <= 0 || boroughFramed) return;
     fitQueryVenues();
-  }, [searchFitToken, mapReady, fitQueryVenues]);
+  }, [searchFitToken, mapReady, boroughFramed, fitQueryVenues]);
 
   useEffect(() => {
     if (!mapReady || !searchRecoveryToken) return;
