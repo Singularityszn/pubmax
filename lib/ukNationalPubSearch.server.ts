@@ -45,12 +45,14 @@ type BranchQuery = { firstWord: string; splits: { name: string; place: string }[
 
 function branchQuery(query: string): BranchQuery | null {
   const words = normaliseMapSearchText(query).split(" ");
+  const firstWord = words[0];
+  if (!firstWord || words.length < 2) return null;
   const splits: BranchQuery["splits"] = [];
   for (let i = 1; i < words.length; i++) {
     const name = words.slice(0, i).join(" ");
     if (name !== "the") splits.push({ name, place: words.slice(i).join(" ") });
   }
-  return splits.length ? { firstWord: words[0], splits } : null;
+  return splits.length ? { firstWord, splits } : null;
 }
 
 function matchTier(
