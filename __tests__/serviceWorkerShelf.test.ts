@@ -145,6 +145,77 @@ describe("a return visit to the map", () => {
     await navigation.response;
   });
 
+  it("opens a recent standalone entry without the network and refreshes it in the background", async () => {
+    const entry = shelvedShell("first entry", 60_000);
+    entry.headers.set("x-pubmax-entry-saved", String(NOW - 60_000));
+    const network = stalledNetwork();
+    const { listeners, records } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/app-entry", entry]] },
+      pendingResponse: network.pending,
+    });
+
+    const launch = navigate(listeners.get("fetch")!, "/app-entry");
+    expect(await settledWithin(launch.response!, 0)).toBe(true);
+    expect(await launch.response).toBe(entry);
+    network.resolve(new Response("new entry", { headers: { "content-type": "text/html" } }));
+    await Promise.all(launch.lifetime);
+    expect(await records.get(SHELF)?.get("https://pubmaxxing.com/app-entry")?.response.text()).toBe("new entry");
+  });
+
+  it("dates a launch from its successful navigation even when the CDN has held it for hours", async () => {
+    const network = stalledNetwork();
+    const entry = shelvedShell("same static entry", 0, 12 * 60 * 60);
+    entry.headers.set("content-type", "text/html; charset=utf-8");
+    const { listeners } = rolloutWorkerHarness({ entries: {}, pendingResponse: network.pending });
+    const listener = listeners.get("fetch")!;
+    const first = dispatchFetch(listener, {
+      method: "GET", mode: "navigate", url: "https://pubmaxxing.com/app-entry",
+    } as Request, Promise.resolve(entry));
+    await Promise.all(first.lifetime);
+
+    const launch = navigate(listener, "/app-entry");
+    expect(await settledWithin(launch.response!, 0)).toBe(true);
+    const cached = (await launch.response) as Response;
+    expect(await cached.text()).toBe("same static entry");
+    network.resolve(new Response("refresh"));
+    await Promise.all(launch.lifetime);
+  });
+
+  it("hands a stalled entry to the root when the launch document is too old", async () => {
+    const network = stalledNetwork();
+    const entry = shelvedShell("old entry", 0);
+    entry.headers.set("x-pubmax-entry-saved", String(NOW - 61 * 60_000));
+    const { listeners } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/app-entry", entry]] },
+      pendingResponse: network.pending,
+    });
+    const launch = navigate(listeners.get("fetch")!, "/app-entry");
+    expect(await settledWithin(launch.response!, TIMEOUT_MS - 1)).toBe(false);
+    expect(await settledWithin(launch.response!, 1)).toBe(true);
+    const redirect = (await launch.response) as Response;
+    expect(redirect.status).toBe(302);
+    expect(redirect.headers.get("location")).toBe("https://pubmaxxing.com/");
+    network.resolve(new Response("late entry"));
+    await Promise.all(launch.lifetime);
+  });
+
+  it("keeps an explicit callback out of the installed launch cache", async () => {
+    const network = stalledNetwork();
+    const entry = shelvedShell("entry", 0);
+    entry.headers.set("x-pubmax-entry-saved", String(NOW));
+    const { listeners, records } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/app-entry", entry]] },
+      pendingResponse: network.pending,
+    });
+    const callback = navigate(listeners.get("fetch")!, "/app-entry?_authCallback=1");
+    expect(await settledWithin(callback.response!, TIMEOUT_MS * 2)).toBe(false);
+    const live = new Response("callback", { headers: { "content-type": "text/html" } });
+    network.resolve(live);
+    expect(await callback.response).toBe(live);
+    await Promise.all(callback.lifetime);
+    expect(records.get(SHELF)?.get("https://pubmaxxing.com/app-entry")?.response).toBe(entry);
+  });
+
   it("keeps the home page network-first even with a fresh shelf", async () => {
     const network = stalledNetwork();
     const { listeners } = rolloutWorkerHarness({

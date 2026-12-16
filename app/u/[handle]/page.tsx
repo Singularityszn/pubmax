@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { publicProfileRouteWithholdsNotFound } from "@/lib/profilePublicRoute.server";
@@ -21,6 +22,9 @@ import YouProfileClient from "./YouProfileClient";
 // route, so it is noindex.
 
 const YOU_SENTINEL = "you";
+
+// generateMetadata and the page share this read within one request.
+const resolveHandle = cache((handle: string) => identityHandleStore().resolve(handle));
 
 type PageProps = { params: Promise<{ handle: string }> };
 
@@ -55,7 +59,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   let canonicalVerified = false;
   let accountHasLeft = false;
   try {
-    const resolution = await identityHandleStore().resolve(requestedHandle);
+    const resolution = await resolveHandle(requestedHandle);
     if (!resolution) {
       return {
         title: "Page not found",
@@ -142,7 +146,7 @@ export default async function ProfilePage({ params }: PageProps) {
   if (requestedHandle && requestedHandle !== YOU_SENTINEL) {
     let resolution;
     try {
-      resolution = await identityHandleStore().resolve(requestedHandle);
+      resolution = await resolveHandle(requestedHandle);
     } catch {
       return <ProfilePageClient handle={requestedHandle} />;
     }

@@ -1,0 +1,58 @@
+{
+  "source": "PubWatch UK",
+  "sourceId": "pubwatch-uk",
+  "readAt": "2026-12-16T12:28:48.112Z",
+  "counts": {
+    "pagesRead": 6,
+    "pricedPages": 1,
+    "droppedUnnamed": 0,
+    "rows": 5
+  },
+  "rows": [
+    {
+      "venueId": "venue-uk-n4244226951",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-larne--olderfleet-bar--n4244226951",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4244226951",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-larne--olderfleet-bar--n4244226951",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4244226951",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-larne--olderfleet-bar--n4244226951",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4244226951",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-larne--olderfleet-bar--n4244226951",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4244226951",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-larne--olderfleet-bar--n4244226951",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    }
+  ]
+}

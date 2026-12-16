@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
 import PubmaxxNightSeal from "@/components/brand/PubmaxxNightSeal";
@@ -24,12 +25,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 
 type Props = { params: Promise<{ storyId: string }> };
 
+// generateMetadata and the page share this read within one request.
+const readRecapSource = cache((storyId: string) => readPublishedRecapSource(storyId));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { storyId } = await params;
   if (!UUID.test(storyId)) return { title: "Recap", robots: { index: false } };
   // A read we could not run claims nothing in the unfurl either way: the same
   // bare title an absent Story gets, because the answer is unknown, not "no".
-  const read = await readPublishedRecapSource(storyId);
+  const read = await readRecapSource(storyId);
   if (read.status !== "found") return { title: "Recap", robots: { index: false } };
   const src = read.source;
   const indexable = src.story.visibility === "public";
@@ -81,7 +85,7 @@ export default async function PublicRecapPage({ params }: Props) {
   // answered BEFORE notFound(), or the 404 swallows it and a crew standing on a
   // published Story during an outage is told the Story does not exist
   // (astra-review P1-1). The retry address is the reader's own.
-  const read = await readPublishedRecapSource(storyId);
+  const read = await readRecapSource(storyId);
   if (read.status === "unavailable") {
     return <PlanReadUnavailable href={`/recap/${storyId}`} title="We could not load this recap" />;
   }

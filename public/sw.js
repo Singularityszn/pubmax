@@ -23,8 +23,9 @@
  *   /_next/static/*
  *       → cache-first, periodically trimmed at MAX_SWR_ENTRIES
  *   /vendor/maplibre/<version>/, /map-icons/?v=, /landing/map-opening/?v=
- *       → stale-while-revalidate, trimmed at MAX_MAP_ASSET_ENTRIES
+ *       → cache-first, trimmed at MAX_MAP_ASSET_ENTRIES
  *   navigations
+ *       → bare /app-entry: a fresh, self-contained launch document at once
  *       → plain /map: a fresh shelf whose build files are held, at once
  *       → navigation preload (else fetch), network-first
  *         → shelved shell after a timeout, only while within its revalidate window
@@ -209,7 +210,10 @@ function isEligiblePlanCacheUrl(url) {
 }
 
 function isEligibleShellCacheUrl(url) {
-  return url.origin === self.location.origin && SHELL_URLS.includes(url.pathname);
+  // Store the launch document only when used. Ordinary visits never prefetch it.
+  return url.origin === self.location.origin && (
+    SHELL_URLS.includes(url.pathname) || (url.pathname === "/app-entry" && !url.search)
+  );
 }
 
 function isMapDocumentTwinUrl(url) {
@@ -226,6 +230,21 @@ function shellCacheKey(url) {
 function isShelvedShellEntry(url) {
   return isEligibleShellCacheUrl(url) &&
     `${url.pathname}${url.search}` === shellCacheKey(url);
+}
+
+// A scan covers all writes completed before it starts. Writes during that
+// scan need one more pass so the last replacement can retire the old cache.
+let dataMigration = Promise.resolve();
+let dataMigrationQueued = false;
+function scheduleDataMigration() {
+  if (dataMigrationQueued) return dataMigration;
+  dataMigrationQueued = true;
+  const scan = () => {
+    dataMigrationQueued = false;
+    return migrateCacheFamily(DATA_CACHE_FAMILY);
+  };
+  dataMigration = dataMigration.then(scan, scan);
+  return dataMigration;
 }
 
 async function migrateCacheFamily({
@@ -607,7 +626,7 @@ self.addEventListener("fetch", (event) => {
         MAX_DATA_ENTRIES,
         () => true,
         false,
-        () => migrateCacheFamily(DATA_CACHE_FAMILY),
+        scheduleDataMigration,
       ),
     );
     return;
@@ -619,21 +638,13 @@ self.addEventListener("fetch", (event) => {
   // changes, so a return visit draws them without a round trip even after the
   // browser's own cache has let them go.
   if (isVersionedMapAsset(url)) {
-    event.respondWith(
-      staleWhileRevalidate(
-        event,
-        request,
-        SWR_CACHE,
-        MAX_MAP_ASSET_ENTRIES,
-        (candidate) => isVersionedMapAsset(new URL(candidate.url)),
-      ),
-    );
+    event.respondWith(cacheFirstAsset(event, request, true));
     return;
   }
 
   // Next's production static assets have immutable, versioned URLs.
   if (sameOrigin && url.pathname.startsWith("/_next/static/")) {
-    event.respondWith(cacheFirstNextAsset(event, request));
+    event.respondWith(cacheFirstAsset(event, request));
     return;
   }
 
@@ -772,7 +783,19 @@ function shelveNavigation(request, url, response) {
   // Keep the shell copies fresh so the offline fallback is the latest deploy
   // this browser has seen — but only for the pages we deliberately shelve.
   if (response.ok && isEligibleShellCacheUrl(url)) {
-    const copy = response.clone();
+    if (url.pathname === "/app-entry" && (
+      response.status !== 200 || response.redirected ||
+      !/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "") ||
+      /no-store|private/i.test(response.headers.get("cache-control") || "")
+    )) return undefined;
+    let copy = response.clone();
+    if (url.pathname === "/app-entry") {
+      // This inline document is constant per deploy. CDN Age can already be
+      // hours when a successful launch first saves it on this device.
+      const headers = new Headers(copy.headers);
+      headers.set("x-pubmax-entry-saved", String(Date.now()));
+      copy = new Response(copy.body, { headers });
+    }
     const twin = isMapDocumentTwinUrl(url);
     return caches.open(SHELL_CACHE)
       .then((cache) => cache.put(shellCacheKey(url), copy))
@@ -816,8 +839,7 @@ async function handleNavigation(event, request, url) {
     if (shelved) return shelved;
     return await network;
   } catch {
-    // The native entry document is never shelved, and the cached root served
-    // under its URL would read as a deep link. Hand it to the root ladder.
+    // A cached root served under the entry URL would read as a deep link.
     if (url.pathname === "/app-entry") {
       return Response.redirect(new URL("/", url).href, 302);
     }
@@ -855,7 +877,7 @@ async function networkFirstWithCache(event, request) {
     if (isCacheable(response)) {
       event.waitUntil(
         cachePutBestEffort(cache, request, response).then(async (stored) => {
-          if (stored) await migrateCacheFamily(DATA_CACHE_FAMILY);
+          if (stored) await scheduleDataMigration();
         }),
       );
     }
@@ -874,7 +896,7 @@ async function networkFirstWithCache(event, request) {
 
 let nextAssetWrites = 0;
 
-async function cacheFirstNextAsset(event, request) {
+async function cacheFirstAsset(event, request, mapAsset = false) {
   const cache = await caches.open(SWR_CACHE);
   const cached = await cache.match(request) ?? await matchCacheFamily(SWR_CACHE, request);
   if (cached) return cached;
@@ -883,11 +905,15 @@ async function cacheFirstNextAsset(event, request) {
     if (isCacheable(response)) {
       event.waitUntil(cachePutBestEffort(cache, request, response).then(async (stored) => {
         if (!stored) return;
-        nextAssetWrites += 1;
-        if (nextAssetWrites % 20 !== 1) return;
+        if (!mapAsset && ++nextAssetWrites % 20 !== 1) return;
         try {
-          await trimCache(SWR_CACHE, MAX_SWR_ENTRIES,
-            (candidate) => new URL(candidate.url).pathname.startsWith("/_next/static/"));
+          if (mapAsset) {
+            await trimCache(SWR_CACHE, MAX_MAP_ASSET_ENTRIES,
+              (candidate) => isVersionedMapAsset(new URL(candidate.url)));
+          } else {
+            await trimCache(SWR_CACHE, MAX_SWR_ENTRIES,
+              (candidate) => new URL(candidate.url).pathname.startsWith("/_next/static/"));
+          }
         } catch {
           // Trimming is best-effort, like the cache write.
         }

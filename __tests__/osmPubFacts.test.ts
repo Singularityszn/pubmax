@@ -77,12 +77,12 @@ describe("the committed London pack", () => {
     expect(pack.version).toBe(1);
     expect(pack.licence).toMatchObject({ name: "ODbL-1.0", copyrightUrl: "https://www.openstreetmap.org/copyright" });
     expect(pack.extractedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(pack.counts.pubs).toBe(3658);
+    expect(pack.counts.pubs).toBe(3657);
     expect(pack.counts.fields).toMatchObject({
-      openingHours: 1058,
-      wheelchair: 822,
+      openingHours: 1073,
+      wheelchair: 830,
       liveSport: 1165,
-      menuUrl: 155,
+      menuUrl: 157,
     });
   });
 
@@ -117,6 +117,15 @@ describe("the committed London pack", () => {
 });
 
 describe("osmFactsForOsmIds", () => {
+  it("keeps a redrawn pub's source identity even when both OSM ids arrive", async () => {
+    const former = "way/775813753";
+    const current = "node/14321457957";
+    const facts = await osmFactsForOsmIds([former]);
+    expect(facts).toMatchObject({ osmId: current, liveSport: "yes", readOn: "2026-12-15" });
+    expect(await osmFactsForOsmIds([former, current])).toEqual(facts);
+    expect(await osmFactsForOsmIds([former, "way/479277796"])).toBeNull();
+  });
+
   it("joins one pub's facts by OSM id in any spelling, and states nothing for an unknown id", async () => {
     const facts = await osmFactsForOsmIds(["way/479277796"]);
     expect(facts).toMatchObject({ osmId: "way/479277796", wheelchair: "limited", liveSport: "yes" });

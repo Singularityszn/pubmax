@@ -345,10 +345,21 @@ describe("London price coverage", () => {
 
   it.each(["text", "html"] as const)("refuses explicit collection prohibitions in %s terms", (format) => {
     for (const text of ["You agree not to scrape this website.", "You must never use automated tools.",
-      "Automated access is not authorised.", "You may not use robots to collect data."]) {
+      "Automated access is not authorised.", "You may not use robots to collect data.",
+      "Scrape or bulk-download menu data without written permission.",
+      "Use automated tools without our prior written consent.",
+      "Collect prices by scraping without express written permission.",
+      "Print pages for your personal, non-commercial use, but all other copying is prohibited.",
+      "All copying of site content is prohibited.",
+    ]) {
       expect(termsRestrictCollection(format === "html" ? `<p>${text}</p>` : text, format)).toBe(true);
     }
     expect(termsRestrictCollection("You may scrape this website with our permission.", format)).toBe(false);
+    expect(termsRestrictCollection("Automated access is permitted. Photos require written permission.", format)).toBe(false);
+    expect(termsRestrictCollection("Print at home for personal, non-commercial use. Menu data may be reused.", format)).toBe(false);
+    expect(termsRestrictCollection("Public menus may be reused. All other copying is prohibited.", format)).toBe(false);
+    expect(termsRestrictCollection("All copying is prohibited for photos. Public menu prices may be reused.", format)).toBe(false);
+    expect(termsRestrictCollection("Do not photograph staff without written consent.", format)).toBe(false);
   });
 
   it("keeps Alma rarebit as food even when the dish name includes Guinness", () => {

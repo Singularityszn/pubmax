@@ -364,15 +364,15 @@ vocabularies. The column here is the question the event exists to answer.
 
 | Event | Answers |
 |---|---|
-| `plan_generated` | A route came back. |
-| `plan_started` | A generation request produced a route the reader can review. |
+| `plan_generated` | A route came back, and whether the planner was a guest or signed in. |
+| `plan_started` | A generation request produced a route the reader can review, and whether the planner was a guest or signed in. |
 | `plan_one_tap` | An empty-field action on `/plan` requested generation for a remembered area, located area or the starter, or could not select an area from location. It does not confirm generation success. |
 | `stop_added` | A pub joined the crawl being built, and on which surface. |
 | `route_opened` | A route of two or more stops was drawn on the Map, and from which surface. |
 | `crawl_locked` | A plan was locked, with its stop count. Unsigned, so it counts plans `plan_accepted` cannot. |
 | `plan_draft_saved` | An anchored one-stop draft was kept. |
 | `plan_accepted` | A grounded, route-ready three-stop plan was verified server-side. |
-| `plan_saved` | The plan and its route finished saving. |
+| `plan_saved` | The plan and its route finished saving, and whether the save ran on the return from sign-in. |
 | `plan_created` | A plan was created, with its stop count. |
 | `plan_completed` | The night ended, how it ended, and whether it had a crew. The crew answer is the server's, minted on the completion receipt: see METRICS.md 2.2. |
 | `late_food_viewed` | The food ending's shortlist was shown. See 5.10. |

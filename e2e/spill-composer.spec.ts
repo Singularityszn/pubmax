@@ -1,11 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // Price-first Spill composer E2E (activation report D2). WebGL-agnostic:
 // the composer is a DOM panel inside VenueInspector, opened by deep-linking to a
 // seed pub's detail sheet (?sel=<id>) and clicking the Prices panel's
 // "Log what you paid" button - never a canvas pin click. The door opens on the
 // price step; the photo, story, vibes and visibility wait behind the one
-// "Add a photo or story" disclosure. Mirrors e2e/social-loop.spec.ts / e2e/
+// extras disclosure. Mirrors e2e/social-loop.spec.ts / e2e/
 // map-story.spec.ts: watchPageErrors, web-first assertions, .count()-guards so an
 // empty/altered seed is never a hard failure, no waitForTimeout.
 
@@ -58,8 +59,8 @@ async function openComposer(page: Page) {
 }
 
 // The one disclosure that reveals the optional half of the composer.
-async function openExtras(form: ReturnType<Page["locator"]>) {
-  await form.getByRole("button", { name: "Add a photo or story" }).click();
+async function openExtras(form: ReturnType<Page["locator"]>, name = "Add a story") {
+  await form.getByRole("button", { name, exact: true }).click();
 }
 
 test.describe("price-first Spill composer", () => {
@@ -78,6 +79,7 @@ test.describe("price-first Spill composer", () => {
     const errors = watchPageErrors(page);
     await page.setViewportSize({ width: 390, height: 844 });
 
+    await signInForPlanner(page);
     const { form } = await openComposer(page);
 
     // Venue context leads, then the price step. The camera is an extra now:
@@ -111,7 +113,7 @@ test.describe("price-first Spill composer", () => {
     ).toBeVisible();
 
     // One disclosure opens the optional half.
-    await openExtras(form);
+    await openExtras(form, "Add a photo or story");
     await expect(form.locator('[data-testid="spill-camera-step"]')).toBeVisible();
     await expect(
       form.getByRole("group", { name: /add this spill to/i }).getByRole("button", {
@@ -126,8 +128,9 @@ test.describe("price-first Spill composer", () => {
     const errors = watchPageErrors(page);
     await page.setViewportSize({ width: 390, height: 844 });
 
+    await signInForPlanner(page);
     const { form } = await openComposer(page);
-    await openExtras(form);
+    await openExtras(form, "Add a photo or story");
 
     const cameraStep = form.locator('[data-testid="spill-camera-step"]');
     await expect(cameraStep.getByText("Snap the pour")).toBeVisible();

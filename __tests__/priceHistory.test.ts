@@ -673,6 +673,10 @@ describe("price archaeology: then against now", () => {
     expect(sameComparisonItem(other, other)).toBe(false);
     const lager: PriceComparisonItem = { drink: "Lager", measure: "pint", terms: "standard" };
     expect(sameComparisonItem(lager, { ...lager, drink: "lager" })).toBe(false);
+    const style = { ...lager, drink: "Pale Ale & IPA" };
+    expect(sameComparisonItem(style, { ...style, drink: "pale ale  & ipa" })).toBe(false);
+    const named = { ...lager, drink: "Greene King IPA" };
+    expect(sameComparisonItem(named, { ...named, drink: "Greene King IPA" })).toBe(true);
   });
 
   it("says no movement against a promotional price or an unstated serving", () => {

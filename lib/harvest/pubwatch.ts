@@ -20,6 +20,12 @@ const VENUE_PATH = /^\/([a-z-]+)\/venue\/[a-z0-9-]+--([nwr]\d+)$/;
 /** Each committed PubWatch price pack and the site regions it reads. */
 export const PUBWATCH_PACKS = {
   london: { regions: ["london"], file: "data/uk_prices/pubwatch.json" },
+  "south-east": { regions: ["south-east"], file: "data/uk_prices/pubwatch_south_east.json" },
+  "south-west": { regions: ["south-west"], file: "data/uk_prices/pubwatch_south_west.json" },
+  "east-of-england": { regions: ["east-of-england"], file: "data/uk_prices/pubwatch_east_of_england.json" },
+  wales: { regions: ["wales"], file: "data/uk_prices/pubwatch_wales.json" },
+  "northern-ireland": { regions: ["northern-ireland"], file: "data/uk_prices/pubwatch_northern_ireland.json" },
+  // Keep the historical Scotland file name stable for existing caches.
   "south-scotland-wales": {
     regions: ["scotland"],
     file: "data/uk_prices/pubwatch_south_scotland_wales.json",

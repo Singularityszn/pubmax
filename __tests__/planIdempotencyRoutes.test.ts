@@ -30,6 +30,7 @@ import { POST as ACTION } from "@/app/api/plans/[id]/actions/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
 import { mintPlanGroundingProof } from "@/lib/planGrounding.server";
+import { verifyAnalyticsDeliveryToken } from "@/lib/verifiedAnalytics.server";
 import type { PlanState } from "@/lib/plan";
 import { accountWithHandle } from "./helpers/inviteRsvpAccount";
 
@@ -150,6 +151,10 @@ describe("Plan mutation idempotency", () => {
 
     expect(accepted.body).toMatchObject({ created: true, grounded: true });
     expect(edited.body).toMatchObject({ created: true, grounded: false });
+    const directPlan = { stops: 3, grounded: true, anchored: false, routeReady: true, source: "direct-plan" };
+    expect(verifyAnalyticsDeliveryToken(accepted.body.eventTokens?.planAccepted, { name: "plan_accepted", props: directPlan })).not.toBeNull();
+    expect(accepted.body.eventTokens?.meaningfulCoreAction).not.toBe("");
+    expect(edited.body.eventTokens).toMatchObject({ planAccepted: "", meaningfulCoreAction: "" });
   });
 
   it("keeps create-time grounding stable on replay after proof expiry", async () => {

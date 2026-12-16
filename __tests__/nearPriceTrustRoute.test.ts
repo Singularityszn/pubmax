@@ -49,7 +49,7 @@ describe("GET /api/near-price-trust", () => {
     const response = await GET(request("venueId=%20venue-a%20&venueId=venue-a&venueId=venue-b"));
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe("private, max-age=0, no-store");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=3600, stale-while-revalidate=86400");
     expect(await response.json()).toEqual({
       status: "ready",
       collectedAt: isoDate(PINT_DATASET_OBSERVED_AT),
@@ -69,6 +69,7 @@ describe("GET /api/near-price-trust", () => {
     const response = await GET(request("venueId=venue-a&venueId=venue-b"));
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, max-age=0, no-store");
     expect(await response.json()).toEqual({
       status: "degraded",
       collectedAt: isoDate(PINT_DATASET_OBSERVED_AT),

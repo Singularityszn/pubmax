@@ -48,19 +48,30 @@ export function visibleInterval(tick: () => void, intervalMs: number): StopVisib
   };
 }
 
-/** Poll visible pages only and refresh once when a hidden page returns. */
+/**
+ * Poll visible pages only and refresh once when a hidden page returns. A window
+ * focus refreshes too, unless the last refresh was under a quarter interval ago.
+ */
 export function subscribeVisiblePolling(
   refresh: () => void,
   intervalMs: number,
   onHidden: () => void,
 ): () => void {
   let timer: ReturnType<typeof setInterval> | null = null;
+  let lastRefreshAt = Number.NEGATIVE_INFINITY;
   const stop = () => {
     if (timer !== null) clearInterval(timer);
     timer = null;
   };
+  const run = () => {
+    lastRefreshAt = Date.now();
+    refresh();
+  };
+  const tick = () => {
+    if (document.visibilityState !== "hidden") run();
+  };
   const focus = () => {
-    if (document.visibilityState !== "hidden") refresh();
+    if (Date.now() - lastRefreshAt >= intervalMs / 4) tick();
   };
   const visibility = () => {
     stop();
@@ -68,8 +79,8 @@ export function subscribeVisiblePolling(
       onHidden();
       return;
     }
-    refresh();
-    timer = setInterval(focus, intervalMs);
+    run();
+    timer = setInterval(tick, intervalMs);
   };
   document.addEventListener("visibilitychange", visibility);
   window.addEventListener("focus", focus);

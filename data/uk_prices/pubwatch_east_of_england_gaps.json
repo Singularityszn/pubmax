@@ -1,0 +1,715 @@
+{
+  "source": "PubWatch UK",
+  "sourceId": "pubwatch-uk",
+  "readAt": "2026-12-16T12:28:40.125Z",
+  "counts": {
+    "pagesRead": 34,
+    "pricedPages": 18,
+    "droppedUnnamed": 0,
+    "rows": 78
+  },
+  "rows": [
+    {
+      "venueId": "venue-uk-n288482668",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-peterborough--charters--n288482668",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n288482668",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-peterborough--charters--n288482668",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n288482668",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-peterborough--charters--n288482668",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n288482668",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-peterborough--charters--n288482668",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n288482668",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-peterborough--charters--n288482668",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n331175100",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-hitchin--the-red-hart--n331175100",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n331175100",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-hitchin--the-red-hart--n331175100",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n331175100",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-hitchin--the-red-hart--n331175100",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n331175100",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-hitchin--the-red-hart--n331175100",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n331175100",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-hitchin--the-red-hart--n331175100",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4281630497",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-king-s-lynn--the-white-horse--n4281630497",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4281630497",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-king-s-lynn--the-white-horse--n4281630497",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4281630497",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-king-s-lynn--the-white-horse--n4281630497",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4281630497",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-king-s-lynn--the-white-horse--n4281630497",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4281630497",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-king-s-lynn--the-white-horse--n4281630497",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8576333863",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-ipswich--the-three-wise-monkeys--n8576333863",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8576333863",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-ipswich--the-three-wise-monkeys--n8576333863",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8576333863",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-ipswich--the-three-wise-monkeys--n8576333863",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8576333863",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-ipswich--the-three-wise-monkeys--n8576333863",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8576333863",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-ipswich--the-three-wise-monkeys--n8576333863",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8576333863",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-ipswich--the-three-wise-monkeys--n8576333863",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1112471698",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-dunstable--the-old-red-lion--w1112471698",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1112471698",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-dunstable--the-old-red-lion--w1112471698",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1112471698",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-dunstable--the-old-red-lion--w1112471698",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w119476456",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/norwich--william-and-florence--w119476456",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w119476456",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/norwich--william-and-florence--w119476456",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w119476456",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/norwich--william-and-florence--w119476456",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w119476456",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/norwich--william-and-florence--w119476456",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w119476456",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/norwich--william-and-florence--w119476456",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w127772874",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-bell-inn--w127772874",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w127772874",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-bell-inn--w127772874",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w127772874",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-bell-inn--w127772874",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w127772874",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-bell-inn--w127772874",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w137326140",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/cambridge--the-seven-stars--w137326140",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w161428510",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-great-bentley--the-plough-inn--w161428510",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w161428510",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-great-bentley--the-plough-inn--w161428510",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w161428510",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-great-bentley--the-plough-inn--w161428510",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w161428510",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-great-bentley--the-plough-inn--w161428510",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w161428510",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-great-bentley--the-plough-inn--w161428510",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w182572134",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-fox-and-goose--w182572134",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w182572134",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-fox-and-goose--w182572134",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w182572134",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-fox-and-goose--w182572134",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w281211839",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-queens-head--w281211839",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w281211839",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-queens-head--w281211839",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w281211839",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-queens-head--w281211839",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w281211839",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-queens-head--w281211839",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w281211839",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-queens-head--w281211839",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w342113679",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-hitchin--the-cricketers--w342113679",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w342113679",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-hitchin--the-cricketers--w342113679",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w342113679",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-hitchin--the-cricketers--w342113679",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w342113679",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-hitchin--the-cricketers--w342113679",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w342113679",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-hitchin--the-cricketers--w342113679",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w350442024",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-norwich--the-rising-sun--w350442024",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w350442024",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-norwich--the-rising-sun--w350442024",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w350442024",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-norwich--the-rising-sun--w350442024",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w350442024",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-norwich--the-rising-sun--w350442024",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w375703162",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-holt--the-george-dragon--w375703162",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w375703162",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-holt--the-george-dragon--w375703162",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w375703162",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-holt--the-george-dragon--w375703162",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w375703162",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-holt--the-george-dragon--w375703162",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w375703162",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-holt--the-george-dragon--w375703162",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w411358238",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-bury-st-edmunds--white-horse--w411358238",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w411358238",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-bury-st-edmunds--white-horse--w411358238",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w411358238",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-bury-st-edmunds--white-horse--w411358238",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w411358238",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-bury-st-edmunds--white-horse--w411358238",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w411358238",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-bury-st-edmunds--white-horse--w411358238",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w518564139",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-king-s-lynn--the-lattice-house--w518564139",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w518564139",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-king-s-lynn--the-lattice-house--w518564139",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w518564139",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-king-s-lynn--the-lattice-house--w518564139",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w518564139",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-king-s-lynn--the-lattice-house--w518564139",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615640212",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-huntingdon--the-cock--w615640212",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615640212",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-huntingdon--the-cock--w615640212",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615640212",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-huntingdon--the-cock--w615640212",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615640212",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-huntingdon--the-cock--w615640212",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w885138737",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/london--the-bull--w885138737",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w885138737",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/london--the-bull--w885138737",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w885138737",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/london--the-bull--w885138737",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w885138737",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/london--the-bull--w885138737",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-15"
+    }
+  ]
+}

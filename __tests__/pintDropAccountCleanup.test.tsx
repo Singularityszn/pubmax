@@ -564,11 +564,12 @@ it("restores the entry in the selected pub after sign-in", async () => {
   window.history.replaceState(null, "", "/map?log=1&sel=venue-1&pintDropReturn=original-return");
   writePintDropSignInHandoff(localStorage, "venue-1", {
     form: { price: "5.20", drink: "Guinness", measure: "pint", measureLabel: "", note: "", era: "", withWho: "" },
-    visibility: "public", vibeTags: [], updatedAt: new Date().toISOString(),
+    rating: 4, visibility: "public", vibeTags: [], updatedAt: new Date().toISOString(),
   }, "original-return");
   bindDeviceAccountOwner(auth.id, localStorage, sessionStorage);
   await act(async () => root.render(createElement(Probe, { composer: true })));
   expect(drops.dropForm).toMatchObject({ price: "5.20", drink: "Guinness" });
+  expect(drops.rating).toBe(4);
 });
 
 it("prefills the latest own drink when the public feed contains an older Lager", async () => {

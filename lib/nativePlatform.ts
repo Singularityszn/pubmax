@@ -30,3 +30,30 @@ export function nativePlatform(): "ios" | "android" | null {
   const platform = bridge()?.getPlatform?.();
   return platform === "ios" || platform === "android" ? platform : null;
 }
+
+/** Where an analytics event came from. A closed, coarse vocabulary, never an identity. */
+export type AppPlatform = "web" | "ios" | "android";
+
+// capacitor.config.ts appends this marker to the shell's user agent on both platforms.
+const APP_USER_AGENT_MARKER = "PUBMAXXING-App";
+
+export function isAppPlatform(value: unknown): value is AppPlatform {
+  return value === "web" || value === "ios" || value === "android";
+}
+
+/** The shell ships only for iOS and Android, so a marked agent that is not Android is iOS (an iPad can say Macintosh). */
+export function appPlatformFromUserAgent(userAgent: string | null | undefined): AppPlatform {
+  if (!userAgent?.includes(APP_USER_AGENT_MARKER)) return "web";
+  return /\bAndroid\b/i.test(userAgent) ? "android" : "ios";
+}
+
+/** The native bridge first, then the shell's user-agent marker. "web" on the server. */
+export function appPlatform(): AppPlatform {
+  const native = nativePlatform();
+  if (native) return native;
+  try {
+    return appPlatformFromUserAgent(typeof navigator === "undefined" ? null : navigator.userAgent);
+  } catch {
+    return "web";
+  }
+}
