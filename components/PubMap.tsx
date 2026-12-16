@@ -4073,7 +4073,8 @@ export default function PubMap({
     selectedVenueIsPub,
     selectVenue,
     openComposerForLog,
-    expandBasePrice: basePubOpen ? expandForComposer : undefined,
+    basePubOpen,
+    expandBasePrice: () => setSheetSnap("full"),
     setFallbackVisible: setLogIntentFallbackVisible,
   });
 

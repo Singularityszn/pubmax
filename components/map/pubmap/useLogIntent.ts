@@ -17,6 +17,7 @@ export function useLogIntent(deps: {
   selectedVenueIsPub: boolean;
   selectVenue: (id: string) => void;
   openComposerForLog: () => void;
+  basePubOpen?: boolean;
   expandBasePrice?: () => void;
   setFallbackVisible: (visible: boolean) => void;
 }) {
@@ -31,6 +32,7 @@ export function useLogIntent(deps: {
     selectedVenueIsPub,
     selectVenue,
     openComposerForLog,
+    basePubOpen,
     expandBasePrice,
     setFallbackVisible,
   } = deps;
@@ -48,7 +50,7 @@ export function useLogIntent(deps: {
     // has a price editor, so never route this request to a different pub.
     if (hasCategoryPriceIntent && isNationalBaseVenueId(selectedVenueId)) {
       setFallbackVisible(false);
-      if (expandBasePrice) {
+      if (basePubOpen && expandBasePrice) {
         handled.current = "open";
         expandBasePrice();
       }
@@ -103,6 +105,7 @@ export function useLogIntent(deps: {
     firstFilteredVenueId,
     firstRouteId,
     openComposerForLog,
+    basePubOpen,
     expandBasePrice,
     selectVenue,
     selectedVenueId,

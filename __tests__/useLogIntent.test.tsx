@@ -63,7 +63,7 @@ it("waits for the named UK pub and leaves its price form on the pub sheet", asyn
   await act(async () => root.render(createElement(Harness, props)));
   expect(props.setFallbackVisible).not.toHaveBeenCalledWith(true);
   const expand = vi.fn();
-  await act(async () => root.render(createElement(Harness, { ...props, expandBasePrice: expand })));
+  await act(async () => root.render(createElement(Harness, { ...props, basePubOpen: true, expandBasePrice: expand })));
   expect(expand).toHaveBeenCalledOnce();
   expect(props.setFallbackVisible).toHaveBeenLastCalledWith(false);
   expect(props.selectVenue).not.toHaveBeenCalled();
