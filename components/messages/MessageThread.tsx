@@ -552,7 +552,8 @@ export default function MessageThread({
 
   const over = draft.length > MAX_MESSAGE_BODY;
   const hasSomething = draft.trim().length > 0 || pending !== null;
-  const canSend = hasSomething && !over && !sending && !preparing;
+  const composerBusy = sending || preparing;
+  const canSend = hasSomething && !over && !composerBusy;
   const openPicker = useCallback((next: Exclude<OpenPicker, null>) => {
     setPicking(current => current === next ? null : next);
   }, []);
@@ -1062,7 +1063,7 @@ export default function MessageThread({
       <div className="composerDock">
         <MessagePhotoRecoveryNotice activeConversationId={conversationId} />
         {renderPickerRegion()}
-        <MessageQuickReplies messages={messages} hidden={Boolean(draft || pending || picking || preparationProgress)} disabled={sending || preparing} onSend={(text) => { setMobileAttachOpen(false); void send(text); }} />
+        <MessageQuickReplies messages={messages} hidden={Boolean(draft || pending || picking || preparationProgress)} disabled={composerBusy} onSend={(text) => { setMobileAttachOpen(false); void send(text); }} />
         <div className="composer">
           <div className="composerControls">
             {/* THE SHEET IS THE ONE HOME FOR EVERY KIND, at every width: five
@@ -1075,7 +1076,7 @@ export default function MessageThread({
                 className="composerMobileAttach"
                 aria-label="Add an attachment"
                 aria-expanded={mobileAttachOpen}
-                disabled={sending || preparing}
+                disabled={composerBusy}
                 onClick={() => {
                   setPicking(null);
                   setMobileAttachOpen(true);
@@ -1089,7 +1090,7 @@ export default function MessageThread({
                 className="composerAttach composerMoreDesktop"
                 aria-label="More to attach"
                 aria-expanded={mobileAttachOpen}
-                disabled={sending || preparing}
+                disabled={composerBusy}
                 onClick={() => {
                   setPicking(null);
                   setMobileAttachOpen(true);
@@ -1103,7 +1104,7 @@ export default function MessageThread({
               className="composerAttach composerPhotoDesktop"
               aria-label={MESSAGE_ATTACH_PHOTO_LABEL}
               aria-pressed={pending?.kind === "photo"}
-              disabled={sending || preparing}
+              disabled={composerBusy}
               onClick={() => {
                 setPicking(null);
                 attachmentPickerRef.current?.select("photos");
@@ -1116,7 +1117,7 @@ export default function MessageThread({
               className="composerAttach composerVenueDesktop"
               aria-label={MESSAGE_ATTACH_VENUE_LABEL}
               aria-pressed={pending?.kind === "venue"}
-              disabled={sending || preparing}
+              disabled={composerBusy}
               onClick={() => openPicker("venue")}
             >
               <MapPin size={20} aria-hidden="true" />
@@ -1228,10 +1229,10 @@ export default function MessageThread({
                 <>
                   <p className="threadEmptyLine">{isGroup ? GROUP_EMPTY_THREAD_LINE : "Say hello. This one stays between the two of you."}</p>
                   <div className="threadStarters" role="group" aria-label="Start the conversation">
-                    <button type="button" disabled={sending || preparing} onClick={() => openPicker("venue")}>
+                    <button type="button" disabled={composerBusy} onClick={() => openPicker("venue")}>
                       <MapPin size={16} aria-hidden="true" /> Share a pub
                     </button>
-                    <button type="button" disabled={sending || preparing} onClick={() => openPicker("event")}>
+                    <button type="button" disabled={composerBusy} onClick={() => openPicker("event")}>
                       <CalendarDays size={16} aria-hidden="true" /> Share a plan
                     </button>
                   </div>
@@ -1321,7 +1322,7 @@ export default function MessageThread({
       <MessageAttachmentPicker
         ref={attachmentPickerRef}
         open={mobileAttachOpen}
-        disabled={sending || preparing}
+        disabled={composerBusy}
         onOpenChange={setMobileAttachOpen}
         onFileChange={event => { setPicking(null); void selectPhotos(event); }}
         onKindSelected={handleAttachKindSelected}
