@@ -13,6 +13,7 @@ import {
 } from "@/lib/bundleDrinkFields";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
+import { archiveListings, PINT_PRICE_ARCHIVE } from "@/lib/harvest/pintPriceArchive";
 import { listingPackRows } from "@/lib/harvest/listingPackRows";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
 import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
@@ -291,6 +292,7 @@ export async function collectRows(report, computedAt) {
     }
     return { listing, rows: Array.isArray(pack.rows) ? pack.rows : [] };
   });
+  listingPacks.push({ listing: PINT_PRICE_ARCHIVE, rows: archiveListings(snapshotPubs) });
   const { leftDays, readings } = venueDetails();
   const curated = curatedBaseline(undefined, readings, now);
   addListingSiteRows(listingPacks, {
@@ -529,7 +531,7 @@ export function addListingSiteRows(
   const priced = new Set(pinnedKeys);
   const readDated = [];
   for (const { listing, rows } of packs) {
-    const source = harvestSource(listing.sourceId);
+    const source = listing === PINT_PRICE_ARCHIVE ? PINT_PRICE_ARCHIVE : harvestSource(listing.sourceId);
     const host = source ? new URL(source.url).host : null;
     for (const row of rows) {
       const url = allowedListingUrl(row, source, host, isHarvestableDrinkUpdateUrl);

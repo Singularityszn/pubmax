@@ -1,0 +1,39 @@
+import { haversineMeters } from "@/lib/greatCircle.mjs";
+import archive from "@/data/pub_page_pint_prices.json";
+import links from "@/data/uk_prices/pint_archive_links.json";
+
+// The owner confirmed reuse of the saved July pub pages on 16 December 2026.
+// This descriptor stays outside the live harvest registry. No fetcher receives it.
+export const PINT_PRICE_ARCHIVE = {
+  sourceId: "pint-prices-july-archive",
+  publisher: "Pint Prices",
+  url: "https://www.pint-prices.com/",
+  access: { allowed: true },
+} as const;
+
+type Pub = { osmId: string; name: string; postcode: string | null; lat: number; lng: number };
+
+/** Recheck the exact individual listing and venue binding. The archive records
+ * a pint leaderboard position and a read date. It has no printed volume. */
+export function archiveListings(pubs: readonly Pub[]) {
+  const byId = new Map(pubs.map((pub) => [pub.osmId, pub]));
+  return links.flatMap((link) => {
+    const pub = byId.get(link.osmId);
+    if (!pub || pub.name !== link.venueName || pub.postcode !== link.postcode) return [];
+    const row = archive.find((r) => r.pub_url === link.sourceUrl && r.pint_name === link.drinkLabel
+      && r.price_gbp === link.priceGbp && r.scraped_at === "2026-07-03T23:10:47+00:00");
+    if (!row || !row.pub_url.startsWith(PINT_PRICE_ARCHIVE.url + "pub/") || !(Number(row.pint_position_for_pub) > 0)) return [];
+    if (!(haversineMeters(pub.lat, pub.lng, Number(row.latitude), Number(row.longitude)) <= 20)) return [];
+    return [{
+      venueId: "venue-uk-" + pub.osmId[0] + pub.osmId.split("/")[1],
+      venueName: pub.name,
+      category: "beer",
+      sourceUrl: row.pub_url,
+      drinkLabel: row.pint_name,
+      priceGbp: row.price_gbp,
+      observedAt: row.scraped_at,
+      dateBasis: "read",
+      priceSource: PINT_PRICE_ARCHIVE.publisher,
+    }];
+  });
+}
