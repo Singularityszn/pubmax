@@ -52,6 +52,13 @@ describe("routeStopPlaceLabels", () => {
     expect(labels).toEqual(["10 High Rd · Camden", "212 High Rd · Camden"]);
   });
 
+  it("uses split street names and keeps numbers when two stops share a street", () => {
+    const labels = routeStopPlaceLabels(["1", "3a"].map(number =>
+      stop({ name: "The Crown", address: number + ", king street, cambridge", primaryBorough: "Cambridge" })
+    ));
+    expect(labels).toEqual(["1 King Street · Cambridge", "3a King Street · Cambridge"]);
+  });
+
   it("separates same-named stops on their areas alone when those differ", () => {
     const labels = routeStopPlaceLabels([
       stop({ name: "The Queens Head", address: "66 Acton St", primaryBorough: "Camden" }),
@@ -98,6 +105,19 @@ describe("venueStreetLabel", () => {
   it("refuses an address line that is only a number", () => {
     expect(venueStreetLabel("762-764, London")).toBeNull();
     expect(venueStreetLabel("")).toBeNull();
+  });
+
+  it("joins a separate house number to the street in a map address", () => {
+    expect(venueAddressLine("1, king street, cambridge, cb1 1lh")).toBe("1 King Street");
+    expect(venueAddressLine(" 9-11 , Coinagehall Street, Helston")).toBe("9-11 Coinagehall Street");
+    expect(venueStreetLabel("13a, Black Prince Rd, London")).toBe("Black Prince Rd");
+    expect(venueStreetLabel("9/11, Market Street West, Edinburgh")).toBe("Market Street West");
+  });
+
+  it("omits a bare number when no street follows it", () => {
+    for (const address of ["1", "3, London", "27B, CB1 1LH", "3, , High Road", "2-4, New Town, EH1"]) {
+      expect(venueAddressLine(address)).toBeNull();
+    }
   });
 
   it("keeps the numbered line available separately", () => {

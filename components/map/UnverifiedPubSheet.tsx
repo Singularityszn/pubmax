@@ -63,6 +63,7 @@ const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "
 
 type UnverifiedPubSheetProps = {
   pub: UkBasePub;
+  priceRequested?: boolean;
   communityPrices: CommunityPricesState;
   experienceLens?: MapExperienceLens;
   /** Selected-drink map lens (e.g. coffee). Never the no-alcohol experience. */
@@ -344,7 +345,7 @@ function PublishedBaseMenu({ pub, drinks, open, onToggle }: {
       </Button>
       <div id="base-pub-drinks">
         {open ? <BaseMenuBasket key={pub.id} venueId={pub.id} food={[]} drinks={drinks} /> : null}
-        {open ? <BaseDrinkMenu drinks={drinks} venueId={pub.id} venueName={pub.name} /> : null}
+        {open ? <BaseDrinkMenu drinks={drinks} venueKind={pub.kind} venueId={pub.id} venueName={pub.name} /> : null}
       </div>
     </div>
   );
@@ -356,6 +357,7 @@ function canShowEstimate(pricesKnown: boolean, hasRows: boolean, hasListed: bool
 
 export default function UnverifiedPubSheet({
   pub,
+  priceRequested = false,
   communityPrices,
   experienceLens = "all",
   drinkLensCategory = null,
@@ -380,7 +382,7 @@ export default function UnverifiedPubSheet({
   const pricesKnown = readStatus === "ready";
   const rows = communityPrices.byVenueId.get(pub.id);
   const estimateIds = useMemo(() => pub.estimate ? [pub.id] : [], [pub.id, pub.estimate]);
-  const estimateEvidence = useMemo(() => new Map([[pub.id, JSON.stringify(rows ?? [])]]), [pub.id, rows]);
+  const estimateEvidence = useMemo(() => rows?.length ? new Map([[pub.id, JSON.stringify(rows)]]) : new Map<string, string>(), [pub.id, rows]);
   const presence = useBasePricePresence(estimateIds, estimateEvidence);
   const communityPrice = freshestCommunityPrice(lensCommunityRows(rows, experienceLens, drinkLensCategory));
   // A base pub's id names no city, so the area answers null and the band is cut
@@ -405,6 +407,21 @@ export default function UnverifiedPubSheet({
   const placeNoun = pub.kind === "bar" ? "bar" : "pub";
   const tag = sheetTag(Boolean(communityPrice), Boolean(listedPrice) || hasMenu, readStatus, Boolean(estimate));
 
+  const priceEntry = (
+    <VenueSheetPriceEntry
+      key={pub.id}
+      venueId={pub.id}
+      venueName={pub.name}
+      isPub
+      communityPrices={communityPrices}
+      canSubmitPrice={!authConfigured || Boolean(user)}
+      showSignInGate
+      authLoading={authLoading}
+      mapReach="mark"
+      laneCategory={drinkLensCategory ?? DEFAULT_DRINK_LANE}
+    />
+  );
+
   return (
     <div className="unverifiedPub">
       <div className="unverifiedPubHead" aria-busy={readStatus === "loading" || readStatus === "idle"}>
@@ -422,6 +439,8 @@ export default function UnverifiedPubSheet({
           </p>
         ) : null}
       </div>
+
+      {priceRequested && priceEntry}
 
       <div className="unverifiedPubActions" aria-label="Public venue actions">
         <Button variant="secondary" asChild>
@@ -486,18 +505,7 @@ export default function UnverifiedPubSheet({
       <VenueOsmDetails facts={detailVenue.osmFacts} />
       {overlay ? <HarvestOverlayFields overlay={detailVenue.website ? { ...overlay, website: null } : overlay} /> : null}
 
-      <VenueSheetPriceEntry
-        key={pub.id}
-        venueId={pub.id}
-        venueName={pub.name}
-        isPub
-        communityPrices={communityPrices}
-        canSubmitPrice={!authConfigured || Boolean(user)}
-        showSignInGate
-        authLoading={authLoading}
-        mapReach="mark"
-        laneCategory={drinkLensCategory ?? DEFAULT_DRINK_LANE}
-      />
+      {!priceRequested && priceEntry}
 
       <details onToggle={(event) => setDealComposerOpen(event.currentTarget.open)}><summary>Log a timed deal</summary><DealPriceComposer venueId={pub.id} visible={dealComposerOpen} /></details>
 

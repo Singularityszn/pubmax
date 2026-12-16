@@ -1,0 +1,1201 @@
+{
+  "source": "PubWatch UK",
+  "sourceId": "pubwatch-uk",
+  "readAt": "2026-12-16T12:26:41.914Z",
+  "counts": {
+    "pagesRead": 78,
+    "pricedPages": 30,
+    "droppedUnnamed": 0,
+    "rows": 132
+  },
+  "rows": [
+    {
+      "venueId": "venue-uk-n1139624516",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-feathered-nest--n1139624516",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1139624516",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-feathered-nest--n1139624516",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1139624516",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-feathered-nest--n1139624516",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1139624516",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-feathered-nest--n1139624516",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1139624516",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-feathered-nest--n1139624516",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12919794227",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hernhill--red-lion--n12919794227",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12919794227",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hernhill--red-lion--n12919794227",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12919794227",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hernhill--red-lion--n12919794227",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12919794227",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hernhill--red-lion--n12919794227",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12919794227",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hernhill--red-lion--n12919794227",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1340629694",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-lodsworth--the-hollist-arms--n1340629694",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1340629694",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-lodsworth--the-hollist-arms--n1340629694",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1340629694",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-lodsworth--the-hollist-arms--n1340629694",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1340629694",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-lodsworth--the-hollist-arms--n1340629694",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1340629694",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-lodsworth--the-hollist-arms--n1340629694",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1390028919",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-cricketers-arms--n1390028919",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1390028919",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-cricketers-arms--n1390028919",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1390028919",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-cricketers-arms--n1390028919",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1390028919",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-cricketers-arms--n1390028919",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1390028919",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-cricketers-arms--n1390028919",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n262368938",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-partridge--n262368938",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.05,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n262368938",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-partridge--n262368938",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n262368938",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-partridge--n262368938",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n262368938",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-partridge--n262368938",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n262368938",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-partridge--n262368938",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n346298943",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-coopers-arms--n346298943",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n346298943",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-coopers-arms--n346298943",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n346298943",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-coopers-arms--n346298943",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n346298943",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-coopers-arms--n346298943",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n346298943",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-coopers-arms--n346298943",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3709477705",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-aylesbury--the-rising-sun--n3709477705",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3709477705",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-aylesbury--the-rising-sun--n3709477705",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3709477705",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-aylesbury--the-rising-sun--n3709477705",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n442750696",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--craven-arms--n442750696",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n442750696",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--craven-arms--n442750696",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n442750696",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--craven-arms--n442750696",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n442750696",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--craven-arms--n442750696",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n442750696",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--craven-arms--n442750696",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n461833284",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-newbury--carpenters-arms--n461833284",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n461833284",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-newbury--carpenters-arms--n461833284",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n461833284",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-newbury--carpenters-arms--n461833284",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n461833284",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-newbury--carpenters-arms--n461833284",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5581074519",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/brighton--the-argyle-arms--n5581074519",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n571514393",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--crown-thistle--n571514393",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n571514393",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--crown-thistle--n571514393",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n571514393",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--crown-thistle--n571514393",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5776764640",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-cotton-mill--n5776764640",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5776764640",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-cotton-mill--n5776764640",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5776764640",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-cotton-mill--n5776764640",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5776764640",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-cotton-mill--n5776764640",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n601733542",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--the-half-moon--n601733542",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n601733542",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--the-half-moon--n601733542",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n601733542",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--the-half-moon--n601733542",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.65,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n601733542",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--the-half-moon--n601733542",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n601733542",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--the-half-moon--n601733542",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6374368901",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-west-hendred--the-extraordinary-hare--n6374368901",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6374368901",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-west-hendred--the-extraordinary-hare--n6374368901",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6374368901",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-west-hendred--the-extraordinary-hare--n6374368901",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6374368901",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-west-hendred--the-extraordinary-hare--n6374368901",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n73847027",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-golden-lion--n73847027",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n73847027",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-golden-lion--n73847027",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n73847027",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-golden-lion--n73847027",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n73847027",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-golden-lion--n73847027",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n73847027",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-golden-lion--n73847027",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n974679679",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--tap-tavern--n974679679",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n974679679",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--tap-tavern--n974679679",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n974679679",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--tap-tavern--n974679679",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n974679679",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--tap-tavern--n974679679",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n974679679",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--tap-tavern--n974679679",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 7.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n974679679",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--tap-tavern--n974679679",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w113069351",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-chestnut-horse--w113069351",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w113069351",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-chestnut-horse--w113069351",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w113069351",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-chestnut-horse--w113069351",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w113069351",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-chestnut-horse--w113069351",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w113069351",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-chestnut-horse--w113069351",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1238338171",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-wych-elm--w1238338171",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1238338171",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-wych-elm--w1238338171",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1238338171",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-wych-elm--w1238338171",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1238338171",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-wych-elm--w1238338171",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1238338171",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-wych-elm--w1238338171",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1323248996",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-dogmersfield--the-queens-head--w1323248996",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1323248996",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-dogmersfield--the-queens-head--w1323248996",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w153018827",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-waverley--w153018827",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w153018827",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-waverley--w153018827",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w153018827",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-waverley--w153018827",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w153018827",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-waverley--w153018827",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w153018827",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-waverley--w153018827",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w205406209",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-tree-house--w205406209",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w205406209",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-tree-house--w205406209",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w205406209",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-tree-house--w205406209",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w205406209",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-tree-house--w205406209",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w548783709",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-green-dragon--w548783709",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w548783709",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-green-dragon--w548783709",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w548783709",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-green-dragon--w548783709",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w548783709",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-green-dragon--w548783709",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w548783709",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-green-dragon--w548783709",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w586117496",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--venue-5--w586117496",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w586117496",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--venue-5--w586117496",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w630896789",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--queen-s-head--w630896789",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w630896789",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--queen-s-head--w630896789",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w630896789",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--queen-s-head--w630896789",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w630896789",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--queen-s-head--w630896789",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w630896789",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--queen-s-head--w630896789",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w709048269",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-witney--the-blue-boar--w709048269",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w709048269",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-witney--the-blue-boar--w709048269",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w709048269",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-witney--the-blue-boar--w709048269",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w709048269",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-witney--the-blue-boar--w709048269",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w709048269",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-witney--the-blue-boar--w709048269",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w721019493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-basingstoke--the-sun-inn--w721019493",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w721019493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-basingstoke--the-sun-inn--w721019493",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w721019493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-basingstoke--the-sun-inn--w721019493",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w721019493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-basingstoke--the-sun-inn--w721019493",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w776522884",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-bell-inn--w776522884",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w776522884",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-bell-inn--w776522884",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w776522884",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-bell-inn--w776522884",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w776522884",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-bell-inn--w776522884",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w776522884",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-bell-inn--w776522884",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w776522884",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-bell-inn--w776522884",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w790871427",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-bull-at-benenden--w790871427",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w790871427",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-bull-at-benenden--w790871427",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w790871427",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-bull-at-benenden--w790871427",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w790871427",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-bull-at-benenden--w790871427",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w921298161",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-artichoke--w921298161",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w921298161",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-artichoke--w921298161",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w921298161",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-artichoke--w921298161",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w921298161",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-artichoke--w921298161",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w921298161",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-artichoke--w921298161",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w922192641",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-feathers-pub--w922192641",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w922192641",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-feathers-pub--w922192641",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w922192641",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-feathers-pub--w922192641",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w922192641",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-feathers-pub--w922192641",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w922192641",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-feathers-pub--w922192641",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    }
+  ]
+}

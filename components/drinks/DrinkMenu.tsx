@@ -17,6 +17,8 @@ import {
 
 import { DrinkGlyph } from "./DrinkGlyph";
 import DrinkRowMain from "./DrinkRowMain";
+import type { VenueKind } from "@/lib/venueKinds";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import ComparisonEntry from "@/components/tools/ComparisonEntry";
 
 import "./drinkMenu.css";
@@ -33,7 +35,7 @@ function drinkMeta(drink: Drink): string {
   return parts.join(" · ");
 }
 
-function DrinkRow({ drink, venueId }: { drink: Drink; venueId?: string }) {
+function DrinkRow({ drink, venueId, canCompare }: { drink: Drink; venueId?: string; canCompare: boolean }) {
   const meta = drinkMeta(drink);
   const pint = drink.provenance.lane === "drink-price-update"
     ? beerPintServing(drink.category, drink.servingSize, drink.name)
@@ -53,7 +55,7 @@ function DrinkRow({ drink, venueId }: { drink: Drink; venueId?: string }) {
           {formatPrice(drink.priceGbp)}
         </PriceBadge>
         {isDemoDrinkProvenance(drink.provenance) ? <span className="drinkProvChip demo">Demo</span> : null}
-        {venueId && !isDemoDrinkProvenance(drink.provenance) ? <ComparisonEntry className="drinkComparisonEntry"
+        {canCompare && venueId && !isDemoDrinkProvenance(drink.provenance) ? <ComparisonEntry className="drinkComparisonEntry"
           seed={{ venueId, category: drink.category, drinkLabel: drink.name, ...(drink.servingSize ? { serving: drink.servingSize } : {}) }} /> : null}
       </div>
     </li>
@@ -65,11 +67,13 @@ function CategorySection({
   label,
   drinks,
   venueId,
+  canCompare,
 }: {
   category: DrinkCategory;
   label: string;
   drinks: Drink[];
   venueId?: string;
+  canCompare: boolean;
 }) {
   // Theme-aware category token (var(--cat-*), E5) — resolves to the right
   // light/dark/Legacy value via the cascade, so the menu's section colour tracks
@@ -93,7 +97,7 @@ function CategorySection({
       </h4>
       <ul className="drinkList">
         {drinks.map((drink) => (
-          <DrinkRow key={drinkMenuKey(drink)} drink={drink} venueId={venueId} />
+          <DrinkRow key={drinkMenuKey(drink)} drink={drink} venueId={venueId} canCompare={canCompare} />
         ))}
       </ul>
     </section>
@@ -107,6 +111,7 @@ export type DrinkMenuProps = {
   /** Venue id (E3): recorded alongside drink ratings when known. Optional —
       a drink's rating key is its own stable id, so ratings work without it. */
   venueId?: string;
+  venueKind?: VenueKind;
   /** When set, only this category's section is shown (Menu hub drill-in). */
   categoryFilter?: DrinkCategory;
   /** Optional back control for the Menu hub → deep-dive flow. */
@@ -117,11 +122,13 @@ export type DrinkMenuProps = {
 export default function DrinkMenu({
   drinks,
   venueName,
+  venueKind,
   venueId,
   categoryFilter,
   onBack,
   backLabel = "Menus",
 }: DrinkMenuProps) {
+  const canCompare = !!venueName && isPublicRankablePub({ id: venueId, name: venueName, kind: venueKind });
   const groups = groupDrinksByCategory(drinks).filter((group) =>
     categoryFilter ? group.category === categoryFilter : true,
   );
@@ -155,6 +162,7 @@ export default function DrinkMenu({
           category={group.category}
           label={group.label}
           drinks={group.drinks}
+          canCompare={canCompare}
           venueId={venueId}
         />
       ))}

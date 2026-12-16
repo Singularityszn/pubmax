@@ -1,0 +1,796 @@
+{
+  "source": "PubWatch UK",
+  "sourceId": "pubwatch-uk",
+  "readAt": "2026-12-16T12:27:41.797Z",
+  "counts": {
+    "pagesRead": 43,
+    "pricedPages": 19,
+    "droppedUnnamed": 0,
+    "rows": 87
+  },
+  "rows": [
+    {
+      "venueId": "venue-uk-n1125535970",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--three-horseshoes--n1125535970",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1125535970",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--three-horseshoes--n1125535970",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1125535970",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--three-horseshoes--n1125535970",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1125535970",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--three-horseshoes--n1125535970",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1125535970",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--three-horseshoes--n1125535970",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1157378952",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-montacute--the-phelips-arms--n1157378952",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1157378952",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-montacute--the-phelips-arms--n1157378952",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1157378952",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-montacute--the-phelips-arms--n1157378952",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1157378952",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-montacute--the-phelips-arms--n1157378952",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1157378952",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-montacute--the-phelips-arms--n1157378952",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12299716807",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--cutty-sark--n12299716807",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12299716807",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--cutty-sark--n12299716807",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12299716807",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--cutty-sark--n12299716807",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12299716807",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--cutty-sark--n12299716807",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12299716807",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--cutty-sark--n12299716807",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1782767182",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-hindon--the-grosvenor-arms--n1782767182",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1782767182",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-hindon--the-grosvenor-arms--n1782767182",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1782767182",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-hindon--the-grosvenor-arms--n1782767182",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n540742949",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--the-bell-inn--n540742949",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n540742949",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--the-bell-inn--n540742949",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n540742949",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--the-bell-inn--n540742949",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n540742949",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--the-bell-inn--n540742949",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n540742949",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--the-bell-inn--n540742949",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n702386493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--rose-and-crown--n702386493",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n702386493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--rose-and-crown--n702386493",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n702386493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--rose-and-crown--n702386493",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n702386493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--rose-and-crown--n702386493",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n702386493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--rose-and-crown--n702386493",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1203818293",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-wadebridge--molesworth-arms--w1203818293",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1203818293",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-wadebridge--molesworth-arms--w1203818293",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1203818293",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-wadebridge--molesworth-arms--w1203818293",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1203818293",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-wadebridge--molesworth-arms--w1203818293",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w122112232",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bath--the-griffin-inn--w122112232",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w122112232",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bath--the-griffin-inn--w122112232",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w122112232",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bath--the-griffin-inn--w122112232",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w122112232",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bath--the-griffin-inn--w122112232",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w122112232",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bath--the-griffin-inn--w122112232",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1340975752",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-penzance--the-mexico-inn--w1340975752",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1340975752",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-penzance--the-mexico-inn--w1340975752",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1340975752",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-penzance--the-mexico-inn--w1340975752",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1390425283",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bournemouth--dancing-moose--w1390425283",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1390425283",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bournemouth--dancing-moose--w1390425283",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1390425283",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bournemouth--dancing-moose--w1390425283",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1390425283",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bournemouth--dancing-moose--w1390425283",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w165964901",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-cheltenham--the-tavern--w165964901",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w165964901",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-cheltenham--the-tavern--w165964901",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w165964901",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-cheltenham--the-tavern--w165964901",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w165964901",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-cheltenham--the-tavern--w165964901",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w221651588",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--the-manor-house-inn--w221651588",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w221651588",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--the-manor-house-inn--w221651588",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w221651588",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--the-manor-house-inn--w221651588",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w221651588",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--the-manor-house-inn--w221651588",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w221651588",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--the-manor-house-inn--w221651588",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w293788801",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bristol--the-albion--w293788801",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w293788801",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bristol--the-albion--w293788801",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w293788801",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bristol--the-albion--w293788801",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w293788801",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bristol--the-albion--w293788801",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w293788801",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bristol--the-albion--w293788801",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w321320783",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--martin-s-bar-and-restaurant--w321320783",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w321320783",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--martin-s-bar-and-restaurant--w321320783",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w321320783",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--martin-s-bar-and-restaurant--w321320783",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w321320783",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--martin-s-bar-and-restaurant--w321320783",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w321320783",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--martin-s-bar-and-restaurant--w321320783",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w401511818",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--anchor-inn--w401511818",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w401511818",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--anchor-inn--w401511818",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w401511818",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--anchor-inn--w401511818",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w401511818",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--anchor-inn--w401511818",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w401511818",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--anchor-inn--w401511818",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w504451432",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-tetbury--priory-inn--w504451432",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w504451432",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-tetbury--priory-inn--w504451432",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w504451432",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-tetbury--priory-inn--w504451432",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w504451432",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-tetbury--priory-inn--w504451432",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w504451432",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-tetbury--priory-inn--w504451432",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w545355381",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bristol--the-kensington-arms--w545355381",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w545355381",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bristol--the-kensington-arms--w545355381",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w545355381",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bristol--the-kensington-arms--w545355381",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w545355381",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bristol--the-kensington-arms--w545355381",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w903753765",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-devizes--the-black-swan--w903753765",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w903753765",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-devizes--the-black-swan--w903753765",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w903753765",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-devizes--the-black-swan--w903753765",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w903753765",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-devizes--the-black-swan--w903753765",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w903753765",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-devizes--the-black-swan--w903753765",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w94821391",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bath--flan-o-briens--w94821391",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w94821391",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bath--flan-o-briens--w94821391",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w94821391",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bath--flan-o-briens--w94821391",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w94821391",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bath--flan-o-briens--w94821391",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w94821391",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bath--flan-o-briens--w94821391",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    }
+  ]
+}

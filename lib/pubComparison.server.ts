@@ -113,7 +113,10 @@ export async function loadNearbyPubComparisons(input: NearbyPubComparisonRequest
 }
 
 export async function loadPubComparisonCatalogue(ids: readonly string[]): Promise<PubComparisonCatalogue> {
-  const venues = await readComparisonVenues(ids);
+  return catalogueFor(await readComparisonVenues(ids));
+}
+
+function catalogueFor(venues: readonly PubComparisonVenueInput[]): PubComparisonCatalogue {
   return { status: "ready", venues: venues.map(({ id, name, address, borough }) => ({ id, name, address, borough })),
     drinks: comparisonCatalogueDrinks(venues), meetingPoints: venues.every(({ id }) => usesLondonPriceIndex(id))
       ? landmarks.map(({ id, name }) => ({ id, name })) : [],
@@ -140,8 +143,7 @@ export async function loadPubComparisonSeed(seed: PubComparisonSeed): Promise<Pu
       if (result.venues[0]?.items[0]?.status === "matched") selected.push(venue);
     }
   }
-  return { request: { venueIds: selected.map((venue) => venue.id), order },
-    venues: selected.map(({ id, name, address, borough }) => ({ id, name, address, borough })) };
+  return { ...catalogueFor(selected), request: { venueIds: selected.map((venue) => venue.id), order } };
 }
 
 const WALK_UNAVAILABLE: PubComparisonWalk = { status: "unavailable", minutes: null, method: null, timing: null };

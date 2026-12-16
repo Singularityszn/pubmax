@@ -247,10 +247,13 @@ export default async function BoroughPage({ params }: PageProps) {
           pubs.length > 0 ? (
             <>
               {pubs.length} {pubs.length === 1 ? "pub" : "pubs"} in {name}.
-              {factStats.minPubName && factStats.minGbp !== null && <>
-                {" "}The lowest listed pint is {formatPrice(factStats.minGbp)}
-                {factStats.minEvidence?.drinkLabel ? ` for ${factStats.minEvidence.drinkLabel}` : ""}
-                {" "}at {factStats.minPubName}.<PintDate value={factStats.minObservedAt} />
+              {ourCheapestPint && <>
+                {" "}The lowest listed pint is{" "}
+                <Link<string> prefetch={false} href={venueMapUrl(ourCheapestPint.venueId)}>
+                  {formatPrice(ourCheapestPint.evidence.priceGbp)}
+                  {ourCheapestPint.evidence.drinkLabel ? ` for ${ourCheapestPint.evidence.drinkLabel}` : ""}
+                  {" "}at {ourCheapestPint.venueName}
+                </Link>.<PintDate value={ourCheapestPint.evidence.observedAt} />
               </>}
             </>
           ) : undefined

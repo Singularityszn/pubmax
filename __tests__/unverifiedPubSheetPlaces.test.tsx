@@ -216,3 +216,27 @@ it.each(["empty", "failure"])("clears the previous menu and price when revisitin
     await act(async () => root.unmount());
   }
 });
+
+it("reuses the map's confirmed absence when an estimated pub opens with no reports", async () => {
+  const { useBasePricePresence } = await import("@/components/map/pubmap/useBasePricePresence");
+  function MapRead() {
+    const presence = useBasePricePresence([pub.id], new Map());
+    return createElement("output", null, presence.get(pub.id));
+  }
+  const fetcher = vi.fn(async (url: string) => Response.json(url.includes("base-price-presence")
+    ? { presence: { [pub.id]: "absent" } }
+    : { listedPriceStatus: "empty" }));
+  vi.stubGlobal("fetch", fetcher);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const estimate = { basis: "locality" as const, detail: "Test Street", sampleSize: 12, priceGbp: 5.2, computedAt: "2026-12-16T12:00:00Z" };
+  try {
+    await act(async () => root.render(createElement(MapRead)));
+    expect(container.textContent).toBe("absent");
+    await act(async () => root.render(createElement(UnverifiedPubSheet, { pub: { ...pub, estimate }, communityPrices })));
+    expect(container.querySelector(".contributorPrice")?.textContent).toContain("£5.20");
+    expect(fetcher.mock.calls.filter(([url]) => url.includes("base-price-presence"))).toHaveLength(1);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

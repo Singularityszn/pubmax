@@ -1,0 +1,234 @@
+[
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/%20Harbour%20Front,%20Caernarfon%20LL55%201SG/The%20Anglesey%20Arms",
+    "drinkLabel": "WREXHAM LAGER",
+    "priceGbp": 5.0,
+    "osmId": "way/240043312",
+    "venueName": "Anglesey Arms",
+    "postcode": "LL55 1SG"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/1%20Wharf%20Road,%20Birmingham,%20B30%203LS/The%20Navigation%20Inn",
+    "drinkLabel": "GUINNESS",
+    "priceGbp": 3.45,
+    "osmId": "way/75614314",
+    "venueName": "The Navigation Inn",
+    "postcode": "B30 3LS"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/19%20St%20James's%20St,%20Nottingham%20NG1%206FH/Oz%20Bar",
+    "drinkLabel": "AMSTEL",
+    "priceGbp": 4.85,
+    "osmId": "way/291783517",
+    "venueName": "Oz:Bar",
+    "postcode": "NG1 6FH"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/2%20Hutton%20Road%20Ash%20Vale%20Surrey.%20GU12%205HA/The%20Swan",
+    "drinkLabel": "BLUE MOON",
+    "priceGbp": 5.35,
+    "osmId": "way/1228925771",
+    "venueName": "The Swan",
+    "postcode": "GU12 5HA"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/2%20Hutton%20Road%20Ash%20Vale%20Surrey.%20GU12%205HA/The%20Swan",
+    "drinkLabel": "GAMMA RAY",
+    "priceGbp": 5.75,
+    "osmId": "way/1228925771",
+    "venueName": "The Swan",
+    "postcode": "GU12 5HA"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/2%20Stratford%20Road,%20Nottingham,%20NG2%206BA/Stratford%20Haven",
+    "drinkLabel": "STAROPRAMEN",
+    "priceGbp": 5.8,
+    "osmId": "way/78190715",
+    "venueName": "Stratford Haven",
+    "postcode": "NG2 6BA"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/38%20Shakespeare%20St,%20Nottingham%20NG1%204FQ/The%20Playwright%20Craft%20Pub",
+    "drinkLabel": "PRAVHA",
+    "priceGbp": 4.6,
+    "osmId": "way/188174316",
+    "venueName": "The Playwright",
+    "postcode": "NG1 4FQ"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/38%20Shakespeare%20St,%20Nottingham%20NG1%204FQ/The%20Playwright%20Craft%20Pub",
+    "drinkLabel": "MADRI",
+    "priceGbp": 4.9,
+    "osmId": "way/188174316",
+    "venueName": "The Playwright",
+    "postcode": "NG1 4FQ"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/46%20St%20Mary's%20Gate,%20Nottingham%20NG1%201QA/Kean's%20Head",
+    "drinkLabel": "AMSTEL",
+    "priceGbp": 4.5,
+    "osmId": "way/209158681",
+    "venueName": "Kean's Head",
+    "postcode": "NG1 1QA"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/48-52%20Canal%20St,%20Nottingham%20NG1%207EH/Canalhouse",
+    "drinkLabel": "AMSTEL",
+    "priceGbp": 4.7,
+    "osmId": "way/16536642",
+    "venueName": "Canalhouse",
+    "postcode": "NG1 7EH"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/69-73%20Derby%20Rd,%20Nottingham%20NG1%205BA/Raglan%20Road%20Irish%20Bar",
+    "drinkLabel": "GUINNESS",
+    "priceGbp": 5.6,
+    "osmId": "way/222378690",
+    "venueName": "Raglan Road",
+    "postcode": "NG1 5BA"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/CT15%204BG/The%20Crown%20Inn",
+    "drinkLabel": "MORETTI",
+    "priceGbp": 6.1,
+    "osmId": "way/734302124",
+    "venueName": "The Crown Inn",
+    "postcode": "CT15 4BG"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/LE4%204DP/The%20Old%20Plough",
+    "drinkLabel": "CARLING",
+    "priceGbp": 4.2,
+    "osmId": "way/181867048",
+    "venueName": "The Old Plough",
+    "postcode": "LE4 4DP"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/LE4%204DP/The%20Old%20Plough",
+    "drinkLabel": "STAROPRAMEN",
+    "priceGbp": 5.5,
+    "osmId": "way/181867048",
+    "venueName": "The Old Plough",
+    "postcode": "LE4 4DP"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/RG14DG/The%20lyndhurst",
+    "drinkLabel": "GUINNESS",
+    "priceGbp": 5.6,
+    "osmId": "way/87086609",
+    "venueName": "The Lyndhurst",
+    "postcode": "RG1 4DG"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/S10%201UD/The%20Ball",
+    "drinkLabel": "PERONI",
+    "priceGbp": 5.9,
+    "osmId": "way/111852215",
+    "venueName": "The Ball",
+    "postcode": "S10 1UD"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/S6%205DD/Walkley%20Cottage",
+    "drinkLabel": "CRUZCAMPO",
+    "priceGbp": 5.75,
+    "osmId": "way/116509519",
+    "venueName": "The Walkley Cottage",
+    "postcode": "S6 5DD"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/SA38%209BG/Y%20Sgw%C3%A2r",
+    "drinkLabel": "MADRI",
+    "priceGbp": 4.0,
+    "osmId": "way/318888497",
+    "venueName": "Y Sgwar",
+    "postcode": "SA38 9BG"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/SG12%209BY/The%20Snug%20Bar%20Ware",
+    "drinkLabel": "CRUZCAMPO",
+    "priceGbp": 5.0,
+    "osmId": "way/1225002564",
+    "venueName": "The Snug Bar",
+    "postcode": "SG12 9BY"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/Sa38%209ap/Pelican%20Inn",
+    "drinkLabel": "GUINNESS",
+    "priceGbp": 4.4,
+    "osmId": "way/318879367",
+    "venueName": "Tafarn y Pelican / Pelican Inn",
+    "postcode": "SA38 9AP"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/King%20William%20IV,%206%20Eyre%20St,%20Nottingham%20NG2%204RG/King%20Billy",
+    "drinkLabel": "SNAKE EYES",
+    "priceGbp": 3.8,
+    "osmId": "way/132319161",
+    "venueName": "King William IV",
+    "postcode": "NG2 4RG"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/King%20William%20IV,%206%20Eyre%20St,%20Nottingham%20NG2%204RG/The%20King%20Billy",
+    "drinkLabel": "STAROPRAMEN",
+    "priceGbp": 5.2,
+    "osmId": "way/132319161",
+    "venueName": "King William IV",
+    "postcode": "NG2 4RG"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/18%20Friar%20Lane,%20Nottingham%20NG1%206DQ/The%20Southbank%20Bar",
+    "drinkLabel": "NECK OIL",
+    "priceGbp": 4.55,
+    "osmId": "node/432610763",
+    "venueName": "Southbank - Nottingham City",
+    "postcode": "NG1 6DQ"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/NR2%203LD/Warwick%20Arms",
+    "drinkLabel": "MADRI",
+    "priceGbp": 4.8,
+    "osmId": "way/170764996",
+    "venueName": "Warwick Arms",
+    "postcode": "NR2 3LD"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/S1%202BP/Sheffield%20Tap",
+    "drinkLabel": "SHEAF STREET",
+    "priceGbp": 4.5,
+    "osmId": "way/442064051",
+    "venueName": "Sheffield Tap",
+    "postcode": "S1 2BP"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/IP21%204QD/Rushall%20half%20moon%20",
+    "drinkLabel": "GUINNESS",
+    "priceGbp": 4.8,
+    "osmId": "way/604008792",
+    "venueName": "Half Moon",
+    "postcode": "IP21 4QD"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/MK3%205SQ/Turing%20Key",
+    "drinkLabel": "GUINNESS",
+    "priceGbp": 5.95,
+    "osmId": "way/1065105690",
+    "venueName": "The Turing Key",
+    "postcode": null
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/MK3%205SQ/Turing%20Key",
+    "drinkLabel": "NECK OIL",
+    "priceGbp": 6.8,
+    "osmId": "way/1065105690",
+    "venueName": "The Turing Key",
+    "postcode": null
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/Ipswich%20/Red%20lion%20",
+    "drinkLabel": "MADRI",
+    "priceGbp": 4.1,
+    "osmId": "node/316501676",
+    "venueName": "Red Lion",
+    "postcode": "IP1 4AY"
+  }
+]

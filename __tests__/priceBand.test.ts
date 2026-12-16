@@ -87,11 +87,17 @@ describe("the band a figure wears", () => {
     expect(priceBandBasisFor(null).basis).toBe("all");
     expect(priceBandBasisFor({ city: null }).basis).toBe("all");
     expect(priceBandBasisFor({ city: "atlantis" }).basis).toBe("all");
-    // A city pack below the sample floor has no terciles of its own.
-    expect(priceBandBasisFor({ city: "cambridge" }).basis).toBe("all");
     expect(priceBandBasisFor(LONDON).basis).toBe("city");
     expect(priceBandBasisFor({ city: " London " }).basis).toBe("city");
-    expect(priceBand(6.5)).toBe(priceBand(6.5, { city: "cambridge" }));
+    // A new collection can move any city across the sample floor.
+    for (const [city, count] of Object.entries(thresholdsTable.sampleSizes)) {
+      const hasLocalSample = count >= MIN_PRICE_BAND_SAMPLE;
+      expect(priceBandBasisFor({ city }).basis, city).toBe(hasLocalSample ? "city" : "all");
+      if (!hasLocalSample) {
+        expect(priceBandThresholdsFor({ city }), city).toEqual(thresholdsTable.all);
+        expect(priceBand(6.5, { city }), city).toBe(priceBand(6.5));
+      }
+    }
   });
 
   it("resolves a venue id to its city, and a London id to London", () => {
