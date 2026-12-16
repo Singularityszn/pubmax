@@ -712,10 +712,8 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   );
   const liveLocation = <PlanLiveLocation stopOnly={finished} seat={{ planId, via: "plan", memberToken: memberToken ?? undefined }} ownerKey={ownerKey} />;
 
-  const summary = (
-    <section className="planSummary" aria-labelledby="plan-stops-title"
-      onFocusCapture={() => { hadRouteFocus.current = true; }}
-      onBlurCapture={() => { hadRouteFocus.current = false; }}>
+  function renderRouteHeading() {
+    return (
       <div className="planSummary__heading">
         <p className="planPage__eyebrow">{state.context && !planUsesPintPrices(state.context) ? "First stop" : "First pint"} · {view.startLabel}</p>
         <div className="planSummary__headingRow">
@@ -733,6 +731,14 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
           ) : null}
         </div>
       </div>
+    );
+  }
+
+  const summary = (
+    <section className="planSummary" aria-labelledby="plan-stops-title"
+      onFocusCapture={() => { hadRouteFocus.current = true; }}
+      onBlurCapture={() => { hadRouteFocus.current = false; }}>
+      {renderRouteHeading()}
       {finished ? <>{route}{liveLocation}</> : renderLiveNight()}
     </section>
   );
