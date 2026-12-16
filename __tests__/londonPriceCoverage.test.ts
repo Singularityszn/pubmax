@@ -349,11 +349,14 @@ describe("London price coverage", () => {
       "Scrape or bulk-download menu data without written permission.",
       "Use automated tools without our prior written consent.",
       "Collect prices by scraping without express written permission.",
+      "Print pages for your personal, non-commercial use, but all other copying is prohibited.",
+      "All other copying is prohibited for this website.",
     ]) {
       expect(termsRestrictCollection(format === "html" ? `<p>${text}</p>` : text, format)).toBe(true);
     }
     expect(termsRestrictCollection("You may scrape this website with our permission.", format)).toBe(false);
     expect(termsRestrictCollection("Automated access is permitted. Photos require written permission.", format)).toBe(false);
+    expect(termsRestrictCollection("Print at home for personal, non-commercial use. Menu data may be reused.", format)).toBe(false);
     expect(termsRestrictCollection("Do not photograph staff without written consent.", format)).toBe(false);
   });
 

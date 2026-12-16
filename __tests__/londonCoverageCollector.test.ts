@@ -74,6 +74,9 @@ it("reports food, drinks and conditional deals once across copied menus", async 
 
 it.each([
   ["https://example.com/", "https://www.example.com/terms", "prohibited", 0],
+  ["https://example.com/", "https://example.com/website-usage/", "personal-copy", 0],
+  ["https://example.com/", "https://example.com/website-usage/", "permitted", 1],
+  ["https://example.com/", "https://example.com/website-usage/", "unreadable", 0],
   ["https://www.example.com/", "http://example.com/terms", "prohibited", 0],
   ["http://example.com/", "https://www.example.com/terms", "robots-refused", 0],
   ["https://example.com/", "http://www.example.com/terms", "permitted", 1],
@@ -89,10 +92,15 @@ it.each([
       `User-agent: *\n${policy === "robots-refused" && url === new URL("/robots.txt", terms).href ? "Disallow: /terms" : "Allow: /"}`,
     );
     if (url === home) return new Response(
-      `<h1>Test Pub</h1><p>1 Test Street NW1 1AA</p><a href="${terms}">Terms</a>` +
+      `<h1>Test Pub</h1><p>1 Test Street NW1 1AA</p><a href="${terms}">${terms.endsWith("/website-usage/") ? "Website usage" : "Terms"}</a>` +
       '<a href="#menu">Menu</a><h2>In-pub menu</h2><p>Guinness pint £6.00</p>',
       { headers: { "content-type": "text/html" } },
     );
+    if (url === terms && policy === "unreadable") return new Response(null, { status: 404 });
+    if (url === terms && policy === "personal-copy") {
+      return new Response("<p>Print for personal, non-commercial use, but all other copying is prohibited.</p>",
+        { headers: { "content-type": "text/html" } });
+    }
     if (url === terms) return new Response(
       policy === "prohibited" ? "You agree not to scrape this website." : "Public menu collection is permitted.",
       { headers: { "content-type": "text/plain" } },
