@@ -77,16 +77,25 @@ export function clearPlanInviteToken(planId: string): void {
 /** Other tabs get a signal, never the invite. Each asks under its own seat. */
 export function watchInviteRotations(planId: string, onChange: () => void) {
   const name = planInviteTokenEvent(planId);
+  const localChange = name + ":replaced";
   let channel: BroadcastChannel | undefined;
+  let version = 0;
+  let closed = false;
   function invalidate() {
+    if (closed) return;
+    version++;
     clearPlanInviteToken(planId);
     onChange();
-    void ensurePlanInviteToken(planId);
   }
   const storageChanged = (event: StorageEvent) => {
     if (event.key === name && event.newValue === "rotated") invalidate();
   };
+  const resumed = (event: PageTransitionEvent) => {
+    if (event.persisted) invalidate();
+  };
   window.addEventListener("storage", storageChanged);
+  window.addEventListener(localChange, invalidate);
+  window.addEventListener("pageshow", resumed);
   try {
     channel = new window.BroadcastChannel(name);
     channel.onmessage = (event) => {
@@ -96,7 +105,16 @@ export function watchInviteRotations(planId: string, onChange: () => void) {
     // Some webviews only support storage events.
   }
   return {
+    capture() {
+      const started = version;
+      return () => !closed && started === version;
+    },
     announce() {
+      if (closed) {
+        // The POST outlived its page. The new page needs the signal too.
+        clearPlanInviteToken(planId);
+        window.dispatchEvent(new Event(localChange));
+      }
       try {
         if (channel) {
           channel.postMessage("rotated");
@@ -109,6 +127,9 @@ export function watchInviteRotations(planId: string, onChange: () => void) {
       }
     },
     close() {
+      closed = true;
+      window.removeEventListener("pageshow", resumed);
+      window.removeEventListener(localChange, invalidate);
       window.removeEventListener("storage", storageChanged);
       channel?.close();
       channel = undefined;

@@ -107,7 +107,10 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
 
   useEffect(() => {
     if (!memberToken) return;
-    const watcher = watchInviteRotations(planId, () => setStatus(""));
+    const watcher = watchInviteRotations(planId, () => {
+      setStatus("");
+      void ensurePlanInviteToken(planId);
+    });
     rotations.current = watcher;
     void ensurePlanInviteToken(planId);
     return () => {
@@ -168,6 +171,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
       setStatus("Invite link copied.");
       trackEvent("plan_invite_link_copied");
     } catch {
+      if (readPlanInviteTokenSnapshot(planId) !== snapshot) return;
       setStatus(
         offlineOrMessage("Could not copy invite link. Try again.")
       );
@@ -185,6 +189,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
       return;
     }
     const watcher = rotations.current;
+    if (!watcher) return;
     const snapshot = readPlanInviteTokenSnapshot(planId);
     setRotating(true);
     setStatus("");
@@ -201,7 +206,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
       }
       const data = (await res.json()) as { inviteToken?: string };
       if (data.inviteToken) {
-        watcher?.announce();
+        watcher.announce();
         if (rotations.current !== watcher) return;
         if (readPlanInviteTokenSnapshot(planId) !== snapshot) {
           // Two hosts' tabs can rotate concurrently. The server decides which won.

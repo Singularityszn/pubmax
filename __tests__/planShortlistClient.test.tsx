@@ -3,6 +3,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { planInviteTokenEvent } from "@/lib/planInviteTokenClient";
 
 const state = vi.hoisted(() => ({
   identityResolved: true,
@@ -258,6 +259,28 @@ describe("rejected organiser capabilities", () => {
 });
 
 describe("superseded organiser reads", () => {
+  it("withdraws a replaced link while the current vote is reloaded", async () => {
+    const next = deferred<Response>();
+    let reads = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input).endsWith("/session")) return session();
+      if (String(input) === endpoint && ++reads > 1) return next.promise;
+      return json(host());
+    });
+    await mountHost();
+    const field = () => container.querySelector<HTMLInputElement>("input[type=url]");
+    expect(field()?.value).toContain(oldToken);
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent("storage", {
+        storageArea: localStorage, key: planInviteTokenEvent(id), newValue: "rotated",
+      }));
+    });
+    expect(field()).toBeNull();
+    expect(container.querySelector("a[href*='wa.me']")).toBeNull();
+    await act(async () => next.resolve(json({ ...host(), token: newToken })));
+    expect(field()?.value).toContain(newToken);
+  });
+
   it.each([
     { action: "confirm", status: 200 }, { action: "rotate", status: 200 },
     { action: "confirm", status: 503 }, { action: "rotate", status: 503 },

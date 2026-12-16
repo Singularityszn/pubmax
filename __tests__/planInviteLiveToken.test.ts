@@ -97,6 +97,24 @@ describe("the live invite token", () => {
     expect(snapshot().token).toBe(ROTATED);
   });
 
+  it("retires the new page's copy if an earlier rotation finishes after returning", () => {
+    const left = watchInviteRotations(PLAN, vi.fn());
+    left.close();
+    writePlanInviteToken(PLAN, FIRST);
+    const changed = vi.fn();
+    const back = watchInviteRotations(PLAN, changed);
+    try {
+      const canShare = back.capture();
+      expect(canShare()).toBe(true);
+      left.announce();
+      expect(canShare()).toBe(false);
+      expect(changed).toHaveBeenCalledOnce();
+      expect(snapshot().token).toBeNull();
+    } finally {
+      back.close();
+    }
+  });
+
   it("shares one request between the surfaces asking together", async () => {
     answerWith({ inviteToken: FIRST });
     const [a, b, c] = await Promise.all([

@@ -9,6 +9,7 @@ import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage, readApiJson } from "@/lib/apiErrorMessage";
 import { formatGbp } from "@/lib/formatGbp";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
+import { watchInviteRotations } from "@/lib/planInviteTokenClient";
 import { defaultLondonStartInput, londonDateTimeInputToIso } from "@/lib/planIntake";
 import { clearPlanCapability, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { DEFAULT_PLAN_SHORTLIST_TITLE, type ShortlistView } from "@/lib/planShortlist";
@@ -21,12 +22,17 @@ type HostShortlist = { shortlist: ShortlistView; token: string; title?: string; 
 
 export default function PlanShortlistHost({ planId }: { planId: string }) {
   const { identityResolved, user } = useAuth();
+  return <HostVote key={JSON.stringify([planId, user?.id, identityResolved])} planId={planId} identityResolved={identityResolved} />;
+}
+
+function HostVote({ planId, identityResolved }: { planId: string; identityResolved: boolean }) {
   const [host, setHost] = useState<HostShortlist | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [origin, setOrigin] = useState("");
   const version = useRef(0);
   const requestPending = useRef(false);
+  const rotations = useRef<ReturnType<typeof watchInviteRotations> | null>(null);
   const endpoint = `/api/plans/${planId}/shortlist`;
 
   const load = useCallback((signal?: AbortSignal) => {
@@ -48,30 +54,51 @@ export default function PlanShortlistHost({ planId }: { planId: string }) {
   }, [endpoint, identityResolved, planId]);
 
   useEffect(() => {
+    if (!identityResolved) return;
     const requests = version;
     const controller = new AbortController();
+    const watcher = watchInviteRotations(planId, () => {
+      requests.current++;
+      setHost(previous => previous && { ...previous, token: "" });
+      setMessage("");
+      load(controller.signal);
+    });
+    rotations.current = watcher;
     load(controller.signal);
     return () => {
+      watcher.close();
+      rotations.current = null;
       controller.abort();
       requests.current++;
     };
-  }, [load, user?.id]);
+  }, [identityResolved, load, planId]);
+
+  function finishWrite(isCurrent: () => boolean) {
+    requestPending.current = false;
+    setPending(false);
+    if (rotations.current && !isCurrent()) load();
+  }
 
   const path = planInviteSharePath(host?.token);
   const url = origin && path ? new URL(path, origin).href : "";
 
   async function copy() {
+    const current = version.current;
+    if (!url || requestPending.current) return;
     try {
       await navigator.clipboard.writeText(url);
+      if (version.current !== current) return;
       trackEvent("plan_shortlist_shared", { channel: "copy" });
       setMessage("Invite link copied");
     } catch {
-      setMessage("Select the invite link to copy it.");
+      if (version.current === current) setMessage("Select the invite link to copy it.");
     }
   }
 
   async function rotate() {
-    if (!host || requestPending.current || !window.confirm("Make a new invite link? The old link will stop working.")) return;
+    const watcher = rotations.current;
+    if (!watcher || !host || requestPending.current || !window.confirm("Make a new invite link? The old link will stop working.")) return;
+    const isCurrent = watcher.capture();
     requestPending.current = true;
     version.current++;
     setPending(true);
@@ -83,19 +110,21 @@ export default function PlanShortlistHost({ planId }: { planId: string }) {
       if (response.status === 401 || response.status === 403) clearPlanCapability(planId);
       const result = await readApiJson(response) as { inviteToken?: string } | null;
       if (!response.ok || !result?.inviteToken) throw new Error(errorMessageFrom(result, "Could not make a new invite link."));
+      watcher.announce();
+      if (!isCurrent()) return;
       setHost({ ...host, token: result.inviteToken });
       setMessage("New invite link ready");
     } catch (error) {
-      setMessage(offlineOrMessage(error instanceof Error ? error.message : "Could not make a new invite link."));
+      if (isCurrent()) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Could not make a new invite link."));
     } finally {
-      requestPending.current = false;
-      setPending(false);
+      finishWrite(isCurrent);
     }
   }
 
   async function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!host || requestPending.current) return;
+    const isCurrent = rotations.current?.capture();
+    if (!host || !isCurrent || requestPending.current) return;
     const data = new FormData(event.currentTarget);
     const startTime = host.shortlist.fixture?.kickoff ?? londonDateTimeInputToIso(String(data.get("start")), new Date());
     if (!startTime) {
@@ -113,15 +142,15 @@ export default function PlanShortlistHost({ planId }: { planId: string }) {
       });
       if (response.status === 401 || response.status === 403) clearPlanCapability(planId);
       const result = await readApiJson(response) as { shortlist?: ShortlistView; changed?: boolean } | null;
+      if (!isCurrent()) return;
       if (!response.ok || !result?.shortlist) throw new Error(errorMessageFrom(result, "Could not confirm the pub and time."));
       setHost({ ...host, shortlist: result.shortlist });
       setMessage("Pub and time confirmed");
       if (result.changed) trackEvent("plan_shortlist_confirmed");
     } catch (error) {
-      setMessage(offlineOrMessage(error instanceof Error ? error.message : "Could not confirm the pub and time."));
+      if (isCurrent()) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Could not confirm the pub and time."));
     } finally {
-      requestPending.current = false;
-      setPending(false);
+      finishWrite(isCurrent);
     }
   }
 
@@ -142,7 +171,7 @@ export default function PlanShortlistHost({ planId }: { planId: string }) {
                 <a href={whatsappShareHref(url)} target="_blank" rel="noopener noreferrer"
                   onClick={() => trackEvent("plan_shortlist_shared", { channel: "whatsapp" })}>Send on WhatsApp</a>
               </Button>
-              <Button type="button" variant="secondary" onClick={() => void copy()}>Copy invite link</Button>
+              <Button type="button" variant="secondary" disabled={pending} onClick={() => void copy()}>Copy invite link</Button>
             </div>
             <label>Invite link<input type="url" readOnly value={url} onFocus={(event) => event.currentTarget.select()} /></label>
             <Button type="button" variant="secondary" disabled={pending} onClick={() => void rotate()}>Make new invite link</Button>
@@ -171,7 +200,7 @@ export default function PlanShortlistHost({ planId }: { planId: string }) {
           </form>
         ) : <p>No shortlisted pubs still confirm this fixture.</p>) : null}
         <p role="status">{message || (!view ? "Loading shortlist…" : "")}</p>
-        {message && !view ? <Button type="button" onClick={() => void load()}>Try again</Button> : null}
+        {message && (!view || (!url && !expired)) ? <Button type="button" onClick={() => void load()}>Try again</Button> : null}
       </div>
     </Screen>
   );
