@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
+import { cache } from "react";
 import SiteNav from "@/components/nav/SiteNav";
 
 import CrawlStoryCopyButton from "@/components/crawl/CrawlStoryCopyButton";
@@ -13,7 +14,6 @@ import VerifiedContributorMark from "@/components/profile/VerifiedContributorMar
 import ShareBar from "@/components/share/ShareBar";
 import { resolveViewerContextFromRequest } from "@/lib/pintDropViewer";
 import { getPintDropById, type PublicDrop } from "@/lib/pintDropLookup";
-import { type ViewerContext } from "@/lib/pintDrops";
 import { buildPintReceipt, buildReceiptShareText, formatReceiptItem, type PintReceipt } from "@/lib/pintReceipt";
 
 import "./permalink.css";
@@ -35,19 +35,23 @@ type PageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-// Resolve the verified viewer + follow graph for friends-gating on the permalink.
-async function resolveViewer(
-  searchParams?: PageProps["searchParams"],
-): Promise<ViewerContext | undefined> {
-  const h = await headers();
-  const auth = h.get("authorization") ?? h.get("Authorization") ?? "";
+// Resolve the verified viewer + follow graph for friends-gating, then read the
+// drop. generateMetadata and the page share this read within one request, so
+// it always asks for the contributor badge the page shows.
+const readDrop = cache(async (id: string, auth: string, queryViewer: string | undefined) => {
   const reqHeaders: Record<string, string> = {};
   if (auth) reqHeaders.Authorization = auth;
   const request = new Request("http://localhost/p", { headers: reqHeaders });
+  return getPintDropById(id, await resolveViewerContextFromRequest(request, queryViewer), true);
+});
+
+async function readDropForRequest(id: string, searchParams?: PageProps["searchParams"]): Promise<PublicDrop | null> {
+  const h = await headers();
+  const auth = h.get("authorization") ?? h.get("Authorization") ?? "";
   const params = searchParams ? await searchParams : undefined;
   const raw = params?.viewer;
   const queryViewer = Array.isArray(raw) ? raw[0] : raw;
-  return resolveViewerContextFromRequest(request, queryViewer);
+  return readDrop(id, auth, queryViewer);
 }
 
 // "a PUBMAXXER's pint at The Hatton, £4.70": the drinker as the receipt shows them.
@@ -58,7 +62,7 @@ function receiptTitle(receipt: PintReceipt): string {
 
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const drop = await getPintDropById(id, await resolveViewer(searchParams));
+  const drop = await readDropForRequest(id, searchParams);
 
   if (!drop) {
     return {
@@ -115,7 +119,7 @@ function NotOnTheWall() {
 
 export default async function PintDropPermalink({ params, searchParams }: PageProps) {
   const { id } = await params;
-  const drop = await getPintDropById(id, await resolveViewer(searchParams), true);
+  const drop = await readDropForRequest(id, searchParams);
 
   if (!drop) return <NotOnTheWall />;
 
