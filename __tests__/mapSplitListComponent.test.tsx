@@ -754,9 +754,10 @@ describe("the list beside the map, at desktop width", () => {
 
   it("never says nothing is in view before its read of the current view has answered", () => {
     render({ visibleVenues: [], loaded: false });
-    // The index lands with a pub in view, but the list has not re-read the view yet.
-    render({ visibleVenues: [CROWN], loaded: true });
     expect(status()).toBe("Counting them up…");
+    render({ visibleVenues: [CROWN], loaded: true });
+    expect(rowNames()).toEqual(["The Crown"]);
+    expect(status()).toBe("1 place in view, cheapest first");
     expect(host.querySelector(".mapSplitListEmpty")).toBeNull();
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     expect(status()).toBe("1 place in view, cheapest first");
