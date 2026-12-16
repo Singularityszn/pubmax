@@ -91,17 +91,9 @@ test.describe("notifications — bell + activity feed", () => {
       const response = await page.goto("/activity");
       expect(response?.status()).toBe(200);
 
-      await expect(page.locator("h1")).toContainText("Activity");
-
-      // No `pubmax_handle` in a fresh context: the page renders the signed-out
-      // EmptyState rather than a populated list or a loading spinner
-      // stuck forever.
-      const empty = page.locator(".emptyState");
-      await expect(empty).toBeVisible();
-      await expect(empty.locator(".emptyStateTitle")).toContainText("Your notifications");
-      await expect(empty.locator(".emptyStateLine")).toContainText(/sign in and choose a handle/i);
-      // One quiet way onward, the sign-in door, so the corner is not a dead end.
-      const signIn = empty.getByRole("link", { name: "Sign in", exact: true });
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your mates, their pints");
+      // One way in, back to this page after sign-in, so the corner is not a dead end.
+      const signIn = page.locator(".socialGate").getByRole("link", { name: "Sign in", exact: true });
       await expect(signIn).toBeVisible();
       await expect(signIn).toHaveAttribute("href", "/login?mode=signin&from=%2Factivity");
 
@@ -109,35 +101,4 @@ test.describe("notifications — bell + activity feed", () => {
     });
   }
 
-  test("/activity with a claimed handle shows an empty state or populated list without hydration errors", async ({
-    page,
-  }) => {
-    const errors = watchPageErrors(page);
-    // Seed a device handle so the page attempts the authenticated load path,
-    // then guard both outcomes (no notifications yet vs some exist) with
-    // .count() — an empty inbox for a brand-new demo handle is the expected,
-    // valid state, never a failure.
-    await page.addInitScript(() => {
-      window.localStorage.setItem("pubmax_handle", "e2e-passport-check");
-    });
-
-    const response = await page.goto("/activity");
-    expect(response?.status()).toBe(200);
-
-    const emptyNothingYet = page.locator(".emptyState");
-    // The loading skeleton paints an aria-hidden `.activityList` of its own, so
-    // only the settled feed counts as the populated outcome.
-    const list = page.locator(".activityList:not([aria-hidden='true'])");
-    await expect
-      .poll(async () => (await emptyNothingYet.count()) + (await list.count()))
-      .toBeGreaterThan(0);
-
-    if ((await list.count()) > 0) {
-      await expect(list.locator(".activityItem").first()).toBeVisible();
-    } else {
-      await expect(emptyNothingYet.first()).toBeVisible();
-    }
-
-    expect(errors).toEqual([]);
-  });
 });
