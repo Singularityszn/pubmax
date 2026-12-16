@@ -20,7 +20,7 @@
 // flooded IP gets the flat public error contract (publicApiError) at 429.
 
 import { publicApiError } from "@/lib/apiError";
-import { jsonNoStore } from "@/lib/apiResponses";
+import { jsonCached, jsonNoStore } from "@/lib/apiResponses";
 import { resolveHygieneRating } from "@/lib/foodHygiene";
 import { linkedFhrsIdForVenue, packHygieneForVenue } from "@/lib/fsaHygienePack.server";
 import { isHygieneLimited } from "@/lib/foodHygieneRateLimit";
@@ -49,7 +49,8 @@ async function getHandler(request: Request): Promise<Response> {
   const venueId = params.get("venueId")?.trim() ?? "";
   const knownVenue = VENUE_ID.test(venueId);
   const fact = knownVenue ? await packHygieneForVenue(venueId) : null;
-  if (fact) return jsonNoStore({ rating: null, fact });
+  // A pack fact is bundled, so the edge may hold it. Every live lane stays no-store.
+  if (fact) return jsonCached({ rating: null, fact });
   const fhrsid = knownVenue ? await linkedFhrsIdForVenue(venueId) : null;
 
   const name = params.get("name")?.trim() ?? "";

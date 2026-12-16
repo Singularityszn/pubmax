@@ -93,6 +93,7 @@ describe("GET /api/walk-route", () => {
   it("keyless: draws the straight line and never calls ORS", async () => {
     const res = await get([A, B, C]);
     expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     const { line, source } = await body(res);
     expect(source).toBe("straight");
     expect(defined(line.features[0]).properties).toEqual({ source: "straight" });
@@ -108,6 +109,7 @@ describe("GET /api/walk-route", () => {
       to,
     ]));
     const res = await get([A, B, C]);
+    expect(res.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=3600, stale-while-revalidate=86400");
     const { line, source } = await body(res);
     expect(source).toBe("ors");
     expect(requestWalkLeg).toHaveBeenCalledTimes(2);
