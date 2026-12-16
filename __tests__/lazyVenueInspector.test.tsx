@@ -39,10 +39,11 @@ afterEach(() => {
 
 const loadVenue = vi.fn();
 
-function mount(slot: HTMLElement | null) {
+function mount(slot: HTMLElement | null, acceptanceError?: string) {
   const props = {
     venue: { id: "venue-10getjx", name: "Newmarket Ale House" },
     communityPrices: { loadVenue },
+    acceptanceError,
     actionSummary: createElement("div", { className: "mobileVenuePeekFrame" }, "est. £5.75 · estimate"),
   } as unknown as Props;
   act(() => {
@@ -67,9 +68,10 @@ describe("the venue sheet while its chunk is out", () => {
   });
 
   it("shows the selected pub and its price inline while desktop details load", () => {
-    mount(null);
+    mount(null, "Couldn’t save the pub.");
     const card = container.querySelector(".venueActionCard");
-    expect(card?.textContent).toContain("Newmarket Ale House");
+    expect(card?.querySelector('[role="alert"]')?.textContent).toBe("Couldn’t save the pub.");
+    expect(container.textContent).toContain("Newmarket Ale House");
     expect(card?.textContent).toContain("£5.75");
     expect(footer.childElementCount).toBe(0);
     expect(container.querySelector(".venueSheetSkeleton")).not.toBeNull();

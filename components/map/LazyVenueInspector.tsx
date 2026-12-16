@@ -1,8 +1,12 @@
 "use client";
 
-import { lazy, Suspense, useEffect, type ComponentProps, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
 
+import VenueHero from "./inspector/VenueHero";
+import { VenueHeroPriceSlotContext } from "./inspector/venueHeroPriceSlot";
+import { isPubVenue } from "@/lib/venueKindFilters";
+import { tabsForVenue } from "@/lib/venueInspectorTabs";
 import VenueSheetSkeleton from "@/components/map/VenueSheetSkeleton";
 import { useSheetFooterSlot } from "@/components/mobile/sheetFooterContext";
 import { shouldWarmMapIntent } from "@/lib/mapWarmup";
@@ -36,17 +40,59 @@ if (typeof window !== "undefined") {
 
 type Props = ComponentProps<typeof VenueInspector>;
 
-function PendingActionCard({ venueName, summary }: { venueName: string; summary: ReactNode }) {
+function PendingVenue({ venue, actionSummary, acceptanceError, onGrabDragStart, onGrabDragMove, onGrabDragEnd }: Props) {
   const footerSlot = useSheetFooterSlot();
-  if (!summary) return null;
+  const [priceSlot, setPriceSlot] = useState<HTMLElement | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // Suspense replaces the focused button. Hand focus only to its matching
+  // action in this drawer, never to a different pub or a newly opened modal.
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    return () => {
+      const focused = document.activeElement;
+      if (!(focused instanceof HTMLElement) || !focused.dataset.planDoor || !card.contains(focused)) return;
+      const drawer = card.closest(".mapDrawer, .mobileSharedSheet");
+      queueMicrotask(() => {
+        if (document.activeElement !== document.body) return;
+        const next = drawer?.querySelector<HTMLElement>("[data-venue-action-card] [data-plan-door]");
+        if (!next || next.dataset.planDoor !== focused.dataset.planDoor) return;
+        if (next.closest<HTMLElement>("[data-venue-action-card]")?.dataset.venueActionCard === venue.id) {
+          next.focus({ preventScroll: true });
+        }
+      });
+    };
+  }, [footerSlot, venue.id]);
+
+  if (!actionSummary) return <VenueSheetSkeleton />;
   const card = (
-    <div className="venueActionCard" role="group" aria-label={`${venueName}, price and actions`}>
-      {!footerSlot ? <strong>{venueName}</strong> : null}
-      {summary}
-      {footerSlot ? <div className="venueActionCardPendingActions" aria-hidden="true" /> : null}
+    <div ref={cardRef} className="venueActionCard" role="group" aria-label={`${venue.name}, price and actions`}>
+      {actionSummary}
+      {footerSlot && isPubVenue(venue) ? <div className="venueActionCardPendingActions" aria-hidden="true" /> : null}
+      {acceptanceError ? <span role="alert" className="venueSheetShareFeedback error">{acceptanceError}</span> : null}
     </div>
   );
-  return footerSlot ? createPortal(card, footerSlot) : <div className="venuePendingSummary">{card}</div>;
+  return (
+    <div className="venueInspector venuePendingSummary">
+      <VenueHero
+        venue={venue} priceSlotRef={setPriceSlot}
+        onGrabDragStart={onGrabDragStart}
+        onGrabDragMove={onGrabDragMove}
+        onGrabDragEnd={onGrabDragEnd}
+      />
+      <div className="venueTabs" aria-hidden="true" data-sheet-lead>
+        {tabsForVenue(venue.kind).map(({ key, label }) => <span key={key} className="tabButton--venue venueTab">{label}</span>)}
+      </div>
+      <VenueHeroPriceSlotContext.Provider value={priceSlot}>
+        {footerSlot ? createPortal(card, footerSlot) : card}
+      </VenueHeroPriceSlotContext.Provider>
+      <div className="venueSheetSkeleton" role="status">
+        <span className="venueSheetSkeletonLabel">Loading full venue details…</span>
+        <div className="venueSheetSkeletonBody" aria-hidden="true"><span /><span /><span /></div>
+      </div>
+    </div>
+  );
 }
 
 export default function LazyVenueInspector(props: Props) {
@@ -56,14 +102,7 @@ export default function LazyVenueInspector(props: Props) {
     loadVenue(venueId);
   }, [loadVenue, venueId]);
   return (
-    <Suspense
-      fallback={
-        <>
-          <PendingActionCard venueName={props.venue.name} summary={props.actionSummary} />
-          <VenueSheetSkeleton />
-        </>
-      }
-    >
+    <Suspense fallback={<PendingVenue {...props} />}>
       <VenueInspector {...props} />
     </Suspense>
   );

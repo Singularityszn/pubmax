@@ -1,0 +1,79 @@
+"use client";
+
+import type { ReactNode } from "react";
+import type { Venue } from "@/lib/venues";
+import { venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
+import { venueAreaLabel } from "@/lib/venueDisplay";
+import VenueImage from "@/components/media/VenueImage";
+import { Button } from "@/components/ui/button";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
+import VenueDirectionsButton from "./VenueDirectionsButton";
+import "./venueHero.css";
+
+/** Keep the image, name and price in place while the interactive tabs load. */
+export default function VenueHero({
+  onGrabDragStart, onGrabDragMove, onGrabDragEnd,
+  venue, actions, communityPhotoUrl, sheetNotices, priceSlotRef, priceFall, onLogPrice, revealBloom,
+}: {
+  venue: Venue;
+  onGrabDragStart?: (event: React.PointerEvent<HTMLElement>) => void;
+  onGrabDragMove?: (event: React.PointerEvent<HTMLElement>) => void;
+  onGrabDragEnd?: (event: React.PointerEvent<HTMLElement>) => void;
+  actions?: ReactNode;
+  communityPhotoUrl?: string | null;
+  sheetNotices?: ReactNode;
+  priceSlotRef?: (element: HTMLElement | null) => void;
+  priceFall?: ReactNode;
+  onLogPrice?: () => void;
+  revealBloom?: boolean;
+}) {
+  return (
+    <>
+      {/* The grab handle is the primary drag surface on mobile — a generous
+          hit area (not just the thin visual bar) so it's easy to grab with a
+          thumb. Pointer handlers are optional props; when absent (e.g. any
+          future non-map usage of this component) it's simply not draggable. */}
+      <div
+        className="venueSheetGrabZone"
+        onPointerDown={onGrabDragStart}
+        onPointerMove={onGrabDragMove}
+        onPointerUp={onGrabDragEnd}
+        onPointerCancel={onGrabDragEnd}
+      >
+        <span className="venueSheetGrab" aria-hidden="true" />
+      </div>
+      <div className="venueHero">
+        <VenueImage
+          className={`venueImage--header venueBaselinePhoto${revealBloom ? " venueRevealBloom" : ""}`}
+          sources={[
+            { url: venue.imageUrl, provenance: "chain" },
+            { url: communityPhotoUrl, provenance: "community" },
+          ]}
+          alt={`${venue.name} exterior or ${venueKindNoun(venue.kind)} interior photo`}
+          venueName={venue.name}
+          venueArea={venueAreaLabel(venue)}
+          width={720}
+          height={420}
+        />
+        {actions}
+      </div>
+
+      {sheetNotices}
+
+      {/* The name, what and where it is, and the price beside them. The
+          kicker is brand, never a label for the panel itself. */}
+      <div className="venueHeroHead">
+        <div className="venueHeroName">
+          <h3 tabIndex={-1}>{venue.name}</h3>
+          <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${venueAreaLabel(venue)}`}</p>
+          <VenueDirectionsButton venue={venue} />
+        </div>
+        <div className="venueHeroPriceActions">
+          <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="" />
+          {priceFall}
+          {onLogPrice ? <Button type="button" variant="secondary" className="venueHeroLog" onClick={onLogPrice}>{LOG_PRICE_DOOR_LABEL}</Button> : null}
+        </div>
+      </div>
+    </>
+  );
+}
