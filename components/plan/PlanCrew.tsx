@@ -129,7 +129,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
   // replaceState clears after join/redeem (replaceState does not fire hashchange).
   const [hashInviteToken, setHashInviteToken] = useState<string | null>(null);
   const tokenEvent = planCapabilityEvent(planId);
-  const crewRequest = useRef(0);
+  const crewRequest = useRef<symbol | null>(null);
   const liveSeatRevision = useRef(0);
   const [seatRevision, setSeatRevision] = useState(0);
   const statusKey = `pubmax-plan-status:${planId}`;
@@ -143,7 +143,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     // Identical HttpOnly-marker writes still supersede an old request.
     const changed = () => {
       scope.generation += 1;
-      crewRequest.current++;
+      crewRequest.current = null;
       setSeatRevision(++liveSeatRevision.current);
       scope.invalidate?.();
       scope.invalidate = null;
@@ -215,7 +215,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     activeScope.current = crewScope;
     return () => {
       activeScope.current = null;
-      crewRequest.current++;
+      crewRequest.current = null;
       clearPlanMemberProjectionRead(planId);
     };
   }, [crewScope, planId]);
@@ -310,7 +310,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     return () => controller.abort();
   }, [collaborationAuthorized, hashInviteToken, memberToken, planId, role]);
 
-  const receiveCrew = useCallback((request: number, result: Awaited<ReturnType<typeof readPlanMemberResult>>) => {
+  const receiveCrew = useCallback((request: symbol, result: Awaited<ReturnType<typeof readPlanMemberResult>>) => {
     if (activeScope.current !== crewScope || request !== crewRequest.current
       || readPlanCapabilitySnapshot(planId) !== capabilitySnapshot) return;
     if (result.state === "unavailable") return;
@@ -328,12 +328,14 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
 
   const refetchCrew = useCallback(async () => {
     if (document.visibilityState !== "visible" || activeScope.current !== crewScope) return;
-    const request = ++crewRequest.current;
+    const request = Symbol();
+    crewRequest.current = request;
     receiveCrew(request, await readPlanMemberResult(planId, "refresh"));
   }, [crewScope, planId, receiveCrew]);
 
   const readCrew = useCallback((isActive: () => boolean) => {
-    const request = ++crewRequest.current;
+    const request = Symbol();
+    crewRequest.current = request;
     void readPlanMemberResult(planId).then((result) => {
       if (isActive()) receiveCrew(request, result);
     });
@@ -391,7 +393,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
       rememberStatus("in");
       const nextCrew = body.plan?.crew ?? crew;
       if (Array.isArray(body.plan?.crew)) {
-        crewRequest.current++;
+        crewRequest.current = null;
         setRoster({ scope: scopeForSeat(readPlanCapabilitySnapshot(planId), liveSeatRevision.current), members: nextCrew });
       }
       const routeReady = body.plan ? planRouteReady(body.plan) : false;
@@ -478,7 +480,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
       }
       if (!ownsCapability()) return;
       if (body.crew && activeScope.current === crewScope) {
-        crewRequest.current++;
+        crewRequest.current = null;
         setRoster({ scope: crewScope, members: body.crew });
       }
       scope.invalidate = null;
