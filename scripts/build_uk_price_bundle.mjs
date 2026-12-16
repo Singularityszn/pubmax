@@ -11,6 +11,7 @@ import {
   bundleDrinkFieldsFromPrintedName,
   listingBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
+import { reviewedOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { archiveListings, isArchivedPint, PINT_PRICE_ARCHIVE } from "@/lib/harvest/pintPriceArchive";
@@ -261,9 +262,16 @@ export async function collectRows(report, computedAt) {
   const pubs = basePubs();
   const owners = curatedOwners(pubs);
   const snapshotPubs = osmSnapshotPubs();
+  // The source still identifies the original building. Carry the verified
+  // listing to the surviving pin only after the shard build merged this pair.
+  const servedRefs = new Set(pubs.map((pub) => pub.ref));
+  const snapshotByRef = new Map(snapshotPubs.map(pub => [ukBaseVenueId(pub.osmId)?.slice("venue-uk-".length), pub]));
+  for (const [way, node] of reviewedOsmTwins(snapshotByRef)) {
+    if (!servedRefs.has(way) && servedRefs.has(node)) owners.set(way, owners.get(node) ?? `venue-uk-${node}`);
+  }
   addSiteHarvestRows(laneOneRows, {
     owners: siteHarvestOwners(laneOneRows, pubs, owners),
-    servedRefs: new Set(pubs.map((pub) => pub.ref)),
+    servedRefs,
     push,
     report,
     boundaries: existsSync(BOUNDARIES) ? read(BOUNDARIES) : null,
@@ -303,7 +311,7 @@ export async function collectRows(report, computedAt) {
   const curated = curatedBaseline(undefined, readings, now);
   addListingSiteRows(listingPacks, {
     owners,
-    servedRefs: new Set(pubs.map((pub) => pub.ref)),
+    servedRefs,
     venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
     baselineDays: ownReadingDays(held.values(), curated.days),
     pinnedKeys: pinnedReadingKeys(held.values(), curated.pinned),

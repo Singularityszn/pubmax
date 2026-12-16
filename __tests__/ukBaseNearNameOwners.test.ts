@@ -134,6 +134,28 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
     expect([...twins]).toEqual([["w2", "n1"]]);
   });
 
+  it("keeps the four reviewed pub nodes and redirects their named buildings", () => {
+    const pairs = [
+      ["n2999937288", "The Bell", "w1411163287", "The Bell Inn", 51.0727, 1.0919],
+      ["n2346543034", "Peacock", "w1564972045", "The Peacock Inn", 52.31609, -2.56904],
+      ["n412832664", "Swan, Rowberrow", "w1160886593", "The Swan Inn, Rowberrow", 51.32090, -2.78971],
+      ["n977661486", "Kings Arms Hotel", "w827852197", "King's Arms", 52.85905, -2.25138],
+    ] as const;
+    const aliases = readJson("public/data/uk_base_venue_id_aliases.json").aliases;
+    const listed = readJson("public/data/uk_prices/rows.json") as { venueId: string; standing: string; category: string }[];
+    for (const [node, name, way, building, lat, lng] of pairs) {
+      const pin = [node, name, "", lat, lng, ""];
+      const shape = [way, building, "Street", lat, lng, ""];
+      expect([...mergeOsmTwins([pin, shape]).twins]).toEqual([[way, node]]);
+      expect(mergeOsmTwins([pin, ["w42", ...shape.slice(1)]]).twins.size).toBe(0);
+      expect(mergeOsmTwins([pin, [way, "Other pub", "", lat, lng, ""]]).twins.size).toBe(0);
+      expect(mergeOsmTwins([pin, [way, building, "", lat + 30 * METRE, lng, ""]]).twins.size).toBe(0);
+      expect(aliases["venue-uk-" + way]).toBe("venue-uk-" + node);
+      expect(listed.some(r => r.venueId === "venue-uk-" + node && r.standing === "listed" && r.category === "beer")).toBe(true);
+      expect(listed.some(r => r.venueId === "venue-uk-" + way)).toBe(false);
+    }
+  });
+
   it("is one pub only within 50 m", () => {
     const node = ["n1", "The Swan", "", 51.5, -0.1, ""];
     expect(mergeOsmTwins([node, ["w2", "The Swan", "", 51.5 + 49 * METRE, -0.1, ""]]).twins.size).toBe(1);

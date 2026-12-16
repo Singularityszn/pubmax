@@ -14,6 +14,28 @@ const TWIN_METERS = 50;
 
 const isNodeRef = (ref) => ref.startsWith("n");
 
+// Reviewed pairs whose building uses a different trading name. FSA business
+// records 359013, 97775, 121642 and 1195912 identify these four pubs.
+// Keep the exact refs and both names. "Inn" and "Hotel" matter elsewhere.
+const REVIEWED = [
+  ["n2999937288", "The Bell", "w1411163287", "The Bell Inn"],
+  ["n2346543034", "Peacock", "w1564972045", "The Peacock Inn"],
+  ["n412832664", "Swan, Rowberrow", "w1160886593", "The Swan Inn, Rowberrow"],
+  ["n977661486", "Kings Arms Hotel", "w827852197", "King's Arms"],
+];
+
+export function reviewedOsmTwins(byRef) {
+  const twins = new Map();
+  for (const [nodeRef, pubName, wayRef, buildingName] of REVIEWED) {
+    const pin = byRef.get(nodeRef);
+    const building = byRef.get(wayRef);
+    if (pin?.name !== pubName || building?.name !== buildingName) continue;
+    if (![pin.lat, pin.lng, building.lat, building.lng].every(Number.isFinite)) continue;
+    if (haversineMeters(pin.lat, pin.lng, building.lat, building.lng) <= 25) twins.set(wayRef, nodeRef);
+  }
+  return twins;
+}
+
 /**
  * Merge every way or relation row into the nearest node row under the same
  * name within 50 m. The node keeps its own address and owner and takes the
@@ -25,6 +47,10 @@ const isNodeRef = (ref) => ref.startsWith("n");
  */
 export function mergeOsmTwins(rows) {
   const nodesByName = new Map();
+  const byRef = new Map(rows.map(row => [String(row[0]), {
+    name: row[1], lat: row[3], lng: row[4], row,
+  }]));
+  const reviewed = reviewedOsmTwins(byRef);
   for (const row of rows) {
     const name = normalizeVenueIdentityName(row[1]);
     if (!name || !isNodeRef(String(row[0]))) continue;
@@ -37,9 +63,11 @@ export function mergeOsmTwins(rows) {
     const ref = String(row[0]);
     const name = normalizeVenueIdentityName(row[1]);
     if (!name || isNodeRef(ref)) continue;
+    const reviewedNode = byRef.get(reviewed.get(ref))?.row;
+    const candidates = reviewedNode ? [reviewedNode] : nodesByName.get(name) ?? [];
     let node = null;
     let nearest = Number.POSITIVE_INFINITY;
-    for (const candidate of nodesByName.get(name) ?? []) {
+    for (const candidate of candidates) {
       const metres = haversineMeters(Number(row[3]), Number(row[4]), Number(candidate[3]), Number(candidate[4]));
       if (metres <= TWIN_METERS && metres < nearest) {
         nearest = metres;
