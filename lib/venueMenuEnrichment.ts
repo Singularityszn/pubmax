@@ -159,9 +159,10 @@ export function applyVenueMenuEnrichment(
   venue: Venue,
   record?: VenueMenuEnrichmentRecord | null,
 ): Venue {
-  if (!record) return venue;
+  const bookingLink = firstBookingUrl(record?.bookingUrl, venue.bookingLink)
+    || (venue.bookingLink ? firstBookingUrl(...venue.prices.map((row) => row.booking_link)) : "");
+  if (!record) return bookingLink === venue.bookingLink ? venue : { ...venue, bookingLink };
 
-  const bookingLink = firstBookingUrl(record.bookingUrl, venue.bookingLink);
   const menuUrl = firstHttps(record.menuUrl, venue.menuUrl) || undefined;
   const orderUrl = firstHttp(record.orderUrl) || undefined;
   const allergyInfoUrl = firstHttp(record.allergyInfoUrl) || undefined;

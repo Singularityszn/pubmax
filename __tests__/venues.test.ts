@@ -128,7 +128,6 @@ describe("groupVenuePrices", () => {
   it("skips email/whitespace booking_link so a later http(s) URL wins", () => {
     const venues = groupVenuePrices([
       makeRow({ booking_link: "bookings@pub.example" }),
-      makeRow({ booking_link: "https://images.app.goo.gl/photo" }),
       makeRow({
         pint_name: "Ale",
         price_gbp: 5,

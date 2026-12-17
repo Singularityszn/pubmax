@@ -28,7 +28,6 @@ import { formatGbp } from "@/lib/formatGbp";
 import type { OptimisticSpillState } from "@/lib/feed";
 import { haversineKm } from "@/lib/haversine";
 import { WALK_KMH } from "@/lib/routeLegs";
-import { firstBookingUrl } from "@/lib/bookingUrl";
 import { firstHttp } from "@/lib/httpUrl";
 import {
   findBrand,
@@ -698,7 +697,7 @@ export function groupVenuePrices(rows: VenuePrice[], now: number = Date.now()): 
       // A row that gives no price still tells the pub's story.
       ...(prices.length > sortedPrices.length ? { amenityStatus: venueAmenityStatus({ amenities, prices }) } : {}),
       website: firstHttp(...prices.map((price) => price.website)),
-      bookingLink: firstBookingUrl(...prices.map((price) => price.booking_link)),
+      bookingLink: firstHttp(...prices.map((price) => price.booking_link)),
       imageUrl: prices.find((price) => price.image_url)?.image_url ?? "",
       description: prices.find((price) => price.description)?.description ?? "",
       dataQualityNotes: Array.from(dataQualityNotes),
