@@ -216,7 +216,7 @@ it.each([null, "fixture-account"].flatMap((returningId) =>
   }
 });
 
-it.each([null, "hosthandle"])("keeps an entered organiser name through time revalidation (handle %s)", async (handle) => {
+it.each([null, "hosthandle"])("keeps the organiser through a time change and drops the draw when the host leaves (handle %s)", async (handle) => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-17T12:00:00Z"));
   const shards = await import("@/lib/slimShards");
@@ -244,7 +244,8 @@ it.each([null, "hosthandle"])("keeps an entered organiser name through time reva
     return Response.json({ plan: { plan: { id: "11111111-1111-4111-8111-111111111111", inviteToken: "a".repeat(32) } } });
   });
   await import("@/components/map/fairpint/FairPintResult");
-  const { default: Flow } = await import("@/components/map/fairpint/FairPintFlow");
+  const { default: Gate } = await import("@/components/map/fairpint/FairPintGate");
+  const session = account.session;
   const host = document.createElement("div"), root = createRoot(host);
   document.body.append(host);
   const setInput = (input: HTMLInputElement, value: string) => {
@@ -253,14 +254,19 @@ it.each([null, "hosthandle"])("keeps an entered organiser name through time reva
   };
   localStorage.clear();
   try {
-    await act(async () => root.render(createElement(Flow, {
+    const renderGate = () => act(async () => root.render(createElement(Gate, {
+      requested: true,
       priceReader: fairPence, mobile: false, cityId: "london", center: [-0.13, 51.514],
       bounds: { west: -0.135, east: -0.125, south: 51.51, north: 51.518 },
       onCommit: () => {}, onRoute: () => {},
     })));
-    await act(async () => { await vi.dynamicImportSettled(); });
-    await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Draw my night"))!.click());
-    await act(async () => { await vi.dynamicImportSettled(); });
+    const draw = async () => {
+      await act(async () => { await vi.dynamicImportSettled(); });
+      await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Draw my night"))!.click());
+      await act(async () => { await vi.dynamicImportSettled(); });
+    };
+    await renderGate();
+    await draw();
     const name = () => host.querySelector<HTMLInputElement>("#fair-pint-name")!;
     expect(name().value).toBe(handle ?? "");
     act(() => setInput(name(), "Alex"));
@@ -271,15 +277,38 @@ it.each([null, "hosthandle"])("keeps an entered organiser name through time reva
     await act(async () => start.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
     expect(name().value).toBe("Alex");
     expect(host.querySelector<HTMLInputElement>("#fair-pint-start")?.value).toBe(later);
-    const lock = [...host.querySelectorAll("button")].find((button) => button.textContent === "Lock it in")!;
-    expect(lock.disabled).toBe(false);
-    await act(async () => { lock.click(); await vi.dynamicImportSettled(); });
+    const lock = async () => {
+      const button = [...host.querySelectorAll("button")].find((button) => button.textContent === "Lock it in")!;
+      expect(button.disabled).toBe(false);
+      await act(async () => { button.click(); await vi.dynamicImportSettled(); });
+    };
+    await lock();
     const saved = fetcher.mock.calls.find(([input]) => input === "/api/plans")!;
     const startIso = new Date(`${later}:00Z`).toISOString();
     expect(JSON.parse(String(saved[1]?.body))).toMatchObject({ creatorName: "Alex", startTime: startIso, groundingProof: `proof-${startIso}` });
     expect(new Headers(saved[1]?.headers).get("idempotency-key")).toBe(`operation-${startIso}`);
     expect(host.textContent).toContain("Locked in.");
+    account.id = "next-account";
+    account.session = { access_token: "next-token", user: { id: account.id } };
+    await renderGate();
+    expect(host.textContent).not.toContain("Locked in.");
+    expect(host.querySelector("#fair-pint-name")).toBeNull();
+    expect(host.textContent).toContain("Draw my night");
+    await draw();
+    expect(name().value).not.toBe("Alex");
+    act(() => setInput(name(), "Jo"));
+    await lock();
+    const creates = fetcher.mock.calls.filter(([input]) => input === "/api/plans");
+    expect(creates).toHaveLength(2);
+    const next = new Headers(creates[1]![1]?.headers);
+    expect(next.get("authorization")).toBe("Bearer next-token");
+    const nextPayload = JSON.parse(String(creates[1]![1]?.body));
+    expect(nextPayload.creatorName).toBe("Jo");
+    expect(next.get("idempotency-key")).toBe(`operation-${nextPayload.startTime}`);
+    expect(next.get("idempotency-key")).not.toBe(`operation-${startIso}`);
+    expect(host.textContent).toContain("Locked in.");
   } finally {
+    account.session = session;
     act(() => root.unmount()); host.remove();
     factory.mockRestore(); viewer.mockRestore(); diagram.mockRestore(); fetcher.mockRestore(); localStorage.clear();
   }
