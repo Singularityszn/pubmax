@@ -1,4 +1,3 @@
-import type { Route } from "next";
 import Link from "next/link";
 
 import { mapSearchPostcode } from "@/lib/mapSearchIndex";
@@ -128,7 +127,7 @@ export default function LondonNights({ sections }: { sections: Awaited<ReturnTyp
                 <h3>{name} · {area}</h3>
                 <p>{drink ? `${drink} on ${reason}.` : reason}</p>
                 <div className="guidesMore guidesLinks">
-                  <Link prefetch={false} href={`/pubs/${encodeURIComponent(id)}` as Route} aria-label={`View pub: ${name} in ${area}`}>View pub</Link>
+                  <Link prefetch={false} href={`/pubs/${encodeURIComponent(id)}`} aria-label={`View pub: ${name} in ${area}`}>View pub</Link>
                   <a href={source} target="_blank" rel="noopener noreferrer" aria-label={`${action}: ${name} in ${area}`}>{action}</a>
                 </div>
               </div>
