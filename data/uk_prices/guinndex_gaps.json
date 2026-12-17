@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-17T18:12:18.193Z",
+  "readAt": "2026-12-17T18:26:14.435Z",
   "rows": [
     {
       "venueId": "venue-1463ly",
@@ -1208,6 +1208,18 @@
       "dateBasis": "read"
     },
     {
+      "venueId": "venue-uk-n2750346940",
+      "venueName": "Old Bull Ring Tavern",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/ye-olde-bull-ring-tavern-ludlow",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-17T18:26:14.435Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "worldcup_call",
+      "dateBasis": "read"
+    },
+    {
       "venueId": "venue-uk-n283644724",
       "venueName": "The Old Anchor Inn",
       "london": false,
@@ -1502,6 +1514,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call",
+      "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-uk-n3949587607",
+      "venueName": "Town Hall Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-town-hall-pub-and-dining-richmond",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-17T18:25:48.532Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "worldcup_call",
       "dateBasis": "read"
     },
     {
