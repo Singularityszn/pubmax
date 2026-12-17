@@ -1,7 +1,7 @@
 import { fairPintFading, subscribeFairPintActive } from "@/lib/fairPint";
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONFeature } from "maplibre-gl";
-import { nextCameraRequestToken } from "@/lib/cameraIntent";
+import { zoomIntoPubCluster } from "./zoomIntoPubCluster";
 import {
   buildDonutMarkerSvg,
   donutOuterRadius,
@@ -138,21 +138,6 @@ export function createDonutClusterSync(
     }
   };
 
-  const handleClusterClick = (clusterId: number, coordinates: [number, number]) => {
-    const source = map.getSource("pubs") as maplibregl.GeoJSONSource | undefined;
-    if (!source) return;
-    const requestToken = nextCameraRequestToken();
-    source
-      .getClusterExpansionZoom(clusterId)
-      .then((zoom) => {
-        cinematic({ center: coordinates, zoom, duration: 700 }, "cluster", "user", requestToken);
-      })
-      .catch(() => {
-        // A cluster can dissolve between the click and this resolving
-        // (rapid zoom/theme swap); nothing to recover from client-side.
-      });
-  };
-
   const sync = (emptyIsAuthoritative: boolean) => {
     if (!map.getSource("pubs") || !map.getLayer("clusters")) return;
     if (fairPintFading()) { deactivate(); return; }
@@ -281,7 +266,7 @@ export function createDonutClusterSync(
       const activate = (event: Event) => {
         event.stopPropagation();
         const live = marker.getLngLat();
-        handleClusterClick(clusterId, [live.lng, live.lat]);
+        void zoomIntoPubCluster(map, clusterId, [live.lng, live.lat], cinematic);
       };
       el.addEventListener("click", activate);
       el.addEventListener("keydown", (event) => {

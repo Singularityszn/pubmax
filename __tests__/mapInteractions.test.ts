@@ -238,15 +238,18 @@ describe("venue pin interactions", () => {
 describe("cluster rim interactions", () => {
   // The casing and the count on the rim overhang the `clusters` circle, so the
   // outer part of the visible disc must still open the cluster.
-  function clickWith(layerId: string) {
+  function clickWith(layerId: string, zoom = 14) {
     let clickHandler: ((event: { point: { x: number; y: number } }) => void) | undefined;
-    const expansion = vi.fn(() => Promise.resolve(14));
+    const reply = Promise.resolve(zoom);
+    const expansion = vi.fn(() => reply);
+    const source = { getClusterExpansionZoom: expansion };
+    const cinematic = vi.fn();
     const map = {
       on: vi.fn((event: string, handler: typeof clickHandler) => {
         if (event === "click") clickHandler = handler;
       }),
       getLayer: vi.fn(() => ({})),
-      getSource: vi.fn(() => ({ getClusterExpansionZoom: expansion })),
+      getSource: vi.fn(() => source),
       queryRenderedFeatures: vi.fn(() => [{
         layer: { id: layerId },
         properties: { cluster_id: 7 },
@@ -264,11 +267,23 @@ describe("cluster rim interactions", () => {
       onTonightOpportunityClickRef: { current: vi.fn() },
       cityLandmarksRef: { current: [] },
       tonightOpportunitiesRef: { current: [] },
-      cinematic: vi.fn(),
+      cinematic,
     });
     clickHandler?.({ point: { x: 1, y: 1 } });
-    return { expansion, map };
+    return { expansion, map, cinematic, reply };
   }
+
+  it.each([[5, 13], [22, 13], [14, 14]])(
+    "keeps a tap at zoom 12 on the pub cluster when the worker returns %i",
+    async (zoom, expected) => {
+      const { cinematic, reply } = clickWith("clusters", zoom);
+      await reply;
+      expect(cinematic).toHaveBeenCalledWith(
+        expect.objectContaining({ center: [-0.12, 51.5], zoom: expected }),
+        "cluster", "user", expect.any(Number),
+      );
+    },
+  );
 
   it.each(["clusters", "cluster-count-badge", "clusters-casing"])(
     "a tap that lands only on %s expands the cluster",
