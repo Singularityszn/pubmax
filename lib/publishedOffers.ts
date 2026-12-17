@@ -58,7 +58,7 @@ const operatorSchedules: PubOffer[] = [
     lat: 51.52044,
     lng: -0.08499,
     checkedAt: "2026-12-17T07:10:21.343Z",
-    source: "https://www.flyinghorsepub.co.uk/",
+    source: "https://www.flyinghorsepub.co.uk/wp-content/uploads/2026/10/Flying_Horse_Drinks_web.pdf#page=2",
     title: "2-for-1 cocktails, G&Ts and Coronas",
     terms: "Also £3.80 real ale (size unspecified) and £24 Prosecco bottles.",
     windows: [{days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00"}],
