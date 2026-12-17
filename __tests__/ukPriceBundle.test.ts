@@ -330,6 +330,15 @@ describe("which rows a surface may treat as a fact", () => {
     expect(bundlePricesForCategory([guinness, lager], "beer").listed).toBeNull();
   });
 
+  it("keeps the named glass and drops separators and isolated strengths from harvested menus", () => {
+    const wine = { ...listed, category: "wine", priceGbp: 6, drinkLabel: "Arena Negra Merlot", servingSize: "125ml" };
+    const fragments = ["13.0% (", "13% (", "11.0% (", "/", "¬"].map((drinkLabel) => ({ ...listed, category: "wine", drinkLabel }));
+    const drinks = [wine, { ...listed, drinkLabel: "80/-" }, { ...listed, drinkLabel: "0.5% Lucky Saint" }];
+    expect(parseUkPriceBundleRows([...fragments, ...drinks])).toEqual(drinks);
+    expect(authoritativeBundleRows([...fragments, ...drinks])).toEqual(drinks);
+    expect(bundlePricesForCategory(fragments, "wine").listed).toBeNull();
+  });
+
   it("withholds a price whose label opens on the pence an older reader cut from it", () => {
     const truncated: UkPriceBundleRow = {
       ...listed,
