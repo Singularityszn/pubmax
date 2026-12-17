@@ -44,7 +44,7 @@ export function OfferWindow({ slot, now }: { slot: OfferSlot; now: number }) {
   </>;
 }
 
-export function DayDeal({ deal, now }: { deal: ReturnType<typeof dayDealsForVisit>[number]; now: number }) {
+export function DayDeal({ deal, now }: { deal: ReturnType<typeof weeklyDeals>[number]; now: number }) {
   return <>
     <p className="pubOfferTime">{offerDayName(deal.date, now)} · Check times with the pub</p>
     <strong className="pubOfferTitle">{deal.title}</strong>
