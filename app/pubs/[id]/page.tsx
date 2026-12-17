@@ -92,7 +92,7 @@ const AMENITIES: ReadonlyArray<{ key: keyof Venue["amenities"]; label: string }>
   { key: "liveMusic", label: "Live music" },
   { key: "pubQuiz", label: "Pub quiz" },
   { key: "cocktails", label: "Cocktails" },
-  { key: "nonAlcoholic", label: "Alcohol-free options" },
+  { key: "nonAlcoholic", label: "Low or no alcohol" },
   { key: "darts", label: "Darts" },
   { key: "pool", label: "Pool" },
   { key: "karaoke", label: "Karaoke" },
@@ -249,6 +249,7 @@ function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
 }) {
+  const zero = prices.status === "ready" ? listedZeroDrink(prices.rows) : null;
   const mapHref = `${venueMapUrl(pub.id)}&at=${encodeURIComponent(formatSelectionHint(pub.lat, pub.lng))}` as Route;
   return (
     <main id="main" className="pubPage">
@@ -261,6 +262,7 @@ function BasePubPage({ pub, prices }: {
           answer={pub.address ? <p>{pub.address}</p> : undefined}
           primary={<Link<string> href={mapHref} prefetch={false}>Open on the map</Link>}
         />
+        {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <DrinkPricesSection prices={prices} />
         <p className="pubPage__note">
           Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
@@ -289,7 +291,7 @@ async function pubSearchDetails(venue: Venue, area: string) {
     details.push("drink prices");
   }
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) details.push("opening hours");
-  const alcoholFree = zero ? ` Alcohol-free ${zero.name} listed on ${formatObservedDate(new Date(zero.observedAt))}.` : "";
+  const alcoholFree = zero ? ` Alcohol-free options include ${zero.name}.` : "";
   const answer = details.length ? ` See ${new Intl.ListFormat("en-GB").format(details)}.` : "";
   return {
     description: listed || zero ? `${venue.name} in ${area}.${listed}${alcoholFree}${answer}` : `Find ${venue.name} in ${area} on the map.${answer}`,
@@ -389,6 +391,10 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const { venue } = read;
   redirectLegacyVenuePage(venue.id, await searchParams);
   redirectMergedVenueId("/pubs", id, venue.id);
+  return renderPub(venue);
+}
+
+async function renderPub(venue: Venue) {
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
   const listed = await getListedBuilding(venue.id);
   const shortlistArea = shortlistAreaForVenue(venue);
@@ -528,7 +534,9 @@ export default async function PubPage({ params, searchParams }: PageProps) {
           <section className="pubPage__section" aria-labelledby="pub-here-title">
             <h2 id="pub-here-title">What&rsquo;s here</h2>
             <ul className="pubPage__chips">
-              {amenities.map(({ key, label }) => <li key={key}>{key === "nonAlcoholic" && record.zero ? `Alcohol-free option · ${record.zero.name}` : label}</li>)}
+              {amenities.map(({ key, label }) => (
+                <li key={key}>{key === "nonAlcoholic" && record.zero ? `Alcohol-free option · ${record.zero.name}` : label}</li>
+              ))}
             </ul>
           </section>
         ) : null}
