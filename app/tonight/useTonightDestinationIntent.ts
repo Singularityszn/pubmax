@@ -25,10 +25,17 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function useTonightDestinationIntent(initialSearch = ""): TonightDestination | null {
+export function useTonightDestinationIntent(
+  initial: { city?: string | null; to?: string | null } = {},
+): TonightDestination | null {
   const destination = useDestinationIntent();
   const area = useSyncExternalStore(subscribe, readMapChosenArea, () => null);
-  const search = useSyncExternalStore(subscribe, () => window.location.search, () => initialSearch);
+  const search = useSyncExternalStore(subscribe, () => window.location.search, () => {
+    const params = new URLSearchParams();
+    if (initial.city) params.set("city", initial.city);
+    if (initial.to) params.set("to", initial.to);
+    return params.toString();
+  });
   const fromUrl = destinationIntentFromSearch(search, (slug) => {
     const match = isNightAreaSlug(slug) ? getNightArea(slug) : null;
     return match ? { kind: "area", slug: match.slug, name: match.name, center: [match.centre.lng, match.centre.lat] } : null;
