@@ -125,3 +125,13 @@ export function offerDayName(date: string, now: number): string {
   if (date === offerDate(now, 1)) return "Tomorrow";
   return dayFormat.format(new Date(date));
 }
+
+// A Saturday visit just after midnight can belong to a Friday offer.
+export function offerTimeLabel(slot: Pick<OfferSlot, "date" | "start" | "end" | "startsAt" | "endsAt">, now: number): string {
+  const { start, end, startsAt, endsAt } = slot;
+  if (end < start && end !== "00:00") {
+    return dayFormat.format(startsAt) + " " + start + " – " + dayFormat.format(endsAt) + " " + end;
+  }
+  const prefix = startsAt <= now && now < endsAt ? "" : offerDayName(slot.date, now) + " · ";
+  return prefix + start + "–" + (end === "00:00" ? "midnight" : end);
+}
