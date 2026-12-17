@@ -2,27 +2,26 @@
 
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
-// Sort My Night P1 — persistent crew re-invite MVP.
-// Surfaces the usual lot remembered from the last plan and shares a
-// WhatsApp-first message that names them + the current plan link.
-// The shared URL is the public invite page for the classic token, the one
-// link every host share sends (launch review 3.5).
-
-import { useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { useAuth } from "@/components/auth/authContext";
 import { finishPlanActionShare } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
 import {
-  buildLastCrewShareText,
+  type LastCrew,
   nextNightCommittedProps,
   readLastCrew,
   subscribeLastCrew,
 } from "@/lib/lastCrew";
 import { planCrewSharePath, planInviteShareUrl } from "@/lib/planCrewInviteUrl";
-import { refreshPlanInviteToken } from "@/lib/planInviteTokenClient";
+import {
+  parsePlanInviteTokenSnapshot,
+  readPlanInviteTokenSnapshot,
+  refreshPlanInviteToken,
+} from "@/lib/planInviteTokenClient";
 import {
   parsePlanCapabilitySnapshot,
   planCapabilityEvent,
@@ -46,77 +45,95 @@ export default function LastCrewInvite({
   planId,
   planTitle,
 }: LastCrewInviteProps) {
-  const requireAccount = usePlanActionAccount();
   const { user } = useAuth();
   const crew = useSyncExternalStore(subscribeLastCrew, readLastCrew, () => null);
-  const [status, setStatus] = useState("");
-  const tokenEvent = planCapabilityEvent(planId);
-  const capabilitySnapshot = useSyncExternalStore(
-    (onChange) => {
-      window.addEventListener(tokenEvent, onChange);
-      return () => window.removeEventListener(tokenEvent, onChange);
-    },
-    () => readPlanCapabilitySnapshot(planId),
-    () => "|0|",
+  if (!crew || crew.names.length < 2 || crew.sourcePlanId === planId) return null;
+  return (
+    <CrewShare
+      key={JSON.stringify([planId, planTitle, user?.id, crew])}
+      planId={planId}
+      planTitle={planTitle}
+      userId={user?.id}
+      crew={crew}
+    />
   );
-  const { token: memberToken } = parsePlanCapabilitySnapshot(capabilitySnapshot);
+}
 
-  if (!crew || crew.names.length < 2) return null;
-  // Don't nudge re-invite for the same plan that produced the roster.
-  if (crew.sourcePlanId && crew.sourcePlanId === planId) return null;
-
-  const rosterNames = crew.names;
+function CrewShare({ planId, planTitle, userId, crew }: LastCrewInviteProps & {
+  userId?: string;
+  crew: LastCrew;
+}) {
+  const requireAccount = usePlanActionAccount();
+  const [status, setStatus] = useState("");
+  const [pending, setPending] = useState(false);
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   async function handleInvite() {
-    if (!requireAccount()) return;
-    if (!crew) return;
-    if (!memberToken) {
-      try {
-        await restorePlanCapability(planId);
-      } catch {
-        setStatus("Sign back in on this plan before inviting the usual lot.");
+    if (pending || !requireAccount()) return;
+    const account = readProviderAccountSignal();
+    const seatEvent = planCapabilityEvent(planId);
+    let retired = false;
+    const retire = () => { retired = true; };
+    const sameCrew = () => !retired && mounted.current && !account.aborted && readLastCrew() === crew;
+    setPending(true);
+    setStatus("");
+    try {
+      if (!parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token) {
+        const restored = await restorePlanCapability(planId).catch(() => null);
+        if (!sameCrew()) return;
+        if (!restored?.token || !parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token) {
+          setStatus("Sign back in on this plan before inviting the usual lot.");
+          return;
+        }
+      }
+      // Two different seats can have the same HttpOnly marker.
+      window.addEventListener(seatEvent, retire);
+      const inviteToken = await refreshPlanInviteToken(planId);
+      if (!sameCrew()) return;
+      const snapshot = readPlanInviteTokenSnapshot(planId);
+      const held = parsePlanInviteTokenSnapshot(snapshot);
+      if (!inviteToken || (held.state !== "unknown" && held.token !== inviteToken)) {
+        setStatus("Invite link not ready yet. Try again in a moment.");
         return;
       }
-    }
-    // One live token for the whole page: a rotate elsewhere on this screen
-    // must not leave this share carrying a link the server already refuses.
-    const inviteToken = await refreshPlanInviteToken(planId);
-    if (!inviteToken) {
-      setStatus("Invite link not ready yet. Try again in a moment.");
-      return;
-    }
-    // The one link every share button sends (launch review 3.5).
-    const absoluteUrl = planInviteShareUrl(inviteToken, window.location.href)
-      ?? toAbsoluteUrl(planCrewSharePath(planId, inviteToken));
-    const message = buildLastCrewShareText({
-      names: rosterNames,
-      planUrl: absoluteUrl,
-      title: planTitle,
-    });
-    const outcome = await shareNightObject({
-      title: planTitle,
-      text: message,
-      url: absoluteUrl,
-      surface: "plan",
-    });
-    if (outcome === "shared" || outcome === "whatsapp") {
-      finishPlanActionShare(safeSessionStorage(), user?.id, planId);
-      trackEvent("plan_invite_sent", { channel: outcome === "whatsapp" ? "whatsapp" : "native" });
-      trackEvent("next_night_committed", nextNightCommittedProps("crew-reinvite", crew));
-      setStatus("Invite ready for the usual lot.");
-    } else if (outcome === "failed") {
-      try {
-        await navigator.clipboard.writeText(message);
+      const isCurrent = () => sameCrew() && readPlanInviteTokenSnapshot(planId) === snapshot;
+      const absoluteUrl = planInviteShareUrl(inviteToken, window.location.href)
+        ?? toAbsoluteUrl(planCrewSharePath(planId, inviteToken));
+      const message = `Pub again? 🍻 ${absoluteUrl}`;
+      const outcome = await shareNightObject({
+        title: planTitle,
+        text: message,
+        url: absoluteUrl,
+        surface: "plan",
+      }, {
+        isCurrent,
+        track: (...args) => { if (!account.aborted) trackEvent(...args); },
+      });
+      if (!isCurrent() || outcome === "cancelled") return;
+      if (outcome === "failed") {
+        try {
+          await navigator.clipboard.writeText(message);
+        } catch {
+          if (isCurrent()) setStatus(offlineOrMessage("Could not copy invite. Try again."));
+          return;
+        }
+        if (!isCurrent()) return;
         recordShare("plan", "copy");
-        finishPlanActionShare(safeSessionStorage(), user?.id, planId);
         trackEvent("plan_invite_link_copied");
-        trackEvent("next_night_committed", nextNightCommittedProps("crew-reinvite", crew));
         setStatus("Invite copied. Paste it to the usual lot.");
-      } catch {
-        setStatus(
-          offlineOrMessage("Could not copy invite. Try again.")
-        );
+      } else {
+        trackEvent("plan_invite_sent", { channel: outcome === "whatsapp" ? "whatsapp" : "native" });
+        setStatus("Invite ready for the usual lot.");
       }
+      finishPlanActionShare(safeSessionStorage(), userId, planId);
+      trackEvent("next_night_committed", nextNightCommittedProps("crew-reinvite", crew));
+    } finally {
+      window.removeEventListener(seatEvent, retire);
+      if (mounted.current) setPending(false);
     }
   }
 
@@ -128,6 +145,7 @@ export default function LastCrewInvite({
       <button
         type="button"
         className="lastCrewInvite__cta pressable"
+        disabled={pending}
         onClick={() => void handleInvite()}
       >
         Invite the usual lot

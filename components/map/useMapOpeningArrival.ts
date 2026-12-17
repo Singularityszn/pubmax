@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useContext, useEffect, useRef, useState, type RefObject } from "react";
 import { useSearchParams } from "next/navigation";
 
+import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
+import { boroughBoundsForQuery } from "@/lib/queryBoroughBounds";
 import { boroughQueryCenter, resolveArrivalQueryRestore } from "@/lib/mapArrival";
 import type { Locality } from "@/lib/localities";
 import { mapArrivalFrame, searchParamsQuery } from "@/lib/pubMap";
@@ -65,11 +67,13 @@ export function useMapQueryArrival({
   moveMapCameraTo: (camera: { center: [number, number]; zoom: number }, persist: boolean) => void;
 }) {
   const spent = useRef(false);
+  const boroughBounds = useContext(BoroughBoundsContext);
   useEffect(() => {
     const restore = resolveArrivalQueryRestore({
       arrivalSearch, currentQuery, mapReady, selectedVenueId, matchCount, didRestore: spent.current,
     });
-    if (restore === "retire") {
+    // The canvas starts on the full borough before the first matching pins load.
+    if (restore === "retire" || boroughBoundsForQuery(arrivalSearch, boroughBounds)) {
       spent.current = true;
       if (selectedVenueId && currentQuery) claimQuery(currentQuery);
       return;
@@ -85,6 +89,6 @@ export function useMapQueryArrival({
       else setSearchFitToken((token) => token + 1);
     }, 0);
     return () => window.clearTimeout(handle);
-  }, [arrivalSearch, currentQuery, mapReady, selectedVenueId, matchCount, localities,
+  }, [arrivalSearch, boroughBounds, currentQuery, mapReady, selectedVenueId, matchCount, localities,
     readerActed, claimQuery, setSearchFitToken, moveMapCameraTo]);
 }

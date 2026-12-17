@@ -168,7 +168,8 @@ describe("pint receipts on venue pages", () => {
           venue: { ...read.venue, name: "The Crown", locality: "London", primaryBorough: "Tower Hamlets", address: postcode },
         });
         const metadata = await pubMetadata({ params: Promise.resolve({ id: read.venue.id }) });
-        expect(metadata.title).toBe(`The Crown, Tower Hamlets ${postcode}`);
+        expect(metadata.title).toBe(`The Crown, Tower Hamlets ${postcode} | Pint prices`);
+        expect(metadata.description).toContain("Listed pint £6.50 on");
       }
     } finally {
       lookup.mockRestore();

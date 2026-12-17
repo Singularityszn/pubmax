@@ -9,6 +9,7 @@ import EmptyState from "@/components/ui/empty-state";
 import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { planPubReturn } from "@/lib/planAccountGate";
 import { idleLookup, readPlanPub, transitionPubLookup } from "@/lib/planPubLookup";
+import { readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
 import { discardBody } from "@/lib/responseBody";
 import { canonicalizePlanningIntentVenueId, readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
@@ -39,6 +40,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
     }
     dispatch({ phase: "loading", key: path });
     const controller = new AbortController();
+    const account = readProviderAnsweredAccountSignal();
     async function resume() {
       try {
         if (!pub) throw new Error("Invalid pub link");
@@ -51,17 +53,28 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
         if (controller.signal.aborted) return;
         const venue = readPlanPub(body);
         if (!venue) throw new Error("Invalid pub");
-        // An explicit addition starts a manual stop. A normal login return keeps its Near or Pal context.
-        const fromPubPage = requestsManualPlanEntry(url.search) && url.searchParams.get("via") === "pub";
-        const current = fromPubPage ? null : readPlanningIntent();
-        if (current?.acceptedVenueId === pub.venueId && current.cityId === pub.cityId) {
-          if (venue.id !== pub.venueId && !canonicalizePlanningIntentVenueId(pub.venueId, venue.id)) throw new Error("Cannot save pub");
-        } else if (current?.acceptedVenueId !== venue.id || current.cityId !== pub.cityId) {
-          if (!writePlanningIntent({ source: "map-search", cityId: pub.cityId, acceptedVenueId: venue.id, acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null } })) throw new Error("Cannot save pub");
+        const via = requestsManualPlanEntry(url.search) ? url.searchParams.get("via") : null;
+        const intent = { source: "map-search", cityId: pub.cityId, acceptedVenueId: venue.id, acceptedArea: null,
+          startsAt: null, displayEvidence: { kind: "directory", observedAt: null } } as const;
+        if (via === "repeat") {
+          const { startRepeatNight } = await import("@/lib/planComposerHandoff");
+          if (controller.signal.aborted) return;
+          if (account.aborted) throw new Error("Account changed");
+          if (!startRepeatNight(intent, () => window.confirm("Replace your saved draft with a new night at this pub? Cancel to keep your draft."))) {
+            router.replace("/plan", { scroll: false });
+            return;
+          }
+        } else {
+          const current = via === "pub" ? null : readPlanningIntent();
+          if (current?.acceptedVenueId === pub.venueId && current.cityId === pub.cityId) {
+            if (venue.id !== pub.venueId && !canonicalizePlanningIntentVenueId(pub.venueId, venue.id)) throw new Error("Cannot save pub");
+          } else if (current?.acceptedVenueId !== venue.id || current.cityId !== pub.cityId) {
+            if (!writePlanningIntent(intent)) throw new Error("Cannot save pub");
+          }
         }
         url.searchParams.delete("add");
         url.searchParams.delete("addCity");
-        if (fromPubPage) url.searchParams.delete("via");
+        if (via === "pub" || via === "repeat") url.searchParams.delete("via");
         router.replace<string>(`${url.pathname}${url.search}${url.hash}` as Route, { scroll: false });
         dispatch({ phase: "ready", key: path, pub: venue });
         trackEvent("plan_pub_loaded");

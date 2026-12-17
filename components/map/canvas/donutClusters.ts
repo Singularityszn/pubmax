@@ -13,6 +13,7 @@ import {
   type DonutCounts,
 } from "@/lib/donutClusterGeometry";
 import { CLUSTER_COUNT_BADGE_FILTER } from "./filters";
+import { pubClusterExpansionZoom } from "./pinZoom";
 import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_NONE } from "@/lib/mapClusterSource";
 import { formatPinPriceLabel } from "@/lib/mapGeoJson";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
@@ -142,9 +143,11 @@ export function createDonutClusterSync(
     const source = map.getSource("pubs") as maplibregl.GeoJSONSource | undefined;
     if (!source) return;
     const requestToken = nextCameraRequestToken();
+    const current = map.getZoom();
     source
       .getClusterExpansionZoom(clusterId)
-      .then((zoom) => {
+      .then((expansion) => {
+        const zoom = pubClusterExpansionZoom(current, expansion);
         cinematic({ center: coordinates, zoom, duration: 700 }, "cluster", "user", requestToken);
       })
       .catch(() => {

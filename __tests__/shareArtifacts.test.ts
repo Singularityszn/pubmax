@@ -255,6 +255,22 @@ describe("friend link sharing", () => {
     expect(await shareLinkViaSheet(input, { shareNatively: async () => "unavailable", nav: { share: async (payload) => { sharedUrl = payload.url ?? ""; } } })).toBe("shared");
     expect(sharedUrl).toBe(input.url);
   });
+  it("drops a retired invite before falling back to WhatsApp or recording a share", async () => {
+    const { shareNightObject } = await import("@/lib/shareSheet");
+    const input = { title: "Friday", text: "Sam, join us.", url: "https://pubmaxxing.com/invite/test", surface: "plan" as const };
+    const handoffs: string[] = [];
+    let current = true;
+    const outcome = await shareNightObject(input, {
+      isCurrent: () => current,
+      shareNatively: async () => "unavailable",
+      nav: { share: async () => { current = false; throw new Error("No sheet"); } },
+      openWindow: (url) => handoffs.push(url),
+      track: (event) => { handoffs.push(event); },
+    });
+    expect(handoffs).toEqual([]);
+    expect(outcome).toBe("cancelled");
+  });
+
   it("records one content_shared for each share that left, and none for a cancel or a failure", async () => {
     const { shareNightObject } = await import("@/lib/shareSheet");
     const input = { title: "The Lamb", text: "Come to The Lamb.", url: "https://pubmaxxing.com/map?sel=pub-lamb", surface: "summon" as const };

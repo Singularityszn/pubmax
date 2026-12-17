@@ -22,6 +22,7 @@ const PAGEVIEW_STATIC_SURFACES = new Set([
   "/pubs",
   "/rounds",
   "/social",
+  "/stations",
   "/terms",
   "/today",
   "/tonight",
@@ -50,6 +51,7 @@ const PAGEVIEW_DYNAMIC_SURFACES: readonly [RegExp, string][] = [
   [/^\/pubs\/[^/]+$/, "/pubs/[id]"],
   [/^\/recap\/[^/]+$/, "/recap/[storyId]"],
   [/^\/rounds\/[^/]+$/, "/rounds/[code]"],
+  [/^\/stations\/[^/]+$/, "/stations/[slug]"],
   [/^\/u\/[^/]+$/, "/u/[handle]"],
   [/^\/u\/[^/]+\/lists\/[^/]+$/, "/u/[handle]/lists/[listType]"],
 ];

@@ -4,7 +4,10 @@ import { projectedRouteCamera } from "./projectedRouteCamera";
 import { releaseOpeningFrame, restorePhoneOpeningPadding } from "./openingFrame";
 export { measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { fairPintRouteInsets } from "@/components/map/fairpint/fairPintRouteInsets";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
+import { boroughBoundsForQuery } from "@/lib/queryBoroughBounds";
+import { PHONE_MAP_QUERY } from "@/lib/phoneOpeningFrame";
 import type { MutableRefObject } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { Venue } from "@/lib/venues";
@@ -338,7 +341,29 @@ export function phoneSelectCameraOffset(height: number, containerTop: number, sh
 // answer does not feel withheld. Matches the pub-select fly-to.
 const NEAR_ME_CAMERA_DURATION_MS = 700;
 
+function queryFrame(bearing: number) {
+  return {
+    padding: window.matchMedia(PHONE_MAP_QUERY).matches ? PHONE_ROUTE_PADDING : 90,
+    maxZoom: 13,
+    bearing,
+  };
+}
 
+export function useBoroughOpening(search: string, view: MapView) {
+  const choices = useContext(BoroughBoundsContext);
+  const [frame] = useState(() => {
+    if (!search || !choices.length || typeof window === "undefined") return null;
+    const borough = boroughBoundsForQuery(search, choices);
+    if (!borough) return null;
+    // The first viewport decides which cells arrive. Fit before loading
+    // them, so a partial match cannot pull the reader back after a pan.
+    const [, west, south, east, north] = borough;
+    const center: [number, number] = [(west + east) / 2, (south + north) / 2];
+    const bounds: maplibregl.LngLatBoundsLike = [west, south, east, north];
+    return { ...view, center, bounds, fitBoundsOptions: queryFrame(view.bearing) };
+  });
+  return { mapView: frame ?? view, boroughFramed: frame !== null };
+}
 
 type CameraRefs = {
   latestRequestToken?: number;
@@ -613,15 +638,9 @@ export function useMapCamera(refs: CameraRefs) {
     if (current.length === 0) return;
     const bounds = new maplibregl.LngLatBounds();
     current.forEach((venue) => bounds.extend([venue.longitude, venue.latitude]));
-    const isPhone = window.matchMedia("(max-width: 640px)").matches;
     scheduleCamera(owner, kind, `${kind}:${requestToken}:${current.map((venue) => venue.id).join(">")}`, (map) => map.fitBounds(bounds, {
-      padding: isPhone
-        ? { top: 160, right: 28, bottom: 200, left: 28 }
-        : 90,
-      maxZoom: 13,
+      ...queryFrame(map.getBearing()),
       duration: reducedRef.current ? 0 : 800,
-      // Same flattening trap as fitRoute: keep the current rotation.
-      bearing: map.getBearing(),
     }), requestToken);
   }, [claimCamera, queryVenuesRef, reducedRef, scheduleCamera, venuesRef]);
 

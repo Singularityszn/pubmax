@@ -25,6 +25,9 @@ it("counts a mounted prompt and deliberate taps once, without sending destinatio
         <div className="boroughPage">
           <Link prefetch={false} href="/map?q=Camden">Browse</Link>
           <Link prefetch={false} href="/map?sel=venue-test"><span>See the pub</span></Link>
+          <Link prefetch={false} href="/stations">All stations</Link>
+          <Link prefetch={false} href="/pubs">All pubs</Link>
+          <Link prefetch={false} href="/pubs/venue-test#ledger"><span>Pub prices</span></Link>
         </div>
         <a data-pub-action="menu">Menu</a>
         <a data-pub-action="directions">Directions</a>
@@ -34,7 +37,7 @@ it("counts a mounted prompt and deliberate taps once, without sending destinatio
     host.addEventListener("click", (event) => event.preventDefault());
     for (const link of host.querySelectorAll("a")) (link.querySelector("span") ?? link).click();
     expect(vi.mocked(trackEvent).mock.calls).toEqual([
-      ["plan_sign_in_shown"], ["guide_pub_clicked"], ["pub_menu_clicked"],
+      ["plan_sign_in_shown"], ["guide_pub_clicked"], ["guide_pub_clicked"], ["pub_menu_clicked"],
       ["pub_directions_clicked"], ["pub_plan_clicked"],
     ]);
     for (const [name] of vi.mocked(trackEvent).mock.calls) {

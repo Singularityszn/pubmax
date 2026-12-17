@@ -8,6 +8,7 @@ vi.mock("@/components/plan/PlanMemberNight", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanInviteOpened", () => ({ default: () => null }));
 vi.mock("@/components/plan/LastCrewInvite", () => ({ default: () => null }));
 vi.mock("@/app/plan/[id]/PlanDetailTools", () => ({
+  CompletedPlanNextLink: () => null,
   CompletedPlanUsualLot: () => null, PlanCard: () => null, PlanCrew: () => null, PlanInviteNextStep: () => null,
   PlanNightReceipt: () => null, PlanShortlistHost: () => null, PlanSummary: () => null, PlanVibe: () => null,
 }));
