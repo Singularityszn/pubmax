@@ -25,10 +25,10 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function useTonightDestinationIntent(): TonightDestination | null {
+export function useTonightDestinationIntent(initialSearch = ""): TonightDestination | null {
   const destination = useDestinationIntent();
   const area = useSyncExternalStore(subscribe, readMapChosenArea, () => null);
-  const search = useSyncExternalStore(subscribe, () => window.location.search, () => "");
+  const search = useSyncExternalStore(subscribe, () => window.location.search, () => initialSearch);
   const fromUrl = destinationIntentFromSearch(search, (slug) => {
     const match = isNightAreaSlug(slug) ? getNightArea(slug) : null;
     return match ? { kind: "area", slug: match.slug, name: match.name, center: [match.centre.lng, match.centre.lat] } : null;
