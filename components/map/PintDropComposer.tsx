@@ -38,6 +38,7 @@ import { useIsMobileComposer } from "@/components/map/composer/useIsMobileCompos
 import { useSpeechDictation } from "@/components/map/composer/useSpeechDictation";
 import { useVenueDraft } from "@/components/map/composer/useVenueDraft";
 import { pintDropAuthorValue } from "@/lib/pintDropComposerIdentity";
+import { isPintDropRating } from "@/lib/pintDropRating";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM, pintDropDraftForPersistence, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { pintDropDoorHref } from "@/lib/landingHero";
@@ -148,12 +149,15 @@ function AccountPintDropComposer({
     markPubmaxTiming("pubmax:composer-mounted");
   }, []);
 
+  const draftRating = isPintDropRating(rating) ? rating : undefined;
   const { draftReady, beerReport } = useVenueDraft({
     venueId,
     resetComposer,
     setDropForm,
     setVisibility,
     setVibeTags,
+    setRating,
+    rating: draftRating,
     dropForm,
     visibility,
     vibeTags,
@@ -274,6 +278,9 @@ function AccountPintDropComposer({
   }
 
   const signedOutGate = authConfigured && !signedIn;
+  const handleGate = needsHandleToPost(authConfigured, signedIn, identityReady, author.accountOwned);
+  // The account handoff preserves the draft, but cannot carry a file selection.
+  const canAttachPhotos = !authConfigured || author.accountOwned;
   // Account at the first kept action: the sign-in returns the reader to THIS
   // composer with the figure they set, through the same `log=1&price=` door
   // the landing opens (#1462), rather than to the top of the pub's sheet.
@@ -318,7 +325,12 @@ function AccountPintDropComposer({
           is evidence about this figure and nothing else. OPTIONAL since
           captain decision 9 (1 Nov 2026): Log it never waits for it, and its
           one line says what it buys rather than asking twice. */}
-      {isPricedWrite(dropForm.price) ? (
+      {signedOutGate || handleGate ? (
+        <p className="spillCaptureWhy">
+          {signedOutGate ? "Add a bill or photo after you sign in." : "Add a bill or photo after you choose a handle."}
+        </p>
+      ) : null}
+      {canAttachPhotos && isPricedWrite(dropForm.price) ? (
         <SpillReceiptStep
           receiptPhoto={receiptPhoto}
           receiptInputRef={receiptInputRef}
@@ -353,12 +365,13 @@ function AccountPintDropComposer({
             href={`/login?mode=signin&from=${encodeURIComponent(`${signedOutReturnDoor}&${PINT_DROP_SIGN_IN_RETURN_PARAM}=${handoffToken}`)}`}
             className="spillSubmitLink"
             onClick={() => writePintDropSignInHandoff(safeLocalStorage(), venueId, pintDropDraftForPersistence({
+              rating: draftRating,
               form: dropForm, visibility, vibeTags, updatedAt: new Date().toISOString(),
             }, transientVoiceNoteBaseline), handoffToken)}
           >
             Sign in to post
           </Link>
-        ) : needsHandleToPost(authConfigured, signedIn, identityReady, author.accountOwned) ? (
+        ) : handleGate ? (
           <Link href={`/u/you?returnTo=${encodeURIComponent(signedOutReturnDoor)}`} className="spillSubmitLink">Choose a handle to post</Link>
         ) : farAsk ? (
           <VenuePriceFarAsk {...farAsk} />
@@ -393,12 +406,12 @@ function AccountPintDropComposer({
         onClick={() => setExtrasOpen((open) => !open)}
       >
         <ChevronDown size={16} aria-hidden="true" />
-        {SPILL_EXTRAS_TOGGLE_LABEL}
+        {canAttachPhotos ? SPILL_EXTRAS_TOGGLE_LABEL : "Add a story"}
       </button>
 
       {extrasOpen ? (
         <div id={extrasId} className="spillExtras">
-          {mobile ? (
+          {canAttachPhotos && mobile ? (
             <SpillCameraStep
               pintPhoto={pintPhoto}
               pintInputRef={pintInputRef}
@@ -428,7 +441,7 @@ function AccountPintDropComposer({
 
           {/* Desktop photo pair — the classic inline slots. Skipped on mobile,
               where the camera step above already owns the photo. */}
-          {!mobile ? (
+          {canAttachPhotos && !mobile ? (
             <SpillDesktopCapture
               pintPhoto={pintPhoto}
               venuePhoto={venuePhoto}
@@ -444,8 +457,8 @@ function AccountPintDropComposer({
           {/* Notes obey the lane chosen above. A photo is served by link, and a
               link can be passed on, so the photo warning holds in every lane. */}
           <p className="consentNote">
-            Notes follow the audience you choose. Anyone with a photo&rsquo;s link can open it, so
-            only upload photos you&rsquo;re happy to share.
+            Notes follow the audience you choose.
+            {canAttachPhotos ? " Anyone with a photo’s link can open it, so only upload photos you’re happy to share." : null}
           </p>
         </div>
       ) : null}

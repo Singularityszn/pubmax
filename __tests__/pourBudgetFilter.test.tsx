@@ -103,11 +103,60 @@ describe("pour budget links and filtering", () => {
     expect(pick([...rows, column(1, 13), column(2, 9)])).toBe(900);
   });
 
+  it("uses the selected soft drink menu price and keeps community prices category-wide", async () => {
+    const venueId = "bar-gordons-wine-bar";
+    const water = { pricePence: 150, drink: "Still/Sparkling Water", servingSize: "250ml", sourceUrl: "https://www.gordonswinebar.com/wine-food/", observedAt: "2026-12-15" };
+    const softDrinks = {
+      [venueId]: [{ ...water, pricePence: 300, servingSize: "750ml" }, water],
+      cola: [{ ...water, pricePence: 250, drink: "Pepsi Max" }],
+      tied: [{ ...water, drink: "Diet Coke" }, { ...water, drink: "Coke Zero" }],
+    };
+    const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ version: 2, prices: { wine: {}, cocktail: {}, af: {}, coffee: {}, softDrinks } }) }));
+    vi.stubGlobal("fetch", fetcher);
+    const rows = new Map([[venueId, [{ venueId, drinkCategory: "soft-drink" as const, priceGbp: 4.2,
+      submittedAt: Date.now(), corroborations: 3, source: "community" as const }]]]);
+    let controls!: ReturnType<typeof usePourBudgetMap>;
+    function Probe({ sub }: { sub: string }) {
+      const { filters } = seedCrawlState(`?drink=soft-drink&sub=${sub}&sel=${venueId}`);
+      controls = usePourBudgetMap("soft-drink", rows, null, {
+        cityId: "london", activeLane: "soft-drink", drinkSubtype: filters.drinkSubtype,
+        maxPrice: Infinity, experienceLensActive: false, setDrinkMaxPence: vi.fn(), setFilters: vi.fn(),
+      });
+      return null;
+    }
+    host = document.createElement("div");
+    root = createRoot(host);
+    const show = async (sub: string) => act(async () => root?.render(createElement(Probe, { sub })));
+    await show("");
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(controls.drinkLensPrices?.get(venueId)).toMatchObject({ source: "community", priceGbp: 4.2 });
+    await show("soft-drink-still-water");
+    expect(controls.drinkLensPrices?.get(venueId)).toMatchObject({
+      source: "listed-menu", priceGbp: 1.5, drinkLabel: water.drink, servingSize: water.servingSize,
+      sourceUrl: water.sourceUrl, observedAt: water.observedAt,
+    });
+    expect(controls.drinkLensPrices?.has("cola")).toBe(false);
+    expect(controls.budgetLane).toBeNull();
+    await show("soft-drink-pepsi-max");
+    expect(controls.drinkLensPrices?.get("cola")?.drinkLabel).toBe("Pepsi Max");
+    expect(controls.drinkLensPrices?.has("tied")).toBe(false);
+    expect(controls.drinkLensPrices?.has(venueId)).toBe(false);
+    await show("soft-drink-zero-sugar-cola");
+    expect(controls.drinkLensPrices?.get("cola")?.priceGbp).toBe(2.5);
+    expect(controls.drinkLensPrices?.has(venueId)).toBe(false);
+    await show("soft-drink-lucia-special");
+    expect(controls.drinkLensPrices?.has("cola")).toBe(false);
+    expect(controls.drinkLensPrices?.get("tied")?.drinkLabel).toBe("Coke Zero");
+    await show("");
+    expect(controls.drinkLensPrices?.get(venueId)?.source).toBe("community");
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
   it("loads the compact file only when a non-beer lens opens", async () => {
     const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ version: 2, prices: { wine: { "pub-1": { pricePence: 525, drink: "Chenin Blanc", servingSize: "125ml", sourceUrl: "https://example.com/menu", observedAt: "2026-12-01" } }, cocktail: {}, af: {}, coffee: {} } }) }));
     vi.stubGlobal("fetch", fetcher);
-    function Probe({ category }: { category: "beer" | "whisky" | "wine" }) {
-      const { prices } = useNonBeerListedPrices(category, "london");
+    function Probe({ category }: { category: "beer" | "whisky" | "wine" | "soft-drink" }) {
+      const { prices } = useNonBeerListedPrices(category, "london", "soft-drink-still-water");
       return createElement("output", null, prices.get("pub-1")?.pricePence ?? "none");
     }
     host = document.createElement("div");
@@ -119,6 +168,10 @@ describe("pour budget links and filtering", () => {
     await act(async () => { root?.render(createElement(Probe, { category: "wine" })); });
     expect(fetcher).toHaveBeenCalledOnce();
     expect(host.textContent).toBe("525");
+    // A cached index from before soft drinks must never lend another drink's price.
+    await act(async () => { root?.render(createElement(Probe, { category: "soft-drink" })); });
+    expect(host.textContent).toBe("none");
+    expect(fetcher).toHaveBeenCalledOnce();
   });
 
   it("loads London prices only in London and retries after a drink change", async () => {

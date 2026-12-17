@@ -18,7 +18,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import MessageArrivalNotice from "@/components/messages/MessageArrivalNotice";
 import { selectMessageArrival } from "@/lib/messageArrival";
 import { subscribeMessagesRead } from "@/lib/messagesUnreadSignal";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
 const HANDLE_KEY = "pubmax_handle";

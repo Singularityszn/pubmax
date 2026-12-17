@@ -2,7 +2,7 @@
 // lib/notificationsStore.ts. Inbox ownership is enforced by
 // app/api/notifications/route.ts. Crew membership activity is recipient-private.
 
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import type { FollowRelation } from "@/lib/followRelation";
 import { cleanText } from "@/lib/textClean";
 

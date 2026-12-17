@@ -8,7 +8,9 @@ import type { PubComparisonResultVenue } from "@/lib/pubComparison";
 type Actor = { user: { id: string } | null; handle: string | null; accountRevision: number; providerAuthState?: string };
 const state = vi.hoisted(() => ({ actor: { user: { id: "account-a" }, handle: "alice", accountRevision: 1 } as Actor, request: vi.fn() }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => state.actor }));
-vi.mock("@/lib/authedFetch", () => ({ authedActionJson: state.request }));
+vi.mock("@/lib/authedFetch", async (original) => ({
+  ...await original<typeof import("@/lib/authedFetch")>(), authedActionJson: state.request,
+}));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 import PubComparisonShare from "@/components/tools/PubComparisonShare";
 
@@ -27,13 +29,60 @@ async function click(label: string) {
 }
 
 beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   state.actor = { user: { id: "account-a" }, handle: "alice", accountRevision: 1, providerAuthState: "authenticated" };
   state.request.mockReset();
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
-afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("comparison sign-in door", () => {
+  it("asks about a fresh time without carrying the previous replies or exposing the order", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-01T18:00:00Z"));
+    await render();
+    await click("Add a station deadline");
+    await click("Ask if either pub works");
+    expect(container.textContent).not.toContain("Remove station deadline");
+    expect(container.textContent).toContain("Neither pub");
+    await click("1 only");
+    await click("Copy meetup");
+    const meeting = () => container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Meeting details"]');
+    expect(meeting()?.value).toBe("📍 The Crown, a Street\nhttps://pubmaxxing.com/pubs/venue-a");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await click("Copy meetup");
+    expect(writeText).toHaveBeenCalledWith("📍 The Crown, a Street\nhttps://pubmaxxing.com/pubs/venue-a");
+    expect(container.textContent).toContain("Meetup copied for The Crown, a Street.");
+    await click("2 only");
+    expect(meeting()).toBeNull();
+    expect(container.textContent).not.toContain("Copy meetup");
+    expect(container.textContent).toContain("Try a third pub");
+    await act(async () => {
+      const time = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(time, "2027-05-23T19:00");
+      time.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(container.textContent).not.toContain("Try a third pub");
+    const text = container.querySelector("textarea")!.value;
+    expect(text).toContain("23 May 2027");
+    expect(text).toContain("19:00");
+    expect(text).not.toMatch(/£|order|replies/i);
+    for (const bad of ["2026-12-15T11:30", "2027-03-28T01:30", "2027-10-31T01:30"]) {
+      await act(async () => {
+        const time = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(time, bad);
+        time.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      expect(container.querySelector("textarea")).toBeNull();
+      expect(container.textContent).not.toContain("Load my conversations");
+    }
+  });
+
   it("invites a sign-in only after the session answers with nobody", async () => {
     state.actor = { user: null, handle: null, accountRevision: 1, providerAuthState: "unresolved" };
     await render();

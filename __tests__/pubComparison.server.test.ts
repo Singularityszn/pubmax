@@ -2,6 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const data = vi.hoisted(() => ({ base: vi.fn(), nearby: vi.fn(), lookup: vi.fn(), index: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/verifiedClosedPubs", () => ({ isVerifiedClosedVenue: (id: string) => id === "venue-closed" }));
+vi.mock("@/lib/mapOpeningSearch.server", () => ({ readMapSearchIndex: async () => ({ venues: [
+  { id: "venue-lds-a", area: "Leeds", street: "North Street" },
+  { id: "venue-lds-b", area: "Leeds", postcode: "LS1 1AA" },
+] }) }));
 vi.mock("@/lib/bundledVenueAliases", () => ({
   canonicalBundledVenueId: (id: string) => id === "venue-uk-n42" ? "venue-a" : id,
 }));
@@ -14,7 +19,7 @@ vi.mock("@/lib/walkRouteStore", () => ({ walkRouteStore: () => ({ getLeg: data.c
 vi.mock("@/lib/walkRouteProvider", () => ({ orsApiKey: data.key, fetchWalkLeg: data.route }));
 vi.mock("@/lib/walkRouteBudget", () => ({ reserveOrsBudget: data.reserve }));
 
-import { loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed, loadNearbyPubComparisons } from "@/lib/pubComparison.server";
+import { loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed, loadNearbyPubComparisons, loadThirdPub } from "@/lib/pubComparison.server";
 
 const request = { venueIds: ["venue-a"], order: [{ category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 1 }] };
 const price = { pint_name: "Guinness", price_gbp: 5, pub_url: "https://example.com/pub/a", scraped_at_values: "2026-10-01" };
@@ -36,6 +41,30 @@ beforeEach(() => {
 });
 
 describe("comparison service", () => {
+  it("finds a distinct third pub close to both choices regardless of order or price coverage", async () => {
+    const rows = [0, 0.02, 0.001, 0.01, 0.009].map((offset, i) => ({
+      id: "venue-" + "abcde"[i], name: "Pub " + i, kind: "pub", borough: "Camden",
+      lng: -0.12 + offset, lat: 51.51, retired: i === 3,
+    }));
+    rows.push({ ...rows[3]!, id: "venue-closed", retired: false });
+    rows.push({ ...rows[3]!, id: "venue-uk-n42", retired: false });
+    data.lookup.mockImplementation(async (id: string) => ({ status: "found", canonicalId: id, venue: rows.find(v => v.id === id) }));
+    data.index.mockResolvedValue(new Map(rows.map(venue => [venue.id, { venue }])));
+    const { pub } = await loadThirdPub(["venue-a", "venue-b"]);
+    expect(pub).toMatchObject({ id: "venue-e", name: "Pub 4" });
+    const reversed = await loadThirdPub(["venue-b", "venue-a"]);
+    expect(reversed.pub?.id).toBe(pub?.id);
+    expect(reversed.pub?.distances).toEqual(pub?.distances.slice().reverse());
+    expect(data.prices).not.toHaveBeenCalled();
+    expect(data.bundle).not.toHaveBeenCalled();
+    await expect(loadThirdPub(["venue-uk-n42", "venue-a"])).rejects.toMatchObject({ status: 400 });
+    await expect(loadThirdPub(["venue-closed", "venue-a"])).rejects.toMatchObject({ status: 404 });
+    data.lookup.mockResolvedValueOnce({ status: "found", canonicalId: "venue-c", venue: rows[0] });
+    await expect(loadThirdPub(["venue-a", "venue-b"])).rejects.toMatchObject({ status: 404 });
+    rows[1]!.lng += 1;
+    expect(await loadThirdPub(["venue-a", "venue-b"])).toEqual({ pub: null });
+  });
+
   it("finds complete nearby orders without treating missing drinks as free", async () => {
     const rows = ["venue-a", "venue-b", "venue-c", "venue-d", "venue-e"].map((id, i) => ({
       id, name: id, kind: "pub", borough: "London", lat: 51.51 + i * 0.001, lng: -0.12,
@@ -69,7 +98,7 @@ describe("comparison service", () => {
     const nearest = await loadNearbyPubComparisons({ ...widerBudget, sort: "distance" });
     expect(nearest.venues.map(({ id }) => id)).toEqual(["venue-e", "venue-c"]);
   });
-  it("starts with the chosen pub and the same serving at nearby eligible pubs", async () => {
+  it.each(["Guinness", "Guinness, Dublin"])("starts with the chosen pub and the same serving of %s nearby", async (drinkLabel) => {
     const rows = [
       { id: "venue-a", latitude: 51.51, longitude: -0.12, measure: "pint" },
       { id: "venue-b", latitude: 51.511, longitude: -0.12, measure: "half" },
@@ -84,8 +113,9 @@ describe("comparison service", () => {
         lat: row.latitude, lng: row.longitude }, slimVenue: {} };
     });
     data.index.mockResolvedValue(new Map(await Promise.all(rows.map(async ({ id }) => [id, await data.lookup(id)] as const))));
-    const seed = await loadPubComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" });
+    const seed = await loadPubComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel, serving: "pint" });
     expect(seed.request).toEqual({ venueIds: ["venue-a", "venue-c"], order: request.order });
+    expect(seed).toMatchObject(await loadPubComparisonCatalogue(seed.request.venueIds));
   });
   it("compares an undated listed bundle price", async () => {
     data.prices.mockResolvedValue([]);
@@ -138,7 +168,9 @@ describe("comparison service", () => {
     data.lookup.mockImplementation(async (id: string) => ({ status: "found", canonicalId: id, venue: pubs.find((v) => v.id === id) }));
     data.index.mockResolvedValue(new Map(pubs.map((venue) => [venue.id, { venue }])));
     data.prices.mockRejectedValue(new Error("London offline"));
-    expect((await loadPubComparisonCatalogue(ids)).meetingPoints).toEqual([]);
+    const catalogue = await loadPubComparisonCatalogue(ids);
+    expect(catalogue.meetingPoints).toEqual([]);
+    expect(catalogue.venues.map(pub => pub.address)).toEqual(["North Street, Leeds", "Leeds, LS1 1AA"]);
     await loadNearbyPubComparisons({ request: { ...request, venueIds: ids }, excludedVenueIds: [] });
     expect(data.index).toHaveBeenCalledWith(expect.objectContaining({ id: "leeds" }));
     await expect(loadPubComparison({ ...request, venueIds: ids, meetingPointId: "big-ben" })).rejects.toMatchObject({ status: 400 });
@@ -151,7 +183,10 @@ describe("comparison service", () => {
     const pub = { id, name: "The Three Cups", kind: "pub", lat: 53.95, lng: -1.08, address: "York", curatedVenueId: "" };
     data.base.mockResolvedValue(new Map([[id, { status: "ready", pub }]]));
     const result = await loadPubComparison({ ...request, venueIds: [id] });
-    expect(result.venues[0]).toMatchObject({ id, address: "York", totalPence: null, mapHref: expect.stringContaining("&at=") });
+    expect(result.venues[0]).toMatchObject({ id, address: "York", totalPence: null });
+    const link = new URL(result.venues[0]!.mapHref, "https://pubmaxxing.com");
+    expect(link.pathname).toBe("/map");
+    expect(Object.fromEntries(link.searchParams)).toEqual({ uk: "1", sel: id, at: "53.9500,-1.0800" });
     data.base.mockResolvedValue(new Map([[id, { status: "missing" }]]));
     await expect(loadPubComparisonCatalogue([id])).rejects.toMatchObject({ status: 404 });
     data.base.mockResolvedValue(new Map([[id, { status: "ready", pub: { ...pub, curatedVenueId: "venue-a" } }]]));

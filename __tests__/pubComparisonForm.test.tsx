@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PubComparisonCatalogue, PubComparisonResponse } from "@/lib/pubComparison";
 import { readComparisonDraft, saveComparisonDraft } from "@/lib/pubComparisonDraft";
-import { saveComparisonSeed } from "@/lib/pubComparisonSeed";
+import { readComparisonSeed, saveComparisonSeed } from "@/lib/pubComparisonSeed";
 
 const session = vi.hoisted(() => ({ accountRevision: 0, signedIn: false, resolving: false, messages: vi.fn() }));
 vi.mock("@/components/auth/authContext", () => ({
@@ -15,7 +15,9 @@ vi.mock("@/components/auth/authContext", () => ({
     providerAuthState: session.signedIn ? "authenticated" : session.resolving ? "unresolved" : "signed-out",
   }),
 }));
-vi.mock("@/lib/authedFetch", () => ({ authedActionJson: session.messages }));
+vi.mock("@/lib/authedFetch", async (original) => ({
+  ...await original<typeof import("@/lib/authedFetch")>(), authedActionJson: session.messages,
+}));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -62,6 +64,15 @@ async function click(label: string) {
   expect(button?.disabled, label).toBe(false);
   await act(async () => { button!.click(); });
 }
+async function selectChat() {
+  session.messages.mockResolvedValueOnce({ response: { ok: true }, body: {
+    status: "ready", conversations: [{ id: "thread-one", kind: "group", title: "Our group" }],
+  } });
+  await click("Load my conversations");
+  const select = container.querySelector<HTMLSelectElement>("#comparison-conversation")!;
+  expect(select.value).toBe("");
+  await act(async () => { select.value = "thread-one"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+}
 async function selectMeetingPoint(value: string) {
   const select = container.querySelector<HTMLSelectElement>("#comparison-meeting-point")!;
   await act(async () => { select.value = value; select.dispatchEvent(new Event("change", { bubbles: true })); });
@@ -71,6 +82,7 @@ async function render() {
 }
 
 beforeEach(async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   session.accountRevision = 0;
   session.resolving = false;
   session.signedIn = false;
@@ -140,6 +152,37 @@ describe("comparison request lifecycle", () => {
     expect(readComparisonDraft("guest")).toEqual({ venueIds: ["venue-a", "venue-b", "venue-c"], order, budgetPence: 2400 });
   });
 
+  it.each(["quick", "results"])("keeps one poll after a lost reply and an order edit (%s)", async (view) => {
+    session.signedIn = true;
+    saveComparisonDraft({ venueIds: ["venue-a", "venue-b"], order }, "account-a");
+    await render();
+    await reply(latest(), catalogue("Guinness"));
+    const removeDrink = () => act(async () => container.querySelector<HTMLButtonElement>('ul[aria-label="Your order"] button')!.click());
+    const send = async (lost: boolean) => {
+      await selectChat();
+      if (lost) session.messages.mockRejectedValueOnce(new TypeError("Connection closed after delivery"));
+      else session.messages.mockResolvedValueOnce({ response: { ok: true }, body: {} });
+      await click("Send this poll");
+      return JSON.parse(session.messages.mock.calls.at(-1)![1].body);
+    };
+    await removeDrink();
+    const first = await send(true);
+    expect(container.textContent).toContain("Check the conversation");
+    const drinks = container.querySelector<HTMLSelectElement>("#comparison-drink")!;
+    await act(async () => { drinks.selectedIndex = 1; drinks.dispatchEvent(new Event("change", { bubbles: true })); });
+    await click("Add to order");
+    if (view === "quick") await removeDrink();
+    else {
+      await click("Compare these pubs");
+      await reply(latest("POST"), result(700));
+      await click("Ask if either pub works");
+    }
+    expect(container.textContent).toContain("Check the conversation");
+    expect(await send(false)).toEqual(first);
+    expect(container.textContent).toContain("Poll sent.");
+    expect(container.textContent).not.toContain("Check the conversation");
+  });
+
   it("starts a fresh private poll when the same order is compared with a different nearby pub", async () => {
     session.signedIn = true;
     saveComparisonDraft({ venueIds: ["venue-a", "venue-b"], order }, "account-a");
@@ -156,13 +199,7 @@ describe("comparison request lifecycle", () => {
       await click(`Compare ${pub.name}`);
       await reply(latest("POST"), { ...result(600), venues: [origin, pub] });
       expect(container.textContent).not.toContain("Poll sent");
-      session.messages.mockResolvedValueOnce({ response: { ok: true }, body: {
-        status: "ready", conversations: [{ id: "thread-one", kind: "group", title: "Our group" }],
-      } });
-      await click("Load my conversations");
-      const select = container.querySelector<HTMLSelectElement>("#comparison-conversation")!;
-      expect(select.value).toBe("");
-      await act(async () => { select.value = "thread-one"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+      await selectChat();
       session.messages.mockResolvedValueOnce({ response: { ok: true }, body: {} });
       await click("Send this poll");
       expect(container.textContent).toContain("Poll sent");
@@ -182,6 +219,55 @@ describe("comparison request lifecycle", () => {
     await reply(obsolete, { origin: result(700).venues[0], venues: [{ ...result(600).venues[1], name: "Stale pub", distanceKm: 0.1 }] });
     expect(container.textContent).not.toContain("Stale pub");
   });
+  it("restores the exact drink in one request and refreshes the menu when the pubs change", async () => {
+    pending.length = 0;
+    saveComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" });
+    session.accountRevision++;
+    await render();
+    await reply(latest("POST"), { ...catalogue("Guinness"), request: { venueIds: pubs.map(pub => pub.id), order } });
+
+    expect(pending).toHaveLength(1);
+    expect(container.querySelector("#comparison-drink")?.textContent).toContain("Guinness");
+    expect(container.querySelector('ul[aria-label="Your order"]')?.textContent).toContain("1 × Guinness, pint");
+    await click("Remove");
+    expect(latest().url).toContain("venues=venue-b");
+    expect(container.querySelector("#comparison-drink")).toBeNull();
+  });
+
+  it("lets the reader retry the same serving after a temporary failure without saving it for another account", async () => {
+    const seed = { venueId: "venue-a", category: "beer" as const, drinkLabel: "Guinness", serving: "pint" };
+    saveComparisonSeed(seed);
+    session.accountRevision++;
+    await render();
+    await reply(latest("POST"), { error: "Too many comparisons. Try again shortly." }, 429);
+    expect(readComparisonSeed()).toBeNull();
+    expect(container.textContent).toContain("Guinness");
+    expect(container.textContent).not.toContain("Selected pub");
+    const first = latest("POST");
+    await click("Try this drink again");
+    const retry = latest("POST");
+    expect(retry).not.toBe(first);
+    expect(JSON.parse(String(retry.init.body))).toEqual({ seed });
+    await reply(retry, { ...catalogue("Guinness"), request: { venueIds: ["venue-a", "venue-b"], order } });
+    expect(container.textContent).not.toContain("Try this drink again");
+    expect(container.querySelector('ul[aria-label="Your order"]')?.textContent).toContain("1 × Guinness, pint");
+  });
+
+  it("drops a failed drink when the reader switches account", async () => {
+    saveComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Old ale", serving: "pint" });
+    session.accountRevision++;
+    await render();
+    await reply(latest("POST"), { error: "Try again shortly." }, 503);
+    expect(container.textContent).toContain("Try this drink again");
+    session.signedIn = true;
+    session.accountRevision++;
+    await render();
+    expect(container.textContent).not.toContain("Try this drink again");
+    expect(container.textContent).not.toContain("Old ale");
+    expect(pending.filter(({ init }) => init.method === "POST")).toHaveLength(1);
+  });
+
+
   it("replaces an old draft with the chosen pub and drink, and lets the guest edit them", async () => {
     saveComparisonSeed({ venueId: "venue-c", category: "beer", drinkLabel: "Guinness", serving: "pint" });
     session.accountRevision = 1;

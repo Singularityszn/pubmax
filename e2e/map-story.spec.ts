@@ -259,7 +259,7 @@ test.describe("map / venue sheet tabs", () => {
 
     // Price-first door (report D2): the visibility control is an extra, behind
     // the one disclosure.
-    await pintsPanel.getByRole("button", { name: "Add a photo or story" }).click();
+    await pintsPanel.getByRole("button", { name: "Add a story", exact: true }).click();
 
     const visibilityGroup = pintsPanel.getByRole("radiogroup", { name: "Visibility" });
     await expect(visibilityGroup).toBeVisible();

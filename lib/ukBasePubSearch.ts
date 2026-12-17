@@ -93,7 +93,7 @@ export function searchUkBasePubsByName(
   for (const pub of input.pubs) {
     // An unnamed pub's "Pub" is a label, not a name a drinker can search for.
     if (!pub.name || pub.unnamed || seen.has(pub.id)) continue;
-    const tier = placeNameTier(pub, query);
+    const tier = placeNameTier(pub, query, pub.address);
     if (tier === null) continue;
     seen.add(pub.id);
     const distanceKm = distanceKmFrom(originPoint, [pub.lng, pub.lat]);

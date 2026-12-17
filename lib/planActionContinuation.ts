@@ -13,7 +13,8 @@ export type PlanContinuationEvent =
   | { type: "signed_in"; userId: string }
   | { type: "returned"; userId: string; path: string; id: string }
   | { type: "saved"; userId: string; planId: string }
-  | { type: "shared"; userId: string; planId: string };
+  | { type: "shared"; userId: string; planId: string }
+  | { type: "claiming_handle"; userId: string };
 
 export const IDLE_PLAN_CONTINUATION: PlanContinuation = { phase: "idle" };
 export const PLAN_CONTINUATION_MAX_AGE_MS = 30 * 60_000;
@@ -63,6 +64,8 @@ export function transitionPlanContinuation(state: PlanContinuation, event: PlanC
         || (state.phase === "awaiting_share" && state.planId === event.planId);
       return forPlan ? IDLE_PLAN_CONTINUATION : state;
     }
+    case "claiming_handle":
+      return ownedBy(state, event.userId) ? IDLE_PLAN_CONTINUATION : state;
     default: {
       const unreachable: never = event;
       return unreachable;

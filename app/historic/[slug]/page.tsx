@@ -57,6 +57,10 @@ export const revalidate = 3600;
 // invents copy — an empty hook falls back to a neutral, honest sentence.
 function metaDescription(pub: HistoricPub): string {
   const hook = pub.hook?.replace(/\s+/g, " ").trim() ?? "";
+  // Some records only say "pub in London". Keep the source wording, including
+  // "former pub", and identify the place when the full hook still fits.
+  const named = `${pub.name} · ${hook}`;
+  if (hook && named.length <= 155 && !hook.toLowerCase().includes(pub.name.toLowerCase())) return named;
   const base =
     hook || `${pub.name}, a notable London pub. Cited from Wikipedia and Wikidata.`;
   return base.length > 155 ? `${base.slice(0, 154).trimEnd()}…` : base;

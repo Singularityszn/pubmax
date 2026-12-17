@@ -7,11 +7,17 @@ import { metadata as crawlsMetadata } from "@/app/crawls/page";
 import { metadata as mapMetadata } from "@/app/map/page";
 import { metadata as palMetadata } from "@/app/pal/page";
 import { metadata as tonightMetadata } from "@/app/tonight/page";
+import { metadata as momentMetadata } from "@/app/moment/page";
 import { metadata as homeMetadata } from "@/app/page";
 
 // The committed public snapshot is a genuine empty read. A populated fixture
 // is exercised by the admission tests, independently of this display wording.
 describe("the public discovery metadata", () => {
+  it("keeps the private composer and its return links out of search", () => {
+    expect(momentMetadata.robots).toMatchObject({ index: false });
+    expect(momentMetadata.alternates?.canonical).toBe("/moment");
+  });
+
   it("gives the homepage its own friends-and-planning description in the document head", () => {
     expect(homeMetadata.title).toEqual({
       absolute: "PUBMAXX | Cheap pints, pubs and bars in London",

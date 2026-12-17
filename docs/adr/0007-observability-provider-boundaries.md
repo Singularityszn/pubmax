@@ -44,6 +44,6 @@ analytics content to become a shadow user profile.
 
 - The shared analytics registry remains the code-level schema even when a sink changes.
 - Visitor statistics start by default unless the site switch, an earlier No thanks, or Do Not Track disables them. PostHog estimates daily visitors without person profiles or stored browser identifiers. Visitor identity never joins an account or another day.
-- Session replay and automatic product capture remain disabled. ADR 0009 owns the allowed browser SDK event classes and context. Browser exceptions share the off switch and contain bounded error types and coarse surfaces, without messages or stacks.
+- Session replay and automatic product capture remain disabled. ADR 0009 owns the allowed browser SDK event classes and context. Browser exceptions share the off switch and contain bounded error types, coarse surfaces and first-party stack frames, without messages.
 - Browser exceptions use PostHog's supported error tracking; server errors remain in
   Vercel logs. Arize is not a general error-monitoring sink.
