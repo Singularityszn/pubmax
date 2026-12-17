@@ -24,7 +24,6 @@ export default async function TonightPage(props: { searchParams?: Promise<Record
     loadTodayWhatsOnAnswer(now, { pubOnly: true, limit: 60 }), loadTodayOutAnswer(now), loadZonePintIndex(),
   ]);
   return <TonightClient
-    initialOffers={search?.view === "offers"}
     city={typeof search?.city === "string" ? parseCityId(search.city) : null}
     to={search && isNightAreaSlug(search.to) ? search.to : null}
     initialListings={{ whatsOn, out: initialTonightOutAnswer(out, now), renderedAt: now }} zoneIndex={zoneIndex} full={search?.nights === "all"} past={search?.period === "past"} />;

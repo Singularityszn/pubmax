@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import OpenCrawlTagFilter from "@/components/social/OpenCrawlTagFilter";
@@ -299,8 +299,7 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
         </section>);
 }
 
-export default function TonightClient({ initialOffers = false, city, to, initialListings, zoneIndex = null, full = false, past = false }: {
-  initialOffers?: boolean;
+export default function TonightClient({ city, to, initialListings, zoneIndex = null, full = false, past = false }: {
   city?: string | null;
   to?: string | null;
   initialListings?: InitialVibesListings; zoneIndex?: ZonePintIndex | null; full?: boolean; past?: boolean }) {
@@ -319,9 +318,10 @@ export default function TonightClient({ initialOffers = false, city, to, initial
   // A clock tick redraws labels without repeatedly reading an account's nights.
   const nightsRead = useVibesNights(userId, auth.handle, past, mountedAt);
   const nights = viewerNights(nightsRead, viewer.signedOut, userId);
-  const [selected, setCategory] = useState<Category | null>(initialOffers ? "deal" : null);
+  const [categoryFilter, setCategory] = useState<Exclude<Category, "deal"> | null>(null);
+  const selected = useSearchParams()?.get("view") === "offers" ? "deal" : categoryFilter;
   function setSelected(next: Category | null) {
-    setCategory(next);
+    setCategory(next === "deal" ? null : next);
     if (selected !== "deal" && next !== "deal") return;
     const url = new URL(window.location.href);
     if (next === "deal") url.searchParams.set("view", "offers");
