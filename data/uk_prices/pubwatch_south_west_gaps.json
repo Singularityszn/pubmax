@@ -4,9 +4,9 @@
   "readAt": "2026-12-17T05:55:48.950Z",
   "counts": {
     "pagesRead": 165,
-    "pricedPages": 136,
+    "pricedPages": 135,
     "droppedUnnamed": 0,
-    "rows": 455
+    "rows": 453
   },
   "rows": [
     {
@@ -2849,26 +2849,6 @@
       "servingSize": "125ml",
       "priceGbp": 6,
       "observedAt": "2026-08-05"
-    },
-    {
-      "venueId": "venue-uk-n659254011",
-      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-taunton--wyndham-arms--n659254011",
-      "category": "wine",
-      "drinkLabel": "house red (variety not listed)",
-      "drinkSubtype": "wine-red",
-      "servingSize": "175ml",
-      "priceGbp": 5.95,
-      "observedAt": "2026-12-15"
-    },
-    {
-      "venueId": "venue-uk-n659254011",
-      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-taunton--wyndham-arms--n659254011",
-      "category": "wine",
-      "drinkLabel": "house white (variety not listed)",
-      "drinkSubtype": "wine-white",
-      "servingSize": "175ml",
-      "priceGbp": 5.95,
-      "observedAt": "2026-12-15"
     },
     {
       "venueId": "venue-uk-n7861212085",

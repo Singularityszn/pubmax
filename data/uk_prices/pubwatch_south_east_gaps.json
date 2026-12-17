@@ -6,7 +6,7 @@
     "pagesRead": 390,
     "pricedPages": 331,
     "droppedUnnamed": 0,
-    "rows": 1006
+    "rows": 1005
   },
   "rows": [
     {
@@ -6763,16 +6763,6 @@
       "category": "wine",
       "drinkLabel": "Anciens Temps Blanc, Vin de France",
       "drinkSubtype": "wine-white",
-      "servingSize": "175ml",
-      "priceGbp": 6.6,
-      "observedAt": "2026-12-15"
-    },
-    {
-      "venueId": "venue-uk-w1230545570",
-      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--waggon-horses--w1230545570",
-      "category": "wine",
-      "drinkLabel": "Artolas Red, Vidigal",
-      "drinkSubtype": "wine-red",
       "servingSize": "175ml",
       "priceGbp": 6.6,
       "observedAt": "2026-12-15"
