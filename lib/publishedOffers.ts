@@ -79,7 +79,7 @@ export const publishedOffers: PubOffer[] = [
     title: "Two cocktails for £15",
     terms: "From opening time. Check entry restrictions for major sporting events.",
     windows: [{days: [1, 2, 3, 4], start: "16:00", end: "19:00"}, {days: [5], start: "15:00", end: "19:00"}],
-    dayDeals: [{days: [1], title: "£7 margaritas until 21:00", terms: "Mondays. Ask when the offer starts."}],
+    dayDeals: [{days: [1], until: "21:00", title: "£7 margaritas until 21:00", terms: "Mondays. Ask when the offer starts."}],
   },
   {
     venueId: "venue-uk-w1334276049",

@@ -21,7 +21,7 @@ export type PubOffer = {
   terms: string;
   windows: OfferWindow[];
   // Weekdays alone cannot establish a live offer or a calendar appointment.
-  dayDeals?: Omit<OfferWindow, "start" | "end">[];
+  dayDeals?: (Omit<OfferWindow, "start" | "end"> & { until?: string })[];
   // A dated entry replaces every regular session that day. Empty means closed or uncertain.
   exceptions?: Record<string, OfferWindow[]>;
   endDate?: string;
@@ -60,9 +60,17 @@ export function dayDealsForVisit(pub: PubOffer, date: string, now: number) {
   if (!pub.dayDeals || pub.exceptions?.[date] || date < londonDayKey(now)
     || instant(date, "00:00", 1) > validUntil(pub, date, now)) return [];
   const day = new Date(date).getUTCDay();
-  return pub.dayDeals.filter((deal) => deal.days.includes(day)).map((deal) => ({
+  return pub.dayDeals.filter((deal) =>
+    deal.days.includes(day) && (!deal.until || now < instant(date, deal.until))).map((deal) => ({
     pub, date, title: deal.title ?? pub.title, terms: deal.terms ?? pub.terms, source: deal.source ?? pub.source,
   }));
+}
+
+// Keep the chosen date when one special repeats on several days this week.
+export function weeklyDeals(pub: PubOffer, dates: string[], now: number, chosen: string | null) {
+  const deals = dates.flatMap((date) => dayDealsForVisit(pub, date, now));
+  deals.sort((a, b) => Number(b.date === chosen) - Number(a.date === chosen));
+  return deals.filter((deal, index) => deals.findIndex((row) => row.title === deal.title) === index);
 }
 
 export function offerSlots(pub: PubOffer, date: string, now: number): OfferSlot[] {

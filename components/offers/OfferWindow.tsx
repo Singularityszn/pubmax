@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { publishedOffers } from "@/lib/publishedOffers";
-import { dayDealsForVisit, offerDate, offerDays, offerDayName, offerSlots, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
+import { weeklyDeals, offerDate, offerDays, offerDayName, offerSlots, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
 import { Button } from "@/components/ui/button";
 import "./offers.css";
 
@@ -70,12 +70,16 @@ function PubSchedule({ pub }: { pub: PubOffer }) {
   const slots = dates.flatMap((date) => offerSlots(pub, date, now));
   const selected = slots.find((slot) => String(slot.startsAt) === chosen);
   const first = selected ?? slots[0];
-  const allDays = dates.flatMap((date) => dayDealsForVisit(pub, date, now));
-  const weekly = allDays.filter((deal, index) => allDays.findIndex((row) => row.title === deal.title) === index);
+  const weekly = weeklyDeals(pub, dates, now, chosen);
+  const selectedDay = weekly.filter((deal) => deal.date === chosen);
+  const showDeal = (deal: (typeof weekly)[number]) => <div key={deal.title} className="pubOfferDay">
+    <DayDeal deal={deal} now={now} />
+  </div>;
   if (!first && !chosen && !weekly.length) return null;
   return <section className="pubOfferBlock" aria-label="Drink deals">
     <h3>Drink deals</h3>
-    {chosen && !selected ? <p className="pubOfferNote">That time is no longer listed.</p> : null}
+    {chosen && !selected && !selectedDay.length ? <p className="pubOfferNote">That time is no longer listed.</p> : null}
+    {selectedDay.map(showDeal)}
     {first ? <>
       <p className="pubOfferNote">UK time · Check holiday hours before you go.</p>
       <OfferWindow slot={first} now={now} />
@@ -86,8 +90,6 @@ function PubSchedule({ pub }: { pub: PubOffer }) {
         <OfferWindow slot={slot} now={now} />
       </div>)}
     </details> : null}
-    {weekly.map((deal) => <div key={deal.title} className="pubOfferDay">
-      <DayDeal deal={deal} now={now} />
-    </div>)}
+    {weekly.filter((deal) => deal.date !== chosen).map(showDeal)}
   </section>;
 }

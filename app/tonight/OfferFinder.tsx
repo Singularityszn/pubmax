@@ -21,8 +21,8 @@ function near(pub: PubOffer, destination: TonightDestination | null) {
   return haversineKm(destination.center, [pub.lng, pub.lat]) <= TONIGHT_NEAR_KM;
 }
 
-function OfferMapLink({ pub, start }: { pub: PubOffer; start?: number }) {
-  const query = { sel: pub.venueId, at: pub.lat + "," + pub.lng, ...(start ? { offer: start } : {}) };
+function OfferMapLink({ pub, offer }: { pub: PubOffer; offer: number | string }) {
+  const query = { sel: pub.venueId, at: pub.lat + "," + pub.lng, offer };
   return <Link<string> href={{ pathname: "/map", query }} prefetch={false} className="pubOfferPub">
     <MapPin size={16} aria-hidden="true" />{pub.name} · {pub.area}
   </Link>;
@@ -62,7 +62,7 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
       {windows.map((slot) => {
         const pub = slot.pub;
         return <li className="pubOfferBlock" key={pub.venueId + slot.startsAt}>
-          <OfferMapLink pub={pub} start={slot.startsAt} />
+          <OfferMapLink pub={pub} offer={slot.startsAt} />
           <OfferWindow slot={slot} now={now} />
         </li>;
       })}
@@ -71,7 +71,7 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
       <h4>Offers without confirmed hours</h4>
       <ul className="pubOfferGrid">
         {weekly.map((deal) => <li className="pubOfferBlock" key={deal.pub.venueId + deal.title}>
-          <OfferMapLink pub={deal.pub} />
+          <OfferMapLink pub={deal.pub} offer={deal.date} />
           <DayDeal deal={deal} now={now} />
         </li>)}
       </ul>
