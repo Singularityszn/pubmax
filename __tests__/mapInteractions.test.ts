@@ -273,7 +273,10 @@ describe("cluster rim interactions", () => {
     return { expansion, map, cinematic, reply };
   }
 
-  it.each([[5, 13, 12, 13], [22, 13, 12, 13], [14, 14, 12, 13], [14, 12, 11, 11]])(
+  it.each([
+    [7, 13, 12, 13], [18, 13, 12, 13], [14, 14, 12, 13],
+    [5, 13, 12, 13], [22, 13, 12, 13], [14, 12, 11, 11],
+  ])(
     "bounds a worker reply of %i to zoom %i from %i with a cluster limit of %i",
     async (zoom, expected, current, limit) => {
       const { cinematic, reply } = clickWith("clusters", zoom, current, limit);

@@ -39,6 +39,7 @@ import {
   type VisitRankingEventInput, type VisitRankingRead, type VisitRankingSave,
 } from "@/lib/rankAfterVisitState";
 
+import BeermatOffer from "./BeermatOffer";
 import { useTellYourLot } from "./useTellYourLot";
 import {
   rankingSubject,
@@ -307,6 +308,7 @@ function VisitRanking({ visit, nextVisit, onSkip, accountRevision }: {
               Next: {nextVisit.venueName}
             </button>
           ) : null}
+          <BeermatOffer visit={{ venueId, venueName }} />
         </>
       ) : null}
 

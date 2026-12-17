@@ -5,6 +5,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
+import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
+import type { BoroughBounds } from "@/lib/queryBoroughBounds";
 import { shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
 import type { CityId } from "@/lib/cities";
@@ -82,6 +84,7 @@ function persistOnboardingDismissal(): void {
 
 type PubMaxingShellProps = {
   cityId?: CityId;
+  boroughBounds?: readonly BoroughBounds[];
   fairPintPrelude?: ReactNode;
   // Server-resolved uncovered-place arrival, checked against our own place
   // index (lib/ukPlaceIndex.server). The client never reads the place name off
@@ -101,6 +104,7 @@ type PubMaxingShellProps = {
 
 export default function PubMaxingShell({
   cityId = DEFAULT_CITY_ID,
+  boroughBounds = [],
   fairPintPrelude,
   placeArrival = null,
   ukNationalBrowse = false,
@@ -144,14 +148,16 @@ export default function PubMaxingShell({
       <MapPricesReadContext.Provider value={pricesReadLine}>
         <h1 className="sr-only">{mapDisplayName} pub map</h1>
         {fairPintPrelude}
-        <FairPintMapLoader
-          loading={<DynamicMapSkeleton />}
-          key={cityId}
-          cityId={cityId}
-          placeArrival={placeArrival}
-          nationalBrowse={ukNationalBrowse}
-          zonePintIndex={zonePintIndex}
-        />
+        <BoroughBoundsContext.Provider value={boroughBounds}>
+          <FairPintMapLoader
+            loading={<DynamicMapSkeleton />}
+            key={cityId}
+            cityId={cityId}
+            placeArrival={placeArrival}
+            nationalBrowse={ukNationalBrowse}
+            zonePintIndex={zonePintIndex}
+          />
+        </BoroughBoundsContext.Provider>
       </MapPricesReadContext.Provider>
     </MapSkeletonCityContext.Provider>
   );

@@ -21,7 +21,7 @@ import {
 import { loadMapOpeningLayers } from "@/lib/mapOpeningPreview.server";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
 import { pintShareCardVenue, pintShareMetadata } from "@/lib/pintShare";
-import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
+import { loadMapBoroughBounds, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 
 type CityMapPageProps = {
   params: Promise<{ city: string }>;
@@ -64,7 +64,9 @@ export default async function CityMapPage({ params }: CityMapPageProps) {
   if (!cityId || !getCity(cityId).enabled) notFound();
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const fairPintArea = nearestNightAreaForViewport(cityId, getCity(cityId).mapView.center)?.name;
-  const zonePintIndex = cityId === "london" ? await loadZonePintIndex() : null;
+  const [zonePintIndex, boroughBounds] = cityId === "london"
+    ? await Promise.all([loadZonePintIndex(), loadMapBoroughBounds()])
+    : [null, undefined];
   const openingLayers = cityId === "london" ? await loadMapOpeningLayers() : null;
   return (
     <>
@@ -74,7 +76,13 @@ export default async function CityMapPage({ params }: CityMapPageProps) {
         <script async src={`/map-first-paint-init.js?v=${encodeURIComponent(mapWarmVersion)}`} />
       ) : null}
       {openingLayers ? <MapOpeningLayers layers={openingLayers} /> : null}
-      <PubMaxingShell cityId={cityId} fairPintPrelude={supportsFairPint(cityId) && fairPintArea ? <FairPintPrelude area={fairPintArea} nonce={nonce} /> : null} zonePintIndex={zonePintIndex} pricesReadLine={mapPricesReadLineFor(cityId, zonePintIndex)} />
+      <PubMaxingShell
+        cityId={cityId}
+        fairPintPrelude={supportsFairPint(cityId) && fairPintArea ? <FairPintPrelude area={fairPintArea} nonce={nonce} /> : null}
+        zonePintIndex={zonePintIndex}
+        boroughBounds={boroughBounds}
+        pricesReadLine={mapPricesReadLineFor(cityId, zonePintIndex)}
+      />
       <MapPageParsed />
     </>
   );

@@ -10,9 +10,9 @@ import { useSpringValue } from "@/lib/useSpringValue";
 import Kicker from "@/components/ui/kicker";
 import SurfaceNav from "@/components/ui/surface-nav";
 import { homeActionLabel } from "@/lib/surfaceStack";
-import { sheetChrome, useSheetHeightDrag } from "@/components/mobile/useSheetHeightDrag";
+import { sheetChrome, useSheetHeightDrag, type SheetHeightDrag } from "@/components/mobile/useSheetHeightDrag";
 import { SheetFooterContext } from "@/components/mobile/sheetFooterContext";
-import { MapSheetBrowseContext } from "@/components/mobile/mapSheetBrowseContext";
+import { MapSheetBrowseContext, VenueSheetExpandContext } from "@/components/mobile/mapSheetBrowseContext";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { mobileSheetFocusContained, mobileSheetIsModal } from "@/lib/mobileSheetA11y";
@@ -77,6 +77,24 @@ function useSheetExit({ kind, title, kicker, children, sheetRef, sheetHeight, ca
     });
   }, [cancelDismiss, children, exit, animateTo, jumpTo, kind, kicker, owner, sheetHeight, sheetRef, title]);
   return { visibleExit, exitHeight, closeExplicitly };
+}
+
+function sheetPresentation(kind: SharedSheetKind, drag: SheetHeightDrag, exitHeight?: number) {
+  const { sheetSnap, sheetHeight, dragging, settling, entering } = drag;
+  const side = kind === "venue" ? "right" : kind === "planner" ? "left" : "contextual";
+  const style: React.CSSProperties = {
+    maxHeight: `${Math.max(0, exitHeight ?? sheetHeight)}px`,
+    // Phone snaps change real geometry so the footer stays at the visible
+    // bottom at peek, half, and full. Fence that layout work to this sheet and
+    // drop compositor hints as soon as the spring rests.
+    willChange: dragging || settling || exitHeight != null ? "max-height" : "auto",
+  };
+
+  return {
+    style,
+    "data-sheet-motion": dragging ? "dragging" : settling ? "settling" : entering ? "entering" : "idle",
+    className: `mapDrawer mobileSharedSheet ${side} open sheet-${sheetSnap}${dragging ? " sheet-dragging" : ""}${settling ? " sheet-settling" : ""}${entering ? " sheet-entering" : ""}`,
+  };
 }
 
 function sheetCloseLabel({ backLabel, homeTitle, closeLabel, kind, title }: {
@@ -182,6 +200,7 @@ export default function MobileSharedSheet({
     onDismissRef.current();
   }, []);
 
+  const drag = useSheetHeightDrag(finishDismiss);
   const {
     sheetSnap,
     setSheetSnap,
@@ -198,7 +217,7 @@ export default function MobileSharedSheet({
     onSheetDragEnd,
     onSheetDragCaptureLost,
     cancelDrag,
-  } = useSheetHeightDrag(finishDismiss);
+  } = drag;
   const { visibleExit, exitHeight, closeExplicitly } = useSheetExit({
     kind, title, kicker, children, sheetRef, sheetHeight, cancelDismiss,
   });
@@ -368,6 +387,7 @@ export default function MobileSharedSheet({
   );
 
   const browseMap = useCallback(() => setSheetSnap("peek"), [setSheetSnap]);
+  const expandVenue = useCallback(() => setSheetSnap("full"), [setSheetSnap]);
   useEffect(() => {
     if (plannerMapExposed) detentRef.current?.focus({ preventScroll: true });
   }, [plannerMapExposed]);
@@ -378,14 +398,6 @@ export default function MobileSharedSheet({
   // name. Deeper down that name would be a lie: the control leaves every open
   // sheet, not this one, so it says where the reader lands instead.
   const closeButtonLabel = sheetCloseLabel({ backLabel, homeTitle, closeLabel, kind, title });
-
-  const sectionStyle: React.CSSProperties = {
-    maxHeight: `${Math.max(0, visibleExit ? exitHeight : sheetHeight)}px`,
-    // Phone snaps change real geometry so the footer stays at the visible
-    // bottom at peek, half, and full. Fence that layout work to this sheet and
-    // drop compositor hints as soon as the spring rests.
-    willChange: dragging || settling || visibleExit ? "max-height" : "auto",
-  };
 
   return createPortal(
     <div
@@ -410,16 +422,12 @@ export default function MobileSharedSheet({
       <section
         ref={sheetRef}
         data-surface={surface}
-        data-sheet-motion={
-          dragging ? "dragging" : settling ? "settling" : entering ? "entering" : "idle"
-        }
-        className={`mapDrawer mobileSharedSheet ${presented.kind === "venue" ? "right" : presented.kind === "planner" ? "left" : "contextual"} open sheet-${sheetSnap}${dragging ? " sheet-dragging" : ""}${settling ? " sheet-settling" : ""}${entering ? " sheet-entering" : ""}`}
+        {...sheetPresentation(presented.kind, drag, visibleExit ? exitHeight : undefined)}
         role={sheetModal ? "dialog" : undefined}
         // Primary navigation stays reachable outside this map surface. A
         // strict modal elsewhere owns aria-modal and withdraws those tabs.
         aria-labelledby={titleId}
         tabIndex={-1}
-        style={sectionStyle}
         onScrollCapture={interruptAndSettle}
       >
         <header
@@ -468,7 +476,9 @@ export default function MobileSharedSheet({
         </header>
         <div key={presented.kind} className="mobileSharedSheetBody" inert={plannerMapExposed}>
           <MapSheetBrowseContext.Provider value={kind === "planner" ? browseMap : null}>
-            <SheetFooterContext.Provider value={footerEl}>{presented.children}</SheetFooterContext.Provider>
+            <VenueSheetExpandContext.Provider value={kind === "venue" ? expandVenue : null}>
+              <SheetFooterContext.Provider value={footerEl}>{presented.children}</SheetFooterContext.Provider>
+            </VenueSheetExpandContext.Provider>
           </MapSheetBrowseContext.Provider>
         </div>
         {/* Footer slot: the venue command bar portals in here (SheetFooterContext)

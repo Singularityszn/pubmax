@@ -1,5 +1,6 @@
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
+import { pubClusterExpansionZoom } from "./pinZoom";
 import type { useMapCamera } from "./useMapCamera";
 
 export async function zoomIntoPubCluster(
@@ -11,6 +12,7 @@ export async function zoomIntoPubCluster(
   const source = map.getSource<GeoJSONSource>("pubs");
   if (!source) return;
   const token = nextCameraRequestToken();
+  const current = map.getZoom();
   let expansion: number;
   try {
     expansion = await source.getClusterExpansionZoom(clusterId);
@@ -20,11 +22,7 @@ export async function zoomIntoPubCluster(
   }
   if (map.getSource("pubs") !== source) return;
 
-  // Loading more pubs can give the tapped cluster's ID a different meaning.
-  // A tap can only go in, and all clusters split by the first unclustered zoom.
-  const next = Math.floor(map.getZoom()) + 1;
-  const limit = source.getClusterOptions().clusterMaxZoom + 1;
-  if (next > limit) return;
-  const zoom = expansion >= next && expansion <= limit ? expansion : next;
+  const zoom = pubClusterExpansionZoom(current, expansion, source.getClusterOptions().clusterMaxZoom);
+  if (zoom === null || zoom <= map.getZoom()) return;
   cinematic({ center, zoom, duration: 700 }, "cluster", "user", token);
 }

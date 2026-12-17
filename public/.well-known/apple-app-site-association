@@ -5,9 +5,12 @@
         "appIDs": ["TEAMID.com.pubmaxx.app"],
         "components": [
           { "/": "/plan/*", "comment": "Shared plan deep links open in the app" },
+          { "/": "/invite/*", "comment": "Open a shared Plan invitation" },
+          { "/": "/guides", "comment": "Open the pub walk selected by the sender" },
           { "/": "/rounds/*", "comment": "Round invites open in the app" },
           { "/": "/social/leagues/join/*" },
           { "/": "/p/*", "comment": "Pub detail pages open in the app" },
+          { "/": "/pubs/*", "comment": "Open the pub in a shared question or on a beermat" },
           { "/": "/map", "comment": "A shared pin carries its pub in the query" },
           { "/": "/map/*", "comment": "A shared city map opens in the app" },
           { "/": "/venue/*", "comment": "Venue permalinks open on the map" },

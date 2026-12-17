@@ -5,7 +5,8 @@ import type { Route } from "next";
 
 import { priceContributionMapHref } from "@/lib/priceContributionIntent";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
-import { cityIdFromVenueId } from "@/lib/cityVenueIds";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { UK_NATIONAL_MAP_HREF } from "@/lib/ukNationalBrowse";
 
 /** Canonical "open this pub on the map" link — `?sel=` selects the venue on load. */
 export function venueMapUrl(id: string): Route {
@@ -13,6 +14,14 @@ export function venueMapUrl(id: string): Route {
     cityIdFromVenueId(id),
     `sel=${encodeURIComponent(id)}`,
   );
+}
+
+export function venueShareMapUrl(id: string, selectionHint: string): Route {
+  if (!selectionHint) return venueMapUrl(id);
+  const pin = isNationalBaseVenueId(id)
+    ? `${UK_NATIONAL_MAP_HREF}&sel=${encodeURIComponent(id)}`
+    : venueMapUrl(id);
+  return `${pin}&at=${encodeURIComponent(selectionHint)}` as Route;
 }
 
 export function venuePriceContributionUrl(id: string): Route {
