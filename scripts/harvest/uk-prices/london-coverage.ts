@@ -160,13 +160,20 @@ async function inspect(target: Target): Promise<VenueResult> {
   if (!home?.body || home.format !== "html") return result(blocked ? "fetch-blocked" : "no-price", "No readable official landing page.");
   const links = sameSiteLinks(home.body, home.finalUrl);
   // Read linked terms pages before extracting prices, including sites with recorded permission.
-  const termsUrls = new Set(links
-    .filter((url) => /\b(?:terms|website-usage)\b/i.test(url.pathname))
-    .map((url) => url.href));
+  const isTermsPage = (url: URL) => /\b(?:terms|website-usage)\b/i.test(url.pathname);
+  const isLegalIndex = (url: URL) => /\/legals?(?:\.html?)?\/?$/i.test(url.pathname);
+  const termsUrls = new Set(links.filter((url) => isTermsPage(url) || isLegalIndex(url)).map((url) => url.href));
   for (const termsUrl of termsUrls) {
     const terms = await readPage(termsUrl);
     if (!terms?.body || termsRestrictCollection(terms.body, terms.format)) {
       return result("fetch-blocked", "The publisher restricts collection or its linked terms were unreadable.");
+    }
+    // Some operators put website terms one link beyond the legal index.
+    // Only follow terms links there. The set also deduplicates fragment links.
+    if (terms.format === "html" && isLegalIndex(new URL(termsUrl))) {
+      for (const link of sameSiteLinks(terms.body, terms.finalUrl)) {
+        if (isTermsPage(link) && !isLegalIndex(link) && !fetched.has(link.href)) termsUrls.add(link.href);
+      }
     }
   }
   const branch = { name: target.name, website: target.url, address: target.address };
