@@ -643,6 +643,7 @@ export const decemberOffers: PubOffer[] = [
     title: "Two cocktails for £14",
     terms: "The Spritz & Fizz list also offers two for £14. Ask about mixing lists.",
     windows: [{ days: [0, 1, 2, 3, 4, 5, 6], start: "17:00", end: "19:00" }],
+    endDate: "2027-01-01",
     exceptions: holidays,
   },
   {
