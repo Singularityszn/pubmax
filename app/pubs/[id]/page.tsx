@@ -171,7 +171,7 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
     const size = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
     const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
     const price = formatPrice(row.priceGbp);
-    const key = JSON.stringify([name, serving, price]);
+    const key = JSON.stringify([name, serving?.toLowerCase(), price]);
     if (seen.has(key)) return [];
     seen.add(key);
     return [{ name, serving, price }];
