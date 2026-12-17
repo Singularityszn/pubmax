@@ -95,5 +95,14 @@
     "observedAt": "2026-12-17",
     "sourceUrl": "https://www.pubology.co.uk/pubs/5336.html",
     "sourceName": "London Pubology"
+  },
+  {
+    "venueId": "venue-uk-n4318025243",
+    "osmRef": "n4318025243",
+    "name": "The Clarence",
+    "longTerm": true,
+    "sourceUrl": "https://camra.org.uk/pubs/clarence-bury-152638",
+    "observedAt": "2026-12-17",
+    "sourceName": "CAMRA"
   }
 ]
