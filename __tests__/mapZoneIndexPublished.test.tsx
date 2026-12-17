@@ -29,6 +29,7 @@ import MapPage from "@/app/map/page";
 import PubMaxingShell from "@/components/PubMaxingShell";
 import { computeZonePintIndex, MIN_PRICED_VENUES, publishedOrLoadedZoneIndex } from "@/lib/zones";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
+import { boroughBoundsForQuery, type BoroughBounds } from "@/lib/queryBoroughBounds";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => vi.unstubAllGlobals());
@@ -56,6 +57,27 @@ function shellProps(page: ReactElement): Record<string, unknown> {
   expect(shell, "the page renders PubMaxingShell").toBeDefined();
   return (shell as ReactElement).props as Record<string, unknown>;
 }
+
+it("frames the borough even when the opening cells only match its name on a street elsewhere", async () => {
+  const { boroughBounds } = shellProps((await MapPage()) as ReactElement);
+  const frame = (query: string) => boroughBoundsForQuery(query, boroughBounds as BoroughBounds[]);
+  const greenwich = frame("?q=Greenwich");
+  expect(greenwich).not.toBeNull();
+  const [, west, south, east, north] = greenwich!;
+  expect(west).toBeGreaterThan(-0.1);
+  expect(west).toBeLessThan(0);
+  expect(east).toBeGreaterThan(0);
+  expect(south).toBeLessThan(51.48);
+  expect(north).toBeGreaterThan(51.48);
+  expect(frame("?q=greenwich&mode=suggest")).toEqual(greenwich);
+  expect(frame("?q=Greenwich+Street")).toBeNull();
+  expect(frame("?q=Greenwich&sel=venue-other")).toBeNull();
+  expect(frame("?q=Greenwich&drink=beer")).toBeNull();
+  expect(frame("?q=Greenwich&uk=1")).toBeNull();
+  const city = (name: string) => CityMapPage({ params: Promise.resolve({ city: name }) });
+  expect(shellProps(await city("london")).boroughBounds).toEqual(boroughBounds);
+  expect(shellProps(await city("leeds")).boroughBounds).toBeUndefined();
+});
 
 describe("the map's fare-zone medians are the published ones", () => {
   it("/map hands the shell the same roll-up /pint-index prints", async () => {

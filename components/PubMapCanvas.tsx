@@ -189,6 +189,7 @@ import {
   phoneSelectCameraOffset,
   latestMapCameraRequestToken,
   palCameraDefaults,
+  useBoroughOpening,
   useMapCamera,
   useNearbyCameraFraming,
   useRouteCameraFraming,
@@ -494,19 +495,11 @@ type PubMapCanvasProps = {
   coffeePilotCafes?: readonly CoffeePilotCafe[];
   /** London restaurants to draw. Empty unless their layer is shown (lib/londonRestaurants.ts). */
   londonRestaurants: readonly LondonVenue[];
-  /**
-   * Borough browse arrival (`?q=`): fit the filtered venue set once after
-   * style/load so outer-London places land framed, not on the city default.
-   */
-  fitQueryOnArrival?: boolean;
-  /**
-   * Reframes the current query matches when the parent increments the token.
-   * Typed multi-result searches and restored queries use this path. A restored
-   * single match stays unselected, while a typed single match opens its sheet.
-   * Starts at 0 so this token does not move the camera on first paint.
-   */
+  /** The frozen arrival query, before the map writes its own URL. */
+  queryArrival?: string;
+  /** Restores the arrival query when its matches are ready. */
   searchFitToken?: number;
-  /** Explicit Show matching pubs request. Each click has its own identity. */
+  /** A typed search or an explicit Show matching pubs request. */
   searchRecoveryToken?: number;
   /** Search matches to frame while surrounding venues stay on the map. */
   queryVenues?: Venue[];
@@ -668,7 +661,7 @@ function withPubMapCanvasDefaults({
   tonightOpportunities = [],
   tonightOverlayVisible = false,
   coffeePilotCafes = NO_COFFEE_PILOT_CAFES,
-  fitQueryOnArrival = false,
+  queryArrival = "",
   searchFitToken = 0,
   userLocation = null,
   readerPosition = null,
@@ -709,7 +702,7 @@ function withPubMapCanvasDefaults({
     tonightOpportunities,
     tonightOverlayVisible,
     coffeePilotCafes,
-    fitQueryOnArrival,
+    queryArrival,
     searchFitToken,
     userLocation,
     readerPosition,
@@ -778,10 +771,7 @@ function usePalAccountBoundaryRetirement(
 }
 
 export default function PubMapCanvas(props: PubMapCanvasProps) {
-  // `useMemo` keyed on `props` recomputes whenever the parent renders. It is
-  // here for React Compiler, which treats a value handed to a helper it cannot
-  // see through as possibly mutated and would otherwise drop the memo blocks
-  // that read these props.
+  // Memoize the defaults so React Compiler can preserve the dependent memos.
   const {
     venues,
     filteredVenueCount,
@@ -829,7 +819,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     onMapErrored,
     onMapConstructed,
     onMapInstance,
-    mapView,
+    mapView: initialView,
     resumeViewport,
     maxBounds,
     poisPath,
@@ -843,7 +833,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     onTonightOpportunityClick,
     coffeePilotCafes,
     londonRestaurants,
-    fitQueryOnArrival,
+    queryArrival,
     searchFitToken,
     searchRecoveryToken,
     queryVenues = venues,
@@ -870,6 +860,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     onUserCameraMove,
     onBoundsChange,
   } = useMemo(() => withPubMapCanvasDefaults(props), [props]);
+  const { boroughFramed, mapView } = useBoroughOpening(queryArrival, initialView);
   const showLandmarks = cityLandmarks.length > 0;
   const landmarkById = useCallback(
     (id: string | null | undefined) =>
@@ -4476,22 +4467,20 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   }, [cityId]);
 
   useEffect(() => {
-    if (!mapReady || !fitQueryOnArrival) return;
+    if (!mapReady || !queryArrival || boroughFramed) return;
     if (didFitQueryOnArrivalRef.current) return;
     // User already tapped a venue — leave the cinematic fly-to alone.
     if (selectedVenueId) return;
     if (queryVenues.length === 0) return;
     didFitQueryOnArrivalRef.current = true;
     fitQueryVenues();
-  }, [mapReady, fitQueryOnArrival, queryVenues.length, selectedVenueId, fitQueryVenues]);
+  }, [mapReady, queryArrival, boroughFramed, queryVenues.length, selectedVenueId, fitQueryVenues]);
 
-  // Restored queries and typed multi-result searches frame queryVenues.
-  // Surrounding pins do not affect these bounds. Token 0 leaves initial
-  // framing to the arrival effect above.
+  // This token restores the opening query. A typed search uses searchRecoveryToken below.
   useEffect(() => {
-    if (!mapReady || searchFitToken <= 0) return;
+    if (!mapReady || searchFitToken <= 0 || boroughFramed) return;
     fitQueryVenues();
-  }, [searchFitToken, mapReady, fitQueryVenues]);
+  }, [searchFitToken, mapReady, boroughFramed, fitQueryVenues]);
 
   useEffect(() => {
     if (!mapReady || !searchRecoveryToken) return;
