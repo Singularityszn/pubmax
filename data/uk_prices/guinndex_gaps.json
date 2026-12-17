@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-17T22:08:41.909Z",
+  "readAt": "2026-12-17T23:16:10.293Z",
   "rows": [
     {
       "venueId": "venue-1463ly",
@@ -187,6 +187,17 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-btg4cm",
+      "venueName": "Old Post Office",
+      "london": true,
+      "sourceUrl": "https://guinndex.co.uk/pub/eltham-gpo-london",
+      "priceGbp": 6.8,
+      "observedAt": "2026-09-26T10:06:44.536Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "crowdsourced"
     },
     {
       "venueId": "venue-cam-1p5cczc",
@@ -4113,6 +4124,17 @@
       "sourceUrl": "https://guinndex.co.uk/pub/rose-and-crown-lytchett-matravers-poole-cc1e",
       "priceGbp": 6.8,
       "observedAt": "2026-04-05T07:13:10.997Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-w326645153",
+      "venueName": "Old Emporium",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/emporium-fleet",
+      "priceGbp": 5.8,
+      "observedAt": "2026-04-11T15:42:21.211Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
