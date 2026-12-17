@@ -9,9 +9,13 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 
 let openingIndex: Promise<MapSearchIndex> | undefined;
 
-async function loadOpeningIndex(): Promise<MapSearchIndex> {
+export async function readMapSearchIndex(): Promise<MapSearchIndex> {
   const path = join(/* turbopackIgnore: true */ process.cwd(), "public", "data", "map-search-index.json");
-  const index = JSON.parse(await readFile(path, "utf8")) as MapSearchIndex;
+  return JSON.parse(await readFile(path, "utf8")) as MapSearchIndex;
+}
+
+async function loadOpeningIndex(): Promise<MapSearchIndex> {
+  const index = await readMapSearchIndex();
   const venues = index.venues?.filter((venue) => venue.cityId === "london" && isPubVenueKind(venue.venueKind));
   if (!venues?.length) throw new Error("The London map search index is empty.");
   const london = getCity("london");

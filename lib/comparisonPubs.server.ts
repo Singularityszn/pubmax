@@ -6,22 +6,52 @@ import { enabledCityContainingPoint, getCity } from "@/lib/cities";
 import { searchCuratedVenues } from "@/lib/curatedVenueSearch.server";
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { haversineKm } from "@/lib/haversine";
+import { readMapSearchIndex } from "@/lib/mapOpeningSearch.server";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { searchUkNationalPubs, ukNationalPubsNear } from "@/lib/ukNationalPubSearch.server";
 import { lookupCanonicalVenue, readCityVenueIndex, type VenueRef } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
-import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { LngLat } from "@/lib/walkRoute";
 
+type FoundPub = { status: "found"; canonicalId: string; venue: VenueRef; address?: string };
 export type ComparisonLookup =
-  | { status: "found"; canonicalId: string; venue: VenueRef; address?: string }
+  | FoundPub
   | { status: "unknown" | "unavailable"; canonicalId: string };
 
+// Map search already resolves streets and postcodes for otherwise identical labels.
+let branchAddresses: Promise<Map<string, string>> | undefined;
+
+export function loadComparisonAddresses() {
+  branchAddresses ??= readMapSearchIndex().then((index) => {
+    const addresses = new Map<string, string>();
+    for (const { id, street, postcode, area } of index.venues) {
+      if (street || postcode) addresses.set(id, [street, area, postcode].filter(Boolean).join(", "));
+    }
+    return addresses;
+  }).catch(() => {
+    // Keep the pub and its area available, then retry the optional labels on the next request.
+    branchAddresses = undefined;
+    return new Map<string, string>();
+  });
+  return branchAddresses;
+}
+
+function isCurrentPubId(id: string) {
+  return canonicalBundledVenueId(id) === id && !isVerifiedClosedVenue(id);
+}
+
+export function isComparisonPub(lookup: ComparisonLookup): lookup is FoundPub {
+  return lookup.status === "found" && lookup.venue?.id === lookup.canonicalId
+    && !lookup.venue.retired && isCurrentPubId(lookup.canonicalId) && isPublicRankablePub(lookup.venue);
+}
+
 export function comparisonMapHref({ id, lat, lng }: VenueRef) {
-  const href = venueMapUrl(id);
-  return isNationalBaseVenueId(id) ? `${href}&at=${formatSelectionHint(lat, lng)}` : href;
+  return isNationalBaseVenueId(id)
+    ? venueShareMapUrl(id, formatSelectionHint(lat, lng))
+    : venueMapUrl(id);
 }
 
 // The canonical index also serves historical references. Resolve aliases
@@ -38,13 +68,18 @@ export async function comparisonPubs(ids: readonly string[]): Promise<Comparison
   const canonical = ids.map(canonicalBundledVenueId);
   const national = canonical.filter(isNationalBaseVenueId);
   const base = national.length ? await lookupUkBasePubs(national) : null;
-  return Promise.all(canonical.map(async (id): Promise<ComparisonLookup> => {
+  return Promise.all(canonical.map(async (id, index): Promise<ComparisonLookup> => {
+    const original = ids[index]!;
+    if (isVerifiedClosedVenue(original) || (original !== id && isVerifiedClosedVenue(id))) {
+      return { status: "unknown", canonicalId: id };
+    }
     if (!isNationalBaseVenueId(id)) return lookupComparisonVenue(id);
     const found = base?.get(id);
     if (found?.status !== "ready") {
       return { status: found?.status === "unavailable" ? "unavailable" : "unknown", canonicalId: id };
     }
     const pub = found.pub;
+    if (pub.id !== id) return { status: "unknown", canonicalId: id };
     if (pub.curatedVenueId) return lookupComparisonVenue(pub.curatedVenueId);
     if (pub.unnamed) return { status: "unknown", canonicalId: pub.id };
     return { status: "found", canonicalId: pub.id, address: pub.address,
@@ -53,15 +88,20 @@ export async function comparisonPubs(ids: readonly string[]): Promise<Comparison
 }
 
 export async function searchComparisonPubs(query: string, limit: number) {
-  const curated = await searchCuratedVenues(query, limit, "pub-comparison");
+  const [hits, branches] = await Promise.all([
+    searchCuratedVenues(query, limit * 3, "pub-comparison"), loadComparisonAddresses(),
+  ]);
+  const curated = hits
+    .filter(({ id }) => isCurrentPubId(id))
+    .map((hit) => ({ ...hit, area: branches.get(hit.id) || hit.area }));
   const national = searchUkNationalPubs(query, limit * 3, undefined, true);
   if (national.status !== "ready" && !curated.length) throw new Error("UK pub search unavailable");
   const seen = new Set(curated.map((hit) => hit.id));
   const lookups = await comparisonPubs(national.hits.map((hit) => hit.id));
   const extra = lookups.flatMap((lookup) => {
-    if (lookup.status !== "found" || seen.has(lookup.canonicalId) || lookup.venue.retired || !isPublicRankablePub(lookup.venue)) return [];
+    if (!isComparisonPub(lookup) || seen.has(lookup.canonicalId)) return [];
     seen.add(lookup.canonicalId);
-    return [{ id: lookup.canonicalId, name: lookup.venue.name, area: lookup.address || lookup.venue.borough }];
+    return [{ id: lookup.canonicalId, name: lookup.venue.name, area: lookup.address || branches.get(lookup.canonicalId) || lookup.venue.borough }];
   });
   const name = normaliseUkPlaceQuery(query);
   return [...curated, ...extra].sort((a, b) =>
@@ -83,10 +123,9 @@ export async function nearbyComparisonPubs(origin: { id: string; point: LngLat }
     status: "found", canonicalId: venue.id, venue,
   }));
   return [...candidates, ...national].flatMap((lookup) => {
-    if (lookup.status !== "found") return [];
+    if (!isComparisonPub(lookup)) return [];
     const { venue } = lookup;
-    if (excluded.has(venue.id) || isVerifiedClosedVenue(venue.id) || venue.retired || !isPublicRankablePub(venue)
-      || !Number.isFinite(venue.lat) || !Number.isFinite(venue.lng)) return [];
+    if (excluded.has(venue.id) || !Number.isFinite(venue.lat) || !Number.isFinite(venue.lng)) return [];
     const distance = haversineKm(origin.point, [venue.lng, venue.lat]);
     if (distance > RADIUS_KM) return [];
     excluded.add(venue.id);
