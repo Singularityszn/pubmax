@@ -454,6 +454,10 @@ const GREENE_KING_REREAD_MENUS = new Set([
  */
 const TRUNCATED_PRICE_LABEL = /^\.\d/;
 
+// A menu separator or the strength before a price pair ("13% (£6/£25)")
+// can survive the old reader without the name of the drink.
+const MENU_FRAGMENT = /^(?:[/¬]|\d{1,2}(?:\.\d+)?%\s*\()$/u;
+
 export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   // Page 6 of The Salisbury's DRINKS-MENU-FULL-1205.pdf lists these two
   // figures for Guinness 0.0% and Nirvana Pils 0.5%. Keep the original
@@ -466,7 +470,7 @@ export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   }
   return row.lane === "site-harvest" && row.standing === "listed" &&
     (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
-    TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") ||
+    TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") || MENU_FRAGMENT.test(row.drinkLabel ?? "") ||
     (GREENE_KING_REREAD_MENUS.has(row.sourceUrl ?? "") && row.observedAt?.startsWith(GREENE_KING_SUPERSEDED_READ_DAY)) ||
     CATEGORY_QUARANTINE.some((item) =>
       item.sourceUrl === row.sourceUrl && item.category === row.category &&
