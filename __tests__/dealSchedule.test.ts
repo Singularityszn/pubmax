@@ -64,6 +64,20 @@ const dalston: PubOffer = {
 };
 
 describe("operator offers", () => {
+  it("keeps a limited offer inside its UK dates without hiding a regular offer", () => {
+    const pub = { ...dalston, exceptions: {}, windows: [
+      { days: [0], start: "12:00", end: "22:00", fromDate: "2026-12-27", throughDate: "2027-01-03" },
+      { days: [0], start: "17:00", end: "21:00" },
+    ] };
+    for (const date of ["2026-12-20", "2027-01-10"]) {
+      expect(slotsForVisit(pub, date, "18:00", now).map((s) => s.start)).toEqual(["17:00"]);
+    }
+    for (const date of ["2026-12-27", "2027-01-03"]) {
+      expect(slotsForVisit(pub, date, "18:00", now)).toHaveLength(2);
+      expect(slotsForVisit(pub, date, "22:00", now)).toEqual([]);
+    }
+  });
+
   it("keeps both daily windows and stops at closing time", () => {
     const slots = offerSlots(dalston, "2026-12-20", now);
     expect(slots.map(({ start, end }) => [start, end])).toEqual([["18:00", "19:00"], ["22:00", "22:30"]]);

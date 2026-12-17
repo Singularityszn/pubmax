@@ -7,6 +7,9 @@ type OfferWindow = DealSchedule & {
   terms?: string;
   source?: string;
 };
+// A seasonal deal can run alongside a pub's regular offer on the same night.
+type TimedOffer = OfferWindow & { fromDate?: string; throughDate?: string };
+
 export type PubOffer = {
   venueId: string;
   name: string;
@@ -19,11 +22,11 @@ export type PubOffer = {
   source: string;
   title: string;
   terms: string;
-  windows: OfferWindow[];
+  windows: TimedOffer[];
   // Weekdays alone cannot establish a live offer or a calendar appointment.
   dayDeals?: (Omit<OfferWindow, "start" | "end"> & { until?: string })[];
   // A dated entry replaces every regular session that day. Empty means closed or uncertain.
-  exceptions?: Record<string, OfferWindow[]>;
+  exceptions?: Record<string, TimedOffer[]>;
   endDate?: string;
 };
 export type OfferSlot = {
@@ -84,10 +87,11 @@ export function offerSlots(pub: PubOffer, date: string, now: number): OfferSlot[
   const day = new Date(date).getUTCDay();
   const windows = pub.exceptions?.[date] ?? pub.windows.filter((slot) => slot.days.includes(day));
   return windows.flatMap((window) => {
+    if ((window.fromDate && date < window.fromDate) || (window.throughDate && date > window.throughDate)) return [];
     const { start } = window;
     // An overnight offer cannot extend into an excluded date or replace that day's own hours.
     const stopAtMidnight = window.end < start
-      && (date === pub.endDate || pub.exceptions?.[offerDate(Date.parse(date), 1)] !== undefined);
+      && (date === pub.endDate || date === window.throughDate || pub.exceptions?.[offerDate(Date.parse(date), 1)] !== undefined);
     const end = stopAtMidnight ? "00:00" : window.end;
     const startsAt = offerInstant(date, start);
     const endsAt = offerInstant(date, end, end < start ? 1 : 0);
