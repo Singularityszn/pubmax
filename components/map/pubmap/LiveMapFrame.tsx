@@ -269,6 +269,9 @@ export function LiveMapFrame({ model, app: application }: { model: LiveMapModel;
           focus: openingLocationFocus,
         })}
         onViewportChange={(viewport) => {
+          // A tap also claims camera ownership. Only an actual move needs
+          // the next set of venue tiles before the first pub panel loads.
+          if (model.session.mapCameraTouchedRef.current) model.setChangedView(true);
           cameraOwnership.settle(viewport);
           setMapViewport(viewport);
         }}

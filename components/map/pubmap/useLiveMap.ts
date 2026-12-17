@@ -19,18 +19,22 @@ export function useLiveMap(entry: MapEntry) {
     !session.explicitArrivalIntent;
   const deferApp = independent && session.mobileViewport;
   const [controlsSettled, setControlsSettled] = useState(false);
+  const [panelSettled, setPanelSettled] = useState(false);
+  const [changedView, setChangedView] = useState(false);
   // Let the two scripts needed for a tap start ahead of the neighbour and
   // overlay reads. A pan, failure or the original ceiling ends the hold.
-  const waiting = deferApp && !session.mapCameraTouched && !controlsSettled && !session.venueIndexFailed;
+  const waiting = deferApp && !changedView && !session.venueIndexFailed &&
+    (!controlsSettled || !panelSettled);
   const viewport = useMapViewportData(cityId, session, filters, waiting);
   const pins = useLiveMapPins(cityId, zonePintIndex, session, filters, viewport);
   useEffect(() => {
-    if (session.pinsRevealed && shouldWarmMapIntent(navigator)) {
-      void loadVenueInspector().catch(() => {});
-    }
-  }, [session.pinsRevealed]);
+    if (!session.pinsRevealed || panelSettled) return;
+    const panel = shouldWarmMapIntent(navigator) ? loadVenueInspector() : Promise.resolve();
+    const release = () => setPanelSettled(true);
+    void panel.then(release, release);
+  }, [session.pinsRevealed, panelSettled]);
 
-  return { cityId, session, filters, viewport, pins, independent, deferApp, setControlsSettled };
+  return { cityId, session, filters, viewport, pins, independent, deferApp, setControlsSettled, setChangedView };
 }
 
 export type LiveMapModel = ReturnType<typeof useLiveMap>;
