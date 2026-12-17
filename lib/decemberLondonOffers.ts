@@ -204,7 +204,7 @@ export const decemberLondonOffers: PubOffer[] = [
     checkedAt: "2026-12-17T17:37:23.255Z",
     source: "https://www.thevictoriatottenham.com/whats-on",
     title: "£4 selected pints and house spirits",
-    terms: "Ask which drinks qualify. The pub hosts Spurs supporters during home games.",
+    terms: "Ask at the bar which pints and house spirits are included.",
     // The pub advertises weekdays but closes on Mondays and Tuesdays except for events.
     windows: [{ days: [3, 4, 5], start: "16:00", end: "19:00" }],
     exceptions: holidays,
