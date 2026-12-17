@@ -34,4 +34,21 @@ export const decemberRegionalOffers: PubOffer[] = [
     dayDeals: [{ days: [4] }],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-uk-n3852071707",
+    name: "The Dean Tavern",
+    area: "Newtongrange",
+    town: "Newtongrange",
+    address: "80 Main Street, Newtongrange, Dalkeith EH22 4NA",
+    lat: 55.8688602,
+    lng: -3.068817,
+    checkedAt: "2026-12-16T18:01:11.078Z",
+    source: "https://www.deantavern.co.uk/food",
+    title: "Sunday pizza and a pint for £15",
+    terms: "Margherita pizza with one topping and any pint. Bookings for eight or more require a deposit.",
+    windows: [],
+    dayDeals: [{ days: [0] }],
+    // The tavern lists a festive event on 27 December without confirming the deal.
+    exceptions: { ...holidays, "2026-12-27": [] },
+  },
 ];
