@@ -316,10 +316,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const area = venueAreaLabel(venue);
   const postcode = mapSearchPostcode(venue.address);
   const location = [area, postcode].filter(part => part && !venue.name.toLowerCase().includes(part.toLowerCase())).join(" ");
-  const { description, hasPints } = await pubSearchDetails(venue, postcode ? `${area} ${postcode}` : area);
+  const { description: summary, hasPints } = await pubSearchDetails(venue, postcode ? `${area} ${postcode}` : area);
   const branch = location ? `${venue.name}, ${location}` : venue.name;
   const menuTitle = hasPints ? "Menu & pint prices" : "Menu";
-  const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : "";
+  const listing = !postcode && !venue.menuUrl && !hasPints && isPubVenueKind(venue.kind)
+    ? await getListedBuilding(venue.id)
+    : null;
+  const description = listing ? `${summary} ${listing.fact}` : summary;
+  const fallback = listing ? `Grade ${listing.grade} listed` : "";
+  const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : fallback;
   const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
   const cardTitle = `${venue.name} · ${BRAND_NAME}`;
   const images = venue.imageUrl ? [{ url: venue.imageUrl, alt: venue.name }] : [];
