@@ -118,6 +118,21 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     expect(pints[0]).toMatchObject({ priceGbp, provenance: { source: "PubWatch UK", observedAt: "2026-12-15" } });
   });
 
+  it("shows the same reviewed Guinness pint in the menu and rejects another branch or amount", async () => {
+    const id = "venue-1ipor7x";
+    const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
+    const pint = byVenue.get(id)!.find((row) => row.publisher === "Guinndex")!;
+    const venue = venueFromDetailPayload((await detail(id)).body.venue);
+    const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
+    expect(menu.filter((drink) => drink.name === "Guinness")).toMatchObject([{
+      priceGbp: 4.8, servingSize: "Pint",
+      provenance: { source: "Guinndex", sourceUrl: "https://guinndex.co.uk/pub/goose-romford-romford", observedAt: pint.observedAt },
+    }]);
+    const changed = [{ ...pint, priceGbp: 3 }, { ...pint, sourceUrl: "https://guinndex.co.uk/pub/another-goose" }];
+    vi.spyOn(bundles, "ukPriceBundleRowsByVenue").mockResolvedValue({ status: "ready", byVenue: new Map([[id, changed]]) });
+    expect((await detail(id)).body.venue.priceUpdates?.drink).toEqual([]);
+  });
+
   it("adds only the reviewed PubWatch servings to the curated menu and keeps older listings out", async () => {
     const { body } = await detail("venue-40kkuj");
     const venue = venueFromDetailPayload(body.venue);
