@@ -15,6 +15,7 @@ import {
   capturePosthogPageview,
   syncPosthogConsent,
 } from "@/lib/posthogClient";
+import { analyticsSurfaceFromPath } from "@/lib/analyticsSurface";
 import { analyticsReferrerFromUrl } from "@/lib/analyticsPath";
 import { discardBody } from "@/lib/responseBody";
 import { appPlatform } from "@/lib/nativePlatform";
@@ -305,7 +306,7 @@ export function trackEvent(
     const payload = JSON.stringify({
       name: event.name,
       props: event.props,
-      path: window.location?.pathname?.startsWith("/invite/") ? null : window.location?.pathname ?? null,
+      path: analyticsSurfaceFromPath(window.location?.pathname),
       anonymousId,
       analyticsConsent: true,
       context: analyticsBrowserContext(),
