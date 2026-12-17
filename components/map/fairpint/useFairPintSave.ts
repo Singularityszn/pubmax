@@ -5,15 +5,34 @@ import type { FairPintDrawn, FairPintSaveState } from "@/lib/fairPint";
 import { DEFAULT_PLAN_COMPOSER_TITLE } from "@/lib/plan";
 import { isPlanId } from "@/lib/planId";
 import { isNativeApp } from "@/lib/nativePlatform";
-import { readApiJson } from "@/lib/apiErrorMessage";
-import { authedActionFetch } from "@/lib/authedFetch";
-import { refreshPlanInviteToken, writePlanInviteToken } from "@/lib/planInviteTokenClient";
-import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
+import { useAuth } from "@/components/auth/authContext";
+import { authedActionJson } from "@/lib/authedFetch";
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
+import {
+  clearPlanInviteToken,
+  ensurePlanInviteToken,
+  parsePlanInviteTokenSnapshot,
+  planInviteTokenEvent,
+  readPlanInviteTokenSnapshot,
+  refreshPlanInviteToken,
+  watchInviteRotations,
+  writePlanInviteToken,
+} from "@/lib/planInviteTokenClient";
+import { isClassicPlanInviteToken, planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import { writePlanCapability } from "@/lib/planSessionCapability";
 import { dismissMapFirstVisitArrival } from "@/lib/mapFirstVisitArrival";
 import { recordShare, shareNightObject } from "@/lib/shareSheet";
+
+type CreatedPlan = {
+  plan?: { plan?: { id?: unknown; inviteToken?: unknown }; inviteToken?: unknown };
+  memberToken?: unknown;
+  error?: unknown;
+  created?: boolean;
+};
+
 export function useFairPintSave(last: FairPintDrawn) {
-  const scope = last.generated.operationKey;
+  const { user, accountRevision } = useAuth();
+  const scope = JSON.stringify([last.generated.operationKey, user?.id, accountRevision]);
   const [stored, dispatch] = useReducer(transitionFairPintSave, { phase: "editing", scope, notice: "" });
   const state: FairPintSaveState = stored.scope === scope ? stored : { phase: "editing", scope, notice: "" };
   const attempted = useRef<{
@@ -32,24 +51,39 @@ export function useFairPintSave(last: FairPintDrawn) {
     },
     [scope],
   );
-  async function prepareLink(planId: string, token?: unknown) {
-    try {
-      const readable = typeof token === "string" && token ? token : await refreshPlanInviteToken(planId);
-      if (typeof readable === "string") writePlanInviteToken(planId, readable);
-      const url = planInviteShareUrl(readable, window.location.href);
-      dispatch({ type: "link", scope, url });
-    } catch {
-      dispatch({ type: "link", scope, url: null });
-    }
-  }
+  const planId = state.phase === "locked" ? state.planId : null;
+  const rotations = useRef<ReturnType<typeof watchInviteRotations> | null>(null);
+  useEffect(() => {
+    if (!planId) return;
+    const event = planInviteTokenEvent(planId);
+    const sync = () => {
+      const current = parsePlanInviteTokenSnapshot(readPlanInviteTokenSnapshot(planId));
+      if (current.state === "unknown") dispatch({ type: "saved", scope, planId });
+      else dispatch({ type: "link", scope, url: planInviteShareUrl(current.token, window.location.href) });
+    };
+    const watcher = watchInviteRotations(planId, () => { void refreshPlanInviteToken(planId); });
+    rotations.current = watcher;
+    window.addEventListener(event, sync);
+    sync();
+    void ensurePlanInviteToken(planId);
+    return () => {
+      watcher.close();
+      rotations.current = null;
+      window.removeEventListener(event, sync);
+      clearPlanInviteToken(planId);
+    };
+  }, [planId, scope]);
+
   async function save(name: string, cityId: CityId) {
     if (pending.current || state.phase !== "editing") return;
     const controller = new AbortController();
     pending.current = controller;
     dispatch({ type: "save", scope });
-    let savedId: string | null = null;
+    const account = readProviderAccountSignal();
     try {
       const { composerCreatePayload } = await import("@/lib/planComposerHandoff");
+      if (controller.signal.aborted) return;
+      account.throwIfAborted();
       const startTime = last.startIso;
       const payload =
         attempted.current?.scope === scope
@@ -65,18 +99,14 @@ export function useFairPintSave(last: FairPintDrawn) {
             });
       attempted.current = { scope, payload };
       setAttemptedScope(scope);
-      const response = await authedActionFetch("/api/plans", {
+      const { response, body } = await authedActionJson<CreatedPlan | null>("/api/plans", {
         method: "POST",
         signal: controller.signal,
-        headers: { "content-type": "application/json", "idempotency-key": scope },
+        headers: { "content-type": "application/json", "idempotency-key": last.generated.operationKey },
         body: JSON.stringify(payload),
-      });
-      const body = (await readApiJson(response)) as {
-        plan?: { plan?: { id?: unknown; inviteToken?: unknown }; inviteToken?: unknown };
-        memberToken?: unknown;
-        error?: unknown;
-      } | null;
+      }, { requiresIdentity: true });
       if (controller.signal.aborted) return;
+      account.throwIfAborted();
       if ((response.status === 401 || response.status === 403) && typeof body?.error === "string") {
         dispatch({ type: "notice", scope, notice: body.error });
         return;
@@ -85,14 +115,14 @@ export function useFairPintSave(last: FairPintDrawn) {
       if (!response.ok || !isPlanId(id)) throw new Error("Save failed");
       if (typeof body?.memberToken === "string")
         writePlanCapability(id, { token: body.memberToken, collaborationAuthorized: true, role: "host" });
-      savedId = id;
+      const token = body?.plan?.inviteToken ?? body?.plan?.plan?.inviteToken;
+      if (body?.created !== false && isClassicPlanInviteToken(token)) writePlanInviteToken(id, token);
+      else clearPlanInviteToken(id);
       dispatch({ type: "saved", scope, planId: id });
       dismissMapFirstVisitArrival(undefined, Date.now(), true);
-      await prepareLink(id, body?.plan?.inviteToken ?? body?.plan?.plan?.inviteToken);
     } catch {
       if (!controller.signal.aborted) {
-        if (savedId) dispatch({ type: "link", scope, url: null });
-        else dispatch({ type: "notice", scope, notice: "Could not save. Your plan is still here. Try again." });
+        dispatch({ type: "notice", scope, notice: "Could not save. Your plan is still here. Try again." });
       }
     } finally {
       if (pending.current === controller) pending.current = null;
@@ -100,22 +130,27 @@ export function useFairPintSave(last: FairPintDrawn) {
   }
   const url = state.phase === "locked" && state.link.phase === "ready" ? state.link.url : null;
   function share() {
-    if (!url) return;
+    const isCurrent = rotations.current?.capture();
+    if (!url || !isCurrent) return;
     void shareNightObject({
       title: DEFAULT_PLAN_COMPOSER_TITLE,
       text: "Three stops, one pint at each. Join the crew to see the route.",
       url,
       surface: "plan",
-    }).then((outcome) => dispatch({ type: "share", scope, outcome }));
+    }, { isCurrent }).then((outcome) => {
+      if (isCurrent()) dispatch({ type: "share", scope, outcome });
+    });
   }
   async function copy() {
-    if (!url) return;
+    const isCurrent = rotations.current?.capture();
+    if (!url || !isCurrent) return;
     try {
       await navigator.clipboard.writeText(url);
+      if (!isCurrent()) return;
       recordShare("plan", "copy");
       dispatch({ type: "notice", scope, notice: "Link copied" });
     } catch {
-      dispatch({ type: "notice", scope, notice: "Could not copy the link. Try again." });
+      if (isCurrent()) dispatch({ type: "notice", scope, notice: "Could not copy the link. Try again." });
     }
   }
   return {
@@ -127,7 +162,7 @@ export function useFairPintSave(last: FairPintDrawn) {
     share,
     copy,
     retryLink: () => {
-      if (state.phase === "locked") void prepareLink(state.planId);
+      if (planId) void refreshPlanInviteToken(planId);
     },
   };
 }

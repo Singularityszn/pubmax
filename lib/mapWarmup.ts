@@ -276,7 +276,7 @@ export function warmMapRoute<T extends string>(
 /**
  * Arriving ON the map: warm only the MapLibre canvas module.
  *
- * The map shell passes its own `import()` of the canvas. Turbopack builds an
+ * The shell and PubMap share a map-only canvas loader. Turbopack builds an
  * `import()` for the modules already loaded where it is written, and this file
  * also loads on every route through the tab bar, so a canvas import written
  * here would download again the modules the map shell has already loaded.

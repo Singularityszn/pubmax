@@ -23,7 +23,14 @@ import type { PriceFall } from "@/lib/priceFall";
 import { priceStandingFor } from "@/lib/priceTier";
 import { type VenuePriceLane, venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
-import type { ZonePintIndex } from "@/lib/zones";
+import { venueHasRecordedPint, type ZonePintIndex } from "@/lib/zones";
+
+export const SEE_PINT_PRICE = "See price";
+
+/** A recorded pint can arrive with the detail before the list has a comparable figure. */
+export function pendingPintLabel(venue: Venue, zoneIndex: ZonePintIndex | null): string | null {
+  return isPubVenueKind(venue.kind) && venueHasRecordedPint(venue, zoneIndex) ? SEE_PINT_PRICE : null;
+}
 
 export type MapVenueListVenueSignals = ReadonlyMap<
   string,
@@ -308,7 +315,8 @@ export function buildMapVenueListModel(
             ...row,
             anchor: mapVenueListPintAnchor(item, venueSignals, lane),
             pintFigure: figure,
-            priceLabel: figure !== null ? formatGbp(figure) : hasPintPriceCap(maxPrice) ? "No comparable pint price" : "Price TBD",
+            priceLabel: figure !== null ? formatGbp(figure) : hasPintPriceCap(maxPrice) ? "No comparable pint price"
+              : (!lane && pendingPintLabel(item, zoneIndex)) || "Price TBD",
             priceBand: priceBand(pint, priceBandAreaForVenue(item.id)),
           };
         })

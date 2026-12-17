@@ -343,7 +343,7 @@ describe("governed drink brand by Night Area landing page", () => {
   it("binds canonical and Open Graph metadata to the exact area-brand route", async () => {
     const landing = (await loadDrinkBrandAreaLanding("clapham", "guinness"))!;
     const firstRow = landing.rows[0]!;
-    const description = `From £${firstRow.priceGbp.toFixed(2)} for Guinness at ${firstRow.venueName}. Showing 20 of ${landing.totalPricedVenues} pubs with listed prices around ${landing.areaName}.`;
+    const description = `From £${firstRow.priceGbp.toFixed(2)} for Guinness at ${firstRow.venueName}. Listed on ${formatObservedDate(new Date(firstRow.observedAt!))}. Showing 20 of ${landing.totalPricedVenues} pubs with listed prices around ${landing.areaName}.`;
 
     await expect(
       generateMetadata({

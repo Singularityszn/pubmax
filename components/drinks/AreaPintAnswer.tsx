@@ -1,5 +1,7 @@
 import PintDate from "@/components/drinks/PintDate";
 import type { AreaLanding } from "@/lib/areaLanding";
+import { pintObservationTime } from "@/lib/comparablePint.mjs";
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import type { DrinkBrandAreaLanding } from "@/lib/drinkBrandAreaLanding";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { nearbyAreaSuffix, pricedLandingCountLabel } from "@/lib/pricedLanding";
@@ -18,9 +20,11 @@ function firstPint(landing: Landing) {
 
 export function areaPintDescription(landing: Landing) {
   const { from, detail } = firstPint(landing);
+  const read = pintObservationTime(landing.rows[0].observedAt);
+  const date = read === null ? "" : ` Listed on ${formatObservedDate(new Date(read))}.`;
   const area = landing.rows[0].nearbyArea ? "" : ` around ${landing.areaName}`;
   const count = pricedLandingCountLabel(landing.totalPricedVenues, landing.rows.length);
-  return `${from} ${detail}. ${count} with listed prices${area}.`;
+  return `${from} ${detail}.${date} ${count} with listed prices${area}.`;
 }
 
 export default function AreaPintAnswer({ landing }: { landing: Landing }) {

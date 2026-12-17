@@ -16,7 +16,7 @@ import type {
   LondonRestaurantListModel,
   UkBasePubListModel,
 } from "@/lib/mapVenueList";
-import { summarizeListGroups, VENUE_LIST_READ_FAILED } from "@/lib/mapVenueList";
+import { SEE_PINT_PRICE, summarizeListGroups, VENUE_LIST_READ_FAILED } from "@/lib/mapVenueList";
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import SurfaceNav from "@/components/ui/surface-nav";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ import { useMapSplitListPointerHold } from "./useMapSplitListPointerHold";
 import "./mapVenueList.css";
 
 function venueLabel(row: MapVenueListModel["rows"][number], phone: boolean) {
-  if (phone) return row.priceEvidence?.priceLabel ?? "No price yet";
+  if (phone) return row.priceEvidence?.priceLabel ?? (row.priceLabel === SEE_PINT_PRICE ? SEE_PINT_PRICE : "No price yet");
   return <CompactVenuePrice priceLabel={row.priceLabel} anchor={row.anchor}
     band={row.priceBand ?? null} className="mapVenueListCompactPrice" />;
 }

@@ -21,9 +21,9 @@ describe("maplibre cold-open code split", () => {
     // replays the rejection without touching the network
     // (lib/mapCanvasAvailability.ts). The import stays dynamic either way,
     // which is the whole of what keeps MapLibre out of this shell chunk.
-    expect(pubMap).toMatch(
-      /function loadPubMapCanvas\(\) \{\s*\n?\s*return dynamic\(\(\) => import\(["']@\/components\/map\/mapCanvasEntry["']\)/,
-    );
+    expect(pubMap).toMatch(/function loadPubMapCanvas\(\) \{\s*return dynamic\(loadMapCanvas,/);
+    const loader = readFileSync(join(process.cwd(), "components/map/loadMapCanvas.ts"), "utf8");
+    expect(loader).toMatch(/return import\(["']@\/components\/map\/mapCanvasEntry["']\)/);
     expect(pubMap).toMatch(/pubMapCanvasForAttempt/);
     expect(pubMap).toMatch(/ssr:\s*false/);
     // No static default import of the canvas module.
