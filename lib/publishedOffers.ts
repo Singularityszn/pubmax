@@ -18,11 +18,7 @@ const schedules: PubOffer[] = [
     terms: "Lost and Grounded Helles or Wanna Go To The Sun. Also £5.50 for 175ml house wine, £4 single house spirit with mixer or two selected cocktails for £14.",
     windows: [{days: [1, 2, 3, 4, 5, 6, 0], start: "18:00", end: "19:00"}, {days: [1, 2, 3, 4, 5, 6], start: "22:00", end: "23:00"}, {days: [0], start: "22:00", end: "22:30"}],
     exceptions: {
-      "2026-12-24": [],
-      "2026-12-25": [],
-      "2026-12-26": [],
       "2026-12-27": [],
-      "2026-12-28": [],
     },
   },
   {
@@ -47,8 +43,6 @@ const schedules: PubOffer[] = [
       "2026-12-24": [{days: [4], start: "18:00", end: "20:30", title: "2-for-1 cocktails", terms: "Christmas Eve event.", source: "https://www.whitelionsw16.co.uk/new-events"}],
       "2026-12-26": [{days: [6], start: "18:00", end: "20:30", title: "2-for-1 cocktails and house spirits", terms: "21+ only. £10 entry from 20:00.", source: "https://www.whitelionsw16.co.uk/new-events"}],
       "2026-12-27": [{days: [0], start: "17:00", end: "19:30", title: "2-for-1 cocktails and house spirits", terms: "21+ only. Free before 20:00, £5 after. Early arrival recommended and entry not guaranteed.", source: "https://www.whitelionsw16.co.uk/new-events"}],
-      "2026-12-25": [],
-      "2026-12-31": [],
     },
   },
   {
@@ -240,7 +234,6 @@ const schedules: PubOffer[] = [
     windows: [],
     dayDeals: [{days: [1]}],
     exceptions: {
-      "2026-12-28": [],
     },
   },
   {
@@ -480,7 +473,6 @@ const schedules: PubOffer[] = [
     terms: "Includes one slice of cake.",
     windows: [{days: [5], start: "09:00", end: "12:00"}],
     dayDeals: [{days: [5], title: "£15 Vino Spumante or £5 alcohol-free Noseco", terms: "Fizz Friday. A 75cl bottle of Vino Spumante or a 200ml bottle of Noseco."}],
-    exceptions: {"2026-12-25": [], "2027-01-01": []},
   },
   {
     venueId: "venue-uk-w138338952",
@@ -733,7 +725,6 @@ const schedules: PubOffer[] = [
       {days: [1], title: "A drink or pudding with a main", terms: "Mondays from 17:00. Buy a burger, main or salad. Choose a pint of Cruzcampo, 175ml house wine, a soft drink or a pudding at no extra cost."},
       {days: [2], title: "Three tapas and a drink for £13.95", terms: "Tuesdays from 17:00. Choose a glass of wine, a pint of Cruzcampo or a soft drink."},
     ],
-    exceptions: {"2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-31": [], "2027-01-01": []},
   },
   {
     venueId: "venue-uk-w679205542",
@@ -752,7 +743,7 @@ const schedules: PubOffer[] = [
       {days: [1], title: "A drink or pudding with a main", terms: "Mondays from 17:00. Buy a burger, main or salad. Choose a pint of Cruzcampo, 175ml house wine, a soft drink or a pudding at no extra cost."},
       {days: [2], title: "Three tapas and a drink for £13.95", terms: "Tuesdays from 17:00. Choose a glass of wine, a pint of Cruzcampo or a soft drink."},
     ],
-    exceptions: {"2026-12-25": [], "2026-12-26": [], "2026-12-31": [{days: [4], start: "17:00", end: "22:00"}], "2027-01-01": [{days: [5], start: "17:00", end: "21:00"}]},
+    exceptions: {"2026-12-31": [{days: [4], start: "17:00", end: "22:00"}], "2027-01-01": [{days: [5], start: "17:00", end: "21:00"}]},
   },
   {
     venueId: "venue-uk-w316387725",
@@ -771,7 +762,6 @@ const schedules: PubOffer[] = [
       {days: [1], title: "A drink or pudding with a main", terms: "Mondays from 17:00. Buy a burger, main or salad. Choose a pint of Cruzcampo, 175ml house wine, a soft drink or a pudding at no extra cost."},
       {days: [2], title: "Three tapas and a drink for £13.95", terms: "Tuesdays from 17:00. Choose a glass of wine, a pint of Cruzcampo or a soft drink."},
     ],
-    exceptions: {"2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-31": [], "2027-01-01": []},
   },
   {
     venueId: "venue-uk-n11201782985",
@@ -790,7 +780,6 @@ const schedules: PubOffer[] = [
       {days: [1], title: "A drink or pudding with a main", terms: "Mondays from 17:00. Buy a burger, main or salad. Choose a pint of Cruzcampo, 175ml house wine, a soft drink or a pudding at no extra cost."},
       {days: [2], title: "Three tapas and a drink for £13.95", terms: "Tuesdays from 17:00. Choose a glass of wine, a pint of Cruzcampo or a soft drink."},
     ],
-    exceptions: {"2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-31": [], "2027-01-01": []},
   },
   ...decemberOffers,
   ...decemberLondonOffers,
