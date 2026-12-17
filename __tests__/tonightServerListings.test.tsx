@@ -86,6 +86,31 @@ describe("Tonight's server listing composition", () => {
     vi.restoreAllMocks();
   });
 
+  it("opens Offers on the first tap before JavaScript loads and keeps the destination", () => {
+    const renderedAt = Date.parse("2026-12-17T12:30Z");
+    const page = (offers: boolean) => {
+      const host = document.createElement("div");
+      host.innerHTML = renderToStaticMarkup(createElement(TonightClient, {
+        initialListings: { whatsOn, out, renderedAt },
+        initialOffers: offers,
+        city: "glasgow",
+      }));
+      return host;
+    };
+    const home = page(false);
+    const button = Array.from(home.querySelectorAll("button")).find((el) => el.textContent === "Offers")!;
+    expect(button.type).toBe("submit");
+    const form = button.closest("form")!;
+    expect(form.method).toBe("get");
+    expect(form.getAttribute("action")).toBe("/tonight#vibes-picks-title");
+    const fields = new FormData(form, button);
+    expect(fields.get("view")).toBe("offers");
+    expect(fields.get("city")).toBe("glasgow");
+    const opened = page(true);
+    expect(opened.querySelector("#pub-offers-title")?.textContent).toBe("Happy hours and deals");
+    expect(opened.querySelector('button[value="offers"]')?.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("server-renders an eligible pub quiz and excludes a non-pub before the limit", async () => {
     const answer = await loadTodayWhatsOnAnswer(NOW, { pubOnly: true, limit: 1 });
 
