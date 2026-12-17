@@ -455,10 +455,12 @@ describe("query camera with contextual price pins", () => {
       const zoomResponse = new Promise<number>((resolve) => { resolveZoom = resolve; });
       const leavesResponse = new Promise<GeoJSON.Feature<GeoJSON.Point>[]>((resolve) => { resolveLeaves = resolve; });
       const getClusterLeaves = vi.fn(() => leavesResponse);
+      const source = { getClusterExpansionZoom: () => zoomResponse, getClusterLeaves };
       wireClickRouting({
         on: (_event: string, handler: typeof click) => { click = handler; },
         getLayer: () => ({}),
-        getSource: () => ({ getClusterExpansionZoom: () => zoomResponse, getClusterLeaves }),
+        getSource: () => source,
+        getZoom: () => PIN_MIN_ZOOM - 2,
         queryRenderedFeatures: () => [{
           layer: { id: layer }, properties: { cluster_id: 7 },
           geometry: { type: "Point", coordinates: [-0.2, 51.6] },
