@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import FairPintMapLoader, { warmFairPintMap } from "@/components/map/fairpint/FairPintMapLoader";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
@@ -36,6 +37,17 @@ function DynamicMapSkeleton() {
       pricesReadLine={useContext(MapPricesReadContext)}
     />
   );
+}
+
+// Let Next name the engine chunk in the map document. The canvas still owns
+// the worker lifetime, the real import and its retry UI.
+const MapEngineHint = dynamic(
+  () => import("@/components/map/canvas/mapWorkers").then(() => NoContent, () => NoContent),
+  { loading: () => null },
+);
+
+function NoContent() {
+  return null;
 }
 
 // The canvas import stays in this module: lib/mapWarmup.ts says why.
@@ -143,6 +155,7 @@ export default function PubMaxingShell({
     <MapSkeletonCityContext.Provider value={mapDisplayName}>
       <MapPricesReadContext.Provider value={pricesReadLine}>
         <h1 className="sr-only">{mapDisplayName} pub map</h1>
+        <MapEngineHint />
         {fairPintPrelude}
         <FairPintMapLoader
           loading={<DynamicMapSkeleton />}
