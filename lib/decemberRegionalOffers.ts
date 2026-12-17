@@ -378,4 +378,21 @@ export const decemberRegionalOffers: PubOffer[] = [
     ],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-uk-n2401025497",
+    name: "Duke's",
+    address: "31 Duke Street, Leith, Edinburgh EH6 8HH",
+    area: "Leith",
+    town: "Edinburgh",
+    lat: 55.9701325,
+    lng: -3.1699531,
+    checkedAt: "2026-12-17T22:08:56.253Z",
+    source: "https://www.dukesleith.co.uk/menus",
+    title: "£5 classic cocktails",
+    terms: "Sunday to Tuesday. Classics include Tequila Sunrise, Old Fashioned, French Martini and Espresso Martini. They cost £9 from Wednesday to Saturday.",
+    windows: [],
+    dayDeals: [{ days: [0, 1, 2] }],
+    // The pub has no confirmed hours for the Scottish New Year holidays.
+    exceptions: { ...holidays, "2027-01-02": [], "2027-01-04": [] },
+  },
 ];
