@@ -8,7 +8,6 @@ import type { ThingsToDoOpportunity } from "@/lib/citymcp/client";
 import { londonVenueIdFromFeature } from "@/lib/londonVenueShards";
 import { ukBasePubFromFeature, type UkBasePub } from "@/lib/ukBasePubs";
 import { PIN_MIN_ZOOM } from "./buildScene";
-import { pubClusterExpansionZoom } from "./pinZoom";
 import {
   CLUSTER_RIM_LAYERS,
   LANDMARK_INTERACTION_LAYERS,
@@ -19,6 +18,7 @@ import { opportunityForFeature } from "./filters";
 import { pubHitOf } from "./pubHitPriority";
 import { recordPubHitClick } from "./pubHitTrace";
 import type { HoveredVenue } from "./types";
+import { zoomIntoPubCluster } from "./zoomIntoPubCluster";
 import { zoomIntoUkBaseOverview } from "./ukBaseOverviewLayers";
 import type { useMapCamera } from "./useMapCamera";
 
@@ -111,15 +111,8 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
     const clusterHit = clusterHitOf(byLayer);
     if (clusterHit) {
       const clusterId = clusterHit.properties?.cluster_id;
-      const source = map.getSource("pubs") as maplibregl.GeoJSONSource;
-      if (clusterId == null || !source) return;
-      const requestToken = nextCameraRequestToken();
-      const current = map.getZoom();
-      source.getClusterExpansionZoom(clusterId).then((expansion) => {
-        const zoom = pubClusterExpansionZoom(current, expansion);
-        const center = lngLatOf((clusterHit.geometry as GeoJSON.Point).coordinates);
-        if (center) cinematic({ center, zoom, duration: 700 }, "cluster", "user", requestToken);
-      });
+      const center = lngLatOf((clusterHit.geometry as GeoJSON.Point).coordinates);
+      if (center && typeof clusterId === "number") void zoomIntoPubCluster(map, clusterId, center, cinematic);
       return;
     }
 

@@ -450,15 +450,15 @@ describe("query camera with contextual price pins", () => {
     it.each([false, true])("preserves action order when the cluster click is newest: %s", async (clusterNewest) => {
       mount({ current: soho }, soho);
       let click: ((event: { point: { x: number; y: number } }) => void) | undefined;
-      let resolveZoom!: (zoom: number) => void;
-      let resolveLeaves!: (leaves: GeoJSON.Feature<GeoJSON.Point>[]) => void;
-      const zoomResponse = new Promise<number>((resolve) => { resolveZoom = resolve; });
-      const leavesResponse = new Promise<GeoJSON.Feature<GeoJSON.Point>[]>((resolve) => { resolveLeaves = resolve; });
+      const { promise: zoomResponse, resolve: resolveZoom } = Promise.withResolvers<number>();
+      const { promise: leavesResponse, resolve: resolveLeaves } = Promise.withResolvers<GeoJSON.Feature<GeoJSON.Point>[]>();
       const getClusterLeaves = vi.fn(() => leavesResponse);
+      const source = { getClusterExpansionZoom: () => zoomResponse, getClusterLeaves, getClusterOptions: () => ({ clusterMaxZoom: 13 }) };
       wireClickRouting({
         on: (_event: string, handler: typeof click) => { click = handler; },
-        getLayer: () => ({}), getZoom: () => 10,
-        getSource: () => ({ getClusterExpansionZoom: () => zoomResponse, getClusterLeaves }),
+        getLayer: () => ({}),
+        getSource: () => source,
+        getZoom: () => PIN_MIN_ZOOM - 2,
         queryRenderedFeatures: () => [{
           layer: { id: layer }, properties: { cluster_id: 7 },
           geometry: { type: "Point", coordinates: [-0.2, 51.6] },

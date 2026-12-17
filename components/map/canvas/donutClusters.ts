@@ -1,7 +1,7 @@
 import { fairPintFading, subscribeFairPintActive } from "@/lib/fairPint";
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONFeature } from "maplibre-gl";
-import { nextCameraRequestToken } from "@/lib/cameraIntent";
+import { zoomIntoPubCluster } from "./zoomIntoPubCluster";
 import {
   buildDonutMarkerSvg,
   donutOuterRadius,
@@ -13,7 +13,6 @@ import {
   type DonutCounts,
 } from "@/lib/donutClusterGeometry";
 import { CLUSTER_COUNT_BADGE_FILTER } from "./filters";
-import { pubClusterExpansionZoom } from "./pinZoom";
 import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_NONE } from "@/lib/mapClusterSource";
 import { formatPinPriceLabel } from "@/lib/mapGeoJson";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
@@ -137,23 +136,6 @@ export function createDonutClusterSync(
       donutsActive = false;
       setLegacyLayersVisible(true);
     }
-  };
-
-  const handleClusterClick = (clusterId: number, coordinates: [number, number]) => {
-    const source = map.getSource("pubs") as maplibregl.GeoJSONSource | undefined;
-    if (!source) return;
-    const requestToken = nextCameraRequestToken();
-    const current = map.getZoom();
-    source
-      .getClusterExpansionZoom(clusterId)
-      .then((expansion) => {
-        const zoom = pubClusterExpansionZoom(current, expansion);
-        cinematic({ center: coordinates, zoom, duration: 700 }, "cluster", "user", requestToken);
-      })
-      .catch(() => {
-        // A cluster can dissolve between the click and this resolving
-        // (rapid zoom/theme swap); nothing to recover from client-side.
-      });
   };
 
   const sync = (emptyIsAuthoritative: boolean) => {
@@ -284,7 +266,7 @@ export function createDonutClusterSync(
       const activate = (event: Event) => {
         event.stopPropagation();
         const live = marker.getLngLat();
-        handleClusterClick(clusterId, [live.lng, live.lat]);
+        void zoomIntoPubCluster(map, clusterId, [live.lng, live.lat], cinematic);
       };
       el.addEventListener("click", activate);
       el.addEventListener("keydown", (event) => {

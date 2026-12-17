@@ -10,8 +10,9 @@ export function pubClusterMaxZoom(data: GeoJSON.FeatureCollection): number {
 
 // A first tap can reach an old cluster ID while the opening tiles change.
 // Only a zoom inside the remaining cluster levels can be its expansion.
-export function pubClusterExpansionZoom(current: number, expansion: number): number {
-  return expansion > current && expansion <= CLUSTER_MAX_ZOOM + 1
-    ? expansion
-    : Math.floor(current) + 1;
+export function pubClusterExpansionZoom(current: number, expansion: number, clusterMaxZoom: number): number | null {
+  const next = Math.floor(current) + 1;
+  const limit = clusterMaxZoom + 1;
+  if (next > limit) return null;
+  return expansion >= next && expansion <= limit ? expansion : next;
 }
