@@ -643,6 +643,7 @@ import {
   mapDrinkLensSelection,
   isRecordlessMapSelection,
   ukBaseRestoreFailureNotice,
+  reviewedLondonOwnerFor,
   ukBaseRestoreFor,
   ukBaseSelectionSuccessor,
   mapSelectionFrame,
@@ -4829,13 +4830,14 @@ export default function PubMap({
   const storyDrawerOpen = storyOpen && !planningOpen && !detailOpen;
 
   const ukBaseRestoreMissing = selectedDetailStatus === "missing";
+  const reviewedOwnerId = reviewedLondonOwnerFor(selectedVenueId, selectedBasePub, venueById);
   useEffect(() => {
     if (!selectedVenueId || !isUkBaseId(selectedVenueId)) return;
     const requestedVenueId = selectedVenueId;
     let cancelled = false;
     void loadVenueAliasMaps().then((maps) => {
       if (cancelled) return;
-      const successor = ukBaseSelectionSuccessor(maps, requestedVenueId);
+      const successor = ukBaseSelectionSuccessor(maps, requestedVenueId, reviewedOwnerId);
       if (!successor) {
         if (!ukBaseRestoreMissing) return;
         if (!maps.read) {
@@ -4850,9 +4852,7 @@ export default function PubMap({
       }
       if (successor.kind === "curated") {
         resolveMapSelection(requestedVenueId, successor.venueId);
-        setSelectedVenueId((current) =>
-          current === requestedVenueId ? successor.venueId : current,
-        );
+        setSelectedVenueId((id) => (id === requestedVenueId ? successor.venueId : id));
         return;
       }
       setRetiredSelectionName(successor.name);
@@ -4860,13 +4860,12 @@ export default function PubMap({
       rejectMapSelection(requestedVenueId);
       setSelectedVenueId((current) => (current === requestedVenueId ? "" : current));
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [
     handleUkBaseRestoreFailed,
     rejectMapSelection,
     resolveMapSelection,
+    reviewedOwnerId,
     selectedVenueId,
     ukBaseRestoreMissing,
   ]);
