@@ -269,9 +269,15 @@ export function LiveMapFrame({ model, app: application }: { model: LiveMapModel;
           focus: openingLocationFocus,
         })}
         onViewportChange={(viewport) => {
-          // A tap also claims camera ownership. Only an actual move needs
-          // the next set of venue tiles before the first pub panel loads.
-          if (model.session.mapCameraTouchedRef.current) model.setChangedView(true);
+          // A tap stops the opening rotation and emits moveend even when
+          // MapLibre only rounded the coordinates. It needs no new tiles.
+          const previous = model.filters.mapViewport;
+          if (model.session.mapCameraTouchedRef.current &&
+            (Math.abs(viewport.center[0] - previous.center[0]) > 1e-10 ||
+             Math.abs(viewport.center[1] - previous.center[1]) > 1e-10 ||
+             Math.abs(viewport.zoom - previous.zoom) > 1e-10)) {
+            model.setChangedView(true);
+          }
           cameraOwnership.settle(viewport);
           setMapViewport(viewport);
         }}
