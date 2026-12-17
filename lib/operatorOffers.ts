@@ -43,7 +43,7 @@ export function offerDate(now: number, offset: number): string {
   return new Date(midnight + offset * LONDON_DAY_MS).toISOString().slice(0, 10);
 }
 
-function instant(date: string, time: string, extraDay = 0): number {
+export function offerInstant(date: string, time: string, extraDay = 0): number {
   const [year, month, day] = date.split("-").map(Number);
   const [hour, minute] = time.split(":").map(Number);
   return londonWallTimeToUtcMs(year!, month!, day! + extraDay, hour!) + minute! * 60_000;
@@ -58,10 +58,10 @@ function validUntil(pub: PubOffer, date: string, now: number): number {
 
 export function dayDealsForVisit(pub: PubOffer, date: string, now: number) {
   if (!pub.dayDeals || pub.exceptions?.[date] || date < londonDayKey(now)
-    || instant(date, "00:00", 1) > validUntil(pub, date, now)) return [];
+    || offerInstant(date, "00:00", 1) > validUntil(pub, date, now)) return [];
   const day = new Date(date).getUTCDay();
   return pub.dayDeals.filter((deal) =>
-    deal.days.includes(day) && (!deal.until || now < instant(date, deal.until))).map((deal) => ({
+    deal.days.includes(day) && (!deal.until || now < offerInstant(date, deal.until))).map((deal) => ({
     pub, date, title: deal.title ?? pub.title, terms: deal.terms ?? pub.terms, source: deal.source ?? pub.source,
   }));
 }
@@ -80,8 +80,8 @@ export function offerSlots(pub: PubOffer, date: string, now: number): OfferSlot[
   const windows = pub.exceptions?.[date] ?? pub.windows.filter((slot) => slot.days.includes(day));
   return windows.flatMap((window) => {
     const { start, end } = window;
-    const startsAt = instant(date, start);
-    const endsAt = instant(date, end, end < start ? 1 : 0);
+    const startsAt = offerInstant(date, start);
+    const endsAt = offerInstant(date, end, end < start ? 1 : 0);
     if (!(startsAt < endsAt && endsAt > now && endsAt <= expires)) return [];
     return [{ pub, date, start, end, startsAt, endsAt, title: window.title ?? pub.title,
       terms: window.terms ?? pub.terms, source: window.source ?? pub.source }];
@@ -91,13 +91,13 @@ export function offerSlots(pub: PubOffer, date: string, now: number): OfferSlot[
 // The visit date belongs to the customer. A session can start the night before.
 export function slotsForVisit(pub: PubOffer, date: string, time: string, now: number): OfferSlot[] {
   const previous = offerDate(Date.parse(date), -1);
-  const midnight = instant(date, "00:00");
+  const midnight = offerInstant(date, "00:00");
   const slots = [
     ...offerSlots(pub, previous, now).filter((slot) => slot.endsAt > midnight),
     ...offerSlots(pub, date, now),
   ];
   if (!time) return slots;
-  const visit = instant(date, time);
+  const visit = offerInstant(date, time);
   if (visit < now - (now % 60_000)) return [];
   return slots.filter((slot) => slot.startsAt <= visit && visit < slot.endsAt);
 }
