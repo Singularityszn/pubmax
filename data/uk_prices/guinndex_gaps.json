@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-15T22:57:47.984Z",
+  "readAt": "2026-12-17T12:03:05.115Z",
   "rows": [
     {
       "venueId": "venue-b1b1ls",
@@ -10,6 +10,29 @@
       "sourceUrl": "https://guinndex.co.uk/pub/the-bluecoats-pub-london",
       "priceGbp": 7.1,
       "observedAt": "2026-12-06T13:52:04.044Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "crowdsourced"
+    },
+    {
+      "venueId": "venue-bhm-1fxxxpl",
+      "venueName": "Peg & Grill",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/peg-grill-birmingham",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-17T12:03:05.115Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "worldcup_call",
+      "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-cam-1p5cczc",
+      "venueName": "Milton Arms",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/milton-arms-cambridge",
+      "priceGbp": 4.85,
+      "observedAt": "2026-05-06T15:03:59.666Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "crowdsourced"
@@ -36,6 +59,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "crowdsourced"
+    },
+    {
+      "venueId": "venue-mcr-lamvfp",
+      "venueName": "Crown Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-crown-inn-cheadle",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-17T12:02:49.826Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
+      "dateBasis": "read"
     },
     {
       "venueId": "venue-uk-n13915160212",
