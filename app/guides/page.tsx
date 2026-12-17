@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import GuidePubClicks from "@/app/borough/GuidePubClicks";
 import GuideShare from "@/components/GuideShare";
 import SiteNav from "@/components/nav/SiteNav";
 import { RowList, RowListItem } from "@/components/ui/row-list";
@@ -27,11 +28,12 @@ import { loadHistoricPubs, type HistoricPub } from "@/lib/historic";
 import { citationLabel, listedBadge } from "@/lib/historicFilter";
 
 import { signTrails } from "@/lib/signTrails.server";
+import LondonNights, { londonNights } from "./LondonNights";
 import SignSafari from "./SignSafari";
 import "./guides.css";
 
 const DESCRIPTION =
-  "A London pub of the week from our cited history list, pub challenges with a challenge of the month, short crawl guides you can walk tonight, and the city's oldest pubs.";
+  "Find London pubs for after-work drinks, date nights, group bookings, live sport and alcohol-free drinks. Explore historic pubs and short pub walks.";
 
 export const metadata: Metadata = {
   title: GUIDES_TITLE,
@@ -61,8 +63,8 @@ function pubMeta(pub: Pick<HistoricPub, "dateLabel" | "borough" | "listed">): st
 }
 
 export default async function GuidesPage() {
-  const [pubs, drinks, swaps, regions, trails] = await Promise.all([
-    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints({ days: 90 }), signTrails(),
+  const [pubs, drinks, swaps, regions, trails, nights] = await Promise.all([
+    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints({ days: 90 }), signTrails(), londonNights(),
   ]);
   const now = new Date();
   const pick = pickPubOfTheWeek(pubs, now);
@@ -125,6 +127,8 @@ export default async function GuidesPage() {
             ) : undefined
           }
         >
+          <GuidePubClicks />
+          <LondonNights sections={nights} />
           {swaps.length > 0 && (
             <section className="guidesSection" aria-labelledby="pub-swap">
               <h2 id="pub-swap" className="guidesSectionTitle">The Pub Swap</h2>

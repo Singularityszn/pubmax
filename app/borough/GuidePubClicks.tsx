@@ -8,7 +8,7 @@ export default function GuidePubClicks() {
   useEffect(() => {
     function record(event: MouseEvent) {
       if (!(event.target instanceof Element)) return;
-      const link = event.target.closest<HTMLAnchorElement>('.boroughPage a[href^="/map?"], .boroughPage a[href^="/pubs/"]');
+      const link = event.target.closest<HTMLAnchorElement>('.boroughPage a[href^="/map?"], :is(.boroughPage, .guidesNights) a[href^="/pubs/"]');
       if (!link) return;
       const url = new URL(link.href);
       if (/^\/pubs\/[^/]+$/.test(url.pathname) || (url.pathname === "/map" && url.searchParams.get("sel"))) {
