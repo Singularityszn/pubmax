@@ -1,4 +1,5 @@
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { effectiveBeerServing } from "@/lib/beerPintServing";
 import type { Metadata, Route } from "next";
@@ -139,7 +140,8 @@ const resolvePublishedPrice = cache(async (venue: Venue) => {
   const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
   const pints = pubPintRows(venue.prices);
   const shownPints = pints.slice(0, SHOWN_PINTS);
-  return { priceVenue, bundle, publishedPrice, prices: bundleRead, shownPints, more: pints.length - shownPints.length };
+  const zero = bundleRead.status === "ready" ? listedZeroDrink(bundleRead.rows) : null;
+  return { priceVenue, bundle, publishedPrice, zero, prices: bundleRead, shownPints, more: pints.length - shownPints.length };
 });
 
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
@@ -270,7 +272,7 @@ function BasePubPage({ pub, prices }: {
 
 async function pubSearchDetails(venue: Venue, area: string) {
   const details: string[] = [];
-  const { shownPints, publishedPrice, prices } = await resolvePublishedPrice(venue);
+  const { shownPints, publishedPrice, prices, zero } = await resolvePublishedPrice(venue);
   const pint = publishedPrice.publishedPint;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
   const listed = pint && day ? ` Listed pint ${formatPrice(pint.priceGbp)} on ${day}.` : "";
@@ -287,9 +289,10 @@ async function pubSearchDetails(venue: Venue, area: string) {
     details.push("drink prices");
   }
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) details.push("opening hours");
+  const alcoholFree = zero ? ` Alcohol-free ${zero.name} listed on ${formatObservedDate(new Date(zero.observedAt))}.` : "";
   const answer = details.length ? ` See ${new Intl.ListFormat("en-GB").format(details)}.` : "";
   return {
-    description: listed ? `${venue.name} in ${area}.${listed}${answer}` : `Find ${venue.name} in ${area} on the map.${answer}`,
+    description: listed || zero ? `${venue.name} in ${area}.${listed}${alcoholFree}${answer}` : `Find ${venue.name} in ${area} on the map.${answer}`,
     hasPints: shownPints.length > 0 || Boolean(pint),
   };
 }
@@ -390,8 +393,10 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const listed = await getListedBuilding(venue.id);
   const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
-  const amenities = AMENITIES.filter(({ key }) => status[key] === "known-true");
   const record = await resolvePublishedPrice(venue);
+  const amenities = AMENITIES.filter(({ key }) =>
+    status[key] === "known-true" || (key === "nonAlcoholic" && record.zero),
+  );
   const { priceVenue, bundle, publishedPrice } = record;
   const listedPint = publishedPrice.publishedPint;
   const recordedPriceDay = formatRecordedPriceDay(listedPint?.observedOn ?? null);
@@ -523,7 +528,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
           <section className="pubPage__section" aria-labelledby="pub-here-title">
             <h2 id="pub-here-title">What&rsquo;s here</h2>
             <ul className="pubPage__chips">
-              {amenities.map(({ key, label }) => <li key={key}>{label}</li>)}
+              {amenities.map(({ key, label }) => <li key={key}>{key === "nonAlcoholic" && record.zero ? `Alcohol-free option · ${record.zero.name}` : label}</li>)}
             </ul>
           </section>
         ) : null}

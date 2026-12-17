@@ -430,3 +430,29 @@ describe("where to meet on the invite", () => {
     expect(meet?.querySelector(".invite__meetAddress")).toBeNull();
   });
 });
+
+it("names only an explicit zero from this pub’s menu and keeps the other drink prices", async () => {
+  const id = "venue-9x822c";
+  const params = Promise.resolve({ id });
+  const row = {
+    venueId: id, name: "Bunch of Grapes", category: "alcohol-free", priceGbp: 4.5,
+    lane: "site-harvest", standing: "listed", publisher: "bunchofgrapesborough.co.uk",
+    sourceUrl: "https://www.bunchofgrapesborough.co.uk/foodanddrink",
+    servingSize: "330ml", observedAt: "2026-12-05T17:40:00.000Z", basis: null, sampleSize: null,
+  } as const;
+  const others = ["Pale ale 0.5%", "Beer 5.0%", "Mixed 0.0 and 4%", "Unknown"].map((drinkLabel) => ({ ...row, drinkLabel }));
+  const read = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: others });
+  try {
+    expect((await pubMetadata({ params })).description).not.toContain("Alcohol-free");
+    read.mockResolvedValue({ status: "ready", rows: [...others, { ...row, drinkLabel: "Heineken 0.0" }] });
+    expect((await pubMetadata({ params })).description).toContain("Alcohol-free");
+    expect((await pubMetadata({ params })).description).toContain("Heineken 0.0");
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params }));
+    expect(root.querySelector(".pubPage__chips")?.textContent).toContain("Alcohol-free option");
+    expect(root.querySelector(".pubPage__drinks")?.textContent).toContain("Heineken 0.0330ml£4.50");
+    expect(root.querySelector(".pubPage__drinks")?.textContent).toContain("Pale ale 0.5%");
+  } finally {
+    read.mockRestore();
+  }
+});
