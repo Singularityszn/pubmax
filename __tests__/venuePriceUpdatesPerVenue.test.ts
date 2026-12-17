@@ -87,6 +87,9 @@ afterEach(() => {
 describe("GET /api/venue/[id] carries this pub's own price updates", () => {
   it.each([
     ["venue-1ekoksv", "w110753811", "Guinness", 7.5],
+    ["venue-1ezx1ur", "w224178092", "Ale & Bitter", 5.6],
+    ["venue-glw-18sm85o", "w386036195", "Ale & Bitter", 4.6],
+    ["venue-bhm-1mr0dun", "w63940499", "Ale & Bitter", 5],
     ["venue-1jdhzak", "n13116885908", "Pale Ale & IPA", 6.2],
   ] as const)("shows the reviewed pint from the exact pub page at %s", async (id, ref, name, priceGbp) => {
     const { body } = await detail(id);

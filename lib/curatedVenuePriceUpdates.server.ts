@@ -4,8 +4,11 @@ import owners from "@/data/uk_prices/curated_listing_owners.json";
 import exchange from "@/data/uk_prices/pubexchange_gaps.json";
 import east from "@/data/uk_prices/pubwatch_east_of_england_gaps.json";
 import london from "@/data/uk_prices/pubwatch_gaps.json";
+import northMidlands from "@/data/uk_prices/pubwatch_north_midlands_gaps.json";
+import scotland from "@/data/uk_prices/pubwatch_south_scotland_wales_gaps.json";
 import southEast from "@/data/uk_prices/pubwatch_south_east_gaps.json";
 import southWest from "@/data/uk_prices/pubwatch_south_west_gaps.json";
+import wales from "@/data/uk_prices/pubwatch_wales_gaps.json";
 import revisits from "@/data/uk_prices/pubwatch_revisits.json";
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { drinkSelectionKey } from "@/lib/drinkPriceUpdates";
@@ -21,7 +24,7 @@ import reviewedKeys from "@/public/data/uk_base/curated-reviewed-keys.json";
 
 // The bundle replaces the original OSM id with its curated owner. Keep the
 // reviewed joins here so opening one menu never loads the UK map shards.
-const watchPacks = [revisits, london, east, southEast, southWest];
+const watchPacks = [revisits, london, east, northMidlands, scotland, southEast, southWest, wales];
 const watchRefs = new Map(Object.entries(owners["pubwatch-uk"]));
 const exchangePages = new Map(Object.entries(owners["pubexchange-uk"]));
 
