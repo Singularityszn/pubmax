@@ -1,3 +1,4 @@
+import GuidePubClicks from "@/app/borough/GuidePubClicks";
 import type { Route } from "next";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -80,7 +81,8 @@ export default async function LandmarkChapterPage({ params }: PageProps) {
   const mapHref: Route = `/map?landmark=${encodeURIComponent(landmark.id)}`;
 
   return (
-    <main id="main" className="landmarkChapterPage">
+    <main id="main" className="landmarkChapterPage" data-pub-guide="">
+      <GuidePubClicks />
       <SiteNav />
       <Screen
         kicker="London stories"

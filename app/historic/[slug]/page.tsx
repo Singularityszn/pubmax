@@ -1,3 +1,4 @@
+import GuidePubClicks from "@/app/borough/GuidePubClicks";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -207,7 +208,8 @@ export default async function HistoricDetailPage({ params }: PageProps) {
   ]);
 
   return (
-    <main id="main" className="hdPage listingShell">
+    <main id="main" className="hdPage listingShell" data-pub-guide="">
+      <GuidePubClicks />
       <JsonLd data={historicPubJsonLd(pub)} />
       <SiteNav active="historic" />
 

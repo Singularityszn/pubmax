@@ -33,6 +33,15 @@ it("counts a mounted prompt and deliberate taps once, without sending destinatio
           <Link prefetch={false} href="/pubs/venue-test">View pub</Link>
           <a href="https://example.org/book">View spaces</a>
         </div>
+        <main data-pub-guide="">
+          <Link prefetch={false} href="/pubs/venue-test#ledger"><span>Guinness</span></Link>
+          <Link prefetch={false} href="/map?sel=venue-test&brand=guinness">See this pint</Link>
+          <a href="/map?sel=venue-test&brand=guinness&log=1">Log a price</a>
+          <a href="/map?brand=guinness">Browse Guinness</a>
+          <a href="/map?sel=">Browse pubs</a>
+          <a href="https://example.org/pubs/test">External</a>
+        </main>
+        <a href="/pubs/venue-test">Outside the guide</a>
         <a data-pub-action="menu">Menu</a>
         <a data-pub-action="directions">Directions</a>
         <a data-pub-action="plan">Plan</a>
@@ -41,7 +50,8 @@ it("counts a mounted prompt and deliberate taps once, without sending destinatio
     host.addEventListener("click", (event) => event.preventDefault());
     for (const link of host.querySelectorAll("a")) (link.querySelector("span") ?? link).click();
     expect(vi.mocked(trackEvent).mock.calls).toEqual([
-      ["plan_sign_in_shown"], ["guide_pub_clicked"], ["guide_pub_clicked"], ["guide_pub_clicked"], ["pub_menu_clicked"],
+      ["plan_sign_in_shown"], ["guide_pub_clicked"], ["guide_pub_clicked"], ["guide_pub_clicked"],
+      ["guide_pub_clicked"], ["guide_pub_clicked"], ["pub_menu_clicked"],
       ["pub_directions_clicked"], ["pub_plan_clicked"],
     ]);
     for (const [name] of vi.mocked(trackEvent).mock.calls) {
