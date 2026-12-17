@@ -450,10 +450,8 @@ describe("query camera with contextual price pins", () => {
     it.each([false, true])("preserves action order when the cluster click is newest: %s", async (clusterNewest) => {
       mount({ current: soho }, soho);
       let click: ((event: { point: { x: number; y: number } }) => void) | undefined;
-      let resolveZoom!: (zoom: number) => void;
-      let resolveLeaves!: (leaves: GeoJSON.Feature<GeoJSON.Point>[]) => void;
-      const zoomResponse = new Promise<number>((resolve) => { resolveZoom = resolve; });
-      const leavesResponse = new Promise<GeoJSON.Feature<GeoJSON.Point>[]>((resolve) => { resolveLeaves = resolve; });
+      const { promise: zoomResponse, resolve: resolveZoom } = Promise.withResolvers<number>();
+      const { promise: leavesResponse, resolve: resolveLeaves } = Promise.withResolvers<GeoJSON.Feature<GeoJSON.Point>[]>();
       const getClusterLeaves = vi.fn(() => leavesResponse);
       const source = { getClusterExpansionZoom: () => zoomResponse, getClusterLeaves };
       wireClickRouting({
