@@ -174,4 +174,23 @@ export const decemberLondonOffers: PubOffer[] = [
         source: "https://starofbethnalgreen.co.uk/whats-on/6-margarita-friday/" },
     ],
   },
+  {
+    venueId: "venue-aje5q",
+    name: "Exale Taproom",
+    area: "Blackhorse Road", town: "London",
+    address: "Unit 2C Uplands Business Park, Blackhorse Lane, Walthamstow E17 5QJ",
+    lat: 51.5932478, lng: -0.0414688,
+    checkedAt: "2026-12-17T17:13:14.606Z",
+    source: "https://www.exale.uk/offers",
+    title: "Two selected cocktails for £16",
+    terms: "Card only. No stag or hen parties. No children after 20:00. Discount cards cannot be combined with offers.",
+    windows: [{ days: [5], start: "16:00", end: "22:00" }],
+    dayDeals: [{
+      days: [4],
+      title: "£4 core pints and 25% off all bottles of wine",
+    }],
+    // Only Thursday and Friday are eligible. The holiday exclusions cover
+    // 24–25 December and the special New Year's Eve and New Year's Day service.
+    exceptions: holidays,
+  },
 ];
