@@ -127,13 +127,16 @@ const reviewedAddresses = new Map<string, readonly [string, string]>([
   ["n1305559336", ["The Crown", "2 The Square, Aldbourne, SN8 2DU"]], // thecrownaldbourne.co.uk
   ["n13084277944", ["Rose and Crown Pub", "Lea, Wiltshire, SN16 9PA"]], // roseandcrownatlea.co.uk
   ["n13088510760", ["The Rose", "Chelmsford Road, Brentwood, CM15 8RN"]], // theroseshenfield.co.uk
+  ["n251065002", ["The Bull", "1 Regent Street, Rolvenden, TN17 4PB"]], // thebullinnrolvenden.co.uk
   ["n309427771", ["The Pheasant", "Audley End, Gestingthorpe, CO9 3AU"]], // thepheasant.net
+  ["n335447864", ["The Boot", "48 Park Road, Bracknell, RG12 2LU"]], // bootbracknell.com
   ["n412502285", ["Botany Bay Inn", "A31 Main Road, DT11 9ET"]], // thebotanybaydorset.co.uk
   ["n485656458", ["Bromley Arms", "Main Street, Fiskerton, NG25 0UL"]], // bromleyfiskerton.co.uk
   ["n6174539176", ["The Bull Inn", "High Street, Limpsfield, RH8 0DR"]], // thebullinnlimpsfield.com
   ["n6948346085", ["The Ship", "10 High St, Upavon, SN9 6EA"]], // theshipatupavon.com
   ["n697795138", ["Church House Inn", "Harberton, Totnes, TQ9 7SF"]], // churchhouseinnharberton.com
   ["n982344192", ["Old Market Inn", "Chapel St, Holsworthy, EX22 6AY"]], // oldemarketinn.co.uk
+  ["w1017321143", ["The Castle Inn", "High Street, Combe Martin, EX34 0HS"]], // thecastleinncombemartin.co.uk
   ["w1103127227", ["New Inn at Mabe Cornwall", "Church Road, Mabe Burnthouse, TR10 9HN"]], // newinn-penryn.co.uk
   ["w1120554725", ["Oddfellows", "Moor End Road, Mellor, SK6 5PT"]], // oddfellowsmellor.com
   ["w126531318", ["Broom Tavern", "32 High Street, Broom, B50 4HL"]], // broomtavern.co.uk
@@ -147,6 +150,7 @@ const reviewedAddresses = new Map<string, readonly [string, string]>([
   ["w439600511", ["The Globe Inn", "Station Rd, Shutta, Looe, PL13 1HN"]], // theglobeinnlooe.co.uk
   ["w59588522", ["Poachers", "Mill Lane, Sindlesham, RG41 5DF"]], // thepoachersgastropub.co.uk
   ["w684438339", ["The Fox", "Loxley, Warwickshire, CV35 9JS"]], // foxloxley.co.uk
+  ["w868567289", ["New Inn", "St Owens Cross, Hereford, HR2 8LQ"]], // thenewinnherefordshire.co.uk
 ]);
 
 export function currentUkPubAddress(osmRef: string, address: string, mappedName: string): string {

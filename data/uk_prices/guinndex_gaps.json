@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-17T15:50:38.367Z",
+  "readAt": "2026-12-17T16:32:49.931Z",
   "rows": [
     {
       "venueId": "venue-1463ly",
@@ -965,6 +965,17 @@
       "dateBasis": "read"
     },
     {
+      "venueId": "venue-uk-n251065002",
+      "venueName": "The Bull",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-bull-inn-rolvenden-cranbrook",
+      "priceGbp": 6.7,
+      "observedAt": "2026-04-11T20:23:37.501Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-n251451006",
       "venueName": "Railway Inn",
       "london": false,
@@ -1275,6 +1286,17 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-n335447864",
+      "venueName": "The Boot",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-boot-italian-gastropub-bracknell",
+      "priceGbp": 6,
+      "observedAt": "2026-04-22T12:33:37.727Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "crowdsourced"
     },
     {
       "venueId": "venue-uk-n336201854",
@@ -2255,6 +2277,17 @@
       "servingSize": "Pint",
       "priceSource": "ai_call",
       "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-uk-w1017321143",
+      "venueName": "The Castle Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-castle-inn-pub-and-beer-garden-ilfracombe",
+      "priceGbp": 5.2,
+      "observedAt": "2026-04-05T07:13:54.932Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
     },
     {
       "venueId": "venue-uk-w101836216",
@@ -5027,6 +5060,17 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-w868567289",
+      "venueName": "New Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-new-inn-st-owens-cross-hereford",
+      "priceGbp": 6.2,
+      "observedAt": "2026-11-03T06:47:42.652Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "crowdsourced"
     },
     {
       "venueId": "venue-uk-w877668199",
