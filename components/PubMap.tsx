@@ -658,7 +658,7 @@ function MobileMapTonightLens({
 export default function MapApplication({ model }: { model: LiveMapModel }) {
   const { cityId } = model;
   const {
-    city, ukPlaceArrival, ukNationalBrowse, cameraReset, arrivalSearch, arrival, namedAreaArrival,
+    dismissAmbientBanners, city, ukPlaceArrival, ukNationalBrowse, cameraReset, arrivalSearch, arrival, namedAreaArrival,
     mapOpeningNeedsResolution, initialMapView, mobileViewport, railViewport, isLondon, mapDisplayName,
     searchParams, seed, restoredMobileSession, explicitArrivalIntent, cameraOwnership,
     invalidatePrivateCamera, openingLocationResolved, restoredSession, setUkBaseRestore, loaded,
@@ -736,14 +736,6 @@ export default function MapApplication({ model }: { model: LiveMapModel }) {
     () => null,
   );
   const ambientBannerLane = !mobileViewport && !mapCameraTouched;
-  const dismissAmbientBanners = useCallback(() => {
-    // The reader's own first move on the map answers the first-visit ask. See
-    // lib/mapFirstVisitArrival.ts; this fires on a GESTURE only, never on a
-    // camera move the app made for them (PubMapCanvas emitUserCameraMove).
-    dismissMapFirstVisitArrivalOnMapUse();
-    cameraOwnership.invalidate();
-    claimMapCamera();
-  }, [cameraOwnership, claimMapCamera]);
   const [detailStatusById, setDetailStatusById] = useState<Map<string, VenueDetailStatus>>(
     () => new Map(),
   );
@@ -4678,7 +4670,6 @@ export default function MapApplication({ model }: { model: LiveMapModel }) {
           layersReaderPriceFilter: desktopLayersPriceFilter,
           onListOpenChange: railViewport ? focusMapSplitList : setMapListOpen,
           listCount: mapVenueListVenues.length + ukBasePubListModel.total + londonRestaurantListModel.total,
-          onUserCameraMove: dismissAmbientBanners,
         },
         mapLayers: <MapLiveOverlays map={liveMap} onCrewFocus={(camera) => moveMapCameraTo(camera, false)} sunChaserOn={sunChaserOn} venues={filteredPubVenues} drink={experienceLens === "all" ? activeMapDrinkLane : null} />,
         overlays: <>

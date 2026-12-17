@@ -1,9 +1,10 @@
 "use client";
 
-import { Component, useEffect, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { useContext, useEffect, useState } from "react";
+import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
+import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
 import { waitForFairPintRelease } from "@/components/map/fairpint/FairPintBridge";
-import { MapAppSlot } from "./MapAppSlot";
+import { ControlsFailure, MapAppSlot } from "./MapAppSlot";
 import { LiveMapFrame } from "./LiveMapFrame";
 import { useLiveMap, type LiveMapModel } from "./useLiveMap";
 import type { MapEntry } from "./useMapSession";
@@ -13,30 +14,10 @@ import "./openingControls.css";
 
 type App = typeof import("@/components/PubMap").default;
 
-class ControlsBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-
-  render() {
-    return this.state.failed ? (
-      <aside className="mapControlFailure" role="alert">
-        Map controls could not load.
-        <Button variant="secondary" onClick={() => window.location.reload()}>Reload controls</Button>
-      </aside>
-    ) : this.props.children;
-  }
-}
-
-function LoadControls({ model }: { model: LiveMapModel }) {
+function LoadControls({ model, ready }: { model: LiveMapModel; ready: boolean }) {
   const [Application, setApplication] = useState<App | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const { session, viewport } = model;
-  const eligible = session.mobileViewport && session.isLondon && !session.arrivalSearch &&
-    !session.restoredMobileSession && !session.mapResumeSeed && !session.explicitArrivalIntent;
-  const ready = !eligible || !!session.liveMap || session.mapCanvasErrored ||
-    viewport.mapCanvasUnavailable || viewport.mapRecoverySlow || session.venueIndexFailed;
-
   useEffect(() => {
     if (!ready || Application) return;
     let cancelled = false;
@@ -50,22 +31,27 @@ function LoadControls({ model }: { model: LiveMapModel }) {
 
   if (Application) return <Application model={model} />;
   if (!failed) return null;
-  return (
-    <aside className="mapControlFailure" role="alert">
-      Map controls could not load.
-      <Button variant="secondary" onClick={() => {
-        if (attempt) window.location.reload();
-        else { setFailed(false); setAttempt(1); }
-      }}>{attempt ? "Reload controls" : "Retry controls"}</Button>
-    </aside>
-  );
+  return <ControlsFailure retry={attempt ? undefined : () => { setFailed(false); setAttempt(1); }} />;
 }
 
+// A shared link or a saved view can require a specific price lens, query fit,
+// UK lookup or route on the first frame. Resolve those with the app present.
 export default function LiveMap(entry: MapEntry) {
   const model = useLiveMap(entry);
+  const { session, viewport } = model;
+  const prices = useContext(MapPricesReadContext);
+  const independent = session.isLondon && !session.arrivalSearch && !session.ukPlaceArrival &&
+    !session.ukNationalBrowse && !session.restoredMobileSession && !session.mapResumeSeed &&
+    !session.explicitArrivalIntent;
+  const ready = !independent || !session.mobileViewport || session.pinsRevealed ||
+    session.mapCanvasErrored || viewport.mapCanvasUnavailable || viewport.mapRecoverySlow ||
+    session.venueIndexFailed || session.mapCameraTouched;
   return (
-    <MapAppSlot opening={<LiveMapFrame model={model} />}>
-      <ControlsBoundary><LoadControls model={model} /></ControlsBoundary>
+    <MapAppSlot opening={independent
+      ? <LiveMapFrame model={model} />
+      : <MapLoadingSkeleton cityDisplayName={session.mapDisplayName} pricesReadLine={prices} />
+    }>
+      <LoadControls model={model} ready={ready} />
     </MapAppSlot>
   );
 }

@@ -38,3 +38,31 @@
   color: inherit;
   cursor: pointer;
 }
+
+.openingMapSelection small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.openingMapList .mapRecoveryRows {
+  padding: var(--space-4);
+  overflow-y: auto;
+}
+
+details.openingMapList {
+  position: absolute;
+  inset-inline: var(--space-4);
+  bottom: calc(var(--tabbar-h, 0px) + var(--space-4) + env(safe-area-inset-bottom));
+  z-index: var(--z-map-toolbar);
+  max-height: 50dvh;
+  overflow: auto;
+  border-radius: var(--radius-lg);
+  color: var(--color-text);
+  background: var(--glass-fill-dense);
+}
+
+.openingMapList summary {
+  cursor: pointer;
+  padding: var(--space-3) var(--space-4);
+  min-height: var(--control-height);
+}

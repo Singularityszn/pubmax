@@ -1,5 +1,6 @@
 "use client";
 
+import { dismissMapFirstVisitArrivalOnMapUse } from "@/lib/mapFirstVisitArrival";
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
 import { warmMapEngine } from "@/lib/mapEngineWarm";
 import { useSearchParams } from "next/navigation";
@@ -363,7 +364,17 @@ export function useMapSession(
     seed.filters.query ? seed.selectedVenueId : "",
   );
 
+  const dismissAmbientBanners = useCallback(() => {
+    // The reader's own first move on the map answers the first-visit ask. See
+    // lib/mapFirstVisitArrival.ts; this fires on a GESTURE only, never on a
+    // camera move the app made for them (PubMapCanvas emitUserCameraMove).
+    dismissMapFirstVisitArrivalOnMapUse();
+    cameraOwnership.invalidate();
+    claimMapCamera();
+  }, [cameraOwnership, claimMapCamera]);
+
   return {
+    dismissAmbientBanners,
     city, ukPlaceArrival, ukNationalBrowse, cameraReset, handleCameraResetChange, arrivalSearch, arrival,
     namedAreaArrival, mapOpeningNeedsResolution, initialMapView, mobileViewport,
     openingLocationCancelledRef, openingLocationCancelledBeforeResolution, railViewport, isLondon,
