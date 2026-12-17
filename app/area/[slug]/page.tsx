@@ -1,3 +1,4 @@
+import GuidePubClicks from "@/app/borough/GuidePubClicks";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -94,7 +95,8 @@ export default async function AreaPage({ params }: PageProps) {
   );
 
   return (
-    <main id="main" className="drinkBrandAreaLanding areaLanding listingShell">
+    <main id="main" className="drinkBrandAreaLanding areaLanding listingShell" data-pub-guide="">
+      <GuidePubClicks />
       <JsonLd data={areaLandingJsonLd(landing)} />
       <SiteNav />
       <Screen

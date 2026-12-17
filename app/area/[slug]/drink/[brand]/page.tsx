@@ -1,3 +1,4 @@
+import GuidePubClicks from "@/app/borough/GuidePubClicks";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -80,7 +81,8 @@ export default async function DrinkBrandAreaLandingPage({
   const mapSelectableVenueIds = await loadMapSelectableVenueIds();
 
   return (
-    <main id="main" className="drinkBrandAreaLanding listingShell">
+    <main id="main" className="drinkBrandAreaLanding listingShell" data-pub-guide="">
+      <GuidePubClicks />
       <JsonLd data={drinkBrandAreaLandingJsonLd(landing)} />
       <SiteNav />
       <DrinkBrandAreaLandingContent
