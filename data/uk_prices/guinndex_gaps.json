@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-17T17:21:18.338Z",
+  "readAt": "2026-12-17T17:58:28.176Z",
   "rows": [
     {
       "venueId": "venue-1463ly",
@@ -1206,6 +1206,17 @@
       "servingSize": "Pint",
       "priceSource": "worldcup_call",
       "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-uk-n29046164",
+      "venueName": "The Swan",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-swan-westgate-on-sea-westgate-on-sea",
+      "priceGbp": 5.2,
+      "observedAt": "2026-04-11T20:27:34.341Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
     },
     {
       "venueId": "venue-uk-n293879875",
@@ -4258,6 +4269,17 @@
       "priceSource": "crowdsourced"
     },
     {
+      "venueId": "venue-uk-w406666026",
+      "venueName": "The Donkey",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-donkey-garden-leicester",
+      "priceGbp": 5.8,
+      "observedAt": "2026-04-12T16:16:31.304Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-w416060304",
       "venueName": "The Old Horse",
       "london": false,
@@ -4894,6 +4916,17 @@
       "sourceUrl": "https://guinndex.co.uk/pub/the-fox-at-thorner-leeds",
       "priceGbp": 5.95,
       "observedAt": "2026-04-05T07:13:19.394Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-w692420295",
+      "venueName": "The Bull Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-bull-inn-ticehurst-wadhurst",
+      "priceGbp": 6.2,
+      "observedAt": "2026-04-05T07:21:42.862Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
