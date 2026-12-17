@@ -28,7 +28,8 @@ function setWindow(navigatorOverrides: FakeNavigator = {}, pathname = "/tonight"
     sendBeacon: vi.fn().mockReturnValue(true),
     ...navigatorOverrides,
   };
-  (globalThis as { navigator?: unknown }).navigator = nav;
+  // Node defines a getter-only navigator, so replace it rather than assign.
+  Object.defineProperty(globalThis, "navigator", { value: nav, configurable: true, writable: true });
   (globalThis as { window?: unknown }).window = {
     location: { origin: "https://pubmaxxing.com", pathname },
     document: { referrer: "https://example.com/london-pubs?ask=free-text#results" },
@@ -87,6 +88,16 @@ describe("trackEvent", () => {
     const payload = await blob.text();
     expect(JSON.parse(payload)).toMatchObject({ name: "plan_shortlist_invite_opened", path: null });
     expect(payload).not.toContain(token);
+  });
+
+  it("drops the station from a guide click before sending it", async () => {
+    setWindow({}, "/stations/southwark");
+    setAnalyticsConsent(true);
+    trackEvent("guide_pub_clicked");
+    const beacon = (globalThis as { navigator: FakeNavigator }).navigator.sendBeacon as ReturnType<typeof vi.fn>;
+    const payload = await (beacon.mock.calls[0]?.[1] as Blob).text();
+    expect(JSON.parse(payload)).toMatchObject({ name: "guide_pub_clicked", path: null, props: {} });
+    expect(payload).not.toContain("southwark");
   });
 
   it("adds bounded screen, viewport, and original referrer context to a known event", async () => {
@@ -263,6 +274,15 @@ describe("trackEvent", () => {
 
   it("honors Do-Not-Track and never calls sendBeacon", () => {
     setWindow({ doNotTrack: "1" });
+    setAnalyticsConsent(true);
+    trackEvent("plan_created", { count: 3 });
+    const beacon = (globalThis as { navigator: FakeNavigator }).navigator
+      .sendBeacon as ReturnType<typeof vi.fn>;
+    expect(beacon).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing from an automated browser, which posthog-js also drops", () => {
+    setWindow({ webdriver: true });
     setAnalyticsConsent(true);
     trackEvent("plan_created", { count: 3 });
     const beacon = (globalThis as { navigator: FakeNavigator }).navigator

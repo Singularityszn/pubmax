@@ -19,6 +19,13 @@
   line-height: 1.2;
 }
 
+/* Reserve the illustration on tap so a late image never moves the reader. */
+.visitBeermatSlot {
+  display: grid;
+  align-content: center;
+  aspect-ratio: 2 / 1;
+}
+
 .rankAfterVisit__lede,
 .rankAfterVisit__notice {
   margin: 0;

@@ -15,7 +15,7 @@ import {
 import { slimVenueToPin } from "@/lib/slimPins";
 import { applyHarvestWebsiteMenu } from "@/lib/harvestFold";
 import { harvestOverlayStore } from "@/lib/harvestOverlayStore";
-import { enrichVenueForDetail } from "@/lib/venueMenuEnrichment";
+import { applyOfficialMenu, enrichVenueForDetail } from "@/lib/venueMenuEnrichment";
 import { applyPlacesEnrichment } from "@/lib/venuePlacesEnrichment";
 import { applyVenueSiteFacts } from "@/lib/venueSiteFacts";
 import { siteFactsForVenue } from "@/lib/venueSiteFacts.server";
@@ -169,7 +169,9 @@ export async function lookupVenueDetail(requestedId: string): Promise<VenueDetai
     siteFactsForVenue(result.venue.id),
     osmFactsForOsmIds(osmIds),
   ]);
-  const venue = applyPlacesEnrichment(applyVenueSiteFacts(result.venue, siteFacts), record);
+  // Match the editorial menu against the final address, after Places supplies any missing postcode.
+  const located = applyPlacesEnrichment(applyVenueSiteFacts(result.venue, siteFacts), record);
+  const venue = applyOfficialMenu(located);
   // OSM facts ride beside the other sources and decide no open state.
   return { ...result, venue: osmFacts ? { ...venue, osmFacts } : venue };
 }

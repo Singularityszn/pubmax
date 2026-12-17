@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "snapshotId": "late-food-evidence-20261116-v1",
-  "generatedAt": "2026-11-16T15:27:38.000Z",
+  "snapshotId": "late-food-evidence-20261216-v1",
+  "generatedAt": "2026-12-16T15:47:30.000Z",
   "coveragePolicy": "Only current official venue or operator pages with explicit service hours, address and operator-linked location evidence are eligible. Hours are snapshots, not live availability, and every option must be verified on the night.",
   "areas": {
     "clapham": {
       "status": "partial",
-      "reason": "One operator-backed option is on file, but its review expired on 2026-08-16 and has not been renewed, so it is not served; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-clapham-honest-burgers-clapham",
@@ -15,23 +15,23 @@
           "category": "restaurant",
           "address": "75 Venn St, London SW4 0BD",
           "coordinates": {
-            "lat": 51.4624861,
-            "lng": -0.1376976,
+            "lat": 51.46288,
+            "lng": -0.137802,
             "method": "operator_location_link"
           },
-          "serviceHoursText": "Sunday-Thursday 11:00-22:30; Friday-Saturday 11:00-23:00.",
+          "serviceHoursText": "Monday-Tuesday 11:00-22:00, Wednesday-Thursday 11:00-22:30, Friday-Saturday 11:00-23:00, Sunday 11:00-22:00.",
           "weeklyHours": {
             "monday": [
               {
                 "open": "11:00",
-                "close": "22:30",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
             "tuesday": [
               {
                 "open": "11:00",
-                "close": "22:30",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
@@ -66,7 +66,7 @@
             "sunday": [
               {
                 "open": "11:00",
-                "close": "22:30",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ]
@@ -74,26 +74,33 @@
           "verifyOnNight": true,
           "confidence": "high",
           "anchor": {
-            "label": "The Honest burger, large",
-            "price": 14.5,
-            "sourceUrl": "https://www.honestburgers.co.uk/menus/smash-and-grab-menu/",
-            "observedAt": "2026-07-16"
+            "label": "Honest burger with chips",
+            "price": 15.0,
+            "sourceUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_T3.pdf",
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
             "publisher": "Honest Burgers",
             "sourceUrl": "https://www.honestburgers.co.uk/locations/clapham/",
-            "observedAt": "2026-07-16T22:30:00.000Z",
-            "reviewedAt": "2026-07-16T22:30:00.000Z",
-            "expiresAt": "2026-08-16T22:30:00.000Z",
-            "evidenceNote": "The operator page publishes the street address, lunch and dinner hours for every day, and an operator-linked mapped location."
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
+            "evidenceNote": "The branch page gives the address, map pin and daily lunch and dinner hours. Its menu link leads to the priced operator PDF.",
+            "supportingUrls": [
+              "https://www.honestburgers.co.uk/view-our-menu_3/"
+            ],
+            "anchorDocumentLink": {
+              "pageUrl": "https://www.honestburgers.co.uk/view-our-menu_3/",
+              "documentUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_T3.pdf"
+            }
           }
         }
       ]
     },
     "victoria": {
       "status": "partial",
-      "reason": "One operator-backed option has passed review; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-victoria-franco-manca-victoria-nova",
@@ -164,7 +171,7 @@
             "label": "Franco's OG Margherita",
             "price": 13.95,
             "sourceUrl": "https://www.francomanca.co.uk/wp-content/uploads/2026/09/FM-MENU-SEPT-26-WC0926P-1.pdf",
-            "observedAt": "2026-11-16"
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
@@ -174,9 +181,9 @@
               "pageUrl": "https://www.francomanca.co.uk/restaurants/victoria-nova/",
               "documentUrl": "https://www.francomanca.co.uk/wp-content/uploads/2026/09/FM-MENU-SEPT-26-WC0926P-1.pdf"
             },
-            "observedAt": "2026-11-16T15:26:54.000Z",
-            "reviewedAt": "2026-11-16T15:26:54.000Z",
-            "expiresAt": "2026-12-16T15:26:54.000Z",
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
             "evidenceNote": "The operator page publishes the street address, opening hours for every day, dine-in service, and a mapped address link."
           }
         }
@@ -184,7 +191,7 @@
     },
     "piccadilly-soho": {
       "status": "partial",
-      "reason": "One operator-backed option has passed review; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-piccadilly-soho-balans-no-60",
@@ -255,7 +262,7 @@
             "label": "Cheeseburger",
             "price": 20,
             "sourceUrl": "https://balans.co.uk/wp-content/uploads/2025/07/Overnight-Menu.pdf",
-            "observedAt": "2026-11-16"
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
@@ -265,9 +272,9 @@
               "pageUrl": "https://balans.co.uk/soho-no-60/",
               "documentUrl": "https://balans.co.uk/wp-content/uploads/2025/07/Overnight-Menu.pdf"
             },
-            "observedAt": "2026-11-16T15:26:57.000Z",
-            "reviewedAt": "2026-11-16T15:26:57.000Z",
-            "expiresAt": "2026-12-16T15:26:57.000Z",
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
             "evidenceNote": "The operator page publishes the street address, opening hours for every day, and an operator-linked mapped location.",
             "supportingUrls": [
               "https://balans.co.uk/soho-no-60/"
@@ -277,95 +284,9 @@
       ]
     },
     "canary-wharf": {
-      "status": "partial",
-      "reason": "One operator-backed option has passed review; this is not complete area coverage.",
-      "options": [
-        {
-          "id": "late-food-evidence-canary-wharf-franco-manca-canary-wharf",
-          "name": "Franco Manca Canary Wharf",
-          "area": "canary-wharf",
-          "category": "pizza",
-          "address": "Unit 35 Crossrail Station, Canary Wharf, London E14 5AR",
-          "coordinates": {
-            "lat": 51.5060582,
-            "lng": -0.0172408,
-            "method": "operator_location_link"
-          },
-          "serviceHoursText": "Monday-Thursday 12:00-22:00; Friday-Saturday 12:00-23:00; Sunday 12:00-22:00.",
-          "weeklyHours": {
-            "monday": [
-              {
-                "open": "12:00",
-                "close": "22:00",
-                "closesNextDay": false
-              }
-            ],
-            "tuesday": [
-              {
-                "open": "12:00",
-                "close": "22:00",
-                "closesNextDay": false
-              }
-            ],
-            "wednesday": [
-              {
-                "open": "12:00",
-                "close": "22:00",
-                "closesNextDay": false
-              }
-            ],
-            "thursday": [
-              {
-                "open": "12:00",
-                "close": "22:00",
-                "closesNextDay": false
-              }
-            ],
-            "friday": [
-              {
-                "open": "12:00",
-                "close": "23:00",
-                "closesNextDay": false
-              }
-            ],
-            "saturday": [
-              {
-                "open": "12:00",
-                "close": "23:00",
-                "closesNextDay": false
-              }
-            ],
-            "sunday": [
-              {
-                "open": "12:00",
-                "close": "22:00",
-                "closesNextDay": false
-              }
-            ]
-          },
-          "verifyOnNight": true,
-          "confidence": "high",
-          "anchor": {
-            "label": "Franco's OG Margherita",
-            "price": 13.95,
-            "sourceUrl": "https://www.francomanca.co.uk/wp-content/uploads/2026/09/FM-MENU-SEPT-26-L0926P-1.pdf",
-            "observedAt": "2026-11-16"
-          },
-          "source": {
-            "kind": "official_operator",
-            "publisher": "Franco Manca",
-            "sourceUrl": "https://www.francomanca.co.uk/restaurants/canary-wharf/",
-            "anchorDocumentLink": {
-              "pageUrl": "https://www.francomanca.co.uk/restaurants/canary-wharf/",
-              "documentUrl": "https://www.francomanca.co.uk/wp-content/uploads/2026/09/FM-MENU-SEPT-26-L0926P-1.pdf"
-            },
-            "observedAt": "2026-11-16T15:26:54.000Z",
-            "reviewedAt": "2026-11-16T15:26:54.000Z",
-            "expiresAt": "2026-12-16T15:26:54.000Z",
-            "evidenceNote": "The operator page publishes the street address, opening hours for every day, dine-in service, and a mapped address link."
-          }
-        }
-      ]
+      "status": "insufficient_evidence",
+      "reason": "The previous operator page returned 404 on 16 December 2026. We could not verify current service hours and a priced menu.",
+      "options": []
     },
     "barnes": {
       "status": "partial",
@@ -488,7 +409,7 @@
     },
     "chiswick": {
       "status": "partial",
-      "reason": "One operator-backed option is on file, but its review expired on 2026-08-16 and has not been renewed, so it is not served; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-chiswick-honest-burgers-chiswick",
@@ -497,37 +418,37 @@
           "category": "restaurant",
           "address": "148 Chiswick High Rd, London W4 1PR",
           "coordinates": {
-            "lat": 51.492916,
-            "lng": -0.254019,
+            "lat": 51.492935,
+            "lng": -0.25402,
             "method": "operator_location_link"
           },
-          "serviceHoursText": "Monday-Saturday 11:00-23:00; Sunday 11:00-22:30.",
+          "serviceHoursText": "Monday-Thursday 11:00-22:00, Friday-Saturday 11:00-23:00, Sunday 11:00-22:00.",
           "weeklyHours": {
             "monday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
             "tuesday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
             "wednesday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
             "thursday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
@@ -548,7 +469,7 @@
             "sunday": [
               {
                 "open": "11:00",
-                "close": "22:30",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ]
@@ -556,26 +477,33 @@
           "verifyOnNight": true,
           "confidence": "high",
           "anchor": {
-            "label": "The Honest burger, large",
-            "price": 14.5,
-            "sourceUrl": "https://www.honestburgers.co.uk/menus/smash-and-grab-menu/",
-            "observedAt": "2026-07-16"
+            "label": "Honest burger with chips",
+            "price": 15.0,
+            "sourceUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_T3.pdf",
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
             "publisher": "Honest Burgers",
             "sourceUrl": "https://www.honestburgers.co.uk/locations/chiswick/",
-            "observedAt": "2026-07-16T22:30:00.000Z",
-            "reviewedAt": "2026-07-16T22:30:00.000Z",
-            "expiresAt": "2026-08-16T22:30:00.000Z",
-            "evidenceNote": "The operator page publishes the street address, lunch and dinner hours for every day, and an operator-linked mapped location."
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
+            "evidenceNote": "The branch page gives the address, map pin and daily lunch and dinner hours. Its menu link leads to the priced operator PDF.",
+            "supportingUrls": [
+              "https://www.honestburgers.co.uk/view-our-menu_3/"
+            ],
+            "anchorDocumentLink": {
+              "pageUrl": "https://www.honestburgers.co.uk/view-our-menu_3/",
+              "documentUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_T3.pdf"
+            }
           }
         }
       ]
     },
     "shoreditch": {
       "status": "partial",
-      "reason": "One operator-backed option is on file, but its review expired on 2026-08-16 and has not been renewed, so it is not served; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-shoreditch-honest-burgers-spitalfields",
@@ -584,23 +512,23 @@
           "category": "restaurant",
           "address": "12 Widegate St, London E1 7HP",
           "coordinates": {
-            "lat": 51.518021,
-            "lng": -0.078045,
+            "lat": 51.518085,
+            "lng": -0.077981,
             "method": "operator_location_link"
           },
-          "serviceHoursText": "Monday-Saturday 11:00-23:00; Sunday 11:00-22:30.",
+          "serviceHoursText": "Monday-Tuesday 11:00-22:00, Wednesday-Saturday 11:00-23:00, Sunday 11:00-22:00.",
           "weeklyHours": {
             "monday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
             "tuesday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
@@ -635,7 +563,7 @@
             "sunday": [
               {
                 "open": "11:00",
-                "close": "22:30",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ]
@@ -643,26 +571,33 @@
           "verifyOnNight": true,
           "confidence": "high",
           "anchor": {
-            "label": "The Honest burger, large",
-            "price": 14.5,
-            "sourceUrl": "https://www.honestburgers.co.uk/menus/smash-and-grab-menu/",
-            "observedAt": "2026-07-16"
+            "label": "Honest burger with chips",
+            "price": 15.0,
+            "sourceUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_TB.pdf",
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
             "publisher": "Honest Burgers",
             "sourceUrl": "https://www.honestburgers.co.uk/locations/spitalfields/",
-            "observedAt": "2026-07-16T22:30:00.000Z",
-            "reviewedAt": "2026-07-16T22:30:00.000Z",
-            "expiresAt": "2026-08-16T22:30:00.000Z",
-            "evidenceNote": "The operator page publishes the street address, lunch and dinner hours for every day, describes the venue as a short walk from Shoreditch, and links its mapped location."
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
+            "evidenceNote": "The branch page gives the address, map pin and daily lunch and dinner hours. Its menu link leads to the priced operator PDF.",
+            "supportingUrls": [
+              "https://honestburgers.co.uk/view-our-menu_b/"
+            ],
+            "anchorDocumentLink": {
+              "pageUrl": "https://honestburgers.co.uk/view-our-menu_b/",
+              "documentUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_TB.pdf"
+            }
           }
         }
       ]
     },
     "camden": {
       "status": "partial",
-      "reason": "One operator-backed option is on file, but its review expired on 2026-08-16 and has not been renewed, so it is not served; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-camden-honest-burgers-camden",
@@ -671,11 +606,11 @@
           "category": "restaurant",
           "address": "Unit 34a Camden Lock Pl, London NW1 8AF",
           "coordinates": {
-            "lat": 51.541559,
-            "lng": -0.1460928,
+            "lat": 51.541436,
+            "lng": -0.14653,
             "method": "operator_location_link"
           },
-          "serviceHoursText": "Sunday-Thursday 11:00-22:00; Friday-Saturday 11:00-23:00.",
+          "serviceHoursText": "Monday-Thursday 11:00-22:00, Friday-Saturday 11:00-23:00, Sunday 11:00-22:00.",
           "weeklyHours": {
             "monday": [
               {
@@ -730,26 +665,33 @@
           "verifyOnNight": true,
           "confidence": "high",
           "anchor": {
-            "label": "The Honest burger, large",
-            "price": 14.5,
-            "sourceUrl": "https://www.honestburgers.co.uk/menus/smash-and-grab-menu/",
-            "observedAt": "2026-07-16"
+            "label": "Honest burger with chips",
+            "price": 15.0,
+            "sourceUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_TB.pdf",
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
             "publisher": "Honest Burgers",
             "sourceUrl": "https://www.honestburgers.co.uk/locations/camden/",
-            "observedAt": "2026-07-16T22:30:00.000Z",
-            "reviewedAt": "2026-07-16T22:30:00.000Z",
-            "expiresAt": "2026-08-16T22:30:00.000Z",
-            "evidenceNote": "The operator page publishes the street address, lunch and dinner hours for every day, and an operator-linked mapped location."
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
+            "evidenceNote": "The branch page gives the address, map pin and daily lunch and dinner hours. Its menu link leads to the priced operator PDF.",
+            "supportingUrls": [
+              "https://honestburgers.co.uk/view-our-menu_b/"
+            ],
+            "anchorDocumentLink": {
+              "pageUrl": "https://honestburgers.co.uk/view-our-menu_b/",
+              "documentUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_TB.pdf"
+            }
           }
         }
       ]
     },
     "brixton": {
       "status": "partial",
-      "reason": "One operator-backed option is on file, but its review expired on 2026-08-16 and has not been renewed, so it is not served; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-brixton-honest-burgers-brixton",
@@ -758,11 +700,11 @@
           "category": "restaurant",
           "address": "Unit 12, Brixton Village, London SW9 8PR",
           "coordinates": {
-            "lat": 51.462331,
-            "lng": -0.112116,
+            "lat": 51.46262,
+            "lng": -0.111807,
             "method": "operator_location_link"
           },
-          "serviceHoursText": "Monday-Wednesday 11:00-22:30; Thursday-Saturday 11:00-23:00; Sunday 11:00-22:00.",
+          "serviceHoursText": "Monday-Wednesday 11:00-22:30, Thursday-Saturday 11:00-23:00, Sunday 11:00-22:00.",
           "weeklyHours": {
             "monday": [
               {
@@ -817,19 +759,26 @@
           "verifyOnNight": true,
           "confidence": "high",
           "anchor": {
-            "label": "The Honest burger, large",
-            "price": 14.5,
-            "sourceUrl": "https://www.honestburgers.co.uk/menus/smash-and-grab-menu/",
-            "observedAt": "2026-07-16"
+            "label": "Honest burger with chips",
+            "price": 15.0,
+            "sourceUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_T3.pdf",
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
             "publisher": "Honest Burgers",
             "sourceUrl": "https://www.honestburgers.co.uk/locations/brixton/",
-            "observedAt": "2026-07-16T22:30:00.000Z",
-            "reviewedAt": "2026-07-16T22:30:00.000Z",
-            "expiresAt": "2026-08-16T22:30:00.000Z",
-            "evidenceNote": "The operator page publishes the street address, lunch and dinner hours for every day, and an operator-linked mapped location."
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
+            "evidenceNote": "The branch page gives the address, map pin and daily lunch and dinner hours. Its menu link leads to the priced operator PDF.",
+            "supportingUrls": [
+              "https://www.honestburgers.co.uk/view-our-menu_3/"
+            ],
+            "anchorDocumentLink": {
+              "pageUrl": "https://www.honestburgers.co.uk/view-our-menu_3/",
+              "documentUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_T3.pdf"
+            }
           }
         }
       ]
@@ -923,7 +872,7 @@
     },
     "kings-cross": {
       "status": "partial",
-      "reason": "One operator-backed option is on file, but its review expired on 2026-08-16 and has not been renewed, so it is not served; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-kings-cross-honest-burgers-king-s-cross",
@@ -932,30 +881,30 @@
           "category": "restaurant",
           "address": "251 Pentonville Rd, London N1 9NG",
           "coordinates": {
-            "lat": 51.530871,
-            "lng": -0.119003,
+            "lat": 51.530872,
+            "lng": -0.117822,
             "method": "operator_location_link"
           },
-          "serviceHoursText": "Monday-Saturday 10:30-23:00; Sunday 11:00-22:30.",
+          "serviceHoursText": "Monday-Wednesday 10:30-22:00, Thursday-Saturday 10:30-23:00, Sunday 11:00-22:00.",
           "weeklyHours": {
             "monday": [
               {
                 "open": "10:30",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
             "tuesday": [
               {
                 "open": "10:30",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
             "wednesday": [
               {
                 "open": "10:30",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
@@ -983,7 +932,7 @@
             "sunday": [
               {
                 "open": "11:00",
-                "close": "22:30",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ]
@@ -991,19 +940,26 @@
           "verifyOnNight": true,
           "confidence": "high",
           "anchor": {
-            "label": "The Honest burger, large",
-            "price": 14.5,
-            "sourceUrl": "https://www.honestburgers.co.uk/menus/smash-and-grab-menu/",
-            "observedAt": "2026-07-16"
+            "label": "Honest burger with chips",
+            "price": 15.0,
+            "sourceUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_TB.pdf",
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
             "publisher": "Honest Burgers",
             "sourceUrl": "https://www.honestburgers.co.uk/locations/kings-cross/",
-            "observedAt": "2026-07-16T22:30:00.000Z",
-            "reviewedAt": "2026-07-16T22:30:00.000Z",
-            "expiresAt": "2026-08-16T22:30:00.000Z",
-            "evidenceNote": "The operator page publishes the street address, lunch and dinner hours for every day, and an operator-linked mapped location."
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
+            "evidenceNote": "The branch page gives the address, map pin and daily lunch and dinner hours. Its menu link leads to the priced operator PDF.",
+            "supportingUrls": [
+              "https://honestburgers.co.uk/view-our-menu_b/"
+            ],
+            "anchorDocumentLink": {
+              "pageUrl": "https://honestburgers.co.uk/view-our-menu_b/",
+              "documentUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_TB.pdf"
+            }
           }
         }
       ]
@@ -1020,7 +976,7 @@
     },
     "peckham": {
       "status": "partial",
-      "reason": "One operator-backed option is on file, but its review expired on 2026-08-16 and has not been renewed, so it is not served; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-peckham-honest-burgers-peckham",
@@ -1029,23 +985,23 @@
           "category": "restaurant",
           "address": "12-16 Blenheim Grove, London SE15 4QL",
           "coordinates": {
-            "lat": 51.469678,
-            "lng": -0.0692591,
+            "lat": 51.469426,
+            "lng": -0.070289,
             "method": "operator_location_link"
           },
-          "serviceHoursText": "Monday-Saturday 11:00-23:00; Sunday 11:00-22:30.",
+          "serviceHoursText": "Monday-Tuesday 11:00-22:00, Wednesday-Saturday 11:00-23:00, Sunday 11:00-22:00.",
           "weeklyHours": {
             "monday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
             "tuesday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
@@ -1080,7 +1036,7 @@
             "sunday": [
               {
                 "open": "11:00",
-                "close": "22:30",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ]
@@ -1088,26 +1044,33 @@
           "verifyOnNight": true,
           "confidence": "high",
           "anchor": {
-            "label": "The Honest burger, large",
+            "label": "Honest burger with chips",
             "price": 14.5,
-            "sourceUrl": "https://www.honestburgers.co.uk/menus/smash-and-grab-menu/",
-            "observedAt": "2026-07-16"
+            "sourceUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_TC.pdf",
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
             "publisher": "Honest Burgers",
             "sourceUrl": "https://www.honestburgers.co.uk/locations/peckham/",
-            "observedAt": "2026-07-16T22:30:00.000Z",
-            "reviewedAt": "2026-07-16T22:30:00.000Z",
-            "expiresAt": "2026-08-16T22:30:00.000Z",
-            "evidenceNote": "The operator page publishes the street address, lunch and dinner hours for every day, and an operator-linked mapped location."
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
+            "evidenceNote": "The branch page gives the address, map pin and daily lunch and dinner hours. Its menu link leads to the priced operator PDF.",
+            "supportingUrls": [
+              "https://honestburgers.co.uk/view-our-menu_c/"
+            ],
+            "anchorDocumentLink": {
+              "pageUrl": "https://honestburgers.co.uk/view-our-menu_c/",
+              "documentUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_TC.pdf"
+            }
           }
         }
       ]
     },
     "greenwich": {
       "status": "partial",
-      "reason": "One operator-backed option is on file, but its review expired on 2026-08-16 and has not been renewed, so it is not served; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-greenwich-honest-burgers-greenwich",
@@ -1116,23 +1079,23 @@
           "category": "restaurant",
           "address": "8 Nelson Rd, London SE10 9JB",
           "coordinates": {
-            "lat": 51.480991,
-            "lng": -0.0089133,
+            "lat": 51.480956,
+            "lng": -0.00893,
             "method": "operator_location_link"
           },
-          "serviceHoursText": "Monday-Saturday 11:00-23:00; Sunday 11:00-22:30.",
+          "serviceHoursText": "Monday-Tuesday 11:00-22:00, Wednesday-Saturday 11:00-23:00, Sunday 11:00-22:30.",
           "weeklyHours": {
             "monday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
             "tuesday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
@@ -1175,26 +1138,33 @@
           "verifyOnNight": true,
           "confidence": "high",
           "anchor": {
-            "label": "The Honest burger, large",
-            "price": 14.5,
-            "sourceUrl": "https://www.honestburgers.co.uk/menus/smash-and-grab-menu/",
-            "observedAt": "2026-07-16"
+            "label": "Honest burger with chips",
+            "price": 15.0,
+            "sourceUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_TB.pdf",
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
             "publisher": "Honest Burgers",
             "sourceUrl": "https://www.honestburgers.co.uk/locations/greenwich/",
-            "observedAt": "2026-07-16T22:30:00.000Z",
-            "reviewedAt": "2026-07-16T22:30:00.000Z",
-            "expiresAt": "2026-08-16T22:30:00.000Z",
-            "evidenceNote": "The operator page publishes the street address, lunch and dinner hours for every day, and an operator-linked mapped location."
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
+            "evidenceNote": "The branch page gives the address, map pin and daily lunch and dinner hours. Its menu link leads to the priced operator PDF.",
+            "supportingUrls": [
+              "https://honestburgers.co.uk/view-our-menu_b/"
+            ],
+            "anchorDocumentLink": {
+              "pageUrl": "https://honestburgers.co.uk/view-our-menu_b/",
+              "documentUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_TB.pdf"
+            }
           }
         }
       ]
     },
     "hammersmith": {
       "status": "partial",
-      "reason": "One operator-backed option is on file, but its review expired on 2026-08-16 and has not been renewed, so it is not served; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-hammersmith-honest-burgers-hammersmith",
@@ -1207,19 +1177,19 @@
             "lng": -0.224078,
             "method": "operator_location_link"
           },
-          "serviceHoursText": "Monday-Saturday 11:00-23:00; Sunday 11:00-22:30.",
+          "serviceHoursText": "Monday-Tuesday 11:00-22:00, Wednesday-Saturday 11:00-23:00, Sunday 11:00-22:00.",
           "weeklyHours": {
             "monday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
             "tuesday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
@@ -1254,7 +1224,7 @@
             "sunday": [
               {
                 "open": "11:00",
-                "close": "22:30",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ]
@@ -1262,26 +1232,33 @@
           "verifyOnNight": true,
           "confidence": "high",
           "anchor": {
-            "label": "The Honest burger, large",
-            "price": 14.5,
-            "sourceUrl": "https://www.honestburgers.co.uk/menus/smash-and-grab-menu/",
-            "observedAt": "2026-07-16"
+            "label": "Honest burger with chips",
+            "price": 15.0,
+            "sourceUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_TB.pdf",
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
             "publisher": "Honest Burgers",
             "sourceUrl": "https://www.honestburgers.co.uk/locations/hammersmith/",
-            "observedAt": "2026-07-16T22:30:00.000Z",
-            "reviewedAt": "2026-07-16T22:30:00.000Z",
-            "expiresAt": "2026-08-16T22:30:00.000Z",
-            "evidenceNote": "The operator page publishes the street address, lunch and dinner hours for every day, and an operator-linked mapped location."
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
+            "evidenceNote": "The branch page gives the address, map pin and daily lunch and dinner hours. Its menu link leads to the priced operator PDF.",
+            "supportingUrls": [
+              "https://honestburgers.co.uk/view-our-menu_b/"
+            ],
+            "anchorDocumentLink": {
+              "pageUrl": "https://honestburgers.co.uk/view-our-menu_b/",
+              "documentUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_TB.pdf"
+            }
           }
         }
       ]
     },
     "balham": {
       "status": "partial",
-      "reason": "One operator-backed option has passed review; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-balham-franco-manca-balham",
@@ -1352,7 +1329,7 @@
             "label": "Franco's OG Margherita",
             "price": 13.5,
             "sourceUrl": "https://www.francomanca.co.uk/wp-content/uploads/2026/09/FM-MENU-SEPT-26-L0926S.pdf",
-            "observedAt": "2026-11-16"
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
@@ -1362,9 +1339,9 @@
               "pageUrl": "https://www.francomanca.co.uk/restaurants/balham/",
               "documentUrl": "https://www.francomanca.co.uk/wp-content/uploads/2026/09/FM-MENU-SEPT-26-L0926S.pdf"
             },
-            "observedAt": "2026-11-16T15:26:55.000Z",
-            "reviewedAt": "2026-11-16T15:26:55.000Z",
-            "expiresAt": "2026-12-16T15:26:55.000Z",
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
             "evidenceNote": "The operator page publishes the street address, opening hours for every day, dine-in service, and a mapped address link."
           }
         }
@@ -1372,7 +1349,7 @@
     },
     "marylebone": {
       "status": "partial",
-      "reason": "One operator-backed option is on file, but its review expired on 2026-08-16 and has not been renewed, so it is not served; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-marylebone-honest-burgers-baker-street",
@@ -1381,30 +1358,30 @@
           "category": "restaurant",
           "address": "31 Paddington St, London W1U 4HD",
           "coordinates": {
-            "lat": 51.5205451,
-            "lng": -0.1560302,
+            "lat": 51.520553,
+            "lng": -0.156028,
             "method": "operator_location_link"
           },
-          "serviceHoursText": "Monday-Saturday 11:00-23:00; Sunday 11:00-22:30.",
+          "serviceHoursText": "Monday-Wednesday 11:00-22:00, Thursday-Saturday 11:00-23:00, Sunday 11:00-22:00.",
           "weeklyHours": {
             "monday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
             "tuesday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
             "wednesday": [
               {
                 "open": "11:00",
-                "close": "23:00",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ],
@@ -1432,7 +1409,7 @@
             "sunday": [
               {
                 "open": "11:00",
-                "close": "22:30",
+                "close": "22:00",
                 "closesNextDay": false
               }
             ]
@@ -1440,26 +1417,33 @@
           "verifyOnNight": true,
           "confidence": "high",
           "anchor": {
-            "label": "The Honest burger, large",
-            "price": 14.5,
-            "sourceUrl": "https://www.honestburgers.co.uk/menus/smash-and-grab-menu/",
-            "observedAt": "2026-07-16"
+            "label": "Honest burger with chips",
+            "price": 15.0,
+            "sourceUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_T4.pdf",
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
             "publisher": "Honest Burgers",
             "sourceUrl": "https://www.honestburgers.co.uk/locations/baker-st/",
-            "observedAt": "2026-07-16T22:30:00.000Z",
-            "reviewedAt": "2026-07-16T22:30:00.000Z",
-            "expiresAt": "2026-08-16T22:30:00.000Z",
-            "evidenceNote": "The operator page publishes the Marylebone street address, lunch and dinner hours for every day, and an operator-linked mapped location."
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
+            "evidenceNote": "The branch page gives the address, map pin and daily lunch and dinner hours. Its menu link leads to the priced operator PDF.",
+            "supportingUrls": [
+              "https://www.honestburgers.co.uk/view-our-menu_4/"
+            ],
+            "anchorDocumentLink": {
+              "pageUrl": "https://www.honestburgers.co.uk/view-our-menu_4/",
+              "documentUrl": "https://honestburgers.co.uk/wp-content/uploads/2026/11/NOV_T4.pdf"
+            }
           }
         }
       ]
     },
     "richmond": {
       "status": "partial",
-      "reason": "One operator-backed option has passed review; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-richmond-franco-manca-richmond",
@@ -1530,7 +1514,7 @@
             "label": "Franco's OG Margherita",
             "price": 13.5,
             "sourceUrl": "https://www.francomanca.co.uk/wp-content/uploads/2026/09/FM-MENU-SEPT-26-L0926S.pdf",
-            "observedAt": "2026-11-16"
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
@@ -1540,9 +1524,9 @@
               "pageUrl": "https://www.francomanca.co.uk/restaurants/richmond/",
               "documentUrl": "https://www.francomanca.co.uk/wp-content/uploads/2026/09/FM-MENU-SEPT-26-L0926S.pdf"
             },
-            "observedAt": "2026-11-16T15:26:56.000Z",
-            "reviewedAt": "2026-11-16T15:26:56.000Z",
-            "expiresAt": "2026-12-16T15:26:56.000Z",
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
             "evidenceNote": "The operator page publishes the street address, opening hours for every day, dine-in service, and a mapped address link."
           }
         }
@@ -1550,7 +1534,7 @@
     },
     "putney": {
       "status": "partial",
-      "reason": "One operator-backed option has passed review; this is not complete area coverage.",
+      "reason": "One option has current operator evidence. Other venues in this area may also serve food.",
       "options": [
         {
           "id": "late-food-evidence-putney-franco-manca-putney",
@@ -1621,7 +1605,7 @@
             "label": "Franco's OG Margherita",
             "price": 13.5,
             "sourceUrl": "https://www.francomanca.co.uk/wp-content/uploads/2026/09/FM-MENU-SEPT-26-L0926S.pdf",
-            "observedAt": "2026-11-16"
+            "observedAt": "2026-12-16"
           },
           "source": {
             "kind": "official_operator",
@@ -1631,9 +1615,9 @@
               "pageUrl": "https://www.francomanca.co.uk/restaurants/putney/",
               "documentUrl": "https://www.francomanca.co.uk/wp-content/uploads/2026/09/FM-MENU-SEPT-26-L0926S.pdf"
             },
-            "observedAt": "2026-11-16T15:26:57.000Z",
-            "reviewedAt": "2026-11-16T15:26:57.000Z",
-            "expiresAt": "2026-12-16T15:26:57.000Z",
+            "observedAt": "2026-12-16T15:47:30.000Z",
+            "reviewedAt": "2026-12-16T15:47:30.000Z",
+            "expiresAt": "2027-01-15T15:47:30.000Z",
             "evidenceNote": "The operator page publishes the street address, opening hours for every day, dine-in service, and a mapped address link."
           }
         }

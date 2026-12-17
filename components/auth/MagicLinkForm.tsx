@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useState } from "react";
+import { useCallback, useId, useState, type Ref } from "react";
 import { Mail } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ export default function MagicLinkForm({
   label,
   submitLabel,
   primaryAction = false,
+  inputRef,
 }: {
   disabled: boolean;
   hasSocialProviders: boolean;
@@ -35,6 +36,7 @@ export default function MagicLinkForm({
    * that already has a primary and passes nothing.
    */
   primaryAction?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
 }): React.JSX.Element {
   const inputId = useId();
   const messageId = useId();
@@ -85,6 +87,7 @@ export default function MagicLinkForm({
       <div className="authMagicLinkRow">
         <input
           id={inputId}
+          ref={inputRef}
           className="authMagicLinkInput"
           type="email"
           inputMode="email"

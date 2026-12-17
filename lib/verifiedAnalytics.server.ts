@@ -26,27 +26,9 @@ type VerifiedAnalyticsClaims = {
 
 function canonicalEvent(event: AnalyticsEvent): AnalyticsEvent | null {
   const sanitized = sanitizeEvent(event.name, event.props);
-  if (sanitized) {
-    const props = Object.fromEntries(Object.entries(sanitized.props).sort(([left], [right]) => left.localeCompare(right)));
-    return { name: sanitized.name, props };
-  }
-
-  // Compatibility only for the pre-handoff Plan creation response. Its client
-  // event is now rejected by sanitizeEvent, so this token can never be ingested;
-  // retaining deterministic minting keeps direct/manual Plan creation working
-  // until L09 replaces this legacy response contract.
-  const { grounded, stops } = event.props;
-  if (event.name === "plan_accepted"
-    && Object.keys(event.props).length === 2
-    && typeof stops === "number"
-    && Number.isInteger(stops)
-    && typeof grounded === "boolean") {
-    return {
-      name: event.name,
-      props: { grounded, stops },
-    };
-  }
-  return null;
+  if (!sanitized) return null;
+  const props = Object.fromEntries(Object.entries(sanitized.props).sort(([left], [right]) => left.localeCompare(right)));
+  return { name: sanitized.name, props };
 }
 
 function signature(encoded: string, key: Buffer): Buffer {
@@ -116,25 +98,6 @@ export function verifyAnalyticsDeliveryToken(
 
 export function analyticsDeliveryTokenDigest(token: string): string {
   return createHash("sha256").update(token).digest("hex");
-}
-
-export function planLoopEventTokens(input: {
-  planId: string;
-  createdAt: string;
-  stops: number;
-  grounded: boolean;
-}): { planAccepted: string; meaningfulCoreAction: string } {
-  return {
-    planAccepted: mintVerifiedAnalyticsToken(
-      { name: "plan_accepted", props: { stops: input.stops, grounded: input.grounded } },
-      `plan:${input.planId}`,
-      input.createdAt,
-    ),
-    // Legacy direct/manual Plan creation is not the trusted three-Stop outcome.
-    // Empty compatibility value keeps its response shape stable while making
-    // the existing client condition fail closed until L09 emits the V2 token.
-    meaningfulCoreAction: "",
-  };
 }
 
 export function planDraftSavedEventToken(input: {

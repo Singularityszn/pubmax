@@ -24,7 +24,7 @@ import {
   type PublicProfileCard,
 } from "@/components/auth/publicProfileCard";
 import { handleOnly } from "@/lib/handleDisplay";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 
 const subscribeNone = () => () => {};
 

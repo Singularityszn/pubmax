@@ -85,9 +85,9 @@ export const UNNAMED_PUB_LABEL = "Pub";
 export type UkBasePub = {
   /** `venue-uk-<osm ref>`, e.g. `venue-uk-n251829660`. Stable across refreshes. */
   id: string;
-  /** The OSM name (operator suffix dropped, lib/venueDisplay.ts), or UNNAMED_PUB_LABEL when `unnamed` is set. */
+  /** The current display name, or UNNAMED_PUB_LABEL when `unnamed` is set. */
   name: string;
-  /** The OSM name as mapped, present only when it carried an operator suffix; search only. */
+  /** The mapped name when different, retained for search and identity joins. */
   sourceName?: string;
   /**
    * Set only when OSM states a pub with no name. Absent on every named pub, so
@@ -104,6 +104,27 @@ export type UkBasePub = {
   estimate?: { priceGbp: number; basis: "nearby" | "locality" | "postcode_area" | "nearest_region" | "uk_median" | "regional_baseline" | "chain_menu"; sampleSize: number; detail: string | number; computedAt: string };
   mapEstimateLabel?: string;
 };
+
+// Keep the mapped name searchable. Stop overriding it when OSM changes the
+// name or assigns the same spelling to a different object.
+const reviewedNames = new Map<string, readonly [string, string]>([
+  ["w286088040", ["The Wildfowler", "The Queen Elizabeth"]], // 32 Gayton Road, FHRS 1839745
+  ["n603263788", ["Two Brewers", "Dark Horse"]], // 221 Gloucester Road, FHRS 2018010
+  ["n583285623", ["Number 15", "Fifteens of St Annes"]], // 42 St Annes Road West, FHRS 109694
+  ["n3098361757", ["The Old Falcon", "The Butchers Dog"]], // 57 Market Place, FHRS 1254890
+  ["n429269516", ["The Pike & Heron", "New Inn"]], // Market Place, Hornsea, Historic England 1249384
+]);
+
+export function currentUkPubName(osmRef: string, mappedName: string): string {
+  const match = reviewedNames.get(osmRef);
+  return match && match[0] === mappedName ? match[1] : mappedName;
+}
+
+// The New Inn operator and company 10769303 confirm this Market Place
+// address. An address supplied by a later map refresh takes precedence.
+export function currentUkPubAddress(osmRef: string, address: string): string {
+  return osmRef === "n429269516" && !address.trim() ? "21 Market Place, Hornsea, HU18 1AN" : address;
+}
 
 export function ukBaseIdFor(osmRef: string): string {
   return `${UK_BASE_ID_PREFIX}${osmRef}`;
@@ -177,6 +198,7 @@ export function parseUkBaseShard(
     const listedPint = listedPints && typeof listedPints === "object"
       ? (listedPints as Record<string, unknown>)[row[0]] : null;
     const unnamed = row[1].length === 0;
+    const name = unnamed ? UNNAMED_PUB_LABEL : displayVenueName(currentUkPubName(row[0], row[1]));
     const encoded = Array.isArray(estimates) && estimates.length === rows.length ? estimates[index] : undefined;
     const estimate = Array.isArray(encoded) && (encoded.length === 4 || encoded.length === 5) &&
       Number.isInteger(encoded[0]) && Number.isInteger(encoded[1]) && Array.isArray(bases) &&
@@ -185,9 +207,9 @@ export function parseUkBaseShard(
       : undefined;
     pubs.push({
       id: ukBaseIdFor(row[0]),
-      name: unnamed ? UNNAMED_PUB_LABEL : displayVenueName(row[1]),
-      ...(unnamed ? { unnamed: true as const } : venueSourceNameField(row[1])),
-      address: row[2],
+      name,
+      ...(unnamed ? { unnamed: true as const } : venueSourceNameField(row[1], name)),
+      address: currentUkPubAddress(row[0], row[2]),
       lat: row[3],
       lng: row[4],
       curatedVenueId: row[5],

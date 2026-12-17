@@ -5,7 +5,7 @@ import type {
 import {
   isAnonymousAnalyticsId,
 } from "@/lib/analyticsIdentity";
-import { analyticsCollectionAllowed } from "@/lib/analytics";
+import { analyticsCollectionAllowed, posthogDropsAutomatedBrowser } from "@/lib/analytics";
 import { afterAnalyticsStartup } from "@/lib/analyticsStartup";
 import { isPasswordRecoveryUrl } from "@/lib/passwordRecovery";
 import {
@@ -14,11 +14,13 @@ import {
   analyticsUrlWithoutQuery,
 } from "@/lib/analyticsPath";
 import { currentAnalyticsAttributionProps } from "@/lib/analyticsAttribution.mjs";
+import { appPlatform } from "@/lib/nativePlatform";
 import {
   MAP_LOAD_TIMING_EVENT,
   sanitizeMapLoadTimingProps,
   type MapLoadTimingProps,
 } from "@/lib/mapLoadTimingEvent";
+import { firstPartyBrowserStacktrace } from "@/lib/posthog/exceptionFrames";
 
 const SAFE_EXCEPTION_TYPES = new Set([
   "AggregateError",
@@ -110,7 +112,7 @@ function rememberCampaign(): void {
 }
 
 function flushEarlyPageviews(): void {
-  if (initialized || !consentAllowedNow || !analyticsCollectionAllowed()) return;
+  if (initialized || !consentAllowedNow || !analyticsCollectionAllowed() || posthogDropsAutomatedBrowser()) return;
   const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim();
   if (!token || !pendingPageviews.length) return;
   const now = Date.now();
@@ -202,11 +204,9 @@ function exceptionSurface(properties: CaptureResult["properties"]): string | nul
 }
 
 /**
- * Error tracking fingerprints a crash on its type and message, so a constant
- * message collapses every crash of one JS type into a single issue that can
- * never be told apart. The message stays redacted, and carries the coarse
- * surface instead: two crashes on different surfaces stay separate issues,
- * and no user text, URL or stack frame leaves the browser to do it.
+ * The message stays redacted and carries the coarse surface, so two crashes
+ * of one JS type on different surfaces stay separate issues without any user
+ * text or URL. First-party stack frames travel beside it, never the message.
  */
 function redactedExceptionValue(surface: string | null): string {
   return surface ? `Redacted (${surface})` : "Redacted";
@@ -226,6 +226,9 @@ function standardBrowserProperties(
     // journey from a drinker's real night across both transports. The SDK
     // already sends $host; a named event never can.
     ...currentAnalyticsAttributionProps(),
+    // Computed here, never read from the event, so the SDK cannot be told
+    // another value. The same closed value trackEvent sends.
+    platform: appPlatform(),
   };
   for (const key of CAMPAIGN_KEYS) {
     const value = campaignValue(properties[key] ?? campaign[key]);
@@ -375,14 +378,16 @@ export function sanitizePosthogEvent(event: CaptureResult | null): CaptureResult
   if (!Array.isArray(rawExceptions) || rawExceptions.length === 0) return null;
 
   const surface = exceptionSurface(event.properties);
-  const exceptionList = rawExceptions.slice(0, 8).map((exception) => ({
-    type: safeExceptionType(
-      exception && typeof exception === "object"
-        ? (exception as Record<string, unknown>).type
-        : undefined,
-    ),
-    value: redactedExceptionValue(surface),
-  }));
+  const origin = typeof window === "undefined" ? null : window.location.origin;
+  const exceptionList = rawExceptions.slice(0, 8).map((exception) => {
+    const entry = exception && typeof exception === "object" ? exception as Record<string, unknown> : {};
+    const stacktrace = firstPartyBrowserStacktrace(entry.stacktrace, origin);
+    return {
+      type: safeExceptionType(entry.type),
+      value: redactedExceptionValue(surface),
+      ...(stacktrace ? { stacktrace } : {}),
+    };
+  });
   const properties = standardBrowserProperties(event.properties);
   delete properties.$current_url;
   delete properties.$pathname;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const reads = vi.hoisted(() => ({
   rivalry: vi.fn(async () => []),
@@ -64,10 +64,16 @@ import SocialPage from "@/app/social/page";
 
 beforeEach(() => {
   vi.unstubAllEnvs();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
   Object.assign(viewer, { signedIn: false, signedOut: true, handle: null, server: "signed_out" });
   reads.rivalry.mockClear();
   reads.heritage.mockClear();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 async function renderPage(): Promise<string> {
@@ -77,8 +83,8 @@ async function renderPage(): Promise<string> {
   const root = createRoot(container);
   await act(async () => {
     root.render(element);
-    await import("@/app/discover/DiscoverPageClient");
   });
+  await act(async () => { await vi.dynamicImportSettled(); });
   const html = container.innerHTML;
   await act(async () => root.unmount());
   container.remove();

@@ -30,6 +30,7 @@ import {
   serverPlanCreationAttribution,
 } from "@/components/plan/PlanComposer";
 import { swapDraftStop } from "@/lib/planStopSwap";
+import { sanitizeEvent } from "@/lib/analyticsEvents";
 import { getNightArea } from "@/lib/nightAreas";
 import { nightAreaOptionLabel, nightAreaPickerCityGroups, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import { createPlanIntakeDraft } from "@/lib/planIntake";
@@ -639,16 +640,21 @@ describe("PlanComposer route preview seam", () => {
     expect(restored).not.toHaveProperty("routeGrounded");
   });
 
-  it("emits acceptance only for a server-attributed first creation", () => {
-    expect(planAcceptanceTelemetry({ created: true, grounded: true }, 3)).toEqual({ stops: 3, grounded: true });
-    expect(planAcceptanceTelemetry({ created: false, grounded: true }, 3)).toEqual({ stops: 3, grounded: true });
-    expect(planAcceptanceTelemetry({ created: true, grounded: "true" }, 3)).toBeNull();
+  it("rebuilds plan_accepted props the registry accepts, with or without an anchor", () => {
+    const direct = planAcceptanceTelemetry({ created: true, grounded: true }, null);
+    expect(direct).toEqual({ stops: 3, grounded: true, anchored: false, routeReady: true, source: "direct-plan" });
+    expect(sanitizeEvent("plan_accepted", direct)).toEqual({ name: "plan_accepted", props: direct });
+    const anchored = planAcceptanceTelemetry({ created: false, grounded: true }, { venueId: "v", source: "near", outcome: "route" });
+    expect(sanitizeEvent("plan_accepted", anchored)?.props).toMatchObject({ anchored: true, source: "near" });
+    expect(planAcceptanceTelemetry({ created: true, grounded: true }, { venueId: "v", source: "near", outcome: "anchor-only" })).toBeNull();
+    expect(planAcceptanceTelemetry({ created: true, grounded: false }, null)).toBeNull();
+    expect(planAcceptanceTelemetry({ created: true, grounded: "true" }, null)).toBeNull();
     expect(serverPlanCreationAttribution({ created: false, grounded: false })).toEqual({ created: false, grounded: false });
   });
 
   it("counts the lock for every attributed plan, signed tokens or not", () => {
-    // A plan without an anchor gets no meaningful-action token, so the signed
-    // acceptance events fail closed for it. The lock count must not.
+    // An ungrounded plan gets no signed tokens, so the signed acceptance
+    // events fail closed for it. The lock count must not.
     expect(crawlLockedTelemetry({ created: true, grounded: false }, 3)).toEqual({ stops: 3 });
     expect(crawlLockedTelemetry({ created: false, grounded: true, eventTokens: { planAccepted: "", meaningfulCoreAction: "" } }, 4)).toEqual({ stops: 4 });
     expect(crawlLockedTelemetry({ created: true, grounded: "true" }, 3)).toBeNull();

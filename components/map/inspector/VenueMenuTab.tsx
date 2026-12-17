@@ -6,6 +6,7 @@ import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { headlineDrink } from "@/lib/headlineDrink";
 import PriceBadge from "@/components/PriceBadge";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import ComparisonEntry from "@/components/tools/ComparisonEntry";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import DrinkMenu from "@/components/drinks/DrinkMenu";
@@ -43,7 +44,7 @@ function listedMenuPint(venue: Venue) {
         {drinkLabel} · Pint{" "}
         <PriceBadge variant="neutral">{formatPrice(listed.priceGbp)}</PriceBadge>
       </p>
-      <div><ComparisonEntry className="drinkComparisonEntry" seed={{ venueId: venue.id, category: "beer", drinkLabel, serving: "pint" }} /></div>
+      {isPublicRankablePub(venue) ? <div><ComparisonEntry className="drinkComparisonEntry" seed={{ venueId: venue.id, category: "beer", drinkLabel, serving: "pint" }} /></div> : null}
     </>
   );
 }
@@ -151,6 +152,7 @@ export default function VenueMenuTab({
       ) : (
         <DrinkMenu
           drinks={menuDrinks}
+          venueKind={venue.kind}
           venueName={venue.name}
           venueId={venue.id}
           categoryFilter={menuView.category}

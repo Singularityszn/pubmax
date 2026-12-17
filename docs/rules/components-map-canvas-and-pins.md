@@ -88,7 +88,7 @@ Moved from [`components/AGENTS.md`](../../components/AGENTS.md). Authoritative p
 
   <a id="opening-map-search"></a>
 
-  A separate **Search London pubs** button appears before the phone toolbar on bare `/map` visits with no query parameters. It requires a viewport up to 640 CSS pixels wide and browser support for native popovers. Search works before React hydrates and finds London pubs by name or area. Selecting a result opens its full map details. The opening search button hides when the phone toolbar appears.
+  On bare `/map` visits, browsers with native popovers offer **Search London pubs** before React hydrates. The opening button stays until the phone toolbar appears or the larger screen finishes showing its loading screen. The panel offers priced central London pubs when available. Typing replaces them with matches by name or area. Selecting a result opens its full map details.
 
   `components/map/MapOpeningSearch.tsx` and `public/map-opening-search.js` provide this search independently of the early price controls and their kill switch. `GET /api/map-search?opening=1&q=...` returns `{ results: [{ name, area, qualifier?, href }] }` from the London pubs in the prepared map search index. `qualifier` is the street or postcode that tells same-named pubs in one area apart. This search returns up to six pubs without price ranking. `lib/mapOpeningSearch.server.ts` owns the lookup. Regression coverage lives in `__tests__/mapSearchRoute.test.ts` and `e2e/map-search-no-results.spec.ts`.
 

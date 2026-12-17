@@ -11,7 +11,7 @@ import { categoryLabel } from "@/lib/drinks";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import {
   acceptsSecondChoice, comparisonDrinkKey, PUB_COMPARISON_MAX_LINES, PUB_COMPARISON_MAX_QUANTITY, PUB_COMPARISON_MAX_VENUES,
-  type NearbyPubComparisonResult, type PubComparisonCatalogue, type PubComparisonOrderLine, type PubComparisonRequest, type PubComparisonResponse, type PubComparisonSeedResult,
+  type NearbyPubComparisonResult, type PubComparisonCatalogue, type PubComparisonOrderLine, type PubComparisonRequest, type PubComparisonResponse, type PubComparisonSeed, type PubComparisonSeedResult,
 } from "@/lib/pubComparison";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 import PubComparisonResults from "./PubComparisonResults";
@@ -99,19 +99,69 @@ function ComparisonDetails({ catalogue, selected, onChange }: {
   </fieldset>;
 }
 
+function DrinkChooser({ currentCatalogue, currentCatalogueError, order, onAdd }: {
+  currentCatalogue?: PubComparisonCatalogue;
+  currentCatalogueError?: string;
+  order: PubComparisonOrderLine[];
+  onAdd: (line: PubComparisonOrderLine) => void;
+}) {
+  const [drinkKey, setDrinkKey] = useState("");
+  const [quantity, setQuantity] = useState(1);
+  const chosenDrink = currentCatalogue?.drinks.find((drink) => drink.key === drinkKey);
+  const alreadyAdded = chosenDrink && order.some((line) => comparisonDrinkKey(line) === chosenDrink.key);
+  return <>
+    {!currentCatalogue ? currentCatalogueError ? null : <p role="status">Loading listed drinks…</p> : currentCatalogue.drinks.length === 0 ? <p>No comparable named drinks and servings are recorded for these pubs. Choose another pub or open its menu.</p>
+      : <>
+        {currentCatalogue.coverage === "partial" ? <p>Some price records could not be read. The available choices may be incomplete.</p> : null}
+        <label htmlFor="comparison-drink">Drink and serving</label>
+        <select id="comparison-drink" value={chosenDrink ? drinkKey : ""} onChange={(event) => setDrinkKey(event.target.value)}>
+          <option value="">Choose a listed drink</option>
+          {currentCatalogue.drinks.map((drink) => <option key={drink.key} value={drink.key}>{categoryLabel(drink.category)}: {drink.drinkLabel}, {drink.serving}</option>)}
+        </select>
+        <label htmlFor="comparison-quantity">Number in your order</label>
+        <input id="comparison-quantity" type="number" min={1} max={PUB_COMPARISON_MAX_QUANTITY} step={1} value={quantity}
+          onChange={(event) => setQuantity(Number(event.target.value))} />
+        <Button variant="secondary" type="button" disabled={!chosenDrink || Boolean(alreadyAdded) || order.length >= PUB_COMPARISON_MAX_LINES
+          || !Number.isInteger(quantity) || quantity < 1 || quantity > PUB_COMPARISON_MAX_QUANTITY}
+          onClick={() => { if (chosenDrink) onAdd({
+            category: chosenDrink.category, drinkLabel: chosenDrink.drinkLabel, serving: chosenDrink.serving, quantity,
+          }); }}>Add to order</Button>
+      </>}
+  </>;
+}
+
+type StartFailure = { seed: PubComparisonSeed; message: string };
+
+function ComparisonStartStatus({ starting, startFailure, onRetry }: {
+  starting: boolean;
+  startFailure: StartFailure | null;
+  onRetry: (seed: PubComparisonSeed) => void;
+}) {
+  return <>
+    {starting ? <p role="status">Finding nearby pubs with this drink…</p> : null}
+    {startFailure ? <div role="alert">
+      <p>{startFailure.seed.drinkLabel}{startFailure.seed.serving ? `, ${startFailure.seed.serving}` : ""}. {startFailure.message}</p>
+      <Button variant="secondary" type="button" onClick={() => onRetry({ ...startFailure.seed })}>
+        Try this drink again
+      </Button>
+    </div> : null}
+  </>;
+}
+
 function ComparisonSession({ owner }: { owner: string | null }) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<SearchState>({ query: "", hits: [], message: "" });
   const [searchCache, setSearchCache] = useState(() => new Map<string, SearchState>());
   const [selected, setSelected] = useState<SearchHit[]>([]);
-  const [drinkKey, setDrinkKey] = useState("");
-  const [quantity, setQuantity] = useState(1);
   const [order, setOrder] = useState<PubComparisonOrderLine[]>([]);
   const [meetingPointId, setMeetingPointId] = useState("");
   const [result, setResult] = useState<{ key: string; value: PubComparisonResponse } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [startFailure, setStartFailure] = useState<StartFailure | null>(null);
+  const [retrySeed, setRetrySeed] = useState<PubComparisonSeed | null>(null);
+  const [initialMenu, setInitialMenu] = useState<PubComparisonCatalogue | null>(null);
   const [nearby, setNearby] = useState<{ key: string; value: NearbyPubComparisonResult } | null>(null);
   const [nearbyBusy, setNearbyBusy] = useState(false);
   const [budget, setBudget] = useState("");
@@ -123,7 +173,11 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const inputsChangedRef = useRef(false);
   const { signedOut } = useViewerSession();
   const venueKey = selected.map((venue) => venue.id).join(",");
-  const { catalogue: currentCatalogue, error: currentCatalogueError, retry: retryCatalogue } = usePubComparisonCatalogue(venueKey);
+  // The initial comparison already has the menu for the selected pubs.
+  const { catalogue, error: currentCatalogueError, retry: retryCatalogue } = usePubComparisonCatalogue(
+    venueKey && !initialMenu ? venueKey : null,
+  );
+  const currentCatalogue = initialMenu ?? catalogue;
   const noListedDrinks = currentCatalogue?.drinks.length === 0 && order.length === 0;
   const meetingAvailable = currentCatalogue?.meetingPoints.some((point) => point.id === meetingPointId);
   const request = useMemo<PubComparisonRequest>(() => ({
@@ -134,8 +188,6 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const visibleResult = result?.key === requestKey ? result.value : null;
   const nearbyKey = JSON.stringify({ requestKey, budget });
   const visibleNearby = nearby?.key === nearbyKey ? nearby.value : null;
-  const chosenDrink = currentCatalogue?.drinks.find((drink) => drink.key === drinkKey);
-  const alreadyAdded = chosenDrink && order.some((line) => comparisonDrinkKey(line) === chosenDrink.key);
   const visibleSearch = searchCache.get(query.trim()) ?? search;
 
   useEffect(() => {
@@ -148,14 +200,14 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   }, [alternative, nearbyKey]);
 
   useEffect(() => {
-    if (!owner || restoredOwnerRef.current === owner) return;
-    const seed = readComparisonSeed();
+    if (!owner || (restoredOwnerRef.current === owner && !retrySeed)) return;
+    const seed = retrySeed ?? readComparisonSeed();
     if (seed) {
       const controller = new AbortController();
       void Promise.resolve().then(() => {
         if (!controller.signal.aborted && !inputsChangedRef.current) {
           setStarting(true);
-          setSelected([{ id: seed.venueId, name: "Selected pub", area: "" }]);
+          setStartFailure(null);
         }
       });
       void fetch("/api/pub-comparison", { method: "POST", headers: { "content-type": "application/json" },
@@ -166,17 +218,21 @@ function ComparisonSession({ owner }: { owner: string | null }) {
           return body as PubComparisonSeedResult;
         }).then((body) => {
           if (controller.signal.aborted) return;
-          clearComparisonSeed();
+          if (!retrySeed) clearComparisonSeed();
           restoredOwnerRef.current = owner;
           if (inputsChangedRef.current) return;
+          // Older API versions return only the venues and order. Fetch their menu as usual.
+          if (body.status === "ready") setInitialMenu(body);
           setSelected(body.venues.map((venue) => ({ id: venue.id, name: venue.name, area: venue.address ?? venue.borough })));
           setOrder(body.request.order);
           if (!body.request.order.length) setError("Choose a listed drink and serving for this pub.");
         }).catch((cause: unknown) => {
           if (controller.signal.aborted) return;
-          clearComparisonSeed();
+          if (!retrySeed) clearComparisonSeed();
           restoredOwnerRef.current = owner;
-          setError(offlineOrMessage(cause instanceof Error ? cause.message : "Could not start the comparison."));
+          if (inputsChangedRef.current) return;
+          const message = offlineOrMessage(cause instanceof Error ? cause.message : "Could not start the comparison.");
+          setStartFailure({ seed, message });
         }).finally(() => { if (!controller.signal.aborted) setStarting(false); });
       return () => controller.abort();
     }
@@ -192,7 +248,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
       setBudget(draft.budgetPence === undefined ? "" : (draft.budgetPence / 100).toFixed(2));
     });
     return () => { active = false; };
-  }, [owner]);
+  }, [owner, retrySeed]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -225,6 +281,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
 
   function changeInputs(work: () => void) {
     inputsChangedRef.current = true;
+    setStartFailure(null);
     submitRef.current?.abort();
     submitRef.current = null;
     nearbyRef.current?.abort();
@@ -306,7 +363,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   }
 
   return <>
-    {starting ? <p role="status">Finding nearby pubs with this drink…</p> : null}
+    <ComparisonStartStatus starting={starting} startFailure={startFailure} onRetry={setRetrySeed} />
     <form className="pubComparisonForm" onSubmit={(event) => void compare(event)}>
       <fieldset>
         <legend>Choose two or three pubs</legend>
@@ -319,7 +376,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
             : visibleSearch.hits.length === 0 ? <p>No pubs matched that name. Try the pub name on its own.</p> : <ul className="pubComparisonChoices" aria-label="Pub search results">
               {visibleSearch.hits.map((hit) => <li key={hit.id}><Button variant="secondary" type="button"
                 disabled={selected.length >= PUB_COMPARISON_MAX_VENUES || selected.some((row) => row.id === hit.id)}
-                onClick={() => changeInputs(() => { setSelected((rows) => [...rows, hit]); setQuery(""); })}>
+                onClick={() => changeInputs(() => { setInitialMenu(null); setSelected((rows) => [...rows, hit]); setQuery(""); })}>
                 Add {hit.name}{hit.area ? `, ${hit.area}` : ""}
               </Button></li>)}
             </ul>}
@@ -329,7 +386,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
             const venue = currentCatalogue?.venues.find((row) => row.id === hit.id);
             return <li key={hit.id}><span>{venue?.name ?? hit.name}{venue?.address ? `, ${venue.address}` : hit.area ? `, ${hit.area}` : ""}</span>
               <Button variant="ghost" type="button" aria-label={`Remove ${venue?.name ?? hit.name}${venue?.address ? `, ${venue.address}` : ""}`}
-                onClick={() => changeInputs(() => setSelected((rows) => rows.filter((row) => row.id !== hit.id)))}>Remove</Button>
+                onClick={() => changeInputs(() => { setInitialMenu(null); setSelected((rows) => rows.filter((row) => row.id !== hit.id)); })}>Remove</Button>
             </li>;
           })}
         </ul>
@@ -346,23 +403,8 @@ function ComparisonSession({ owner }: { owner: string | null }) {
       {selected.length > 0 && !noListedDrinks ? <fieldset>
         <legend>Compare your order</legend>
         <p>Choose exact drinks and servings. Alcohol-free drinks, soft drinks and coffee appear when a menu records them.</p>
-        {!currentCatalogue ? currentCatalogueError ? null : <p role="status">Loading listed drinks…</p> : currentCatalogue.drinks.length === 0 ? <p>No comparable named drinks and servings are recorded for these pubs. Choose another pub or open its menu.</p>
-          : <>
-            {currentCatalogue.coverage === "partial" ? <p>Some price records could not be read. The available choices may be incomplete.</p> : null}
-            <label htmlFor="comparison-drink">Drink and serving</label>
-            <select id="comparison-drink" value={chosenDrink ? drinkKey : ""} onChange={(event) => setDrinkKey(event.target.value)}>
-              <option value="">Choose a listed drink</option>
-              {currentCatalogue.drinks.map((drink) => <option key={drink.key} value={drink.key}>{categoryLabel(drink.category)}: {drink.drinkLabel}, {drink.serving}</option>)}
-            </select>
-            <label htmlFor="comparison-quantity">Number in your order</label>
-            <input id="comparison-quantity" type="number" min={1} max={PUB_COMPARISON_MAX_QUANTITY} step={1} value={quantity}
-              onChange={(event) => setQuantity(Number(event.target.value))} />
-            <Button variant="secondary" type="button" disabled={!chosenDrink || Boolean(alreadyAdded) || order.length >= PUB_COMPARISON_MAX_LINES
-              || !Number.isInteger(quantity) || quantity < 1 || quantity > PUB_COMPARISON_MAX_QUANTITY}
-              onClick={() => { if (chosenDrink) changeInputs(() => setOrder((lines) => [...lines, {
-                category: chosenDrink.category, drinkLabel: chosenDrink.drinkLabel, serving: chosenDrink.serving, quantity,
-              }])); }}>Add to order</Button>
-          </>}
+        <DrinkChooser currentCatalogue={currentCatalogue} currentCatalogueError={currentCatalogueError} order={order}
+          onAdd={(line) => changeInputs(() => setOrder((lines) => [...lines, line]))} />
         <ul className="pubComparisonSelected" aria-label="Your order">
           {order.map((line) => <li key={comparisonDrinkKey(line)}>
             <span>{line.quantity} × {line.drinkLabel}, {line.serving}

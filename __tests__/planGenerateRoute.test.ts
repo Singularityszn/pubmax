@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   cappedTestVenues, categoryIndexMock, chargedPaidLane,
   drinkRateInputs, drinkRatePhrases, fetchWalkLegRouteMock,
-  generatedVenue, generationIntake, GET,
+  generatedVenue, generationIntake, GET, generate, offeredVenueIds, westEndVenues,
   hashIp, inferNightContext, installPlanGenerateRouteHooks,
   isLimitedMock, loadConciergeVenuesMock, orsApiKeyMock,
   PLAN_GENERATION_TEST_NOW, planPriceEvidenceForVenues, planPriceLimits,
@@ -26,26 +26,6 @@ import { planStarterGenerationRequest } from "@/lib/planStarterAdmission.server"
 // The mocks, fixtures and hooks are shared in __tests__/helpers/planGenerateRoute.ts.
 describe("POST /api/plans/generate", () => {
   installPlanGenerateRouteHooks();
-
-  async function westEndVenues() {
-    const actual = await vi.importActual<typeof import("@/lib/concierge/venues.server")>("@/lib/concierge/venues.server");
-    const venues = await actual.loadConciergeVenues("london");
-    const named = (name: string) => {
-      const venue = venues.find((row) => row.name === name);
-      if (!venue) throw new Error(`missing ${name}`);
-      return venue;
-    };
-    return {
-      soho: ["The Dog & Duck", "Coach & Horses", "The Crown & Two Chairmen", "The Nellie Dean", "Shakespeares Head (Soho)"].map(named),
-      hercules: named("Hercules Pillars"),
-      threeCrowns: named("Three Crowns (Piccadilly)"),
-    };
-  }
-
-  async function generate(input: unknown) {
-    const response = await POST(new Request("http://localhost/api/plans/generate", { method: "POST", body: JSON.stringify(input) }));
-    return { status: response.status, body: await response.json() };
-  }
 
   it("generates in the explicitly selected city", async () => {
     loadConciergeVenuesMock.mockResolvedValueOnce([1, 2, 3].map((n) => generatedVenue(`v${n}`, { lat: 53.48064 + n * 0.001, lng: -2.24131 + n * 0.001 })));
@@ -88,12 +68,6 @@ describe("POST /api/plans/generate", () => {
     expect(body.code).toBe("CITY_INVALID");
   });
 
-  function offeredVenueIds(body: { stops: { venueId: string; alternatives: { venueId: string }[] }[]; endingRecommendations: { kind: string; options: { id: string }[] }[] }) {
-    const extensions = body.endingRecommendations.find((ending) => ending.kind === "keep_going")?.options ?? [];
-    return [...body.stops, ...body.stops.flatMap((stop) => stop.alternatives)].map(({ venueId }) => venueId)
-      .concat(extensions.map(({ id }) => id));
-  }
-
   it.each([
     { areaFocus: "soho", lat: 51.5136, lng: -0.1338 },
     { areaFocus: "piccadilly", lat: 51.5101, lng: -0.1342 },
@@ -108,6 +82,30 @@ describe("POST /api/plans/generate", () => {
     if (!("prepared" in result)) throw new Error(JSON.stringify(await result.response.json()));
     expect(result.prepared.candidates).toHaveLength(1);
     expect(result.prepared.candidates[0]?.distance).toBe(0);
+  });
+
+  it("keeps a City of London plan north of the river, even when the London Bridge patch also fits", async () => {
+    const city = [1, 2, 3, 4].map((n) => generatedVenue(`city${n}`, { lat: 51.513, lng: -0.085 - n * 0.001 }));
+    const outside = [
+      generatedVenue("south-bank", { lat: 51.504, lng: -0.082 }),
+      generatedVenue("outside-patch", { lat: 51.514, lng: -0.102 }),
+    ];
+    const input = {
+      query: "Three pubs in the City of London with listed pint prices.",
+      intake: generationIntake({ area: { kind: "night-patch", id: "london-bridge" }, groupSize: 3 }),
+    };
+    loadConciergeVenuesMock.mockResolvedValueOnce([...city, ...outside]);
+    const { status, body } = await generate(input);
+    expect(status, JSON.stringify(body)).toBe(200);
+    expect(body.inferredContext).toMatchObject({ nightArea: "bermondsey-london-bridge", areaFocus: "city-of-london" });
+    expect(body.stops).toHaveLength(3);
+    for (const id of offeredVenueIds(body)) expect(city.map(({ id }) => id)).toContain(id);
+
+    loadConciergeVenuesMock.mockResolvedValueOnce([...city.slice(0, 2), ...outside]);
+    const shortfall = await generate(input);
+    expect(shortfall.status).toBe(422);
+    expect(shortfall.body.details.availableVenueCount).toBe(2);
+    expect(JSON.stringify(shortfall.body)).toContain("City of London");
   });
 
   it.each([
@@ -1720,7 +1718,7 @@ describe("POST /api/plans/generate", () => {
   });
 
   it("calculates evidenced food distance from the actual final route stop", async () => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-21T23:00:00.000Z"));
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-19T23:00:00.000Z"));
     try {
       const response = await POST(new Request("http://localhost/api/plans/generate", {
         method: "POST",

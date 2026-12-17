@@ -9,6 +9,9 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import SignInScene from "@/components/auth/SignInScene";
 import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
+import { safePintDropDoorReturnTo } from "@/lib/accountClaimReturnTo";
+import { isNativeApp } from "@/lib/nativePlatform";
+import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropSignInKeys";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -29,6 +32,10 @@ import { useFocusTrap } from "@/lib/useFocusTrap";
 import "./signInSheet.css";
 
 type Provider = "google" | "apple" | "microsoft";
+
+function focusEmail(input: HTMLInputElement | null) {
+  input?.focus();
+}
 
 /**
  * Sign-in over the current screen. A link to /login inside the app opens this
@@ -65,6 +72,7 @@ function SignInSheetDialog() {
   const [error, setError] = useState<string | null>(null);
   const [useEmail, setUseEmail] = useState(false);
   const operationRef = useRef<symbol | null>(null);
+  const emailedDrop = useRef<string | null>(null);
   const close = useCallback(() => router.back(), [router]);
 
   // The full page owns a session that was live on arrival and a second
@@ -75,6 +83,9 @@ function SignInSheetDialog() {
   const fullPage = addAccount || (signedIn && arrivedSignedIn !== false);
   useEffect(() => {
     if (fullPage) window.location.replace(window.location.href);
+    // A web email link can finish in a new tab. Only that tab should redeem
+    // the one-use draft when the session reaches both tabs.
+    else if (signedIn && from && emailedDrop.current === from) router.back();
     else if (signedIn) router.replace<string>(safeAuthNext(from, window.location.origin) as Route);
   }, [from, fullPage, router, signedIn]);
 
@@ -111,13 +122,20 @@ function SignInSheetDialog() {
     } catch {
       // A forgotten door still signs the person in.
     }
-    return signInWithEmail(email, destination);
-  }, [destination, intent, signInWithEmail]);
+    const result = await signInWithEmail(email, destination);
+    const drop = safePintDropDoorReturnTo(from);
+    if (result.status === "sent" && !isNativeApp() && drop &&
+        new URL(drop, window.location.origin).searchParams.has(PINT_DROP_SIGN_IN_RETURN_PARAM)) {
+      emailedDrop.current = from;
+    }
+    return result;
+  }, [destination, from, intent, signInWithEmail]);
 
   const startProvider = useCallback(async (
     provider: Provider,
     start: (next?: string) => Promise<AuthStartResult>,
   ) => {
+    emailedDrop.current = null;
     const operation = Symbol();
     const accountSignal = readProviderAccountSignal();
     operationRef.current = operation;
@@ -173,8 +191,12 @@ function SignInSheetDialog() {
               disabled={busy !== null}
               hasSocialProviders={hasProviders}
               signInWithEmail={sendLink}
-              cancelAuthAttempt={cancelAuthAttempt}
+              cancelAuthAttempt={() => {
+                emailedDrop.current = null;
+                cancelAuthAttempt();
+              }}
               label={useEmail ? "Your email" : undefined}
+              inputRef={useEmail ? focusEmail : undefined}
               primaryAction
             />
           ) : (
@@ -189,9 +211,17 @@ function SignInSheetDialog() {
             />
           )}
           {error ? <p className="authError" role="alert">{error}</p> : null}
-          {configured && hasProviders && !useEmail ? (
-            <button type="button" className="signInSheetQuiet" onClick={() => setUseEmail(true)}>
-              Use email instead
+          {configured && !showEmail ? (
+            <button
+              type="button"
+              className="signInSheetQuiet"
+              disabled={busy !== null}
+              onClick={() => {
+                setError(null);
+                setUseEmail(true);
+              }}
+            >
+              {hasProviders ? "Use email instead" : "Use email"}
             </button>
           ) : null}
           <button type="button" className="signInSheetQuiet" onClick={close}>Not now</button>

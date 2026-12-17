@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useSearchParams } from "next/navigation";
 
+import { boroughQueryCenter, resolveArrivalQueryRestore } from "@/lib/mapArrival";
+import type { Locality } from "@/lib/localities";
 import { mapArrivalFrame, searchParamsQuery } from "@/lib/pubMap";
 import { parseMapAreaArrival } from "@/lib/mapAreaArrival";
 import type { NightArea } from "@/lib/nightAreas";
@@ -48,4 +50,41 @@ export function useNamedMapAreaArrival({ area, ready, readerActed, onSelect }: {
     });
     return () => { cancelled = true; };
   }, [area, ready, readerActed, onSelect]);
+}
+
+/** An explicit selection owns its sheet. A restored search only frames pins.
+ * On narrow screens, the first tiles may not contain a single matching pin. */
+export function useMapQueryArrival({
+  arrivalSearch, currentQuery, mapReady, selectedVenueId, matchCount, localities,
+  readerActed, claimQuery, setSearchFitToken, moveMapCameraTo,
+}: Omit<Parameters<typeof resolveArrivalQueryRestore>[0], "didRestore"> & {
+  localities: readonly Locality[];
+  readerActed: RefObject<boolean>;
+  claimQuery: (query: string) => void;
+  setSearchFitToken: (update: (previous: number) => number) => void;
+  moveMapCameraTo: (camera: { center: [number, number]; zoom: number }, persist: boolean) => void;
+}) {
+  const spent = useRef(false);
+  useEffect(() => {
+    const restore = resolveArrivalQueryRestore({
+      arrivalSearch, currentQuery, mapReady, selectedVenueId, matchCount, didRestore: spent.current,
+    });
+    if (restore === "retire") {
+      spent.current = true;
+      if (selectedVenueId && currentQuery) claimQuery(currentQuery);
+      return;
+    }
+    if (!mapReady || readerActed.current) return;
+    const center = restore === "wait" ? boroughQueryCenter(currentQuery, localities) : null;
+    if (restore === "wait" && !center) return;
+    const handle = window.setTimeout(() => {
+      if (readerActed.current) return;
+      spent.current = true;
+      claimQuery(currentQuery);
+      if (center) moveMapCameraTo({ center, zoom: 12 }, false);
+      else setSearchFitToken((token) => token + 1);
+    }, 0);
+    return () => window.clearTimeout(handle);
+  }, [arrivalSearch, currentQuery, mapReady, selectedVenueId, matchCount, localities,
+    readerActed, claimQuery, setSearchFitToken, moveMapCameraTo]);
 }

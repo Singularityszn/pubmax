@@ -497,7 +497,7 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     clearDeviceAccountSessionArtifacts(sessionStorage);
     authFixture.user = null;
     await rerender();
-    expect(document.querySelectorAll(".planStop")).toHaveLength(3);
+    expect(document.querySelectorAll(".planStop")).toHaveLength(0);
     bindDeviceAccountOwner(ACCOUNT_B.id, localStorage, sessionStorage);
     authFixture.user = ACCOUNT_B;
     await rerender();
@@ -674,13 +674,13 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(storedRequest()).toBeNull();
   });
 
-  it.each(["same", "different", "sign-out"])("holds an open draft through expiry and handles %s", async (next) => {
+  it.each(["same", "different", "sign-out"])("hides but keeps an open draft through expiry and handles %s", async (next) => {
     await accountADrafts();
     clearDepartedTabSession(sessionStorage, true);
     setProviderIdentity("supabase", null);
     authFixture.user = null;
     await rerender();
-    expect(queryValue()).toBe(A_REQUEST);
+    expect(queryValue()).toBe("");
     expect(storedRequest()).toBe(A_REQUEST);
 
     if (next === "sign-out") {
@@ -692,11 +692,11 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
       setProviderIdentity("supabase", account.id);
     }
     await rerender();
-    expect(queryValue()).toBe(next === "same" ? A_REQUEST : "");
+    expect(queryValue()).toBe("");
     expect(storedRequest()).toBe(next === "same" ? A_REQUEST : null);
   });
 
-  it.each(["unavailable", "signed-out"] as const)("opens sign-in from an expired owner's retained Plan when %s", async (state) => {
+  it("opens sign-in from an expired owner's retained Plan while the session is unresolved", async () => {
     authFixture.user = ACCOUNT_A;
     authFixture.handle = "account_a";
     bindDeviceAccountOwner(ACCOUNT_A.id, localStorage, sessionStorage);
@@ -711,10 +711,10 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
 
     clearDepartedTabSession(sessionStorage, true);
-    setProviderAuthState("supabase", state);
+    setProviderAuthState("supabase", "unavailable");
     setProviderIdentity("supabase", null);
     authFixture.user = null;
-    authFixture.providerAuthState = state;
+    authFixture.providerAuthState = "unavailable";
     await rerender();
     expect(document.querySelector<HTMLButtonElement>(".planComposer__submit")?.getAttribute("aria-disabled")).toBeNull();
     await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__submit")!.click(); });

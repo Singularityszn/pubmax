@@ -1,0 +1,67 @@
+{
+  "source": "Cheapest Pint",
+  "sourceId": "cheapestpint-uk",
+  "readAt": "2026-12-16T09:11:53.467Z",
+  "rows": [
+    {
+      "venueId": "venue-uk-n153279192",
+      "venueName": "The Wine Vaults",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-wine-vaults,-albert-road,-southsea,-po5-2sf,-uk",
+      "category": "beer",
+      "drinkLabel": "Beavertown - Neck Oil",
+      "servingSize": "Pint",
+      "priceGbp": 7.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n316955930",
+      "venueName": "Harrow",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/harrow,-harrow-road,-tn14-7jt",
+      "category": "beer",
+      "drinkLabel": "Foster's",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-12-10"
+    },
+    {
+      "venueId": "venue-uk-n651003948",
+      "venueName": "The New Pin",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/new-pin-chellaston,-swarkestone-rd,-derby,-de73-5ua",
+      "category": "beer",
+      "drinkLabel": "Carling",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-07"
+    },
+    {
+      "venueId": "venue-uk-n9980748150",
+      "venueName": "Kiwi's Brew Bar",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/kiwi%E2%80%99s-brew-bar,-main-street,-portrush,-bt56-8bn",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-09-14"
+    },
+    {
+      "venueId": "venue-uk-w109863340",
+      "venueName": "Cafe Loco/The Locomotive",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/cafe-loco-the-locomotive,-bridge-street,-brackley,-nn13-7er,-uk",
+      "category": "beer",
+      "drinkLabel": "Guiness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-08-14"
+    },
+    {
+      "venueId": "venue-uk-w1155385349",
+      "venueName": "The Old White Lion",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-old-white-lion,-great-north-road,-london,-n2-0nw",
+      "category": "beer",
+      "drinkLabel": "Hawkstone",
+      "servingSize": "Pint",
+      "priceGbp": 8.4,
+      "observedAt": "2026-12-14"
+    }
+  ]
+}
