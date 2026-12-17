@@ -1,0 +1,63 @@
+.passportMats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.passportMats[data-compact] {
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.passportMats[data-compact]:has(img) {
+  grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+}
+
+.passportMats label {
+  grid-column: 1 / -1;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.passportMats select {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.passportMats img {
+  justify-self: center;
+  width: min(100%, 21rem);
+  height: auto;
+}
+
+.passportMatActions {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.passportMatActions strong {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
