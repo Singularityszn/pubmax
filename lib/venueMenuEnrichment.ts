@@ -7,6 +7,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { firstBookingUrl } from "@/lib/bookingUrl";
 import { firstHttp, firstHttps } from "@/lib/httpUrl";
 import type { Venue } from "@/lib/venues";
 import { VENUE_MENU_ENRICHMENT_FILE } from "@/lib/venueMenuEnrichmentFile.mjs";
@@ -160,7 +161,7 @@ export function applyVenueMenuEnrichment(
 ): Venue {
   if (!record) return venue;
 
-  const bookingLink = firstHttp(record.bookingUrl, venue.bookingLink);
+  const bookingLink = firstBookingUrl(record.bookingUrl, venue.bookingLink);
   const menuUrl = firstHttps(record.menuUrl, venue.menuUrl) || undefined;
   const orderUrl = firstHttp(record.orderUrl) || undefined;
   const allergyInfoUrl = firstHttp(record.allergyInfoUrl) || undefined;

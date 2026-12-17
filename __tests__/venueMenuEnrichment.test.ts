@@ -64,6 +64,11 @@ describe("applyVenueMenuEnrichment", () => {
     expect(applyVenueMenuEnrichment(base, {})).toEqual(base);
   });
 
+  it("keeps a real reservation link when a menu record points to Google Images", () => {
+    const merged = applyVenueMenuEnrichment(venue(), { bookingUrl: "https://images.app.goo.gl/photo" });
+    expect(merged.bookingLink).toBe("https://book.example/old");
+  });
+
   it("lets bookingUrl override bookingLink when http(s)", () => {
     const record: VenueMenuEnrichmentRecord = {
       bookingUrl: "https://book.example/new",
