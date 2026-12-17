@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { dealIsOn, parseDealSchedule } from "@/lib/dealSchedule";
 
-import { offerSlots, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
+import { dayDealsForVisit, offerSlots, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
 
 describe("deal schedules", () => {
   it("uses London time and excludes the end boundary", () => {
@@ -77,6 +77,15 @@ describe("operator offers", () => {
     expect(offerSlots({ ...dalston, endDate: "2026-12-19" }, "2026-12-20", now)).toEqual([]);
     expect(offerSlots(dalston, "2026-12-20", now - 86400000)).toEqual([]);
     expect(offerSlots(dalston, "2027-01-17", now)).toEqual([]);
+  });
+
+  it("keeps a day-only deal out of timed results and respects exceptions", () => {
+    const pub = { ...dalston, windows: [], dayDeals: [{ days: [0] }] };
+    expect(slotsForVisit(pub, "2026-12-20", "18:00", now)).toEqual([]);
+    expect(dayDealsForVisit(pub, "2026-12-20", now)).toHaveLength(1);
+    expect(dayDealsForVisit(pub, "2026-12-21", now)).toEqual([]);
+    expect(dayDealsForVisit(pub, "2026-12-27", now)).toEqual([]);
+    expect(dayDealsForVisit(pub, "2027-01-17", now)).toEqual([]);
   });
 
   it("uses UK summer time, including the end of an overnight offer", () => {

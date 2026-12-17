@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { publishedOffers } from "@/lib/publishedOffers";
-import { offerDate, offerDays, offerDayName, offerSlots, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
+import { dayDealsForVisit, offerDate, offerDays, offerDayName, offerSlots, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
 import { Button } from "@/components/ui/button";
 import "./offers.css";
 
@@ -44,6 +44,17 @@ export function OfferWindow({ slot, now }: { slot: OfferSlot; now: number }) {
   </>;
 }
 
+export function DayDeal({ deal, now }: { deal: ReturnType<typeof dayDealsForVisit>[number]; now: number }) {
+  return <>
+    <p className="pubOfferTime">{offerDayName(deal.date, now)} · Check times with the pub</p>
+    <strong className="pubOfferTitle">{deal.title}</strong>
+    <p className="pubOfferTerms">{deal.terms}</p>
+    <div className="pubOfferActions">
+      <a href={deal.source} target="_blank" rel="noopener noreferrer">Check offer</a>
+    </div>
+  </>;
+}
+
 export function PubHappyHour({ venueId }: { venueId: string }) {
   const pub = publishedOffers.find((offer) => offer.venueId === venueId);
   return pub ? <PubSchedule key={venueId} pub={pub} /> : null;
@@ -59,9 +70,11 @@ function PubSchedule({ pub }: { pub: PubOffer }) {
   const slots = dates.flatMap((date) => offerSlots(pub, date, now));
   const selected = slots.find((slot) => String(slot.startsAt) === chosen);
   const first = selected ?? slots[0];
-  if (!first && !chosen) return null;
-  return <section className="pubOfferBlock" aria-label="Happy hours">
-    <h3>Happy hours</h3>
+  const allDays = dates.flatMap((date) => dayDealsForVisit(pub, date, now));
+  const weekly = allDays.filter((deal, index) => allDays.findIndex((row) => row.title === deal.title) === index);
+  if (!first && !chosen && !weekly.length) return null;
+  return <section className="pubOfferBlock" aria-label="Drink deals">
+    <h3>Drink deals</h3>
     {chosen && !selected ? <p className="pubOfferNote">That time is no longer listed.</p> : null}
     {first ? <>
       <p className="pubOfferNote">UK time · Check holiday hours before you go.</p>
@@ -73,5 +86,8 @@ function PubSchedule({ pub }: { pub: PubOffer }) {
         <OfferWindow slot={slot} now={now} />
       </div>)}
     </details> : null}
+    {weekly.map((deal) => <div key={deal.title} className="pubOfferDay">
+      <DayDeal deal={deal} now={now} />
+    </div>)}
   </section>;
 }

@@ -35,7 +35,7 @@ import type { Route } from "next";
 import { rankTonightPicks, tonightPickGroup, tonightDistanceLine, TONIGHT_NEAR_KM, type TonightPick as Pick, type LocatedTonightPick } from "@/lib/tonightDestination";
 import { useVibesSocial } from "./useVibesSocial";
 import { useTonightPlaces } from "./useTonightPlaces";
-import { offerDays, slotsForVisit } from "@/lib/operatorOffers";
+import { dayDealsForVisit, offerDays, slotsForVisit } from "@/lib/operatorOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 import OfferFinder from "./OfferFinder";
 import TonightDestinationPicker from "./TonightDestinationPicker";
@@ -57,7 +57,8 @@ function category(row: Pick, selected: Category): boolean {
 
 function filterPicks(ranked: LocatedTonightPick[], selected: Category | null, tag: OpenCrawlTag | null, joinable: boolean, now: number) {
   const days = offerDays(now);
-  const hasOffers = publishedOffers.some((pub) => days.some((date) => slotsForVisit(pub, date, "", now).length > 0));
+  const hasOffers = publishedOffers.some((pub) => days.some((date) =>
+    slotsForVisit(pub, date, "", now).length > 0 || dayDealsForVisit(pub, date, now).length > 0));
   const categories = (Object.keys(LABELS) as Category[]).filter((kind) =>
     (kind === "deal" && hasOffers) || ranked.some((pick) => category(pick, kind)));
   const active = selected && categories.includes(selected) ? selected : null;

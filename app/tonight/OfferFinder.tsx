@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { MapPin } from "lucide-react";
-import { OfferWindow, useOfferMinute } from "@/components/offers/OfferWindow";
+import { DayDeal, OfferWindow, useOfferMinute } from "@/components/offers/OfferWindow";
 import { CITIES } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
 import { publishedOffers } from "@/lib/publishedOffers";
-import { offerDays, offerDayName, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
+import { dayDealsForVisit, offerDays, offerDayName, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
 import { TONIGHT_NEAR_KM } from "@/lib/tonightDestination";
 import type { TonightDestination } from "./useTonightDestinationIntent";
 
@@ -21,6 +21,13 @@ function near(pub: PubOffer, destination: TonightDestination | null) {
   return haversineKm(destination.center, [pub.lng, pub.lat]) <= TONIGHT_NEAR_KM;
 }
 
+function OfferMapLink({ pub, start }: { pub: PubOffer; start?: number }) {
+  const query = { sel: pub.venueId, at: pub.lat + "," + pub.lng, ...(start ? { offer: start } : {}) };
+  return <Link<string> href={{ pathname: "/map", query }} prefetch={false} className="pubOfferPub">
+    <MapPin size={16} aria-hidden="true" />{pub.name} · {pub.area}
+  </Link>;
+}
+
 export default function OfferFinder({ now: base, destination }: { now: number; destination: TonightDestination | null }) {
   const now = useOfferMinute(base);
   const days = offerDays(now);
@@ -29,11 +36,12 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
   const [time, setTime] = useState("");
   const date = days.includes(day) ? day : days[0]!;
   const pubs = publishedOffers.filter((pub) => area === "near" ? near(pub, destination) : !area || pub.area === area);
+  const weekly = time ? [] : pubs.flatMap((pub) => dayDealsForVisit(pub, date, now));
   const windows = pubs.flatMap((pub) => slotsForVisit(pub, date, time, now))
     .sort((a, b) => a.startsAt - b.startsAt || a.endsAt - b.endsAt || a.pub.name.localeCompare(b.pub.name));
 
   return <section className="pubOffers" aria-labelledby="pub-offers-title">
-    <h3 id="pub-offers-title">Happy hours</h3>
+    <h3 id="pub-offers-title">Happy hours and deals</h3>
     <div className="pubOfferFilters">
       <label>Area<select value={area} onChange={(event) => setArea(event.target.value)}>
         {destination && <option value="near">{typeof destination === "string" ? CITIES[destination].displayName : "Within 3 km"}</option>}
@@ -49,17 +57,24 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
       </select></label>
     </div>
     <p className="pubOfferNote">Check holiday hours before you go.</p>
-    {!windows.length ? <p role="status">No listed happy hours match. Try another day, time or area.</p> : null}
+    {!windows.length && !weekly.length ? <p role="status">No listed happy hours match. Try another day, time or area.</p> : null}
     <ul className="pubOfferGrid">
       {windows.map((slot) => {
         const pub = slot.pub;
         return <li className="pubOfferBlock" key={pub.venueId + slot.startsAt}>
-          <Link<string> href={{ pathname: "/map", query: { sel: pub.venueId, offer: slot.startsAt, at: pub.lat + "," + pub.lng } }} prefetch={false} className="pubOfferPub">
-            <MapPin size={16} aria-hidden="true" />{pub.name} · {pub.area}
-          </Link>
+          <OfferMapLink pub={pub} start={slot.startsAt} />
           <OfferWindow slot={slot} now={now} />
         </li>;
       })}
     </ul>
+    {weekly.length ? <>
+      <h4>Offers without confirmed hours</h4>
+      <ul className="pubOfferGrid">
+        {weekly.map((deal) => <li className="pubOfferBlock" key={deal.pub.venueId + deal.title}>
+          <OfferMapLink pub={deal.pub} />
+          <DayDeal deal={deal} now={now} />
+        </li>)}
+      </ul>
+    </> : null}
   </section>;
 }

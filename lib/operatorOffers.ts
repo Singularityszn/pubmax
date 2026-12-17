@@ -20,6 +20,8 @@ export type PubOffer = {
   title: string;
   terms: string;
   windows: OfferWindow[];
+  // Weekdays alone cannot establish a live offer or a calendar appointment.
+  dayDeals?: Omit<OfferWindow, "start" | "end">[];
   // A dated entry replaces every regular session that day. Empty means closed or uncertain.
   exceptions?: Record<string, OfferWindow[]>;
   endDate?: string;
@@ -47,10 +49,25 @@ function instant(date: string, time: string, extraDay = 0): number {
   return londonWallTimeToUtcMs(year!, month!, day! + extraDay, hour!) + minute! * 60_000;
 }
 
-export function offerSlots(pub: PubOffer, date: string, now: number): OfferSlot[] {
+function validUntil(pub: PubOffer, date: string, now: number): number {
   const checked = Date.parse(pub.checkedAt);
   const expires = checked + 30 * LONDON_DAY_MS;
-  if (!Number.isFinite(checked) || now < checked || now >= expires || (pub.endDate && date > pub.endDate)) return [];
+  if (!Number.isFinite(checked) || now < checked || now >= expires || (pub.endDate && date > pub.endDate)) return 0;
+  return expires;
+}
+
+export function dayDealsForVisit(pub: PubOffer, date: string, now: number) {
+  if (!pub.dayDeals || pub.exceptions?.[date] || date < londonDayKey(now)
+    || instant(date, "00:00", 1) > validUntil(pub, date, now)) return [];
+  const day = new Date(date).getUTCDay();
+  return pub.dayDeals.filter((deal) => deal.days.includes(day)).map((deal) => ({
+    pub, date, title: deal.title ?? pub.title, terms: deal.terms ?? pub.terms, source: deal.source ?? pub.source,
+  }));
+}
+
+export function offerSlots(pub: PubOffer, date: string, now: number): OfferSlot[] {
+  const expires = validUntil(pub, date, now);
+  if (!expires) return [];
   const day = new Date(date).getUTCDay();
   const windows = pub.exceptions?.[date] ?? pub.windows.filter((slot) => slot.days.includes(day));
   return windows.flatMap((window) => {
