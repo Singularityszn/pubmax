@@ -21,6 +21,9 @@ import BoroughScreen from "@/app/borough/BoroughScreen";
 import { formatDistance } from "@/lib/formatDistance";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { nearbyPricedStation, nearbyStationPlaces, nearbyStationPubs, stationFromSlug, stationPintVenues } from "@/lib/stationPages";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
+import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
 import { venuePriceEvidence } from "@/lib/venuePriceEvidence";
 import { formatPrice } from "@/lib/venues";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
@@ -134,7 +137,11 @@ export default async function StationPage({ params }: Props) {
         <h2 id="nearby-bars">{placeHeading}</h2>
         <RowList label={placeHeading} className="boroughRows listingRead">
           {places.map(({ venue, distanceMetres }) => <RowListItem key={venue.id} href={venueMapUrl(venue.id)}
-            title={venue.name} meta={`${venue.kind === "bar" ? "Bar" : "Pub"} · ${stationDistance(distanceMetres)} straight line`} />)}
+            title={venue.name} meta={`${venue.kind === "bar" ? "Bar" : "Pub"} · ${stationDistance(distanceMetres)} straight line`}
+            detail={!pubs.length && isPubVenueKind(venue.kind) ? (
+              <Link<string> prefetch={false} className="listingLink" href={venuePriceContributionUrl(venue.id)}
+                aria-label={`${LOG_PRICE_DOOR_LABEL} at ${venue.name}`}>{LOG_PRICE_DOOR_LABEL}</Link>
+            ) : undefined} />)}
         </RowList>
       </section>}
       {alternative && <p>
