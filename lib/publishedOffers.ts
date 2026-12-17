@@ -2,6 +2,7 @@ import { decemberDayDeals } from "@/lib/decemberDayDeals";
 import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
+import { simmonsOffers } from "@/lib/simmonsOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 import { decemberBranchOffers } from "@/lib/decemberBranchOffers";
 
@@ -336,6 +337,7 @@ const operatorSchedules: PubOffer[] = [
   ...decemberRegionalOffers,
   ...decemberLondonOffers,
   ...decemberDayDeals,
+  ...simmonsOffers,
 ];
 
 // A schedule checked before Christmas with no holiday dates was checked only to 23 December.
