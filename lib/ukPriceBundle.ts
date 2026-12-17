@@ -459,6 +459,13 @@ const TRUNCATED_PRICE_LABEL = /^\.\d/;
 const MENU_FRAGMENT = /^(?:[/¬]|\d{1,2}(?:\.\d+)?%\s*\()$/u;
 
 export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
+  // Godet's 15 December list replaces all eight unmeasured October wines
+  // with named glasses. The old labels include fragments of the navigation.
+  if (row.lane === "site-harvest" && row.standing === "listed" && row.category === "wine" &&
+      row.venueId === "venue-uk-w197691952" && !row.servingSize &&
+      row.sourceUrl === "https://godetlondon.com/wine/" && row.observedAt === "2026-10-19T15:09:51.397Z") {
+    return true;
+  }
   // Page 6 of The Salisbury's DRINKS-MENU-FULL-1205.pdf lists these two
   // figures for Guinness 0.0% and Nirvana Pils 0.5%. Keep the original
   // listings for review. A later report at the same price remains eligible.
