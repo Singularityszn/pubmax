@@ -325,7 +325,10 @@ export default function TonightClient({ initialOffers = false, city, to, initial
     if (selected !== "deal" && next !== "deal") return;
     const url = new URL(window.location.href);
     if (next === "deal") url.searchParams.set("view", "offers");
-    else url.searchParams.delete("view");
+    else {
+      for (const key of ["view", "offerArea", "offerDay", "offerTime"]) url.searchParams.delete(key);
+      if (url.hash === "#pub-offers-title") url.hash = "";
+    }
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }
   const { social, socialPending, retrySocial } = useVibesSocial(userId);
