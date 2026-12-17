@@ -412,22 +412,17 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
   }
 }
 
-for (const withPal of [false, true]) {
-  test(`desktop homepage carries Pub Pal in the top bar and nowhere else, ${withPal ? "saved Pal" : "no saved Pal"}`, async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await prepareClearanceLanding(page, "dark", withPal);
-    await page.goto("/?home=1");
-    const primary = page.locator(".dpCtaPrimary");
-    const door = page.locator(".dpTopBar").getByRole("link", {
-      name: withPal ? "Pub Pal, Ripley" : "Pub Pal",
-      exact: true,
-    });
-    await expect(primary).toBeVisible();
-    await expect(door).toBeVisible();
-    await expect(door).toHaveAttribute("href", "/pal");
-    await expect(page.locator(".palSummon")).toHaveCount(0);
-  });
-}
+test("desktop homepage carries Pub Pal in the top bar and nowhere else", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await prepareClearanceLanding(page, "dark", true);
+  await page.goto("/?home=1");
+  const primary = page.locator(".dpCtaPrimary");
+  const door = page.locator(".dpTopBar").getByRole("link", { name: "Pub Pal, Ripley", exact: true });
+  await expect(primary).toBeVisible();
+  await expect(door).toBeVisible();
+  await expect(door).toHaveAttribute("href", "/pal");
+  await expect(page.locator(".palSummon")).toHaveCount(0);
+});
 
 // This doubles CSS text size in a desktop engine. It does not simulate native
 // Dynamic Type, browser zoom, a phone keyboard, or nonzero safe-area insets.

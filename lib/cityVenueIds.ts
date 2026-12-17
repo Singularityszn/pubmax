@@ -21,7 +21,8 @@ const CITY_BY_PREFIX: ReadonlyMap<string, CityId> = new Map(
   ]),
 );
 
-const CITY_PREFIXED_VENUE_ID_RE = /^venue-([a-z]{3})-[a-z0-9]{1,12}$/;
+const CITY_VENUE_ID_SUFFIX = "[a-z0-9]{1,12}$";
+const CITY_PREFIXED_VENUE_ID_RE = new RegExp(`^venue-([a-z]{3})-${CITY_VENUE_ID_SUFFIX}`);
 
 /**
  * The id prefix the UK-wide OSM base layer stamps. It lives here, beside the
@@ -59,6 +60,16 @@ export function venueIdMatchesCity(venueId: string, cityId: CityId): boolean {
   const prefix = venueCityPrefix(venueId);
   if (cityId === "london") return prefix === null;
   return prefix === CITY_VENUE_ID_PREFIX[cityId];
+}
+
+/**
+ * venueIdMatchesCity as a PostgreSQL regex, so a capped read can scope by city
+ * before its LIMIT. London is every id that does not match `pattern`.
+ */
+export function cityVenueIdPattern(cityId: CityId): { pattern: string; negate: boolean } | null {
+  if (cityId === "london") return { pattern: `^venue-[a-z]{3}-${CITY_VENUE_ID_SUFFIX}`, negate: true };
+  const prefix = CITY_VENUE_ID_PREFIX[cityId];
+  return prefix ? { pattern: `^venue-${prefix}-${CITY_VENUE_ID_SUFFIX}`, negate: false } : null;
 }
 
 /** Friendly label when a venue id cannot be resolved from the slim index. */

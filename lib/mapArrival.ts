@@ -1,3 +1,4 @@
+import type { Locality } from "@/lib/localities";
 import type { CrawlMode } from "@/lib/venues";
 
 /** Landing drink-shape taps (`?drink=` / `?cocktails=1`) stay on the clean map. */
@@ -106,4 +107,17 @@ export function shouldOpenPlanningInitially(
   return (
     seededMode === "build" || /[?&]mode=/.test(search)
   );
+}
+
+/** Outer borough pins may all lie outside a phone's initial London tiles.
+ * Use the map's own gazetteer to reach them, only for an exact borough. */
+export function boroughQueryCenter(query: string, places: readonly Locality[]): [number, number] | null {
+  const name = query.trim().toLowerCase();
+  if (!name) return null;
+  const matches = places.filter((place) => place.borough.toLowerCase() === name);
+  if (!matches.length) return null;
+  return [
+    matches.reduce((sum, place) => sum + place.lng, 0) / matches.length,
+    matches.reduce((sum, place) => sum + place.lat, 0) / matches.length,
+  ];
 }

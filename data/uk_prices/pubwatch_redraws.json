@@ -3,6 +3,8 @@
   "pairs": {
     "n194249790": { "name": "The Furzedown", "lat": 51.4242687, "lng": -0.1420041, "postcode": "SW16 6NR", "successor": "w1549204034" },
     "n11594708183": { "name": "The Plough", "lat": 52.8880324, "lng": -1.074383, "postcode": "NG12 5NN", "successor": "w307050806" },
-    "w369102309": { "name": "The Sparrowhawk", "lat": 53.5850278, "lng": -3.0406625, "postcode": "L37 0AB", "successor": "n4558953665" }
+    "w369102309": { "name": "The Sparrowhawk", "lat": 53.5850278, "lng": -3.0406625, "postcode": "L37 0AB", "successor": "n4558953665" },
+    "w319367253": {"name": "Y Llew Coch", "lat": 52.590782, "lng": -3.8524268, "postcode": null, "successor": "n13158302795"},
+    "w1372243038": {"name": "Four Alls", "lat": 53.1402542, "lng": -4.2758277, "postcode": "LL55 1RF", "successor": "w689459761"}
   }
 }

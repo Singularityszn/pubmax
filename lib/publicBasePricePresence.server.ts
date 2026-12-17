@@ -1,6 +1,7 @@
 import "server-only";
 import { isRecordedPintPrice } from "@/lib/beerPintServing";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { communityPriceStore } from "@/lib/communityPriceStore";
@@ -34,9 +35,10 @@ export async function readPublicBasePricePresence(ids: readonly string[]): Promi
       const owner = pub.pub.curatedVenueId;
       const menuKeys = [...keys, ...venueMenuLookupKeys({ id, name: pub.pub.name, sourceName: pub.pub.sourceName, address: pub.pub.address, latitude: pub.pub.lat, longitude: pub.pub.lng, prices: [] })];
       const updates = await venuePriceUpdatesFor(menuKeys).catch(() => null);
-      if (keys.some((key) => (drops.status === "fulfilled" && drops.value.has(key)) ||
+      // A bare legacy beer row has no displayable base pint. Use the sheet’s serving rule.
+      if (pub.pub.listedPint || keys.some((key) => (drops.status === "fulfilled" && drops.value.has(key)) ||
         (community.status === "fulfilled" && community.value.has(key)) ||
-        (bundle.status === "fulfilled" && bundle.value.byVenue.get(key)?.some((row) => isRecordedPintPrice(row)))) ||
+        (bundle.status === "fulfilled" && currentBaseListedPint(bundle.value.byVenue.get(key) ?? []))) ||
         priceUpdates.some((row) => menuKeys.includes(row.venueKey)) ||
         updates?.drink.some((row) => row.lane !== "demo" && isRecordedPintPrice({ ...row, drinkLabel: row.drinkName })) ||
         (owner && ownerPresence.status === "fulfilled" && ownerPresence.value[owner] === "present")) {

@@ -1,3 +1,5 @@
+import { trackEvent } from "@/lib/analytics";
+import type { ContentShareChannel, ContentShareSurface } from "@/lib/analyticsEvents";
 import { shareViaNativeSheet, type NativeShareInput, type NativeShareOutcome } from "@/lib/nativeShare";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
@@ -37,6 +39,8 @@ export type ShareNightObjectInput = {
   text: string;
   // Absolute URL — callers resolve relative paths against their origin first.
   url: string;
+  // Where the share started. Never sent to the share sheet.
+  surface: ContentShareSurface;
 };
 
 // Injectable seams so the flow is unit-testable without a browser: `nav`
@@ -47,7 +51,17 @@ export type ShareSheetDeps = {
   openWindow?: (href: string) => unknown;
   /** The native-shell sheet. Defaults to the real seam, which no-ops on web. */
   shareNatively?: (input: NativeShareInput) => Promise<NativeShareOutcome>;
+  track?: typeof trackEvent;
 };
+
+/** The one `content_shared` emitter. Call it only after the share left: never on a cancel. */
+export function recordShare(
+  surface: ContentShareSurface,
+  channel: ContentShareChannel,
+  track: typeof trackEvent = trackEvent,
+): void {
+  track("content_shared", { channel, surface });
+}
 
 export async function shareNightObject(
   input: ShareNightObjectInput,
@@ -58,12 +72,17 @@ export async function shareNightObject(
     deps.openWindow ??
     ((href: string) => openExternalTab(href));
 
-  const payload: NativeShareInput = input.text.split(/\s+/).includes(input.url)
-    ? { title: input.title, text: input.text }
-    : input;
+  const { surface, ...share } = input;
+  const record = (channel: ContentShareChannel) => recordShare(surface, channel, deps.track);
+  const payload: NativeShareInput = share.text.split(/\s+/).includes(share.url)
+    ? { title: share.title, text: share.text }
+    : share;
   const shareNatively = deps.shareNatively ?? shareViaNativeSheet;
   const native = await shareNatively(payload);
-  if (native === "shared") return "shared";
+  if (native === "shared") {
+    record("native");
+    return "shared";
+  }
   // A dismissed OS sheet is the person saying no. Opening a WhatsApp tab
   // behind it would be the opposite of what they just asked for.
   if (native === "cancelled") return "cancelled";
@@ -71,6 +90,7 @@ export async function shareNightObject(
   if (typeof nav?.share === "function") {
     try {
       await nav.share(payload);
+      record("native");
       return "shared";
     } catch (error) {
       if (isUserCancelledShare(error)) return "cancelled";
@@ -79,8 +99,9 @@ export async function shareNightObject(
   }
 
   try {
-    const opened = openWindow(whatsappShareHref(payload.text, payload.url));
-    return opened ? "whatsapp" : "failed";
+    if (!openWindow(whatsappShareHref(payload.text, payload.url))) return "failed";
+    record("whatsapp");
+    return "whatsapp";
   } catch {
     return "failed";
   }

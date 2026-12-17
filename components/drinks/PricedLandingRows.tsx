@@ -39,13 +39,7 @@ export default function PricedLandingRows({
             <span className="drinkBrandDirectory__rank" aria-hidden="true">
               {row.rank}
             </span>
-            <div
-              className={
-                action || compareRows
-                  ? "drinkBrandDirectory__details drinkBrandDirectory__details--withAction"
-                  : "drinkBrandDirectory__details"
-              }
-            >
+            <div className="drinkBrandDirectory__details">
               <Link
                 className="drinkBrandDirectory__venue"
                 href={`/pubs/${encodeURIComponent(row.venueId)}#ledger`}

@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
-import { mobileMapShellControl } from "./helpers/mobileMapShell";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { mobileMapShellControl, mobileVenueSheet } from "./helpers/mobileMapShell";
 
 const BRAND = "Guinness";
 const BRAND_SLUG = "guinness";
-const SUMMARY = "345 pubs with listed Guinness pints.";
 
 function watchBrowserErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -30,6 +30,7 @@ async function setLandingState(page: Page): Promise<void> {
     }),
   );
   await stubSocialAuthProviders(page);
+  await installDeterministicMapBasemap(page);
   await page.routeWebSocket("wss://pubmaxx-e2e.supabase.co/realtime/v1/websocket**", () => {});
   await page.addInitScript(() => {
     if (!localStorage.getItem("pubmax-theme")) localStorage.setItem("pubmax-theme", "light");
@@ -53,7 +54,16 @@ async function assertLandingContract(page: Page): Promise<void> {
   await expect(page.locator(".drinkBrandDirectory__fromPublisher")).toHaveCount(0);
 
   const summary = page.locator(".drinkBrandDirectory__summary");
-  await expect(summary).toHaveText(SUMMARY);
+  await expect(summary).toHaveText(/^[1-9]\d* pubs with listed Guinness pints\.$/);
+  const total = Number((await summary.innerText()).split(" ")[0]);
+  expect(total).toBeGreaterThan(20);
+  await expect(page.locator(".drinkBrandDirectory__sectionCount")).toHaveText(
+    `Showing 20 of ${total} pubs`,
+  );
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    `${total} London pubs with listed Guinness pints from £3.09.`,
+  );
 
   const actions = page.locator(".screenActions");
   const primaryAction = actions.getByRole("link", { name: "Open the map", exact: true });
@@ -83,18 +93,12 @@ async function assertLandingContract(page: Page): Promise<void> {
   await expect(rows).toHaveCount(20);
   await expect(rows.first().locator(".drinkBrandDirectory__venue")).toHaveText("J.J. Moon's");
   await expect(rows.first()).toContainText("£3.09");
-  // One publisher block per price: the hero states the "From" figure's, and
-  // every row states its own beside its own figure, rank 1 included
-  // (docs/VOICE.md).
-  await expect(page.locator(".drinkBrandDirectory__fromPublisher")).toHaveCount(0);
   await expect(page.locator(".drinkBrandDirectory__publisher")).toHaveCount(0);
-  await expect(rows.first().locator(".drinkBrandDirectory__publisher")).toHaveCount(0);
   await expect(page.locator(".drinkBrandDirectory__venue")).toHaveCount(20);
 
   for (let index = 0; index < 20; index += 1) {
     const row = rows.nth(index);
     await expect(row.locator(".drinkBrandDirectory__venue")).toHaveCount(1);
-    await expect(row.locator(".drinkBrandDirectory__publisher")).toHaveCount(0);
   }
 }
 
@@ -107,7 +111,6 @@ test.describe("Guinness landing cross-surface journey", () => {
   });
 
   test("keeps brand Map state, restores Back, and arms the explicit log picker", async ({ page }) => {
-    test.setTimeout(120_000);
     const errors = watchBrowserErrors(page);
     await setLandingState(page);
     await assertLandingContract(page);
@@ -140,27 +143,18 @@ test.describe("Guinness landing cross-surface journey", () => {
     expect(namedVenueId).not.toBeNull();
 
     await logLink.click();
-    // The landing href order is sel, brand, log. The map rewrites its own
-    // address on arrival (it may add drink=beer as the rest lane). Hold the
-    // three owned params, never the landing's query order.
-    await expect
-      .poll(() => {
-        const url = new URL(page.url());
-        if (url.pathname !== "/map") return "";
-        return [
-          url.searchParams.get("sel"),
-          url.searchParams.get("brand"),
-          url.searchParams.get("log"),
-        ].join("|");
-      })
-      .toBe(`${namedVenueId}|guinness|1`);
-    const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    await expect(venueSheet.locator(".mobileSharedSheet")).toHaveClass(/open/, {
-      timeout: 45_000,
-    });
-    await expect(page.locator("form.dropComposer")).toBeVisible({ timeout: 45_000 });
+    const price = mobileVenueSheet(page)
+      .getByTestId("spill-price-step")
+      .getByRole("textbox", { name: "What did it cost?" });
+    await expect(price).toBeInViewport();
+    await expect(price).toBeEditable();
+    await expect(page).toHaveURL((url) =>
+      url.pathname === "/map" &&
+      url.searchParams.get("sel") === namedVenueId &&
+      url.searchParams.get("brand") === BRAND_SLUG &&
+      !url.searchParams.has("log"),
+    );
     await expect(page.locator(".logIntentFallback")).toHaveCount(0);
-    expect(new URL(page.url()).searchParams.get("sel")).toBe(namedVenueId);
 
     expect(errors, "journey should not emit page or console errors").toEqual([]);
   });

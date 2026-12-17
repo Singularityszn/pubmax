@@ -1,5 +1,5 @@
 import { parsePlanIntakeRequest, type PlanIntakeDraft } from "@/lib/planIntake";
-import { cleanPlanStopCountSource, isPlanStopCount, type PlanStopCount, type PlanStopCountSource } from "@/lib/planStopCount";
+import { cleanPlanStopCountSource, isPlanStopCount, MAX_PLAN_STOP_COUNT, type PlanStopCount, type PlanStopCountSource } from "@/lib/planStopCount";
 import { cleanNightContextPatch, type NightContext } from "@/lib/nightPlanning";
 import { DAY_MS } from "@/lib/dayMs";
 import { CITIES, DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
@@ -278,7 +278,7 @@ export function appendMapPubToManualDraft(
   const draftCityId = planDraftCityId(draft) ?? pub.cityId;
   if (draftCityId !== pub.cityId || !pub.venueId.trim()) return draft;
   if (draft.stops.some((stop) => stop.venueId === pub.venueId)) return draft;
-  if (draft.stops.length >= 12) return draft;
+  if (draft.stops.length >= MAX_PLAN_STOP_COUNT) return draft;
   const added = { key: draft.entryMode === "manual" ? draft.stops.length + 1 : 1, venueId: pub.venueId, venueName: pub.venueName };
   return {
     ...draft,

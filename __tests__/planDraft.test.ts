@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { appendMapPubToManualDraft, parsePlanDraft, parsePlanDraftEnvelope, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { resolvePlanManualArrival } from "@/lib/planManualArrival";
 
 describe("parsePlanDraft", () => {
@@ -16,6 +17,28 @@ describe("parsePlanDraft", () => {
       { key: 2, venueId: "venue-b", venueName: "Pub B" },
     ]);
     expect(appendMapPubToManualDraft(appended, { venueId: "venue-b", venueName: "Pub B", cityId: "london" })).toBe(appended);
+  });
+
+  it("keeps a full crawl intact when a pub page sends a new or duplicate stop", () => {
+    const draft = {
+      title: "Friday crawl", creatorName: "Captain", startTime: "", conciergeQuery: "",
+      cityId: "london" as const, entryMode: "manual" as const,
+      stops: Array.from({ length: MAX_PLAN_STOP_COUNT }, (_, key) => ({ key, venueId: `venue-${key}`, venueName: `Pub ${key}` })),
+    };
+    const arrive = (acceptedVenueId: string) => resolvePlanManualArrival({
+      requested: true, recoveredDraft: draft, handoff: null,
+      planningIntent: { version: 1, source: "map-search", cityId: "london", acceptedVenueId,
+        acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null },
+        acceptedAt: "2026-07-24T18:00:00.000Z", expiresAt: "2026-07-24T20:00:00.000Z" },
+    });
+    const extra = arrive("venue-extra");
+    expect(extra.draft).toBe(draft);
+    expect(extra.active).toBe(false);
+    expect(extra.rejectedIntent?.acceptedVenueId).toBe("venue-extra");
+    expect(extra.notice).toContain(String(MAX_PLAN_STOP_COUNT));
+    const existing = arrive("venue-0");
+    expect(existing.draft).toBe(draft);
+    expect(existing.notice).toBeNull();
   });
 
   it("explains a cross-city map arrival and keeps the existing draft unchanged", () => {

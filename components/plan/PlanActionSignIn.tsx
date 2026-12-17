@@ -10,6 +10,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
 import { usePlanActionAccount, usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
+import PlanSignInShown from "./PlanSignInShown";
 import { trackEvent } from "@/lib/analytics";
 import { NO_SOCIAL_AUTH_PROVIDERS } from "@/lib/authProviderAvailability";
 import { PLAN_ACTION_RETURN_PARAM, consumePlanActionReturn, openPlanSignIn, planActionDefersHandleClaim, preparePlanActionReturn } from "@/lib/planSignIn";
@@ -94,6 +95,7 @@ export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message
 
   const dialog = open && (signedOut || allowRecovery || recoveringOwner) ? (
     <PlanTuneSheet open title={action === "save" ? "Sign in to save" : "Sign in to send"} onClose={close}>
+      <PlanSignInShown />
       <div className="authOptions">
         <SocialSignInButtons
           availability={{ google: socialProviders.google, apple: socialProviders.apple, microsoft: false }}

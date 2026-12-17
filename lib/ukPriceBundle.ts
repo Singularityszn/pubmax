@@ -113,6 +113,15 @@ export type UkPriceBundleRow = {
 const CATEGORY_QUARANTINE: ReadonlyArray<
   Pick<UkPriceBundleRow, "sourceUrl" | "category" | "priceGbp" | "drinkLabel"> & Partial<Pick<UkPriceBundleRow, "observedAt" | "servingSize">>
 > = [
+  // These five retail collections sell packaged beer. The sixth price
+  // was for the August bank holiday festival at the Jolly Coopers.
+  // Scope each exclusion to the original unnamed, unmeasured reading.
+  { sourceUrl: "https://www.gravitywellbrewing.co.uk/collections/beer-for-national-delivery", observedAt: "2026-09-04T13:46:59.496Z", category: "beer", priceGbp: 4.1 },
+  { sourceUrl: "https://www.brinkburnbrewery.co.uk/collections/all-our-beer", observedAt: "2026-09-04T14:14:45.205Z", category: "beer", priceGbp: 4.5 },
+  { sourceUrl: "https://nordbottleshop.co.uk/collections/beer", observedAt: "2026-09-04T14:15:14.155Z", category: "beer", priceGbp: 4 },
+  { sourceUrl: "https://cloudwaterbrew.co/collections/cloudwater-barrel-project-programme", observedAt: "2026-09-04T13:42:26.910Z", category: "beer", priceGbp: 11 },
+  { sourceUrl: "https://fullcirclebrew.co.uk/collections/all-craft-beers", observedAt: "2026-09-04T14:14:40.306Z", category: "beer", priceGbp: 3.65 },
+  { sourceUrl: "http://jollycoopers.co.uk/beerfestival", observedAt: "2026-09-21T18:18:09.102Z", category: "beer", priceGbp: 6 },
   { sourceUrl: "https://pressuredropbrewing.co.uk/collections/beers", category: "beer", priceGbp: 3.85, drinkLabel: "Pale Fire 4.8% Pale Ale Pale Fire 4.8% Pale Ale" },
   { sourceUrl: "https://www.theploughstjohnshill.co.uk/the-bar/", category: "gin", priceGbp: 9, drinkLabel: "0% Tropical Negroni Three Spirit Livener, Lyres Italian Spritz, Tanqueray 0.0%" },
   { sourceUrl: "https://www.theploughstjohnshill.co.uk/the-bar/", category: "shot", priceGbp: 12, drinkLabel: "1.50 Picante Spritz Altos Plata tequila, Beesou honey, green chilli, lime, soda" },

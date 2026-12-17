@@ -1,7 +1,7 @@
 "use client";
 import { curatedWalkLine, type CuratedWalk, type MapRouteStop } from "@/lib/curatedWalk";
 import { selectedPlaceIsDrawn } from "@/components/map/canvas/selectedPlaceIsDrawn";
-import { writeSourceData } from "@/components/map/canvas/sourceData";
+import { writeOverlayData, writeSourceData } from "@/components/map/canvas/sourceData";
 import { useBasemapSpriteHold } from "@/components/map/canvas/useBasemapSpriteHold";
 import { useRouteStopSelection } from "@/components/map/canvas/useRouteStopSelection";
 import { useCuratedWalkFraming } from "@/components/map/canvas/useCuratedWalkFraming";
@@ -1421,13 +1421,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     const map = mapRef.current;
     if (!map) return;
     const run = (m: maplibregl.Map) => {
-      (m.getSource("route-line") as maplibregl.GeoJSONSource | undefined)?.setData(
-        routeLineRef.current,
-      );
+      writeOverlayData(m, "route-line", routeLineRef.current);
       showRouteStopsAtCamera(m, { stops: routeStopsRef.current });
-      (m.getSource("route-leg-times") as maplibregl.GeoJSONSource | undefined)?.setData(
-        routeLegTimesRef.current,
-      );
+      writeOverlayData(m, "route-leg-times", routeLegTimesRef.current);
     };
     if (styleStructureReadyRef.current && map.getSource("route-stops")) {
       run(map);
@@ -1691,17 +1687,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       if (didConstruct) return;
       didConstruct = true;
 
-    // MapLibre 6 emits GPUInitializationError instead of throwing when WebGL2
-    // context creation fails. That event fires inside the constructor, before
-    // callers can attach a listener, so use a supported browser capability
-    // probe first and route failure through the existing bounded retry.
     const lowPower = initAttempt >= 1;
     let map: maplibregl.Map;
     try {
-      const webgl2 = probeWebGl2();
-      if (!webgl2.hasContext) {
-        throw new Error(webgl2.status || "WebGL2 context unavailable");
-      }
       // A returning reader's main icon atlas decodes while the style loads (canvas/iconSprite.ts).
       preloadMapIconSprite(themeRef.current);
       map = new maplibregl.Map({
@@ -4144,9 +4132,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     tonightOverlayVisibleRef.current = tonightOverlayVisible;
     if (!mapReady) return;
     applyToMap("tonight:data+visibility", (map) => {
-      (map.getSource("tonight-opportunities") as maplibregl.GeoJSONSource | undefined)?.setData(
-        tonightDataRef.current,
-      );
+      writeOverlayData(map, "tonight-opportunities", tonightDataRef.current);
       const visibility: "visible" | "none" = tonightOverlayVisible ? "visible" : "none";
       for (const layer of TONIGHT_OPPORTUNITY_LAYERS) {
         if (map.getLayer(layer)) map.setLayoutProperty(layer, "visibility", visibility);
@@ -4161,9 +4147,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     coffeePilotCafesRef.current = coffeePilotCafes;
     if (!mapReady) return;
     applyToMap("coffee-pilot:data", (map) => {
-      (map.getSource("coffee-pilot") as maplibregl.GeoJSONSource | undefined)?.setData(
-        coffeePilotDataRef.current,
-      );
+      writeOverlayData(map, "coffee-pilot", coffeePilotDataRef.current);
     });
   }, [coffeePilotCafes, mapReady, applyToMap]);
 
@@ -4173,9 +4157,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     londonRestaurantsRef.current = londonRestaurants;
     if (!mapReady) return;
     applyToMap("london-restaurants:data", (map) => {
-      (map.getSource("london-restaurants") as maplibregl.GeoJSONSource | undefined)?.setData(
-        londonRestaurantDataRef.current,
-      );
+      writeOverlayData(map, "london-restaurants", londonRestaurantDataRef.current);
     });
   }, [londonRestaurants, mapReady, applyToMap]);
 
@@ -4187,9 +4169,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     if (!poisGeoJSON) return;
     poisDataRef.current = poisGeoJSON;
     applyToMap("pois:data", (map) => {
-      (map.getSource("pois") as maplibregl.GeoJSONSource | undefined)?.setData(
-        poisDataRef.current,
-      );
+      writeOverlayData(map, "pois", poisDataRef.current);
     });
   }, [mapReady, applyToMap, poisGeoJSON]);
 
@@ -4436,8 +4416,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   );
   useEffect(() => {
     legRouteRef.current = legRouteToLines(shownLeg?.option ?? null);
-    const source = mapRef.current?.getSource("leg-route") as maplibregl.GeoJSONSource | undefined;
-    source?.setData(legRouteRef.current);
+    if (mapRef.current) writeOverlayData(mapRef.current, "leg-route", legRouteRef.current);
   }, [shownLeg, mapReady]);
   useEffect(() => {
     const marker = palMarkerRef.current;
@@ -4707,9 +4686,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     // to flush on the next style.load rather than dropping it.
     const raf = requestAnimationFrame(() => {
       applyToMap("band:corridor+halo", (map) => {
-        (map.getSource("band-corridor") as maplibregl.GeoJSONSource | undefined)?.setData(
-          bandCorridorRef.current,
-        );
+        writeOverlayData(map, "band-corridor", bandCorridorRef.current);
         if (map.getLayer("band-members-halo")) {
           map.setFilter("band-members-halo", [
             "all",

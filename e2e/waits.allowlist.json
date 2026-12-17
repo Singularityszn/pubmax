@@ -102,11 +102,6 @@
       "count": 1
     },
     {
-      "file": "e2e/drink-brand-landing.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/eagle-drink-servings.spec.ts",
       "kind": "testTimeout",
       "count": 1

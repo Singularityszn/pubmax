@@ -118,7 +118,7 @@ import {
   type CapturedAuthCallback,
 } from "@/lib/authRedirect";
 import { authedActionFetch, publishAuthActionState } from "@/lib/authedFetch";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import {
   claimSignupReferralFromAuthCallback,
   withReferralSignupProof,

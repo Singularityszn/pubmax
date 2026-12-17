@@ -3,9 +3,11 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { trackEvent } from "@/lib/analytics";
 import LoginPage from "@/components/auth/LoginPage";
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 const auth = vi.hoisted(() => ({
   user: { id: "member-a", email: "member@example.test", user_metadata: {} } as Record<string, unknown> | null,
   unavailable: false,
@@ -16,7 +18,7 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...props }: {
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({
   user: auth.user, loading: false, configured: true,
-  supabaseAuthState: auth.unavailable ? "unavailable" : "authenticated",
+  supabaseAuthState: auth.unavailable ? "unavailable" : auth.user ? "authenticated" : "signed-out",
   clerkIntegrationConfigured: false, socialProviders: { google: false, apple: false, microsoft: false },
   socialProvidersResolved: true, handle: null, welcomeBack: null,
   cancelAuthAttempt: vi.fn(), signOut: vi.fn(), switchAccount: vi.fn(), resumeSignIn: vi.fn(),
@@ -74,4 +76,22 @@ it("lets an empty email submission explain the missing address without sending",
   expect(host.querySelector('input[aria-invalid="true"]')).not.toBeNull();
   expect(host.querySelector('[role="alert"]')).not.toBeNull();
   expect(send).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["/plan?build=1&via=pub&add=venue-dmtau6&addCity=london", 1],
+  ["/plan?shortlist=1", 1],
+  ["/plan?resumePlanAction=2129159c-0433-4a20-af0f-35a491852350", 1],
+  ["/plan?resumePlanAction=invalid", 0],
+  ["/plan?shortlist=1&comparison=a%2Cb", 0],
+  ["/planner", 0],
+  ["//other.example/plan", 0],
+] as const)("measures the Plan login form for %s only once when visible", async (from, count) => {
+  auth.user = null;
+  vi.mocked(trackEvent).mockClear();
+  for (let render = 0; render < 2; render++) {
+    await act(async () => root.render(<LoginPage from={from} />));
+  }
+  expect(host.querySelector('section[aria-label="Sign-in options"]')).not.toBeNull();
+  expect(vi.mocked(trackEvent).mock.calls.filter(([name]) => name === "plan_sign_in_shown")).toHaveLength(count);
 });

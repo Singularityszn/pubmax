@@ -184,6 +184,7 @@ export const REGENERATED_LANES = [
     output: /^data\/generated\/uk_pub_search\.json$/,
     inputs: [
       /^scripts\/build_uk_pub_search_index\.mjs$/,
+      /^scripts\/lib\/ukBaseOsmTwins\.mjs$/,
       /^data\/osm\/uk\/uk_osm_pubs\.json$/,
     ],
   },

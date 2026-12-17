@@ -281,6 +281,11 @@ const nextConfig = {
     root: projectRoot,
   },
   experimental: {
+    // Build CSS rides in the document, so the first paint does not wait for a
+    // stylesheet round trip. A document read from the network carries its CSS
+    // again on every visit. Needs `style-src 'unsafe-inline'`
+    // (lib/contentSecurityPolicy.mjs).
+    inlineCss: true,
     preloadEntriesOnStart: false,
     turbopackChunking: {
       minChunkSize: 200_000,

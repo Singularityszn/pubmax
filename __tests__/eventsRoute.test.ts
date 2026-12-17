@@ -141,6 +141,26 @@ describe("POST /api/events", () => {
     expect(log).not.toHaveBeenCalled();
   });
 
+  it.each([
+    "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  ])("drops a user agent that posthog-js drops: %s", async (userAgent) => {
+    process.env.POSTHOG_PROJECT_API_KEY = "phc_test_project";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const res = await POST(post(JSON.stringify({
+      name: "plan_created",
+      props: { count: 3 },
+      path: "/plan",
+      anonymousId: "$posthog_cookieless",
+      analyticsConsent: true,
+    }), { "user-agent": userAgent }));
+    expect(res.status).toBe(204);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+  });
+
   it("forwards a sanitized event to PostHog EU when configured", async () => {
     process.env.POSTHOG_PROJECT_API_KEY = "phc_test_project";
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
@@ -487,6 +507,30 @@ describe("POST /api/events", () => {
     await POST(post(JSON.stringify({ name: "tonight_screen_view", path: "/tonight" })));
     expect(fetchMock).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["web", "Mozilla/5.0 PubmaxxBrowser/18.0", "web"],
+    ["ios", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 PUBMAXXING-App", "ios"],
+    ["windows-phone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 PUBMAXXING-App", "ios"],
+    [undefined, "Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/131.0 Mobile PUBMAXXING-App", "android"],
+    [{ os: "ios" }, "Mozilla/5.0 PubmaxxBrowser/18.0", "web"],
+  ])("a sent platform %j with user agent %s says %s", async (platform, userAgent, expected) => {
+    process.env.POSTHOG_PROJECT_API_KEY = "phc_test_project";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await POST(post(JSON.stringify({
+      name: "pwa_standalone_launch",
+      props: { platform: "ios-safari" },
+      anonymousId: "$posthog_cookieless",
+      analyticsConsent: true,
+      platform,
+    }), { "user-agent": userAgent }));
+
+    const payload = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));
+    expect(payload.properties.platform).toBe(expected);
   });
 
   it("fails soft when PostHog is unavailable", async () => {

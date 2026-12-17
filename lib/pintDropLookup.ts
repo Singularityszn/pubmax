@@ -16,7 +16,7 @@ import { cleanDrinkMeasureLabel, statedDrinkMeasure, type DrinkMeasure } from "@
 import { menuPricesFrom, type MenuPrice } from "@/lib/menuCheck";
 import { cleanPriceEvidence, type PriceEvidence } from "@/lib/pintDropReceipt";
 import { isPintDropRating, type PintDropRating } from "@/lib/pintDropRating";
-import { resolveStorageUrl } from "@/lib/pintDropsStore";
+import { resolveStorageUrl } from "@/lib/pintDropPhotoUrls.server";
 import { PINT_DROPS_TABLE } from "@/lib/pintDropTable";
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { resolveAvatarUrlsForHandles } from "@/lib/avatarResolve";

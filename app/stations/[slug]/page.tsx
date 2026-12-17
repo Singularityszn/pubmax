@@ -1,3 +1,4 @@
+import PintDate from "@/components/drinks/PintDate";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { cache } from "react";
@@ -102,7 +103,7 @@ export default async function StationPage({ params }: Props) {
       kicker={`London · Zone ${station.zone}`}
       title={title}
       titleId="stationHeading"
-      lede={answer}
+      lede={<>{answer}<PintDate value={pubs[0]?.evidence?.observedAt} /></>}
       mapHref={mapHref ?? "/map"}
       mapLabel={!mapHref ? "Open the map" : pubs.length ? "Show this pint on the map" : "Show the closest place"}
     >

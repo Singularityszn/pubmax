@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { routePlacePhoto, type PlacePhoto } from "@/components/listing/placePhotoRules";
 import { readCrawlStoryBySlug, type DurableStory } from "@/lib/crawlStoryStore";
@@ -17,9 +18,12 @@ import "./story.css";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
+// generateMetadata and the page share this read within one request.
+const readStory = cache((slug: string) => readCrawlStoryBySlug(slug));
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const result = await readCrawlStoryBySlug(slug);
+  const result = await readStory(slug);
   if (result.status !== "found") {
     return {
       title: result.status === "absent" ? "Crawl not found" : "Crawl Story",
@@ -78,7 +82,7 @@ async function storyPhoto(story: DurableStory): Promise<PlacePhoto | null> {
 
 export default async function CrawlStoryPage({ params }: PageProps) {
   const { slug } = await params;
-  const result = await readCrawlStoryBySlug(slug);
+  const result = await readStory(slug);
   if (result.status === "unavailable") return (
     <main id="main" className="storyShell">
       <EmptyState pageHeading title="We could not load this crawl" action={<a href={`/crawls/${slug}`}>Try again</a>}>

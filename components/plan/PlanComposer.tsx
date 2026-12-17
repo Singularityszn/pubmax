@@ -21,11 +21,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, planComposerVenueIndexPath, venueNightArea, replacePlanCityInLocation, planIntakePatchCity } from "@/lib/planDestinationCity";
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
 import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationPrefill";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
+import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
@@ -64,6 +66,7 @@ import { ROUTED_WALK_TRANSPORT_BASIS } from "@/lib/routeLegs";
 import type { WalkLegDistance } from "@/lib/walkRoute";
 import { discardBody } from "@/lib/responseBody";
 import { laneSourceFromSearch, trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
+import { planAccountProp } from "@/lib/analyticsEvents";
 import { errorShownKindFromStatus, trackErrorShown } from "@/lib/analyticsErrorShown";
 import { ASK_PLAN_DRAFT_STORAGE_KEY, type AskPlanDraft } from "@/lib/ask/types";
 import {
@@ -447,11 +450,11 @@ export function serverPlanCreationAttribution(value: unknown): ServerPlanCreatio
   return { created: row.created, grounded: row.grounded };
 }
 
-/** Rebuild the exact server-attributed event on originals and idempotent replays. */
-export function planAcceptanceTelemetry(value: unknown, stops: number): { stops: number; grounded: boolean } | null {
-  const attribution = serverPlanCreationAttribution(value);
-  if (!attribution || !Number.isInteger(stops) || stops < 1 || stops > 50) return null;
-  return { stops, grounded: attribution.grounded };
+/** Rebuild the exact props app/api/plans signed into plan_accepted. A Plan with no anchor is a direct Plan. */
+export function planAcceptanceTelemetry(value: unknown, anchor: GeneratedPlanAnchor | null) {
+  if (!serverPlanCreationAttribution(value)?.grounded || anchor?.outcome === "anchor-only") return null;
+  const source: PlanningIntentSource | "direct-plan" = anchor?.source ?? "direct-plan";
+  return { stops: 3, grounded: true, anchored: anchor !== null, routeReady: true, source } as const;
 }
 
 /**
@@ -2094,6 +2097,7 @@ function PlanComposerForm({
     && deviceAccountOwner(safeLocalStorage()) === lastOwner.current;
   const accessToken = user?.id === session?.user.id ? session?.access_token : undefined;
   const viewerHandle = useViewerHandle();
+  const { signedOut } = useViewerSession();
   const areaPickerNow = new Date();
   const areaGroups = nightAreaSelectorGroups(areaPickerNow);
   const readyAreas = areaGroups[0]?.areas ?? [];
@@ -2511,7 +2515,7 @@ function PlanComposerForm({
     : title;
   const lockValidation = planLockValidationError({
     title: effectiveTitle,
-    creatorName: recoveringOwner ? "owner" : creatorName,
+    creatorName: recoveringOwner || signedOut || (user && identityResolved && !viewerHandle) ? "owner" : creatorName,
     startTime,
     completeStopCount: completeStops.length,
     visibleStopCount: stops.length,
@@ -2697,7 +2701,7 @@ function PlanComposerForm({
     }
     if (manualArrival.intent && sessionDraft.stops.some((stop) => stop.venueId === manualArrival.acceptedVenueId)
       && (writtenSession.v1 || writtenSession.v2)) {
-      consumePlanManualArrivalIntent(manualArrival.intent, session);
+      if (consumePlanManualArrivalIntent(manualArrival.intent, session)) trackEvent("plan_pub_added");
     }
     const releaseReference = releasedComposerRouteReference(release, previousSession, writtenSession, {
       routeChanged, routeSaved, savedAt: routeCopy.current.savedAt,
@@ -3402,8 +3406,9 @@ function PlanComposerForm({
       if (new URLSearchParams(window.location.search).get("from") === "onboarding") {
         recordWebPushHighIntentAction();
       }
-      trackEvent("plan_started");
-      trackEvent("plan_generated", { stops: suggested.length, grounded });
+      const account = planAccountProp(Boolean(user));
+      trackEvent("plan_started", { account });
+      trackEvent("plan_generated", { stops: suggested.length, grounded, account });
       // Say what happened to the drafted pubs, ahead of the usual line.
       const shown = palDraftRouteLines(palDraft, kept, suggested.map((stop) => stop.venueName), {
         conciergeNote,
@@ -3525,12 +3530,13 @@ function PlanComposerForm({
     return attempt;
   }
 
-  async function lockPlan() {
+  async function lockPlan(resumed = false) {
     const lifetimeSignal = formLifetime.current?.signal;
     if (!lifetimeSignal) return;
     const signal = compositeActionSignal([lifetimeSignal, readProviderAccountSignal()]);
     if (signal.aborted || activityRef.current !== "idle") return;
     if (!user && !requireAccount()) return;
+    if (user && identityResolved && !viewerHandle) return router.push<string>(planHandleClaimBeforeSave(user.id, `${location.pathname}${location.search}`));
     if (!validatePlanSubmission()) return;
     if (!requireAccount()) return;
     beginActivity("locking");
@@ -3605,7 +3611,7 @@ function PlanComposerForm({
         }
       }
       await savePendingPlanCover(planId, pendingCoverState);
-      trackEvent("plan_saved", { stops: completeStops.length, grounded });
+      trackEvent("plan_saved", { stops: completeStops.length, grounded, resumed });
       trackMeaningfulCoreAction("plan_saved");
       const owner = requestOwner.current;
       clearConsumedComposerDrafts(owner);
@@ -3628,7 +3634,7 @@ function PlanComposerForm({
 
   const saveSignIn = <>
     {signInDialog}
-    <ResumePlanAction ready={canPersist && !readOnly && identityResolved} onReturn={lockPlan} />
+    <ResumePlanAction ready={canPersist && !readOnly && identityResolved} onReturn={() => void lockPlan(true)} />
   </>;
 
   const routeStaleNotice = routeStale && stops.length && (!provisionalStop || !heldVenueId) ? (
@@ -3857,9 +3863,9 @@ function PlanComposerForm({
   // time that is not a London one. A passed start is the state that needs the
   // door most - the lock has already refused it - and reading the night alone
   // withheld it there.
-  const fieldNight = londonNightsAhead(startTime);
+  const fieldNight = canPersist ? londonNightsAhead(startTime) : null;
   const fieldWantsTonight = !fieldNight || fieldNight.nights !== 0 || fieldNight.past;
-  const tonightLabel = tonightChoiceLabel();
+  const tonightLabel = canPersist && fieldWantsTonight ? tonightChoiceLabel() : null;
   const pickStart = (value: string) => { startOwnCrawl(); updatePlanStartTime(value); };
   const timeField = (
     <div className="planComposer__field">
@@ -3869,7 +3875,7 @@ function PlanComposerForm({
           the reader is standing in needs a door of its own. It carries the
           date because an early-hours slot reads as tomorrow on a calendar
           and as tonight on a night out. */}
-      {tonightLabel && fieldWantsTonight ? (
+      {tonightLabel ? (
         <button type="button" className="planComposer__tonight" data-testid="plan-tonight-choice" disabled={submitting}
           onClick={() => { const slot = tonightLondonStartInput(); if (slot) pickStart(slot); }}>
           Tonight, {tonightLabel}
@@ -3882,8 +3888,8 @@ function PlanComposerForm({
       <div className="planComposer__field planComposer__field--wide">
         <label htmlFor="plan-title">{building ? "Name the crawl" : "Name the night"}</label>
         <input id="plan-title" type="text" maxLength={80} placeholder={building ? "Name the crawl" : undefined} disabled={submitting} readOnly={showPlanEntry && !canPersist} value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
+        {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Kept on this device. Sign in to save it and send it to your crew.</p> : null}
       </div>
-      {creatorName ? <p>Shown on the invite as {creatorName}</p> : null}
       {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
     </>
   );
@@ -4190,7 +4196,7 @@ function trackPlanLockEvents(
   planAnchor: Parameters<typeof planDraftSavedTelemetry>[1],
   completeStops: Parameters<typeof planDraftSavedTelemetry>[2],
 ): void {
-  const acceptanceTelemetry = planAcceptanceTelemetry(body, completeStops.length);
+  const acceptanceTelemetry = planAcceptanceTelemetry(body, planAnchor);
   const draftSavedTelemetry = planDraftSavedTelemetry(body, planAnchor, completeStops);
   const draftSavedToken = responseEventToken(body, "planDraftSaved");
   const acceptedToken = responseEventToken(body, "planAccepted");
@@ -4200,7 +4206,7 @@ function trackPlanLockEvents(
   }
   // The lock is counted for every plan the server attributed, not only the
   // ones that carry signed acceptance tokens: those fail closed for a plan
-  // without an anchor, which left the funnel's lock step at zero.
+  // with no grounding proof, such as a hand-built crawl.
   const lockTelemetry = crawlLockedTelemetry(body, completeStops.length);
   if (lockTelemetry) trackEvent("crawl_locked", lockTelemetry);
   if (acceptanceTelemetry && acceptedToken && meaningfulToken) {

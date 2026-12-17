@@ -114,6 +114,9 @@ export default function LandingPage({
           </nav>
           <p className="lpFooterCredit">© 2026 PUBMAXX / Karan Manoharan</p>
           <p className="lpFooterLegal">
+            <span aria-hidden="true">🍻</span> In beta. Open to everyone by year-end.
+          </p>
+          <p className="lpFooterLegal">
             PUBMAXX is for over-18s. Know your limits, and know the facts at{" "}
             <a href="https://www.drinkaware.co.uk" rel="noreferrer">
               drinkaware.co.uk

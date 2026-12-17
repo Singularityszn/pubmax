@@ -11,7 +11,7 @@ import { refreshPlanInviteToken, writePlanInviteToken } from "@/lib/planInviteTo
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import { writePlanCapability } from "@/lib/planSessionCapability";
 import { dismissMapFirstVisitArrival } from "@/lib/mapFirstVisitArrival";
-import { shareNightObject } from "@/lib/shareSheet";
+import { recordShare, shareNightObject } from "@/lib/shareSheet";
 export function useFairPintSave(last: FairPintDrawn) {
   const scope = last.generated.operationKey;
   const [stored, dispatch] = useReducer(transitionFairPintSave, { phase: "editing", scope, notice: "" });
@@ -105,12 +105,14 @@ export function useFairPintSave(last: FairPintDrawn) {
       title: DEFAULT_PLAN_COMPOSER_TITLE,
       text: "Three stops, one pint at each. Join the crew to see the route.",
       url,
+      surface: "plan",
     }).then((outcome) => dispatch({ type: "share", scope, outcome }));
   }
   async function copy() {
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
+      recordShare("plan", "copy");
       dispatch({ type: "notice", scope, notice: "Link copied" });
     } catch {
       dispatch({ type: "notice", scope, notice: "Could not copy the link. Try again." });

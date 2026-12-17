@@ -9,7 +9,7 @@ ADR 0007 owns provider boundaries. ADR 0009 owns visitor analytics. Code and loc
 - Browser SDK events use daily cookieless identity, with no person profile, stored visitor ID, identify, alias, replay, autocapture or heatmaps.
 - The proxy forwards the trusted visitor address. Named events carry the same original address, user agent and site host with a fresh timestamp.
 - Browser measurements exclude private account, message, admin and recovery surfaces. Coarse paths remove dynamic values and query strings.
-- Browser exceptions contain bounded error types and coarse surfaces without messages or stacks.
+- Browser exceptions contain bounded error types, coarse surfaces and first-party stack frames, without messages.
 - The site switch clears pending visitor events. Earlier analytics cookies and stored identifiers are removed.
 - Supabase remains authoritative for PNC. Visitor telemetry cannot increment PNC or provide account DAU/WAU.
 

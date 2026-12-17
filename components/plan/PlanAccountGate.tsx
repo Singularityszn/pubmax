@@ -6,16 +6,16 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import PlanPubReturn, { PlanOpening } from "@/components/plan/PlanPubReturn";
-import { canonicalizePlanningIntentVenueId, readPlanningIntent } from "@/lib/planningIntent";
 import EmptyState from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import "./planAccountGate.css";
 import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import { readDeviceHandle } from "@/lib/identityClaimClient";
-import { isComparisonVotePath, planAccountGate, planHandleClaimHref, planSignInHref, planPubReturnPath } from "@/lib/planAccountGate";
+import { isComparisonVotePath, planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
 import { parseComparisonVenueIds } from "@/lib/pubComparison";
 import { comparisonVoteOptions } from "./comparisonVoteOptions";
+import PlanSignInShown from "./PlanSignInShown";
 import { trackEvent } from "@/lib/analytics";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
@@ -39,16 +39,6 @@ function subscribeNever(): () => void {
 
 function readPlannerPath(): string {
   return `${window.location.pathname}${window.location.search}`;
-}
-
-function readIntentSnapshot(): string {
-  return JSON.stringify(readPlanningIntent({ cleanupInvalid: false }));
-}
-
-function noIntentSnapshot(): string { return "null"; }
-
-function matchedPubName(pub: { requestedId: string; id: string; name: string } | null, intent: ReturnType<typeof readPlanningIntent>): string | undefined {
-  return pub && intent && [pub.requestedId, pub.id].includes(intent.acceptedVenueId) ? pub.name : undefined;
 }
 
 function serverPlannerPath(): string {
@@ -75,16 +65,13 @@ function VotePreview({ path }: { path: string }) {
     : <>You can share the link, see the votes and confirm the pub.</>;
 }
 
-function signInTitle(vote: boolean, pubName: string | undefined): string {
-  if (vote) return "Sign in to host the vote";
-  return pubName ? `Sign in to add ${pubName}` : "Sign in to plan a crawl";
+function signInTitle(vote: boolean): string {
+  return vote ? "Sign in to host the vote" : "Sign in to make a shortlist";
 }
 
-/** The planner opens for an account with a handle. Everyone else gets the one step before it. */
-export default function PlanAccountGate({ children, quiet = false, closed = null }: {
+/** A shortlist or a vote opens for an account with a handle. Everyone else gets the one step before it. */
+export default function PlanAccountGate({ children, quiet = false }: {
   children: ReactNode;
-  /** Shown under the step before the planner, for a door that needs no account. */
-  closed?: ReactNode;
   /** A second gated part of the same page: it shows nothing until the planner opens. */
   quiet?: boolean;
 }) {
@@ -93,26 +80,6 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
   const deviceIdentity = useSyncExternalStore(subscribeDeviceIdentity, readDeviceIdentity, noDeviceIdentity);
   const plannerPath = useSyncExternalStore(subscribeNever, readPlannerPath, serverPlannerPath);
   const vote = isComparisonVotePath(plannerPath);
-  const intentRaw = useSyncExternalStore(subscribeNever, vote ? noIntentSnapshot : readIntentSnapshot, noIntentSnapshot);
-  const intent = JSON.parse(intentRaw) as ReturnType<typeof readPlanningIntent>;
-  const [pubFailed, setPubFailed] = useState(false);
-  const [pub, setPub] = useState<{ requestedId: string; id: string; name: string } | null>(null);
-  useEffect(() => {
-    const intent = JSON.parse(intentRaw) as ReturnType<typeof readPlanningIntent>;
-    if (!intent) return;
-    const controller = new AbortController();
-    void fetch(`/api/venue/${encodeURIComponent(intent.acceptedVenueId)}`, { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : null)
-      .then((body) => {
-        if (typeof body?.venue?.id === "string" && /^[A-Za-z0-9:_-]{1,128}$/.test(body.venue.id) && typeof body.venue.name === "string") {
-          if (body.venue.id !== intent.acceptedVenueId) canonicalizePlanningIntentVenueId(intent.acceptedVenueId, body.venue.id);
-          setPub({ requestedId: intent.acceptedVenueId, id: body.venue.id, name: body.venue.name });
-        } else { setPubFailed(true); }
-      }).catch(() => { if (!controller.signal.aborted) setPubFailed(true); });
-    return () => controller.abort();
-  }, [intentRaw]);
-  const pubName = matchedPubName(pub, intent);
-  const returnPath = planPubReturnPath(plannerPath, intent && pubName && pub ? { ...intent, acceptedVenueId: pub.id } : intent);
   const [deviceOwner, deviceHandle] = deviceIdentity
     ? (JSON.parse(deviceIdentity) as [string | null, string])
     : [null, ""];
@@ -136,18 +103,16 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
   if (state === "planner" || (state === "pending" && opened) || (state === "unavailable" && opened && !!openedOwner && openedOwner === deviceOwner && (!user || user.id === openedOwner))) return <PlanPubReturn>{children}</PlanPubReturn>;
   if (quiet) return null;
   if (state === "pending") return <PlanOpening checkingAccount />;
-  if (state === "sign-in" && intent && !pubName && !pubFailed) return <PlanOpening />;
   return (
-    <>
     <div className="planAccountGate" role="status">
       {state === "sign-in" ? (
         <>
-          <EmptyState pageHeading title={signInTitle(vote, pubName)}>
+          <EmptyState pageHeading title={signInTitle(vote)}>
             {vote ? <VotePreview key={plannerPath} path={plannerPath} /> : "You’ll get a link for your mates. They can open it without an account."}
           </EmptyState>
           <Button asChild variant="primary" shape="pill">
             <Link<string>
-              href={planSignInHref(returnPath)}
+              href={planSignInHref(plannerPath)}
               onClick={() => {
                 trackComparisonVoteAuthRequest(vote, session.signedOut);
                 keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage());
@@ -156,13 +121,14 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
               Sign in
             </Link>
           </Button>
+          {!vote ? <PlanSignInShown /> : null}
         </>
       ) : state === "claim" ? (
         <EmptyState
           pageHeading
-          title={vote ? "Choose a handle to host the vote" : "Choose a handle to plan a crawl"}
+          title={vote ? "Choose a handle to host the vote" : "Choose a handle to make a shortlist"}
           action={
-            <Link<string> href={planHandleClaimHref(returnPath)}>Choose a handle</Link>
+            <Link<string> href={planHandleClaimHref(plannerPath)}>Choose a handle</Link>
           }
         />
       ) : (
@@ -177,7 +143,5 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
         />
       )}
     </div>
-    {closed}
-    </>
   );
 }

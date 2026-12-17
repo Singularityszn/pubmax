@@ -90,8 +90,11 @@
 
   /* While the sheet's chunk is out (LazyVenueInspector), the card reserves
      the action row's height. */
-  .mobileSharedSheetFooter .venueActionCardPendingActions {
-    min-height: var(--control-height);
+  .mobileSharedSheetFooter .venueActionCard:has(.venueActionCardPendingActions) > .venueActionCardPendingActions {
+    grid-column: 2;
+    grid-row: 2;
+    width: 52px;
+    min-height: 52px;
   }
 
   .mobileSharedSheetFooter .venueActionCard .venueSheetStickyBar {
@@ -101,17 +104,17 @@
   }
 
   /* One row: the coral door, then More as a round button beside it. */
-  .mobileSharedSheetFooter .venueActionCard:has(.venueActionMoreToggle) {
+  .mobileSharedSheetFooter .venueActionCard:has(.venueActionMoreToggle, .venueActionCardPendingActions) {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
 
-  .mobileSharedSheetFooter .venueActionCard:has(.venueActionMoreToggle) > *,
+  .mobileSharedSheetFooter .venueActionCard:has(.venueActionMoreToggle, .venueActionCardPendingActions) > *,
   .mobileSharedSheetFooter .venueActionCardActions > * {
     grid-column: 1 / -1;
   }
 
-  .mobileSharedSheetFooter .venueActionCard:has(.venueActionMoreToggle) > .mobileVenuePeekFrame {
+  .mobileSharedSheetFooter .venueActionCard:has(.venueActionMoreToggle, .venueActionCardPendingActions) > .mobileVenuePeekFrame {
     grid-column: 1;
     grid-row: 2;
   }

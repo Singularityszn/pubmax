@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { readOpeningMapLocation } from "@/lib/mapOpeningLocation";
 import { offlineCache } from "@/lib/offlineCache";
 import { createSlimShardLoader } from "@/lib/slimShards";
 import { loadSlimVenuesFromPath, loadSlimVenuesFromPathResult } from "@/lib/venuesSlim";
@@ -104,7 +105,17 @@ describe("mapEarlyWarm", () => {
 
     expect((window as typeof window & { __pubmaxMapLocationExposed?: boolean }).__pubmaxMapLocationExposed).toBe(true);
     expect(query).toHaveBeenCalledOnce();
-    expect(getCurrentPosition).toHaveBeenCalledOnce();
+    vi.stubGlobal("window", window);
+    vi.stubGlobal("navigator", context.navigator);
+    try {
+      await expect(readOpeningMapLocation()).resolves.toEqual({ lat: 51.74, lng: 0.25 });
+      expect(query).toHaveBeenCalledTimes(2);
+      expect(getCurrentPosition).toHaveBeenCalledOnce();
+      await readOpeningMapLocation();
+      expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
     expect(fetchSpy.mock.calls.map(([input]) => input)).toContain(
       "/data/venues_slim.manifest.json?v=deploy-42",
     );

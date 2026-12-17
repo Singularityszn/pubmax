@@ -38,9 +38,10 @@ import {
 import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
-import { accountClaimReturnToFromUrl, isCrewPagePath } from "@/lib/accountClaimReturnTo";
+import { accountClaimReturnToFromUrl, isCrewPagePath, safePintDropDoorReturnTo } from "@/lib/accountClaimReturnTo";
 import { parseSocialShellSearch } from "@/lib/socialShell";
 import { planActionDefersHandleClaim, subscribePlanAction } from "@/lib/planSignIn";
+import { planPubReturn } from "@/lib/planAccountGate";
 import { hasPendingPlanShortlistVoteClaimReturn } from "@/lib/planShortlistVoteReturn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { useFocusTrap } from "@/lib/useFocusTrap";
@@ -498,7 +499,9 @@ function AccountOnboardingForUser({
           trackEvent("founding_grant");
         }
         const currentUrl = typeof window.location?.href === "string" ? window.location.href : "";
-        if (hasPendingPlanShortlistVoteClaimReturn(currentUrl, safeLocalStorage(), auth.userId)) {
+        const destination = accountClaimReturnToFromUrl(currentUrl) ?? currentUrl;
+        if (planPubReturn(destination) || safePintDropDoorReturnTo(destination) ||
+            hasPendingPlanShortlistVoteClaimReturn(currentUrl, safeLocalStorage(), auth.userId)) {
           finish();
           return;
         }

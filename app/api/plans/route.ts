@@ -28,7 +28,7 @@ import { shortlistWriteGate } from "@/lib/planShortlistHttp.server";
 import { listOwnSavedPlans } from "@/lib/savedPlans.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
-import { planAcceptedEventTokens, planDraftSavedEventToken, planLoopEventTokens } from "@/lib/verifiedAnalytics.server";
+import { planAcceptedEventTokens, planDraftSavedEventToken } from "@/lib/verifiedAnalytics.server";
 
 assertServerEnv();
 
@@ -52,20 +52,11 @@ function createEventTokens(input: {
   grounded: boolean;
   planId: string;
   routeReadyAt: string | null;
-  stopCount: number;
 }): Record<string, string> {
-  if (!input.anchor) {
-    return planLoopEventTokens({
-      planId: input.planId,
-      createdAt: input.createdAt,
-      stops: input.stopCount,
-      grounded: input.grounded,
-    });
-  }
   if (!input.grounded) {
     return { planDraftSaved: "", planAccepted: "", meaningfulCoreAction: "" };
   }
-  if (input.anchor.outcome === "anchor-only") {
+  if (input.anchor?.outcome === "anchor-only") {
     return {
       planDraftSaved: planDraftSavedEventToken({
         planId: input.planId,
@@ -82,7 +73,7 @@ function createEventTokens(input: {
       planId: input.planId,
       acceptedAt: input.routeReadyAt ?? input.createdAt,
       anchored: input.anchorAnchored,
-      source: input.anchor.source,
+      source: input.anchor?.source ?? "direct-plan",
     }),
   };
 }
@@ -302,7 +293,6 @@ async function createClassicPlan(
       grounded,
       planId: result.plan.plan.id,
       routeReadyAt: result.plan.plan.routeReadyAt ?? null,
-      stopCount: result.plan.stops.length,
     });
   } catch (error) {
     const unavailable = planSigningUnavailableResponse(error);

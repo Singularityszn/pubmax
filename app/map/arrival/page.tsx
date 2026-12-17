@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
+import { MapPageParsed } from "@/components/map/MapPagePaintHold";
 import CuratedWalkOpening from "@/components/map/route/CuratedWalkOpening";
 import PintIndexMapArrival from "@/components/pintindex/PintIndexMapArrival";
 import PubMaxingShell from "@/components/PubMaxingShell";
@@ -163,7 +164,7 @@ async function MapArrivalShell({ placeArrival, ukNationalBrowse }: {
   const pricesReadLine =
     placeArrival || ukNationalBrowse
       ? null
-      : mapPricesReadLineFor("london");
+      : mapPricesReadLineFor("london", zonePintIndex);
   return (
     <>
       <PubMaxingShell
@@ -176,6 +177,7 @@ async function MapArrivalShell({ placeArrival, ukNationalBrowse }: {
       {/* Records that a Pint Index arrival reached the map. Renders nothing and
           owns no map state; it only reads its own arrival marker off the URL. */}
       <PintIndexMapArrival />
+      <MapPageParsed />
     </>
   );
 }

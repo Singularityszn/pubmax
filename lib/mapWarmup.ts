@@ -49,11 +49,8 @@ function venueWarmRequestPath(path: string): string {
 }
 
 /**
- * Split by what the paths are FOR: the venue index is what makes pins exist on
- * the first frame; POIs and transit lines are overlays the canvas deliberately
- * defers past that frame. A reader heading TO the map wants both warmed; a
- * reader already ON it must only be handed the first pair, or the warm competes
- * with the paint it is meant to help.
+ * The venue index supplies the first pins. Hover, focus and touch can all
+ * precede a cancelled navigation. Leave optional layers to the canvas.
  */
 function mapWarmPathsFor(href: string): { venueIndex: string[]; overlays: string[] } {
   const path = href.split("?")[0] || href;
@@ -191,7 +188,7 @@ export type MapRoutePrefetcher = {
 
 /**
  * Prefetch each retained App Router href once per cache window. Map destinations also warm
- * the slim venue (+ POI/transit) payloads the canvas will request next.
+ * the venue index needed for the first pins.
  * The exact current path and query are skipped, so intent on the active link
  * schedules no canvas warm, data warm or warmed-route entry.
  * Best-effort only — navigation never depends on success.
@@ -250,7 +247,6 @@ export function warmNavRoute<T extends string>(
     // untouched so a follow-up hover/touch can try again.
     return;
   }
-  // Only warm slim/POI payloads for map routes (not Discover etc.).
   if (isMapRoute) {
     warmMapIntentData({
       fetch: (url, init) =>
@@ -258,7 +254,7 @@ export function warmNavRoute<T extends string>(
           ? fetch(url, init)
           : Promise.reject(new Error("fetch unavailable")),
       navigator: typeof navigator !== "undefined" ? navigator : undefined,
-      paths: warmPathsForMapHref(pathname),
+      paths: warmPathsForMapHref(pathname, { includeOverlays: false }),
       seen: sessionSeen,
     });
   }
@@ -266,7 +262,7 @@ export function warmNavRoute<T extends string>(
 
 /**
  * Wave K2 — warm map navigation on intent.
- * Prefetches the Next.js route chunk and the city slim (+ POI/transit) payloads
+ * Prefetches the Next.js route chunk and the city venue index
  * with bounded route history. Does not prefetch full venue detail.
  */
 export function warmMapRoute<T extends string>(
