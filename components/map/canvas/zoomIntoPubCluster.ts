@@ -1,6 +1,5 @@
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
-import { CLUSTER_MAX_ZOOM } from "@/lib/mapClusterSource";
 import type { useMapCamera } from "./useMapCamera";
 
 export async function zoomIntoPubCluster(
@@ -24,7 +23,7 @@ export async function zoomIntoPubCluster(
   // Loading more pubs can give the tapped cluster's ID a different meaning.
   // A tap can only go in, and all clusters split by the first unclustered zoom.
   const next = Math.floor(map.getZoom()) + 1;
-  const limit = CLUSTER_MAX_ZOOM + 1;
+  const limit = source.getClusterOptions().clusterMaxZoom + 1;
   if (next > limit) return;
   const zoom = expansion >= next && expansion <= limit ? expansion : next;
   cinematic({ center, zoom, duration: 700 }, "cluster", "user", token);

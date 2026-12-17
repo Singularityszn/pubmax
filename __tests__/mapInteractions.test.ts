@@ -238,11 +238,11 @@ describe("venue pin interactions", () => {
 describe("cluster rim interactions", () => {
   // The casing and the count on the rim overhang the `clusters` circle, so the
   // outer part of the visible disc must still open the cluster.
-  function clickWith(layerId: string, zoom = 14) {
+  function clickWith(layerId: string, zoom = 14, current = 12, clusterMaxZoom = 13) {
     let clickHandler: ((event: { point: { x: number; y: number } }) => void) | undefined;
     const reply = Promise.resolve(zoom);
     const expansion = vi.fn(() => reply);
-    const source = { getClusterExpansionZoom: expansion };
+    const source = { getClusterExpansionZoom: expansion, getClusterOptions: () => ({ clusterMaxZoom }) };
     const cinematic = vi.fn();
     const map = {
       on: vi.fn((event: string, handler: typeof clickHandler) => {
@@ -255,7 +255,7 @@ describe("cluster rim interactions", () => {
         properties: { cluster_id: 7 },
         geometry: { type: "Point", coordinates: [-0.12, 51.5] },
       }]),
-      getZoom: vi.fn(() => 12),
+      getZoom: vi.fn(() => current),
     };
     wireClickRouting(map as never, {
       selectLandmark: vi.fn(),
@@ -273,10 +273,10 @@ describe("cluster rim interactions", () => {
     return { expansion, map, cinematic, reply };
   }
 
-  it.each([[5, 13], [22, 13], [14, 14]])(
-    "keeps a tap at zoom 12 on the pub cluster when the worker returns %i",
-    async (zoom, expected) => {
-      const { cinematic, reply } = clickWith("clusters", zoom);
+  it.each([[5, 13, 12, 13], [22, 13, 12, 13], [14, 14, 12, 13], [14, 12, 11, 11]])(
+    "bounds a worker reply of %i to zoom %i from %i with a cluster limit of %i",
+    async (zoom, expected, current, limit) => {
+      const { cinematic, reply } = clickWith("clusters", zoom, current, limit);
       await reply;
       expect(cinematic).toHaveBeenCalledWith(
         expect.objectContaining({ center: [-0.12, 51.5], zoom: expected }),
