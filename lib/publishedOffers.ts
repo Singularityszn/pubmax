@@ -1,3 +1,4 @@
+import { decemberDayDeals } from "@/lib/decemberDayDeals";
 import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
@@ -783,6 +784,7 @@ const schedules: PubOffer[] = [
   },
   ...decemberOffers,
   ...decemberLondonOffers,
+  ...decemberDayDeals,
 ];
 
 // A regular weekday is not evidence of festive service. Keep any dated hours the pub supplied.
