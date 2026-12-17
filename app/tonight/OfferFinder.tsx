@@ -9,7 +9,7 @@ import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { CITIES } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
 import { publishedOffers } from "@/lib/publishedOffers";
-import { dayDealsForVisit, offerDays, offerDayName, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
+import { dayDealsForVisit, offerDays, offerDayName, offerSlotKey, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
 import { TONIGHT_NEAR_KM } from "@/lib/tonightDestination";
 import CommunityOffers from "./CommunityOffers";
 import type { TonightDestination } from "./useTonightDestinationIntent";
@@ -84,8 +84,8 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
     <ul className="pubOfferGrid">
       {windows.map((slot) => {
         const pub = slot.pub;
-        return <li className="pubOfferBlock" key={pub.venueId + slot.startsAt}>
-          <OfferMapLink pub={pub} offer={slot.startsAt} />
+        return <li className="pubOfferBlock" key={pub.venueId + offerSlotKey(slot)}>
+          <OfferMapLink pub={pub} offer={offerSlotKey(slot)} />
           <OfferWindow slot={slot} now={now} />
         </li>;
       })}
