@@ -1,5 +1,5 @@
 import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
-import { decemberOffers } from "@/lib/decemberOffers";
+import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 import { decemberBranchOffers } from "@/lib/decemberBranchOffers";
 
@@ -336,5 +336,8 @@ const operatorSchedules: PubOffer[] = [
 ];
 
 // A schedule checked before Christmas with no holiday dates was checked only to 23 December.
-export const publishedOffers: PubOffer[] = operatorSchedules.map((pub) =>
-  pub.exceptions || pub.endDate || pub.checkedAt >= "2026-12-24" ? pub : { ...pub, endDate: "2026-12-23" });
+// A regular weekday is not evidence of festive service. Keep any dated hours the pub supplied.
+export const publishedOffers: PubOffer[] = operatorSchedules.map((pub) => {
+  const checked = pub.exceptions || pub.endDate || pub.checkedAt >= "2026-12-24" ? pub : { ...pub, endDate: "2026-12-23" };
+  return { ...checked, exceptions: { ...holidays, ...checked.exceptions } };
+});
