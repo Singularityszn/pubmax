@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { publishedOffers } from "@/lib/publishedOffers";
-import { weeklyDeals, offerDate, offerDays, offerDayName, offerSlotKey, offerSlots, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
+import { weeklyDeals, offerDate, offerDays, offerDayName, offerSlotKey, offerSlots, offerTimeLabel, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
 import { Button } from "@/components/ui/button";
 import "./offers.css";
 
@@ -28,13 +28,19 @@ async function save(slot: OfferSlot) {
   }));
 }
 
-export function OfferWindow({ slot, now }: { slot: OfferSlot; now: number }) {
+export function OfferTime({ slot, now }: {
+  slot: Pick<OfferSlot, "date" | "start" | "end" | "startsAt" | "endsAt">; now: number;
+}) {
   const live = slot.startsAt <= now && now < slot.endsAt;
+  return <p className="pubOfferTime">
+    {live ? <><strong>On now</strong>{" · "}</> : null}
+    {offerTimeLabel(slot, now)}
+  </p>;
+}
+
+export function OfferWindow({ slot, now }: { slot: OfferSlot; now: number }) {
   return <>
-    <p className="pubOfferTime">
-      {live ? <strong>On now</strong> : offerDayName(slot.date, now)}
-      {" · "}{slot.start}–{slot.end}{slot.end < slot.start ? " next day" : ""}
-    </p>
+    <OfferTime slot={slot} now={now} />
     <strong className="pubOfferTitle">{slot.title}</strong>
     <p className="pubOfferTerms">{slot.terms}</p>
     <div className="pubOfferActions">
