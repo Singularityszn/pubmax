@@ -11,10 +11,14 @@ import {
 } from "@/lib/authRedirect";
 import { IOS_EMAIL_AUTH_MODE } from "@/lib/nativeEmailPkce";
 import { isNativeApp } from "@/lib/nativePlatform";
+import { isMessageVenueId } from "@/lib/messageAttachments";
 import { navigateNativeBrowser } from "@/lib/nativeNavigation";
 import { closeSystemBrowser, isOAuthCallbackPath } from "@/lib/nativeOAuth";
+import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
 
 const APP_ORIGIN = "https://pubmaxxing.com";
+const INVITE_PREFIX = "/invite/";
+const PUB_PAGE_PREFIX = "/pubs/";
 
 /**
  * The route families a shared PUBMAXX link may open the binary with. This list
@@ -35,15 +39,18 @@ const APP_ORIGIN = "https://pubmaxxing.com";
  * a 307 onto the home page's own referral fragment (app/r/[code]/route.ts), and
  * iOS hands the app the link it was given rather than the redirect's target, so
  * the family is declared here and the site resolves it as it always did.
+ * Shared questions and beermats use the public page at `/pubs/<id>`.
  * `/venue/` and `/pub/` are server redirects onto `/map?sel=<id>`
  * (app/venue/[slug]/route.ts, lib/venuePermalinkRedirect.ts), so they land on
  * the same surface as the map link rather than a second pub page.
  */
 const ALLOWED_PATH_PREFIXES = [
   "/plan/",
+  INVITE_PREFIX,
   "/rounds/",
   "/social/leagues/join/",
   "/p/",
+  PUB_PAGE_PREFIX,
   "/map/",
   "/venue/",
   "/pub/",
@@ -62,7 +69,7 @@ const ALLOWED_PATH_PREFIXES = [
  * open the night while the link somebody shared about the same night could
  * not.
  */
-const ALLOWED_EXACT_PATHS = ["/auth/callback", "/map", "/tonight", "/near", "/plan"] as const;
+const ALLOWED_EXACT_PATHS = ["/auth/callback", "/map", "/tonight", "/near", "/plan", "/guides"] as const;
 
 /** Both halves of the allow list, in the order the manifests declare them. */
 export const NATIVE_DEEP_LINK_PATH_PREFIXES: readonly string[] = ALLOWED_PATH_PREFIXES;
@@ -104,6 +111,9 @@ const SCHEME_ONLY_EXACT_PATHS = ["/share"] as const;
 export const NATIVE_SCHEME_ONLY_EXACT_PATHS: readonly string[] = SCHEME_ONLY_EXACT_PATHS;
 
 function isAllowedPath(pathname: string): boolean {
+  if (pathname.startsWith(PUB_PAGE_PREFIX)) {
+    return isMessageVenueId(decodeURIComponent(pathname.slice(PUB_PAGE_PREFIX.length)));
+  }
   return (
     ALLOWED_EXACT_PATHS.some((path) => pathname === path) ||
     ALLOWED_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))
@@ -115,7 +125,7 @@ function isAllowedPath(pathname: string): boolean {
 function schemeLinkPath(url: URL): string | null {
   if (url.username || url.password || url.port || !url.hostname) return null;
   const pathname = `/${url.hostname}${url.pathname}`;
-  if (SCHEME_REFUSED_PATHS.includes(pathname)) return null;
+  if (SCHEME_REFUSED_PATHS.includes(pathname) || pathname.startsWith(INVITE_PREFIX)) return null;
   if (!isAllowedPath(pathname) && !SCHEME_ONLY_EXACT_PATHS.some((path) => pathname === path)) {
     return null;
   }
@@ -160,6 +170,10 @@ export function nativeDeepLinkPath(rawUrl: string, options: NativeDeepLinkOption
       if (!isOwnAuthCallback(url, options)) return null;
     } else if (isAuthResponseFragment(url.hash)) {
       return null;
+    }
+    // Only a local sign-in return can carry a pending reply. A shared link opens the card.
+    if (url.pathname.startsWith(INVITE_PREFIX)) {
+      return planInviteSharePath(url.pathname.slice(INVITE_PREFIX.length));
     }
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {

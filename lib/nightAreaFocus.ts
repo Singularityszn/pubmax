@@ -1,16 +1,16 @@
-import { haversineKm } from "@/lib/haversine";
 import type { NightAreaSlug } from "@/lib/nightAreaSlugs";
 
 // One Night Area can hold two places that people name apart. A focus narrows
 // a Plan to the place the reader named, and the Plan context keeps it through
 // lock and regeneration. The area slug stays the same everywhere else.
 
-const NIGHT_AREA_FOCI = ["soho", "piccadilly"] as const;
+const NIGHT_AREA_FOCI = ["soho", "piccadilly", "city-of-london"] as const;
 export type NightAreaFocus = (typeof NIGHT_AREA_FOCI)[number];
 
 type LngLat = readonly [number, number];
 type FocusShape =
   | { kind: "polygon"; ring: readonly LngLat[] }
+  | { kind: "borough"; name: string }
   | { kind: "circle"; radiusKm: number };
 
 type FocusDefinition = {
@@ -29,6 +29,14 @@ const FOCI: Record<NightAreaFocus, FocusDefinition> = {
     word: /\bsoho\b/i,
     centre: { lat: 51.5136, lng: -0.1338 },
     shape: { kind: "polygon", ring: [[-0.1418, 51.5154], [-0.1301, 51.5161], [-0.1286, 51.5133], [-0.134, 51.5101], [-0.1378, 51.5106]] },
+  },
+  // Only the City end of the London Bridge catchment, centred near Bank.
+  "city-of-london": {
+    area: "bermondsey-london-bridge",
+    label: "City of London",
+    word: /\b(?:city\s+of\s+london|square\s+mile)\b/i,
+    centre: { lat: 51.5133, lng: -0.0886 },
+    shape: { kind: "borough", name: "City of London" },
   },
   // A short walk from Piccadilly Circus.
   piccadilly: {
@@ -71,22 +79,16 @@ export function nightAreaFocusLabel(focus: NightAreaFocus): string {
   return FOCI[focus].label;
 }
 
-function ringContains(ring: readonly LngLat[], lng: number, lat: number): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
-    const [xi, yi] = ring[i]!;
-    const [xj, yj] = ring[j]!;
-    if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
+export function nightAreaFocusShape(focus: NightAreaFocus): FocusShape {
+  return FOCI[focus].shape;
 }
 
-export function nightAreaFocusContains(focus: NightAreaFocus, point: { lat: number; lng: number }): boolean {
-  if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return false;
-  const { shape, centre } = FOCI[focus];
-  return shape.kind === "polygon"
-    ? ringContains(shape.ring, point.lng, point.lat)
-    : haversineKm([centre.lng, centre.lat], [point.lng, point.lat]) <= shape.radiusKm;
+/** Some named places are specific to Plan and have no general Night Area alias. */
+export function areaFromNamedFocus(query: string): { slug: NightAreaSlug; label: string } | null {
+  const named = NIGHT_AREA_FOCI.filter((focus) => FOCI[focus].word.test(query));
+  if (named.length !== 1) return null;
+  const { area, label } = FOCI[named[0]!];
+  return { slug: area, label };
 }
 
 /** The place name a Plan shows: the focus when one is set, otherwise the area. */

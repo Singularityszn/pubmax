@@ -16,7 +16,7 @@
 // Closed, the detail renders nothing at all, so a drink nobody has rated
 // announces no star widget (captain, 4 Sept 2026).
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import DrinkRatingAction from "@/components/ratings/DrinkRatingAction";
 import DrinkRatingRow from "@/components/ratings/DrinkRatingRow";
@@ -36,9 +36,7 @@ export default function DrinkRowMain({ drink, meta, venueId }: DrinkRowMainProps
   const serving = drink.provenance.lane === "drink-price-update"
     ? effectiveBeerServing(drink.category, drink.servingSize ?? null, drink.name) : drink.servingSize;
   const rating = useDrinkRating(drink.id, venueId);
-  // Derived from the stable drink id (unique inside a menu), so the server and
-  // the browser agree on it and no id is minted per render.
-  const detailId = `drink-detail-${drink.id}`;
+  const detailId = `drink-detail-${useId()}`;
 
   return (
     <div className="drinkRowMain">

@@ -79,7 +79,13 @@ function withoutMenuText(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
  * row instead of standing beside it.
  */
 export function normalizeSiteHarvestLedgerRow(input: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
-  const unmarked = withoutMenuText(withoutHeadingMarks(input));
+  // The Brompton Road seed linked to the menu at 2 St Thomas Street, SE1 9RS.
+  // Correct the owner before collecting prices. The ledger keeps the original read.
+  const owner = input.venueId === "venue-1qlbipx" &&
+    input.sourceUrl === "https://www.bunchofgrapesborough.co.uk/foodanddrink"
+    ? { ...input, venueId: "venue-9x822c", name: "Bunch of Grapes" }
+    : input;
+  const unmarked = withoutMenuText(withoutHeadingMarks(owner));
   const label = unmarked.drinkLabel ?? unmarked.drinkName;
   if (unmarked.category === "beer" && isCocktailRecipe(label)) return { ...unmarked, category: "cocktail" };
   const row = unmarked.category === "beer" && isCiderLabel(label)

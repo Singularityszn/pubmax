@@ -1,9 +1,7 @@
 // London landmarks for the map's history layer. Static, curated, sourced —
 // rendered as a brass symbol layer in PubMapCanvas, tapped for a history card.
 
-import { nearestLandmarksIn } from "@/lib/landmarkVenueProximity";
 export { nearestStoryPubs } from "@/lib/landmarkVenueProximity";
-export type { NearbyStoryPub } from "@/lib/landmarkVenueProximity";
 import attributionTable from "@/public/data/landmark_image_attribution.json";
 
 export type Landmark = {
@@ -524,18 +522,4 @@ export const landmarks: Landmark[] = [
 export function landmarkById(id: string | null | undefined): Landmark | undefined {
   if (!id) return undefined;
   return landmarks.find((landmark) => landmark.id === id);
-}
-
-// Inverse of nearestStoryPubs: given a point (usually a venue), list the
-// nearest curated landmarks within `maxKm`. Used by the Lore "Around here"
-// place-stories section — names only, no history dump.
-export type NearbyLandmark = { landmark: Landmark; km: number };
-
-export function nearestLandmarks(
-  coordinates: [number, number],
-  limit = 3,
-  maxKm = 0.75,
-  catalog: readonly Landmark[] = landmarks,
-): NearbyLandmark[] {
-  return nearestLandmarksIn(coordinates, limit, maxKm, catalog);
 }

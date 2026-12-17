@@ -1446,6 +1446,14 @@ describe("POST /api/price-submit UK base pubs", () => {
 });
 
 describe("GET /api/price-submit", () => {
+  it("tells the map when it can check an estimate again without increasing the read budget", async () => {
+    const query = "?scope=base-price-presence&venueId=venue-uk-n25";
+    for (let i = 0; i < 60; i++) expect((await GET(get(query))).status).toBe(200);
+    const limited = await GET(get(query));
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("Retry-After")).toBe("60");
+  });
+
   it("distinguishes complete absence, an old public price and an unknown venue in the shared read", async () => {
     const venueId = "venue-60y3sa";
     const query = `?scope=public-price-presence&venueId=${venueId}&venueId=venue-not-in-index`;

@@ -11,6 +11,7 @@ import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { searchUkNationalPubs, ukNationalPubsNear } from "@/lib/ukNationalPubSearch.server";
 import { lookupCanonicalVenue, readCityVenueIndex, type VenueRef } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { LngLat } from "@/lib/walkRoute";
 
@@ -23,18 +24,28 @@ export function comparisonMapHref({ id, lat, lng }: VenueRef) {
   return isNationalBaseVenueId(id) ? `${href}&at=${formatSelectionHint(lat, lng)}` : href;
 }
 
+// The canonical index also serves historical references. Resolve aliases
+// before deciding if a pub can participate in a new comparison.
+async function lookupComparisonVenue(id: string): Promise<ComparisonLookup> {
+  const lookup = await lookupCanonicalVenue(id);
+  if (lookup.status === "found" && isVerifiedClosedVenue(lookup.canonicalId)) {
+    return { status: "unknown", canonicalId: lookup.canonicalId };
+  }
+  return lookup;
+}
+
 export async function comparisonPubs(ids: readonly string[]): Promise<ComparisonLookup[]> {
   const canonical = ids.map(canonicalBundledVenueId);
   const national = canonical.filter(isNationalBaseVenueId);
   const base = national.length ? await lookupUkBasePubs(national) : null;
   return Promise.all(canonical.map(async (id): Promise<ComparisonLookup> => {
-    if (!isNationalBaseVenueId(id)) return lookupCanonicalVenue(id);
+    if (!isNationalBaseVenueId(id)) return lookupComparisonVenue(id);
     const found = base?.get(id);
     if (found?.status !== "ready") {
       return { status: found?.status === "unavailable" ? "unavailable" : "unknown", canonicalId: id };
     }
     const pub = found.pub;
-    if (pub.curatedVenueId) return lookupCanonicalVenue(pub.curatedVenueId);
+    if (pub.curatedVenueId) return lookupComparisonVenue(pub.curatedVenueId);
     if (pub.unnamed) return { status: "unknown", canonicalId: pub.id };
     return { status: "found", canonicalId: pub.id, address: pub.address,
       venue: { id: pub.id, name: pub.name, lat: pub.lat, lng: pub.lng, kind: pub.kind, borough: "" } };
@@ -74,7 +85,7 @@ export async function nearbyComparisonPubs(origin: { id: string; point: LngLat }
   return [...candidates, ...national].flatMap((lookup) => {
     if (lookup.status !== "found") return [];
     const { venue } = lookup;
-    if (excluded.has(venue.id) || venue.retired || !isPublicRankablePub(venue)
+    if (excluded.has(venue.id) || isVerifiedClosedVenue(venue.id) || venue.retired || !isPublicRankablePub(venue)
       || !Number.isFinite(venue.lat) || !Number.isFinite(venue.lng)) return [];
     const distance = haversineKm(origin.point, [venue.lng, venue.lat]);
     if (distance > RADIUS_KM) return [];

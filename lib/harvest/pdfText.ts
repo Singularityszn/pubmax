@@ -14,13 +14,12 @@
 // served document: verbatim on the page, a drink word beside it, no food word,
 // no offer wording, and a page that states a list rather than a banner.
 
-/**
- * What a PDF menu may cost. A pub's drinks list is a page or two of text; a
- * document far past this is a brochure or a scan, and parsing one costs the
- * whole crawl more than the price it might hold is worth.
- */
+// A pub can put its draught list on page 38 of a wine list. Reject an
+// over-budget document whole so a cutoff cannot remove a serving qualifier.
 export const MAX_PDF_BYTES = 12 * 1024 * 1024;
-const MAX_PDF_PAGES = 12;
+const MAX_PDF_PAGES = 48;
+const MAX_PDF_TEXT_CHARS = 128 * 1024;
+const PDF_PAGE_BREAK = "\n\n\f\n\n";
 
 /** Whether a PDF is small enough to be worth opening. */
 export function pdfIsWorthReading(byteLength: number): boolean {
@@ -50,18 +49,26 @@ export async function readPdfText(bytes: Uint8Array | null | undefined): Promise
     // own run report under them.
     task = getDocument({ data: bytes, useSystemFonts: true, isEvalSupported: false, verbosity: 0 });
     const doc = await task.promise;
-    const pages = Math.min(doc.numPages, MAX_PDF_PAGES);
+    if (doc.numPages > MAX_PDF_PAGES) return null;
     let text = "";
-    for (let n = 1; n <= pages; n += 1) {
+    for (let n = 1; n <= doc.numPages; n += 1) {
+      if (n > 1) text += PDF_PAGE_BREAK;
+      if (text.length >= MAX_PDF_TEXT_CHARS) return null;
       const page = await doc.getPage(n);
-      const content = await page.getTextContent();
-      text += `${content.items
-        .map((item) => {
-          const value = item as { str?: unknown; hasEOL?: boolean };
-          // Keep printed rows separate while joining fragments within a row.
-          return typeof value.str === "string" ? `${value.str}${value.hasEOL ? "\n" : " "}` : "";
-        })
-        .join("")}\n`;
+      const reader = page.streamTextContent().getReader();
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        for (const item of value.items) {
+          if (typeof item.str !== "string") continue;
+          if (text.length + item.str.length + 2 > MAX_PDF_TEXT_CHARS) {
+            await reader.cancel(new Error("PDF text exceeds the menu limit"));
+            return null;
+          }
+          text += item.str + (item.hasEOL ? "\n" : " ");
+        }
+      }
+      text += "\n";
     }
     return text;
   } catch {
@@ -77,5 +84,7 @@ export async function readPdfText(bytes: Uint8Array | null | undefined): Promise
 
 type PdfDocument = {
   numPages: number;
-  getPage: (n: number) => Promise<{ getTextContent: () => Promise<{ items: unknown[] }> }>;
+  getPage: (n: number) => Promise<{
+    streamTextContent: () => ReadableStream<{ items: { str?: string; hasEOL?: boolean }[] }>;
+  }>;
 };
