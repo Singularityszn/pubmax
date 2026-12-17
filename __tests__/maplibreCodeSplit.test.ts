@@ -9,7 +9,7 @@ import { MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
 // Perf lane: MapLibre must not ride the PubMap shell's first-load chunk.
 // These are source locks so a silent re-static-import fails CI.
 
-const pubMap = readFileSync(join(process.cwd(), "components/PubMap.tsx"), "utf8");
+const pubMap = readFileSync(join(process.cwd(), "components/map/pubmap/LiveMapFrame.tsx"), "utf8");
 const canvas = readFileSync(join(process.cwd(), "components/PubMapCanvas.tsx"), "utf8");
 const globalsCss = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
 const packageJson = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8"));
