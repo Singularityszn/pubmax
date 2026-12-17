@@ -304,10 +304,7 @@ export default function TonightClient({ city, to, initialListings, zoneIndex = n
   to?: string | null;
   initialListings?: InitialVibesListings; zoneIndex?: ZonePintIndex | null; full?: boolean; past?: boolean }) {
   const auth = useAuth();
-  const initialSearch = new URLSearchParams();
-  if (city) initialSearch.set("city", city);
-  if (to) initialSearch.set("to", to);
-  const destination = useTonightDestinationIntent(initialSearch.toString());
+  const destination = useTonightDestinationIntent({ city, to });
   const [tag, setTag] = useState<OpenCrawlTag | null>(null);
   const [joinable, setJoinable] = useState(false);
   const viewer = useViewerSession();
