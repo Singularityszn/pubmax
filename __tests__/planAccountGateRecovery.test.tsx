@@ -129,6 +129,50 @@ it("records a vote sign-in request only when a guest selects the vote gate", asy
   history.replaceState(null, "", "/plan");
 });
 
+it.each([
+  { city: "london", replace: true },
+  { city: "leeds", replace: true },
+  { city: "london", replace: false },
+])("asks before replacing a $city draft for a repeat night in Leeds (replace: $replace)", async ({ city, replace }) => {
+  const { default: PlanPubReturn } = await import("@/components/plan/PlanPubReturn");
+  const { readPlanningIntent } = await import("@/lib/planningIntent");
+  const { PLAN_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY } = await import("@/lib/planDraftStorage");
+  const { readPlanDraftEnvelope } = await import("@/lib/planDraft");
+  const { initialPlanManualArrivalStops, resolvePlanManualArrival } = await import("@/lib/planManualArrival");
+  const draft = JSON.stringify({
+    title: "Private Friday", creatorName: "Host", startTime: "", conciergeQuery: "", cityId: city, entryMode: "manual",
+    stops: [{ key: 1, venueId: city === "leeds" ? "venue-lds-old" : "venue-old", venueName: "Old Arms" }],
+  });
+  sessionStorage.setItem(PLAN_DRAFT_KEY, draft);
+  localStorage.setItem(PLAN_ROUTE_DRAFT_V2_KEY, "previous route");
+  localStorage.setItem(PLAN_INTAKE_STORAGE_KEY, "previous answers");
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft.title).toBe("Private Friday");
+  history.replaceState(null, "", "/plan?build=1&via=repeat&add=venue-lds-new&addCity=leeds");
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(replace);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ venue: { id: "venue-lds-new", name: "New Arms" } })));
+  const root = createRoot(document.createElement("div"));
+  try {
+    await act(async () => root.render(createElement(PlanPubReturn, null, "Plan")));
+    const recoveredDraft = readPlanDraftEnvelope(sessionStorage)?.draft ?? null;
+    const planningIntent = readPlanningIntent();
+    if (!replace) expect(planningIntent).toBeNull();
+    const arrival = resolvePlanManualArrival({ requested: true, planningIntent, recoveredDraft, handoff: null });
+    const stops = initialPlanManualArrivalStops({ arrival, recoveredDraft, routeStops: null });
+    expect(stops.map(stop => stop.venueId)).toEqual([replace ? "venue-lds-new" : "venue-old"]);
+    expect(arrival.acceptedVenueId, arrival.notice ?? undefined).toBe(replace ? "venue-lds-new" : null);
+    expect(arrival.draft?.title).toBe(replace ? undefined : "Private Friday");
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBe(replace ? null : draft);
+    expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(replace ? null : "previous route");
+    expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(replace ? null : "previous answers");
+  } finally {
+    await act(async () => root.unmount());
+    confirm.mockRestore();
+    vi.unstubAllGlobals();
+    history.replaceState(null, "", "/plan");
+  }
+});
+
 it("restores an alias return using the canonical pub id", async () => {
   const { default: PlanPubReturn } = await import("@/components/plan/PlanPubReturn");
   const { readPlanningIntent, writePlanningIntent } = await import("@/lib/planningIntent");

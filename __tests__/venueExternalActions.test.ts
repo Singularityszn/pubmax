@@ -315,3 +315,9 @@ describe("venueExternalActions", () => {
     });
   });
 });
+
+it("never offers Google Images as a booking page or a fallback website", () => {
+  const bookingUrl = "https://IMAGES.app.goo.gl/photo";
+  expect(resolveBookingAction({ name: "The Test Arms", bookingUrl }).tier).toBe("search");
+  expect(resolveBookingAction({ name: "The Test Arms", bookingUrl, websiteUrl: "https://pub.example" }).tier).toBe("site");
+});

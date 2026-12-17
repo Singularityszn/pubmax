@@ -1,3 +1,4 @@
+import { firstBookingUrl } from "@/lib/bookingUrl";
 import { firstHttp, firstHttps } from "@/lib/httpUrl";
 import type { Venue } from "@/lib/venues";
 
@@ -80,15 +81,14 @@ function mapsSearchHref(name: string, areaHint: string | undefined): string {
  * so every venue gets some booking affordance.
  */
 export function resolveBookingAction(input: BookingCandidateInput): BookingResolution {
-  const direct = firstHttp(input.bookingUrl);
+  const direct = firstBookingUrl(input.bookingUrl);
   if (direct) {
     return { href: direct, label: BOOKING_LABELS.direct, tier: "direct" };
   }
 
   const site =
     firstHttps(input.websiteUrl) ||
-    originOf(firstHttps(input.menuUrl)) ||
-    originOf(firstHttp(input.bookingUrl));
+    originOf(firstHttps(input.menuUrl));
   if (site) {
     return { href: site, label: BOOKING_LABELS.site, tier: "site" };
   }

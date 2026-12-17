@@ -7,3 +7,12 @@ export const PIN_MIN_ZOOM = 12;
 export function pubClusterMaxZoom(data: GeoJSON.FeatureCollection): number {
   return "pricedWine" in data && data.pricedWine === true ? PIN_MIN_ZOOM - 1 : CLUSTER_MAX_ZOOM;
 }
+
+// A first tap can reach an old cluster ID while the opening tiles change.
+// Only a zoom inside the remaining cluster levels can be its expansion.
+export function pubClusterExpansionZoom(current: number, expansion: number, clusterMaxZoom: number): number | null {
+  const next = Math.floor(current) + 1;
+  const limit = clusterMaxZoom + 1;
+  if (next > limit) return null;
+  return expansion >= next && expansion <= limit ? expansion : next;
+}

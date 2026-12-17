@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const reads = vi.hoisted(() => ({ catalogue: vi.fn(), compare: vi.fn(), seed: vi.fn(), nearby: vi.fn(), limited: vi.fn() }));
+const reads = vi.hoisted(() => ({ catalogue: vi.fn(), compare: vi.fn(), seed: vi.fn(), nearby: vi.fn(), third: vi.fn(), limited: vi.fn() }));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: reads.limited }));
 vi.mock("@/lib/supabase", () => ({ clientIp: () => "127.0.0.1", hashIp: () => "test-hash" }));
@@ -9,6 +9,7 @@ vi.mock("@/lib/pubComparison.server", () => ({
   loadPubComparison: reads.compare,
   loadPubComparisonSeed: reads.seed,
   loadNearbyPubComparisons: reads.nearby,
+  loadThirdPub: reads.third,
   PubComparisonReadError: class extends Error {
     constructor(public readonly status: number, message: string) { super(message); }
   },
@@ -32,6 +33,19 @@ beforeEach(() => {
 });
 
 describe("pub comparison HTTP contract", () => {
+  it("accepts two different public pub ids for a third option without collecting replies or location", async () => {
+    const third = ["venue-a", "venue-b"];
+    reads.third.mockResolvedValueOnce({ pub: null });
+    const response = await POST(request({ third }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(reads.third).toHaveBeenCalledWith(third);
+    for (const body of [{ third, replies: [3, 2] }, { third, lat: 51 }, { third: ["x", "x"] }, { third: ["x"] }]) {
+      expect((await POST(request(body))).status).toBe(400);
+    }
+    expect(reads.third).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps nearby order searches private and rejects unrecognised constraints", async () => {
     const nearby = { request: input, excludedVenueIds: ["venue-b"], budgetPence: 2000 };
     const response = await POST(request({ nearby }));

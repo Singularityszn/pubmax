@@ -152,17 +152,3 @@ export function nextNightCommittedProps(
   if (crew) props.windowDays = lastCrewWindowDays(crew, now);
   return props;
 }
-
-/** WhatsApp-first nudge listing the usual lot + the plan link. */
-export function buildLastCrewShareText(input: {
-  names: readonly string[];
-  planUrl: string;
-  title?: string;
-}): string {
-  const roster = normalizeNames([...input.names]);
-  const who = roster.length > 0 ? roster.join(", ") : "the usual lot";
-  const title = typeof input.title === "string" && input.title.trim()
-    ? input.title.trim()
-    : "Tonight";
-  return `${title}: ${who}. I'm in: ${input.planUrl}`;
-}

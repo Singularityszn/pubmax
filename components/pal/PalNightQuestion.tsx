@@ -21,7 +21,7 @@ import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
 import { useAuth } from "@/components/auth/authContext";
 import { finishPlanActionShare } from "@/lib/planSignIn";
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
-import { ensurePlanInviteToken } from "@/lib/planInviteTokenClient";
+import { clearPlanInviteToken, ensurePlanInviteToken, watchInviteRotations } from "@/lib/planInviteTokenClient";
 import { planPalRouteHandoffHref } from "@/lib/planOccasion";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { shareNightObject } from "@/lib/shareSheet";
@@ -49,7 +49,7 @@ function crewInviteUrl(token: string | null): string | null {
 
 // The crew link is unknown ("loading") until the invite-token read lands, so a
 // quick tap never takes the plan-page fallback that a token would have beaten.
-type Crew = { planId: string; invite: "loading" | "none" | { url: string } };
+type Crew = { planId: string; invite: "loading" | "none" | { url: string; isCurrent: () => boolean } };
 type Sent = "idle" | "sent" | "whatsapp" | "failed";
 
 // setTimeout holds at most this many milliseconds; a plan further off than
@@ -70,6 +70,13 @@ function useTonightsCrew(): Crew | null {
     // Each read is a new generation, so a token read still out when the
     // window closes (or the plan changes) can never put the old plan back.
     let generation = 0;
+    let rotations: ReturnType<typeof watchInviteRotations> | undefined;
+    function stopWatching() {
+      if (!rotations || !ref) return;
+      rotations.close();
+      rotations = undefined;
+      clearPlanInviteToken(ref.id);
+    }
     const read = () => {
       if (!active) return;
       const mine = ++generation;
@@ -80,12 +87,14 @@ function useTonightsCrew(): Crew | null {
       if (edge !== null) timer = window.setTimeout(read, Math.min(edge + 1000, LONGEST_TIMER_MS));
       const planId = ref && (ref.role === "host" || ref.role === "guest") && isPlanActiveNow(ref, now) ? ref.id : null;
       setCrew(planId ? { planId, invite: "loading" } : null);
-      if (!planId) return;
+      if (!planId) return stopWatching();
+      rotations ??= watchInviteRotations(planId, read);
+      const isCurrent = rotations.capture();
       void ensurePlanInviteToken(planId).then(
         (token) => {
           if (!active || mine !== generation) return;
           const url = crewInviteUrl(token);
-          setCrew({ planId, invite: url ? { url } : "none" });
+          setCrew({ planId, invite: url ? { url, isCurrent } : "none" });
         },
         () => {
           if (active && mine === generation) setCrew({ planId, invite: "none" });
@@ -98,6 +107,7 @@ function useTonightsCrew(): Crew | null {
       active = false;
       window.clearTimeout(timer);
       unsubscribe();
+      stopWatching();
     };
   }, [ref]);
   return crew?.planId === ref?.id ? crew : null;
@@ -112,7 +122,7 @@ function useTonightsCrew(): Crew | null {
  */
 function PalNightCrew({ crew, palName }: { crew: Crew; palName: string }) {
   const { user } = useAuth();
-  const [sent, setSent] = useState<Sent>("idle");
+  const [receipt, setReceipt] = useState<{ url: string; status: Sent } | null>(null);
 
   const invitePage = `/plan/${crew.planId}#share` as Route;
   if (crew.invite === "loading") {
@@ -129,12 +139,17 @@ function PalNightCrew({ crew, palName }: { crew: Crew; palName: string }) {
       </Link>
     );
   }
-  const inviteUrl = crew.invite.url;
+  const { url: inviteUrl, isCurrent } = crew.invite;
+  const sent = receipt?.url === inviteUrl ? receipt.status : "idle";
   const share = async () => {
-    const outcome = await shareNightObject({ title: "Tonight", text: palNightInviteText(palName), url: inviteUrl, surface: "plan" });
+    const outcome = await shareNightObject(
+      { title: "Tonight", text: palNightInviteText(palName), url: inviteUrl, surface: "plan" },
+      { isCurrent },
+    );
+    if (!isCurrent()) return;
     if (outcome === "shared" || outcome === "whatsapp") finishPlanActionShare(safeSessionStorage(), user?.id, crew.planId);
     // A WhatsApp fallback only opens a draft, so it is ready to send, not sent.
-    setSent(outcome === "failed" ? "failed" : outcome === "cancelled" ? "idle" : outcome === "whatsapp" ? "whatsapp" : "sent");
+    setReceipt({ url: inviteUrl, status: outcome === "cancelled" ? "idle" : outcome === "shared" ? "sent" : outcome });
   };
   return (
     <>

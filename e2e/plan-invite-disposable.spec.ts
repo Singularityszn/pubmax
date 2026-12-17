@@ -48,7 +48,7 @@ test.afterEach(async () => {
 });
 
 for (const consent of ["granted", "denied"] as const) {
-  test(`invite loop: usual crew clipboard fallback records a copy with consent ${consent}`, async ({ page, context }, info) => {
+  test(`invite loop: keep the previous crew off the clipboard with consent ${consent}`, async ({ page, context }, info) => {
     const settled = trackRealPlanSessionPersistence(page);
     const host = await seedRealPlanHost(page);
     accounts.push(host);
@@ -79,7 +79,7 @@ for (const consent of ["granted", "denied"] as const) {
     await page.getByRole("button", { name: "Invite the usual lot", exact: true }).click();
     await expect(page.locator(".lastCrewInvite__status")).toHaveText("Invite copied. Paste it to the usual lot.");
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toContain("Test Ada, Test Ravi");
+    expect(copied).not.toMatch(/Test Ada|Test Ravi/);
     expect(copied.match(/\/invite\/[a-f0-9]{32}/g)).toEqual([`/invite/${token}`]);
     if (consent === "granted") {
       await expect.poll(() => events.map(event => event.name)).toContain("plan_invite_link_copied");

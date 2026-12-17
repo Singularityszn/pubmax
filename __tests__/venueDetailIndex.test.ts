@@ -22,7 +22,7 @@ import {
   resetVenueAliasesForTests,
   setVenueAliasesPathForTests,
 } from "@/lib/venueAliases";
-import { resetVenueIndexForTests } from "@/lib/venueIndex";
+import { lookupCanonicalVenue, resetVenueIndexForTests } from "@/lib/venueIndex";
 import { resetVenueMenuEnrichmentCacheForTests } from "@/lib/venueMenuEnrichment";
 import {
   stableVenueIdFromKey,
@@ -181,6 +181,14 @@ describe("venueDetailIndex", () => {
     } finally {
       cwd.mockRestore();
     }
+  });
+
+  it("keeps the map zone on the first detail read for an unpriced London pub", async () => {
+    const id = "venue-1rqsqdd"; // The Park Tavern, Eltham.
+    const pin = await lookupCanonicalVenue(id);
+    if (pin.status !== "found") throw new Error("Missing London pub fixture");
+    expect(pin.slimVenue.zone).toBeDefined();
+    expect((await getVenueDetail(id))?.zone).toBe(pin.slimVenue.zone);
   });
 
   it("merges curated menu enrichment onto Prospect of Whitby detail", async () => {

@@ -1,4 +1,4 @@
-import { firstHttp } from "@/lib/httpUrl";
+import { firstBookingUrl } from "@/lib/bookingUrl";
 import {
   GET_IN_CONFIDENCE_LINE,
   getInConfidence,
@@ -300,7 +300,7 @@ export function resolveBookingOption(bookingLink: string | null | undefined): {
   href: string | null;
   partner: null;
 } {
-  const href = firstHttp(bookingLink ?? "");
+  const href = firstBookingUrl(bookingLink ?? "");
   return href
     ? { available: true, label: "Book a table", href, partner: null }
     : { available: false, label: "Booking link unavailable", href: null, partner: null };

@@ -60,10 +60,11 @@ import PriceRecordSection from "./PriceRecordSection";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { LOG_WHAT_YOU_PAID_LABEL } from "@/lib/venuePlanDoor";
 import PubPriceAction from "./PubPriceAction";
-import { venueMapUrl } from "@/lib/venueMapUrl";
+import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { formatPrice, venueAmenityStatus, type Venue } from "@/lib/venues";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 
+import "@/components/wild/pubSign.css";
 import "./pubPage.css";
 
 // The pub's own page, laid out the way a booking app lays out a restaurant:
@@ -247,11 +248,14 @@ function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
 }) {
-  const mapHref = `${venueMapUrl(pub.id)}&at=${encodeURIComponent(formatSelectionHint(pub.lat, pub.lng))}` as Route;
+  const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
     <main id="main" className="pubPage">
       <SiteNav active="pubs" />
       <div className="pubPage__inner">
+        {!pub.unnamed ? (
+          <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
+        ) : null}
         <Screen
           as="section"
           title={pub.name}

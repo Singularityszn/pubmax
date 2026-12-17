@@ -73,6 +73,9 @@ it("reports food, drinks and conditional deals once across copied menus", async 
 });
 
 it.each([
+  ["https://example.com/", "https://example.com/legals/website-terms-and-conditions/", "prohibited", 0],
+  ["https://example.com/", "https://example.com/legals/website-terms-and-conditions/", "permitted", 1],
+  ["https://example.com/", "https://example.com/legals/website-terms-and-conditions/", "unreadable", 0],
   ["https://example.com/", "https://www.example.com/terms", "prohibited", 0],
   ["https://example.com/", "https://example.com/website-usage/", "personal-copy", 0],
   ["https://example.com/", "https://example.com/website-usage/", "permitted", 1],
@@ -87,6 +90,7 @@ it.each([
   vi.spyOn(process.stdout, "write").mockReturnValue(true);
   state.home = home;
   const requests: string[] = [];
+  const viaIndex = terms.includes("/legals/");
   vi.stubGlobal("fetch", async (input: string | URL | Request) => {
     const url = input instanceof Request ? input.url : String(input);
     requests.push(url);
@@ -94,8 +98,13 @@ it.each([
       `User-agent: *\n${policy === "robots-refused" && url === new URL("/robots.txt", terms).href ? "Disallow: /terms" : "Allow: /"}`,
     );
     if (url === home) return new Response(
-      `<h1>Test Pub</h1><p>1 Test Street NW1 1AA</p><a href="${terms}">${terms.endsWith("/website-usage/") ? "Website usage" : "Terms"}</a>` +
+      `<h1>Test Pub</h1><p>1 Test Street NW1 1AA</p><a href="${viaIndex ? "/legals/" : terms}">${terms.endsWith("/website-usage/") ? "Website usage" : "Terms"}</a>` +
       '<a href="#menu">Menu</a><h2>In-pub menu</h2><p>Guinness pint £6.00</p>',
+      { headers: { "content-type": "text/html" } },
+    );
+    if (url === "https://example.com/legals/") return new Response(
+      '<a href="/legals/">Legal</a><a href="website-terms-and-conditions/">Website terms</a>' +
+      '<a href="website-terms-and-conditions/#copying">Copying</a><a href="https://elsewhere.example/terms">External</a>',
       { headers: { "content-type": "text/html" } },
     );
     if (url === terms && policy === "unreadable") return new Response(null, { status: 404 });
@@ -123,6 +132,10 @@ it.each([
   expect(result.overall.candidateQuotes).toBe(priced);
   expect(result.overall.blocked).toBe(priced ? 0 : 1);
   expect(requests).toContain(new URL("/robots.txt", terms).href);
+  if (viaIndex) {
+    expect(requests.filter((url) => url === terms)).toHaveLength(1);
+    expect(requests).not.toContain("https://elsewhere.example/terms");
+  }
   if (policy === "robots-refused") expect(requests).not.toContain(terms);
   else expect(requests).toContain(terms);
 });
