@@ -277,7 +277,14 @@ describe("other saved Plan invite handoffs", () => {
     await act(async () => root.render(createElement(LastCrewInvite, { planId, planTitle: "Friday sorted" })));
     await act(async () => container.querySelector<HTMLButtonElement>("button")!.click());
     expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(["cancelled", "failed copy"].includes(outcome));
-    if (outcome === "copy") expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expect.stringContaining("/invite/693fb655a1c34e7d8b0f2a1c4d5e6f70"));
+    expect(container.textContent).toContain("Karan, Amy");
+    const sent = outcome === "native" || outcome === "cancelled"
+      ? vi.mocked(navigator.share).mock.calls[0]?.[0]?.text
+      : outcome === "whatsapp"
+        ? new URL(String(vi.mocked(window.open).mock.calls[0]?.[0])).searchParams.get("text")
+        : vi.mocked(navigator.clipboard.writeText).mock.calls[0]?.[0];
+    expect(sent).toContain("/invite/693fb655a1c34e7d8b0f2a1c4d5e6f70");
+    expect(sent).not.toMatch(/Karan|Amy/);
   });
 
   it.each([true, false])("settles a private invite only when copying succeeds: %s", async (success) => {
