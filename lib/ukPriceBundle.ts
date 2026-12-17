@@ -108,6 +108,11 @@ function menuMisreads(sourceUrl: string, observedAt: string, prices: Record<stri
   return Object.entries(prices).map(([category, priceGbp]) => ({ sourceUrl, observedAt, category, priceGbp }));
 }
 
+const watermansMenu = {
+  sourceUrl: "https://watermanstw9.co.uk/menu",
+  observedAt: "2026-10-18T20:50:36.867Z",
+};
+
 /**
  * These reviewed claims have a category contradiction, insufficient evidence
  * of a full pint, or a truncated price. Keep the observations
@@ -183,6 +188,18 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   { sourceUrl: "https://blackcapcamden.co.uk", category: "coffee", priceGbp: 5, drinkLabel: "Kahlúa Coffee Liqueur 16%" },
   { sourceUrl: "https://blackcapcamden.co.uk", category: "coffee", priceGbp: 6.5, drinkLabel: "Malibu 18%" },
   { sourceUrl: "https://blackcapcamden.co.uk", category: "soft-drink", priceGbp: 7, drinkLabel: "Queer Flowers Belgian Witbier 4%" },
+  // The October Watermans extract priced alcohol-free Peroni as beer,
+  // picked up oyster prices and headings, and classified cocktails by a
+  // single ingredient. Keep the other drinks and all later observations.
+  ...menuMisreads(watermansMenu.sourceUrl, watermansMenu.observedAt, { beer: 4.5, cocktail: 12, gin: 12, whisky: 14, wine: 3 }),
+  { ...watermansMenu, category: "cocktail", priceGbp: 11, drinkLabel: "CLASSIC COCKTAILS" },
+  { ...watermansMenu, category: "wine", priceGbp: 9, drinkLabel: "CHAMPAGNE" },
+  { ...watermansMenu, category: "wine", priceGbp: 3, drinkLabel: "Natural:" },
+  { ...watermansMenu, category: "wine", priceGbp: 12, drinkLabel: "French 75 Beefeater Gin, Lemon, Sugar, Champagne" },
+  { ...watermansMenu, category: "wine", priceGbp: 12, drinkLabel: "Kir Royale Crème de Cassis, Prosecco" },
+  { ...watermansMenu, category: "wine", priceGbp: 13, drinkLabel: "Lee-Roy Absolut Vodka, Lychee Liqueur, Rose Syrup, Citrus" },
+  { ...watermansMenu, category: "whisky", priceGbp: 14, drinkLabel: "Irish Maid Jameson Whisky, St-Germain, Lemon, Cucumber" },
+  { ...watermansMenu, category: "whisky", priceGbp: 12, drinkLabel: "Manhattan Bulleit Rye Whisky, Sweet Vermouth, Angostura" },
   { sourceUrl: "https://watermanstw9.co.uk/menu", category: "wine", priceGbp: 7, drinkLabel: "Ice Cream Vanilla, Chocolate or Pistachio (v/gf)" },
   { sourceUrl: "https://watermanstw9.co.uk/menu", category: "wine", priceGbp: 7, drinkLabel: "Sorbet Lemon or Raspberry (v/gf)" },
   { sourceUrl: "https://www.thepaternoster.com/food-drink/", category: "wine", priceGbp: 5.45, drinkLabel: "88kcal" },
