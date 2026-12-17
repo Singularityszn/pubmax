@@ -509,6 +509,23 @@ describe("the fare-zone estimate", () => {
     expect(mapSplitListPrice(pub, undefined, undefined, PUBLISHED).figure).toBeNull();
   });
 
+  it("withholds a nearby estimate already on a pin when a recorded pint is waiting for detail", () => {
+    const estimate = { priceGbp: 6.5, basis: "nearby:0.8", sampleSize: 13, computedAt: PUBLISHED.computedAt };
+    const pin = slimVenueToPin({
+      id: "venue-1krsw1m", name: "The Northcote Saviour", lat: 51.45743, lng: -0.16597,
+      borough: "Wandsworth", zone: 2, cheapestPrice: null, hasRecordedPrice: true, estimate,
+    });
+    expect(zoneEstimatePinStandings([pin], new Map(), PUBLISHED)?.has(pin.id)).toBe(false);
+    expect(buildMapVenueListModel([pin], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("Price TBD");
+    const listed = { priceGbp: 6, sourceUrl: "https://example.org/menu", observedAt: "2026-09-04" };
+    const detail = { ...pin, bundlePrices: { listed, estimate } };
+    expect(venueBundlePrices(detail, PUBLISHED).listed).toEqual(listed);
+    const empty = { ...pin, hasRecordedPrice: false };
+    expect(venueBundlePrices(empty, PUBLISHED).estimate).toEqual(estimate);
+    const index = { ...PUBLISHED, recordedPintVenueIds: [pin.id] };
+    expect(venueBundlePrices(empty, index).estimate).toBeFalsy();
+  });
+
   it("keeps the estimate through saved slim pins", () => {
     const pin = makeVenue({ zone: 2 });
     const restored = slimVenueToPin(pinsToSlimVenues([pin])[0]!);
