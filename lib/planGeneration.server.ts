@@ -12,8 +12,8 @@ import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { formatGbp } from "@/lib/formatGbp";
 import { firstHttps } from "@/lib/httpUrl";
 import { haversineKm } from "@/lib/haversine";
-import { nightAreaFocusCentre, nightAreaFocusContains, planAreaName } from "@/lib/nightAreaFocus";
-import { planAreaContains } from "@/lib/planAreaHours";
+import { nightAreaFocusCentre, planAreaName } from "@/lib/nightAreaFocus";
+import { planGeographyContains } from "@/lib/planGeography.server";
 import { CATEGORY_META } from "@/lib/drinks";
 import {
 	DRY_ROUND_ANCHOR_UNLISTED_LINE,
@@ -179,9 +179,7 @@ export async function runAnchoredGeneration<T extends ScoredPlanCandidate & { se
 		// asked for, so it was never a candidate. Say so, and name the area.
 		const anchorPoint = anchorResolution.canonical.coordinates;
 		const outsideScope = selection.reason === "ANCHOR_MISSING" && anchorPoint
-			&& (context.areaFocus
-				? !nightAreaFocusContains(context.areaFocus, anchorPoint)
-				: !planAreaContains(area, anchorPoint));
+			&& !planGeographyContains(area, context.areaFocus, anchorPoint);
 		return anchorConflict(
 			outsideScope ? "ANCHOR_AREA_CONFLICT" : "ANCHOR_ROUTE_CONFLICT",
 			outsideScope
@@ -609,7 +607,7 @@ export async function preparePlanGeneration(
 		})
 		.filter((candidate) => {
 			const { venue, signalClaims } = candidate;
-			if (!(focus ? nightAreaFocusContains(focus, venue) : planAreaContains(area, venue))) return false;
+			if (!planGeographyContains(area, focus, venue)) return false;
 			// A plan may be shared with people who have never met: never send
 			// them to a members', students' or staff bar. Swap options and the
 			// extra stops at the end of the night come from this same list.
