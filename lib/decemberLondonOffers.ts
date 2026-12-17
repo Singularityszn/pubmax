@@ -209,4 +209,20 @@ export const decemberLondonOffers: PubOffer[] = [
     windows: [{ days: [3, 4, 5], start: "16:00", end: "19:00" }],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-uk-n12855041571",
+    name: "Electric Shuffle King's Cross",
+    address: "1 Lewis Cubitt Park, London N1C 4EJ",
+    area: "King's Cross",
+    town: "London",
+    lat: 51.538166,
+    lng: -0.1256017,
+    checkedAt: "2026-12-17T21:49:50.444Z",
+    source: "https://electricshuffle.com/uk/london/kingscross",
+    title: "£4 pints of Amstel",
+    terms: "Selected spritzes £7 and Prosecco bottles £25. Walk-ins welcome. Outside family sessions, guests must be 18 or over. Bring ID. Bookings have a discretionary 12.5% service charge.",
+    // The offer excludes December. The first regular weekday after New Year's Day is 4 January.
+    windows: [{ days: [1, 2, 3, 4, 5], start: "15:00", end: "19:00", fromDate: "2027-01-04" }],
+    exceptions: holidays,
+  },
 ];
